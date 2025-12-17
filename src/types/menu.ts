@@ -1,0 +1,64 @@
+export interface MenuInput {
+  location: string;
+  date: string;
+  budget: number;
+  currency: string;
+  persons: number;
+  devices: string[];
+  specialIngredient: string;
+  language: 'en' | 'cn' | 'bilingual';
+}
+
+export interface Dish {
+  name: string;
+  nameCn?: string;
+  cost: number;
+  intro: string;
+  harvestCoords?: string;
+  harvestTime?: string;
+  flavorMolecule?: string;
+  unitCost?: string;
+}
+
+export interface GeneratedMenu {
+  carteBlanche: {
+    phrase: string;
+    phraseCn?: string;
+    symbol: string;
+  };
+  manifesto: string[];
+  dishes: Dish[];
+  totalCost: number;
+  chefsNotes?: string;
+}
+
+export const DEVICES = [
+  'Charcoal/Open Flame',
+  'Gas/Infrared',
+  'Convection',
+  'Sous-vide',
+  'Steaming',
+  'Deep-frying',
+  'Smoking',
+  'Pan-frying/Stir-frying',
+  'Braising/Simmering',
+  'Baking/Gratin',
+  'Rice/Sushi',
+  'Temp Monitoring',
+] as const;
+
+export const CURRENCIES = [
+  { code: 'USD', symbol: '$', name: 'US Dollar' },
+  { code: 'CNY', symbol: '¥', name: 'Chinese Yuan' },
+  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
+  { code: 'EUR', symbol: '€', name: 'Euro' },
+  { code: 'GBP', symbol: '£', name: 'British Pound' },
+  { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar' },
+  { code: 'HKD', symbol: 'HK$', name: 'Hong Kong Dollar' },
+] as const;
+
+export const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'cn', name: '中文' },
+  { code: 'bilingual', name: 'Bilingual' },
+] as const;
