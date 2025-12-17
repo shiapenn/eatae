@@ -1,0 +1,66 @@
+import { ArrowDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+interface HeroProps {
+  onStart: () => void;
+}
+
+export function Hero({ onStart }: HeroProps) {
+  return (
+    <section className="min-h-screen flex flex-col items-center justify-center px-6 relative">
+      {/* Subtle background pattern */}
+      <div className="absolute inset-0 opacity-[0.02]" style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+      }} />
+      
+      <div className="max-w-3xl mx-auto text-center relative z-10">
+        {/* Logo */}
+        <div className="mb-12 opacity-0 animate-fade-up">
+          <h1 className="text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">
+            WeEat
+          </h1>
+          <div className="w-16 h-px bg-gold mx-auto mt-4" />
+        </div>
+
+        {/* Tagline */}
+        <p className="text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-4 opacity-0 animate-fade-up stagger-1">
+          AI-Native Menu Engineering
+        </p>
+        
+        <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-12 opacity-0 animate-fade-up stagger-2">
+          Transform minimal inputs into scientifically precise, narrative-rich Chinese fusion menus. 
+          Reduce R&D time by 90% with elegant, locally-sourced storytelling.
+        </p>
+
+        {/* CTA */}
+        <div className="opacity-0 animate-fade-up stagger-3">
+          <Button 
+            variant="hero" 
+            size="xl"
+            onClick={onStart}
+            className="group"
+          >
+            Generate Your Menu in 30 Seconds
+            <ArrowDown className="ml-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+          </Button>
+        </div>
+
+        {/* Trust indicators */}
+        <div className="mt-16 flex items-center justify-center gap-8 text-xs text-stone opacity-0 animate-fade-up stagger-4">
+          <span className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            67% Local Ingredients
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            50+ Cities Supported
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            No Registration Required
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}

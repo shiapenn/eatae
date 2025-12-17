@@ -1,0 +1,270 @@
+import { useState, useEffect } from 'react';
+import { MapPin, Calendar, DollarSign, Users, ChefHat, Leaf, Globe } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { MenuInput, DEVICES, CURRENCIES, LANGUAGES } from '@/types/menu';
+import { cn } from '@/lib/utils';
+
+interface InputFormProps {
+  onGenerate: (input: MenuInput) => void;
+}
+
+export function InputForm({ onGenerate }: InputFormProps) {
+  const [step, setStep] = useState(1);
+  const [input, setInput] = useState<MenuInput>({
+    location: '',
+    date: '',
+    budget: 100,
+    currency: 'USD',
+    persons: 4,
+    devices: [],
+    specialIngredient: '',
+    language: 'en',
+  });
+
+  // Set default date to next Saturday
+  useEffect(() => {
+    const today = new Date();
+    const daysUntilSaturday = (6 - today.getDay() + 7) % 7 || 7;
+    const nextSaturday = new Date(today);
+    nextSaturday.setDate(today.getDate() + daysUntilSaturday);
+    setInput(prev => ({
+      ...prev,
+      date: nextSaturday.toISOString().split('T')[0],
+    }));
+  }, []);
+
+  const toggleDevice = (device: string) => {
+    setInput(prev => ({
+      ...prev,
+      devices: prev.devices.includes(device)
+        ? prev.devices.filter(d => d !== device)
+        : [...prev.devices, device],
+    }));
+  };
+
+  const handleSubmit = () => {
+    onGenerate(input);
+  };
+
+  const currencySymbol = CURRENCIES.find(c => c.code === input.currency)?.symbol || '$';
+
+  return (
+    <section className="min-h-screen flex items-center justify-center px-6 py-20">
+      <div className="w-full max-w-2xl">
+        {/* Progress indicator */}
+        <div className="flex items-center justify-center gap-4 mb-12">
+          <div className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+            step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
+          )}>
+            1
+          </div>
+          <div className={cn(
+            "w-12 h-px transition-all",
+            step >= 2 ? "bg-charcoal" : "bg-stone-light"
+          )} />
+          <div className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+            step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
+          )}>
+            2
+          </div>
+        </div>
+
+        {/* Step 1: Essential inputs */}
+        {step === 1 && (
+          <div className="space-y-8 opacity-0 animate-fade-up">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-serif text-charcoal mb-2">Begin Your Journey</h2>
+              <p className="text-stone text-sm">Tell us where and when</p>
+            </div>
+
+            {/* Location */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-charcoal">
+                <MapPin className="w-4 h-4 text-gold" />
+                Location
+              </Label>
+              <Input
+                placeholder="Enter your city (e.g., Shanghai, Melbourne)"
+                value={input.location}
+                onChange={(e) => setInput(prev => ({ ...prev, location: e.target.value }))}
+                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+              />
+            </div>
+
+            {/* Date & Persons */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2 text-charcoal">
+                  <Calendar className="w-4 h-4 text-gold" />
+                  Date
+                </Label>
+                <Input
+                  type="date"
+                  value={input.date}
+                  onChange={(e) => setInput(prev => ({ ...prev, date: e.target.value }))}
+                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2 text-charcoal">
+                  <Users className="w-4 h-4 text-gold" />
+                  Guests
+                </Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={input.persons}
+                  onChange={(e) => setInput(prev => ({ ...prev, persons: parseInt(e.target.value) || 1 }))}
+                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                />
+              </div>
+            </div>
+
+            {/* Budget & Currency */}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="col-span-2 space-y-2">
+                <Label className="flex items-center gap-2 text-charcoal">
+                  <DollarSign className="w-4 h-4 text-gold" />
+                  Budget per Person
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
+                    {currencySymbol}
+                  </span>
+                  <Input
+                    type="number"
+                    min={50}
+                    value={input.budget}
+                    onChange={(e) => setInput(prev => ({ ...prev, budget: parseInt(e.target.value) || 50 }))}
+                    className="h-12 pl-10 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-charcoal">Currency</Label>
+                <select
+                  value={input.currency}
+                  onChange={(e) => setInput(prev => ({ ...prev, currency: e.target.value }))}
+                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20"
+                >
+                  {CURRENCIES.map(c => (
+                    <option key={c.code} value={c.code}>{c.code}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="pt-4">
+              <Button 
+                variant="hero" 
+                size="lg" 
+                className="w-full"
+                onClick={() => setStep(2)}
+                disabled={!input.location || !input.date}
+              >
+                Continue
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Progressive inputs */}
+        {step === 2 && (
+          <div className="space-y-8 opacity-0 animate-fade-up">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
+              <p className="text-stone text-sm">Optional customizations</p>
+            </div>
+
+            {/* Devices */}
+            <div className="space-y-3">
+              <Label className="flex items-center gap-2 text-charcoal">
+                <ChefHat className="w-4 h-4 text-gold" />
+                Available Equipment
+                <span className="text-stone text-xs ml-1">(optional)</span>
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {DEVICES.map(device => (
+                  <button
+                    key={device}
+                    onClick={() => toggleDevice(device)}
+                    className={cn(
+                      "px-3 py-1.5 text-sm rounded-full border transition-all",
+                      input.devices.includes(device)
+                        ? "bg-charcoal text-ivory border-charcoal"
+                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+                    )}
+                  >
+                    {device}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Special Ingredient */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-charcoal">
+                <Leaf className="w-4 h-4 text-gold" />
+                Feature Ingredient
+                <span className="text-stone text-xs ml-1">(optional)</span>
+              </Label>
+              <Input
+                placeholder="e.g., Black truffle, Wagyu, Sea urchin"
+                value={input.specialIngredient}
+                onChange={(e) => setInput(prev => ({ ...prev, specialIngredient: e.target.value }))}
+                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+              />
+            </div>
+
+            {/* Language */}
+            <div className="space-y-3">
+              <Label className="flex items-center gap-2 text-charcoal">
+                <Globe className="w-4 h-4 text-gold" />
+                Menu Language
+              </Label>
+              <div className="flex gap-3">
+                {LANGUAGES.map(lang => (
+                  <button
+                    key={lang.code}
+                    onClick={() => setInput(prev => ({ ...prev, language: lang.code as MenuInput['language'] }))}
+                    className={cn(
+                      "flex-1 py-3 text-sm rounded-md border transition-all",
+                      input.language === lang.code
+                        ? "bg-charcoal text-ivory border-charcoal"
+                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+                    )}
+                  >
+                    {lang.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button 
+                variant="minimal" 
+                size="lg"
+                onClick={() => setStep(1)}
+              >
+                Back
+              </Button>
+              <Button 
+                variant="hero" 
+                size="lg" 
+                className="flex-1"
+                onClick={handleSubmit}
+              >
+                Generate Menu
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
