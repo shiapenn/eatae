@@ -67,13 +67,16 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
               Ingredients
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {dish.recipe.ingredients.map((ingredient, i) => (
+              {(Array.isArray(dish.recipe.ingredients) 
+                ? dish.recipe.ingredients 
+                : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`)
+              ).map((ingredient, i) => (
                 <li 
                   key={i}
                   className="flex items-start gap-2 text-sm text-charcoal/80"
                 >
                   <span className="text-gold mt-1">•</span>
-                  {ingredient}
+                  {String(ingredient)}
                 </li>
               ))}
             </ul>
