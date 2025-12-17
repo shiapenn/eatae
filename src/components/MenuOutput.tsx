@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Download, Share2, RefreshCw, Info } from 'lucide-react';
+import { Download, Share2, RefreshCw, Info, BookOpen, Loader2, Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { GeneratedMenu, MenuInput, CURRENCIES } from '@/types/menu';
+import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
+import { RecipeModal } from '@/components/RecipeModal';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface MenuOutputProps {
   menu: GeneratedMenu;
@@ -12,8 +14,78 @@ interface MenuOutputProps {
 
 export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
+  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
+
+  const handleExportPDF = async () => {
+    setIsExporting(true);
+    
+    try {
+      // Create a printable version of the menu
+      const printContent = generatePrintableHTML(menu, input, symbol);
+      
+      // Open print dialog
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        printWindow.onload = () => {
+          printWindow.print();
+          printWindow.onafterprint = () => printWindow.close();
+        };
+      }
+      
+      toast.success('PDF export ready! Use print dialog to save as PDF.');
+    } catch (error) {
+      toast.error('Failed to export PDF. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleShare = async () => {
+    setIsSharing(true);
+    
+    try {
+      const shareText = generateShareText(menu, input, symbol);
+      
+      if (navigator.share) {
+        await navigator.share({
+          title: `WeEat Menu: ${menu.carteBlanche.phrase}`,
+          text: shareText,
+          url: window.location.href,
+        });
+        toast.success('Menu shared successfully!');
+      } else {
+        // Fallback: copy to clipboard
+        await navigator.clipboard.writeText(shareText);
+        toast.success('Menu copied to clipboard!');
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
+        // User didn't cancel, show error
+        try {
+          const shareText = generateShareText(menu, input, symbol);
+          await navigator.clipboard.writeText(shareText);
+          toast.success('Menu copied to clipboard!');
+        } catch {
+          toast.error('Failed to share menu. Please try again.');
+        }
+      }
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleRegenerate = () => {
+    setIsRegenerating(true);
+    onRegenerate();
+  };
 
   return (
     <section className="min-h-screen py-20 px-6">
@@ -84,6 +156,19 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
                   {dish.intro}
                 </p>
 
+                {/* View Recipe Button - Core Button */}
+                {dish.recipe && (
+                  <Button
+                    variant="hero"
+                    size="sm"
+                    onClick={() => setSelectedDish(dish)}
+                    className="mb-4"
+                  >
+                    <BookOpen className="w-4 h-4 mr-2" />
+                    View Recipe
+                  </Button>
+                )}
+
                 {/* Hover details */}
                 <div className={cn(
                   "overflow-hidden transition-all duration-300",
@@ -141,16 +226,46 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
-          <Button variant="hero" size="lg" className="w-full sm:w-auto">
-            <Download className="w-4 h-4 mr-2" />
+          <Button 
+            variant="gold" 
+            size="lg" 
+            className="w-full sm:w-auto"
+            onClick={handleExportPDF}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-2" />
+            )}
             Export PDF
           </Button>
-          <Button variant="gold" size="lg" className="w-full sm:w-auto">
-            <Share2 className="w-4 h-4 mr-2" />
+          <Button 
+            variant="minimal" 
+            size="lg" 
+            className="w-full sm:w-auto"
+            onClick={handleShare}
+            disabled={isSharing}
+          >
+            {isSharing ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Share2 className="w-4 h-4 mr-2" />
+            )}
             Share Menu
           </Button>
-          <Button variant="minimal" size="lg" onClick={onRegenerate} className="w-full sm:w-auto">
-            <RefreshCw className="w-4 h-4 mr-2" />
+          <Button 
+            variant="minimal" 
+            size="lg" 
+            onClick={handleRegenerate} 
+            className="w-full sm:w-auto"
+            disabled={isRegenerating}
+          >
+            {isRegenerating ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="w-4 h-4 mr-2" />
+            )}
             Regenerate
           </Button>
         </div>
@@ -162,6 +277,104 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
           </p>
         </footer>
       </div>
+
+      {/* Recipe Modal */}
+      {selectedDish && (
+        <RecipeModal
+          dish={selectedDish}
+          onClose={() => setSelectedDish(null)}
+        />
+      )}
     </section>
   );
+}
+
+// Helper function to generate printable HTML
+function generatePrintableHTML(menu: GeneratedMenu, input: MenuInput, symbol: string): string {
+  const dishesHTML = menu.dishes.map((dish, i) => `
+    <div style="margin-bottom: 32px; page-break-inside: avoid;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+        <div>
+          <h3 style="font-size: 20px; font-family: Georgia, serif; margin: 0;">${dish.name}</h3>
+          ${dish.nameCn ? `<p style="font-size: 16px; color: #666; margin: 4px 0 0 0;">${dish.nameCn}</p>` : ''}
+        </div>
+        <span style="font-size: 18px; font-family: Georgia, serif; color: #B8860B;">${symbol}${dish.cost}</span>
+      </div>
+      <p style="color: #666; line-height: 1.6; margin: 0;">${dish.intro}</p>
+    </div>
+  `).join('');
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>WeEat Menu - ${menu.carteBlanche.phrase}</title>
+      <style>
+        @media print {
+          body { margin: 0; padding: 40px; }
+          @page { margin: 1cm; }
+        }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 40px;
+          color: #1a1a1a;
+          background: #fff;
+        }
+      </style>
+    </head>
+    <body>
+      <div style="text-align: center; margin-bottom: 48px;">
+        <p style="color: #B8860B; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 16px;">Carte Blanche</p>
+        <h1 style="font-size: 36px; font-family: Georgia, serif; margin: 0 0 8px 0;">${menu.carteBlanche.phrase}</h1>
+        ${menu.carteBlanche.phraseCn ? `<p style="font-size: 24px; font-family: Georgia, serif; color: #666; margin: 0 0 8px 0;">${menu.carteBlanche.phraseCn}</p>` : ''}
+        <p style="font-size: 24px; margin: 0;">${menu.carteBlanche.symbol}</p>
+      </div>
+
+      <div style="text-align: center; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; padding: 32px 0; margin-bottom: 48px;">
+        ${menu.manifesto.map(line => `<p style="font-size: 16px; font-family: Georgia, serif; font-style: italic; color: #444; margin: 8px 0;">${line}</p>`).join('')}
+      </div>
+
+      ${dishesHTML}
+
+      <div style="border-top: 1px solid #e0e0e0; padding-top: 24px; margin-top: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <span style="font-size: 16px; color: #666;">Total per person</span>
+          <span style="font-size: 28px; font-family: Georgia, serif;">${symbol}${menu.totalCost}</span>
+        </div>
+        ${menu.chefsNotes ? `
+          <div style="background: #f5f5f5; padding: 20px; border-radius: 8px;">
+            <h4 style="font-size: 12px; color: #B8860B; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 12px 0;">Chef's Notes</h4>
+            <p style="font-size: 14px; color: #666; line-height: 1.6; margin: 0;">${menu.chefsNotes}</p>
+          </div>
+        ` : ''}
+      </div>
+
+      <footer style="text-align: center; margin-top: 48px; padding-top: 24px; border-top: 1px solid #e0e0e0;">
+        <p style="font-size: 11px; color: #999;">Generated by WeEat • ${input.location} • ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+      </footer>
+    </body>
+    </html>
+  `;
+}
+
+// Helper function to generate share text
+function generateShareText(menu: GeneratedMenu, input: MenuInput, symbol: string): string {
+  const dishes = menu.dishes.map((d, i) => `${i + 1}. ${d.name} - ${symbol}${d.cost}`).join('\n');
+  
+  return `🍽️ ${menu.carteBlanche.phrase} ${menu.carteBlanche.symbol}
+
+${menu.manifesto.join('\n')}
+
+Menu:
+${dishes}
+
+Total: ${symbol}${menu.totalCost} per person
+
+📍 ${input.location}
+📅 ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+
+Generated by WeEat`;
 }

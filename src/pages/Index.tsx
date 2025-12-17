@@ -1,39 +1,121 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Hero } from '@/components/Hero';
 import { InputForm } from '@/components/InputForm';
 import { GeneratingState } from '@/components/GeneratingState';
 import { MenuOutput } from '@/components/MenuOutput';
 import { MenuInput, GeneratedMenu } from '@/types/menu';
-import { mockMenu } from '@/data/mockMenu';
+import { supabase } from '@/integrations/supabase/client';
+import { User } from '@supabase/supabase-js';
+import { toast } from 'sonner';
+import { LogIn, LogOut } from 'lucide-react';
 
 type AppState = 'hero' | 'input' | 'generating' | 'output';
 
 const Index = () => {
+  const navigate = useNavigate();
   const [appState, setAppState] = useState<AppState>('hero');
   const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    // Auth state listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const handleStart = () => {
     setAppState('input');
-    // Smooth scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleGenerate = (input: MenuInput) => {
+  const handleGenerate = async (input: MenuInput) => {
     setMenuInput(input);
     setAppState('generating');
+    setIsGenerating(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-menu', {
+        body: { input },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      if (data?.menu) {
+        setGeneratedMenu(data.menu);
+        setAppState('output');
+      } else {
+        throw new Error('No menu data received');
+      }
+    } catch (error) {
+      console.error('Generation error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to generate menu. Please try again.');
+      setAppState('input');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleGenerationComplete = () => {
-    // In production, this would come from the AI API
-    setGeneratedMenu(mockMenu);
-    setAppState('output');
+    // This is now handled by the AI response
   };
 
-  const handleRegenerate = () => {
-    setAppState('input');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleRegenerate = async () => {
+    // Regenerate with the same input - stays on current page
+    if (menuInput) {
+      setAppState('generating');
+      setIsGenerating(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      try {
+        const { data, error } = await supabase.functions.invoke('generate-menu', {
+          body: { input: menuInput },
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        if (data?.error) {
+          throw new Error(data.error);
+        }
+
+        if (data?.menu) {
+          setGeneratedMenu(data.menu);
+          setAppState('output');
+          toast.success('Menu regenerated!');
+        } else {
+          throw new Error('No menu data received');
+        }
+      } catch (error) {
+        console.error('Regeneration error:', error);
+        toast.error(error instanceof Error ? error.message : 'Failed to regenerate menu. Please try again.');
+        setAppState('output'); // Stay on output page on error
+      } finally {
+        setIsGenerating(false);
+      }
+    }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success('Signed out successfully');
   };
 
   return (
@@ -48,14 +130,37 @@ const Index = () => {
             >
               WeEat
             </button>
-            {appState === 'output' && (
-              <button 
-                onClick={handleRegenerate}
-                className="text-sm text-stone hover:text-charcoal transition-colors"
-              >
-                New Menu
-              </button>
-            )}
+            <div className="flex items-center gap-4">
+              {appState === 'output' && (
+                <button 
+                  onClick={() => {
+                    setMenuInput(null);
+                    setGeneratedMenu(null);
+                    setAppState('input');
+                  }}
+                  className="text-sm text-stone hover:text-charcoal transition-colors"
+                >
+                  New Menu
+                </button>
+              )}
+              {user ? (
+                <button
+                  onClick={handleSignOut}
+                  className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/auth')}
+                  className="flex items-center gap-2 text-sm text-gold hover:text-gold-dark transition-colors"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span className="hidden sm:inline">Sign In</span>
+                </button>
+              )}
+            </div>
           </div>
         </header>
       )}
@@ -63,8 +168,15 @@ const Index = () => {
       {/* Main content with padding for fixed header */}
       <div className={appState !== 'generating' ? 'pt-16' : ''}>
         {appState === 'hero' && <Hero onStart={handleStart} />}
-        {appState === 'input' && <InputForm onGenerate={handleGenerate} />}
-        {appState === 'generating' && <GeneratingState onComplete={handleGenerationComplete} />}
+        {appState === 'input' && (
+          <InputForm 
+            onGenerate={handleGenerate} 
+            initialInput={menuInput}
+          />
+        )}
+        {appState === 'generating' && (
+          <GeneratingState onComplete={handleGenerationComplete} />
+        )}
         {appState === 'output' && menuInput && generatedMenu && (
           <MenuOutput 
             menu={generatedMenu} 

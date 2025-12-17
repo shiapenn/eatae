@@ -9,6 +9,14 @@ export interface MenuInput {
   language: 'en' | 'cn' | 'bilingual';
 }
 
+export interface Recipe {
+  ingredients: string[];
+  steps: string[];
+  cookingTime: string;
+  servings: string;
+  tips: string;
+}
+
 export interface Dish {
   name: string;
   nameCn?: string;
@@ -18,6 +26,7 @@ export interface Dish {
   harvestTime?: string;
   flavorMolecule?: string;
   unitCost?: string;
+  recipe?: Recipe;
 }
 
 export interface GeneratedMenu {
@@ -62,3 +71,49 @@ export const LANGUAGES = [
   { code: 'cn', name: '中文' },
   { code: 'bilingual', name: 'Bilingual' },
 ] as const;
+
+// Currency detection based on location
+export const LOCATION_CURRENCY_MAP: Record<string, string> = {
+  'united states': 'USD',
+  'usa': 'USD',
+  'us': 'USD',
+  'america': 'USD',
+  'new york': 'USD',
+  'los angeles': 'USD',
+  'san francisco': 'USD',
+  'chicago': 'USD',
+  'china': 'CNY',
+  'shanghai': 'CNY',
+  'beijing': 'CNY',
+  'guangzhou': 'CNY',
+  'shenzhen': 'CNY',
+  'hong kong': 'HKD',
+  'australia': 'AUD',
+  'sydney': 'AUD',
+  'melbourne': 'AUD',
+  'brisbane': 'AUD',
+  'singapore': 'SGD',
+  'uk': 'GBP',
+  'united kingdom': 'GBP',
+  'london': 'GBP',
+  'manchester': 'GBP',
+  'europe': 'EUR',
+  'france': 'EUR',
+  'germany': 'EUR',
+  'italy': 'EUR',
+  'spain': 'EUR',
+  'paris': 'EUR',
+  'berlin': 'EUR',
+  'rome': 'EUR',
+  'madrid': 'EUR',
+};
+
+export function detectCurrencyFromLocation(location: string): string | null {
+  const lowerLocation = location.toLowerCase().trim();
+  for (const [key, currency] of Object.entries(LOCATION_CURRENCY_MAP)) {
+    if (lowerLocation.includes(key)) {
+      return currency;
+    }
+  }
+  return null;
+}
