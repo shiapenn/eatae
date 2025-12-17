@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react';
-import { MapPin, Calendar, DollarSign, Users, ChefHat, Leaf, Globe } from 'lucide-react';
+import { Calendar, DollarSign, Users, ChefHat, Leaf, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MenuInput, DEVICES, CURRENCIES, LANGUAGES } from '@/types/menu';
+import { LocationInput } from '@/components/LocationInput';
+import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation } from '@/types/menu';
 import { cn } from '@/lib/utils';
 
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
+  initialInput?: MenuInput | null;
 }
 
-export function InputForm({ onGenerate }: InputFormProps) {
+export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   const [step, setStep] = useState(1);
-  const [input, setInput] = useState<MenuInput>({
+  const [input, setInput] = useState<MenuInput>(initialInput || {
     location: '',
     date: '',
     budget: 100,
@@ -23,17 +25,34 @@ export function InputForm({ onGenerate }: InputFormProps) {
     language: 'en',
   });
 
-  // Set default date to next Saturday
+  // Set default date to next Saturday if not provided
   useEffect(() => {
-    const today = new Date();
-    const daysUntilSaturday = (6 - today.getDay() + 7) % 7 || 7;
-    const nextSaturday = new Date(today);
-    nextSaturday.setDate(today.getDate() + daysUntilSaturday);
-    setInput(prev => ({
-      ...prev,
-      date: nextSaturday.toISOString().split('T')[0],
-    }));
-  }, []);
+    if (!initialInput?.date) {
+      const today = new Date();
+      const daysUntilSaturday = (6 - today.getDay() + 7) % 7 || 7;
+      const nextSaturday = new Date(today);
+      nextSaturday.setDate(today.getDate() + daysUntilSaturday);
+      setInput(prev => ({
+        ...prev,
+        date: nextSaturday.toISOString().split('T')[0],
+      }));
+    }
+  }, [initialInput]);
+
+  // Auto-detect currency when location changes
+  const handleLocationChange = (location: string) => {
+    setInput(prev => ({ ...prev, location }));
+    
+    // Try to detect currency from typed location
+    const detectedCurrency = detectCurrencyFromLocation(location);
+    if (detectedCurrency) {
+      setInput(prev => ({ ...prev, currency: detectedCurrency }));
+    }
+  };
+
+  const handleCurrencyDetected = (currency: string) => {
+    setInput(prev => ({ ...prev, currency }));
+  };
 
   const toggleDevice = (device: string) => {
     setInput(prev => ({
@@ -81,19 +100,12 @@ export function InputForm({ onGenerate }: InputFormProps) {
               <p className="text-stone text-sm">Tell us where and when</p>
             </div>
 
-            {/* Location */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal">
-                <MapPin className="w-4 h-4 text-gold" />
-                Location
-              </Label>
-              <Input
-                placeholder="Enter your city (e.g., Shanghai, Melbourne)"
-                value={input.location}
-                onChange={(e) => setInput(prev => ({ ...prev, location: e.target.value }))}
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-              />
-            </div>
+            {/* Location with geolocation */}
+            <LocationInput
+              value={input.location}
+              onChange={handleLocationChange}
+              onCurrencyDetected={handleCurrencyDetected}
+            />
 
             {/* Date & Persons */}
             <div className="grid grid-cols-2 gap-4">
