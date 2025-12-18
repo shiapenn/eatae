@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
+  const pendingSaveRef = useRef(false);
   
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -67,6 +68,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
   const handleSaveMenu = async () => {
     if (!user) {
+      pendingSaveRef.current = true;
       setShowAuthModal(true);
       return;
     }
@@ -338,14 +340,24 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
       {/* Auth Modal for unauthenticated users */}
       <AuthModal
         open={showAuthModal}
-        onOpenChange={setShowAuthModal}
+        onOpenChange={(open) => {
+          setShowAuthModal(open);
+          if (!open) {
+            // Reset pending states when modal closes without auth
+            pendingSaveRef.current = false;
+          }
+        }}
         onAuthenticated={async (authenticatedUser) => {
           // Handle pending recipe view
           if (pendingRecipeDish) {
             setSelectedDish(pendingRecipeDish);
             setPendingRecipeDish(null);
-          } else {
-            // Save menu after authentication
+            return;
+          }
+          
+          // Handle pending save
+          if (pendingSaveRef.current) {
+            pendingSaveRef.current = false;
             setIsSaving(true);
             try {
               const { error } = await supabase

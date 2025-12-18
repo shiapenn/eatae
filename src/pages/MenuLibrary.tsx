@@ -141,14 +141,6 @@ export default function MenuLibrary() {
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/', { state: { startInput: true } })}
-              className="border-stone/20 hover:border-gold"
-            >
-              Create
-            </Button>
             {user && <UserDropdown user={user} />}
           </div>
         </div>
@@ -172,14 +164,25 @@ export default function MenuLibrary() {
           </div>
 
           {menus.length === 0 ? (
-            <div className="text-center py-20 bg-card rounded-lg border border-stone/10">
-              <ChefHat className="w-16 h-16 mx-auto text-stone/30 mb-4" />
-              <h2 className="text-xl font-serif text-charcoal mb-2">No saved menus yet</h2>
-              <p className="text-stone text-sm mb-6">
-                Create your first one in under 30 seconds.
+            <div className="text-center py-24 px-8">
+              <div className="relative inline-block mb-8">
+                <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
+                <div className="relative w-24 h-24 bg-gradient-to-br from-gold/20 to-gold/5 rounded-full flex items-center justify-center mx-auto border border-gold/20">
+                  <ChefHat className="w-12 h-12 text-gold/60" />
+                </div>
+              </div>
+              <h2 className="text-2xl font-serif text-charcoal mb-3">Your menu collection is empty</h2>
+              <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
+                Generate personalized menus with seasonal ingredients and local flavors.
               </p>
-              <Button variant="hero" onClick={() => navigate('/', { state: { startInput: true } })}>
-                Create
+              <Button 
+                variant="hero" 
+                size="lg"
+                onClick={() => navigate('/', { state: { startInput: true } })}
+                className="gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Create Your First Menu
               </Button>
             </div>
           ) : (

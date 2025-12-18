@@ -3,6 +3,7 @@ import { MapPin, Loader2, X, Navigation } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
 interface LocationInputProps {
@@ -158,38 +159,36 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   return (
     <div ref={containerRef} className="relative space-y-2">
-      {/* Permission Dialog */}
-      {showPermissionDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 backdrop-blur-sm">
-          <div className="bg-ivory rounded-lg shadow-xl p-6 mx-4 max-w-sm w-full animate-fade-up">
-            <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Navigation className="w-8 h-8 text-gold" />
-              </div>
-              <h3 className="text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
-              <p className="text-sm text-stone">
-                WhatEat can detect your location automatically to suggest local seasonal ingredients.
-              </p>
+      {/* Permission Dialog - using Dialog component for proper portal behavior */}
+      <Dialog open={showPermissionDialog} onOpenChange={(open) => !open && handleDeclineGeolocation()}>
+        <DialogContent className="sm:max-w-sm p-6">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Navigation className="w-8 h-8 text-gold" />
             </div>
-            <div className="flex gap-3">
-              <Button
-                variant="minimal"
-                onClick={handleDeclineGeolocation}
-                className="flex-1"
-              >
-                Enter Manually
-              </Button>
-              <Button
-                variant="hero"
-                onClick={handleGeolocation}
-                className="flex-1"
-              >
-                Allow
-              </Button>
-            </div>
+            <h3 className="text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
+            <p className="text-sm text-stone">
+              WhatEat can detect your location automatically to suggest local seasonal ingredients.
+            </p>
           </div>
-        </div>
-      )}
+          <div className="flex gap-3">
+            <Button
+              variant="minimal"
+              onClick={handleDeclineGeolocation}
+              className="flex-1"
+            >
+              Enter Manually
+            </Button>
+            <Button
+              variant="hero"
+              onClick={handleGeolocation}
+              className="flex-1"
+            >
+              Allow
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Label className="flex items-center gap-2 text-charcoal">
         <MapPin className="w-4 h-4 text-gold" />
