@@ -37,20 +37,41 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const handleGoogleAuth = async () => {
     setLoading(true);
     try {
+      // In the Lovable preview (embedded iframe), Google often blocks OAuth.
+      // If embedded, open the provider URL in a new tab.
+      let inIframe = false;
+      try {
+        inIframe = window.self !== window.top;
+      } catch {
+        inIframe = true;
+      }
+
       const redirectTo = window.location.origin; // avoid trailing slash mismatches
-      const { error } = await supabase.auth.signInWithOAuth({
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo,
           queryParams: {
             prompt: 'select_account',
           },
+          skipBrowserRedirect: inIframe,
         },
       });
 
       if (error) {
         console.error('Google OAuth error:', error);
         toast.error(error.message);
+        return;
+      }
+
+      if (inIframe && data?.url) {
+        const popup = window.open(data.url, '_blank', 'noopener,noreferrer');
+        if (!popup) {
+          toast.error('Popup blocked. Please allow popups and try again.');
+        } else {
+          toast('Continue in the new tab to finish Google sign-in.');
+        }
       }
     } catch (error) {
       console.error('Google OAuth exception:', error);
