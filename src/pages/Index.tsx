@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Hero } from '@/components/Hero';
 import { InputForm } from '@/components/InputForm';
 import { GeneratingState } from '@/components/GeneratingState';
@@ -8,12 +8,13 @@ import { MenuInput, GeneratedMenu } from '@/types/menu';
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, User as UserIcon } from 'lucide-react';
 
 type AppState = 'hero' | 'input' | 'generating' | 'output';
 
 const Index = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [appState, setAppState] = useState<AppState>('hero');
   const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
@@ -32,6 +33,18 @@ const Index = () => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Handle viewing saved menus passed via navigation state
+  useEffect(() => {
+    const state = location.state as { viewMenu?: any } | null;
+    if (state?.viewMenu) {
+      setGeneratedMenu(state.viewMenu.menu_data);
+      setMenuInput(state.viewMenu.input_data);
+      setAppState('output');
+      // Clear the state
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   const handleStart = () => {
     setAppState('input');
@@ -143,6 +156,22 @@ const Index = () => {
                   New Menu
                 </button>
               )}
+              {user && (
+                <>
+                  <button 
+                    onClick={() => navigate('/menu-library')}
+                    className="text-sm text-stone hover:text-charcoal transition-colors"
+                  >
+                    Menu
+                  </button>
+                  <button 
+                    onClick={() => navigate('/account')}
+                    className="text-sm text-stone hover:text-charcoal transition-colors"
+                  >
+                    <UserIcon className="w-4 h-4" />
+                  </button>
+                </>
+              )}
               {user ? (
                 <button
                   onClick={handleSignOut}
@@ -181,7 +210,8 @@ const Index = () => {
           <MenuOutput 
             menu={generatedMenu} 
             input={menuInput} 
-            onRegenerate={handleRegenerate} 
+            onRegenerate={handleRegenerate}
+            user={user}
           />
         )}
       </div>

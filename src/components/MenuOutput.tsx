@@ -1,23 +1,28 @@
 import { useState } from 'react';
-import { Download, Share2, RefreshCw, Info, BookOpen, Loader2 } from 'lucide-react';
+import { Download, RefreshCw, Info, BookOpen, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
+import { ShareMenuPopover } from '@/components/ShareMenuPopover';
+import { SaveMenuModal } from '@/components/SaveMenuModal';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { User } from '@supabase/supabase-js';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface MenuOutputProps {
   menu: GeneratedMenu;
   input: MenuInput;
   onRegenerate: () => void;
+  user: User | null;
 }
 
-export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
+export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps) {
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [isSharing, setIsSharing] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
   
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -47,38 +52,6 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
       toast.error('Failed to export PDF. Please try again.');
     } finally {
       setIsExporting(false);
-    }
-  };
-
-  const handleShare = async () => {
-    setIsSharing(true);
-    
-    try {
-      const shareText = generateShareText(menu, input, symbol);
-      
-      if (navigator.share) {
-        await navigator.share({
-          title: `WhatEat Menu: ${menu.carteBlanche.phrase}`,
-          text: shareText,
-          url: window.location.href,
-        });
-        toast.success('Menu shared successfully!');
-      } else {
-        await navigator.clipboard.writeText(shareText);
-        toast.success('Menu copied to clipboard!');
-      }
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') {
-        try {
-          const shareText = generateShareText(menu, input, symbol);
-          await navigator.clipboard.writeText(shareText);
-          toast.success('Menu copied to clipboard!');
-        } catch {
-          toast.error('Failed to share menu. Please try again.');
-        }
-      }
-    } finally {
-      setIsSharing(false);
     }
   };
 
@@ -233,49 +206,58 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
-          <Button 
-            variant="gold" 
-            size="lg" 
-            className="w-full sm:w-auto"
-            onClick={handleExportPDF}
-            disabled={isExporting}
-          >
-            {isExporting ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Download className="w-4 h-4 mr-2" />
-            )}
-            Export PDF
-          </Button>
-          <Button 
-            variant="minimal" 
-            size="lg" 
-            className="w-full sm:w-auto"
-            onClick={handleShare}
-            disabled={isSharing}
-          >
-            {isSharing ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Share2 className="w-4 h-4 mr-2" />
-            )}
-            Share Menu
-          </Button>
-          <Button 
-            variant="minimal" 
-            size="lg" 
-            onClick={handleRegenerate} 
-            className="w-full sm:w-auto"
-            disabled={isRegenerating}
-          >
-            {isRegenerating ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <RefreshCw className="w-4 h-4 mr-2" />
-            )}
-            Regenerate
-          </Button>
+        <div className="space-y-4 pt-8">
+          {/* Primary Actions - Full Width */}
+          <div className="flex flex-col gap-3">
+            <Button 
+              variant="hero" 
+              size="lg" 
+              className="w-full"
+              onClick={() => setShowSaveModal(true)}
+            >
+              <Save className="w-4 h-4 mr-2" />
+              Save Menu
+            </Button>
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="w-full border-stone/20 hover:border-gold"
+              onClick={handleExportPDF}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
+              Export PDF
+            </Button>
+          </div>
+          
+          {/* Tertiary Actions - Icon Buttons */}
+          <div className="flex items-center justify-center gap-2">
+            <ShareMenuPopover menu={menu} input={input} />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+                  onClick={handleRegenerate}
+                  disabled={isRegenerating}
+                >
+                  {isRegenerating ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-5 h-5" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Regenerate with same inputs</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         {/* Footer */}
@@ -293,6 +275,16 @@ export function MenuOutput({ menu, input, onRegenerate }: MenuOutputProps) {
           onClose={() => setSelectedDish(null)}
         />
       )}
+
+      {/* Save Menu Modal */}
+      <SaveMenuModal
+        open={showSaveModal}
+        onOpenChange={setShowSaveModal}
+        menu={menu}
+        input={input}
+        user={user}
+        onSaved={() => toast.success('Menu saved to your library!')}
+      />
     </section>
   );
 }
