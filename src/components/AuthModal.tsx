@@ -39,16 +39,34 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     try {
       const redirectTo = window.location.origin;
 
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo,
+          skipBrowserRedirect: true, // Always skip so we can open in popup
         },
       });
 
       if (error) {
-        // Do not log sensitive details; message is safe.
         toast.error(error.message);
+        return;
+      }
+
+      if (data?.url) {
+        // Open OAuth in a popup to avoid iframe blocking
+        const width = 500;
+        const height = 600;
+        const left = window.screenX + (window.outerWidth - width) / 2;
+        const top = window.screenY + (window.outerHeight - height) / 2;
+        const popup = window.open(
+          data.url,
+          'google-oauth',
+          `width=${width},height=${height},left=${left},top=${top},popup=yes`
+        );
+
+        if (!popup) {
+          toast.error('Popup blocked. Please allow popups and try again.');
+        }
       }
     } catch {
       toast.error('Google sign-in failed. Please try again.');
