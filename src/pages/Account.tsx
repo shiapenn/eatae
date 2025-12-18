@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Save, Mail, User as UserIcon } from 'lucide-react';
+import { UserDropdown } from '@/components/UserDropdown';
 
 interface Profile {
   id: string;
@@ -111,11 +112,6 @@ export default function Account() {
     }
   };
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    toast.success('Signed out successfully');
-    navigate('/');
-  };
 
   if (loading) {
     return (
@@ -130,26 +126,21 @@ export default function Account() {
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <button 
-            onClick={() => navigate('/')}
-            className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
-          >
-            WhatEat
-          </button>
-          <nav className="flex items-center gap-6">
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => navigate('/')}
+              className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
+            >
+              WhatEat
+            </button>
             <button 
               onClick={() => navigate('/menu-library')}
               className="text-sm text-stone hover:text-charcoal transition-colors"
             >
               Menu
             </button>
-            <button 
-              onClick={() => navigate('/account')}
-              className="text-sm text-gold font-medium"
-            >
-              Account
-            </button>
-          </nav>
+          </div>
+          {user && <UserDropdown user={user} />}
         </div>
       </header>
 
@@ -164,7 +155,7 @@ export default function Account() {
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-3xl font-serif text-charcoal mb-8">Account Settings</h1>
+          <h1 className="text-3xl font-serif text-charcoal mb-8">Personal Info</h1>
 
           <div className="space-y-6">
             {/* Display Name */}
@@ -214,18 +205,6 @@ export default function Account() {
               )}
               Save Changes
             </Button>
-
-            {/* Sign Out */}
-            <div className="pt-6 border-t border-stone/10">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full text-stone hover:text-red-500 hover:border-red-500/30"
-                onClick={handleSignOut}
-              >
-                Sign Out
-              </Button>
-            </div>
           </div>
         </div>
       </div>

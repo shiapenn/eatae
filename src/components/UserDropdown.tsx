@@ -1,0 +1,77 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { User as UserIcon, LogOut, ChevronDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+interface UserDropdownProps {
+  user: User;
+}
+
+export function UserDropdown({ user }: UserDropdownProps) {
+  const navigate = useNavigate();
+  const [displayName, setDisplayName] = useState<string>('');
+
+  useEffect(() => {
+    fetchDisplayName();
+  }, [user]);
+
+  const fetchDisplayName = async () => {
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('user_id', user.id)
+        .single();
+
+      if (data?.display_name) {
+        setDisplayName(data.display_name);
+      } else {
+        setDisplayName(user.email?.split('@')[0] || 'User');
+      }
+    } catch (error) {
+      setDisplayName(user.email?.split('@')[0] || 'User');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success('Signed out successfully');
+    navigate('/');
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors outline-none">
+        <UserIcon className="w-4 h-4" />
+        <span className="hidden sm:inline max-w-[100px] truncate">{displayName}</span>
+        <ChevronDown className="w-3 h-3" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem 
+          onClick={() => navigate('/account')}
+          className="cursor-pointer"
+        >
+          <UserIcon className="w-4 h-4 mr-2" />
+          Personal Info
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem 
+          onClick={handleSignOut}
+          className="cursor-pointer text-red-500 focus:text-red-500"
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          Sign Out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

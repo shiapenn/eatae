@@ -8,7 +8,8 @@ import { MenuInput, GeneratedMenu } from '@/types/menu';
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
-import { LogIn, LogOut, User as UserIcon } from 'lucide-react';
+import { LogIn } from 'lucide-react';
+import { UserDropdown } from '@/components/UserDropdown';
 
 type AppState = 'hero' | 'input' | 'generating' | 'output';
 
@@ -34,13 +35,17 @@ const Index = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Handle viewing saved menus passed via navigation state
+  // Handle viewing saved menus or starting input form via navigation state
   useEffect(() => {
-    const state = location.state as { viewMenu?: any } | null;
+    const state = location.state as { viewMenu?: any; startInput?: boolean } | null;
     if (state?.viewMenu) {
       setGeneratedMenu(state.viewMenu.menu_data);
       setMenuInput(state.viewMenu.input_data);
       setAppState('output');
+      // Clear the state
+      window.history.replaceState({}, document.title);
+    } else if (state?.startInput) {
+      setAppState('input');
       // Clear the state
       window.history.replaceState({}, document.title);
     }
@@ -126,9 +131,10 @@ const Index = () => {
     }
   };
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    toast.success('Signed out successfully');
+  const handleCreateNew = () => {
+    setMenuInput(null);
+    setGeneratedMenu(null);
+    setAppState('input');
   };
 
   return (
@@ -137,49 +143,33 @@ const Index = () => {
       {appState !== 'generating' && (
         <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
           <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <button 
-              onClick={() => setAppState('hero')}
-              className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
-            >
-              WhatEat
-            </button>
+            <div className="flex items-center gap-6">
+              <button 
+                onClick={() => setAppState('hero')}
+                className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
+              >
+                WhatEat
+              </button>
+              {user && (
+                <button 
+                  onClick={() => navigate('/menu-library')}
+                  className="text-sm text-stone hover:text-charcoal transition-colors"
+                >
+                  Menu
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-4">
               {appState === 'output' && (
                 <button 
-                  onClick={() => {
-                    setMenuInput(null);
-                    setGeneratedMenu(null);
-                    setAppState('input');
-                  }}
+                  onClick={handleCreateNew}
                   className="text-sm text-stone hover:text-charcoal transition-colors"
                 >
-                  New Menu
+                  Create
                 </button>
-              )}
-              {user && (
-                <>
-                  <button 
-                    onClick={() => navigate('/menu-library')}
-                    className="text-sm text-stone hover:text-charcoal transition-colors"
-                  >
-                    Menu
-                  </button>
-                  <button 
-                    onClick={() => navigate('/account')}
-                    className="text-sm text-stone hover:text-charcoal transition-colors"
-                  >
-                    <UserIcon className="w-4 h-4" />
-                  </button>
-                </>
               )}
               {user ? (
-                <button
-                  onClick={handleSignOut}
-                  className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
+                <UserDropdown user={user} />
               ) : (
                 <button
                   onClick={() => navigate('/auth')}
