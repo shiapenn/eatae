@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
-import { SaveMenuModal } from '@/components/SaveMenuModal';
+import { AuthModal } from '@/components/AuthModal';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { supabase } from '@/integrations/supabase/client';
 
 interface MenuOutputProps {
   menu: GeneratedMenu;
@@ -18,11 +20,14 @@ interface MenuOutputProps {
 }
 
 export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps) {
+  const navigate = useNavigate();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
-  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
   
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -58,6 +63,55 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const handleRegenerate = () => {
     setIsRegenerating(true);
     onRegenerate();
+  };
+
+  const handleSaveMenu = async () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase
+        .from('saved_menus')
+        .insert({
+          user_id: user.id,
+          menu_name: menu.carteBlanche.phrase,
+          carte_blanche_phrase: menu.carteBlanche.phrase,
+          carte_blanche_symbol: menu.carteBlanche.symbol,
+          dining_date: input.date,
+          diners: input.persons,
+          location: input.location,
+          budget: input.budget,
+          currency: input.currency,
+          menu_data: menu as any,
+          input_data: input as any,
+        } as any);
+
+      if (error) throw error;
+      
+      toast.success('Menu saved! View it in your Menu library.', {
+        action: {
+          label: 'View Menu',
+          onClick: () => navigate('/menu-library'),
+        },
+      });
+    } catch (error) {
+      console.error('Error saving menu:', error);
+      toast.error('Failed to save menu');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleViewRecipe = (dish: Dish) => {
+    if (!user) {
+      setPendingRecipeDish(dish);
+      setShowAuthModal(true);
+      return;
+    }
+    setSelectedDish(dish);
   };
 
   return (
@@ -138,7 +192,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
                   <Button
                     variant="hero"
                     size="sm"
-                    onClick={() => setSelectedDish(dish)}
+                    onClick={() => handleViewRecipe(dish)}
                     className="mb-4"
                   >
                     <BookOpen className="w-4 h-4 mr-2" />
@@ -213,9 +267,14 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               variant="hero" 
               size="lg" 
               className="w-full"
-              onClick={() => setShowSaveModal(true)}
+              onClick={handleSaveMenu}
+              disabled={isSaving}
             >
-              <Save className="w-4 h-4 mr-2" />
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
               Save Menu
             </Button>
             <Button 
@@ -276,14 +335,10 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         />
       )}
 
-      {/* Save Menu Modal */}
-      <SaveMenuModal
-        open={showSaveModal}
-        onOpenChange={setShowSaveModal}
-        menu={menu}
-        input={input}
-        user={user}
-        onSaved={() => toast.success('Menu saved to your library!')}
+      {/* Auth Modal for unauthenticated users */}
+      <AuthModal
+        open={showAuthModal}
+        onOpenChange={setShowAuthModal}
       />
     </section>
   );
