@@ -47,7 +47,7 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // WeEat custom colors
+        // WhatEat custom colors
         ivory: "hsl(var(--ivory))",
         stone: {
           DEFAULT: "hsl(var(--stone))",
@@ -62,6 +62,7 @@ export default {
       },
       fontFamily: {
         serif: ["'Cormorant Garamond'", "Georgia", "serif"],
+        "serif-cn": ["'Noto Serif SC'", "'Source Han Serif SC'", "'Songti SC'", "SimSun", "serif"],
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
       },
       borderRadius: {

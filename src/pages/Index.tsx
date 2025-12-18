@@ -128,7 +128,7 @@ const Index = () => {
               onClick={() => setAppState('hero')}
               className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
             >
-              WeEat
+              WhatEat
             </button>
             <div className="flex items-center gap-4">
               {appState === 'output' && (

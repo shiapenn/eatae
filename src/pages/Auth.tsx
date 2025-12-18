@@ -65,7 +65,7 @@ export default function Auth() {
             toast.error(error.message);
           }
         } else {
-          toast.success('Account created! You can now use WeEat.');
+          toast.success('Account created! You can now use WhatEat.');
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -119,13 +119,13 @@ export default function Auth() {
           className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-8"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm">Back to WeEat</span>
+          <span className="text-sm">Back to WhatEat</span>
         </button>
 
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-serif text-charcoal mb-2">
-            {mode === 'signin' ? 'Welcome Back' : 'Join WeEat'}
+            {mode === 'signin' ? 'Welcome Back' : 'Join WhatEat'}
           </h1>
           <p className="text-stone text-sm">
             {mode === 'signin' 
