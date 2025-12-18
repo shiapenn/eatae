@@ -17,19 +17,19 @@ export function Hero({ onStart }: HeroProps) {
         {/* Logo */}
         <div className="mb-12 opacity-0 animate-fade-up">
           <h1 className="text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">
-            WeEat
+            WhatEat
           </h1>
           <div className="w-16 h-px bg-gold mx-auto mt-4" />
         </div>
 
         {/* Tagline */}
         <p className="text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-4 opacity-0 animate-fade-up stagger-1">
-          AI-Native Menu Engineering
+          Where Microclimate Meets Menu
         </p>
         
         <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-12 opacity-0 animate-fade-up stagger-2">
-          Transform minimal inputs into scientifically precise, narrative-rich Chinese fusion menus. 
-          Reduce R&D time by 90% with elegant, locally-sourced storytelling.
+          Let your kitchen speak the language of soil, season, and science. 
+          Generate budget-perfect, narrative-driven Chinese fusion menus, instantly, elegantly, anywhere in the world.
         </p>
 
         {/* CTA */}

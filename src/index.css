@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    /* WeEat Design System - Ivory, Stone, Charcoal + Gold Accent */
+    /* WhatEat Design System - Ivory, Stone, Charcoal + Gold Accent */
     --background: 48 50% 98%;
     --foreground: 0 0% 17%;
 
@@ -37,7 +37,7 @@
 
     --radius: 0.25rem;
 
-    /* Custom WeEat tokens */
+    /* Custom WhatEat tokens */
     --ivory: 48 50% 98%;
     --stone: 38 14% 68%;
     --stone-light: 40 20% 92%;
@@ -95,6 +95,10 @@
 @layer utilities {
   .font-serif {
     font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+  
+  .font-serif-cn {
+    font-family: 'Noto Serif SC', 'Source Han Serif SC', '思源宋体', 'Songti SC', SimSun, serif;
   }
   
   .font-sans {
