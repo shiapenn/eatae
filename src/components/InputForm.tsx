@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LocationInput } from '@/components/LocationInput';
-import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation } from '@/types/menu';
+import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelector';
+import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
+import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
 
 interface InputFormProps {
@@ -23,6 +25,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     devices: [],
     specialIngredient: '',
     language: 'en',
+    atmosphere: 'standard',
   });
 
   // Set default date to next Saturday if not provided
@@ -60,6 +63,20 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       devices: prev.devices.includes(device)
         ? prev.devices.filter(d => d !== device)
         : [...prev.devices, device],
+    }));
+  };
+
+  const handleAtmosphereChange = (value: string, option?: AtmosphereOption) => {
+    setInput(prev => ({
+      ...prev,
+      atmosphere: value,
+      atmosphereData: option ? {
+        id: option.id,
+        name: option.name,
+        nameCn: option.nameCn,
+        motif: option.motif,
+        colorAccent: option.colorAccent,
+      } : undefined,
     }));
   };
 
@@ -192,6 +209,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <h2 className="text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
               <p className="text-stone text-sm">Optional customizations</p>
             </div>
+
+            {/* Seasonal Atmosphere Selector */}
+            <SeasonalAtmosphereSelector
+              date={input.date}
+              value={input.atmosphere || 'standard'}
+              onChange={handleAtmosphereChange}
+            />
 
             {/* Devices */}
             <div className="space-y-3">

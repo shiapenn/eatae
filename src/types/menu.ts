@@ -1,3 +1,11 @@
+export interface AtmosphereData {
+  id: string;
+  name: string;
+  nameCn: string;
+  motif: string;
+  colorAccent: string;
+}
+
 export interface MenuInput {
   location: string;
   date: string;
@@ -7,6 +15,8 @@ export interface MenuInput {
   devices: string[];
   specialIngredient: string;
   language: 'en' | 'cn' | 'bilingual';
+  atmosphere?: string;
+  atmosphereData?: AtmosphereData;
 }
 
 export interface Recipe {
