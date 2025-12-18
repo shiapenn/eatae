@@ -1,0 +1,248 @@
+// Lunisolar Calendar Database for Solar Terms and Traditional Chinese Festivals
+
+export interface SolarTerm {
+  name: string;
+  nameCn: string;
+  month: number; // Gregorian month (1-12)
+  day: number; // Approximate day (can vary by ±1 day)
+  motif: string;
+  colorAccent: string; // HSL color
+  description: string;
+}
+
+export interface Festival {
+  name: string;
+  nameCn: string;
+  // For lunar calendar festivals, we store the lunar month/day
+  // For solar calendar festivals, isLunar = false
+  lunarMonth?: number;
+  lunarDay?: number;
+  // For solar calendar festivals
+  solarMonth?: number;
+  solarDay?: number;
+  isLunar: boolean;
+  motif: string;
+  colorAccent: string; // HSL color
+  description: string;
+}
+
+export interface AtmosphereOption {
+  id: string;
+  name: string;
+  nameCn: string;
+  type: 'term' | 'festival';
+  motif: string;
+  colorAccent: string;
+  daysAway: number;
+}
+
+// 24 Solar Terms (二十四节气)
+export const SOLAR_TERMS: SolarTerm[] = [
+  { name: 'Lichun', nameCn: '立春', month: 2, day: 4, motif: 'spring bud', colorAccent: '120 40% 50%', description: 'Beginning of Spring' },
+  { name: 'Yushui', nameCn: '雨水', month: 2, day: 19, motif: 'rain droplet', colorAccent: '200 50% 55%', description: 'Rain Water' },
+  { name: 'Jingzhe', nameCn: '惊蛰', month: 3, day: 6, motif: 'awakening insect', colorAccent: '80 45% 45%', description: 'Awakening of Insects' },
+  { name: 'Chunfen', nameCn: '春分', month: 3, day: 21, motif: 'cherry blossom', colorAccent: '340 60% 75%', description: 'Spring Equinox' },
+  { name: 'Qingming', nameCn: '清明', month: 4, day: 5, motif: 'willow branch', colorAccent: '100 50% 45%', description: 'Clear and Bright' },
+  { name: 'Guyu', nameCn: '谷雨', month: 4, day: 20, motif: 'grain rain', colorAccent: '150 40% 50%', description: 'Grain Rain' },
+  { name: 'Lixia', nameCn: '立夏', month: 5, day: 6, motif: 'summer leaf', colorAccent: '140 55% 40%', description: 'Beginning of Summer' },
+  { name: 'Xiaoman', nameCn: '小满', month: 5, day: 21, motif: 'wheat ear', colorAccent: '45 70% 55%', description: 'Grain Buds' },
+  { name: 'Mangzhong', nameCn: '芒种', month: 6, day: 6, motif: 'wheat awn', colorAccent: '40 65% 50%', description: 'Grain in Ear' },
+  { name: 'Xiazhi', nameCn: '夏至', month: 6, day: 21, motif: 'lotus', colorAccent: '340 55% 65%', description: 'Summer Solstice' },
+  { name: 'Xiaoshu', nameCn: '小暑', month: 7, day: 7, motif: 'cicada', colorAccent: '30 70% 55%', description: 'Minor Heat' },
+  { name: 'Dashu', nameCn: '大暑', month: 7, day: 23, motif: 'sun flame', colorAccent: '15 80% 55%', description: 'Major Heat' },
+  { name: 'Liqiu', nameCn: '立秋', month: 8, day: 8, motif: 'autumn leaf', colorAccent: '35 60% 50%', description: 'Beginning of Autumn' },
+  { name: 'Chushu', nameCn: '处暑', month: 8, day: 23, motif: 'cool breeze', colorAccent: '200 40% 60%', description: 'End of Heat' },
+  { name: 'Bailu', nameCn: '白露', month: 9, day: 8, motif: 'morning dew', colorAccent: '210 50% 70%', description: 'White Dew' },
+  { name: 'Qiufen', nameCn: '秋分', month: 9, day: 23, motif: 'osmanthus', colorAccent: '40 70% 60%', description: 'Autumn Equinox' },
+  { name: 'Hanlu', nameCn: '寒露', month: 10, day: 8, motif: 'cold dew', colorAccent: '220 45% 55%', description: 'Cold Dew' },
+  { name: 'Shuangjiang', nameCn: '霜降', month: 10, day: 24, motif: 'frost crystal', colorAccent: '240 30% 75%', description: 'Frost Descent' },
+  { name: 'Lidong', nameCn: '立冬', month: 11, day: 8, motif: 'winter branch', colorAccent: '220 30% 45%', description: 'Beginning of Winter' },
+  { name: 'Xiaoxue', nameCn: '小雪', month: 11, day: 22, motif: 'light snow', colorAccent: '210 25% 80%', description: 'Minor Snow' },
+  { name: 'Daxue', nameCn: '大雪', month: 12, day: 7, motif: 'snowflake', colorAccent: '200 20% 90%', description: 'Major Snow' },
+  { name: 'Dongzhi', nameCn: '冬至', month: 12, day: 22, motif: 'tangyuan', colorAccent: '0 0% 95%', description: 'Winter Solstice' },
+  { name: 'Xiaohan', nameCn: '小寒', month: 1, day: 6, motif: 'plum blossom', colorAccent: '350 50% 70%', description: 'Minor Cold' },
+  { name: 'Dahan', nameCn: '大寒', month: 1, day: 20, motif: 'ice crystal', colorAccent: '230 40% 80%', description: 'Major Cold' },
+];
+
+// 12 Major Traditional Chinese Festivals
+export const FESTIVALS: Festival[] = [
+  { 
+    name: 'Spring Festival', nameCn: '春节', 
+    lunarMonth: 1, lunarDay: 1, isLunar: true,
+    motif: 'red lantern', colorAccent: '0 75% 50%', 
+    description: 'Chinese New Year' 
+  },
+  { 
+    name: 'Lantern Festival', nameCn: '元宵节', 
+    lunarMonth: 1, lunarDay: 15, isLunar: true,
+    motif: 'paper lantern', colorAccent: '40 80% 55%', 
+    description: 'Yuanxiao Festival' 
+  },
+  { 
+    name: 'Qingming Festival', nameCn: '清明节', 
+    solarMonth: 4, solarDay: 5, isLunar: false,
+    motif: 'green willow', colorAccent: '120 45% 45%', 
+    description: 'Tomb Sweeping Day' 
+  },
+  { 
+    name: 'Dragon Boat Festival', nameCn: '端午节', 
+    lunarMonth: 5, lunarDay: 5, isLunar: true,
+    motif: 'dragon boat', colorAccent: '140 60% 40%', 
+    description: 'Duanwu Festival' 
+  },
+  { 
+    name: 'Qixi Festival', nameCn: '七夕节', 
+    lunarMonth: 7, lunarDay: 7, isLunar: true,
+    motif: 'magpie bridge', colorAccent: '280 45% 55%', 
+    description: 'Chinese Valentine\'s Day' 
+  },
+  { 
+    name: 'Ghost Festival', nameCn: '中元节', 
+    lunarMonth: 7, lunarDay: 15, isLunar: true,
+    motif: 'lotus lamp', colorAccent: '45 50% 50%', 
+    description: 'Zhongyuan Festival' 
+  },
+  { 
+    name: 'Mid-Autumn Festival', nameCn: '中秋节', 
+    lunarMonth: 8, lunarDay: 15, isLunar: true,
+    motif: 'full moon', colorAccent: '45 70% 65%', 
+    description: 'Moon Festival' 
+  },
+  { 
+    name: 'Double Ninth Festival', nameCn: '重阳节', 
+    lunarMonth: 9, lunarDay: 9, isLunar: true,
+    motif: 'chrysanthemum', colorAccent: '50 65% 55%', 
+    description: 'Chongyang Festival' 
+  },
+  { 
+    name: 'Winter Solstice Festival', nameCn: '冬至', 
+    solarMonth: 12, solarDay: 22, isLunar: false,
+    motif: 'tangyuan', colorAccent: '0 0% 95%', 
+    description: 'Dongzhi' 
+  },
+  { 
+    name: 'Laba Festival', nameCn: '腊八节', 
+    lunarMonth: 12, lunarDay: 8, isLunar: true,
+    motif: 'laba porridge', colorAccent: '25 50% 45%', 
+    description: 'Laba Rice Porridge Festival' 
+  },
+  { 
+    name: 'Little New Year', nameCn: '小年', 
+    lunarMonth: 12, lunarDay: 23, isLunar: true,
+    motif: 'kitchen god', colorAccent: '15 65% 50%', 
+    description: 'Preliminary Eve' 
+  },
+  { 
+    name: 'New Year\'s Eve', nameCn: '除夕', 
+    lunarMonth: 12, lunarDay: 30, isLunar: true,
+    motif: 'reunion dinner', colorAccent: '0 70% 45%', 
+    description: 'Chuxi' 
+  },
+];
+
+// Simplified lunar to solar date conversion
+// This is an approximation - a full implementation would need a proper lunar calendar library
+function lunarToSolar(lunarMonth: number, lunarDay: number, year: number): Date {
+  // Approximate offsets for lunar calendar (varies by year)
+  // This is a simplified calculation - in production, use a proper lunar calendar library
+  const baseOffset = 29; // Average days lunar is behind solar
+  const monthOffset = (lunarMonth - 1) * 29.5;
+  
+  // Approximate: Lunar New Year typically falls between Jan 21 - Feb 20
+  const lunarNewYearBase = new Date(year, 0, 22); // Jan 22 as average
+  
+  const daysFromLunarNewYear = monthOffset + lunarDay - 1;
+  const result = new Date(lunarNewYearBase);
+  result.setDate(result.getDate() + daysFromLunarNewYear);
+  
+  return result;
+}
+
+// Calculate days between two dates
+function daysBetween(date1: Date, date2: Date): number {
+  const oneDay = 24 * 60 * 60 * 1000;
+  return Math.round(Math.abs((date1.getTime() - date2.getTime()) / oneDay));
+}
+
+// Get atmosphere options based on selected date
+export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
+  const options: AtmosphereOption[] = [];
+  const year = selectedDate.getFullYear();
+  const threshold = 14; // Days within which to show atmosphere
+  
+  // Check solar terms
+  for (const term of SOLAR_TERMS) {
+    const termDate = new Date(year, term.month - 1, term.day);
+    
+    // Also check if the term from next year or previous year is closer
+    const termDateNextYear = new Date(year + 1, term.month - 1, term.day);
+    const termDatePrevYear = new Date(year - 1, term.month - 1, term.day);
+    
+    const dates = [termDate, termDateNextYear, termDatePrevYear];
+    
+    for (const date of dates) {
+      const daysAway = daysBetween(selectedDate, date);
+      if (daysAway <= threshold) {
+        options.push({
+          id: `term-${term.name}`,
+          name: `${term.name} ${term.description}`,
+          nameCn: term.nameCn,
+          type: 'term',
+          motif: term.motif,
+          colorAccent: term.colorAccent,
+          daysAway,
+        });
+        break;
+      }
+    }
+  }
+  
+  // Check festivals
+  for (const festival of FESTIVALS) {
+    let festivalDate: Date;
+    
+    if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
+      festivalDate = lunarToSolar(festival.lunarMonth, festival.lunarDay, year);
+    } else if (festival.solarMonth && festival.solarDay) {
+      festivalDate = new Date(year, festival.solarMonth - 1, festival.solarDay);
+    } else {
+      continue;
+    }
+    
+    // Check this year and next year
+    const dates = [festivalDate];
+    if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
+      dates.push(lunarToSolar(festival.lunarMonth, festival.lunarDay, year + 1));
+    } else if (festival.solarMonth && festival.solarDay) {
+      dates.push(new Date(year + 1, festival.solarMonth - 1, festival.solarDay));
+    }
+    
+    for (const date of dates) {
+      const daysAway = daysBetween(selectedDate, date);
+      if (daysAway <= threshold) {
+        options.push({
+          id: `festival-${festival.name.replace(/\s+/g, '-').toLowerCase()}`,
+          name: `${festival.name}`,
+          nameCn: festival.nameCn,
+          type: 'festival',
+          motif: festival.motif,
+          colorAccent: festival.colorAccent,
+          daysAway,
+        });
+        break;
+      }
+    }
+  }
+  
+  // Sort by days away and limit to 2 options
+  options.sort((a, b) => a.daysAway - b.daysAway);
+  return options.slice(0, 2);
+}
+
+// Generate atmosphere name for display
+export function getAtmosphereName(option: AtmosphereOption): string {
+  if (option.type === 'term') {
+    return `${option.nameCn} Awakening`;
+  }
+  return `${option.nameCn} Reverie`;
+}

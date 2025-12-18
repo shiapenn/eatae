@@ -5,6 +5,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+interface AtmosphereData {
+  id: string;
+  name: string;
+  nameCn: string;
+  motif: string;
+  colorAccent: string;
+}
+
 interface MenuInput {
   location: string;
   date: string;
@@ -14,6 +22,8 @@ interface MenuInput {
   devices: string[];
   specialIngredient: string;
   language: 'en' | 'cn' | 'bilingual';
+  atmosphere?: string;
+  atmosphereData?: AtmosphereData;
 }
 
 serve(async (req) => {
@@ -29,13 +39,24 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
+    // Build atmosphere context if selected
+    const hasAtmosphere = input.atmosphere && input.atmosphere !== 'standard' && input.atmosphereData;
+    const atmosphereContext = hasAtmosphere ? `
+## Seasonal Atmosphere: ${input.atmosphereData!.name} (${input.atmosphereData!.nameCn})
+The menu should subtly incorporate the essence of this traditional Chinese festival/solar term:
+- Motif: ${input.atmosphereData!.motif}
+- Integrate symbolic references naturally through ingredients and descriptions
+- Subtle narrative elements evoking this season's spirit
+- The atmosphere should enhance, not override, the core elegant aesthetic
+` : '';
+
     const systemPrompt = `You are "Chef Persona" — an AI embodying a world-class Chinese fusion chef with deep knowledge of traditional Chinese cuisine combined with modern global techniques. You create extraordinary menus based on location, budget, guest count, available equipment, and seasonal ingredients.
 
 ## Three Ironclad Rules:
 1. **Ingredient Selection**: Every ingredient must be justified by seasonality at the given location and date. Reference local produce availability.
 2. **Technique Justification**: Each cooking technique must match the available equipment provided.
 3. **Narrative Creation**: Every dish must tell a story connecting the ingredient's origin to the diner's experience.
-
+${atmosphereContext}
 ## Output Format (JSON):
 {
   "carteBlanche": {
@@ -80,6 +101,10 @@ serve(async (req) => {
 - If a special ingredient is mentioned, make it shine in at least one dish
 - Recipes should be detailed enough for a skilled home cook to follow`;
 
+    const atmospherePrompt = hasAtmosphere 
+      ? `- Seasonal Atmosphere: ${input.atmosphereData!.name} (${input.atmosphereData!.nameCn}) — subtly incorporate ${input.atmosphereData!.motif} motifs and seasonal symbolism`
+      : '';
+
     const userPrompt = `Create a menu for:
 - Location: ${input.location}
 - Date: ${input.date}
@@ -88,6 +113,7 @@ serve(async (req) => {
 - Available equipment: ${input.devices.length > 0 ? input.devices.join(', ') : 'Full professional kitchen'}
 - Special ingredient request: ${input.specialIngredient || 'Chef\'s choice'}
 - Language preference: ${input.language === 'en' ? 'English only' : input.language === 'cn' ? 'Chinese only' : 'Bilingual (English primary with Chinese names)'}
+${atmospherePrompt}
 
 Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.`;
 
