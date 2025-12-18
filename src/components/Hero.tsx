@@ -40,7 +40,7 @@ export function Hero({ onStart }: HeroProps) {
             onClick={onStart}
             className="group"
           >
-            Generate Your Menu in 30 Seconds
+            Craft Your Seasonal Fusion Menu
             <ArrowDown className="ml-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
           </Button>
         </div>
@@ -49,15 +49,15 @@ export function Hero({ onStart }: HeroProps) {
         <div className="mt-16 flex items-center justify-center gap-8 text-xs text-stone opacity-0 animate-fade-up stagger-4">
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            67% Local Ingredients
+            Terroir-Driven Ingredients
           </span>
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            50+ Cities Supported
+            Precision Seasonality
           </span>
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            No Registration Required
+            Create First, Commit Later
           </span>
         </div>
       </div>
