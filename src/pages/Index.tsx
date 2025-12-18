@@ -160,7 +160,7 @@ const Index = () => {
               )}
             </div>
             <div className="flex items-center gap-4">
-              {appState === 'output' && (
+              {appState !== 'input' && (
                 <button 
                   onClick={handleCreateNew}
                   className="text-sm text-stone hover:text-charcoal transition-colors"

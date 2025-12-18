@@ -125,12 +125,12 @@ export default function Auth() {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-serif text-charcoal mb-2">
-            {mode === 'signin' ? 'Welcome Back' : 'Join WhatEat'}
+            {mode === 'signin' ? 'Welcome back' : 'Create an account'}
           </h1>
           <p className="text-stone text-sm">
             {mode === 'signin' 
-              ? 'Sign in to save and export your menus' 
-              : 'Create an account to unlock all features'}
+              ? 'Sign in to access your menus' 
+              : 'Get started with WhatEat'}
           </p>
         </div>
 
@@ -168,7 +168,7 @@ export default function Auth() {
             <div className="w-full border-t border-stone/20" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-4 text-stone">or</span>
+            <span className="bg-background px-4 text-stone">or continue with email</span>
           </div>
         </div>
 
@@ -215,7 +215,7 @@ export default function Auth() {
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              mode === 'signin' ? 'Sign In' : 'Create Account'
+              mode === 'signin' ? 'Sign in' : 'Create account'
             )}
           </Button>
         </form>
