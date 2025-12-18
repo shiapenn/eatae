@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,13 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    setMode(defaultMode);
+    setEmail('');
+    setPassword('');
+  }, [open, defaultMode]);
+
   const resetForm = () => {
     setEmail('');
     setPassword('');
@@ -30,18 +37,24 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const handleGoogleAuth = async () => {
     setLoading(true);
     try {
+      const redirectTo = window.location.origin; // avoid trailing slash mismatches
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account',
+          },
         },
       });
-      
+
       if (error) {
+        console.error('Google OAuth error:', error);
         toast.error(error.message);
       }
     } catch (error) {
-      toast.error('Failed to connect with Google');
+      console.error('Google OAuth exception:', error);
+      toast.error('Google sign-in failed. Please try again.');
     } finally {
       setLoading(false);
     }

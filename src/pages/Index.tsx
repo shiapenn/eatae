@@ -26,6 +26,23 @@ const Index = () => {
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signup');
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    const searchParams = url.searchParams;
+    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+
+    const err = searchParams.get('error') ?? hashParams.get('error');
+    const errDesc = searchParams.get('error_description') ?? hashParams.get('error_description');
+
+    if (err || errDesc) {
+      // Avoid logging sensitive URL fragments/tokens.
+      console.error('OAuth redirect error received', { err, hasDescription: Boolean(errDesc) });
+      const message = decodeURIComponent((errDesc ?? err ?? 'Authentication failed').replace(/\+/g, ' '));
+      toast.error(message);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
     });
