@@ -144,11 +144,17 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   Guests
                 </Label>
                 <Input
-                  type="number"
-                  min={1}
-                  max={500}
+                  type="text"
+                  inputMode="numeric"
                   value={input.persons}
-                  onChange={(e) => setInput(prev => ({ ...prev, persons: parseInt(e.target.value) || 1 }))}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    const num = parseInt(val) || 0;
+                    setInput(prev => ({ ...prev, persons: Math.min(500, Math.max(0, num)) }));
+                  }}
+                  onBlur={() => {
+                    if (input.persons < 1) setInput(prev => ({ ...prev, persons: 1 }));
+                  }}
                   className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 />
               </div>
@@ -166,10 +172,17 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     {currencySymbol}
                   </span>
                   <Input
-                    type="number"
-                    min={50}
+                    type="text"
+                    inputMode="numeric"
                     value={input.budget}
-                    onChange={(e) => setInput(prev => ({ ...prev, budget: parseInt(e.target.value) || 50 }))}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '');
+                      const num = parseInt(val) || 0;
+                      setInput(prev => ({ ...prev, budget: num }));
+                    }}
+                    onBlur={() => {
+                      if (input.budget < 1) setInput(prev => ({ ...prev, budget: 1 }));
+                    }}
                     className="h-12 pl-10 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   />
                 </div>
