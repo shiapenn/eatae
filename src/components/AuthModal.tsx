@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Loader2, Mail, Lock } from 'lucide-react';
+import { User } from '@supabase/supabase-js';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -13,7 +14,7 @@ interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultMode?: AuthMode;
-  onAuthenticated?: () => void;
+  onAuthenticated?: (user: User) => void;
 }
 
 export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
@@ -21,6 +22,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const pendingAuthRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -29,6 +31,22 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     setPassword('');
   }, [open, defaultMode]);
 
+  // Listen for auth state changes (for OAuth popup completion)
+  useEffect(() => {
+    if (!open) return;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user && pendingAuthRef.current) {
+        pendingAuthRef.current = false;
+        toast.success('Welcome!');
+        onOpenChange(false);
+        onAuthenticated?.(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [open, onOpenChange, onAuthenticated]);
+
   const resetForm = () => {
     setEmail('');
     setPassword('');
@@ -36,6 +54,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
   const handleGoogleAuth = async () => {
     setLoading(true);
+    pendingAuthRef.current = true;
     try {
       const redirectTo = window.location.origin;
 
@@ -48,6 +67,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       });
 
       if (error) {
+        pendingAuthRef.current = false;
         toast.error(error.message);
         return;
       }
@@ -65,10 +85,12 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
         );
 
         if (!popup) {
+          pendingAuthRef.current = false;
           toast.error('Popup blocked. Please allow popups and try again.');
         }
       }
     } catch {
+      pendingAuthRef.current = false;
       toast.error('Google sign-in failed. Please try again.');
     } finally {
       setLoading(false);
@@ -91,7 +113,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     setLoading(true);
     try {
       if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -105,14 +127,14 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
           } else {
             toast.error(error.message);
           }
-        } else {
+        } else if (data.user) {
           toast.success('Account created! You can now use WhatEat.');
           resetForm();
           onOpenChange(false);
-          onAuthenticated?.();
+          onAuthenticated?.(data.user);
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
@@ -123,11 +145,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
           } else {
             toast.error(error.message);
           }
-        } else {
+        } else if (data.user) {
           toast.success('Welcome back!');
           resetForm();
           onOpenChange(false);
-          onAuthenticated?.();
+          onAuthenticated?.(data.user);
         }
       }
     } catch (error) {

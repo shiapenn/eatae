@@ -339,6 +339,47 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
       <AuthModal
         open={showAuthModal}
         onOpenChange={setShowAuthModal}
+        onAuthenticated={async (authenticatedUser) => {
+          // Handle pending recipe view
+          if (pendingRecipeDish) {
+            setSelectedDish(pendingRecipeDish);
+            setPendingRecipeDish(null);
+          } else {
+            // Save menu after authentication
+            setIsSaving(true);
+            try {
+              const { error } = await supabase
+                .from('saved_menus')
+                .insert({
+                  user_id: authenticatedUser.id,
+                  menu_name: menu.carteBlanche.phrase,
+                  carte_blanche_phrase: menu.carteBlanche.phrase,
+                  carte_blanche_symbol: menu.carteBlanche.symbol,
+                  dining_date: input.date,
+                  diners: input.persons,
+                  location: input.location,
+                  budget: input.budget,
+                  currency: input.currency,
+                  menu_data: menu as any,
+                  input_data: input as any,
+                } as any);
+
+              if (error) throw error;
+              
+              toast.success('Menu saved! View it in your Menu library.', {
+                action: {
+                  label: 'View Menu',
+                  onClick: () => navigate('/menu-library'),
+                },
+              });
+            } catch (error) {
+              console.error('Error saving menu:', error);
+              toast.error('Failed to save menu');
+            } finally {
+              setIsSaving(false);
+            }
+          }
+        }}
       />
     </section>
   );
