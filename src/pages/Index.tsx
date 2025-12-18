@@ -8,8 +8,9 @@ import { MenuInput, GeneratedMenu } from '@/types/menu';
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
-import { LogIn } from 'lucide-react';
 import { UserDropdown } from '@/components/UserDropdown';
+import { AuthModal } from '@/components/AuthModal';
+import { Button } from '@/components/ui/button';
 
 type AppState = 'hero' | 'input' | 'generating' | 'output';
 
@@ -21,9 +22,10 @@ const Index = () => {
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signup');
 
   useEffect(() => {
-    // Auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
     });
@@ -35,18 +37,15 @@ const Index = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Handle viewing saved menus or starting input form via navigation state
   useEffect(() => {
     const state = location.state as { viewMenu?: any; startInput?: boolean } | null;
     if (state?.viewMenu) {
       setGeneratedMenu(state.viewMenu.menu_data);
       setMenuInput(state.viewMenu.input_data);
       setAppState('output');
-      // Clear the state
       window.history.replaceState({}, document.title);
     } else if (state?.startInput) {
       setAppState('input');
-      // Clear the state
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);
@@ -67,13 +66,8 @@ const Index = () => {
         body: { input },
       });
 
-      if (error) {
-        throw error;
-      }
-
-      if (data?.error) {
-        throw new Error(data.error);
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
       if (data?.menu) {
         setGeneratedMenu(data.menu);
@@ -91,11 +85,10 @@ const Index = () => {
   };
 
   const handleGenerationComplete = () => {
-    // This is now handled by the AI response
+    // Handled by AI response
   };
 
   const handleRegenerate = async () => {
-    // Regenerate with the same input - stays on current page
     if (menuInput) {
       setAppState('generating');
       setIsGenerating(true);
@@ -106,13 +99,8 @@ const Index = () => {
           body: { input: menuInput },
         });
 
-        if (error) {
-          throw error;
-        }
-
-        if (data?.error) {
-          throw new Error(data.error);
-        }
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
 
         if (data?.menu) {
           setGeneratedMenu(data.menu);
@@ -124,7 +112,7 @@ const Index = () => {
       } catch (error) {
         console.error('Regeneration error:', error);
         toast.error(error instanceof Error ? error.message : 'Failed to regenerate menu. Please try again.');
-        setAppState('output'); // Stay on output page on error
+        setAppState('output');
       } finally {
         setIsGenerating(false);
       }
@@ -135,6 +123,11 @@ const Index = () => {
     setMenuInput(null);
     setGeneratedMenu(null);
     setAppState('input');
+  };
+
+  const openAuthModal = (mode: 'signin' | 'signup') => {
+    setAuthModalMode(mode);
+    setShowAuthModal(true);
   };
 
   return (
@@ -159,32 +152,45 @@ const Index = () => {
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-4">
-              {appState !== 'input' && (
-                <button 
+            <div className="flex items-center gap-3">
+              {/* Create button - only show when not on hero or input */}
+              {appState !== 'hero' && appState !== 'input' && (
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={handleCreateNew}
-                  className="text-sm text-stone hover:text-charcoal transition-colors"
+                  className="border-stone/20 hover:border-gold"
                 >
                   Create
-                </button>
+                </Button>
               )}
               {user ? (
                 <UserDropdown user={user} />
               ) : (
-                <button
-                  onClick={() => navigate('/auth')}
-                  className="flex items-center gap-2 text-sm text-gold hover:text-gold-dark transition-colors"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span className="hidden sm:inline">Sign In</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openAuthModal('signin')}
+                    className="text-stone hover:text-charcoal"
+                  >
+                    Sign in
+                  </Button>
+                  <Button
+                    variant="hero"
+                    size="sm"
+                    onClick={() => openAuthModal('signup')}
+                  >
+                    Sign up
+                  </Button>
+                </div>
               )}
             </div>
           </div>
         </header>
       )}
 
-      {/* Main content with padding for fixed header */}
+      {/* Main content */}
       <div className={appState !== 'generating' ? 'pt-16' : ''}>
         {appState === 'hero' && <Hero onStart={handleStart} />}
         {appState === 'input' && (
@@ -205,6 +211,13 @@ const Index = () => {
           />
         )}
       </div>
+
+      {/* Auth Modal */}
+      <AuthModal
+        open={showAuthModal}
+        onOpenChange={setShowAuthModal}
+        defaultMode={authModalMode}
+      />
     </main>
   );
 };

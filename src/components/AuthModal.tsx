@@ -1,24 +1,31 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Mail } from 'lucide-react';
+import { Loader2, Mail, Lock } from 'lucide-react';
+
+type AuthMode = 'signin' | 'signup';
 
 interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  defaultMode?: AuthMode;
   onAuthenticated?: () => void;
 }
 
-export function AuthModal({ open, onOpenChange, onAuthenticated }: AuthModalProps) {
-  const navigate = useNavigate();
+export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
+  const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
+
+  const resetForm = () => {
+    setEmail('');
+    setPassword('');
+  };
 
   const handleGoogleAuth = async () => {
     setLoading(true);
@@ -43,71 +50,86 @@ export function AuthModal({ open, onOpenChange, onAuthenticated }: AuthModalProp
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email) {
-      toast.error('Please enter your email');
+    if (!email || !password) {
+      toast.error('Please enter both email and password');
+      return;
+    }
+
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters');
       return;
     }
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: `${window.location.origin}/`,
-        },
-      });
-      
-      if (error) {
-        toast.error(error.message);
+      if (mode === 'signup') {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/`,
+          },
+        });
+        
+        if (error) {
+          if (error.message.includes('already registered')) {
+            toast.error('This email is already registered. Please sign in instead.');
+          } else {
+            toast.error(error.message);
+          }
+        } else {
+          toast.success('Account created! You can now use WhatEat.');
+          resetForm();
+          onOpenChange(false);
+          onAuthenticated?.();
+        }
       } else {
-        setEmailSent(true);
-        toast.success('Check your email for the login link!');
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        
+        if (error) {
+          if (error.message.includes('Invalid login credentials')) {
+            toast.error('Invalid email or password');
+          } else {
+            toast.error(error.message);
+          }
+        } else {
+          toast.success('Welcome back!');
+          resetForm();
+          onOpenChange(false);
+          onAuthenticated?.();
+        }
       }
     } catch (error) {
-      toast.error('Failed to send login email');
+      toast.error('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
   };
 
-  if (emailSent) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-charcoal">Check your email</DialogTitle>
-            <DialogDescription className="text-stone">
-              We've sent a login link to <span className="font-medium text-charcoal">{email}</span>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="pt-4">
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full border-stone/20"
-              onClick={() => {
-                setEmailSent(false);
-                setEmail('');
-              }}
-            >
-              Use a different email
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
+  const handleModeSwitch = () => {
+    setMode(mode === 'signin' ? 'signup' : 'signin');
+    resetForm();
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl text-charcoal">Save your menu for later</DialogTitle>
+          <DialogTitle className="font-serif text-2xl text-charcoal">
+            {mode === 'signin' ? 'Welcome back' : 'Create an account'}
+          </DialogTitle>
           <DialogDescription className="text-stone">
-            Sign in to save and access your menus anytime
+            {mode === 'signin' 
+              ? 'Sign in to access your menus' 
+              : 'Get started with WhatEat'}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3 pt-4">
+        
+        <div className="space-y-4 pt-4">
+          {/* Google Auth */}
           <Button
             variant="outline"
             size="lg"
@@ -136,16 +158,18 @@ export function AuthModal({ open, onOpenChange, onAuthenticated }: AuthModalProp
             Continue with Google
           </Button>
           
-          <div className="relative py-2">
+          {/* Divider */}
+          <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-stone/20" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-4 text-stone">or</span>
+              <span className="bg-background px-4 text-stone">or continue with email</span>
             </div>
           </div>
 
-          <form onSubmit={handleEmailAuth} className="space-y-3">
+          {/* Email/Password Form */}
+          <form onSubmit={handleEmailAuth} className="space-y-4">
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <Mail className="w-4 h-4 text-gold" />
@@ -160,6 +184,23 @@ export function AuthModal({ open, onOpenChange, onAuthenticated }: AuthModalProp
                 disabled={loading}
               />
             </div>
+            
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-charcoal text-sm">
+                <Lock className="w-4 h-4 text-gold" />
+                Password
+              </Label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                disabled={loading}
+                minLength={6}
+              />
+            </div>
+            
             <Button
               type="submit"
               variant="hero"
@@ -170,10 +211,22 @@ export function AuthModal({ open, onOpenChange, onAuthenticated }: AuthModalProp
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                'Continue with Email'
+                mode === 'signin' ? 'Sign in' : 'Create account'
               )}
             </Button>
           </form>
+
+          {/* Toggle mode */}
+          <p className="text-center text-sm text-stone">
+            {mode === 'signin' ? "Don't have an account? " : "Already have an account? "}
+            <button
+              onClick={handleModeSwitch}
+              className="text-gold hover:text-gold-dark font-medium transition-colors"
+              type="button"
+            >
+              {mode === 'signin' ? 'Sign up' : 'Sign in'}
+            </button>
+          </p>
         </div>
       </DialogContent>
     </Dialog>

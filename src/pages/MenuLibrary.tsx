@@ -36,14 +36,14 @@ export default function MenuLibrary() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
       if (!session?.user) {
-        navigate('/auth');
+        navigate('/');
       }
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (!session?.user) {
-        navigate('/auth');
+        navigate('/');
       }
     });
 
@@ -140,7 +140,17 @@ export default function MenuLibrary() {
               Menu
             </button>
           </div>
-          {user && <UserDropdown user={user} />}
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/', { state: { startInput: true } })}
+              className="border-stone/20 hover:border-gold"
+            >
+              Create
+            </Button>
+            {user && <UserDropdown user={user} />}
+          </div>
         </div>
       </header>
 
