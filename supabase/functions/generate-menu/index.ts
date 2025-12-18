@@ -105,6 +105,12 @@ ${atmosphereContext}
       ? `- Seasonal Atmosphere: ${input.atmosphereData!.name} (${input.atmosphereData!.nameCn}) — subtly incorporate ${input.atmosphereData!.motif} motifs and seasonal symbolism`
       : '';
 
+    const languageInstruction = input.language === 'cn' 
+      ? 'Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)' 
+      : input.language === 'bilingual' 
+        ? 'Bilingual (English primary with Chinese names)' 
+        : 'English only';
+
     const userPrompt = `Create a menu for:
 - Location: ${input.location}
 - Date: ${input.date}
@@ -112,10 +118,10 @@ ${atmosphereContext}
 - Number of guests: ${input.persons}
 - Available equipment: ${input.devices.length > 0 ? input.devices.join(', ') : 'Full professional kitchen'}
 - Special ingredient request: ${input.specialIngredient || 'Chef\'s choice'}
-- Language preference: ${input.language === 'en' ? 'English only' : input.language === 'cn' ? 'Chinese only' : 'Bilingual (English primary with Chinese names)'}
+- Language preference: ${languageInstruction}
 ${atmospherePrompt}
 
-Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.`;
+Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.${input.language === 'cn' ? ' IMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
 
     console.log("Calling AI gateway with input:", JSON.stringify(input));
 

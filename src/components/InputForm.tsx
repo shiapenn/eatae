@@ -155,7 +155,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             </div>
 
             {/* Budget & Currency */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-4 items-end">
               <div className="col-span-2 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <DollarSign className="w-4 h-4 text-gold" />
@@ -175,7 +175,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-charcoal">Currency</Label>
+                <Label className="flex items-center gap-2 text-charcoal">
+                  <DollarSign className="w-4 h-4 text-gold opacity-0" />
+                  Currency
+                </Label>
                 <select
                   value={input.currency}
                   onChange={(e) => setInput(prev => ({ ...prev, currency: e.target.value }))}
@@ -209,13 +212,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <h2 className="text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
               <p className="text-stone text-sm">Optional customizations</p>
             </div>
-
-            {/* Seasonal Atmosphere Selector */}
-            <SeasonalAtmosphereSelector
-              date={input.date}
-              value={input.atmosphere || 'standard'}
-              onChange={handleAtmosphereChange}
-            />
 
             {/* Devices */}
             <div className="space-y-3">
@@ -280,6 +276,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 ))}
               </div>
             </div>
+
+            {/* Seasonal Atmosphere Selector */}
+            <SeasonalAtmosphereSelector
+              date={input.date}
+              value={input.atmosphere || 'standard'}
+              onChange={handleAtmosphereChange}
+            />
 
             <div className="flex gap-3 pt-4">
               <Button 
