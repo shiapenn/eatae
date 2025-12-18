@@ -164,12 +164,40 @@ Generate a complete menu following the JSON format exactly. Make sure dishes are
     const data = await response.json();
     console.log("AI response received");
     
-    const content = data.choices?.[0]?.message?.content;
+    let content = data.choices?.[0]?.message?.content;
     if (!content) {
       throw new Error("No content in AI response");
     }
 
-    const menu = JSON.parse(content);
+    // Clean the content - remove markdown code blocks if present
+    content = content.trim();
+    if (content.startsWith("```json")) {
+      content = content.slice(7);
+    } else if (content.startsWith("```")) {
+      content = content.slice(3);
+    }
+    if (content.endsWith("```")) {
+      content = content.slice(0, -3);
+    }
+    content = content.trim();
+
+    // Log first 500 chars for debugging
+    console.log("Cleaned content preview:", content.substring(0, 500));
+
+    let menu;
+    try {
+      menu = JSON.parse(content);
+    } catch (parseError) {
+      console.error("JSON parse error, content length:", content.length);
+      console.error("Parse error details:", parseError);
+      // Log around the error position if available
+      const match = String(parseError).match(/position (\d+)/);
+      if (match) {
+        const pos = parseInt(match[1]);
+        console.error("Content around error position:", content.substring(Math.max(0, pos - 50), pos + 50));
+      }
+      throw new Error("Failed to parse menu response. Please try again.");
+    }
     console.log("Menu generated successfully");
 
     return new Response(JSON.stringify({ menu }), {
