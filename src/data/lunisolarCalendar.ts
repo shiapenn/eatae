@@ -239,10 +239,63 @@ export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
   return options.slice(0, 2);
 }
 
+// Atmosphere name suffixes tied to seasonal symbolism
+const ATMOSPHERE_NAMES: Record<string, { en: string; suffix: string }> = {
+  // Solar Terms - evocative names based on natural phenomena
+  'term-Lichun': { en: 'Spring Awakening', suffix: 'Bud' },
+  'term-Yushui': { en: 'Rain Waters', suffix: 'Mist' },
+  'term-Jingzhe': { en: 'Thunder Stir', suffix: 'Echo' },
+  'term-Chunfen': { en: 'Vernal Bloom', suffix: 'Petal' },
+  'term-Qingming': { en: 'Clear Brightness', suffix: 'Willow' },
+  'term-Guyu': { en: 'Grain Rain', suffix: 'Sprout' },
+  'term-Lixia': { en: 'Summer Gate', suffix: 'Verdure' },
+  'term-Xiaoman': { en: 'Grain Fills', suffix: 'Ear' },
+  'term-Mangzhong': { en: 'Bearded Grain', suffix: 'Awn' },
+  'term-Xiazhi': { en: 'Summer Peak', suffix: 'Lotus' },
+  'term-Xiaoshu': { en: 'Minor Heat', suffix: 'Cicada' },
+  'term-Dashu': { en: 'Major Heat', suffix: 'Blaze' },
+  'term-Liqiu': { en: 'Autumn Threshold', suffix: 'Harvest' },
+  'term-Chushu': { en: 'Heat Ebbs', suffix: 'Breeze' },
+  'term-Bailu': { en: 'White Dew', suffix: 'Dew' },
+  'term-Qiufen': { en: 'Autumn Balance', suffix: 'Moon' },
+  'term-Hanlu': { en: 'Cold Dew', suffix: 'Frost' },
+  'term-Shuangjiang': { en: 'Frost Falls', suffix: 'Crystal' },
+  'term-Lidong': { en: 'Winter Arrives', suffix: 'Ember' },
+  'term-Xiaoxue': { en: 'Light Snow', suffix: 'Flurry' },
+  'term-Daxue': { en: 'Heavy Snow', suffix: 'Blanket' },
+  'term-Dongzhi': { en: 'Winter Solstice', suffix: 'Hearth' },
+  'term-Xiaohan': { en: 'Minor Cold', suffix: 'Plum' },
+  'term-Dahan': { en: 'Major Cold', suffix: 'Ice' },
+  // Festivals - reverie style names
+  'festival-spring-festival': { en: 'New Year Reverie', suffix: 'Lantern' },
+  'festival-lantern-festival': { en: 'Lantern Glow', suffix: 'Tangyuan' },
+  'festival-qingming-festival': { en: 'Clear & Bright', suffix: 'Willow' },
+  'festival-dragon-boat-festival': { en: 'Dragon Wake', suffix: 'Zongzi' },
+  'festival-qixi-festival': { en: 'Starlight Tryst', suffix: 'Magpie' },
+  'festival-ghost-festival': { en: 'Spirit Lantern', suffix: 'Lotus' },
+  'festival-mid-autumn-festival': { en: 'Mid-Autumn Reverie', suffix: 'Moon' },
+  'festival-double-ninth-festival': { en: 'Chrysanthemum Heights', suffix: 'Peak' },
+  'festival-winter-solstice-festival': { en: 'Winter Solstice', suffix: 'Tangyuan' },
+  'festival-laba-festival': { en: 'Laba Warmth', suffix: 'Porridge' },
+  'festival-little-new-year': { en: 'Kitchen God\'s Eve', suffix: 'Hearth' },
+  'festival-new-year\'s-eve': { en: 'Reunion Feast', suffix: 'Blessing' },
+};
+
 // Generate atmosphere name for display
 export function getAtmosphereName(option: AtmosphereOption): string {
-  if (option.type === 'term') {
-    return `${option.nameCn} Awakening`;
+  const nameInfo = ATMOSPHERE_NAMES[option.id];
+  if (nameInfo) {
+    return nameInfo.en;
   }
-  return `${option.nameCn} Reverie`;
+  // Fallback
+  if (option.type === 'term') {
+    return `${option.name}`;
+  }
+  return `${option.name} Reverie`;
+}
+
+// Get symbolic suffix for the atmosphere
+export function getAtmosphereSymbol(option: AtmosphereOption): string {
+  const nameInfo = ATMOSPHERE_NAMES[option.id];
+  return nameInfo?.suffix || option.motif;
 }

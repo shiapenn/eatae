@@ -40,7 +40,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   useEffect(() => {
     // Check if we should prompt for location
-    const hasAskedLocation = sessionStorage.getItem('weeat-location-asked');
+    const hasAskedLocation = sessionStorage.getItem('whateat-location-asked');
     if (!hasAskedLocation && !value) {
       setShowPermissionDialog(true);
     }
@@ -71,7 +71,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   const handleGeolocation = async () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem('weeat-location-asked', 'true');
+    sessionStorage.setItem('whateat-location-asked', 'true');
     setIsLocating(true);
 
     if (!navigator.geolocation) {
@@ -135,7 +135,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   const handleDeclineGeolocation = () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem('weeat-location-asked', 'true');
+    sessionStorage.setItem('whateat-location-asked', 'true');
     inputRef.current?.focus();
   };
 
@@ -168,7 +168,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
               </div>
               <h3 className="text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
               <p className="text-sm text-stone">
-                WeEat can detect your location automatically to suggest local seasonal ingredients.
+                WhatEat can detect your location automatically to suggest local seasonal ingredients.
               </p>
             </div>
             <div className="flex gap-3">
