@@ -61,7 +61,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
           className="cursor-pointer"
         >
           <UserIcon className="w-4 h-4 mr-2" />
-          Personal Info
+          Account
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem 

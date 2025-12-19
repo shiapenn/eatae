@@ -140,20 +140,36 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     inputRef.current?.focus();
   };
 
+  const detectCurrency = (location: string) => {
+    if (!onCurrencyDetected) return;
+    const lower = location.toLowerCase();
+    if (lower.includes('australia')) onCurrencyDetected('AUD');
+    else if (lower.includes('usa') || lower.includes('united states') || lower.includes('new york') || lower.includes('los angeles') || lower.includes('san francisco')) onCurrencyDetected('USD');
+    else if (lower.includes('china') || lower.includes('shanghai') || lower.includes('beijing')) onCurrencyDetected('CNY');
+    else if (lower.includes('hong kong')) onCurrencyDetected('HKD');
+    else if (lower.includes('singapore')) onCurrencyDetected('SGD');
+    else if (lower.includes('uk') || lower.includes('united kingdom') || lower.includes('london')) onCurrencyDetected('GBP');
+    else if (lower.includes('france') || lower.includes('paris') || lower.includes('germany') || lower.includes('italy') || lower.includes('spain')) onCurrencyDetected('EUR');
+    else if (lower.includes('japan') || lower.includes('tokyo')) onCurrencyDetected('JPY');
+    else if (lower.includes('korea') || lower.includes('seoul')) onCurrencyDetected('KRW');
+    else if (lower.includes('thailand') || lower.includes('bangkok')) onCurrencyDetected('THB');
+    else if (lower.includes('taiwan') || lower.includes('taipei')) onCurrencyDetected('TWD');
+  };
+
   const selectSuggestion = (suggestion: string) => {
     onChange(suggestion);
     setShowSuggestions(false);
-    
-    // Detect currency from suggestion
-    if (onCurrencyDetected) {
-      const lowerSuggestion = suggestion.toLowerCase();
-      if (lowerSuggestion.includes('australia')) onCurrencyDetected('AUD');
-      else if (lowerSuggestion.includes('usa') || lowerSuggestion.includes('united states')) onCurrencyDetected('USD');
-      else if (lowerSuggestion.includes('china')) onCurrencyDetected('CNY');
-      else if (lowerSuggestion.includes('hong kong')) onCurrencyDetected('HKD');
-      else if (lowerSuggestion.includes('singapore')) onCurrencyDetected('SGD');
-      else if (lowerSuggestion.includes('uk') || lowerSuggestion.includes('united kingdom')) onCurrencyDetected('GBP');
-      else if (lowerSuggestion.includes('france') || lowerSuggestion.includes('germany') || lowerSuggestion.includes('italy') || lowerSuggestion.includes('spain')) onCurrencyDetected('EUR');
+    detectCurrency(suggestion);
+  };
+
+  const handleInputChange = (val: string) => {
+    onChange(val);
+  };
+
+  const handleInputBlur = () => {
+    // Detect currency when user finishes typing
+    if (value) {
+      detectCurrency(value);
     }
   };
 
@@ -200,8 +216,9 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           ref={inputRef}
           placeholder="Enter your city (e.g., Sydney, Melbourne)"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleInputChange(e.target.value)}
           onFocus={() => setShowSuggestions(true)}
+          onBlur={handleInputBlur}
           className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-20"
         />
         
