@@ -69,12 +69,16 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
   const handleSaveMenu = async () => {
     if (!user) {
-      // Persist the exact menu+input so OAuth redirects (Google) can safely come back and auto-save.
-      pendingSaveRef.current = true;
+      // Store pending state, show auth modal. After auth, user stays on page and clicks Save again.
       setPendingMenuSave({ menu, input, createdAt: Date.now() });
       setShowAuthModal(true);
       return;
     }
+
+    await performSave(user.id);
+  };
+
+  const performSave = async (userId: string) => {
 
     setIsSaving(true);
     try {
@@ -320,23 +324,18 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         open={showAuthModal}
         onOpenChange={(open) => {
           setShowAuthModal(open);
-          if (!open) {
-            pendingSaveRef.current = false;
-            clearPendingMenuSave();
-          }
+          // Don't clear pending menu - user stays on page and can click Save again
         }}
         onAuthenticated={() => {
-          // Recipe flow: keep in-memory continuation.
+          // Recipe flow: show recipe after auth
           if (pendingRecipeDish) {
             setSelectedDish(pendingRecipeDish);
             setPendingRecipeDish(null);
             return;
           }
-
-          // Save flow: the actual insert happens centrally in Index after auth is established.
-          if (pendingSaveRef.current) {
-            pendingSaveRef.current = false;
-          }
+          // Save flow: user stays on Detail page, they click Save Menu again
+          // Just close the modal - menu is still visible
+          toast.success('Signed in! Click "Save Menu" again to save.');
         }}
       />
     </section>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Hero } from '@/components/Hero';
 import { InputForm } from '@/components/InputForm';
@@ -25,7 +25,7 @@ const Index = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signup');
-  const pendingAutoSaveRef = useRef(false);
+  
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -57,57 +57,24 @@ const Index = () => {
   }, []);
 
   // If a user clicked "Save Menu" before auth and we had to redirect (e.g. Google OAuth),
-  // restore the menu + auto-save once the session exists.
+  // restore the menu on screen. User needs to click Save again manually.
   useEffect(() => {
     if (!user) return;
 
     const pending = getPendingMenuSave();
     if (!pending) return;
-    if (pendingAutoSaveRef.current) return;
 
     // Restore menu on screen if the redirect wiped state.
     if (!menuInput || !generatedMenu) {
       setMenuInput(pending.input);
       setGeneratedMenu(pending.menu);
       setAppState('output');
+      toast.success('Welcome back! Click "Save Menu" to save your menu.');
     }
 
-    pendingAutoSaveRef.current = true;
-
-    (async () => {
-      try {
-        const { error } = await supabase
-          .from('saved_menus')
-          .insert({
-            user_id: user.id,
-            menu_name: pending.menu.carteBlanche.phrase,
-            carte_blanche_phrase: pending.menu.carteBlanche.phrase,
-            carte_blanche_symbol: pending.menu.carteBlanche.symbol,
-            dining_date: pending.input.date,
-            diners: pending.input.persons,
-            location: pending.input.location,
-            budget: pending.input.budget,
-            currency: pending.input.currency,
-            menu_data: pending.menu as any,
-            input_data: pending.input as any,
-          } as any);
-
-        if (error) throw error;
-
-        clearPendingMenuSave();
-        toast.success('Menu saved! View it in your Menu library.', {
-          action: {
-            label: 'View Menu',
-            onClick: () => navigate('/menu-library'),
-          },
-        });
-      } catch (e) {
-        // Allow retry if something transient failed.
-        pendingAutoSaveRef.current = false;
-        toast.error('Failed to save menu');
-      }
-    })();
-  }, [user, navigate, menuInput, generatedMenu]);
+    // Don't auto-save - let user click Save Menu again
+    clearPendingMenuSave();
+  }, [user, menuInput, generatedMenu]);
 
   useEffect(() => {
     const state = location.state as { viewMenu?: any; startInput?: boolean } | null;

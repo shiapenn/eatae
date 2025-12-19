@@ -200,7 +200,7 @@ export default function Account() {
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-3xl font-serif text-charcoal mb-8">Personal Info</h1>
+          <h1 className="text-3xl font-serif text-charcoal mb-8">Account</h1>
 
           <div className="space-y-6">
             <div className="space-y-2">

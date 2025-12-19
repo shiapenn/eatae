@@ -5,15 +5,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock } from 'lucide-react';
+import { Loader2, Mail, Lock, ArrowLeft } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
-type AuthMode = 'signin' | 'signup';
+type AuthMode = 'signin' | 'signup' | 'forgot';
 
 interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultMode?: AuthMode;
+  defaultMode?: 'signin' | 'signup';
   onAuthenticated?: (user: User) => void;
 }
 
@@ -47,9 +47,37 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
         },
       });
       if (error) toast.error(error.message);
-      // On success, the browser will redirect.
     } catch {
       toast.error('Google sign-in failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!normalizedEmail) {
+      toast.error('Please enter your email');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/account`,
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success('Password reset email sent! Check your inbox.');
+      setMode('signin');
+      resetForm();
+    } catch {
+      toast.error('Failed to send reset email');
     } finally {
       setLoading(false);
     }
@@ -89,7 +117,6 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
           return;
         }
 
-        // If email confirmations are enabled, session may be null.
         if (data.session?.user) {
           toast.success('Account created!');
           resetForm();
@@ -111,7 +138,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
       if (error) {
         if (error.message.toLowerCase().includes('invalid login credentials')) {
-          toast.error('Invalid email or password. If you previously used Google, sign in with Google then set a password in Account.');
+          toast.error('Invalid email or password. Try "Forgot password" or sign in with Google.');
         } else {
           toast.error(error.message);
         }
@@ -136,6 +163,53 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     resetForm();
   };
 
+  // Forgot password view
+  if (mode === 'forgot') {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl text-charcoal">Reset password</DialogTitle>
+            <DialogDescription className="text-stone">
+              Enter your email and we'll send you a reset link
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleForgotPassword} className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-charcoal text-sm">
+                <Mail className="w-4 h-4 text-gold" />
+                Email
+              </Label>
+              <Input
+                type="email"
+                placeholder="your@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                disabled={loading}
+                autoComplete="email"
+              />
+            </div>
+
+            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send reset link'}
+            </Button>
+
+            <button
+              type="button"
+              onClick={() => setMode('signin')}
+              className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors mx-auto"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to sign in
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -144,7 +218,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             {mode === 'signin' ? 'Welcome back' : 'Create an account'}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' ? 'Sign in to access your menus' : 'Get started with WhatCost'}
+            {mode === 'signin' ? 'Sign in to access your menus' : 'Get started with WhatEat'}
           </DialogDescription>
         </DialogHeader>
 
@@ -204,10 +278,21 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             </div>
 
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <Lock className="w-4 h-4 text-gold" />
-                Password
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  <Lock className="w-4 h-4 text-gold" />
+                  Password
+                </Label>
+                {mode === 'signin' && (
+                  <button
+                    type="button"
+                    onClick={() => setMode('forgot')}
+                    className="text-xs text-gold hover:text-gold-dark transition-colors"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <Input
                 type="password"
                 placeholder="••••••••"
