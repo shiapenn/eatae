@@ -6,7 +6,7 @@ export type LocationSuggestion = {
   countryCode?: string; // ISO 3166-1 alpha-2
 };
 
-const currencyCodes = new Set(CURRENCIES.map((c) => c.code));
+const currencyCodes = new Set<string>(CURRENCIES.map((c) => c.code));
 const countryCurrencyCache = new Map<string, string | null>();
 
 function buildLabel(address: any, displayName: string): string {
