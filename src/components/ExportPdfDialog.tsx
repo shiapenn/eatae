@@ -58,7 +58,7 @@ interface ExportPdfDialogProps {
   currencySymbol: string;
 }
 
-// Standard templates (7 options)
+// Standard templates (7 options) - Cohesive warm/neutral palette
 const STANDARD_TEMPLATES: PdfTemplate[] = [
   {
     id: 'classic-ivory',
@@ -68,46 +68,46 @@ const STANDARD_TEMPLATES: PdfTemplate[] = [
     accentColor: '#b8975b',
   },
   {
-    id: 'midnight-gold',
-    name: 'Midnight Gold',
-    background: 'linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)',
-    textColor: '#f5f5f5',
-    accentColor: '#d4af37',
+    id: 'warm-parchment',
+    name: 'Warm Parchment',
+    background: 'linear-gradient(180deg, #f9f6f0 0%, #efe8dc 100%)',
+    textColor: '#3d3429',
+    accentColor: '#9a7b4f',
   },
   {
-    id: 'forest-sage',
-    name: 'Forest Sage',
-    background: 'linear-gradient(180deg, #2d3a2d 0%, #1e2d1e 100%)',
-    textColor: '#e8ede8',
-    accentColor: '#8fbc8f',
+    id: 'soft-stone',
+    name: 'Soft Stone',
+    background: 'linear-gradient(180deg, #f5f4f2 0%, #e8e6e2 100%)',
+    textColor: '#3a3836',
+    accentColor: '#7d7368',
   },
   {
-    id: 'ocean-mist',
-    name: 'Ocean Mist',
-    background: 'linear-gradient(180deg, #e8f4f8 0%, #d0e8f0 100%)',
-    textColor: '#2c3e50',
-    accentColor: '#4a90a4',
+    id: 'evening-charcoal',
+    name: 'Evening Charcoal',
+    background: 'linear-gradient(180deg, #2d2d2d 0%, #1f1f1f 100%)',
+    textColor: '#f0ebe6',
+    accentColor: '#c9a87c',
   },
   {
-    id: 'warm-terracotta',
-    name: 'Warm Terracotta',
-    background: 'linear-gradient(180deg, #fdf5e6 0%, #f5e6d3 100%)',
-    textColor: '#5d4e37',
-    accentColor: '#cd853f',
+    id: 'midnight-ink',
+    name: 'Midnight Ink',
+    background: 'linear-gradient(180deg, #1a1a1f 0%, #12121a 100%)',
+    textColor: '#e8e6e2',
+    accentColor: '#a89070',
   },
   {
-    id: 'charcoal-silver',
-    name: 'Charcoal Silver',
-    background: 'linear-gradient(180deg, #3a3a3a 0%, #2a2a2a 100%)',
-    textColor: '#e0e0e0',
-    accentColor: '#c0c0c0',
+    id: 'dusty-sage',
+    name: 'Dusty Sage',
+    background: 'linear-gradient(180deg, #f4f6f3 0%, #e5ebe2 100%)',
+    textColor: '#3a3d38',
+    accentColor: '#6b7c5e',
   },
   {
-    id: 'blush-rose',
-    name: 'Blush Rose',
-    background: 'linear-gradient(180deg, #fff5f5 0%, #ffe4e1 100%)',
-    textColor: '#4a3f3f',
-    accentColor: '#c77d7d',
+    id: 'warm-blush',
+    name: 'Warm Blush',
+    background: 'linear-gradient(180deg, #faf7f5 0%, #f2ebe6 100%)',
+    textColor: '#3d3835',
+    accentColor: '#a67c6d',
   },
 ];
 
@@ -274,10 +274,6 @@ function MenuContent({
                 opacity: 0.7, 
                 marginLeft: forExport ? '40px' : '2.5rem',
                 lineHeight: 1.5,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical' as const,
-                overflow: 'hidden',
               }}>
                 {dish.intro}
               </p>
@@ -396,7 +392,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                       ${currencySymbol}${dish.cost}
                     </span>
                   </div>
-                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5;">
                     ${dish.intro}
                   </p>
                 </div>
