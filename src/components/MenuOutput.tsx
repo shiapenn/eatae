@@ -6,6 +6,7 @@ import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
+import { ExportPdfDialog } from '@/components/ExportPdfDialog';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -24,10 +25,10 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const navigate = useNavigate();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
   const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
   const pendingSaveRef = useRef(false);
 
@@ -38,28 +39,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
-  const handleExportPDF = async () => {
-    setIsExporting(true);
-
-    try {
-      const printContent = generatePrintableHTML(menu, input, symbol);
-
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.write(printContent);
-        printWindow.document.close();
-        printWindow.onload = () => {
-          printWindow.print();
-          printWindow.onafterprint = () => printWindow.close();
-        };
-      }
-
-      toast.success('PDF export ready! Use print dialog to save as PDF.');
-    } catch (error) {
-      toast.error('Failed to export PDF. Please try again.');
-    } finally {
-      setIsExporting(false);
-    }
+  const handleExportPDF = () => {
+    setShowExportDialog(true);
   };
 
   const handleRegenerate = () => {
@@ -278,13 +259,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               size="lg"
               className="w-full border-stone/20 hover:border-gold"
               onClick={handleExportPDF}
-              disabled={isExporting}
             >
-              {isExporting ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4 mr-2" />
-              )}
+              <Download className="w-4 h-4 mr-2" />
               Export PDF
             </Button>
           </div>
@@ -338,313 +314,19 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           toast.success('Signed in! Click "Save Menu" again to save.');
         }}
       />
+
+      <ExportPdfDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        menu={menu}
+        input={input}
+        currencySymbol={symbol}
+      />
     </section>
   );
 }
 
-// Helper function to generate printable HTML for A4 PDF
-function generatePrintableHTML(menu: GeneratedMenu, input: MenuInput, symbol: string): string {
-  const isChinese = input.language === 'cn' || input.language === 'bilingual';
-  const fontFamily = isChinese 
-    ? "'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, Georgia, serif"
-    : "'Cormorant Garamond', Georgia, serif";
-
-  const dishesHTML = menu.dishes.map((dish, i) => `
-    <div class="dish">
-      <div class="dish-header">
-        <div class="dish-name-section">
-          <span class="dish-number">${String(i + 1).padStart(2, '0')}</span>
-          <div class="dish-names">
-            <h3 class="dish-name">${input.language === 'cn' && dish.nameCn ? dish.nameCn : dish.name}</h3>
-            ${input.language === 'bilingual' && dish.nameCn ? `<p class="dish-name-cn">${dish.nameCn}</p>` : ''}
-          </div>
-        </div>
-        <span class="dish-price">${symbol}${dish.cost}</span>
-      </div>
-      <p class="dish-intro">${dish.intro}</p>
-      <div class="dish-details">
-        ${dish.harvestCoords ? `<span class="detail"><span class="dot">◉</span> ${dish.harvestCoords}</span>` : ''}
-        ${dish.harvestTime ? `<span class="detail"><span class="dot">◉</span> ${dish.harvestTime}</span>` : ''}
-        ${dish.flavorMolecule ? `<span class="detail"><span class="dot">◉</span> ${dish.flavorMolecule}</span>` : ''}
-        ${dish.unitCost ? `<span class="detail"><span class="dot">◉</span> ${dish.unitCost}</span>` : ''}
-      </div>
-    </div>
-  `).join('');
-
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>WhatEat Menu</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    @page {
-      size: A4;
-      margin: 15mm 20mm;
-    }
-    
-    @media print {
-      html, body {
-        width: 210mm;
-        height: 297mm;
-        margin: 0;
-        padding: 0;
-      }
-      body {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-    }
-    
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    
-    body {
-      font-family: ${fontFamily};
-      color: #2b2b2b;
-      background: #faf8f5;
-      line-height: 1.5;
-      font-size: 11pt;
-    }
-    
-    .container {
-      max-width: 170mm;
-      margin: 0 auto;
-      padding: 10mm 0;
-    }
-    
-    .header {
-      text-align: center;
-      margin-bottom: 8mm;
-      padding-bottom: 6mm;
-      border-bottom: 1px solid #e0d8c8;
-    }
-    
-    .carte-blanche {
-      color: #b8975b;
-      font-size: 9pt;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      margin-bottom: 4mm;
-    }
-    
-    .title {
-      font-size: 24pt;
-      font-weight: 500;
-      margin-bottom: 2mm;
-      color: #2b2b2b;
-    }
-    
-    .title-cn {
-      font-size: 18pt;
-      color: #666;
-      margin-bottom: 2mm;
-    }
-    
-    .symbol {
-      font-size: 18pt;
-      color: #b8975b;
-    }
-    
-    .manifesto {
-      text-align: center;
-      padding: 6mm 10mm;
-      margin-bottom: 8mm;
-      border-top: 1px solid #e0d8c8;
-      border-bottom: 1px solid #e0d8c8;
-    }
-    
-    .manifesto p {
-      font-style: italic;
-      color: #555;
-      font-size: 11pt;
-      margin: 2mm 0;
-    }
-    
-    .dish {
-      margin-bottom: 6mm;
-      padding-bottom: 5mm;
-      border-bottom: 1px dotted #e0d8c8;
-      page-break-inside: avoid;
-    }
-    
-    .dish:last-of-type {
-      border-bottom: none;
-    }
-    
-    .dish-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 2mm;
-    }
-    
-    .dish-name-section {
-      display: flex;
-      align-items: flex-start;
-      gap: 3mm;
-      flex: 1;
-    }
-    
-    .dish-number {
-      font-size: 24pt;
-      color: #e0d8c8;
-      font-weight: 300;
-      line-height: 1;
-      min-width: 12mm;
-    }
-    
-    .dish-names {
-      flex: 1;
-    }
-    
-    .dish-name {
-      font-size: 14pt;
-      font-weight: 500;
-      color: #2b2b2b;
-      line-height: 1.3;
-    }
-    
-    .dish-name-cn {
-      font-size: 12pt;
-      color: #666;
-      margin-top: 1mm;
-    }
-    
-    .dish-price {
-      font-size: 13pt;
-      color: #b8975b;
-      font-weight: 500;
-      white-space: nowrap;
-      margin-left: 4mm;
-    }
-    
-    .dish-intro {
-      color: #555;
-      font-size: 10pt;
-      line-height: 1.6;
-      margin-bottom: 3mm;
-      margin-left: 15mm;
-    }
-    
-    .dish-details {
-      margin-left: 15mm;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5mm;
-    }
-    
-    .detail {
-      font-size: 9pt;
-      color: #777;
-      display: flex;
-      align-items: flex-start;
-      gap: 2mm;
-    }
-    
-    .dot {
-      color: #b8975b;
-      flex-shrink: 0;
-    }
-    
-    .total-section {
-      margin-top: 8mm;
-      padding-top: 6mm;
-      border-top: 1px solid #e0d8c8;
-    }
-    
-    .total {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6mm;
-    }
-    
-    .total-label {
-      font-size: 12pt;
-      color: #666;
-    }
-    
-    .total-amount {
-      font-size: 20pt;
-      color: #2b2b2b;
-      font-weight: 500;
-    }
-    
-    .chefs-notes {
-      background: #f5f3ef;
-      padding: 5mm;
-      border-radius: 2mm;
-      margin-bottom: 6mm;
-    }
-    
-    .chefs-notes-title {
-      font-size: 9pt;
-      color: #b8975b;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 3mm;
-    }
-    
-    .chefs-notes-content {
-      font-size: 10pt;
-      color: #555;
-      line-height: 1.6;
-      white-space: pre-line;
-    }
-    
-    .footer {
-      text-align: center;
-      margin-top: 8mm;
-      padding-top: 5mm;
-      border-top: 1px solid #e0d8c8;
-    }
-    
-    .footer p {
-      font-size: 9pt;
-      color: #999;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <p class="carte-blanche">Carte Blanche</p>
-      <h1 class="title">${input.language === 'cn' && menu.carteBlanche.phraseCn ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}</h1>
-      ${input.language === 'bilingual' && menu.carteBlanche.phraseCn ? `<p class="title-cn">${menu.carteBlanche.phraseCn}</p>` : ''}
-      <p class="symbol">${menu.carteBlanche.symbol}</p>
-    </div>
-
-    <div class="manifesto">
-      ${menu.manifesto.map(line => `<p>${line}</p>`).join('')}
-    </div>
-
-    ${dishesHTML}
-
-    <div class="total-section">
-      <div class="total">
-        <span class="total-label">Total per person</span>
-        <span class="total-amount">${symbol}${menu.totalCost}</span>
-      </div>
-      
-      ${menu.chefsNotes ? `
-        <div class="chefs-notes">
-          <p class="chefs-notes-title">Chef's Notes</p>
-          <p class="chefs-notes-content">${menu.chefsNotes}</p>
-        </div>
-      ` : ''}
-    </div>
-
-    <div class="footer">
-      <p>Generated by WhatEat • ${input.location} • ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-    </div>
-  </div>
-</body>
-</html>`;
-}
+// Helper function to generate share text
 
 // Helper function to generate share text
 function generateShareText(menu: GeneratedMenu, input: MenuInput, symbol: string): string {
