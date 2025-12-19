@@ -85,7 +85,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
       const { error } = await supabase
         .from('saved_menus')
         .insert({
-          user_id: user.id,
+          user_id: userId,
           menu_name: menu.carteBlanche.phrase,
           carte_blanche_phrase: menu.carteBlanche.phrase,
           carte_blanche_symbol: menu.carteBlanche.symbol,

@@ -43,7 +43,8 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`,
+          // Avoid trailing-slash mismatches with configured redirect URLs.
+          redirectTo: window.location.origin,
         },
       });
       if (error) toast.error(error.message);
@@ -103,7 +104,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: window.location.origin,
           },
         });
 

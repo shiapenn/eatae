@@ -68,12 +68,32 @@ export const DEVICES = [
 
 export const CURRENCIES = [
   { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'CNY', symbol: '¥', name: 'Chinese Yuan' },
-  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
   { code: 'EUR', symbol: '€', name: 'Euro' },
   { code: 'GBP', symbol: '£', name: 'British Pound' },
+  { code: 'CNY', symbol: '¥', name: 'Chinese Yuan' },
+  { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
+  { code: 'KRW', symbol: '₩', name: 'South Korean Won' },
+  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
+  { code: 'NZD', symbol: 'NZ$', name: 'New Zealand Dollar' },
+  { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
   { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar' },
   { code: 'HKD', symbol: 'HK$', name: 'Hong Kong Dollar' },
+  { code: 'TWD', symbol: 'NT$', name: 'New Taiwan Dollar' },
+  { code: 'THB', symbol: '฿', name: 'Thai Baht' },
+  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
+  { code: 'IDR', symbol: 'Rp', name: 'Indonesian Rupiah' },
+  { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit' },
+  { code: 'PHP', symbol: '₱', name: 'Philippine Peso' },
+  { code: 'VND', symbol: '₫', name: 'Vietnamese Dong' },
+  { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc' },
+  { code: 'SEK', symbol: 'kr', name: 'Swedish Krona' },
+  { code: 'NOK', symbol: 'kr', name: 'Norwegian Krone' },
+  { code: 'DKK', symbol: 'kr', name: 'Danish Krone' },
+  { code: 'BRL', symbol: 'R$', name: 'Brazilian Real' },
+  { code: 'MXN', symbol: 'Mex$', name: 'Mexican Peso' },
+  { code: 'ZAR', symbol: 'R', name: 'South African Rand' },
+  { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham' },
+  { code: 'SAR', symbol: '﷼', name: 'Saudi Riyal' },
 ] as const;
 
 export const LANGUAGES = [
@@ -82,8 +102,9 @@ export const LANGUAGES = [
   { code: 'bilingual', name: 'Bilingual' },
 ] as const;
 
-// Currency detection based on location
+// Currency detection based on location (fast offline heuristics)
 export const LOCATION_CURRENCY_MAP: Record<string, string> = {
+  // USA
   'united states': 'USD',
   'usa': 'USD',
   'us': 'USD',
@@ -92,17 +113,29 @@ export const LOCATION_CURRENCY_MAP: Record<string, string> = {
   'los angeles': 'USD',
   'san francisco': 'USD',
   'chicago': 'USD',
+
+  // China / HK / SG
   'china': 'CNY',
   'shanghai': 'CNY',
   'beijing': 'CNY',
   'guangzhou': 'CNY',
   'shenzhen': 'CNY',
   'hong kong': 'HKD',
+  'singapore': 'SGD',
+
+  // AU / NZ / CA
   'australia': 'AUD',
   'sydney': 'AUD',
   'melbourne': 'AUD',
   'brisbane': 'AUD',
-  'singapore': 'SGD',
+  'new zealand': 'NZD',
+  'auckland': 'NZD',
+  'wellington': 'NZD',
+  'canada': 'CAD',
+  'toronto': 'CAD',
+  'vancouver': 'CAD',
+
+  // UK / EU
   'uk': 'GBP',
   'united kingdom': 'GBP',
   'london': 'GBP',
@@ -116,6 +149,18 @@ export const LOCATION_CURRENCY_MAP: Record<string, string> = {
   'berlin': 'EUR',
   'rome': 'EUR',
   'madrid': 'EUR',
+
+  // East Asia
+  'japan': 'JPY',
+  'tokyo': 'JPY',
+  'osaka': 'JPY',
+  'korea': 'KRW',
+  'south korea': 'KRW',
+  'seoul': 'KRW',
+  'thailand': 'THB',
+  'bangkok': 'THB',
+  'taiwan': 'TWD',
+  'taipei': 'TWD',
 };
 
 export function detectCurrencyFromLocation(location: string): string | null {
