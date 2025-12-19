@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Loader2, Mail, Lock } from 'lucide-react';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -22,7 +22,6 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const pendingAuthRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -31,66 +30,25 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     setPassword('');
   }, [open, defaultMode]);
 
-  // Listen for auth state changes (for OAuth popup completion)
-  useEffect(() => {
-    if (!open) return;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user && pendingAuthRef.current) {
-        pendingAuthRef.current = false;
-        toast.success('Welcome!');
-        onOpenChange(false);
-        onAuthenticated?.(session.user);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [open, onOpenChange, onAuthenticated]);
-
   const resetForm = () => {
     setEmail('');
     setPassword('');
   };
 
+  const normalizedEmail = email.trim().toLowerCase();
+
   const handleGoogleAuth = async () => {
     setLoading(true);
-    pendingAuthRef.current = true;
     try {
-      const redirectTo = window.location.origin;
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo,
-          skipBrowserRedirect: true, // Always skip so we can open in popup
+          redirectTo: `${window.location.origin}/`,
         },
       });
-
-      if (error) {
-        pendingAuthRef.current = false;
-        toast.error(error.message);
-        return;
-      }
-
-      if (data?.url) {
-        // Open OAuth in a popup to avoid iframe blocking
-        const width = 500;
-        const height = 600;
-        const left = window.screenX + (window.outerWidth - width) / 2;
-        const top = window.screenY + (window.outerHeight - height) / 2;
-        const popup = window.open(
-          data.url,
-          'google-oauth',
-          `width=${width},height=${height},left=${left},top=${top},popup=yes`
-        );
-
-        if (!popup) {
-          pendingAuthRef.current = false;
-          toast.error('Popup blocked. Please allow popups and try again.');
-        }
-      }
+      if (error) toast.error(error.message);
+      // On success, the browser will redirect.
     } catch {
-      pendingAuthRef.current = false;
       toast.error('Google sign-in failed. Please try again.');
     } finally {
       setLoading(false);
@@ -99,8 +57,8 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!email || !password) {
+
+    if (!normalizedEmail || !password) {
       toast.error('Please enter both email and password');
       return;
     }
@@ -114,45 +72,59 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     try {
       if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: normalizedEmail,
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/`,
           },
         });
-        
+
         if (error) {
-          if (error.message.includes('already registered')) {
+          if (error.message.toLowerCase().includes('already') || error.message.toLowerCase().includes('registered')) {
             toast.error('This email is already registered. Please sign in instead.');
-          } else {
-            toast.error(error.message);
+            setMode('signin');
+            return;
           }
-        } else if (data.user) {
-          toast.success('Account created! You can now use WhatEat.');
+          toast.error(error.message);
+          return;
+        }
+
+        // If email confirmations are enabled, session may be null.
+        if (data.session?.user) {
+          toast.success('Account created!');
           resetForm();
           onOpenChange(false);
-          onAuthenticated?.(data.user);
+          onAuthenticated?.(data.session.user);
+          return;
         }
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        
-        if (error) {
-          if (error.message.includes('Invalid login credentials')) {
-            toast.error('Invalid email or password');
-          } else {
-            toast.error(error.message);
-          }
-        } else if (data.user) {
-          toast.success('Welcome back!');
-          resetForm();
-          onOpenChange(false);
-          onAuthenticated?.(data.user);
-        }
+
+        toast.success('Account created. Check your email to confirm, then sign in.');
+        resetForm();
+        setMode('signin');
+        return;
       }
-    } catch (error) {
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (error) {
+        if (error.message.toLowerCase().includes('invalid login credentials')) {
+          toast.error('Invalid email or password. If you previously used Google, sign in with Google then set a password in Account.');
+        } else {
+          toast.error(error.message);
+        }
+        return;
+      }
+
+      if (data.user) {
+        toast.success('Welcome back!');
+        resetForm();
+        onOpenChange(false);
+        onAuthenticated?.(data.user);
+      }
+    } catch {
       toast.error('An unexpected error occurred');
     } finally {
       setLoading(false);
@@ -172,14 +144,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             {mode === 'signin' ? 'Welcome back' : 'Create an account'}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' 
-              ? 'Sign in to access your menus' 
-              : 'Get started with WhatEat'}
+            {mode === 'signin' ? 'Sign in to access your menus' : 'Get started with WhatCost'}
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="space-y-4 pt-4">
-          {/* Google Auth */}
           <Button
             variant="outline"
             size="lg"
@@ -207,8 +176,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             </svg>
             Continue with Google
           </Button>
-          
-          {/* Divider */}
+
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-stone/20" />
@@ -218,7 +186,6 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             </div>
           </div>
 
-          {/* Email/Password Form */}
           <form onSubmit={handleEmailAuth} className="space-y-4">
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal text-sm">
@@ -232,9 +199,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 disabled={loading}
+                autoComplete="email"
               />
             </div>
-            
+
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <Lock className="w-4 h-4 text-gold" />
@@ -248,27 +216,17 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 disabled={loading}
                 minLength={6}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               />
             </div>
-            
-            <Button
-              type="submit"
-              variant="hero"
-              size="lg"
-              className="w-full"
-              disabled={loading}
-            >
-              {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                mode === 'signin' ? 'Sign in' : 'Create account'
-              )}
+
+            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'signin' ? 'Sign in' : 'Create account'}
             </Button>
           </form>
 
-          {/* Toggle mode */}
           <p className="text-center text-sm text-stone">
-            {mode === 'signin' ? "Don't have an account? " : "Already have an account? "}
+            {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
             <button
               onClick={handleModeSwitch}
               className="text-gold hover:text-gold-dark font-medium transition-colors"

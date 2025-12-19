@@ -7,6 +7,7 @@ import { RecipeModal } from '@/components/RecipeModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { cn } from '@/lib/utils';
+import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -29,20 +30,20 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
   const pendingSaveRef = useRef(false);
-  
+
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
-  
+
   // Check if using Chinese language
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
   const handleExportPDF = async () => {
     setIsExporting(true);
-    
+
     try {
       const printContent = generatePrintableHTML(menu, input, symbol);
-      
+
       const printWindow = window.open('', '_blank');
       if (printWindow) {
         printWindow.document.write(printContent);
@@ -52,7 +53,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           printWindow.onafterprint = () => printWindow.close();
         };
       }
-      
+
       toast.success('PDF export ready! Use print dialog to save as PDF.');
     } catch (error) {
       toast.error('Failed to export PDF. Please try again.');
@@ -68,7 +69,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
   const handleSaveMenu = async () => {
     if (!user) {
+      // Persist the exact menu+input so OAuth redirects (Google) can safely come back and auto-save.
       pendingSaveRef.current = true;
+      setPendingMenuSave({ menu, input, createdAt: Date.now() });
       setShowAuthModal(true);
       return;
     }
@@ -92,7 +95,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         } as any);
 
       if (error) throw error;
-      
+
+      clearPendingMenuSave();
       toast.success('Menu saved! View it in your Menu library.', {
         action: {
           label: 'View Menu',
@@ -137,8 +141,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         <div className="text-center mb-20 opacity-0 animate-fade-up stagger-1">
           <div className="border-t border-b border-stone/20 py-12 px-8">
             {menu.manifesto.map((line, i) => (
-              <p 
-                key={i} 
+              <p
+                key={i}
                 className={cn("text-lg md:text-xl text-charcoal/80 italic leading-relaxed mb-2 last:mb-0", fontClass)}
               >
                 {line}
@@ -168,11 +172,13 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
                 {/* Name & Price - Single line layout */}
                 <div className="flex items-baseline justify-between mb-3 gap-4">
                   <div className="flex-1 min-w-0">
-                    <h3 className={cn(
-                      "text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
-                      fontClass,
-                      input.language === 'cn' && "whitespace-nowrap overflow-hidden text-ellipsis"
-                    )}>
+                    <h3
+                      className={cn(
+                        "text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
+                        fontClass,
+                        input.language === 'cn' && "whitespace-nowrap overflow-hidden text-ellipsis"
+                      )}
+                    >
                       {input.language === 'cn' && dish.nameCn ? dish.nameCn : dish.name}
                     </h3>
                     {input.language === 'bilingual' && dish.nameCn && (
@@ -185,28 +191,23 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
                 </div>
 
                 {/* Intro */}
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  {dish.intro}
-                </p>
+                <p className="text-muted-foreground leading-relaxed mb-4">{dish.intro}</p>
 
                 {/* View Recipe Button - Core Button */}
                 {dish.recipe && (
-                  <Button
-                    variant="hero"
-                    size="sm"
-                    onClick={() => handleViewRecipe(dish)}
-                    className="mb-4"
-                  >
+                  <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-4">
                     <BookOpen className="w-4 h-4 mr-2" />
                     View Recipe
                   </Button>
                 )}
 
                 {/* Hover details */}
-                <div className={cn(
-                  "overflow-hidden transition-all duration-300",
-                  hoveredDish === index ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
-                )}>
+                <div
+                  className={cn(
+                    "overflow-hidden transition-all duration-300",
+                    hoveredDish === index ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
+                  )}
+                >
                   <div className="flex flex-col gap-2 text-xs text-stone border-t border-stone/10 pt-4 mt-4">
                     {dish.harvestCoords && (
                       <span className="flex items-start gap-2">
@@ -263,25 +264,14 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
         {/* Actions */}
         <div className="space-y-4 pt-8">
-          {/* Primary Actions - Full Width */}
           <div className="flex flex-col gap-3">
-            <Button 
-              variant="hero" 
-              size="lg" 
-              className="w-full"
-              onClick={handleSaveMenu}
-              disabled={isSaving}
-            >
-              {isSaving ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
+            <Button variant="hero" size="lg" className="w-full" onClick={handleSaveMenu} disabled={isSaving}>
+              {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
               Save Menu
             </Button>
-            <Button 
-              variant="outline" 
-              size="lg" 
+            <Button
+              variant="outline"
+              size="lg"
               className="w-full border-stone/20 hover:border-gold"
               onClick={handleExportPDF}
               disabled={isExporting}
@@ -294,24 +284,19 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               Export PDF
             </Button>
           </div>
-          
-          {/* Tertiary Actions - Icon Buttons */}
+
           <div className="flex items-center justify-center gap-2">
             <ShareMenuPopover menu={menu} input={input} />
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="icon"
                   className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
                   onClick={handleRegenerate}
                   disabled={isRegenerating}
                 >
-                  {isRegenerating ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="w-5 h-5" />
-                  )}
+                  {isRegenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -321,75 +306,36 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           </div>
         </div>
 
-        {/* Footer */}
         <footer className="text-center mt-20 pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
-            Generated by WhatEat • {input.location} • {new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            Generated by WhatEat • {input.location} •{' '}
+            {new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </p>
         </footer>
       </div>
 
-      {/* Recipe Modal */}
-      {selectedDish && (
-        <RecipeModal
-          dish={selectedDish}
-          onClose={() => setSelectedDish(null)}
-        />
-      )}
+      {selectedDish && <RecipeModal dish={selectedDish} onClose={() => setSelectedDish(null)} />}
 
-      {/* Auth Modal for unauthenticated users */}
       <AuthModal
         open={showAuthModal}
         onOpenChange={(open) => {
           setShowAuthModal(open);
           if (!open) {
-            // Reset pending states when modal closes without auth
             pendingSaveRef.current = false;
+            clearPendingMenuSave();
           }
         }}
-        onAuthenticated={async (authenticatedUser) => {
-          // Handle pending recipe view
+        onAuthenticated={() => {
+          // Recipe flow: keep in-memory continuation.
           if (pendingRecipeDish) {
             setSelectedDish(pendingRecipeDish);
             setPendingRecipeDish(null);
             return;
           }
-          
-          // Handle pending save
+
+          // Save flow: the actual insert happens centrally in Index after auth is established.
           if (pendingSaveRef.current) {
             pendingSaveRef.current = false;
-            setIsSaving(true);
-            try {
-              const { error } = await supabase
-                .from('saved_menus')
-                .insert({
-                  user_id: authenticatedUser.id,
-                  menu_name: menu.carteBlanche.phrase,
-                  carte_blanche_phrase: menu.carteBlanche.phrase,
-                  carte_blanche_symbol: menu.carteBlanche.symbol,
-                  dining_date: input.date,
-                  diners: input.persons,
-                  location: input.location,
-                  budget: input.budget,
-                  currency: input.currency,
-                  menu_data: menu as any,
-                  input_data: input as any,
-                } as any);
-
-              if (error) throw error;
-              
-              toast.success('Menu saved! View it in your Menu library.', {
-                action: {
-                  label: 'View Menu',
-                  onClick: () => navigate('/menu-library'),
-                },
-              });
-            } catch (error) {
-              console.error('Error saving menu:', error);
-              toast.error('Failed to save menu');
-            } finally {
-              setIsSaving(false);
-            }
           }
         }}
       />

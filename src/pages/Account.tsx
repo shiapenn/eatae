@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Save, Mail, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock } from 'lucide-react';
 import { UserDropdown } from '@/components/UserDropdown';
 
 interface Profile {
@@ -23,6 +23,9 @@ export default function Account() {
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -64,7 +67,7 @@ export default function Account() {
             .insert({
               user_id: user?.id,
               email: user?.email || '',
-              display_name: user?.email?.split('@')[0] || ''
+              display_name: user?.email?.split('@')[0] || '',
             })
             .select()
             .single();
@@ -89,7 +92,7 @@ export default function Account() {
 
   const handleSave = async () => {
     if (!profile) return;
-    
+
     if (displayName.length > 30) {
       toast.error('Display name must be 30 characters or less');
       return;
@@ -112,6 +115,40 @@ export default function Account() {
     }
   };
 
+  const handleUpdatePassword = async () => {
+    const p1 = newPassword;
+    const p2 = confirmPassword;
+
+    if (!p1 || !p2) {
+      toast.error('Please enter and confirm your new password');
+      return;
+    }
+
+    if (p1.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+
+    if (p1 !== p2) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: p1 });
+      if (error) throw error;
+
+      setNewPassword('');
+      setConfirmPassword('');
+      toast.success('Password set. You can now sign in with email + password.');
+    } catch (e) {
+      console.error('Error updating password:', e);
+      toast.error('Failed to set password');
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -123,17 +160,16 @@ export default function Account() {
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6">
-            <button 
+            <button
               onClick={() => navigate('/')}
               className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
             >
               WhatEat
             </button>
-            <button 
+            <button
               onClick={() => navigate('/menu-library')}
               className="text-sm text-stone hover:text-charcoal transition-colors"
             >
@@ -156,7 +192,6 @@ export default function Account() {
 
       <div className="pt-24 pb-12 px-6">
         <div className="max-w-md mx-auto">
-          {/* Back button */}
           <button
             onClick={() => navigate('/')}
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-8"
@@ -168,7 +203,6 @@ export default function Account() {
           <h1 className="text-3xl font-serif text-charcoal mb-8">Personal Info</h1>
 
           <div className="space-y-6">
-            {/* Display Name */}
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal">
                 <UserIcon className="w-4 h-4 text-gold" />
@@ -185,7 +219,6 @@ export default function Account() {
               <p className="text-xs text-stone">{displayName.length}/30 characters</p>
             </div>
 
-            {/* Email (read-only) */}
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal">
                 <Mail className="w-4 h-4 text-gold" />
@@ -200,7 +233,49 @@ export default function Account() {
               <p className="text-xs text-stone">Email cannot be changed</p>
             </div>
 
-            {/* Save Button */}
+            <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-4">
+              <div>
+                <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-gold" />
+                  Set password
+                </h2>
+                <p className="text-xs text-stone mt-1">
+                  If you previously used Google sign-in, setting a password lets you sign in with email + password too.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs text-stone">New password</Label>
+                <Input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  placeholder="••••••••"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs text-stone">Confirm password</Label>
+                <Input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  placeholder="••••••••"
+                />
+              </div>
+
+              <Button
+                variant="outline"
+                onClick={handleUpdatePassword}
+                disabled={updatingPassword}
+                className="border-stone/20 hover:border-gold"
+              >
+                {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Set password'}
+              </Button>
+            </div>
+
             <Button
               variant="hero"
               size="lg"
