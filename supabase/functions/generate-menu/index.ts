@@ -111,6 +111,9 @@ ${atmosphereContext}
         ? 'Bilingual (English primary with Chinese names)' 
         : 'English only';
 
+    // A tiny nonce helps ensure the carte blanche phrase isn't repeated across identical inputs.
+    const requestNonce = crypto.randomUUID();
+
     const userPrompt = `Create a menu for:
 - Location: ${input.location}
 - Date: ${input.date}
@@ -119,9 +122,10 @@ ${atmosphereContext}
 - Available equipment: ${input.devices.length > 0 ? input.devices.join(', ') : 'Full professional kitchen'}
 - Special ingredient request: ${input.specialIngredient || 'Chef\'s choice'}
 - Language preference: ${languageInstruction}
+- Request nonce: ${requestNonce} (use to ensure a fresh unique carteBlanche phrase)
 ${atmospherePrompt}
 
-Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.${input.language === 'cn' ? ' IMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
+Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date. IMPORTANT: The carteBlanche.phrase must be meaningfully different from common phrases and feel unique for this run.${input.language === 'cn' ? ' IMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
 
     console.log("Calling AI gateway with input:", JSON.stringify(input));
 
@@ -133,6 +137,7 @@ Generate a complete menu following the JSON format exactly. Make sure dishes are
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
+        temperature: 0.9,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
