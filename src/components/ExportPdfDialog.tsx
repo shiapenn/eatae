@@ -11,8 +11,14 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { loadExternalScript } from '@/lib/loadExternalScript';
+
+declare global {
+  interface Window {
+    html2canvas?: (element: HTMLElement, options?: any) => Promise<HTMLCanvasElement>;
+    jspdf?: { jsPDF: new (options: any) => any };
+  }
+}
 
 interface PdfTemplate {
   id: string;
@@ -420,7 +426,17 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       // Small delay to ensure rendering is complete
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
+      // Load libraries on-demand (avoids heavy TS typechecking of their packages)
+      await Promise.all([
+        loadExternalScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
+        loadExternalScript('https://cdn.jsdelivr.net/npm/jspdf@3.0.4/dist/jspdf.umd.min.js'),
+      ]);
+
+      if (!window.html2canvas || !window.jspdf?.jsPDF) {
+        throw new Error('PDF export libraries failed to load');
+      }
+
+      const canvas = await window.html2canvas(root.firstElementChild as HTMLElement, {
         scale: 2,
         useCORS: true,
         logging: false,
@@ -433,7 +449,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       document.body.removeChild(tempContainer);
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
+      const pdf = new window.jspdf.jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
