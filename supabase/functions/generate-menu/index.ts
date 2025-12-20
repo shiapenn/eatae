@@ -186,6 +186,14 @@ Generate a complete menu following the JSON format exactly. Make sure dishes are
     }
     content = content.trim();
 
+    // Repair common JSON issues from AI output
+    // Fix missing commas between array string elements: "text"\n          "text" -> "text",\n          "text"
+    content = content.replace(/"\s*\n(\s*)"(?![:,\]}])/g, '",\n$1"');
+    // Fix missing commas between array objects: }\n          { -> },\n          {
+    content = content.replace(/\}\s*\n(\s*)\{/g, '},\n$1{');
+    // Fix trailing commas before closing brackets: ,] -> ]
+    content = content.replace(/,(\s*[\]\}])/g, '$1');
+
     // Log first 500 chars for debugging
     console.log("Cleaned content preview:", content.substring(0, 500));
 
