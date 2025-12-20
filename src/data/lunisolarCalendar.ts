@@ -152,7 +152,7 @@ const KNOWN_LUNAR_DATES: Record<string, Record<string, string>> = {
     '7-15': '2025-9-6',   // Ghost Festival
     '8-15': '2025-10-6',  // Mid-Autumn
     '9-9': '2025-10-29',  // Double Ninth
-    '12-8': '2025-12-28', // Laba (12th lunar month, 8th day falls in late Dec 2025)
+    '12-8': '2026-1-7',   // Laba Festival (腊八节)
     '12-23': '2026-1-22', // Little New Year (North)
     '12-30': '2026-1-28', // New Year's Eve
   },
@@ -165,7 +165,7 @@ const KNOWN_LUNAR_DATES: Record<string, Record<string, string>> = {
     '7-15': '2026-8-27',  // Ghost Festival
     '8-15': '2026-9-25',  // Mid-Autumn
     '9-9': '2026-10-18',  // Double Ninth
-    '12-8': '2026-1-7',   // Laba (actually in Jan 2026, before lunar new year)
+    // '12-8': 'YYYY-M-D',  // Laba (not configured for this lunar year)
     '12-23': '2027-1-11', // Little New Year (North)
     '12-30': '2027-1-18', // New Year's Eve
   },
@@ -297,27 +297,55 @@ export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
   }
   
   // Deduplicate by id (keep the one closest to selected date)
-  const uniqueMap = new Map<string, typeof candidates[0]>();
+  type Candidate = typeof candidates[number];
+
+  const uniqueMap = new Map<string, Candidate>();
   for (const c of candidates) {
     const existing = uniqueMap.get(c.id);
     if (!existing || c.daysAway < existing.daysAway) {
       uniqueMap.set(c.id, c);
     }
   }
-  
+
   const uniqueCandidates = Array.from(uniqueMap.values());
-  
+
+  // Additional dedupe: same observance can exist as BOTH a solar term and a festival
+  // (e.g. 冬至). If they land on the same day, keep only one (prefer the solar term).
+  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const semanticMap = new Map<string, Candidate>();
+
+  for (const c of uniqueCandidates) {
+    const key = `${c.nameCn}-${dayKey(c.actualDate)}`;
+    const existing = semanticMap.get(key);
+
+    if (!existing) {
+      semanticMap.set(key, c);
+      continue;
+    }
+
+    if (existing.type === 'festival' && c.type === 'term') {
+      semanticMap.set(key, c);
+      continue;
+    }
+
+    if (c.daysAway < existing.daysAway) {
+      semanticMap.set(key, c);
+    }
+  }
+
+  const mergedCandidates = Array.from(semanticMap.values());
+
   // Sort by actual date (earliest first), then by daysAway
-  uniqueCandidates.sort((a, b) => {
+  mergedCandidates.sort((a, b) => {
     // Primary: sort by actual event date
     const dateCompare = a.actualDate.getTime() - b.actualDate.getTime();
     if (dateCompare !== 0) return dateCompare;
     // Secondary: sort by days away
     return a.daysAway - b.daysAway;
   });
-  
+
   // Return top 2, removing actualDate from result
-  return uniqueCandidates.slice(0, 2).map(({ actualDate, ...rest }) => rest);
+  return mergedCandidates.slice(0, 2).map(({ actualDate, ...rest }) => rest);
 }
 
 // Atmosphere name suffixes tied to seasonal symbolism
