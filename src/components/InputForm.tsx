@@ -307,14 +307,14 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 variant="minimal" 
                 size="lg"
                 onClick={() => setStep(1)}
-                className="font-serif order-2 sm:order-1 h-11 sm:h-12"
+                className="font-serif order-2 sm:order-1 h-12"
               >
                 Back
               </Button>
               <Button 
                 variant="hero" 
                 size="lg" 
-                className="flex-1 order-1 sm:order-2 h-12 sm:h-14 text-base sm:text-lg"
+                className="flex-1 order-1 sm:order-2 h-12"
                 onClick={handleSubmit}
               >
                 Generate Menu
