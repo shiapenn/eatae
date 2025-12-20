@@ -59,8 +59,8 @@ export const SOLAR_TERMS: SolarTerm[] = [
   { name: 'Lidong', nameCn: '立冬', month: 11, day: 8, motif: 'winter branch', colorAccent: '220 30% 45%', description: 'Beginning of Winter' },
   { name: 'Xiaoxue', nameCn: '小雪', month: 11, day: 22, motif: 'light snow', colorAccent: '210 25% 80%', description: 'Minor Snow' },
   { name: 'Daxue', nameCn: '大雪', month: 12, day: 7, motif: 'snowflake', colorAccent: '200 20% 90%', description: 'Major Snow' },
-  { name: 'Dongzhi', nameCn: '冬至', month: 12, day: 22, motif: 'tangyuan', colorAccent: '0 0% 95%', description: 'Winter Solstice' },
-  { name: 'Xiaohan', nameCn: '小寒', month: 1, day: 6, motif: 'plum blossom', colorAccent: '350 50% 70%', description: 'Minor Cold' },
+  { name: 'Dongzhi', nameCn: '冬至', month: 12, day: 21, motif: 'tangyuan', colorAccent: '0 0% 95%', description: 'Winter Solstice' },
+  { name: 'Xiaohan', nameCn: '小寒', month: 1, day: 5, motif: 'plum blossom', colorAccent: '350 50% 70%', description: 'Minor Cold' },
   { name: 'Dahan', nameCn: '大寒', month: 1, day: 20, motif: 'ice crystal', colorAccent: '230 40% 80%', description: 'Major Cold' },
 ];
 
@@ -116,7 +116,7 @@ export const FESTIVALS: Festival[] = [
   },
   { 
     name: 'Winter Solstice Festival', nameCn: '冬至', 
-    solarMonth: 12, solarDay: 22, isLunar: false,
+    solarMonth: 12, solarDay: 21, isLunar: false,
     motif: 'tangyuan', colorAccent: '0 0% 95%', 
     description: 'Dongzhi' 
   },
@@ -140,17 +140,69 @@ export const FESTIVALS: Festival[] = [
   },
 ];
 
-// Simplified lunar to solar date conversion
-// This is an approximation - a full implementation would need a proper lunar calendar library
+// Known lunar dates for accurate conversion (key festivals 2025-2027)
+// Format: "lunarYear-lunarMonth-lunarDay" -> "solarYear-solarMonth-solarDay"
+const KNOWN_LUNAR_DATES: Record<string, Record<string, string>> = {
+  // 2025 (Year of the Snake) - Lunar New Year: Jan 29, 2025
+  '2025': {
+    '1-1': '2025-1-29',   // Spring Festival
+    '1-15': '2025-2-12',  // Lantern Festival
+    '5-5': '2025-5-31',   // Dragon Boat
+    '7-7': '2025-8-29',   // Qixi
+    '7-15': '2025-9-6',   // Ghost Festival
+    '8-15': '2025-10-6',  // Mid-Autumn
+    '9-9': '2025-10-29',  // Double Ninth
+    '12-8': '2025-12-28', // Laba (12th lunar month, 8th day falls in late Dec 2025)
+    '12-23': '2026-1-22', // Little New Year (North)
+    '12-30': '2026-1-28', // New Year's Eve
+  },
+  // 2026 (Year of the Horse) - Lunar New Year: Feb 17, 2026
+  '2026': {
+    '1-1': '2026-2-17',   // Spring Festival
+    '1-15': '2026-3-3',   // Lantern Festival
+    '5-5': '2026-6-19',   // Dragon Boat
+    '7-7': '2026-8-19',   // Qixi
+    '7-15': '2026-8-27',  // Ghost Festival
+    '8-15': '2026-9-25',  // Mid-Autumn
+    '9-9': '2026-10-18',  // Double Ninth
+    '12-8': '2026-1-7',   // Laba (actually in Jan 2026, before lunar new year)
+    '12-23': '2027-1-11', // Little New Year (North)
+    '12-30': '2027-1-18', // New Year's Eve
+  },
+  // 2027 
+  '2027': {
+    '1-1': '2027-2-6',    // Spring Festival
+    '1-15': '2027-2-20',  // Lantern Festival
+    '12-8': '2027-1-17',  // Laba
+  },
+};
+
+// Lunar to solar date conversion with known dates lookup
 function lunarToSolar(lunarMonth: number, lunarDay: number, year: number): Date {
-  // Approximate offsets for lunar calendar (varies by year)
-  // This is a simplified calculation - in production, use a proper lunar calendar library
-  const baseOffset = 29; // Average days lunar is behind solar
+  const key = `${lunarMonth}-${lunarDay}`;
+  
+  // Check known dates first
+  const yearData = KNOWN_LUNAR_DATES[year.toString()];
+  if (yearData && yearData[key]) {
+    const [y, m, d] = yearData[key].split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  
+  // Fallback to approximation for unknown dates
+  // Lunar New Year dates by year (approximate)
+  const lunarNewYearDates: Record<number, string> = {
+    2024: '2024-2-10',
+    2025: '2025-1-29',
+    2026: '2026-2-17',
+    2027: '2027-2-6',
+    2028: '2028-1-26',
+  };
+  
+  const newYearStr = lunarNewYearDates[year] || `${year}-2-1`;
+  const [ny, nm, nd] = newYearStr.split('-').map(Number);
+  const lunarNewYearBase = new Date(ny, nm - 1, nd);
+  
   const monthOffset = (lunarMonth - 1) * 29.5;
-  
-  // Approximate: Lunar New Year typically falls between Jan 21 - Feb 20
-  const lunarNewYearBase = new Date(year, 0, 22); // Jan 22 as average
-  
   const daysFromLunarNewYear = monthOffset + lunarDay - 1;
   const result = new Date(lunarNewYearBase);
   result.setDate(result.getDate() + daysFromLunarNewYear);
