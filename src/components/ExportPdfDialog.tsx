@@ -459,14 +459,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      
-      // Format filename: What Eat-Menu-at-{location}-for-{date}-{language}
-      const sanitizedLocation = input.location.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-');
-      const formattedDate = input.date; // YYYY-MM-DD format
-      const languageMap: Record<string, string> = { en: 'English', cn: 'Chinese', bilingual: 'Bilingual' };
-      const languageName = languageMap[input.language] || 'English';
-      const filename = `What Eat-Menu-at-${sanitizedLocation}-for-${formattedDate}-${languageName}.pdf`;
-      pdf.save(filename);
+      pdf.save(`WhatEat-Menu-${new Date().toISOString().split('T')[0]}.pdf`);
 
       onOpenChange(false);
     } catch (error) {
