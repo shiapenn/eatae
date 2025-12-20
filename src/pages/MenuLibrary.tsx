@@ -192,16 +192,16 @@ export default function MenuLibrary() {
               {menus.map((menu) => (
                 <div 
                   key={menu.id}
-                  className="bg-card rounded-lg border border-stone/10 p-4 sm:p-6 hover:border-gold/30 transition-colors relative"
+                  className="bg-card rounded-lg border border-stone/10 p-3 sm:p-6 hover:border-gold/30 transition-colors relative"
                   onMouseEnter={() => setHoveredId(menu.id)}
                   onMouseLeave={() => setHoveredId(null)}
                 >
-                  <div className="flex flex-col gap-3 sm:gap-4">
+                  <div className="flex flex-col gap-2 sm:gap-4">
                     {/* Top: Title and Delete */}
-                    <div className="flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start justify-between gap-2 sm:gap-4">
                       <div className="flex-1 min-w-0">
                         <h3 className={cn(
-                          "text-lg sm:text-xl text-charcoal mb-1 truncate",
+                          "text-base sm:text-xl text-charcoal mb-0.5 sm:mb-1 truncate",
                           /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
                         )}>
                           {menu.menu_name}
