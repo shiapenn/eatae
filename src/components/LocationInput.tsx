@@ -179,21 +179,21 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   return (
     <div ref={containerRef} className="relative space-y-2">
       <Dialog open={showPermissionDialog} onOpenChange={(open) => !open && handleDeclineGeolocation()}>
-        <DialogContent className="sm:max-w-sm p-6">
-          <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Navigation className="w-8 h-8 text-gold" />
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-sm p-4 sm:p-6 mx-4">
+          <div className="text-center mb-4 sm:mb-6">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+              <Navigation className="w-6 h-6 sm:w-8 sm:h-8 text-gold" />
             </div>
-            <h3 className="text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
-            <p className="text-sm text-stone">
+            <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
+            <p className="text-xs sm:text-sm text-stone">
               WhatEat can detect your location automatically to suggest local seasonal ingredients.
             </p>
           </div>
-          <div className="flex gap-3">
-            <Button variant="minimal" onClick={handleDeclineGeolocation} className="flex-1">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+            <Button variant="minimal" onClick={handleDeclineGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
               Enter Manually
             </Button>
-            <Button variant="hero" onClick={handleGeolocation} className="flex-1">
+            <Button variant="hero" onClick={handleGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
               Allow
             </Button>
           </div>
