@@ -1,0 +1,92 @@
+// Optimized from Version 1
+// Fix: Eliminates duplicate header code across Index.tsx, MenuLibrary.tsx, Account.tsx
+// Improve: Single source of truth for header styling and behavior
+
+import { useNavigate, useLocation } from 'react-router-dom';
+import { User } from '@supabase/supabase-js';
+import { Button } from '@/components/ui/button';
+import { UserDropdown } from '@/components/UserDropdown';
+
+interface AppHeaderProps {
+  user: User | null;
+  onSignIn?: () => void;
+  onSignUp?: () => void;
+  onCreateNew?: () => void;
+  showCreateButton?: boolean;
+  showAuthButtons?: boolean;
+}
+
+export function AppHeader({
+  user,
+  onSignIn,
+  onSignUp,
+  onCreateNew,
+  showCreateButton = false,
+  showAuthButtons = true,
+}: AppHeaderProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isMenuLibrary = location.pathname === '/menu-library';
+
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+        <div className="flex items-center gap-4 sm:gap-6">
+          <button
+            onClick={() => navigate('/')}
+            className="text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
+          >
+            WhatEat
+          </button>
+          {user && (
+            <button
+              onClick={() => navigate('/menu-library')}
+              className={`text-xs sm:text-sm transition-colors ${
+                isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+              }`}
+            >
+              Menu
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          {showCreateButton && onCreateNew && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onCreateNew}
+              className="border-stone/20 hover:border-gold text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+            >
+              Create
+            </Button>
+          )}
+          {user ? (
+            <UserDropdown user={user} />
+          ) : (
+            showAuthButtons && onSignIn && onSignUp && (
+              <div className="flex items-center gap-1 sm:gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onSignIn}
+                  className="text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+                >
+                  Sign in
+                </Button>
+                <Button
+                  variant="hero"
+                  size="sm"
+                  onClick={onSignUp}
+                  className="text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+                >
+                  Sign up
+                </Button>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

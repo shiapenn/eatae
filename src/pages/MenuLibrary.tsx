@@ -1,13 +1,16 @@
+// Optimized from Version 1
+// Improve: Uses centralized useAuth hook and AppHeader component
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { User } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from 'lucide-react';
 import { CURRENCIES } from '@/types/menu';
 import { cn } from '@/lib/utils';
-import { UserDropdown } from '@/components/UserDropdown';
+import { AppHeader } from '@/components/AppHeader';
+import { useAuth } from '@/hooks/useAuth';
 
 interface SavedMenu {
   id: string;
@@ -26,29 +29,18 @@ interface SavedMenu {
 
 export default function MenuLibrary() {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth();
   const [menus, setMenus] = useState<SavedMenu[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
+  // Redirect if not authenticated
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      if (!session?.user) {
-        navigate('/');
-      }
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (!session?.user) {
-        navigate('/');
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    if (!authLoading && !user) {
+      navigate('/');
+    }
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
     if (user) {
@@ -94,7 +86,6 @@ export default function MenuLibrary() {
   };
 
   const handleView = (menu: SavedMenu) => {
-    // Navigate to index and pass menu data via state
     navigate('/', { state: { viewMenu: menu } });
   };
 
@@ -113,7 +104,7 @@ export default function MenuLibrary() {
     });
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-gold" />
@@ -123,28 +114,12 @@ export default function MenuLibrary() {
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4 sm:gap-6">
-            <button 
-              onClick={() => navigate('/')}
-              className="text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
-            >
-              WhatEat
-            </button>
-            <button 
-              onClick={() => navigate('/menu-library')}
-              className="text-xs sm:text-sm text-gold font-medium"
-            >
-              Menu
-            </button>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            {user && <UserDropdown user={user} />}
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        user={user}
+        onCreateNew={() => navigate('/', { state: { startInput: true } })}
+        showCreateButton={true}
+        showAuthButtons={false}
+      />
 
       <div className="pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">

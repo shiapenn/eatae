@@ -1,13 +1,21 @@
+// Optimized from Version 1
+// Fix: Mobile responsiveness matching other pages
+// Improve: Uses centralized useAuth hook and AppHeader component
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { User } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock } from 'lucide-react';
-import { UserDropdown } from '@/components/UserDropdown';
+import { AppHeader } from '@/components/AppHeader';
+import { useAuth } from '@/hooks/useAuth';
+
+// Constants (DRY fix - centralized magic numbers)
+const DISPLAY_NAME_MAX_LENGTH = 30;
+const PASSWORD_MIN_LENGTH = 6;
 
 interface Profile {
   id: string;
@@ -18,7 +26,7 @@ interface Profile {
 
 export default function Account() {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -27,23 +35,12 @@ export default function Account() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
+  // Redirect if not authenticated
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      if (!session?.user) {
-        navigate('/');
-      }
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (!session?.user) {
-        navigate('/');
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    if (!authLoading && !user) {
+      navigate('/');
+    }
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
     if (user) {
@@ -93,8 +90,8 @@ export default function Account() {
   const handleSave = async () => {
     if (!profile) return;
 
-    if (displayName.length > 30) {
-      toast.error('Display name must be 30 characters or less');
+    if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
+      toast.error(`Display name must be ${DISPLAY_NAME_MAX_LENGTH} characters or less`);
       return;
     }
 
@@ -124,8 +121,8 @@ export default function Account() {
       return;
     }
 
-    if (p1.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (p1.length < PASSWORD_MIN_LENGTH) {
+      toast.error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters`);
       return;
     }
 
@@ -150,7 +147,7 @@ export default function Account() {
     }
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-gold" />
@@ -160,51 +157,28 @@ export default function Account() {
 
   return (
     <main className="min-h-screen bg-background">
-      <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <button
-              onClick={() => navigate('/')}
-              className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
-            >
-              WhatEat
-            </button>
-            <button
-              onClick={() => navigate('/menu-library')}
-              className="text-sm text-stone hover:text-charcoal transition-colors"
-            >
-              Menu
-            </button>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/', { state: { startInput: true } })}
-              className="border-stone/20 hover:border-gold"
-            >
-              Create
-            </Button>
-            {user && <UserDropdown user={user} />}
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        user={user}
+        onCreateNew={() => navigate('/', { state: { startInput: true } })}
+        showCreateButton={true}
+        showAuthButtons={false}
+      />
 
-      <div className="pt-24 pb-12 px-6">
+      <div className="pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-md mx-auto">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-8"
+            className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-3xl font-serif text-charcoal mb-8">Account</h1>
+          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Account</h1>
 
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal">
+              <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <UserIcon className="w-4 h-4 text-gold" />
                 Display Name
               </Label>
@@ -213,14 +187,14 @@ export default function Account() {
                 placeholder="Your display name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                maxLength={30}
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
               />
-              <p className="text-xs text-stone">{displayName.length}/30 characters</p>
+              <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} characters</p>
             </div>
 
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal">
+              <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <Mail className="w-4 h-4 text-gold" />
                 Email
               </Label>
@@ -228,12 +202,12 @@ export default function Account() {
                 type="email"
                 value={profile?.email || user?.email || ''}
                 disabled
-                className="h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
+                className="h-11 sm:h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
               />
               <p className="text-xs text-stone">Email cannot be changed</p>
             </div>
 
-            <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-4">
+            <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
               <div>
                 <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
                   <Lock className="w-4 h-4 text-gold" />
@@ -250,7 +224,7 @@ export default function Account() {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   placeholder="••••••••"
                 />
               </div>
@@ -261,7 +235,7 @@ export default function Account() {
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   placeholder="••••••••"
                 />
               </div>
@@ -270,7 +244,7 @@ export default function Account() {
                 variant="outline"
                 onClick={handleUpdatePassword}
                 disabled={updatingPassword}
-                className="border-stone/20 hover:border-gold"
+                className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
               >
                 {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Set password'}
               </Button>
@@ -279,7 +253,7 @@ export default function Account() {
             <Button
               variant="hero"
               size="lg"
-              className="w-full"
+              className="w-full h-11 sm:h-12"
               onClick={handleSave}
               disabled={saving}
             >
