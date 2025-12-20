@@ -87,22 +87,22 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   const currencySymbol = CURRENCIES.find(c => c.code === input.currency)?.symbol || '$';
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-6 py-20">
+    <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 py-16 sm:py-20">
       <div className="w-full max-w-2xl">
         {/* Progress indicator */}
-        <div className="flex items-center justify-center gap-4 mb-12">
+        <div className="flex items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-12">
           <div className={cn(
-            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+            "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
             step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
           )}>
             1
           </div>
           <div className={cn(
-            "w-12 h-px transition-all",
+            "w-8 sm:w-12 h-px transition-all",
             step >= 2 ? "bg-charcoal" : "bg-stone-light"
           )} />
           <div className={cn(
-            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+            "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
             step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
           )}>
             2
@@ -111,9 +111,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
         {/* Step 1: Essential inputs */}
         {step === 1 && (
-          <div className="space-y-8 opacity-0 animate-fade-up">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-serif text-charcoal mb-2">Begin Your Journey</h2>
+          <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
+            <div className="text-center mb-6 sm:mb-8">
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">Begin Your Journey</h2>
               <p className="text-stone text-sm">Tell us where and when</p>
             </div>
 
@@ -125,12 +125,12 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             />
 
             {/* Date & Persons */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
                   <Calendar className="w-4 h-4 text-gold" />
                   <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">Date</span>
-                  <span className="opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
+                  <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
                     — when do you plan to dine?
                   </span>
                 </Label>
@@ -166,11 +166,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             </div>
 
             {/* Budget & Currency */}
-            <div className="grid grid-cols-3 gap-4 items-end">
-              <div className="col-span-2 space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-end">
+              <div className="col-span-2 sm:col-span-2 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <DollarSign className="w-4 h-4 text-gold" />
-                  Budget per Person
+                  <span className="text-sm sm:text-base">Budget per Person</span>
                 </Label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
@@ -192,9 +192,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="col-span-2 sm:col-span-1 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
-                  <DollarSign className="w-4 h-4 text-gold opacity-0" />
+                  <DollarSign className="w-4 h-4 text-gold sm:opacity-0" />
                   Currency
                 </Label>
                 <select
@@ -225,18 +225,18 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
         {/* Step 2: Progressive inputs */}
         {step === 2 && (
-          <div className="space-y-8 opacity-0 animate-fade-up">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
+          <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
+            <div className="text-center mb-6 sm:mb-8">
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
               <p className="text-stone text-sm">Optional customizations</p>
             </div>
 
             {/* Devices */}
             <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-charcoal">
+              <Label className="flex items-center gap-2 text-charcoal flex-wrap">
                 <ChefHat className="w-4 h-4 text-gold" />
-                Available Equipment
-                <span className="text-stone text-xs ml-1">(optional)</span>
+                <span>Available Equipment</span>
+                <span className="text-stone text-xs">(optional)</span>
               </Label>
               <div className="flex flex-wrap gap-2">
                 {DEVICES.map(device => (
@@ -258,10 +258,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
             {/* Special Ingredient */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal">
+              <Label className="flex items-center gap-2 text-charcoal flex-wrap">
                 <Leaf className="w-4 h-4 text-gold" />
-                Feature Ingredient
-                <span className="text-stone text-xs ml-1">(optional)</span>
+                <span>Feature Ingredient</span>
+                <span className="text-stone text-xs">(optional)</span>
               </Label>
               <Input
                 placeholder="e.g., Black truffle, Wagyu, Sea urchin"
@@ -277,13 +277,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 <Globe className="w-4 h-4 text-gold" />
                 Menu Language
               </Label>
-              <div className="flex gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {LANGUAGES.map(lang => (
                   <button
                     key={lang.code}
                     onClick={() => setInput(prev => ({ ...prev, language: lang.code as MenuInput['language'] }))}
                     className={cn(
-                      "flex-1 py-3 text-sm rounded-md border transition-all",
+                      "py-2.5 sm:py-3 text-xs sm:text-sm rounded-md border transition-all",
                       input.language === lang.code
                         ? "bg-charcoal text-ivory border-charcoal"
                         : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
@@ -302,19 +302,19 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               onChange={handleAtmosphereChange}
             />
 
-            <div className="flex gap-3 pt-4">
+            <div className="flex flex-col sm:flex-row gap-3 pt-4">
               <Button 
                 variant="minimal" 
                 size="lg"
                 onClick={() => setStep(1)}
-                className="font-serif"
+                className="font-serif order-2 sm:order-1"
               >
                 Back
               </Button>
               <Button 
                 variant="hero" 
                 size="lg" 
-                className="flex-1"
+                className="flex-1 order-1 sm:order-2"
                 onClick={handleSubmit}
               >
                 Generate Menu

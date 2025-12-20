@@ -7,46 +7,46 @@ interface HeroProps {
 
 export function Hero({ onStart }: HeroProps) {
   return (
-    <section className="min-h-screen flex flex-col items-center justify-center px-6 relative">
+    <section className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 relative">
       {/* Subtle background pattern */}
       <div className="absolute inset-0 opacity-[0.02]" style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
       }} />
       
-      <div className="max-w-3xl mx-auto text-center relative z-10">
+      <div className="w-full max-w-3xl mx-auto text-center relative z-10">
         {/* Logo */}
-        <div className="mb-12 opacity-0 animate-fade-up">
-          <h1 className="text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">
+        <div className="mb-8 sm:mb-12 opacity-0 animate-fade-up">
+          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">
             WhatEat
           </h1>
-          <div className="w-16 h-px bg-gold mx-auto mt-4" />
+          <div className="w-12 sm:w-16 h-px bg-gold mx-auto mt-3 sm:mt-4" />
         </div>
 
         {/* Tagline */}
-        <p className="text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-4 opacity-0 animate-fade-up stagger-1">
+        <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-3 sm:mb-4 opacity-0 animate-fade-up stagger-1 px-2">
           Where Microclimate Meets Menu
         </p>
         
-        <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-12 opacity-0 animate-fade-up stagger-2">
+        <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-8 sm:mb-12 opacity-0 animate-fade-up stagger-2 px-2">
           Let your kitchen speak the language of soil, season, and science. 
           Generate budget-perfect, narrative-driven Chinese fusion menus, instantly, elegantly, anywhere in the world.
         </p>
 
         {/* CTA */}
-        <div className="opacity-0 animate-fade-up stagger-3">
+        <div className="opacity-0 animate-fade-up stagger-3 px-2">
           <Button 
             variant="hero" 
             size="xl"
             onClick={onStart}
-            className="group"
+            className="group w-full sm:w-auto"
           >
-            Craft Your Seasonal Fusion Menu
+            <span className="text-sm sm:text-base">Craft Your Seasonal Fusion Menu</span>
             <ArrowDown className="ml-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
           </Button>
         </div>
 
         {/* Trust indicators */}
-        <div className="mt-16 flex items-center justify-center gap-8 text-xs text-stone opacity-0 animate-fade-up stagger-4">
+        <div className="mt-12 sm:mt-16 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-8 text-xs text-stone opacity-0 animate-fade-up stagger-4">
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
             Terroir-Driven Ingredients
