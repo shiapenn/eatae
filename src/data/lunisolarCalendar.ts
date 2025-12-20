@@ -158,85 +158,114 @@ function lunarToSolar(lunarMonth: number, lunarDay: number, year: number): Date 
   return result;
 }
 
-// Calculate days between two dates
-function daysBetween(date1: Date, date2: Date): number {
+// Calculate signed days between two dates (positive = future, negative = past)
+function signedDaysBetween(fromDate: Date, toDate: Date): number {
   const oneDay = 24 * 60 * 60 * 1000;
-  return Math.round(Math.abs((date1.getTime() - date2.getTime()) / oneDay));
+  return Math.round((toDate.getTime() - fromDate.getTime()) / oneDay);
 }
 
 // Get atmosphere options based on selected date
 export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
-  const options: AtmosphereOption[] = [];
+  const candidates: Array<AtmosphereOption & { actualDate: Date }> = [];
   const year = selectedDate.getFullYear();
   const threshold = 14; // Days within which to show atmosphere
   
+  // Helper to check and add candidate
+  const checkCandidate = (
+    id: string,
+    name: string,
+    nameCn: string,
+    type: 'term' | 'festival',
+    motif: string,
+    colorAccent: string,
+    candidateDate: Date
+  ) => {
+    const daysAway = signedDaysBetween(selectedDate, candidateDate);
+    // Only show if within threshold AND not more than 3 days in the past
+    if (daysAway >= -3 && daysAway <= threshold) {
+      candidates.push({
+        id,
+        name,
+        nameCn,
+        type,
+        motif,
+        colorAccent,
+        daysAway: Math.abs(daysAway),
+        actualDate: candidateDate,
+      });
+    }
+  };
+  
   // Check solar terms
   for (const term of SOLAR_TERMS) {
-    const termDate = new Date(year, term.month - 1, term.day);
-    
-    // Also check if the term from next year or previous year is closer
-    const termDateNextYear = new Date(year + 1, term.month - 1, term.day);
-    const termDatePrevYear = new Date(year - 1, term.month - 1, term.day);
-    
-    const dates = [termDate, termDateNextYear, termDatePrevYear];
+    const dates = [
+      new Date(year - 1, term.month - 1, term.day),
+      new Date(year, term.month - 1, term.day),
+      new Date(year + 1, term.month - 1, term.day),
+    ];
     
     for (const date of dates) {
-      const daysAway = daysBetween(selectedDate, date);
-      if (daysAway <= threshold) {
-        options.push({
-          id: `term-${term.name}`,
-          name: `${term.name} ${term.description}`,
-          nameCn: term.nameCn,
-          type: 'term',
-          motif: term.motif,
-          colorAccent: term.colorAccent,
-          daysAway,
-        });
-        break;
-      }
+      checkCandidate(
+        `term-${term.name}`,
+        `${term.name} ${term.description}`,
+        term.nameCn,
+        'term',
+        term.motif,
+        term.colorAccent,
+        date
+      );
     }
   }
   
   // Check festivals
   for (const festival of FESTIVALS) {
-    let festivalDate: Date;
+    const years = [year - 1, year, year + 1];
     
-    if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
-      festivalDate = lunarToSolar(festival.lunarMonth, festival.lunarDay, year);
-    } else if (festival.solarMonth && festival.solarDay) {
-      festivalDate = new Date(year, festival.solarMonth - 1, festival.solarDay);
-    } else {
-      continue;
-    }
-    
-    // Check this year and next year
-    const dates = [festivalDate];
-    if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
-      dates.push(lunarToSolar(festival.lunarMonth, festival.lunarDay, year + 1));
-    } else if (festival.solarMonth && festival.solarDay) {
-      dates.push(new Date(year + 1, festival.solarMonth - 1, festival.solarDay));
-    }
-    
-    for (const date of dates) {
-      const daysAway = daysBetween(selectedDate, date);
-      if (daysAway <= threshold) {
-        options.push({
-          id: `festival-${festival.name.replace(/\s+/g, '-').toLowerCase()}`,
-          name: `${festival.name}`,
-          nameCn: festival.nameCn,
-          type: 'festival',
-          motif: festival.motif,
-          colorAccent: festival.colorAccent,
-          daysAway,
-        });
-        break;
+    for (const y of years) {
+      let festivalDate: Date;
+      
+      if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
+        festivalDate = lunarToSolar(festival.lunarMonth, festival.lunarDay, y);
+      } else if (festival.solarMonth && festival.solarDay) {
+        festivalDate = new Date(y, festival.solarMonth - 1, festival.solarDay);
+      } else {
+        continue;
       }
+      
+      checkCandidate(
+        `festival-${festival.name.replace(/\s+/g, '-').toLowerCase()}`,
+        festival.name,
+        festival.nameCn,
+        'festival',
+        festival.motif,
+        festival.colorAccent,
+        festivalDate
+      );
     }
   }
   
-  // Sort by days away and limit to 2 options
-  options.sort((a, b) => a.daysAway - b.daysAway);
-  return options.slice(0, 2);
+  // Deduplicate by id (keep the one closest to selected date)
+  const uniqueMap = new Map<string, typeof candidates[0]>();
+  for (const c of candidates) {
+    const existing = uniqueMap.get(c.id);
+    if (!existing || c.daysAway < existing.daysAway) {
+      uniqueMap.set(c.id, c);
+    }
+  }
+  
+  const uniqueCandidates = Array.from(uniqueMap.values());
+  
+  // Sort by actual date (earliest first), then by daysAway
+  uniqueCandidates.sort((a, b) => {
+    // Primary: sort by actual event date
+    const dateCompare = a.actualDate.getTime() - b.actualDate.getTime();
+    if (dateCompare !== 0) return dateCompare;
+    // Secondary: sort by days away
+    return a.daysAway - b.daysAway;
+  });
+  
+  // Return top 2, removing actualDate from result
+  return uniqueCandidates.slice(0, 2).map(({ actualDate, ...rest }) => rest);
 }
 
 // Atmosphere name suffixes tied to seasonal symbolism

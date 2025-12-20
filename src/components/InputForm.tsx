@@ -127,16 +127,21 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             {/* Date & Persons */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-charcoal">
+                <Label className="flex items-center gap-2 text-charcoal group cursor-help">
                   <Calendar className="w-4 h-4 text-gold" />
-                  Date
+                  <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">Date</span>
+                  <span className="opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
+                    — when do you plan to dine?
+                  </span>
                 </Label>
-                <Input
-                  type="date"
-                  value={input.date}
-                  onChange={(e) => setInput(prev => ({ ...prev, date: e.target.value }))}
-                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                />
+                <div className="relative">
+                  <Input
+                    type="date"
+                    value={input.date}
+                    onChange={(e) => setInput(prev => ({ ...prev, date: e.target.value }))}
+                    className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
@@ -302,6 +307,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 variant="minimal" 
                 size="lg"
                 onClick={() => setStep(1)}
+                className="font-serif"
               >
                 Back
               </Button>

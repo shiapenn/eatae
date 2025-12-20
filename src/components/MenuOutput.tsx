@@ -257,7 +257,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
             <Button
               variant="outline"
               size="lg"
-              className="w-full border-stone/20 hover:border-gold"
+              className="w-full border-stone/20 hover:border-gold font-serif"
               onClick={handleExportPDF}
             >
               <Download className="w-4 h-4 mr-2" />
