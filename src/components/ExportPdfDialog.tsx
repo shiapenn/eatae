@@ -361,6 +361,28 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
         return hasChinese ? fontSerifCn : fontSerif;
       };
       
+      // Helper to convert hex color to rgba with opacity
+      const hexToRgba = (hex: string, opacity: number) => {
+        // Handle hsl colors from templates
+        if (hex.startsWith('hsl')) {
+          return hex.replace('hsl(', 'hsla(').replace(')', `, ${opacity})`);
+        }
+        // Handle hex colors
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        if (result) {
+          const r = parseInt(result[1], 16);
+          const g = parseInt(result[2], 16);
+          const b = parseInt(result[3], 16);
+          return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+        }
+        // Fallback - just return the color with opacity notation
+        return `${hex}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`;
+      };
+      
+      // Border colors
+      const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
+      const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
+      
       // Main title font
       const titleText = isChinese && menu.carteBlanche.phraseCn 
         ? menu.carteBlanche.phraseCn 
@@ -385,7 +407,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
               </p>
             </header>
 
-            <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${currentTemplate.textColor}20; border-bottom: 1px solid ${currentTemplate.textColor}20;">
+            <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
               ${menu.manifesto.map((line, i) => `
                 <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < menu.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
                   ${line}
@@ -398,7 +420,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                 const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
                 const dishNameFont = getFont(dishNameText, isChinese);
                 return `
-                <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${currentTemplate.textColor}15;">
+                <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
                   <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
                     <div style="display: flex; align-items: flex-start; gap: 12px;">
                       <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
@@ -424,7 +446,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
               `}).join('')}
             </div>
 
-            <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${currentTemplate.textColor}20;">
+            <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${borderColor};">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <span style="font-size: 14px; opacity: 0.7; font-family: ${fontSerif};">Total per person</span>
                 <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
