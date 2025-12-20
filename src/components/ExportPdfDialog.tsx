@@ -346,23 +346,39 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       tempContainer.appendChild(root);
       
       // Create the content directly with inline styles for PDF
-      const isChinese = input.language === 'cn' || input.language === 'bilingual';
-      const fontFamily = isChinese 
-        ? "'Noto Serif SC', 'Songti SC', serif" 
-        : "'Cormorant Garamond', Georgia, serif";
+      const isChinese = input.language === 'cn';
+      const isBilingual = input.language === 'bilingual';
+      
+      // Font families
+      const fontSerif = "'Cormorant Garamond', Georgia, serif";
+      const fontSerifCn = "'Noto Serif SC', 'Songti SC', serif";
+      
+      // Helper to determine font based on text content
+      const getFont = (text: string, preferChinese = false) => {
+        if (isChinese || preferChinese) return fontSerifCn;
+        // Check if text contains Chinese characters
+        const hasChinese = /[\u4e00-\u9fff]/.test(text);
+        return hasChinese ? fontSerifCn : fontSerif;
+      };
+      
+      // Main title font
+      const titleText = isChinese && menu.carteBlanche.phraseCn 
+        ? menu.carteBlanche.phraseCn 
+        : menu.carteBlanche.phrase;
+      const titleFont = getFont(titleText, isChinese);
       
       root.innerHTML = `
-        <div style="width: 794px; height: 1123px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontFamily};">
+        <div style="width: 794px; height: 1123px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
           <div style="height: 100%; display: flex; flex-direction: column;">
             <header style="text-align: center; margin-bottom: 32px;">
-              <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0;">
+              <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
                 Carte Blanche
               </p>
-              <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0;">
-                ${input.language === 'cn' && menu.carteBlanche.phraseCn ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
+              <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
+                ${titleText}
               </h1>
-              ${input.language === 'bilingual' && menu.carteBlanche.phraseCn ? `
-                <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0;">${menu.carteBlanche.phraseCn}</p>
+              ${isBilingual && menu.carteBlanche.phraseCn ? `
+                <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menu.carteBlanche.phraseCn}</p>
               ` : ''}
               <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
                 ${menu.carteBlanche.symbol}
@@ -371,48 +387,51 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
 
             <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${currentTemplate.textColor}20; border-bottom: 1px solid ${currentTemplate.textColor}20;">
               ${menu.manifesto.map((line, i) => `
-                <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < menu.manifesto.length - 1 ? '4px' : '0'} 0;">
+                <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < menu.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
                   ${line}
                 </p>
               `).join('')}
             </div>
 
             <div style="flex: 1;">
-              ${menu.dishes.map((dish, index) => `
+              ${menu.dishes.map((dish, index) => {
+                const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+                const dishNameFont = getFont(dishNameText, isChinese);
+                return `
                 <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${currentTemplate.textColor}15;">
                   <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
                     <div style="display: flex; align-items: flex-start; gap: 12px;">
-                      <span style="font-size: 28px; opacity: 0.2; font-weight: 300;">
+                      <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
                         ${String(index + 1).padStart(2, '0')}
                       </span>
                       <div>
-                        <h3 style="font-size: 18px; font-weight: 500; margin: 0;">
-                          ${input.language === 'cn' && dish.nameCn ? dish.nameCn : dish.name}
+                        <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
+                          ${dishNameText}
                         </h3>
-                        ${input.language === 'bilingual' && dish.nameCn ? `
-                          <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0;">${dish.nameCn}</p>
+                        ${isBilingual && dish.nameCn ? `
+                          <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${dish.nameCn}</p>
                         ` : ''}
                       </div>
                     </div>
-                    <span style="font-size: 16px; color: ${currentTemplate.accentColor};">
+                    <span style="font-size: 16px; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
                       ${currencySymbol}${dish.cost}
                     </span>
                   </div>
-                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5;">
+                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(dish.intro, isChinese)};">
                     ${dish.intro}
                   </p>
                 </div>
-              `).join('')}
+              `}).join('')}
             </div>
 
             <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${currentTemplate.textColor}20;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <span style="font-size: 14px; opacity: 0.7;">Total per person</span>
-                <span style="font-size: 24px; font-weight: 500;">
+                <span style="font-size: 14px; opacity: 0.7; font-family: ${fontSerif};">Total per person</span>
+                <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
                   ${currencySymbol}${menu.totalCost}
                 </span>
               </div>
-              <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0;">
+              <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${fontSerif};">
                 Generated by WhatEat • ${input.location} • ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
               </p>
             </footer>
