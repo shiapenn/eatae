@@ -437,7 +437,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       }
 
       const canvas = await window.html2canvas(root.firstElementChild as HTMLElement, {
-        scale: 2,
+        // Scale 1.5 = ~225 DPI (sufficient for print, reduces file size significantly vs scale 2)
+        scale: 1.5,
         useCORS: true,
         logging: false,
         backgroundColor: null,
@@ -448,17 +449,21 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       // Clean up temp container
       document.body.removeChild(tempContainer);
 
-      const imgData = canvas.toDataURL('image/png');
+      // Use JPEG with 92% quality for optimal print quality vs file size balance
+      // JPEG is much smaller than PNG and 92% quality preserves crisp text and graphics
+      const imgData = canvas.toDataURL('image/jpeg', 0.92);
       const pdf = new window.jspdf.jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
+        compress: true, // Enable PDF compression
       });
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      // Use JPEG format in addImage for proper compression
+      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
       
       // Generate filename: What Eat-Menu-at-{location}-for-{date}-{language}
       const sanitizedLocation = input.location.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-').substring(0, 30);
