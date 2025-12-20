@@ -437,8 +437,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       }
 
       const canvas = await window.html2canvas(root.firstElementChild as HTMLElement, {
-        // Scale 1.5 = ~225 DPI (sufficient for print, reduces file size significantly vs scale 2)
-        scale: 1.5,
+        // Scale 2 = 300 DPI for crisp, sharp text suitable for professional printing
+        scale: 2,
         useCORS: true,
         logging: false,
         backgroundColor: null,
@@ -449,9 +449,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       // Clean up temp container
       document.body.removeChild(tempContainer);
 
-      // Use JPEG with 92% quality for optimal print quality vs file size balance
-      // JPEG is much smaller than PNG and 92% quality preserves crisp text and graphics
-      const imgData = canvas.toDataURL('image/jpeg', 0.92);
+      // Use JPEG with 95% quality for crisp text and sharp edges while reducing file size
+      // High quality JPEG preserves text clarity better than lower settings
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
       const pdf = new window.jspdf.jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -462,8 +462,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
-      // Use JPEG format in addImage for proper compression
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      // Use JPEG format with MEDIUM compression (better quality than FAST)
+      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
       
       // Generate filename: What Eat-Menu-at-{location}-for-{date}-{language}
       const sanitizedLocation = input.location.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-').substring(0, 30);
