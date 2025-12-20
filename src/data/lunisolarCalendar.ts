@@ -164,72 +164,120 @@ function daysBetween(date1: Date, date2: Date): number {
   return Math.round(Math.abs((date1.getTime() - date2.getTime()) / oneDay));
 }
 
+// Calculate signed days difference (positive = future, negative = past)
+function signedDaysBetween(fromDate: Date, toDate: Date): number {
+  const oneDay = 24 * 60 * 60 * 1000;
+  return Math.round((toDate.getTime() - fromDate.getTime()) / oneDay);
+}
+
 // Get atmosphere options based on selected date
 export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
   const options: AtmosphereOption[] = [];
   const year = selectedDate.getFullYear();
   const threshold = 14; // Days within which to show atmosphere
+  const seenIds = new Set<string>(); // Prevent duplicates
   
   // Check solar terms
   for (const term of SOLAR_TERMS) {
-    const termDate = new Date(year, term.month - 1, term.day);
+    // Check current year, next year, and previous year
+    const candidateDates = [
+      new Date(year, term.month - 1, term.day),
+      new Date(year + 1, term.month - 1, term.day),
+      new Date(year - 1, term.month - 1, term.day),
+    ];
     
-    // Also check if the term from next year or previous year is closer
-    const termDateNextYear = new Date(year + 1, term.month - 1, term.day);
-    const termDatePrevYear = new Date(year - 1, term.month - 1, term.day);
+    // Find the closest FUTURE occurrence, or if none, the closest past one within threshold
+    let bestDate: Date | null = null;
+    let bestDaysAway = Infinity;
     
-    const dates = [termDate, termDateNextYear, termDatePrevYear];
+    for (const date of candidateDates) {
+      const signed = signedDaysBetween(selectedDate, date);
+      const absDays = Math.abs(signed);
+      
+      if (absDays <= threshold) {
+        // Prefer future events (signed >= 0), then by closest
+        if (signed >= 0 && (bestDate === null || signed < bestDaysAway || bestDaysAway < 0)) {
+          bestDate = date;
+          bestDaysAway = signed;
+        } else if (signed < 0 && bestDate === null) {
+          // Only use past event if no future one found
+          bestDate = date;
+          bestDaysAway = signed;
+        }
+      }
+    }
     
-    for (const date of dates) {
-      const daysAway = daysBetween(selectedDate, date);
-      if (daysAway <= threshold) {
+    if (bestDate !== null) {
+      const id = `term-${term.name}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
         options.push({
-          id: `term-${term.name}`,
+          id,
           name: `${term.name} ${term.description}`,
           nameCn: term.nameCn,
           type: 'term',
           motif: term.motif,
           colorAccent: term.colorAccent,
-          daysAway,
+          daysAway: Math.abs(bestDaysAway),
         });
-        break;
       }
     }
   }
   
   // Check festivals
   for (const festival of FESTIVALS) {
-    let festivalDate: Date;
+    const candidateDates: Date[] = [];
     
     if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
-      festivalDate = lunarToSolar(festival.lunarMonth, festival.lunarDay, year);
+      candidateDates.push(
+        lunarToSolar(festival.lunarMonth, festival.lunarDay, year),
+        lunarToSolar(festival.lunarMonth, festival.lunarDay, year + 1),
+        lunarToSolar(festival.lunarMonth, festival.lunarDay, year - 1)
+      );
     } else if (festival.solarMonth && festival.solarDay) {
-      festivalDate = new Date(year, festival.solarMonth - 1, festival.solarDay);
+      candidateDates.push(
+        new Date(year, festival.solarMonth - 1, festival.solarDay),
+        new Date(year + 1, festival.solarMonth - 1, festival.solarDay),
+        new Date(year - 1, festival.solarMonth - 1, festival.solarDay)
+      );
     } else {
       continue;
     }
     
-    // Check this year and next year
-    const dates = [festivalDate];
-    if (festival.isLunar && festival.lunarMonth && festival.lunarDay) {
-      dates.push(lunarToSolar(festival.lunarMonth, festival.lunarDay, year + 1));
-    } else if (festival.solarMonth && festival.solarDay) {
-      dates.push(new Date(year + 1, festival.solarMonth - 1, festival.solarDay));
+    // Find the closest FUTURE occurrence, or if none, the closest past one within threshold
+    let bestDate: Date | null = null;
+    let bestDaysAway = Infinity;
+    
+    for (const date of candidateDates) {
+      const signed = signedDaysBetween(selectedDate, date);
+      const absDays = Math.abs(signed);
+      
+      if (absDays <= threshold) {
+        // Prefer future events (signed >= 0), then by closest
+        if (signed >= 0 && (bestDate === null || signed < bestDaysAway || bestDaysAway < 0)) {
+          bestDate = date;
+          bestDaysAway = signed;
+        } else if (signed < 0 && bestDate === null) {
+          // Only use past event if no future one found
+          bestDate = date;
+          bestDaysAway = signed;
+        }
+      }
     }
     
-    for (const date of dates) {
-      const daysAway = daysBetween(selectedDate, date);
-      if (daysAway <= threshold) {
+    if (bestDate !== null) {
+      const id = `festival-${festival.name.replace(/\s+/g, '-').toLowerCase()}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
         options.push({
-          id: `festival-${festival.name.replace(/\s+/g, '-').toLowerCase()}`,
+          id,
           name: `${festival.name}`,
           nameCn: festival.nameCn,
           type: 'festival',
           motif: festival.motif,
           colorAccent: festival.colorAccent,
-          daysAway,
+          daysAway: Math.abs(bestDaysAway),
         });
-        break;
       }
     }
   }

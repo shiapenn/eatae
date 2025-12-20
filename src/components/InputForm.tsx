@@ -128,9 +128,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
-                  <Calendar className="w-4 h-4 text-gold" />
                   Date
+                  <Calendar className="w-4 h-4 text-gold" />
                 </Label>
+                <p className="text-stone text-xs -mt-1">When do you plan to dine?</p>
                 <Input
                   type="date"
                   value={input.date}
