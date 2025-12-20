@@ -173,30 +173,30 @@ const Index = () => {
     <main className="min-h-screen bg-background">
       {appState !== 'generating' && (
         <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
-          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+            <div className="flex items-center gap-4 sm:gap-6">
               <button
                 onClick={() => setAppState('hero')}
-                className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
+                className="text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
               >
                 WhatEat
               </button>
               {user && (
                 <button
                   onClick={() => navigate('/menu-library')}
-                  className="text-sm text-stone hover:text-charcoal transition-colors"
+                  className="text-xs sm:text-sm text-stone hover:text-charcoal transition-colors"
                 >
                   Menu
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {appState !== 'hero' && appState !== 'input' && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleCreateNew}
-                  className="border-stone/20 hover:border-gold"
+                  className="border-stone/20 hover:border-gold text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
                   Create
                 </Button>
@@ -204,16 +204,16 @@ const Index = () => {
               {user ? (
                 <UserDropdown user={user} />
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => openAuthModal('signin')}
-                    className="text-stone hover:text-charcoal"
+                    className="text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                   >
                     Sign in
                   </Button>
-                  <Button variant="hero" size="sm" onClick={() => openAuthModal('signup')}>
+                  <Button variant="hero" size="sm" onClick={() => openAuthModal('signup')} className="text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
                     Sign up
                   </Button>
                 </div>

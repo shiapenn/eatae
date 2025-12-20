@@ -125,41 +125,43 @@ export default function MenuLibrary() {
     <main className="min-h-screen bg-background">
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4 sm:gap-6">
             <button 
               onClick={() => navigate('/')}
-              className="text-xl font-serif text-charcoal hover:text-gold transition-colors"
+              className="text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
             >
               WhatEat
             </button>
             <button 
               onClick={() => navigate('/menu-library')}
-              className="text-sm text-gold font-medium"
+              className="text-xs sm:text-sm text-gold font-medium"
             >
               Menu
             </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {user && <UserDropdown user={user} />}
           </div>
         </div>
       </header>
 
-      <div className="pt-24 pb-12 px-6">
+      <div className="pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-3xl font-serif text-charcoal mb-2">My Menus</h1>
-              <p className="text-stone text-sm">Your saved menu collection</p>
+          <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">My Menus</h1>
+              <p className="text-stone text-xs sm:text-sm">Your saved menu collection</p>
             </div>
             <Button 
               variant="hero" 
+              size="sm"
               onClick={() => navigate('/', { state: { startInput: true } })}
-              className="gap-2"
+              className="gap-1.5 sm:gap-2 flex-shrink-0 h-9 sm:h-10 px-3 sm:px-4"
             >
-              <Plus className="w-4 h-4" />
-              Create
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Create</span>
+              <span className="sm:hidden">New</span>
             </Button>
           </div>
 
@@ -186,33 +188,32 @@ export default function MenuLibrary() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-3 sm:gap-4">
               {menus.map((menu) => (
                 <div 
                   key={menu.id}
-                  className="bg-card rounded-lg border border-stone/10 p-6 hover:border-gold/30 transition-colors relative"
+                  className="bg-card rounded-lg border border-stone/10 p-4 sm:p-6 hover:border-gold/30 transition-colors relative"
                   onMouseEnter={() => setHoveredId(menu.id)}
                   onMouseLeave={() => setHoveredId(null)}
                 >
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 sm:gap-4">
                     {/* Top: Title and Delete */}
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start justify-between gap-3 sm:gap-4">
                       <div className="flex-1 min-w-0">
                         <h3 className={cn(
-                          "text-xl text-charcoal mb-1 truncate",
-                          // Use Chinese serif font if menu name contains Chinese characters
+                          "text-lg sm:text-xl text-charcoal mb-1 truncate",
                           /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
                         )}>
                           {menu.menu_name}
                         </h3>
                       </div>
-                      {/* Delete button - only visible on hover */}
+                      {/* Delete button - always visible on mobile, hover on desktop */}
                       <Button
                         variant="ghost"
                         size="icon"
                         className={cn(
-                          "text-stone hover:text-red-500 transition-opacity",
-                          hoveredId === menu.id ? "opacity-100" : "opacity-0"
+                          "text-stone hover:text-red-500 transition-opacity h-8 w-8 sm:h-9 sm:w-9",
+                          hoveredId === menu.id ? "opacity-100" : "sm:opacity-0 opacity-100"
                         )}
                         onClick={(e) => handleDelete(menu.id, e)}
                         disabled={deletingId === menu.id}
@@ -226,40 +227,42 @@ export default function MenuLibrary() {
                     </div>
 
                     {/* Middle: Meta info - Location, Date, Guests, Budget */}
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-stone">
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4" />
-                        {menu.location}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-stone">
+                      <span className="flex items-center gap-1 sm:gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                        <span className="truncate max-w-[120px] sm:max-w-none">{menu.location}</span>
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4" />
+                      <span className="flex items-center gap-1 sm:gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
                         {new Date(menu.dining_date).toLocaleDateString('en-US', { 
                           month: 'short', 
                           day: 'numeric', 
                           year: 'numeric' 
                         })}
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <Users className="w-4 h-4" />
-                        {menu.diners} {menu.diners === 1 ? 'person' : 'persons'}
+                      <span className="flex items-center gap-1 sm:gap-1.5">
+                        <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                        {menu.diners}
                       </span>
-                      <span>
-                        {getCurrencySymbol(menu.currency)}{menu.budget} / person
+                      <span className="text-xs sm:text-sm">
+                        {getCurrencySymbol(menu.currency)}{menu.budget}/person
                       </span>
                     </div>
 
                     {/* Bottom: Details button and Created at */}
-                    <div className="flex items-center justify-between pt-2 border-t border-stone/10">
+                    <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-stone/10">
                       <Button
                         variant="minimal"
                         size="sm"
                         onClick={() => handleView(menu)}
+                        className="text-xs sm:text-sm h-8"
                       >
                         Details
                       </Button>
-                      <span className="flex items-center gap-1.5 text-xs text-stone">
+                      <span className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-stone">
                         <Clock className="w-3 h-3" />
-                        {formatCreatedAt(menu.created_at)}
+                        <span className="hidden sm:inline">{formatCreatedAt(menu.created_at)}</span>
+                        <span className="sm:hidden">{new Date(menu.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                       </span>
                     </div>
                   </div>

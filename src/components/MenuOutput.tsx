@@ -50,7 +50,6 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
   const handleSaveMenu = async () => {
     if (!user) {
-      // Store pending state, show auth modal. After auth, user stays on page and clicks Save again.
       setPendingMenuSave({ menu, input, createdAt: Date.now() });
       setShowAuthModal(true);
       return;
@@ -60,7 +59,6 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   };
 
   const performSave = async (userId: string) => {
-
     setIsSaving(true);
     try {
       const { error } = await supabase
@@ -106,29 +104,29 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   };
 
   return (
-    <section className="min-h-screen py-20 px-6">
+    <section className="min-h-screen py-12 sm:py-20 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
         {/* Carte Blanche Header */}
-        <header className="text-center mb-16 opacity-0 animate-fade-up">
-          <div className="inline-block mb-4">
-            <span className="text-gold text-sm tracking-[0.3em] uppercase">Carte Blanche</span>
+        <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
+          <div className="inline-block mb-3 sm:mb-4">
+            <span className="text-gold text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase">Carte Blanche</span>
           </div>
-          <h1 className={cn("text-4xl md:text-5xl lg:text-6xl text-charcoal mb-3", fontClass)}>
+          <h1 className={cn("text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-charcoal mb-2 sm:mb-3 px-2", fontClass)}>
             {input.language === 'cn' ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
           </h1>
           {input.language === 'bilingual' && menu.carteBlanche.phraseCn && (
-            <p className={cn("text-2xl text-stone mb-3", fontClass)}>{menu.carteBlanche.phraseCn}</p>
+            <p className={cn("text-xl sm:text-2xl text-stone mb-2 sm:mb-3", fontClass)}>{menu.carteBlanche.phraseCn}</p>
           )}
-          <p className="text-gold text-lg">{menu.carteBlanche.symbol}</p>
+          <p className="text-gold text-base sm:text-lg">{menu.carteBlanche.symbol}</p>
         </header>
 
         {/* Manifesto */}
-        <div className="text-center mb-20 opacity-0 animate-fade-up stagger-1">
-          <div className="border-t border-b border-stone/20 py-12 px-8">
+        <div className="text-center mb-12 sm:mb-20 opacity-0 animate-fade-up stagger-1">
+          <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">
             {menu.manifesto.map((line, i) => (
               <p
                 key={i}
-                className={cn("text-lg md:text-xl text-charcoal/80 italic leading-relaxed mb-2 last:mb-0", fontClass)}
+                className={cn("text-base sm:text-lg md:text-xl text-charcoal/80 italic leading-relaxed mb-2 last:mb-0", fontClass)}
               >
                 {line}
               </p>
@@ -137,7 +135,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         </div>
 
         {/* Dishes */}
-        <div className="space-y-12 mb-20">
+        <div className="space-y-8 sm:space-y-12 mb-12 sm:mb-20">
           {menu.dishes.map((dish, index) => (
             <article
               key={index}
@@ -148,39 +146,44 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               onMouseEnter={() => setHoveredDish(index)}
               onMouseLeave={() => setHoveredDish(null)}
             >
-              {/* Dish number */}
-              <div className={cn("absolute -left-4 md:-left-12 top-0 text-6xl text-stone-light/50", fontClass)}>
+              {/* Dish number - hidden on mobile */}
+              <div className={cn("absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-stone-light/50 hidden sm:block", fontClass)}>
                 {String(index + 1).padStart(2, '0')}
               </div>
 
-              <div className="pl-8 md:pl-0">
-                {/* Name & Price - Single line layout */}
-                <div className="flex items-baseline justify-between mb-3 gap-4">
+              <div className="pl-0 sm:pl-8 md:pl-0">
+                {/* Mobile dish number */}
+                <span className={cn("text-stone-light/50 text-sm mb-1 block sm:hidden", fontClass)}>
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                
+                {/* Name & Price */}
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-2 sm:mb-3 gap-1 sm:gap-4">
                   <div className="flex-1 min-w-0">
                     <h3
                       className={cn(
-                        "text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
+                        "text-xl sm:text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
                         fontClass,
-                        input.language === 'cn' && "whitespace-nowrap overflow-hidden text-ellipsis"
+                        input.language === 'cn' && "sm:whitespace-nowrap sm:overflow-hidden sm:text-ellipsis"
                       )}
                     >
                       {input.language === 'cn' && dish.nameCn ? dish.nameCn : dish.name}
                     </h3>
                     {input.language === 'bilingual' && dish.nameCn && (
-                      <p className={cn("text-lg text-stone mt-1", fontClass)}>{dish.nameCn}</p>
+                      <p className={cn("text-base sm:text-lg text-stone mt-1", fontClass)}>{dish.nameCn}</p>
                     )}
                   </div>
-                  <span className={cn("text-xl text-gold flex-shrink-0", fontClass)}>
+                  <span className={cn("text-lg sm:text-xl text-gold flex-shrink-0", fontClass)}>
                     {symbol}{dish.cost}
                   </span>
                 </div>
 
                 {/* Intro */}
-                <p className="text-muted-foreground leading-relaxed mb-4">{dish.intro}</p>
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-3 sm:mb-4">{dish.intro}</p>
 
-                {/* View Recipe Button - Core Button */}
+                {/* View Recipe Button */}
                 {dish.recipe && (
-                  <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-4">
+                  <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto">
                     <BookOpen className="w-4 h-4 mr-2" />
                     View Recipe
                   </Button>
@@ -226,21 +229,21 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         </div>
 
         {/* Total & Chef's Notes */}
-        <div className="border-t border-stone/20 pt-12 opacity-0 animate-fade-up stagger-5">
-          <div className="flex items-center justify-between mb-12">
-            <span className="text-lg text-stone">Total per person</span>
-            <span className={cn("text-3xl text-charcoal", fontClass)}>
+        <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
+          <div className="flex items-center justify-between mb-8 sm:mb-12">
+            <span className="text-base sm:text-lg text-stone">Total per person</span>
+            <span className={cn("text-2xl sm:text-3xl text-charcoal", fontClass)}>
               {symbol}{menu.totalCost}
             </span>
           </div>
 
           {menu.chefsNotes && (
-            <div className="bg-card rounded-lg p-8 mb-12">
-              <div className="flex items-center gap-2 mb-4">
+            <div className="bg-card rounded-lg p-5 sm:p-8 mb-8 sm:mb-12">
+              <div className="flex items-center gap-2 mb-3 sm:mb-4">
                 <Info className="w-4 h-4 text-gold" />
-                <h4 className="text-sm font-medium text-gold uppercase tracking-wider">Chef's Notes</h4>
+                <h4 className="text-xs sm:text-sm font-medium text-gold uppercase tracking-wider">Chef's Notes</h4>
               </div>
-              <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+              <div className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                 {menu.chefsNotes}
               </div>
             </div>
@@ -248,7 +251,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         </div>
 
         {/* Actions */}
-        <div className="space-y-4 pt-8">
+        <div className="space-y-3 sm:space-y-4 pt-6 sm:pt-8">
           <div className="flex flex-col gap-3">
             <Button variant="hero" size="lg" className="w-full" onClick={handleSaveMenu} disabled={isSaving}>
               {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
@@ -286,7 +289,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           </div>
         </div>
 
-        <footer className="text-center mt-20 pt-12 border-t border-stone/10">
+        <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
             Generated by WhatEat • {input.location} •{' '}
             {new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
@@ -300,17 +303,13 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         open={showAuthModal}
         onOpenChange={(open) => {
           setShowAuthModal(open);
-          // Don't clear pending menu - user stays on page and can click Save again
         }}
         onAuthenticated={() => {
-          // Recipe flow: show recipe after auth
           if (pendingRecipeDish) {
             setSelectedDish(pendingRecipeDish);
             setPendingRecipeDish(null);
             return;
           }
-          // Save flow: user stays on Detail page, they click Save Menu again
-          // Just close the modal - menu is still visible
           toast.success('Signed in! Click "Save Menu" again to save.');
         }}
       />
@@ -324,25 +323,4 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
       />
     </section>
   );
-}
-
-// Helper function to generate share text
-
-// Helper function to generate share text
-function generateShareText(menu: GeneratedMenu, input: MenuInput, symbol: string): string {
-  const dishes = menu.dishes.map((d, i) => `${i + 1}. ${d.name} - ${symbol}${d.cost}`).join('\n');
-  
-  return `🍽️ ${menu.carteBlanche.phrase} ${menu.carteBlanche.symbol}
-
-${menu.manifesto.join('\n')}
-
-Menu:
-${dishes}
-
-Total: ${symbol}${menu.totalCost} per person
-
-📍 ${input.location}
-📅 ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-
-Generated by WhatEat`;
 }
