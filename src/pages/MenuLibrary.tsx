@@ -198,7 +198,11 @@ export default function MenuLibrary() {
                     {/* Top: Title and Delete */}
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-xl font-serif text-charcoal mb-1 truncate">
+                        <h3 className={cn(
+                          "text-xl text-charcoal mb-1 truncate",
+                          // Use Chinese serif font if menu name contains Chinese characters
+                          /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
+                        )}>
                           {menu.menu_name}
                         </h3>
                       </div>
