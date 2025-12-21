@@ -117,7 +117,7 @@ export default function MenuLibrary() {
       <AppHeader
         user={user}
         onCreateNew={() => navigate('/', { state: { startInput: true } })}
-        showCreateButton={true}
+        showCreateButton={false}
         showAuthButtons={false}
       />
 
