@@ -477,14 +477,40 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
         throw new Error('PDF export libraries failed to load');
       }
 
+      // First, render without fixed height to measure actual content height
+      const contentElement = root.firstElementChild as HTMLElement;
+      const innerContent = contentElement.firstElementChild as HTMLElement;
+      
+      // Temporarily remove fixed height to measure natural content height
+      contentElement.style.height = 'auto';
+      innerContent.style.height = 'auto';
+      
+      // Measure the actual content height
+      const naturalHeight = contentElement.scrollHeight;
+      const targetHeight = 1123; // A4 height at 96 DPI
+      const targetWidth = 794;   // A4 width at 96 DPI
+      
+      // Calculate scale factor if content overflows
+      const scaleFactor = naturalHeight > targetHeight ? targetHeight / naturalHeight : 1;
+      
+      // Apply scaling to fit content on single page
+      if (scaleFactor < 1) {
+        contentElement.style.transform = `scale(${scaleFactor})`;
+        contentElement.style.transformOrigin = 'top left';
+        contentElement.style.width = `${targetWidth / scaleFactor}px`;
+        contentElement.style.height = 'auto';
+      } else {
+        contentElement.style.height = `${targetHeight}px`;
+      }
+      
       const canvas = await window.html2canvas(root.firstElementChild as HTMLElement, {
         // Scale 2 = 300 DPI for crisp, sharp text suitable for professional printing
         scale: 2,
         useCORS: true,
         logging: false,
         backgroundColor: null,
-        width: 794,
-        height: 1123,
+        width: targetWidth,
+        height: targetHeight,
       });
 
       // Clean up temp container

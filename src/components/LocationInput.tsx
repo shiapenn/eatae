@@ -179,7 +179,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   return (
     <div ref={containerRef} className="relative space-y-2">
       <Dialog open={showPermissionDialog} onOpenChange={(open) => !open && handleDeclineGeolocation()}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-sm p-4 sm:p-6 mx-4">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm p-4 sm:p-6">
           <div className="text-center mb-4 sm:mb-6">
             <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
               <Navigation className="w-6 h-6 sm:w-8 sm:h-8 text-gold" />
