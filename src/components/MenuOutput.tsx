@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const [showFakeDoorModal, setShowFakeDoorModal] = useState(false);
   const [fakeDoorFeature, setFakeDoorFeature] = useState<'recipe' | 'pdf'>('recipe');
   const pendingSaveRef = useRef(false);
+  
+  // Generate a stable session-based menu ID for tracking interest before save
+  const sessionMenuId = useMemo(() => crypto.randomUUID(), []);
 
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -349,6 +352,7 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         open={showFakeDoorModal}
         onOpenChange={setShowFakeDoorModal}
         feature={fakeDoorFeature}
+        sourceMenuId={sessionMenuId}
         onSaveInstead={handleFakeDoorSaveInstead}
       />
     </section>

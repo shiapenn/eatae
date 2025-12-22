@@ -12,6 +12,7 @@ interface FakeDoorModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   feature: FeatureType;
+  sourceMenuId?: string;
   onSaveInstead?: () => void;
 }
 
@@ -45,7 +46,7 @@ const FEATURE_CONTENT: Record<FeatureType, {
   },
 };
 
-export function FakeDoorModal({ open, onOpenChange, feature, onSaveInstead }: FakeDoorModalProps) {
+export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSaveInstead }: FakeDoorModalProps) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -76,6 +77,7 @@ export function FakeDoorModal({ open, onOpenChange, feature, onSaveInstead }: Fa
           email: normalizedEmail,
           feature,
           source_page: 'menu_output',
+          source_menu_id: sourceMenuId || null,
         });
 
       if (error) {
