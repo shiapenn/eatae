@@ -50,8 +50,13 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
 
   const content = FEATURE_CONTENT[feature];
+  const storageKey = `waitlist_${feature}`;
+
+  // Check localStorage on mount to see if user already signed up
+  const alreadySignedUp = typeof window !== 'undefined' && localStorage.getItem(storageKey);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +89,8 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
         // Handle duplicate entry gracefully
         if (error.code === '23505') {
           setSubmitted(true);
+          setSubmittedEmail(normalizedEmail);
+          localStorage.setItem(storageKey, normalizedEmail);
           toast.success("You're already on the list! We'll notify you soon.");
           return;
         }
@@ -91,6 +98,8 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
       }
 
       setSubmitted(true);
+      setSubmittedEmail(normalizedEmail);
+      localStorage.setItem(storageKey, normalizedEmail);
       toast.success("You're on the list! We'll notify you when it's ready.");
     } catch (error) {
       console.error('Error signing up for waitlist:', error);
@@ -147,11 +156,13 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
             </p>
           </div>
 
-          {submitted ? (
+          {alreadySignedUp || submitted ? (
             <div className="text-center py-4">
               <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-              <p className="text-charcoal font-medium">You're on the list!</p>
-              <p className="text-sm text-stone mt-1">We'll notify you when it's ready.</p>
+              <p className="text-charcoal font-medium">Confirmed!</p>
+              <p className="text-sm text-stone mt-1">
+                We've added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to the waitlist for {content.title}.
+              </p>
               <Button 
                 variant="hero" 
                 className="mt-4 w-full" 
