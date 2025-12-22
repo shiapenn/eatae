@@ -1,13 +1,14 @@
 import { useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Sparkles } from 'lucide-react';
+import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
+import { RecipeTeaserModal } from '@/components/RecipeTeaserModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
-import { FakeDoorModal } from '@/components/FakeDoorModal';
+import { SamplePdfDialog } from '@/components/SamplePdfDialog';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -26,13 +27,12 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const navigate = useNavigate();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [teaserDish, setTeaserDish] = useState<Dish | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
-  const [showFakeDoorModal, setShowFakeDoorModal] = useState(false);
-  const [fakeDoorFeature, setFakeDoorFeature] = useState<'recipe' | 'pdf'>('recipe');
+  const [showSamplePdfDialog, setShowSamplePdfDialog] = useState(false);
   const pendingSaveRef = useRef(false);
   
   // Generate a stable session-based menu ID for tracking interest before save
@@ -46,10 +46,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
   const handleExportPDF = () => {
-    // Show Fake Door modal for unauthenticated users
+    // Show Sample PDF dialog for unauthenticated users
     if (!user) {
-      setFakeDoorFeature('pdf');
-      setShowFakeDoorModal(true);
+      setShowSamplePdfDialog(true);
       return;
     }
     setShowExportDialog(true);
@@ -107,21 +106,14 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   };
 
   const handleViewRecipe = (dish: Dish) => {
-    // Show Fake Door modal for unauthenticated users
+    // Show Recipe Teaser modal for unauthenticated users
     if (!user) {
-      setPendingRecipeDish(dish);
-      setFakeDoorFeature('recipe');
-      setShowFakeDoorModal(true);
+      setTeaserDish(dish);
       return;
     }
     setSelectedDish(dish);
   };
 
-  const handleFakeDoorSaveInstead = () => {
-    // Close Fake Door modal and trigger save flow
-    setShowFakeDoorModal(false);
-    handleSaveMenu();
-  };
 
   return (
     <section className="min-h-screen py-12 sm:py-20 px-4 sm:px-6">
@@ -204,11 +196,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
                 {/* View Recipe Button */}
                 {dish.recipe && (
                   <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto gap-2">
+                    {!user && <Lock className="w-4 h-4" />}
                     <BookOpen className="w-4 h-4" />
-                    Full Recipe
-                    {!user && (
-                      <span className="text-xs opacity-80">(Early Access)</span>
-                    )}
+                    {user ? 'Full Recipe' : 'View Recipe'}
                   </Button>
                 )}
 
@@ -286,11 +276,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               className="w-full border-stone/20 hover:border-gold font-serif gap-2"
               onClick={handleExportPDF}
             >
+              {!user && <Lock className="w-4 h-4" />}
               <Download className="w-4 h-4" />
-              Export PDF
-              {!user && (
-                <span className="text-xs opacity-70">(Early Access)</span>
-              )}
+              {user ? 'Export PDF' : 'Preview PDF'}
             </Button>
           </div>
 
@@ -331,11 +319,6 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           setShowAuthModal(open);
         }}
         onAuthenticated={() => {
-          if (pendingRecipeDish) {
-            setSelectedDish(pendingRecipeDish);
-            setPendingRecipeDish(null);
-            return;
-          }
           toast.success('Signed in! Click "Save Menu" again to save.');
         }}
       />
@@ -348,13 +331,22 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         currencySymbol={symbol}
       />
 
-      <FakeDoorModal
-        open={showFakeDoorModal}
-        onOpenChange={setShowFakeDoorModal}
-        feature={fakeDoorFeature}
+      <SamplePdfDialog
+        open={showSamplePdfDialog}
+        onOpenChange={setShowSamplePdfDialog}
+        menu={menu}
+        input={input}
+        currencySymbol={symbol}
         sourceMenuId={sessionMenuId}
-        onSaveInstead={handleFakeDoorSaveInstead}
       />
+
+      {teaserDish && (
+        <RecipeTeaserModal 
+          dish={teaserDish} 
+          onClose={() => setTeaserDish(null)} 
+          sourceMenuId={sessionMenuId}
+        />
+      )}
     </section>
   );
 }

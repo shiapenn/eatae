@@ -24,24 +24,24 @@ const FEATURE_CONTENT: Record<FeatureType, {
 }> = {
   recipe: {
     title: "Chef's Full Recipe",
-    subtitle: "Unlock professional-grade recipes",
+    subtitle: "Love what you see?",
     icon: <ChefHat className="w-8 h-8 text-gold" />,
     benefits: [
-      "Structured techniques like a Michelin kitchen",
-      "Precise ingredient specifications",
-      "Step-by-step prep instructions",
-      "Chef's tips for perfect execution",
+      "Ingredient specs with precise measurements",
+      "Technique chains & step-by-step instructions",
+      "Plating logic & presentation guides",
+      "Export-ready PDF templates",
     ],
   },
   pdf: {
-    title: "Export PDF",
-    subtitle: "Beautiful, print-ready menus",
+    title: "Export Full PDF",
+    subtitle: "Love what you see?",
     icon: <FileDown className="w-8 h-8 text-gold" />,
     benefits: [
-      "Professional A4 layout",
-      "Multiple elegant templates",
-      "Perfect for dinner parties",
-      "Share with family & guests",
+      "Complete menu with all dishes",
+      "Cost breakdown per person",
+      "Chef's Notes & pairing suggestions",
+      "Multiple elegant A4 templates",
     ],
   },
 };
@@ -149,10 +149,10 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
           {/* Pricing hint */}
           <div className="bg-gold/5 border border-gold/20 rounded-lg p-4 text-center">
             <p className="text-sm text-charcoal font-medium mb-1">
-              Early Access: $5/month
+              🔹 Early Access: $5/month
             </p>
             <p className="text-xs text-stone">
-              Free for first 100 sign-ups
+              🔹 First 100 free for life
             </p>
           </div>
 
