@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { X, Clock, Users, ChefHat, Lock, Sparkles, Loader2, CheckCircle } from 'lucide-react';
+import { X, Clock, Users, ChefHat, Lock, Loader2, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dish } from '@/types/menu';
-import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 
 interface RecipeTeaserModalProps {
   dish: Dish;
@@ -14,6 +14,7 @@ interface RecipeTeaserModalProps {
 }
 
 export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserModalProps) {
+  const { user, waitlistStatus, waitlistIntent, refetchWaitlistStatus } = useAuth();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -21,6 +22,10 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
   
   const storageKey = 'waitlist_recipe';
   const alreadySignedUp = typeof window !== 'undefined' && localStorage.getItem(storageKey);
+
+  // Check if logged-in user has already subscribed to waitlist
+  const isUserSubscribed = user && waitlistStatus === 'subscribed';
+  const hasRecipeIntent = waitlistIntent?.includes('recipe');
 
   if (!dish.recipe) return null;
 
@@ -46,6 +51,28 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
 
   const techniqueCode = generateTechniqueCode();
 
+  const updateUserWaitlistStatus = async (intent: string) => {
+    if (!user) return;
+
+    const currentIntent = waitlistIntent || [];
+    const newIntent = currentIntent.includes(intent) ? currentIntent : [...currentIntent, intent];
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        waitlist_status: 'subscribed',
+        waitlist_intent: newIntent,
+        first_waitlist_submitted_at: waitlistStatus !== 'subscribed' ? new Date().toISOString() : undefined,
+      })
+      .eq('user_id', user.id);
+
+    if (!error) {
+      await refetchWaitlistStatus();
+    }
+
+    return error;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -63,6 +90,7 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
 
     setLoading(true);
     try {
+      // Insert into waitlist_signups table
       const { error } = await supabase
         .from('waitlist_signups')
         .insert({
@@ -77,6 +105,12 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
           setSubmitted(true);
           setSubmittedEmail(normalizedEmail);
           localStorage.setItem(storageKey, normalizedEmail);
+          
+          // Update user profile if logged in
+          if (user) {
+            await updateUserWaitlistStatus('recipe');
+          }
+          
           toast.success("You're already on the list!");
           return;
         }
@@ -86,6 +120,12 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
       setSubmitted(true);
       setSubmittedEmail(normalizedEmail);
       localStorage.setItem(storageKey, normalizedEmail);
+
+      // Update user profile if logged in
+      if (user) {
+        await updateUserWaitlistStatus('recipe');
+      }
+
       toast.success("You're on the list! We'll notify you when it's ready.");
     } catch (error) {
       console.error('Error signing up for waitlist:', error);
@@ -94,6 +134,22 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
       setLoading(false);
     }
   };
+
+  // Render subscribed state for logged-in users
+  const renderSubscribedState = () => (
+    <div className="text-center py-4">
+      <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+      <p className="text-charcoal font-medium">You're on the list!</p>
+      <p className="text-sm text-stone mt-1">
+        Full access coming soon.
+      </p>
+      {hasRecipeIntent && (
+        <p className="text-xs text-gold mt-2">
+          ✨ As a founding user, you'll get early access to full recipes.
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -203,50 +259,56 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
 
           {/* Waitlist signup */}
           <div className="bg-gold/5 border border-gold/20 rounded-lg p-5 space-y-4">
-            <div className="text-center">
-              <p className="text-sm text-charcoal font-medium mb-1">
-                🔹 Early Access: $5/month
-              </p>
-              <p className="text-xs text-stone">
-                🔹 First 100 free for life
-              </p>
-            </div>
-
-            {alreadySignedUp || submitted ? (
-              <div className="text-center py-2">
-                <CheckCircle className="w-10 h-10 text-green-500 mx-auto mb-2" />
-                <p className="text-charcoal font-medium text-sm">Confirmed!</p>
-                <p className="text-xs text-stone mt-1">
-                  We've added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to the waitlist.
-                </p>
-              </div>
+            {isUserSubscribed ? (
+              renderSubscribedState()
             ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-                <Input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="flex-1 h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  disabled={loading}
-                  autoComplete="email"
-                />
-                <Button 
-                  type="submit" 
-                  variant="hero"
-                  className="h-11 px-6" 
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Lock className="w-4 h-4 mr-2" />
-                      Reserve My Spot
-                    </>
-                  )}
-                </Button>
-              </form>
+              <>
+                <div className="text-center">
+                  <p className="text-sm text-charcoal font-medium mb-1">
+                    🔹 Early Access: $5/month
+                  </p>
+                  <p className="text-xs text-stone">
+                    🔹 First 100 free for life
+                  </p>
+                </div>
+
+                {alreadySignedUp || submitted ? (
+                  <div className="text-center py-2">
+                    <CheckCircle className="w-10 h-10 text-green-500 mx-auto mb-2" />
+                    <p className="text-charcoal font-medium text-sm">Confirmed!</p>
+                    <p className="text-xs text-stone mt-1">
+                      We've added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to the waitlist.
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+                    <Input
+                      type="email"
+                      placeholder="your@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="flex-1 h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      disabled={loading}
+                      autoComplete="email"
+                    />
+                    <Button 
+                      type="submit" 
+                      variant="hero"
+                      className="h-11 px-6" 
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Lock className="w-4 h-4 mr-2" />
+                          Reserve My Spot
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                )}
+              </>
             )}
           </div>
         </div>

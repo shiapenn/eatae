@@ -19,25 +19,34 @@ export type Database = {
           created_at: string
           display_name: string | null
           email: string
+          first_waitlist_submitted_at: string | null
           id: string
           updated_at: string
           user_id: string
+          waitlist_intent: string[] | null
+          waitlist_status: string | null
         }
         Insert: {
           created_at?: string
           display_name?: string | null
           email: string
+          first_waitlist_submitted_at?: string | null
           id?: string
           updated_at?: string
           user_id: string
+          waitlist_intent?: string[] | null
+          waitlist_status?: string | null
         }
         Update: {
           created_at?: string
           display_name?: string | null
           email?: string
+          first_waitlist_submitted_at?: string | null
           id?: string
           updated_at?: string
           user_id?: string
+          waitlist_intent?: string[] | null
+          waitlist_status?: string | null
         }
         Relationships: []
       }
