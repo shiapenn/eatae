@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { CURRENCIES } from '@/types/menu';
 import { cn } from '@/lib/utils';
 import { AppHeader } from '@/components/AppHeader';
@@ -172,15 +173,20 @@ export default function MenuLibrary() {
                   onMouseLeave={() => setHoveredId(null)}
                 >
                   <div className="flex flex-col gap-2 sm:gap-4">
-                    {/* Top: Title and Delete */}
+                    {/* Top: Title, Badge, and Delete */}
                     <div className="flex items-start justify-between gap-2 sm:gap-4">
                       <div className="flex-1 min-w-0">
-                        <h3 className={cn(
-                          "text-base sm:text-xl text-charcoal mb-0.5 sm:mb-1 truncate",
-                          /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
-                        )}>
-                          {menu.menu_name}
-                        </h3>
+                        <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
+                          <h3 className={cn(
+                            "text-base sm:text-xl text-charcoal truncate",
+                            /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
+                          )}>
+                            {menu.menu_name}
+                          </h3>
+                          <Badge variant="secondary" className="text-[10px] sm:text-xs px-1.5 py-0 h-5 flex-shrink-0 bg-stone/10 text-stone border-stone/20">
+                            Basic Menu
+                          </Badge>
+                        </div>
                       </div>
                       {/* Delete button - always visible on mobile, hover on desktop */}
                       <Button

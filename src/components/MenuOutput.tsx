@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save } from 'lucide-react';
+import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
+import { FakeDoorModal } from '@/components/FakeDoorModal';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -30,6 +31,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [pendingRecipeDish, setPendingRecipeDish] = useState<Dish | null>(null);
+  const [showFakeDoorModal, setShowFakeDoorModal] = useState(false);
+  const [fakeDoorFeature, setFakeDoorFeature] = useState<'recipe' | 'pdf'>('recipe');
   const pendingSaveRef = useRef(false);
 
   const currency = CURRENCIES.find(c => c.code === input.currency);
@@ -40,6 +43,12 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
   const handleExportPDF = () => {
+    // Show Fake Door modal for unauthenticated users
+    if (!user) {
+      setFakeDoorFeature('pdf');
+      setShowFakeDoorModal(true);
+      return;
+    }
     setShowExportDialog(true);
   };
 
@@ -95,12 +104,20 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   };
 
   const handleViewRecipe = (dish: Dish) => {
+    // Show Fake Door modal for unauthenticated users
     if (!user) {
       setPendingRecipeDish(dish);
-      setShowAuthModal(true);
+      setFakeDoorFeature('recipe');
+      setShowFakeDoorModal(true);
       return;
     }
     setSelectedDish(dish);
+  };
+
+  const handleFakeDoorSaveInstead = () => {
+    // Close Fake Door modal and trigger save flow
+    setShowFakeDoorModal(false);
+    handleSaveMenu();
   };
 
   return (
@@ -183,9 +200,12 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
                 {/* View Recipe Button */}
                 {dish.recipe && (
-                  <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto">
-                    <BookOpen className="w-4 h-4 mr-2" />
-                    View Recipe
+                  <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto gap-2">
+                    <BookOpen className="w-4 h-4" />
+                    Full Recipe
+                    {!user && (
+                      <span className="text-xs opacity-80">(Early Access)</span>
+                    )}
                   </Button>
                 )}
 
@@ -260,11 +280,14 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
             <Button
               variant="outline"
               size="lg"
-              className="w-full border-stone/20 hover:border-gold font-serif"
+              className="w-full border-stone/20 hover:border-gold font-serif gap-2"
               onClick={handleExportPDF}
             >
-              <Download className="w-4 h-4 mr-2" />
+              <Download className="w-4 h-4" />
               Export PDF
+              {!user && (
+                <span className="text-xs opacity-70">(Early Access)</span>
+              )}
             </Button>
           </div>
 
@@ -320,6 +343,13 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         menu={menu}
         input={input}
         currencySymbol={symbol}
+      />
+
+      <FakeDoorModal
+        open={showFakeDoorModal}
+        onOpenChange={setShowFakeDoorModal}
+        feature={fakeDoorFeature}
+        onSaveInstead={handleFakeDoorSaveInstead}
       />
     </section>
   );
