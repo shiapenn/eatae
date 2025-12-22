@@ -252,9 +252,9 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4">
-          <Button variant="outline" onClick={onClose} className="w-full border-stone/20 hover:border-gold">
-            Close Preview
+        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4 flex gap-3">
+          <Button variant="outline" onClick={onClose} className="flex-1 border-stone/20 hover:border-gold">
+            Continue to Menu
           </Button>
         </div>
       </div>
