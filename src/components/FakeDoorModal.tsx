@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Loader2, Sparkles, ChefHat, FileDown, CheckCircle } from 'lucide-react';
+
+type FeatureType = 'recipe' | 'pdf';
+
+interface FakeDoorModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  feature: FeatureType;
+  onSaveInstead?: () => void;
+}
+
+const FEATURE_CONTENT: Record<FeatureType, {
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  benefits: string[];
+}> = {
+  recipe: {
+    title: "Chef's Full Recipe",
+    subtitle: "Unlock professional-grade recipes",
+    icon: <ChefHat className="w-8 h-8 text-gold" />,
+    benefits: [
+      "Structured techniques like a Michelin kitchen",
+      "Precise ingredient specifications",
+      "Step-by-step prep instructions",
+      "Chef's tips for perfect execution",
+    ],
+  },
+  pdf: {
+    title: "Export PDF",
+    subtitle: "Beautiful, print-ready menus",
+    icon: <FileDown className="w-8 h-8 text-gold" />,
+    benefits: [
+      "Professional A4 layout",
+      "Multiple elegant templates",
+      "Perfect for dinner parties",
+      "Share with family & guests",
+    ],
+  },
+};
+
+export function FakeDoorModal({ open, onOpenChange, feature, onSaveInstead }: FakeDoorModalProps) {
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const content = FEATURE_CONTENT[feature];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      toast.error('Please enter your email');
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      toast.error('Please enter a valid email');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('waitlist_signups')
+        .insert({
+          email: normalizedEmail,
+          feature,
+          source_page: 'menu_output',
+        });
+
+      if (error) {
+        // Handle duplicate entry gracefully
+        if (error.code === '23505') {
+          setSubmitted(true);
+          toast.success("You're already on the list! We'll notify you soon.");
+          return;
+        }
+        throw error;
+      }
+
+      setSubmitted(true);
+      toast.success("You're on the list! We'll notify you when it's ready.");
+    } catch (error) {
+      console.error('Error signing up for waitlist:', error);
+      toast.error('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setEmail('');
+    setSubmitted(false);
+    onOpenChange(false);
+  };
+
+  const handleSaveInstead = () => {
+    handleClose();
+    onSaveInstead?.();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="text-center sm:text-center">
+          <div className="mx-auto mb-4 w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center">
+            {content.icon}
+          </div>
+          <DialogTitle className="font-serif text-2xl text-charcoal">
+            {content.title}
+          </DialogTitle>
+          <DialogDescription className="text-stone text-base">
+            {content.subtitle}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6 pt-2">
+          {/* Benefits list */}
+          <ul className="space-y-3">
+            {content.benefits.map((benefit, i) => (
+              <li key={i} className="flex items-start gap-3 text-sm text-charcoal/80">
+                <Sparkles className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
+                <span>{benefit}</span>
+              </li>
+            ))}
+          </ul>
+
+          {/* Pricing hint */}
+          <div className="bg-gold/5 border border-gold/20 rounded-lg p-4 text-center">
+            <p className="text-sm text-charcoal font-medium mb-1">
+              Early Access: $5/month
+            </p>
+            <p className="text-xs text-stone">
+              Free for first 100 sign-ups
+            </p>
+          </div>
+
+          {submitted ? (
+            <div className="text-center py-4">
+              <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+              <p className="text-charcoal font-medium">You're on the list!</p>
+              <p className="text-sm text-stone mt-1">We'll notify you when it's ready.</p>
+              <Button 
+                variant="hero" 
+                className="mt-4 w-full" 
+                onClick={handleClose}
+              >
+                Continue
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                type="email"
+                placeholder="your@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                disabled={loading}
+                autoComplete="email"
+              />
+
+              <Button 
+                type="submit" 
+                variant="hero" 
+                size="lg" 
+                className="w-full" 
+                disabled={loading}
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Notify Me
+                  </>
+                )}
+              </Button>
+            </form>
+          )}
+
+          {!submitted && onSaveInstead && (
+            <button
+              type="button"
+              onClick={handleSaveInstead}
+              className="w-full text-center text-sm text-stone hover:text-charcoal transition-colors py-2"
+            >
+              No thanks, just save my menu
+            </button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
