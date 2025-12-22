@@ -61,12 +61,16 @@ const Index = () => {
     clearPendingMenuSave();
   }, [user, menuInput, generatedMenu]);
 
+  // Track if viewing from library
+  const [isFromLibrary, setIsFromLibrary] = useState(false);
+
   // Handle navigation state (view menu or start input)
   useEffect(() => {
     const state = location.state as { viewMenu?: any; startInput?: boolean } | null;
     if (state?.viewMenu) {
       setGeneratedMenu(state.viewMenu.menu_data);
       setMenuInput(state.viewMenu.input_data);
+      setIsFromLibrary(true);
       setAppState('output');
       window.history.replaceState({}, document.title);
     } else if (state?.startInput) {
@@ -150,7 +154,14 @@ const Index = () => {
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
         {appState === 'output' && menuInput && generatedMenu && (
-          <MenuOutput menu={generatedMenu} input={menuInput} onRegenerate={handleRegenerate} user={user} />
+          <MenuOutput 
+            menu={generatedMenu} 
+            input={menuInput} 
+            onRegenerate={handleRegenerate} 
+            user={user} 
+            isFromLibrary={isFromLibrary}
+            onMenuSaved={() => setIsFromLibrary(true)}
+          />
         )}
       </div>
 

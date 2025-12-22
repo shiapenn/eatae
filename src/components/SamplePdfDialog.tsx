@@ -1,18 +1,12 @@
 import { useState } from "react";
-import { Download, Loader2, Lock, CheckCircle } from 'lucide-react';
+import { Download, Loader2, Lock, CheckCircle, Sparkles, X, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { loadExternalScript } from '@/lib/loadExternalScript';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 
 declare global {
   interface Window {
@@ -74,6 +68,10 @@ export function SamplePdfDialog({
   // Check if logged-in user has already subscribed to waitlist
   const isUserSubscribed = user && waitlistStatus === 'subscribed';
   const hasPdfIntent = waitlistIntent?.includes('pdf');
+
+  if (!open) return null;
+
+  const handleClose = () => onOpenChange(false);
 
   const updateUserWaitlistStatus = async (intent: string) => {
     if (!user) return;
@@ -325,130 +323,168 @@ export function SamplePdfDialog({
 
   // Render subscribed state for logged-in users
   const renderSubscribedState = () => (
-    <div className="text-center py-4">
-      <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-      <p className="text-charcoal font-medium">You're on the list!</p>
-      <p className="text-sm text-stone mt-1">
+    <div className="text-center py-3">
+      <div className="flex items-center justify-center gap-2 text-green-600 mb-2">
+        <CheckCircle className="w-5 h-5" />
+        <span className="font-medium">You're on the list!</span>
+      </div>
+      <p className="text-sm text-stone">
         Full access coming soon.
       </p>
       {hasPdfIntent && (
-        <p className="text-xs text-gold mt-2">
-          ✨ As a founding user, you'll get early access to full PDF exports.
+        <p className="text-xs text-gold mt-1">
+          ✨ Early access to full PDF exports guaranteed.
         </p>
       )}
     </div>
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader className="text-center sm:text-center">
-          <div className="mx-auto mb-4 w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center">
-            <Download className="w-8 h-8 text-gold" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+      {/* Backdrop */}
+      <div 
+        className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm"
+        onClick={handleClose}
+      />
+      
+      {/* Modal */}
+      <div className="relative bg-ivory rounded-xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-hidden animate-fade-up flex flex-col">
+        {/* Header */}
+        <div className="sticky top-0 bg-ivory border-b border-stone/10 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gold/10 rounded-full flex items-center justify-center flex-shrink-0">
+              <FileText className="w-5 h-5 text-gold" />
+            </div>
+            <div>
+              <h2 className="text-lg font-serif text-charcoal">Sample PDF Preview</h2>
+              <p className="text-xs text-stone">Download a preview with 1 dish</p>
+            </div>
           </div>
-          <DialogTitle className="font-serif text-2xl text-charcoal">
-            Sample PDF Preview
-          </DialogTitle>
-          <DialogDescription className="text-stone text-base">
-            Download a sample with 1 dish to preview the quality
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-6 pt-2">
-          {/* What's included */}
-          <div className="bg-muted/30 rounded-lg p-4 space-y-2">
-            <p className="text-sm font-medium text-charcoal">Sample includes:</p>
-            <ul className="text-sm text-stone space-y-1">
-              <li>✓ Carte Blanche & Manifesto</li>
-              <li>✓ 1 dish (name + teaser)</li>
-              <li className="text-stone/60">✗ Full dishes ({menu.dishes.length} total)</li>
-              <li className="text-stone/60">✗ Cost breakdown</li>
-              <li className="text-stone/60">✗ Chef's Notes</li>
-            </ul>
-          </div>
-
-          {/* Download Sample Button */}
-          <Button 
-            variant="outline" 
-            size="lg" 
-            className="w-full border-stone/20 hover:border-gold gap-2"
-            onClick={handleDownloadSample}
-            disabled={isExporting}
+          <button
+            onClick={handleClose}
+            className="p-1.5 text-stone hover:text-charcoal transition-colors rounded-full hover:bg-stone/10 flex-shrink-0"
+            aria-label="Close"
           >
-            {isExporting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Download className="w-4 h-4" />
-            )}
-            Download Sample PDF
-          </Button>
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-          {/* Full PDF Upsell */}
-          <div className="border-t border-stone/10 pt-6">
-            {isUserSubscribed ? (
-              renderSubscribedState()
-            ) : (
-              <>
-                <div className="text-center mb-4">
-                  <p className="text-charcoal font-medium">
-                    Love what you see?
-                  </p>
-                  <p className="text-sm text-stone mt-1">
-                    Get full PDF exports with all dishes, cost breakdown, and elegant templates.
-                  </p>
-                </div>
+        {/* Content */}
+        <div className="overflow-y-auto flex-1 overscroll-contain">
+          <div className="p-4 sm:p-6 space-y-4">
+            {/* What's included - Compact */}
+            <div className="bg-stone/5 rounded-lg p-3 sm:p-4">
+              <p className="text-xs font-medium text-charcoal mb-2">Sample includes:</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                <span className="text-green-600">✓ Carte Blanche</span>
+                <span className="text-green-600">✓ Manifesto</span>
+                <span className="text-green-600">✓ 1 dish preview</span>
+                <span className="text-stone/60">✗ Full dishes ({menu.dishes.length})</span>
+                <span className="text-stone/60">✗ Cost breakdown</span>
+                <span className="text-stone/60">✗ Chef's Notes</span>
+              </div>
+            </div>
 
-                {/* Pricing hint */}
-                <div className="bg-gold/5 border border-gold/20 rounded-lg p-4 text-center mb-4">
-                  <p className="text-sm text-charcoal font-medium mb-1">
-                    🔹 Early Access: $5/month
-                  </p>
-                  <p className="text-xs text-stone">
-                    🔹 First 100 free for life
-                  </p>
-                </div>
+            {/* Download Sample Button */}
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="w-full h-11 border-stone/20 hover:border-gold gap-2"
+              onClick={handleDownloadSample}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              Download Sample PDF
+            </Button>
 
-                {alreadySignedUp || submitted ? (
-                  <div className="text-center py-2">
-                    <CheckCircle className="w-10 h-10 text-green-500 mx-auto mb-2" />
-                    <p className="text-charcoal font-medium text-sm">You're on the list!</p>
-                    <p className="text-xs text-stone mt-1">
-                      We've added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to the waitlist.
+            {/* Full PDF Upsell - Compact */}
+            <div className={cn(
+              "rounded-lg p-3 sm:p-4 border-t border-stone/10 pt-4",
+              isUserSubscribed ? "bg-green-50 border border-green-200" : "bg-gold/5 border border-gold/20"
+            )}>
+              {isUserSubscribed ? (
+                renderSubscribedState()
+              ) : (
+                <>
+                  <div className="text-center mb-3">
+                    <p className="text-sm text-charcoal font-medium">
+                      Want the full PDF?
+                    </p>
+                    <p className="text-xs text-stone mt-0.5">
+                      All dishes, cost breakdown, and elegant templates.
                     </p>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-                    <Input
-                      type="email"
-                      placeholder="your@email.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="flex-1 h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                      disabled={loading}
-                      autoComplete="email"
-                    />
-                    <Button 
-                      type="submit" 
-                      variant="hero"
-                      className="h-11 px-6" 
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <Lock className="w-4 h-4 mr-2" />
-                          Reserve My Spot
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                )}
-              </>
-            )}
+
+                  {/* Pricing - Horizontal */}
+                  <div className="flex items-center justify-center gap-4 text-sm mb-3">
+                    <span className="text-charcoal font-medium">
+                      <Sparkles className="w-3.5 h-3.5 inline mr-1 text-gold" />
+                      $5/mo
+                    </span>
+                    <span className="text-stone text-xs">
+                      First 100 free for life
+                    </span>
+                  </div>
+
+                  {alreadySignedUp || submitted ? (
+                    <div className="text-center py-2">
+                      <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
+                        <CheckCircle className="w-5 h-5" />
+                        <span className="font-medium text-sm">You're on the list!</span>
+                      </div>
+                      <p className="text-xs text-stone">
+                        Added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to waitlist.
+                      </p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
+                      <Input
+                        type="email"
+                        placeholder="your@email.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="flex-1 h-10 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 text-sm"
+                        disabled={loading}
+                        autoComplete="email"
+                      />
+                      <Button 
+                        type="submit" 
+                        variant="hero"
+                        className="h-10 px-4 text-sm" 
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Lock className="w-3.5 h-3.5 mr-1.5" />
+                            Reserve
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-4 sm:px-6 py-3">
+          <Button 
+            variant="outline" 
+            onClick={handleClose} 
+            className="w-full h-10 border-stone/20 hover:border-gold text-sm"
+          >
+            Continue to Menu
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
