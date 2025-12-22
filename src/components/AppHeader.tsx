@@ -56,7 +56,7 @@ export function AppHeader({
               variant="outline"
               size="sm"
               onClick={onCreateNew}
-              className="border-stone/20 hover:border-gold text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+              className="font-serif border-stone/20 hover:border-gold text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
             >
               Create
             </Button>
