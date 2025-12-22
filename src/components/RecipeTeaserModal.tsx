@@ -21,10 +21,11 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
   const [submitted, setSubmitted] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
   
+  // Note: localStorage is only used to pre-fill email, NOT to show "already signed up" state
+  // The "subscribed" state comes from the user's profile in the database
   const storageKey = 'waitlist_recipe';
-  const alreadySignedUp = typeof window !== 'undefined' && localStorage.getItem(storageKey);
 
-  // Check if logged-in user has already subscribed to waitlist
+  // Check if logged-in user has already subscribed to waitlist (from database, not localStorage)
   const isUserSubscribed = user && waitlistStatus === 'subscribed';
   const hasRecipeIntent = waitlistIntent?.includes('recipe');
 
@@ -282,14 +283,14 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
                     </span>
                   </div>
 
-                  {alreadySignedUp || submitted ? (
+                  {submitted ? (
                     <div className="text-center py-2">
                       <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
                         <CheckCircle className="w-5 h-5" />
                         <span className="font-medium text-sm">Confirmed!</span>
                       </div>
                       <p className="text-xs text-stone">
-                        Added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to waitlist.
+                        Added <span className="font-medium text-charcoal">{submittedEmail}</span> to waitlist.
                       </p>
                     </div>
                   ) : (

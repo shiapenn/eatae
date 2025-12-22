@@ -62,10 +62,11 @@ export function SamplePdfDialog({
   const [submitted, setSubmitted] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
 
+  // Note: localStorage is only used to pre-fill email, NOT to show "already signed up" state
+  // The "subscribed" state comes from the user's profile in the database
   const storageKey = 'waitlist_pdf';
-  const alreadySignedUp = typeof window !== 'undefined' && localStorage.getItem(storageKey);
 
-  // Check if logged-in user has already subscribed to waitlist
+  // Check if logged-in user has already subscribed to waitlist (from database, not localStorage)
   const isUserSubscribed = user && waitlistStatus === 'subscribed';
   const hasPdfIntent = waitlistIntent?.includes('pdf');
 
@@ -430,14 +431,14 @@ export function SamplePdfDialog({
                     </span>
                   </div>
 
-                  {alreadySignedUp || submitted ? (
+                  {submitted ? (
                     <div className="text-center py-2">
                       <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
                         <CheckCircle className="w-5 h-5" />
                         <span className="font-medium text-sm">You're on the list!</span>
                       </div>
                       <p className="text-xs text-stone">
-                        Added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to waitlist.
+                        Added <span className="font-medium text-charcoal">{submittedEmail}</span> to waitlist.
                       </p>
                     </div>
                   ) : (
