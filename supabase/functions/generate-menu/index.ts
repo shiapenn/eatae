@@ -1,3 +1,9 @@
+// Version 2: Security hardened
+// - Fix: Added input validation with bounds checking
+// - Fix: Sanitized error messages to prevent info leakage
+// - Improve: Added prompt injection protection
+// - Warning: Rate limiting should be added at API gateway level
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -26,25 +32,154 @@ interface MenuInput {
   atmosphereData?: AtmosphereData;
 }
 
+// Input validation functions
+function validateInput(input: unknown): { valid: boolean; error?: string; data?: MenuInput } {
+  if (!input || typeof input !== 'object') {
+    return { valid: false, error: "Invalid input format" };
+  }
+
+  const i = input as Record<string, unknown>;
+
+  // Location validation
+  if (typeof i.location !== 'string' || i.location.length < 1 || i.location.length > 200) {
+    return { valid: false, error: "Location must be 1-200 characters" };
+  }
+
+  // Date validation (YYYY-MM-DD format)
+  if (typeof i.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(i.date)) {
+    return { valid: false, error: "Date must be in YYYY-MM-DD format" };
+  }
+
+  // Budget validation
+  if (typeof i.budget !== 'number' || i.budget < 1 || i.budget > 10000) {
+    return { valid: false, error: "Budget must be between 1 and 10,000" };
+  }
+
+  // Currency validation (3-letter code)
+  if (typeof i.currency !== 'string' || !/^[A-Z]{3}$/.test(i.currency)) {
+    return { valid: false, error: "Currency must be a 3-letter code" };
+  }
+
+  // Persons validation
+  if (typeof i.persons !== 'number' || !Number.isInteger(i.persons) || i.persons < 1 || i.persons > 50) {
+    return { valid: false, error: "Persons must be between 1 and 50" };
+  }
+
+  // Devices validation
+  if (!Array.isArray(i.devices) || i.devices.length > 20) {
+    return { valid: false, error: "Devices must be an array with max 20 items" };
+  }
+  for (const d of i.devices) {
+    if (typeof d !== 'string' || d.length > 100) {
+      return { valid: false, error: "Each device must be a string under 100 characters" };
+    }
+  }
+
+  // Special ingredient validation
+  if (typeof i.specialIngredient !== 'string' || i.specialIngredient.length > 200) {
+    return { valid: false, error: "Special ingredient must be under 200 characters" };
+  }
+
+  // Language validation
+  if (!['en', 'cn', 'bilingual'].includes(i.language as string)) {
+    return { valid: false, error: "Language must be 'en', 'cn', or 'bilingual'" };
+  }
+
+  // Atmosphere validation (optional)
+  if (i.atmosphere !== undefined && (typeof i.atmosphere !== 'string' || i.atmosphere.length > 50)) {
+    return { valid: false, error: "Atmosphere must be under 50 characters" };
+  }
+
+  // AtmosphereData validation (optional)
+  if (i.atmosphereData !== undefined) {
+    const ad = i.atmosphereData as Record<string, unknown>;
+    if (typeof ad !== 'object') {
+      return { valid: false, error: "Invalid atmosphere data format" };
+    }
+    if (typeof ad.id !== 'string' || ad.id.length > 50) {
+      return { valid: false, error: "Atmosphere ID must be under 50 characters" };
+    }
+    if (typeof ad.name !== 'string' || ad.name.length > 100) {
+      return { valid: false, error: "Atmosphere name must be under 100 characters" };
+    }
+    if (typeof ad.nameCn !== 'string' || ad.nameCn.length > 100) {
+      return { valid: false, error: "Atmosphere Chinese name must be under 100 characters" };
+    }
+    if (typeof ad.motif !== 'string' || ad.motif.length > 500) {
+      return { valid: false, error: "Atmosphere motif must be under 500 characters" };
+    }
+    if (typeof ad.colorAccent !== 'string' || ad.colorAccent.length > 20) {
+      return { valid: false, error: "Atmosphere color accent must be under 20 characters" };
+    }
+  }
+
+  return { valid: true, data: i as unknown as MenuInput };
+}
+
+// Sanitize strings to prevent prompt injection
+function sanitizeForPrompt(text: string): string {
+  return text
+    .replace(/\n{3,}/g, '\n\n') // Limit consecutive newlines
+    .replace(/[<>]/g, '') // Remove angle brackets
+    .trim()
+    .slice(0, 500); // Enforce max length
+}
+
+// Map internal errors to user-friendly messages
+function getUserFriendlyError(error: unknown): { message: string; statusCode: number } {
+  // Log detailed error server-side only
+  console.error("Internal error:", error);
+
+  if (error instanceof Error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('rate limit') || msg.includes('429')) {
+      return { message: "Too many requests. Please try again in a moment.", statusCode: 429 };
+    }
+    if (msg.includes('credit') || msg.includes('402')) {
+      return { message: "Service temporarily unavailable. Please try again later.", statusCode: 503 };
+    }
+    if (msg.includes('parse') || msg.includes('json')) {
+      return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
+    }
+  }
+
+  return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { input } = await req.json() as { input: MenuInput };
+    const body = await req.json();
+    
+    // Validate input early
+    const validation = validateInput(body.input);
+    if (!validation.valid) {
+      return new Response(
+        JSON.stringify({ error: validation.error }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    
+    const input = validation.data!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+      console.error("LOVABLE_API_KEY is not configured");
+      return new Response(
+        JSON.stringify({ error: "Service configuration error. Please try again later." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Build atmosphere context if selected
+    // Build atmosphere context if selected (sanitized)
     const hasAtmosphere = input.atmosphere && input.atmosphere !== 'standard' && input.atmosphereData;
     const atmosphereContext = hasAtmosphere ? `
-## Seasonal Atmosphere: ${input.atmosphereData!.name} (${input.atmosphereData!.nameCn})
+## Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)})
 The menu should subtly incorporate the essence of this traditional Chinese festival/solar term:
-- Motif: ${input.atmosphereData!.motif}
+- Motif: ${sanitizeForPrompt(input.atmosphereData!.motif)}
 - Integrate symbolic references naturally through ingredients and descriptions
 - Subtle narrative elements evoking this season's spirit
 - The atmosphere should enhance, not override, the core elegant aesthetic
@@ -102,7 +237,7 @@ ${atmosphereContext}
 - Recipes should be detailed enough for a skilled home cook to follow`;
 
     const atmospherePrompt = hasAtmosphere 
-      ? `- Seasonal Atmosphere: ${input.atmosphereData!.name} (${input.atmosphereData!.nameCn}) — subtly incorporate ${input.atmosphereData!.motif} motifs and seasonal symbolism`
+      ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) — subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs and seasonal symbolism`
       : '';
 
     const languageInstruction = input.language === 'cn' 
@@ -114,13 +249,18 @@ ${atmosphereContext}
     // A tiny nonce helps ensure the carte blanche phrase isn't repeated across identical inputs.
     const requestNonce = crypto.randomUUID();
 
+    // Sanitize user-provided strings for prompt
+    const safeLocation = sanitizeForPrompt(input.location);
+    const safeSpecialIngredient = sanitizeForPrompt(input.specialIngredient || '');
+    const safeDevices = input.devices.map(d => sanitizeForPrompt(d)).join(', ');
+
     const userPrompt = `Create a menu for:
-- Location: ${input.location}
+- Location: ${safeLocation}
 - Date: ${input.date}
 - Budget: ${input.budget} ${input.currency} per person
 - Number of guests: ${input.persons}
-- Available equipment: ${input.devices.length > 0 ? input.devices.join(', ') : 'Full professional kitchen'}
-- Special ingredient request: ${input.specialIngredient || 'Chef\'s choice'}
+- Available equipment: ${safeDevices.length > 0 ? safeDevices : 'Full professional kitchen'}
+- Special ingredient request: ${safeSpecialIngredient || 'Chef\'s choice'}
 - Language preference: ${languageInstruction}
 - Request nonce: ${requestNonce}
 ${atmospherePrompt}
@@ -129,11 +269,11 @@ Generate a complete menu following the JSON format exactly. Make sure dishes are
 
 CRITICAL REQUIREMENT for carteBlanche.phrase:
 - It MUST be unique and specific to THIS menu
-- It MUST include a reference to: the location (${input.location}), OR the season/date, OR a signature ingredient
+- It MUST include a reference to: the location (${safeLocation}), OR the season/date, OR a signature ingredient
 - NEVER use generic phrases like "Embrace the...", "Whisper of...", "Symphony of...", "Journey through..."
 - Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
 
-    console.log("Calling AI gateway with input:", JSON.stringify(input));
+    console.log("Calling AI gateway for menu generation");
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -153,23 +293,28 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     });
 
     if (!response.ok) {
+      // Log detailed error server-side
       const errorText = await response.text();
       console.error("AI gateway error:", response.status, errorText);
       
+      // Return generic user-friendly messages
       if (response.status === 429) {
         return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }),
+          JSON.stringify({ error: "Too many requests. Please try again in a moment." }),
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
       if (response.status === 402) {
         return new Response(
-          JSON.stringify({ error: "AI credits depleted. Please add more credits." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({ error: "Service temporarily unavailable. Please try again later." }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
       
-      throw new Error(`AI gateway error: ${response.status}`);
+      return new Response(
+        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const data = await response.json();
@@ -177,7 +322,11 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     
     let content = data.choices?.[0]?.message?.content;
     if (!content) {
-      throw new Error("No content in AI response");
+      console.error("No content in AI response");
+      return new Response(
+        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Clean the content - remove markdown code blocks if present
@@ -199,9 +348,6 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     content = content.replace(/\}\s*\n(\s*)\{/g, '},\n$1{');
     // Fix trailing commas before closing brackets: ,] -> ]
     content = content.replace(/,(\s*[\]\}])/g, '$1');
-
-    // Log first 500 chars for debugging
-    console.log("Cleaned content preview:", content.substring(0, 500));
 
     // Function to repair truncated JSON
     const repairTruncatedJson = (jsonStr: string): string => {
@@ -278,7 +424,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
             openBraces--;
           }
         }
-        console.log("Repaired JSON ending:", repaired.substring(repaired.length - 100));
+        console.log("JSON repair completed");
       }
       
       return repaired;
@@ -288,8 +434,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     try {
       menu = JSON.parse(content);
     } catch (parseError) {
-      console.error("JSON parse error, content length:", content.length);
-      console.error("Parse error details:", parseError);
+      console.error("JSON parse error");
       
       // Try to repair truncated JSON
       try {
@@ -297,14 +442,11 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
         menu = JSON.parse(repairedContent);
         console.log("Successfully parsed repaired JSON");
       } catch (repairError) {
-        console.error("Repair also failed:", repairError);
-        // Log around the error position if available
-        const match = String(parseError).match(/position (\d+)/);
-        if (match) {
-          const pos = parseInt(match[1]);
-          console.error("Content around error position:", content.substring(Math.max(0, pos - 50), pos + 50));
-        }
-        throw new Error("Failed to parse menu response. Please try again.");
+        console.error("JSON repair also failed");
+        return new Response(
+          JSON.stringify({ error: "Failed to generate menu. Please try again." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
     }
     console.log("Menu generated successfully");
@@ -313,10 +455,10 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Error in generate-menu function:", error);
+    const { message, statusCode } = getUserFriendlyError(error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: message }),
+      { status: statusCode, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

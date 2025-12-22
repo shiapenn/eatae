@@ -136,6 +136,9 @@ export function SamplePdfDialog({
       const accentColor = '#b8975b';
       const borderColor = 'rgba(43, 43, 43, 0.12)';
       
+      // SECURITY NOTE: This uses innerHTML with AI-generated content only.
+      // If user-editable menu fields are added in the future, sanitization is required.
+      // Current data flow: AI response -> JSON parse -> display (no direct user input)
       root.innerHTML = `
         <div style="width: 794px; height: 1123px; background: ${bgGradient}; color: ${textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif}; position: relative;">
           <!-- Watermark -->
