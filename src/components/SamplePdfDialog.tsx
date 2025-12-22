@@ -222,8 +222,7 @@ export function SamplePdfDialog({
 
       pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
       
-      const sanitizedLocation = input.location.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-').substring(0, 30);
-      const filename = `WhatEat-SAMPLE-Menu-${sanitizedLocation}.pdf`;
+      const filename = 'WhatEat_Sample_Menu.pdf';
       pdf.save(filename);
 
       toast.success('Sample PDF downloaded!');

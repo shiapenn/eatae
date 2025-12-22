@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
-import { RecipeModal } from '@/components/RecipeModal';
 import { RecipeTeaserModal } from '@/components/RecipeTeaserModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
-import { ExportPdfDialog } from '@/components/ExportPdfDialog';
 import { SamplePdfDialog } from '@/components/SamplePdfDialog';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
@@ -26,12 +24,10 @@ interface MenuOutputProps {
 export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps) {
   const navigate = useNavigate();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
-  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [teaserDish, setTeaserDish] = useState<Dish | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showExportDialog, setShowExportDialog] = useState(false);
   const [showSamplePdfDialog, setShowSamplePdfDialog] = useState(false);
   const pendingSaveRef = useRef(false);
   
@@ -46,12 +42,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
   const handleExportPDF = () => {
-    // Show Sample PDF dialog for unauthenticated users
-    if (!user) {
-      setShowSamplePdfDialog(true);
-      return;
-    }
-    setShowExportDialog(true);
+    // Always show Sample PDF dialog for all users (Premium gated)
+    setShowSamplePdfDialog(true);
   };
 
   const handleRegenerate = () => {
@@ -106,12 +98,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   };
 
   const handleViewRecipe = (dish: Dish) => {
-    // Show Recipe Teaser modal for unauthenticated users
-    if (!user) {
-      setTeaserDish(dish);
-      return;
-    }
-    setSelectedDish(dish);
+    // Always show Recipe Teaser modal for all users (Premium gated)
+    setTeaserDish(dish);
   };
 
 
@@ -193,12 +181,12 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
                 {/* Intro */}
                 <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-3 sm:mb-4">{dish.intro}</p>
 
-                {/* View Recipe Button */}
+                {/* View Recipe Button - Always shows teaser (Premium gated) */}
                 {dish.recipe && (
                   <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto gap-2">
-                    {!user && <Lock className="w-4 h-4" />}
+                    <Lock className="w-4 h-4" />
                     <BookOpen className="w-4 h-4" />
-                    {user ? 'Full Recipe' : 'View Recipe'}
+                    View Recipe
                   </Button>
                 )}
 
@@ -276,9 +264,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
               className="w-full border-stone/20 hover:border-gold font-serif gap-2"
               onClick={handleExportPDF}
             >
-              {!user && <Lock className="w-4 h-4" />}
+              <Lock className="w-4 h-4" />
               <Download className="w-4 h-4" />
-              {user ? 'Export PDF' : 'Preview PDF'}
+              Preview PDF
             </Button>
           </div>
 
@@ -311,8 +299,6 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         </footer>
       </div>
 
-      {selectedDish && <RecipeModal dish={selectedDish} onClose={() => setSelectedDish(null)} />}
-
       <AuthModal
         open={showAuthModal}
         onOpenChange={(open) => {
@@ -321,14 +307,6 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         onAuthenticated={() => {
           toast.success('Signed in! Click "Save Menu" again to save.');
         }}
-      />
-
-      <ExportPdfDialog
-        open={showExportDialog}
-        onOpenChange={setShowExportDialog}
-        menu={menu}
-        input={input}
-        currencySymbol={symbol}
       />
 
       <SamplePdfDialog
