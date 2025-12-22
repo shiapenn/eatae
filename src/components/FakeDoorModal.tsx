@@ -78,7 +78,7 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
           feature,
           source_page: 'menu_output',
           source_menu_id: sourceMenuId || null,
-        });
+        } as any);
 
       if (error) {
         // Handle duplicate entry gracefully
