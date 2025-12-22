@@ -5,10 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { Loader2, Mail, ArrowLeft } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
-type AuthMode = 'signin' | 'signup' | 'forgot';
+type AuthMode = 'magiclink' | 'check-email' | 'forgot';
 
 interface AuthModalProps {
   open: boolean;
@@ -18,21 +18,18 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
-  const [mode, setMode] = useState<AuthMode>(defaultMode);
+  const [mode, setMode] = useState<AuthMode>('magiclink');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setMode(defaultMode);
+    setMode('magiclink');
     setEmail('');
-    setPassword('');
   }, [open, defaultMode]);
 
   const resetForm = () => {
     setEmail('');
-    setPassword('');
   };
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -43,7 +40,6 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          // Avoid trailing-slash mismatches with configured redirect URLs.
           redirectTo: window.location.origin,
         },
       });
@@ -55,7 +51,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     }
   };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!normalizedEmail) {
@@ -65,8 +61,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${window.location.origin}/account`,
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: window.location.origin,
+        },
       });
 
       if (error) {
@@ -74,138 +73,56 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
         return;
       }
 
-      toast.success('Password reset email sent! Check your inbox.');
-      setMode('signin');
-      resetForm();
+      setMode('check-email');
     } catch {
-      toast.error('Failed to send reset email');
+      toast.error('Failed to send magic link');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEmailAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!normalizedEmail || !password) {
-      toast.error('Please enter both email and password');
-      return;
-    }
-
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({
-          email: normalizedEmail,
-          password,
-          options: {
-            emailRedirectTo: window.location.origin,
-          },
-        });
-
-        if (error) {
-          if (error.message.toLowerCase().includes('already') || error.message.toLowerCase().includes('registered')) {
-            toast.error('This email is already registered. Please sign in instead.');
-            setMode('signin');
-            return;
-          }
-          toast.error(error.message);
-          return;
-        }
-
-        if (data.session?.user) {
-          toast.success('Account created!');
-          resetForm();
-          onOpenChange(false);
-          onAuthenticated?.(data.session.user);
-          return;
-        }
-
-        toast.success('Account created. Check your email to confirm, then sign in.');
-        resetForm();
-        setMode('signin');
-        return;
-      }
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password,
-      });
-
-      if (error) {
-        if (error.message.toLowerCase().includes('invalid login credentials')) {
-          toast.error('Invalid email or password. Try "Forgot password" or sign in with Google.');
-        } else {
-          toast.error(error.message);
-        }
-        return;
-      }
-
-      if (data.user) {
-        toast.success('Welcome back!');
-        resetForm();
-        onOpenChange(false);
-        onAuthenticated?.(data.user);
-      }
-    } catch {
-      toast.error('An unexpected error occurred');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleModeSwitch = () => {
-    setMode(mode === 'signin' ? 'signup' : 'signin');
-    resetForm();
-  };
-
-  // Forgot password view
-  if (mode === 'forgot') {
+  // Check email confirmation view
+  if (mode === 'check-email') {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-charcoal">Reset password</DialogTitle>
+            <DialogTitle className="font-serif text-2xl text-charcoal">Check your email</DialogTitle>
             <DialogDescription className="text-stone">
-              Enter your email and we'll send you a reset link
+              We sent a magic link to <strong className="text-charcoal">{normalizedEmail}</strong>
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleForgotPassword} className="space-y-4 pt-4">
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <Mail className="w-4 h-4 text-gold" />
-                Email
-              </Label>
-              <Input
-                type="email"
-                placeholder="your@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                disabled={loading}
-                autoComplete="email"
-              />
+          <div className="space-y-4 pt-4">
+            <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
+              <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
+              <p className="text-charcoal text-sm">
+                Click the link in your email to sign in. The link will expire in 1 hour.
+              </p>
             </div>
 
-            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send reset link'}
-            </Button>
+            <p className="text-center text-sm text-stone">
+              Didn't receive the email? Check your spam folder or{' '}
+              <button
+                onClick={() => {
+                  setMode('magiclink');
+                }}
+                className="text-gold hover:text-gold-dark font-medium transition-colors"
+                type="button"
+              >
+                try again
+              </button>
+            </p>
 
             <button
               type="button"
-              onClick={() => setMode('signin')}
+              onClick={() => setMode('magiclink')}
               className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors mx-auto"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to sign in
+              Use a different email
             </button>
-          </form>
+          </div>
         </DialogContent>
       </Dialog>
     );
@@ -216,10 +133,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            {mode === 'signin' ? 'Welcome back' : 'Create an account'}
+            Sign in to WhatEat
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' ? 'Sign in to access your menus' : 'Get started with WhatEat'}
+            We'll send you a magic link to sign in instantly
           </DialogDescription>
         </DialogHeader>
 
@@ -261,7 +178,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             </div>
           </div>
 
-          <form onSubmit={handleEmailAuth} className="space-y-4">
+          <form onSubmit={handleMagicLink} className="space-y-4">
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <Mail className="w-4 h-4 text-gold" />
@@ -278,48 +195,13 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2 text-charcoal text-sm">
-                  <Lock className="w-4 h-4 text-gold" />
-                  Password
-                </Label>
-                {mode === 'signin' && (
-                  <button
-                    type="button"
-                    onClick={() => setMode('forgot')}
-                    className="text-xs text-gold hover:text-gold-dark transition-colors"
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                disabled={loading}
-                minLength={6}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              />
-            </div>
-
             <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'signin' ? 'Sign in' : 'Create account'}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send magic link'}
             </Button>
           </form>
 
-          <p className="text-center text-sm text-stone">
-            {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
-            <button
-              onClick={handleModeSwitch}
-              className="text-gold hover:text-gold-dark font-medium transition-colors"
-              type="button"
-            >
-              {mode === 'signin' ? 'Sign up' : 'Sign in'}
-            </button>
+          <p className="text-center text-xs text-stone">
+            No password needed. We'll email you a secure link to sign in.
           </p>
         </div>
       </DialogContent>
