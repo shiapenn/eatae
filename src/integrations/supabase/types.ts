@@ -98,6 +98,7 @@ export type Database = {
           email: string
           feature: string
           id: string
+          source_menu_id: string | null
           source_page: string | null
         }
         Insert: {
@@ -105,6 +106,7 @@ export type Database = {
           email: string
           feature: string
           id?: string
+          source_menu_id?: string | null
           source_page?: string | null
         }
         Update: {
@@ -112,6 +114,7 @@ export type Database = {
           email?: string
           feature?: string
           id?: string
+          source_menu_id?: string | null
           source_page?: string | null
         }
         Relationships: []
