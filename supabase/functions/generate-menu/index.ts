@@ -197,19 +197,109 @@ Generate a complete menu following the JSON format exactly. Make sure dishes are
     // Log first 500 chars for debugging
     console.log("Cleaned content preview:", content.substring(0, 500));
 
+    // Function to repair truncated JSON
+    const repairTruncatedJson = (jsonStr: string): string => {
+      let repaired = jsonStr;
+      
+      // If JSON appears truncated (doesn't end with }), try to repair it
+      if (!repaired.trim().endsWith('}')) {
+        console.log("Detected truncated JSON, attempting repair...");
+        
+        // Find the last complete dish by looking for the last complete recipe object
+        const lastCompleteRecipeEnd = repaired.lastIndexOf('"tips":');
+        if (lastCompleteRecipeEnd !== -1) {
+          // Find the end of the tips value
+          let pos = lastCompleteRecipeEnd + 7; // Move past '"tips":'
+          // Skip whitespace
+          while (pos < repaired.length && /\s/.test(repaired[pos])) pos++;
+          // Skip the string value
+          if (repaired[pos] === '"') {
+            pos++; // Skip opening quote
+            while (pos < repaired.length) {
+              if (repaired[pos] === '\\' && pos + 1 < repaired.length) {
+                pos += 2; // Skip escaped character
+              } else if (repaired[pos] === '"') {
+                pos++; // Include closing quote
+                break;
+              } else {
+                pos++;
+              }
+            }
+          }
+          // Now we need to close: recipe }, dish }, dishes array ], and root }
+          repaired = repaired.substring(0, pos) + '}}],"totalCost":0,"chefsNotes":"Menu generation was truncated. Please regenerate for complete details."}';
+        } else {
+          // Fallback: try to close any open structures
+          // Count open braces and brackets
+          let openBraces = 0;
+          let openBrackets = 0;
+          let inString = false;
+          let escape = false;
+          
+          for (const char of repaired) {
+            if (escape) {
+              escape = false;
+              continue;
+            }
+            if (char === '\\' && inString) {
+              escape = true;
+              continue;
+            }
+            if (char === '"') {
+              inString = !inString;
+              continue;
+            }
+            if (!inString) {
+              if (char === '{') openBraces++;
+              else if (char === '}') openBraces--;
+              else if (char === '[') openBrackets++;
+              else if (char === ']') openBrackets--;
+            }
+          }
+          
+          // If we're in a string, close it
+          if (inString) {
+            repaired += '"';
+          }
+          
+          // Close any open structures
+          while (openBrackets > 0) {
+            repaired += ']';
+            openBrackets--;
+          }
+          while (openBraces > 0) {
+            repaired += '}';
+            openBraces--;
+          }
+        }
+        console.log("Repaired JSON ending:", repaired.substring(repaired.length - 100));
+      }
+      
+      return repaired;
+    };
+
     let menu;
     try {
       menu = JSON.parse(content);
     } catch (parseError) {
       console.error("JSON parse error, content length:", content.length);
       console.error("Parse error details:", parseError);
-      // Log around the error position if available
-      const match = String(parseError).match(/position (\d+)/);
-      if (match) {
-        const pos = parseInt(match[1]);
-        console.error("Content around error position:", content.substring(Math.max(0, pos - 50), pos + 50));
+      
+      // Try to repair truncated JSON
+      try {
+        const repairedContent = repairTruncatedJson(content);
+        menu = JSON.parse(repairedContent);
+        console.log("Successfully parsed repaired JSON");
+      } catch (repairError) {
+        console.error("Repair also failed:", repairError);
+        // Log around the error position if available
+        const match = String(parseError).match(/position (\d+)/);
+        if (match) {
+          const pos = parseInt(match[1]);
+          console.error("Content around error position:", content.substring(Math.max(0, pos - 50), pos + 50));
+        }
+        throw new Error("Failed to parse menu response. Please try again.");
       }
-      throw new Error("Failed to parse menu response. Please try again.");
     }
     console.log("Menu generated successfully");
 
