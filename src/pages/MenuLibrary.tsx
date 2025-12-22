@@ -175,8 +175,11 @@ export default function MenuLibrary() {
                   <div className="flex flex-col gap-2 sm:gap-4">
                     {/* Top: Title, Badge, and Delete */}
                     <div className="flex items-start justify-between gap-2 sm:gap-4">
-                      <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
+                          {menu.carte_blanche_symbol && (
+                            <span className="text-base sm:text-xl flex-shrink-0">{menu.carte_blanche_symbol}</span>
+                          )}
                           <h3 className={cn(
                             "text-base sm:text-xl text-charcoal truncate",
                             /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
@@ -187,6 +190,15 @@ export default function MenuLibrary() {
                             Basic Menu
                           </Badge>
                         </div>
+                        {/* Show carte blanche phrase if different from menu_name */}
+                        {menu.carte_blanche_phrase && menu.carte_blanche_phrase !== menu.menu_name && (
+                          <p className={cn(
+                            "text-xs sm:text-sm text-stone/70 italic truncate",
+                            /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase) ? "font-serif-cn" : "font-serif"
+                          )}>
+                            "{menu.carte_blanche_phrase}"
+                          </p>
+                        )}
                       </div>
                       {/* Delete button - always visible on mobile, hover on desktop */}
                       <Button

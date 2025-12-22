@@ -60,9 +60,9 @@ ${atmosphereContext}
 ## Output Format (JSON):
 {
   "carteBlanche": {
-    "phrase": "A poetic 3-5 word phrase capturing the menu's essence",
+    "phrase": "A UNIQUE 3-5 word poetic phrase that is SPECIFIC to THIS menu. It MUST reference the location, season, key ingredient, or a distinctive dish. Examples: 'Hangzhou Spring Silk Roads', 'Tokyo Midnight Umami Dance', 'Paris Winter Truffle Dreams'. NEVER use generic phrases like 'Embrace the Season' or 'Whisper of Flavors'.",
     "phraseCn": "Chinese translation of the phrase",
-    "symbol": "A single meaningful emoji or Unicode symbol"
+    "symbol": "A single meaningful emoji or Unicode symbol representing a key ingredient or theme"
   },
   "manifesto": [
     "Line 1 of chef's philosophy (max 15 words)",
@@ -122,10 +122,16 @@ ${atmosphereContext}
 - Available equipment: ${input.devices.length > 0 ? input.devices.join(', ') : 'Full professional kitchen'}
 - Special ingredient request: ${input.specialIngredient || 'Chef\'s choice'}
 - Language preference: ${languageInstruction}
-- Request nonce: ${requestNonce} (use to ensure a fresh unique carteBlanche phrase)
+- Request nonce: ${requestNonce}
 ${atmospherePrompt}
 
-Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date. IMPORTANT: The carteBlanche.phrase must be meaningfully different from common phrases and feel unique for this run.${input.language === 'cn' ? ' IMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
+Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.
+
+CRITICAL REQUIREMENT for carteBlanche.phrase:
+- It MUST be unique and specific to THIS menu
+- It MUST include a reference to: the location (${input.location}), OR the season/date, OR a signature ingredient
+- NEVER use generic phrases like "Embrace the...", "Whisper of...", "Symphony of...", "Journey through..."
+- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
 
     console.log("Calling AI gateway with input:", JSON.stringify(input));
 
