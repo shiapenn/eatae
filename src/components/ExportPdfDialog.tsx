@@ -389,6 +389,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
         : menu.carteBlanche.phrase;
       const titleFont = getFont(titleText, isChinese);
       
+      // SECURITY NOTE: This uses innerHTML with AI-generated content only.
+      // If user-editable menu fields are added in the future, sanitization is required.
+      // Current data flow: AI response -> JSON parse -> display (no direct user input)
       root.innerHTML = `
         <div style="width: 794px; height: 1123px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
           <div style="height: 100%; display: flex; flex-direction: column;">
