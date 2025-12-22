@@ -1,6 +1,6 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Lock } from 'lucide-react';
+import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Lock, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeTeaserModal } from '@/components/RecipeTeaserModal';
@@ -13,15 +13,27 @@ import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface MenuOutputProps {
   menu: GeneratedMenu;
   input: MenuInput;
   onRegenerate: () => void;
   user: User | null;
+  isFromLibrary?: boolean;
+  onMenuSaved?: () => void;
 }
 
-export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps) {
+export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved }: MenuOutputProps) {
   const navigate = useNavigate();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [teaserDish, setTeaserDish] = useState<Dish | null>(null);
@@ -29,7 +41,12 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showSamplePdfDialog, setShowSamplePdfDialog] = useState(false);
-  const pendingSaveRef = useRef(false);
+  const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  
+  // Track if menu has unsaved changes (new generation or regeneration)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(!isFromLibrary);
+  const [menuSavedThisSession, setMenuSavedThisSession] = useState(isFromLibrary);
   
   // Generate a stable session-based menu ID for tracking interest before save
   const sessionMenuId = useMemo(() => crypto.randomUUID(), []);
@@ -41,6 +58,20 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
 
+  // Prompt user before leaving with unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges && !menuSavedThisSession) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges, menuSavedThisSession]);
+
   const handleExportPDF = () => {
     // Always show Sample PDF dialog for all users (Premium gated)
     setShowSamplePdfDialog(true);
@@ -48,6 +79,8 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
 
   const handleRegenerate = () => {
     setIsRegenerating(true);
+    setHasUnsavedChanges(true);
+    setMenuSavedThisSession(false);
     onRegenerate();
   };
 
@@ -83,6 +116,10 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
       if (error) throw error;
 
       clearPendingMenuSave();
+      setHasUnsavedChanges(false);
+      setMenuSavedThisSession(true);
+      onMenuSaved?.();
+      
       toast.success('Menu saved! View it in your Menu library.', {
         action: {
           label: 'View Menu',
@@ -101,6 +138,9 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
     // Always show Recipe Teaser modal for all users (Premium gated)
     setTeaserDish(dish);
   };
+
+  // Check if save button should be enabled
+  const canSave = hasUnsavedChanges && !menuSavedThisSession;
 
 
   return (
@@ -254,10 +294,27 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
         {/* Actions */}
         <div className="space-y-3 sm:space-y-4 pt-6 sm:pt-8">
           <div className="flex flex-col gap-3">
-            <Button variant="hero" size="lg" className="w-full" onClick={handleSaveMenu} disabled={isSaving}>
-              {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              Save Menu
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="w-full">
+                  <Button 
+                    variant="hero" 
+                    size="lg" 
+                    className="w-full" 
+                    onClick={handleSaveMenu} 
+                    disabled={isSaving || !canSave}
+                  >
+                    {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    {menuSavedThisSession ? 'Saved' : 'Save Menu'}
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              {!canSave && menuSavedThisSession && (
+                <TooltipContent>
+                  <p>Already saved. Regenerate to save a new version.</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
             <Button
               variant="outline"
               size="lg"
@@ -325,6 +382,36 @@ export function MenuOutput({ menu, input, onRegenerate, user }: MenuOutputProps)
           sourceMenuId={sessionMenuId}
         />
       )}
+
+      {/* Unsaved changes alert */}
+      <AlertDialog open={showUnsavedAlert} onOpenChange={setShowUnsavedAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-gold" />
+              Unsaved Changes
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unsaved changes to your menu. Are you sure you want to leave without saving?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingNavigation(null)}>
+              Stay & Save
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingNavigation) {
+                  navigate(pendingNavigation);
+                }
+                setShowUnsavedAlert(false);
+              }}
+            >
+              Leave Anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

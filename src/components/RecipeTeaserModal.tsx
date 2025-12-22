@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { X, Clock, Users, ChefHat, Lock, Loader2, CheckCircle } from 'lucide-react';
+import { X, Clock, Users, ChefHat, Lock, Loader2, CheckCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dish } from '@/types/menu';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 
 interface RecipeTeaserModalProps {
   dish: Dish;
@@ -137,22 +138,24 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
 
   // Render subscribed state for logged-in users
   const renderSubscribedState = () => (
-    <div className="text-center py-4">
-      <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-      <p className="text-charcoal font-medium">You're on the list!</p>
-      <p className="text-sm text-stone mt-1">
+    <div className="text-center py-3">
+      <div className="flex items-center justify-center gap-2 text-green-600 mb-2">
+        <CheckCircle className="w-5 h-5" />
+        <span className="font-medium">You're on the list!</span>
+      </div>
+      <p className="text-sm text-stone">
         Full access coming soon.
       </p>
       {hasRecipeIntent && (
-        <p className="text-xs text-gold mt-2">
-          ✨ As a founding user, you'll get early access to full recipes.
+        <p className="text-xs text-gold mt-1">
+          ✨ Early access to full recipes guaranteed.
         </p>
       )}
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm"
@@ -160,162 +163,176 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
       />
       
       {/* Modal */}
-      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
-        {/* Header */}
-        <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
-          <div>
-            <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
+      <div className="relative bg-ivory rounded-xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden animate-fade-up flex flex-col">
+        {/* Header - Compact */}
+        <div className="sticky top-0 bg-ivory border-b border-stone/10 px-4 sm:px-6 py-3 sm:py-4 flex items-start justify-between gap-3 z-10">
+          <div className="flex-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-serif text-charcoal truncate">{dish.name}</h2>
             {dish.nameCn && (
-              <p className="text-lg font-serif text-stone">{dish.nameCn}</p>
+              <p className="text-sm sm:text-base font-serif text-stone truncate">{dish.nameCn}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-stone hover:text-charcoal transition-colors"
+            className="p-1.5 text-stone hover:text-charcoal transition-colors rounded-full hover:bg-stone/10 flex-shrink-0"
+            aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-6 space-y-6">
-          {/* Meta info */}
-          <div className="flex flex-wrap gap-4 text-sm">
-            {dish.recipe.cookingTime && (
-              <div className="flex items-center gap-2 text-stone">
-                <Clock className="w-4 h-4 text-gold" />
-                <span>{dish.recipe.cookingTime}</span>
-              </div>
-            )}
-            {dish.recipe.servings && (
-              <div className="flex items-center gap-2 text-stone">
-                <Users className="w-4 h-4 text-gold" />
-                <span>{dish.recipe.servings}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Intro - Full 4-element narrative */}
-          <p className="text-muted-foreground italic border-l-2 border-gold pl-4">
-            {dish.intro}
-          </p>
-
-          {/* Teaser: First 1-2 steps */}
-          <div>
-            <h3 className="flex items-center gap-2 text-lg font-serif text-charcoal mb-3">
-              <ChefHat className="w-5 h-5 text-gold" />
-              Technique Preview
-            </h3>
-            <ol className="space-y-3">
-              {teaserSteps.map((step, i) => (
-                <li key={i} className="flex gap-4">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
-                    {i + 1}
-                  </span>
-                  <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">
-                    {step}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Technique Code */}
-          {techniqueCode && (
-            <div className="bg-charcoal/5 rounded-lg p-4 font-mono text-sm text-charcoal/70">
-              <code>{techniqueCode}</code>
-            </div>
-          )}
-
-          {/* Truncation indicator */}
-          <p className="text-sm text-stone italic">
-            …plus plating logic, pairing, and memory device integration.
-          </p>
-
-          {/* Locked Full Recipe Section */}
-          <div className="relative border border-stone/20 rounded-lg overflow-hidden">
-            {/* Blurred preview content */}
-            <div className="p-6 blur-sm pointer-events-none select-none">
-              <h3 className="text-lg font-serif text-charcoal mb-3">Full Ingredients</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm text-charcoal/60">
-                <span>• Premium ingredient 1</span>
-                <span>• Seasonal element 2</span>
-                <span>• Aromatic base 3</span>
-                <span>• House-made component 4</span>
-              </div>
-            </div>
-            
-            {/* Lock overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-ivory via-ivory/90 to-transparent flex flex-col items-center justify-end pb-6">
-              <Lock className="w-8 h-8 text-gold mb-3" />
-              <p className="text-charcoal font-medium text-center px-4">
-                Love what you see?
-              </p>
-              <p className="text-sm text-stone text-center px-4 mt-1 max-w-sm">
-                Chef's Full Recipe includes ingredient specs, technique chains, plating logic, and export-ready PDFs.
-              </p>
-            </div>
-          </div>
-
-          {/* Waitlist signup */}
-          <div className="bg-gold/5 border border-gold/20 rounded-lg p-5 space-y-4">
-            {isUserSubscribed ? (
-              renderSubscribedState()
-            ) : (
-              <>
-                <div className="text-center">
-                  <p className="text-sm text-charcoal font-medium mb-1">
-                    🔹 Early Access: $5/month
-                  </p>
-                  <p className="text-xs text-stone">
-                    🔹 First 100 free for life
-                  </p>
+        {/* Content - Scrollable */}
+        <div className="overflow-y-auto flex-1 overscroll-contain">
+          <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+            {/* Meta info - Compact row */}
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm">
+              {dish.recipe.cookingTime && (
+                <div className="flex items-center gap-1.5 text-stone">
+                  <Clock className="w-4 h-4 text-gold" />
+                  <span>{dish.recipe.cookingTime}</span>
                 </div>
+              )}
+              {dish.recipe.servings && (
+                <div className="flex items-center gap-1.5 text-stone">
+                  <Users className="w-4 h-4 text-gold" />
+                  <span>{dish.recipe.servings}</span>
+                </div>
+              )}
+            </div>
 
-                {alreadySignedUp || submitted ? (
-                  <div className="text-center py-2">
-                    <CheckCircle className="w-10 h-10 text-green-500 mx-auto mb-2" />
-                    <p className="text-charcoal font-medium text-sm">Confirmed!</p>
-                    <p className="text-xs text-stone mt-1">
-                      We've added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to the waitlist.
+            {/* Intro - More compact */}
+            <p className="text-sm sm:text-base text-muted-foreground italic border-l-2 border-gold pl-3 leading-relaxed">
+              {dish.intro}
+            </p>
+
+            {/* Teaser: First 1-2 steps */}
+            <div className="bg-stone/5 rounded-lg p-3 sm:p-4">
+              <h3 className="flex items-center gap-2 text-sm font-medium text-charcoal mb-2.5">
+                <ChefHat className="w-4 h-4 text-gold" />
+                Technique Preview
+              </h3>
+              <ol className="space-y-2">
+                {teaserSteps.map((step, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/10 text-gold text-xs flex items-center justify-center font-medium">
+                      {i + 1}
+                    </span>
+                    <p className="text-xs sm:text-sm text-charcoal/80 leading-relaxed">
+                      {step}
                     </p>
+                  </li>
+                ))}
+              </ol>
+              
+              {/* Technique Code - inline */}
+              {techniqueCode && (
+                <div className="mt-3 bg-charcoal/5 rounded px-3 py-2 font-mono text-xs text-charcoal/70">
+                  <code>{techniqueCode}</code>
+                </div>
+              )}
+              
+              {/* Truncation indicator */}
+              <p className="text-xs text-stone/70 italic mt-2">
+                …plus plating logic, pairing, and memory integration.
+              </p>
+            </div>
+
+            {/* Locked Full Recipe Section - More compact */}
+            <div className="relative border border-stone/15 rounded-lg overflow-hidden">
+              {/* Blurred preview content */}
+              <div className="p-4 blur-[2px] pointer-events-none select-none opacity-60">
+                <h3 className="text-sm font-medium text-charcoal mb-2">Full Ingredients</h3>
+                <div className="grid grid-cols-2 gap-1.5 text-xs text-charcoal/60">
+                  <span>• Premium ingredient 1</span>
+                  <span>• Seasonal element 2</span>
+                  <span>• Aromatic base 3</span>
+                  <span>• House-made component</span>
+                </div>
+              </div>
+              
+              {/* Lock overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-ivory via-ivory/95 to-ivory/70 flex flex-col items-center justify-center p-4">
+                <Lock className="w-6 h-6 text-gold mb-2" />
+                <p className="text-sm text-charcoal font-medium text-center">
+                  Full Recipe Coming Soon
+                </p>
+                <p className="text-xs text-stone text-center mt-1 max-w-[200px]">
+                  Ingredients, technique chains, and plating logic
+                </p>
+              </div>
+            </div>
+
+            {/* Waitlist signup - Compact */}
+            <div className={cn(
+              "rounded-lg p-3 sm:p-4",
+              isUserSubscribed ? "bg-green-50 border border-green-200" : "bg-gold/5 border border-gold/20"
+            )}>
+              {isUserSubscribed ? (
+                renderSubscribedState()
+              ) : (
+                <>
+                  {/* Pricing - Horizontal */}
+                  <div className="flex items-center justify-center gap-4 text-sm mb-3">
+                    <span className="text-charcoal font-medium">
+                      <Sparkles className="w-3.5 h-3.5 inline mr-1 text-gold" />
+                      Early Access: $5/mo
+                    </span>
+                    <span className="text-stone text-xs">
+                      First 100 free for life
+                    </span>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-                    <Input
-                      type="email"
-                      placeholder="your@email.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="flex-1 h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                      disabled={loading}
-                      autoComplete="email"
-                    />
-                    <Button 
-                      type="submit" 
-                      variant="hero"
-                      className="h-11 px-6" 
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <Lock className="w-4 h-4 mr-2" />
-                          Reserve My Spot
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                )}
-              </>
-            )}
+
+                  {alreadySignedUp || submitted ? (
+                    <div className="text-center py-2">
+                      <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
+                        <CheckCircle className="w-5 h-5" />
+                        <span className="font-medium text-sm">Confirmed!</span>
+                      </div>
+                      <p className="text-xs text-stone">
+                        Added <span className="font-medium text-charcoal">{submittedEmail || alreadySignedUp}</span> to waitlist.
+                      </p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
+                      <Input
+                        type="email"
+                        placeholder="your@email.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="flex-1 h-10 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 text-sm"
+                        disabled={loading}
+                        autoComplete="email"
+                      />
+                      <Button 
+                        type="submit" 
+                        variant="hero"
+                        className="h-10 px-4 text-sm" 
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Lock className="w-3.5 h-3.5 mr-1.5" />
+                            Reserve Spot
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4 flex gap-3">
-          <Button variant="outline" onClick={onClose} className="flex-1 border-stone/20 hover:border-gold">
+        {/* Footer - Compact */}
+        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-4 sm:px-6 py-3">
+          <Button 
+            variant="outline" 
+            onClick={onClose} 
+            className="w-full h-10 border-stone/20 hover:border-gold text-sm"
+          >
             Continue to Menu
           </Button>
         </div>
