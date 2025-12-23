@@ -3,8 +3,8 @@ import { GeneratedMenu } from '@/types/menu';
 export const mockMenu: GeneratedMenu = {
   carteBlanche: {
     phrase: 'Summer Lotus Reverie',
-    phraseCn: '莲韵夏味',
-    symbol: '夏之韵',
+    phraseCn: '\u83B2\u97F5\u590F\u5473',
+    symbol: '\u590F\u4E4B\u97F5',
   },
   manifesto: [
     'Silkworms weave through Hangzhou mist at dawn',
@@ -14,7 +14,7 @@ export const mockMenu: GeneratedMenu = {
   dishes: [
     {
       name: 'Lotus Root Silk',
-      nameCn: '丝绸藕片',
+      nameCn: '\u4E1D\u7EF8\u85D5\u7247',
       cost: 18,
       intro: 'West Lake harvest • Precision mandoline • Jasmine vapor climax • Stillness',
       harvestCoords: '30.2489°N, 120.1541°E',
@@ -24,7 +24,7 @@ export const mockMenu: GeneratedMenu = {
     },
     {
       name: 'Charcoal-Kissed Duck',
-      nameCn: '炭香鸭',
+      nameCn: '\u70AD\u9999\u9E2D',
       cost: 42,
       intro: 'Nanjing heritage • 66.7°C sous-vide 14h • Maillard crust • Resonance',
       harvestCoords: '32.0603°N, 118.7969°E',
@@ -34,7 +34,7 @@ export const mockMenu: GeneratedMenu = {
     },
     {
       name: 'Tea-Smoked Prawns',
-      nameCn: '茶熏虾',
+      nameCn: '\u8336\u718F\u867E',
       cost: 28,
       intro: 'Dongting waters • Longjing smoke veil • Umami peak • Transcendence',
       harvestCoords: '31.0667°N, 120.7833°E',
@@ -44,7 +44,7 @@ export const mockMenu: GeneratedMenu = {
     },
     {
       name: 'Black Sesame Veil',
-      nameCn: '黑芝麻薄纱',
+      nameCn: '\u9ED1\u829D\u9EBB\u8584\u7EB1',
       cost: 12,
       intro: 'Henan terroir • Stone-ground essence • Bitter-sweet crescendo • Clarity',
       harvestCoords: '34.7466°N, 113.6253°E',
