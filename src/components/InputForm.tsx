@@ -252,7 +252,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                     )}
                   >
-                    {device}
+                    {t.equipment[device as keyof typeof t.equipment] || device}
                   </button>
                 ))}
               </div>
@@ -291,7 +291,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                     )}
                   >
-                    {lang.name}
+                    {t.menuLanguages[lang.code as keyof typeof t.menuLanguages]}
                   </button>
                 ))}
               </div>
