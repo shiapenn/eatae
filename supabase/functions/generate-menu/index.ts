@@ -207,7 +207,7 @@ ${atmosphereContext}
   "dishes": [
     {
       "name": "Dish Name in English",
-      "nameCn": "中文菜名",
+      "nameCn": "\u4E2D\u6587\u83DC\u540D",
       "cost": 25,
       "intro": "A 2-3 sentence poetic description of the dish, its story, and flavor profile",
       "harvestCoords": "Origin location of key ingredient",
@@ -241,7 +241,7 @@ ${atmosphereContext}
       : '';
 
     const languageInstruction = input.language === 'cn' 
-      ? 'Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)' 
+      ? 'Chinese only (\u5168\u90E8\u4F7F\u7528\u4E2D\u6587\uFF0C\u5305\u62EC\u83DC\u540D\u3001\u63CF\u8FF0\u3001\u98DF\u8C31\u6B65\u9AA4\u7B49\u6240\u6709\u5185\u5BB9)' 
       : input.language === 'bilingual' 
         ? 'Bilingual (English primary with Chinese names)' 
         : 'English only';
@@ -271,7 +271,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
 - It MUST be unique and specific to THIS menu
 - It MUST include a reference to: the location (${safeLocation}), OR the season/date, OR a signature ingredient
 - NEVER use generic phrases like "Embrace the...", "Whisper of...", "Symphony of...", "Journey through..."
-- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
+- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (\u4E2D\u6587), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
 
     console.log("Calling AI gateway for menu generation");
 

@@ -4,11 +4,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
+
 import Index from "./pages/Index";
 import MenuLibrary from "./pages/MenuLibrary";
 import Account from "./pages/Account";
 import NotFound from "./pages/NotFound";
 
+// QueryClient instance for react-query
 const queryClient = new QueryClient();
 
 const App = () => (
