@@ -1,11 +1,14 @@
 import { ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface HeroProps {
   onStart: () => void;
 }
 
 export function Hero({ onStart }: HeroProps) {
+  const { t } = useLanguage();
+
   return (
     <section className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 relative">
       {/* Subtle background pattern */}
@@ -24,12 +27,11 @@ export function Hero({ onStart }: HeroProps) {
 
         {/* Tagline */}
         <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-3 sm:mb-4 opacity-0 animate-fade-up stagger-1 px-2">
-          Where Microclimate Meets Menu
+          {t.hero.tagline}
         </p>
         
         <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-8 sm:mb-12 opacity-0 animate-fade-up stagger-2 px-2">
-          Let your kitchen speak the language of soil, season, and science. 
-          Generate budget-perfect, narrative-driven Chinese fusion menus, instantly, elegantly, anywhere in the world.
+          {t.hero.description}
         </p>
 
         {/* CTA */}
@@ -40,7 +42,7 @@ export function Hero({ onStart }: HeroProps) {
             onClick={onStart}
             className="group w-full sm:w-auto"
           >
-            <span className="text-sm sm:text-base">Craft Your Seasonal Fusion Menu</span>
+            <span className="text-sm sm:text-base">{t.hero.cta}</span>
             <ArrowDown className="ml-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
           </Button>
         </div>
@@ -49,15 +51,15 @@ export function Hero({ onStart }: HeroProps) {
         <div className="mt-12 sm:mt-16 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-8 text-xs text-stone opacity-0 animate-fade-up stagger-4">
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            Terroir-Driven Ingredients
+            {t.hero.trust1}
           </span>
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            Precision Seasonality
+            {t.hero.trust2}
           </span>
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-            Create First, Commit Later
+            {t.hero.trust3}
           </span>
         </div>
       </div>

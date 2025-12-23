@@ -4,6 +4,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { User as UserIcon, LogOut, ChevronDown } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +19,7 @@ interface UserDropdownProps {
 
 export function UserDropdown({ user }: UserDropdownProps) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [displayName, setDisplayName] = useState<string>('');
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    toast.success('Signed out successfully');
+    toast.success(t.messages.signedOut);
     navigate('/');
   };
 
@@ -61,7 +63,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
           className="cursor-pointer"
         >
           <UserIcon className="w-4 h-4 mr-2" />
-          Account
+          {t.userMenu.account}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem 
@@ -69,7 +71,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
           className="cursor-pointer text-red-500 focus:text-red-500"
         >
           <LogOut className="w-4 h-4 mr-2" />
-          Sign Out
+          {t.userMenu.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
