@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { supabase } from '@/integrations/supabase/client';
+import { useLanguage } from '@/i18n/LanguageContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +36,7 @@ interface MenuOutputProps {
 
 export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved }: MenuOutputProps) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [teaserDish, setTeaserDish] = useState<Dish | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
@@ -120,15 +122,15 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       setMenuSavedThisSession(true);
       onMenuSaved?.();
       
-      toast.success('Menu saved! View it in your Menu library.', {
+      toast.success(t.messages.menuSaved, {
         action: {
-          label: 'View Menu',
+          label: t.messages.viewMenu,
           onClick: () => navigate('/menu-library'),
         },
       });
     } catch (error) {
       console.error('Error saving menu:', error);
-      toast.error('Failed to save menu');
+      toast.error(t.messages.failedToSaveMenu);
     } finally {
       setIsSaving(false);
     }
@@ -149,7 +151,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         {/* Carte Blanche Header */}
         <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
           <div className="inline-block mb-3 sm:mb-4">
-            <span className="text-gold text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase">Carte Blanche</span>
+            <span className="text-gold text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase">{t.menuOutput.carteBlanche}</span>
           </div>
           <h1 className={cn("text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-charcoal mb-2 sm:mb-3 px-2", fontClass)}>
             {input.language === 'cn' ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
@@ -226,7 +228,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                   <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto gap-2">
                     <Lock className="w-4 h-4" />
                     <BookOpen className="w-4 h-4" />
-                    View Recipe
+                    {t.menuOutput.viewRecipe}
                   </Button>
                 )}
 
@@ -272,7 +274,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         {/* Total & Chef's Notes */}
         <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
           <div className="flex items-center justify-between mb-8 sm:mb-12">
-            <span className="text-base sm:text-lg text-stone">Total per person</span>
+            <span className="text-base sm:text-lg text-stone">{t.menuOutput.totalPerPerson}</span>
             <span className={cn("text-2xl sm:text-3xl text-charcoal", fontClass)}>
               {symbol}{menu.totalCost}
             </span>
@@ -282,7 +284,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
             <div className="bg-card rounded-lg p-5 sm:p-8 mb-8 sm:mb-12">
               <div className="flex items-center gap-2 mb-3 sm:mb-4">
                 <Info className="w-4 h-4 text-gold" />
-                <h4 className="text-xs sm:text-sm font-medium text-gold uppercase tracking-wider">Chef's Notes</h4>
+                <h4 className="text-xs sm:text-sm font-medium text-gold uppercase tracking-wider">{t.menuOutput.chefsNotes}</h4>
               </div>
               <div className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                 {menu.chefsNotes}
@@ -305,13 +307,13 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                     disabled={isSaving || !canSave}
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                    {menuSavedThisSession ? 'Saved' : 'Save Menu'}
+                    {menuSavedThisSession ? t.menuOutput.saved : t.menuOutput.saveMenu}
                   </Button>
                 </div>
               </TooltipTrigger>
               {!canSave && menuSavedThisSession && (
-                <TooltipContent>
-                  <p>Already saved. Regenerate to save a new version.</p>
+              <TooltipContent>
+                  <p>{t.menuOutput.alreadySaved}</p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -323,7 +325,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
             >
               <Lock className="w-4 h-4" />
               <Download className="w-4 h-4" />
-              Preview PDF
+              {t.menuOutput.previewPdf}
             </Button>
           </div>
 
@@ -342,7 +344,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Regenerate with same inputs</p>
+                <p>{t.menuOutput.regenerateHint}</p>
               </TooltipContent>
             </Tooltip>
           </div>
@@ -350,7 +352,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
 
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
-            Generated by WhatEat • {input.location} •{' '}
+            {t.menuOutput.footerGenerated} • {input.location} •{' '}
             {new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </p>
         </footer>
@@ -362,7 +364,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           setShowAuthModal(open);
         }}
         onAuthenticated={() => {
-          toast.success('Signed in! Click "Save Menu" again to save.');
+          toast.success(t.messages.signedInClickSave);
         }}
       />
 
@@ -389,15 +391,15 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-gold" />
-              Unsaved Changes
+              {t.unsavedAlert.title}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes to your menu. Are you sure you want to leave without saving?
+              {t.unsavedAlert.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setPendingNavigation(null)}>
-              Stay & Save
+              {t.unsavedAlert.stay}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
@@ -407,7 +409,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                 setShowUnsavedAlert(false);
               }}
             >
-              Leave Anyway
+              {t.unsavedAlert.leave}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
