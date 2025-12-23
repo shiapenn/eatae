@@ -181,7 +181,37 @@ export const translations = {
       seasonalAtmosphere: 'Seasonal Atmosphere',
       optional: '(optional)',
       standard: 'Standard',
-      standardDesc: 'Classic seasonal menu',
+      standardDesc: 'Classic WhatEat aesthetic \u2014 neutral, minimalist, elegant',
+      nearFestival: 'Your date is near a traditional Chinese festival or solar term',
+      today: 'Today!',
+      daysAway: 'days away',
+      inspiredBy: 'Inspired by',
+      featuring: 'featuring',
+      motifsAnd: 'motifs and',
+      accents: 'accents',
+    },
+
+    // Equipment (Devices)
+    equipment: {
+      'Charcoal/Open Flame': 'Charcoal/Open Flame',
+      'Gas/Infrared': 'Gas/Infrared',
+      'Convection': 'Convection',
+      'Sous-vide': 'Sous-vide',
+      'Steaming': 'Steaming',
+      'Deep-frying': 'Deep-frying',
+      'Smoking': 'Smoking',
+      'Pan-frying/Stir-frying': 'Pan-frying/Stir-frying',
+      'Braising/Simmering': 'Braising/Simmering',
+      'Baking/Gratin': 'Baking/Gratin',
+      'Rice/Sushi': 'Rice/Sushi',
+      'Temp Monitoring': 'Temp Monitoring',
+    },
+
+    // Menu Languages
+    menuLanguages: {
+      en: 'English',
+      cn: 'Chinese',
+      bilingual: 'Bilingual',
     },
 
     // Location Input
@@ -369,7 +399,37 @@ export const translations = {
       seasonalAtmosphere: '\u5B63\u8282\u6C1B\u56F4',
       optional: '(\u53EF\u9009)',
       standard: '\u6807\u51C6',
-      standardDesc: '\u7ECF\u5178\u65F6\u4EE4\u83DC\u5355',
+      standardDesc: '\u7ECF\u5178 WhatEat \u7F8E\u5B66 \u2014 \u4E2D\u6027\u3001\u6781\u7B80\u3001\u4F18\u96C5',
+      nearFestival: '\u60A8\u7684\u65E5\u671F\u4E34\u8FD1\u4E2D\u56FD\u4F20\u7EDF\u8282\u65E5\u6216\u8282\u6C14',
+      today: '\u5C31\u662F\u4ECA\u5929\uFF01',
+      daysAway: '\u5929\u540E',
+      inspiredBy: '\u7075\u611F\u6765\u6E90\u4E8E',
+      featuring: '\u7279\u8272',
+      motifsAnd: '\u7EB9\u6837\u548C',
+      accents: '\u70B9\u7F00',
+    },
+
+    // Equipment (Devices)
+    equipment: {
+      'Charcoal/Open Flame': '\u70AD\u706B/\u660E\u706B',
+      'Gas/Infrared': '\u71C3\u6C14/\u7EA2\u5916\u7EBF',
+      'Convection': '\u5BF9\u6D41\u70E4\u7BB1',
+      'Sous-vide': '\u4F4E\u6E29\u6162\u716E',
+      'Steaming': '\u84B8\u5236',
+      'Deep-frying': '\u6CB9\u70B8',
+      'Smoking': '\u718F\u5236',
+      'Pan-frying/Stir-frying': '\u714E/\u7092',
+      'Braising/Simmering': '\u7116/\u7096',
+      'Baking/Gratin': '\u70D8\u7119/\u7115\u70E4',
+      'Rice/Sushi': '\u7C73\u996D/\u5BFF\u53F8',
+      'Temp Monitoring': '\u6E29\u5EA6\u63A7\u5236',
+    },
+
+    // Menu Languages
+    menuLanguages: {
+      en: '\u82F1\u6587',
+      cn: '\u4E2D\u6587',
+      bilingual: '\u53CC\u8BED',
     },
 
     // Location Input
