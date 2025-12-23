@@ -5,10 +5,33 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LocationInput } from '@/components/LocationInput';
 import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelector';
-import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
+import { MenuInput, DEVICES, CURRENCIES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
 import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
+
+// Map device keys to translation keys
+const DEVICE_TRANSLATION_KEYS: Record<string, keyof typeof import('@/i18n/translations').translations.en.form> = {
+  'Charcoal/Open Flame': 'equipmentCharcoal',
+  'Gas/Infrared': 'equipmentGas',
+  'Convection': 'equipmentConvection',
+  'Sous-vide': 'equipmentSousVide',
+  'Steaming': 'equipmentSteaming',
+  'Deep-frying': 'equipmentDeepFrying',
+  'Smoking': 'equipmentSmoking',
+  'Pan-frying/Stir-frying': 'equipmentPanFrying',
+  'Braising/Simmering': 'equipmentBraising',
+  'Baking/Gratin': 'equipmentBaking',
+  'Rice/Sushi': 'equipmentRice',
+  'Temp Monitoring': 'equipmentTemp',
+};
+
+// Menu language options with translation keys
+const MENU_LANGUAGES = [
+  { code: 'en', translationKey: 'menuLanguageEn' as const },
+  { code: 'cn', translationKey: 'menuLanguageCn' as const },
+  { code: 'bilingual', translationKey: 'menuLanguageBilingual' as const },
+] as const;
 
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
@@ -241,20 +264,24 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 <span className="text-stone text-xs">{t.form.equipmentOptional}</span>
               </Label>
               <div className="flex flex-wrap gap-2">
-                {DEVICES.map(device => (
-                  <button
-                    key={device}
-                    onClick={() => toggleDevice(device)}
-                    className={cn(
-                      "px-3 py-1.5 text-sm rounded-full border transition-all",
-                      input.devices.includes(device)
-                        ? "bg-charcoal text-ivory border-charcoal"
-                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                    )}
-                  >
-                    {device}
-                  </button>
-                ))}
+                {DEVICES.map(device => {
+                  const translationKey = DEVICE_TRANSLATION_KEYS[device];
+                  const displayName = translationKey ? t.form[translationKey] : device;
+                  return (
+                    <button
+                      key={device}
+                      onClick={() => toggleDevice(device)}
+                      className={cn(
+                        "px-3 py-1.5 text-sm rounded-full border transition-all",
+                        input.devices.includes(device)
+                          ? "bg-charcoal text-ivory border-charcoal"
+                          : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+                      )}
+                    >
+                      {displayName}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -280,7 +307,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 {t.form.menuLanguage}
               </Label>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                {LANGUAGES.map(lang => (
+                {MENU_LANGUAGES.map(lang => (
                   <button
                     key={lang.code}
                     onClick={() => setInput(prev => ({ ...prev, language: lang.code as MenuInput['language'] }))}
@@ -291,7 +318,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                     )}
                   >
-                    {lang.name}
+                    {t.form[lang.translationKey]}
                   </button>
                 ))}
               </div>
