@@ -1,5 +1,5 @@
 // Language Switcher Component
-// Text-only: EN | 中文, active language is bold
+// Text-only: EN | ZH, active language is bold
 
 import { useLanguage } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,7 @@ export function LanguageSwitcher() {
             : 'font-normal text-stone hover:text-charcoal'
         )}
       >
-        中文
+        {'\u4E2D\u6587'}
       </button>
     </div>
   );
