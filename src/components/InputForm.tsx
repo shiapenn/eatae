@@ -8,6 +8,7 @@ import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelec
 import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
 import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
@@ -15,6 +16,7 @@ interface InputFormProps {
 }
 
 export function InputForm({ onGenerate, initialInput }: InputFormProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState(1);
   const [input, setInput] = useState<MenuInput>(initialInput || {
     location: '',
@@ -113,8 +115,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         {step === 1 && (
           <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
             <div className="text-center mb-6 sm:mb-8">
-              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">Begin Your Journey</h2>
-              <p className="text-stone text-sm">Tell us where and when</p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">{t.form.step1Title}</h2>
+              <p className="text-stone text-sm">{t.form.step1Subtitle}</p>
             </div>
 
             {/* Location with geolocation */}
@@ -129,9 +131,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
                   <Calendar className="w-4 h-4 text-gold" />
-                  <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">Date</span>
+                  <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">{t.form.date}</span>
                   <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
-                    — when do you plan to dine?
+                    — {t.form.dateHint}
                   </span>
                 </Label>
                 <div className="relative">
@@ -146,7 +148,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <Users className="w-4 h-4 text-gold" />
-                  Guests
+                  {t.form.guests}
                 </Label>
                 <Input
                   type="text"
@@ -170,7 +172,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <div className="col-span-2 sm:col-span-2 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <DollarSign className="w-4 h-4 text-gold" />
-                  <span className="text-sm sm:text-base">Budget per Person</span>
+                  <span className="text-sm sm:text-base">{t.form.budgetPerPerson}</span>
                 </Label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
@@ -195,7 +197,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <div className="col-span-2 sm:col-span-1 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <DollarSign className="w-4 h-4 text-gold sm:opacity-0" />
-                  Currency
+                  {t.form.currency}
                 </Label>
                 <select
                   value={input.currency}
@@ -217,7 +219,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 onClick={() => setStep(2)}
                 disabled={!input.location || !input.date}
               >
-                Continue
+                {t.form.continue}
               </Button>
             </div>
           </div>
@@ -227,16 +229,16 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         {step === 2 && (
           <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
             <div className="text-center mb-6 sm:mb-8">
-              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">Refine Your Vision</h2>
-              <p className="text-stone text-sm">Optional customizations</p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">{t.form.step2Title}</h2>
+              <p className="text-stone text-sm">{t.form.step2Subtitle}</p>
             </div>
 
             {/* Devices */}
             <div className="space-y-3">
               <Label className="flex items-center gap-2 text-charcoal flex-wrap">
                 <ChefHat className="w-4 h-4 text-gold" />
-                <span>Available Equipment</span>
-                <span className="text-stone text-xs">(optional)</span>
+                <span>{t.form.equipment}</span>
+                <span className="text-stone text-xs">{t.form.equipmentOptional}</span>
               </Label>
               <div className="flex flex-wrap gap-2">
                 {DEVICES.map(device => (
@@ -260,11 +262,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal flex-wrap">
                 <Leaf className="w-4 h-4 text-gold" />
-                <span>Feature Ingredient</span>
-                <span className="text-stone text-xs">(optional)</span>
+                <span>{t.form.featureIngredient}</span>
+                <span className="text-stone text-xs">{t.form.featureIngredientOptional}</span>
               </Label>
               <Input
-                placeholder="e.g., Black truffle, Wagyu, Sea urchin"
+                placeholder={t.form.featureIngredientPlaceholder}
                 value={input.specialIngredient}
                 onChange={(e) => setInput(prev => ({ ...prev, specialIngredient: e.target.value }))}
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
@@ -275,7 +277,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="space-y-3">
               <Label className="flex items-center gap-2 text-charcoal">
                 <Globe className="w-4 h-4 text-gold" />
-                Menu Language
+                {t.form.menuLanguage}
               </Label>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {LANGUAGES.map(lang => (
@@ -309,7 +311,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 onClick={() => setStep(1)}
                 className="font-serif order-2 sm:order-1 h-12 md:h-14"
               >
-                Back
+                {t.form.back}
               </Button>
               <Button 
                 variant="hero" 
@@ -317,7 +319,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 className="flex-1 order-1 sm:order-2 h-12 md:h-14 text-base sm:text-lg"
                 onClick={handleSubmit}
               >
-                Generate Menu
+                {t.form.generateMenu}
               </Button>
             </div>
           </div>

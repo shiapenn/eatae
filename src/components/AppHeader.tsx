@@ -6,6 +6,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { UserDropdown } from '@/components/UserDropdown';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface AppHeaderProps {
   user: User | null;
@@ -26,6 +28,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   const isMenuLibrary = location.pathname === '/menu-library';
 
@@ -46,11 +49,12 @@ export function AppHeader({
                 isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
               }`}
             >
-              Menu
+              {t.header.menu}
             </button>
           )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
+          <LanguageSwitcher />
           {showCreateButton && onCreateNew && (
             <Button
               variant="outline"
@@ -58,7 +62,7 @@ export function AppHeader({
               onClick={onCreateNew}
               className="font-serif border-stone/20 hover:border-gold text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
             >
-              Create
+              {t.header.create}
             </Button>
           )}
           {user ? (
@@ -72,7 +76,7 @@ export function AppHeader({
                   onClick={onSignIn}
                   className="text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
-                  Sign in
+                  {t.header.signIn}
                 </Button>
                 <Button
                   variant="hero"
@@ -80,7 +84,7 @@ export function AppHeader({
                   onClick={onSignUp}
                   className="text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
-                  Sign up
+                  {t.header.signUp}
                 </Button>
               </div>
             )

@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-
-const STEPS = [
-  'Analyzing local harvest windows...',
-  'Calculating flavor molecules...',
-  'Optimizing budget allocation...',
-  'Crafting your narrative...',
-  'Finalizing menu composition...',
-];
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface GeneratingStateProps {
   onComplete: () => void;
 }
 
 export function GeneratingState({ onComplete }: GeneratingStateProps) {
+  const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
+
+  const STEPS = [
+    t.generating.step1,
+    t.generating.step2,
+    t.generating.step3,
+    t.generating.step4,
+    t.generating.step5,
+  ];
 
   useEffect(() => {
     const stepDuration = 1600; // ms per step
@@ -41,7 +43,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
       clearInterval(stepTimer);
       clearInterval(progressTimer);
     };
-  }, [onComplete]);
+  }, [onComplete, STEPS.length]);
 
   return (
     <section className="min-h-screen flex items-center justify-center px-6">
