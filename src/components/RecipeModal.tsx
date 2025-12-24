@@ -75,7 +75,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
                   key={i}
                   className="flex items-start gap-2 text-sm text-charcoal/80"
                 >
-                  <span className="text-gold mt-1">•</span>
+                  <span className="text-gold mt-1">{'\u2022'}</span>
                   {String(ingredient)}
                 </li>
               ))}
@@ -123,17 +123,17 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone">
                 {dish.harvestCoords && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">◉</span> Origin: {dish.harvestCoords}
+                    <span className="text-gold">{'\u25C9'}</span> Origin: {dish.harvestCoords}
                   </span>
                 )}
                 {dish.harvestTime && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">◉</span> Season: {dish.harvestTime}
+                    <span className="text-gold">{'\u25C9'}</span> Season: {dish.harvestTime}
                   </span>
                 )}
                 {dish.flavorMolecule && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">◉</span> Key: {dish.flavorMolecule}
+                    <span className="text-gold">{'\u25C9'}</span> Key: {dish.flavorMolecule}
                   </span>
                 )}
               </div>

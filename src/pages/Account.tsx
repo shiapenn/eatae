@@ -225,7 +225,7 @@ export default function Account() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder="••••••••"
+                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
                 />
               </div>
 
@@ -236,7 +236,7 @@ export default function Account() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder="••••••••"
+                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
                 />
               </div>
 

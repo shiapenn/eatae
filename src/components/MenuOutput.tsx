@@ -242,25 +242,25 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                   <div className="flex flex-col gap-2 text-xs text-stone border-t border-stone/10 pt-4 mt-4">
                     {dish.harvestCoords && (
                       <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">◉</span>
+                        <span className="text-gold flex-shrink-0">{'\u25C9'}</span>
                         <span>{dish.harvestCoords}</span>
                       </span>
                     )}
                     {dish.harvestTime && (
                       <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">◉</span>
+                        <span className="text-gold flex-shrink-0">{'\u25C9'}</span>
                         <span>{dish.harvestTime}</span>
                       </span>
                     )}
                     {dish.flavorMolecule && (
                       <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">◉</span>
+                        <span className="text-gold flex-shrink-0">{'\u25C9'}</span>
                         <span>{dish.flavorMolecule}</span>
                       </span>
                     )}
                     {dish.unitCost && (
                       <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">◉</span>
+                        <span className="text-gold flex-shrink-0">{'\u25C9'}</span>
                         <span>{dish.unitCost}</span>
                       </span>
                     )}
