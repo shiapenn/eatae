@@ -337,7 +337,7 @@ export function SamplePdfDialog({
       </p>
       {hasPdfIntent && (
         <p className="text-xs text-gold mt-1">
-          ✨ Early access to full PDF exports guaranteed.
+          {'\u2728'} Early access to full PDF exports guaranteed.
         </p>
       )}
     </div>
@@ -380,12 +380,12 @@ export function SamplePdfDialog({
             <div className="bg-stone/5 rounded-lg p-3 sm:p-4">
               <p className="text-xs font-medium text-charcoal mb-2">Sample includes:</p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                <span className="text-green-600">✓ Carte Blanche</span>
-                <span className="text-green-600">✓ Manifesto</span>
-                <span className="text-green-600">✓ 1 dish preview</span>
-                <span className="text-stone/60">✗ Full dishes ({menu.dishes.length})</span>
-                <span className="text-stone/60">✗ Cost breakdown</span>
-                <span className="text-stone/60">✗ Chef's Notes</span>
+                <span className="text-green-600">{'\u2713'} Carte Blanche</span>
+                <span className="text-green-600">{'\u2713'} Manifesto</span>
+                <span className="text-green-600">{'\u2713'} 1 dish preview</span>
+                <span className="text-stone/60">{'\u2717'} Full dishes ({menu.dishes.length})</span>
+                <span className="text-stone/60">{'\u2717'} Cost breakdown</span>
+                <span className="text-stone/60">{'\u2717'} Chef's Notes</span>
               </div>
             </div>
 

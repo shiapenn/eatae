@@ -208,7 +208,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       <div className="relative">
         <Input
           ref={inputRef}
-          placeholder="Enter your city (e.g., Tokyo, Paris, São Paulo)"
+          placeholder="Enter your city (e.g., Tokyo, Paris, S\u00E3o Paulo)"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setShowSuggestions(true)}
@@ -248,7 +248,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           {isSearching && (
             <div className="px-4 py-2.5 text-sm text-stone flex items-center gap-2 border-b border-stone/10">
               <Loader2 className="w-4 h-4 animate-spin text-gold" />
-              Searching…
+              {'Searching\u2026'}
             </div>
           )}
           {suggestions.map((s) => (

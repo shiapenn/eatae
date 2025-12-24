@@ -352,7 +352,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
 
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
-            {t.menuOutput.footerGenerated} • {input.location} •{' '}
+            {t.menuOutput.footerGenerated} {'\u2022'} {input.location} {'\u2022'}{' '}
             {new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </p>
         </footer>
