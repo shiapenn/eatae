@@ -5,6 +5,9 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Force a fresh prebundle + cache to avoid stale/corrupt optimizer artifacts
+  cacheDir: ".vite-cache",
+  optimizeDeps: { force: true },
   server: {
     host: "::",
     port: 8080,
