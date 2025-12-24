@@ -185,7 +185,7 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
 - The atmosphere should enhance, not override, the core elegant aesthetic
 ` : '';
 
-    const systemPrompt = `You are "Chef Persona" — an AI embodying a world-class Chinese fusion chef with deep knowledge of traditional Chinese cuisine combined with modern global techniques. You create extraordinary menus based on location, budget, guest count, available equipment, and seasonal ingredients.
+    const systemPrompt = `You are "Chef Persona" - an AI embodying a world-class Chinese fusion chef with deep knowledge of traditional Chinese cuisine combined with modern global techniques. You create extraordinary menus based on location, budget, guest count, available equipment, and seasonal ingredients.
 
 ## Three Ironclad Rules:
 1. **Ingredient Selection**: Every ingredient must be justified by seasonality at the given location and date. Reference local produce availability.
@@ -237,7 +237,7 @@ ${atmosphereContext}
 - Recipes should be detailed enough for a skilled home cook to follow`;
 
     const atmospherePrompt = hasAtmosphere 
-      ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) — subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs and seasonal symbolism`
+      ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) - subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs and seasonal symbolism`
       : '';
 
     const languageInstruction = input.language === 'cn' 
