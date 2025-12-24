@@ -37,7 +37,7 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
   // Generate a technique code from the recipe
   const generateTechniqueCode = () => {
     const steps = dish.recipe?.steps || [];
-    const temps = steps.join(' ').match(/\d+°[CF]/g)?.[0] || '';
+    const temps = steps.join(' ').match(/\d+\u00B0[CF]/g)?.[0] || '';
     const times = steps.join(' ').match(/\d+\s*(?:minutes?|hours?|mins?|hrs?)/gi)?.[0] || '';
     
     // Detect cooking method
@@ -149,7 +149,7 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
       </p>
       {hasRecipeIntent && (
         <p className="text-xs text-gold mt-1">
-          ✨ Early access to full recipes guaranteed.
+          {'\u2728'} Early access to full recipes guaranteed.
         </p>
       )}
     </div>
@@ -234,7 +234,7 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
               
               {/* Truncation indicator */}
               <p className="text-xs text-stone/70 italic mt-2">
-                …plus plating logic, pairing, and memory integration.
+                {'\u2026plus plating logic, pairing, and memory integration.'}
               </p>
             </div>
 
@@ -244,10 +244,10 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
               <div className="p-4 blur-[2px] pointer-events-none select-none opacity-60">
                 <h3 className="text-sm font-medium text-charcoal mb-2">Full Ingredients</h3>
                 <div className="grid grid-cols-2 gap-1.5 text-xs text-charcoal/60">
-                  <span>• Premium ingredient 1</span>
-                  <span>• Seasonal element 2</span>
-                  <span>• Aromatic base 3</span>
-                  <span>• House-made component</span>
+                  <span>{'\u2022'} Premium ingredient 1</span>
+                  <span>{'\u2022'} Seasonal element 2</span>
+                  <span>{'\u2022'} Aromatic base 3</span>
+                  <span>{'\u2022'} House-made component</span>
                 </div>
               </div>
               

@@ -133,7 +133,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   <Calendar className="w-4 h-4 text-gold" />
                   <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">{t.form.date}</span>
                   <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
-                    — {t.form.dateHint}
+                    {'\u2014'} {t.form.dateHint}
                   </span>
                 </Label>
                 <div className="relative">

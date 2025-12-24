@@ -149,10 +149,10 @@ export function FakeDoorModal({ open, onOpenChange, feature, sourceMenuId, onSav
           {/* Pricing hint */}
           <div className="bg-gold/5 border border-gold/20 rounded-lg p-4 text-center">
             <p className="text-sm text-charcoal font-medium mb-1">
-              🔹 Early Access: $5/month
+              {'\u2022'} Early Access: $5/month
             </p>
             <p className="text-xs text-stone">
-              🔹 First 100 free for life
+              {'\u2022'} First 100 free for life
             </p>
           </div>
 
