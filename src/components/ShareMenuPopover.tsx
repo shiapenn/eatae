@@ -22,7 +22,7 @@ export function ShareMenuPopover({ menu, input }: ShareMenuPopoverProps) {
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
-      const linkText = `${menu.carteBlanche.phrase} • ${new Date(input.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+      const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
 ${window.location.href}`;
       
       await navigator.clipboard.writeText(linkText);
@@ -106,7 +106,7 @@ function generateMenuSummary(menu: GeneratedMenu, input: MenuInput, symbol: stri
     year: 'numeric' 
   });
 
-  const dishes = menu.dishes.map((dish) => `• ${dish.name}`).join('\n');
+  const dishes = menu.dishes.map((dish) => `\u2022 ${dish.name}`).join('\n');
 
   return `${menu.carteBlanche.phrase}
 
