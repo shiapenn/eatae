@@ -172,7 +172,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <div className="col-span-2 sm:col-span-2 space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <DollarSign className="w-4 h-4 text-gold" />
-                  <span className="text-sm sm:text-base">{t.form.budgetPerPerson}</span>
+                  {t.form.budgetPerPerson}
                 </Label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">

@@ -1,6 +1,6 @@
 // Full-Site Language Switching - Translation System
 // Site language (EN/ZH) is independent of menu output language
-
+// Updated: 2025-12-27
 export type SiteLanguage = 'en' | 'zh';
 
 export const translations = {
@@ -302,6 +302,11 @@ export const translations = {
       detectingLocation: 'Detecting location...',
       locationDetected: 'Location detected',
       failedToDetect: 'Could not detect location',
+      allowLocationAccess: 'Allow Location Access?',
+      locationAccessDescription: 'WhatEat can detect your location automatically to suggest local seasonal ingredients.',
+      enterManually: 'Enter Manually',
+      allow: 'Allow',
+      searching: 'Searching...',
     },
 
     // Common
@@ -613,6 +618,11 @@ export const translations = {
       detectingLocation: '\u6B63\u5728\u68C0\u6D4B\u4F4D\u7F6E...',
       locationDetected: '\u4F4D\u7F6E\u5DF2\u68C0\u6D4B',
       failedToDetect: '\u65E0\u6CD5\u68C0\u6D4B\u4F4D\u7F6E',
+      allowLocationAccess: '\u5141\u8BB8\u8BBF\u95EE\u4F4D\u7F6E\uFF1F',
+      locationAccessDescription: 'WhatEat \u53EF\u4EE5\u81EA\u52A8\u68C0\u6D4B\u60A8\u7684\u4F4D\u7F6E\uFF0C\u4EE5\u63A8\u8350\u5F53\u5730\u65F6\u4EE4\u98DF\u6750\u3002',
+      enterManually: '\u624B\u52A8\u8F93\u5165',
+      allow: '\u5141\u8BB8',
+      searching: '\u641C\u7D22\u4E2D...',
     },
 
     // Common

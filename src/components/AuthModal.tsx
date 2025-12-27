@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Loader2, Mail, ArrowLeft } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 type AuthMode = 'magiclink' | 'check-email' | 'forgot';
 
@@ -18,6 +19,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>('magiclink');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -87,9 +89,9 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-charcoal">Check your email</DialogTitle>
+            <DialogTitle className="font-serif text-2xl text-charcoal">{t.auth.checkEmail}</DialogTitle>
             <DialogDescription className="text-stone">
-              We sent a magic link to <strong className="text-charcoal">{normalizedEmail}</strong>
+              {t.auth.magicLinkSent} <strong className="text-charcoal">{normalizedEmail}</strong>
             </DialogDescription>
           </DialogHeader>
 
@@ -97,12 +99,12 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
               <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
               <p className="text-charcoal text-sm">
-                Click the link in your email to sign in. The link will expire in 1 hour.
+                {t.auth.clickLinkToSignIn}
               </p>
             </div>
 
             <p className="text-center text-sm text-stone">
-              Didn't receive the email? Check your spam folder or{' '}
+              {t.auth.didntReceive}{' '}
               <button
                 onClick={() => {
                   setMode('magiclink');
@@ -110,7 +112,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 className="text-gold hover:text-gold-dark font-medium transition-colors"
                 type="button"
               >
-                try again
+                {t.auth.tryAgain}
               </button>
             </p>
 
@@ -120,7 +122,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors mx-auto"
             >
               <ArrowLeft className="w-4 h-4" />
-              Use a different email
+              {t.auth.useDifferentEmail}
             </button>
           </div>
         </DialogContent>
@@ -133,10 +135,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            Sign in to WhatEat
+            {t.auth.signInTitle}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            We'll send you a magic link to sign in instantly
+            {t.auth.signInSubtitle}
           </DialogDescription>
         </DialogHeader>
 
@@ -144,7 +146,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
           <Button
             variant="outline"
             size="lg"
-            className="w-full h-12 border-stone/20 hover:border-gold hover:bg-gold/5"
+            className="w-full h-12 border-stone/20 hover:border-gold hover:bg-gold/5 font-serif"
             onClick={handleGoogleAuth}
             disabled={loading}
           >
@@ -166,7 +168,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            Continue with Google
+            {t.auth.continueWithGoogle}
           </Button>
 
           <div className="relative">
@@ -174,7 +176,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               <div className="w-full border-t border-stone/20" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-4 text-stone">or continue with email</span>
+              <span className="bg-background px-4 text-stone">{t.auth.orContinueWithEmail}</span>
             </div>
           </div>
 
@@ -182,11 +184,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal text-sm">
                 <Mail className="w-4 h-4 text-gold" />
-                Email
+                {t.auth.email}
               </Label>
               <Input
                 type="email"
-                placeholder="your@email.com"
+                placeholder={t.auth.emailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
@@ -196,12 +198,12 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             </div>
 
             <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send magic link'}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t.auth.sendMagicLink}
             </Button>
           </form>
 
           <p className="text-center text-xs text-stone">
-            No password needed. We'll email you a secure link to sign in.
+            {t.auth.noPasswordNeeded}
           </p>
         </div>
       </DialogContent>

@@ -74,7 +74,7 @@ export function AppHeader({
                   variant="ghost"
                   size="sm"
                   onClick={onSignIn}
-                  className="text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+                  className="font-serif text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
                   {t.header.signIn}
                 </Button>
