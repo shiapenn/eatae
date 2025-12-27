@@ -11,6 +11,7 @@ import {
   LocationSuggestion,
   searchLocationSuggestions,
 } from '@/lib/locationCurrency';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface LocationInputProps {
   value: string;
@@ -30,6 +31,7 @@ const DEFAULT_SUGGESTIONS: LocationSuggestion[] = [
 ];
 
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
+  const { t } = useLanguage();
   const [showPermissionDialog, setShowPermissionDialog] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -184,17 +186,17 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
               <Navigation className="w-6 h-6 sm:w-8 sm:h-8 text-gold" />
             </div>
-            <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">Allow Location Access?</h3>
+            <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">{t.locationInput.allowLocationAccess}</h3>
             <p className="text-xs sm:text-sm text-stone">
-              WhatEat can detect your location automatically to suggest local seasonal ingredients.
+              {t.locationInput.locationAccessDescription}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             <Button variant="minimal" onClick={handleDeclineGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
-              Enter Manually
+              {t.locationInput.enterManually}
             </Button>
             <Button variant="hero" onClick={handleGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
-              Allow
+              {t.locationInput.allow}
             </Button>
           </div>
         </DialogContent>
@@ -202,13 +204,13 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
       <Label className="flex items-center gap-2 text-charcoal">
         <MapPin className="w-4 h-4 text-gold" />
-        Location
+        {t.form.location}
       </Label>
 
       <div className="relative">
         <Input
           ref={inputRef}
-          placeholder="Enter your city (e.g., Tokyo, Paris, S\u00E3o Paulo)"
+          placeholder={t.form.locationPlaceholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setShowSuggestions(true)}
@@ -248,7 +250,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           {isSearching && (
             <div className="px-4 py-2.5 text-sm text-stone flex items-center gap-2 border-b border-stone/10">
               <Loader2 className="w-4 h-4 animate-spin text-gold" />
-              {'Searching\u2026'}
+              {t.locationInput.searching}
             </div>
           )}
           {suggestions.map((s) => (
