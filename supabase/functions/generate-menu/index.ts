@@ -1,8 +1,8 @@
-// Version 2: Security hardened
+// Version 3: Security hardened with rate limiting
 // - Fix: Added input validation with bounds checking
 // - Fix: Sanitized error messages to prevent info leakage
 // - Improve: Added prompt injection protection
-// - Warning: Rate limiting should be added at API gateway level
+// - Fix: Added IP-based rate limiting (3 requests per 10 minutes)
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -10,6 +10,80 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// ============= IP-Based Rate Limiting =============
+// Simple in-memory rate limiter - 3 requests per 10 minutes per IP
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const RATE_LIMIT_MAX_REQUESTS = 3;
+
+interface RateLimitEntry {
+  count: number;
+  windowStart: number;
+}
+
+const rateLimitMap = new Map<string, RateLimitEntry>();
+
+// Clean up old entries periodically to prevent memory leaks
+function cleanupRateLimitMap() {
+  const now = Date.now();
+  for (const [ip, entry] of rateLimitMap.entries()) {
+    if (now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
+      rateLimitMap.delete(ip);
+    }
+  }
+}
+
+// Check and update rate limit for an IP
+function checkRateLimit(ip: string): { allowed: boolean; remaining: number; resetIn: number } {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  
+  // Clean up occasionally (roughly every 100 requests)
+  if (Math.random() < 0.01) {
+    cleanupRateLimitMap();
+  }
+  
+  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
+    // New window
+    rateLimitMap.set(ip, { count: 1, windowStart: now });
+    return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetIn: RATE_LIMIT_WINDOW_MS };
+  }
+  
+  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+    // Rate limit exceeded
+    const resetIn = RATE_LIMIT_WINDOW_MS - (now - entry.windowStart);
+    return { allowed: false, remaining: 0, resetIn };
+  }
+  
+  // Increment count
+  entry.count++;
+  const remaining = RATE_LIMIT_MAX_REQUESTS - entry.count;
+  const resetIn = RATE_LIMIT_WINDOW_MS - (now - entry.windowStart);
+  return { allowed: true, remaining, resetIn };
+}
+
+// Get client IP from request headers
+function getClientIP(req: Request): string {
+  // Try various headers that might contain the real IP
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    // x-forwarded-for can contain multiple IPs, take the first one
+    return forwarded.split(",")[0].trim();
+  }
+  
+  const realIP = req.headers.get("x-real-ip");
+  if (realIP) {
+    return realIP.trim();
+  }
+  
+  const cfConnectingIP = req.headers.get("cf-connecting-ip");
+  if (cfConnectingIP) {
+    return cfConnectingIP.trim();
+  }
+  
+  // Fallback - this shouldn't happen in production
+  return "unknown";
+}
 
 interface AtmosphereData {
   id: string;
@@ -149,6 +223,32 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // ============= Rate Limiting Check =============
+  const clientIP = getClientIP(req);
+  const rateLimit = checkRateLimit(clientIP);
+  
+  console.log(`Rate limit check for IP ${clientIP}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
+  
+  if (!rateLimit.allowed) {
+    const resetMinutes = Math.ceil(rateLimit.resetIn / 60000);
+    console.warn(`Rate limit exceeded for IP ${clientIP}. Reset in ${resetMinutes} minutes.`);
+    return new Response(
+      JSON.stringify({ 
+        error: `Too many requests. Please try again in ${resetMinutes} minute${resetMinutes > 1 ? 's' : ''}.` 
+      }),
+      { 
+        status: 429, 
+        headers: { 
+          ...corsHeaders, 
+          "Content-Type": "application/json",
+          "Retry-After": String(Math.ceil(rateLimit.resetIn / 1000)),
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetIn / 1000))
+        } 
+      }
+    );
   }
 
   try {

@@ -5,8 +5,8 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  // Fresh cache - rebuilt at 2025-12-27
-  cacheDir: ".vite-fresh",
+  // Fresh cache - rebuilt at 2025-12-29
+  cacheDir: ".vite-cache-v3",
   optimizeDeps: { force: true },
   server: {
     host: "::",
