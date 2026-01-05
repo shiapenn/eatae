@@ -30,17 +30,17 @@ export function Hero({ onStart }: HeroProps) {
             <div className="w-12 sm:w-16 h-px bg-gold mx-auto mt-3 sm:mt-4" />
           </div>
 
-          {/* Tagline - Updated text */}
+          {/* Tagline */}
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-light leading-relaxed mb-2 sm:mb-3 opacity-0 animate-fade-up stagger-1 px-2">
-            Fine Dining, Anywhere You Are
+            {t.hero.tagline}
           </p>
           
-          {/* Description - Updated text */}
+          {/* Description */}
           <p className="text-sm md:text-base text-stone max-w-xl mx-auto leading-relaxed mb-6 sm:mb-10 opacity-0 animate-fade-up stagger-2 px-2">
-            Tailored menus and fusion recipes built for your location, your time, and the people at your table.
+            {t.hero.description}
           </p>
 
-          {/* CTA - Updated text */}
+          {/* CTA */}
           <div className="opacity-0 animate-fade-up stagger-3 px-2">
             <Button 
               variant="hero" 
@@ -48,7 +48,7 @@ export function Hero({ onStart }: HeroProps) {
               onClick={onStart}
               className="group w-full sm:w-auto"
             >
-              <span className="text-sm sm:text-base">Craft a Seasonal Fusion Menu</span>
+              <span className="text-sm sm:text-base">{t.hero.cta}</span>
               <ArrowDown className="ml-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
             </Button>
           </div>
