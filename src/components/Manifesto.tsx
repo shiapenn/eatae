@@ -20,8 +20,8 @@ export function Manifesto({ onClose }: ManifestoProps) {
       </button>
 
       {/* Manifesto content - English only, not translated */}
-      <article className="max-w-2xl mx-auto">
-        <header className="text-center mb-12">
+      <article className="max-w-2xl mx-auto text-center">
+        <header className="mb-12">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif text-foreground tracking-tight mb-4">Manifesto</h1>
           <div className="w-16 h-px bg-primary mx-auto" />
         </header>
@@ -64,7 +64,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
             so every table becomes a place to create, together.
           </p>
 
-          <p className="text-center italic text-muted-foreground pt-8">— The WhatEat Kitchen</p>
+          <p className="italic text-muted-foreground pt-8">— WhatEat</p>
         </div>
       </article>
     </div>
