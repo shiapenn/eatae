@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Hero } from '@/components/Hero';
+import { BookFlipContainer } from '@/components/BookFlipContainer';
 import { InputForm } from '@/components/InputForm';
 import { GeneratingState } from '@/components/GeneratingState';
 import { MenuOutput } from '@/components/MenuOutput';
@@ -150,7 +150,7 @@ const Index = () => {
       )}
 
       <div className={appState !== 'generating' ? 'pt-16' : ''}>
-        {appState === 'hero' && <Hero onStart={handleStart} />}
+        {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
         {appState === 'output' && menuInput && generatedMenu && (
