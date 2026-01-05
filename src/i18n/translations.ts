@@ -17,8 +17,8 @@ export const translations = {
     hero: {
       tagline: "Fine Dining, Anywhere You Are",
       description:
-        "Let your kitchen speak the language of soil, season, and science. Generate budget-perfect, narrative-driven Chinese fusion menus, instantly, elegantly, anywhere in the world.",
-      cta: "Craft Your Seasonal Fusion Menu",
+        "Tailored menus and fusion recipes built for your location, your time, and the people at your table.",
+      cta: "Craft A Seasonal Fusion Menu",
       trust1: "Terroir-Driven Ingredients",
       trust2: "Precision Seasonality",
       trust3: "Create First, Commit Later",
