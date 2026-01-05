@@ -21,6 +21,7 @@ export const translations = {
       trust1: 'Terroir-Driven Ingredients',
       trust2: 'Precision Seasonality',
       trust3: 'Create First, Commit Later',
+      flipTooltip: 'Read our story',
     },
 
     // Input Form
@@ -337,6 +338,7 @@ export const translations = {
       trust1: '\u98CE\u571F\u9A71\u52A8\u98DF\u6750',
       trust2: '\u7CBE\u51C6\u65F6\u4EE4',
       trust3: '\u5148\u521B\u5EFA\uFF0C\u540E\u51B3\u5B9A',
+      flipTooltip: '\u9605\u8BFB\u6211\u4EEC\u7684\u6545\u4E8B',
     },
 
     // Input Form
