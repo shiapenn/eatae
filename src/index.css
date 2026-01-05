@@ -145,37 +145,6 @@
   }
 }
 
-/* Page turn animation - elegant book flip from bottom-right corner */
-@keyframes page-turn-in {
-  0% {
-    clip-path: polygon(100% 100%, 100% 100%, 100% 100%);
-    opacity: 0;
-  }
-  20% {
-    clip-path: polygon(100% 100%, 85% 100%, 100% 85%);
-    opacity: 1;
-  }
-  100% {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-    opacity: 1;
-  }
-}
-
-@keyframes page-turn-out {
-  0% {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-    opacity: 1;
-  }
-  80% {
-    clip-path: polygon(100% 100%, 85% 100%, 100% 85%);
-    opacity: 1;
-  }
-  100% {
-    clip-path: polygon(100% 100%, 100% 100%, 100% 100%);
-    opacity: 0;
-  }
-}
-
 .animate-fade-up {
   animation: fade-up 0.6s ease-out forwards;
 }
@@ -197,14 +166,6 @@
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
-}
-
-.animate-page-turn-in {
-  animation: page-turn-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-page-turn-out {
-  animation: page-turn-out 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Staggered animations */
