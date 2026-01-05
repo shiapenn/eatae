@@ -54,7 +54,7 @@ export function ManifestoModal({ isOpen, onClose }: ManifestoModalProps) {
             <h2 id="manifesto-title" className="sr-only">Our Story</h2>
             
             {/* Manifesto text - English only, not translated */}
-            <div className="font-serif text-lg leading-relaxed text-charcoal space-y-8">
+            <div className="font-serif text-lg sm:text-xl leading-relaxed text-charcoal space-y-8">
               {/* Stanza 1 */}
               <p className="italic text-stone">
                 You miss the taste of home—<br />
