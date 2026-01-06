@@ -19,14 +19,14 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
         <TooltipTrigger asChild>
           <button
             onClick={onClick}
-            className="fixed bottom-0 right-0 z-50 w-14 h-14 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-tl-lg"
+            className="fixed bottom-8 right-8 z-50 w-12 h-12 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-tl-lg"
             aria-label={t.hero.flipTooltip}
           >
             {/* Paper curl effect */}
             <div className="absolute inset-0 overflow-hidden">
               {/* Base corner */}
               <div 
-                className="absolute bottom-0 right-0 w-14 h-14 transition-all duration-300 ease-out group-hover:w-16 group-hover:h-16"
+                className="absolute bottom-0 right-0 w-12 h-12 transition-all duration-300 ease-out group-hover:w-14 group-hover:h-14"
                 style={{
                   background: `linear-gradient(
                     135deg, 
@@ -40,7 +40,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
               />
               {/* Curl shadow */}
               <div 
-                className="absolute bottom-0 right-0 w-12 h-12 transition-all duration-300 ease-out group-hover:w-14 group-hover:h-14"
+                className="absolute bottom-0 right-0 w-10 h-10 transition-all duration-300 ease-out group-hover:w-12 group-hover:h-12"
                 style={{
                   background: `linear-gradient(
                     135deg, 
@@ -52,7 +52,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
               />
               {/* Subtle page line */}
               <div 
-                className="absolute bottom-[8px] right-[8px] w-10 h-px bg-stone/30 rotate-45 origin-center transition-all duration-300 group-hover:w-12"
+                className="absolute bottom-[6px] right-[6px] w-8 h-px bg-stone/30 rotate-45 origin-center transition-all duration-300 group-hover:w-10"
               />
             </div>
           </button>

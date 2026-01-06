@@ -137,19 +137,19 @@ const Index = () => {
   };
 
   return (
-    <main className={appState === 'hero' ? 'h-screen overflow-hidden bg-background' : 'min-h-screen bg-background'}>
-      {appState !== 'generating' && appState !== 'hero' && (
+    <main className="min-h-screen bg-background">
+      {appState !== 'generating' && (
         <AppHeader
           user={user}
           onSignIn={() => openAuthModal('signin')}
           onSignUp={() => openAuthModal('signup')}
           onCreateNew={handleCreateNew}
-          showCreateButton={appState === 'output'}
+          showCreateButton={appState !== 'hero' && appState !== 'input'}
           showAuthButtons={true}
         />
       )}
 
-      <div className={appState !== 'generating' && appState !== 'hero' ? 'pt-16' : ''}>
+      <div className={appState !== 'generating' ? 'pt-16' : ''}>
         {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
