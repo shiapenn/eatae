@@ -9,31 +9,22 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-16 relative bg-background">
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        className="absolute top-6 right-6 p-2 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
-        aria-label={t.common.close}
-      >
-        <X className="h-6 w-6" />
-      </button>
-
+    <div className="h-screen flex flex-col items-center justify-center px-6 py-8 bg-background overflow-hidden">
       {/* Manifesto content - English only, not translated */}
-      <article className="max-w-2xl mx-auto text-center">
-        <header className="mb-12">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif text-foreground tracking-tight mb-4">Manifesto</h1>
-          <div className="w-16 h-px bg-primary mx-auto" />
+      <article className="max-w-2xl mx-auto text-center flex flex-col items-center">
+        <header className="mb-6 sm:mb-8">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-3">Manifesto</h1>
+          <div className="w-12 h-px bg-primary mx-auto" />
         </header>
 
         <div
-          className="font-serif text-lg sm:text-xl leading-relaxed text-foreground/90 space-y-8"
+          className="font-serif text-base sm:text-lg leading-relaxed text-foreground/90 space-y-4 sm:space-y-6"
           style={{ letterSpacing: "-0.02em" }}
         >
           <p>
             You miss the taste of home—
             <br />
-            but the ingredients aren’t the same.
+            but the ingredients aren't the same.
           </p>
 
           <p>
@@ -53,7 +44,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
           </p>
 
           <p>
-            Because great food shouldn’t be exclusive.
+            Because great food shouldn't be exclusive.
             <br />
             It should be flexible, collaborative, and shared.
           </p>
@@ -64,8 +55,17 @@ export function Manifesto({ onClose }: ManifestoProps) {
             so every table becomes a place to create, together.
           </p>
 
-          <p className="italic text-muted-foreground pt-8">— WhatEat</p>
+          <p className="italic text-muted-foreground pt-4">— WhatEat</p>
         </div>
+
+        {/* Close button - below content, centered */}
+        <button
+          onClick={onClose}
+          className="mt-6 sm:mt-8 p-2.5 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+          aria-label={t.common.close}
+        >
+          <X className="h-5 w-5" />
+        </button>
       </article>
     </div>
   );

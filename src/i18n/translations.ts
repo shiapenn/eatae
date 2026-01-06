@@ -3,6 +3,10 @@
 // Updated: 2025-12-27
 export type SiteLanguage = "en" | "zh";
 
+// Type for translations - use string to allow any language values
+type TranslationValue = string;
+type TranslationObject = { [key: string]: TranslationValue | TranslationObject };
+
 export const translations = {
   en: {
     // App Header
@@ -653,6 +657,13 @@ export const translations = {
       success: "\u6210\u529F",
     },
   },
-} as const;
+};
 
-export type Translations = typeof translations.en;
+// Use a more flexible type that accepts both language variants
+type DeepStringify<T> = T extends string 
+  ? string 
+  : T extends object 
+    ? { [K in keyof T]: DeepStringify<T[K]> }
+    : T;
+
+export type Translations = DeepStringify<typeof translations.en>;
