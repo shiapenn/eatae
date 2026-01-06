@@ -136,8 +136,11 @@ const Index = () => {
     setShowAuthModal(true);
   };
 
+  // Landing page (hero state) gets locked viewport, other states allow scroll
+  const isLandingPage = appState === 'hero';
+
   return (
-    <main className="min-h-screen bg-background">
+    <div className={`${isLandingPage ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-background`}>
       {appState !== 'generating' && (
         <AppHeader
           user={user}
@@ -149,7 +152,7 @@ const Index = () => {
         />
       )}
 
-      <div className={appState !== 'generating' ? 'pt-16' : ''}>
+      <main className={`flex-1 ${isLandingPage ? 'overflow-hidden' : ''} ${appState !== 'generating' ? 'pt-14 sm:pt-16' : ''}`}>
         {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
@@ -163,10 +166,10 @@ const Index = () => {
             onMenuSaved={() => setIsFromLibrary(true)}
           />
         )}
-      </div>
+      </main>
 
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
-    </main>
+    </div>
   );
 };
 
