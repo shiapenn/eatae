@@ -58,7 +58,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
   }, [isAnimating, prefersReducedMotion]);
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ perspective: '2000px' }}>
+    <div className="relative w-full h-screen overflow-hidden" style={{ perspective: '2000px' }}>
       {/* Hero Page (Screen 1) */}
       <div
         className={`w-full transition-all ${
