@@ -19,7 +19,11 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
         <TooltipTrigger asChild>
           <button
             onClick={onClick}
-            className="fixed bottom-8 right-8 z-50 w-12 h-12 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-tl-lg"
+            className="fixed z-50 w-12 h-12 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-tl-lg"
+            style={{
+              bottom: 'max(2rem, env(safe-area-inset-bottom, 0px) + 1rem)',
+              right: 'max(2rem, env(safe-area-inset-right, 0px) + 1rem)',
+            }}
             aria-label={t.hero.flipTooltip}
           >
             {/* Paper curl effect */}
