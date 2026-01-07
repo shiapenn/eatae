@@ -140,7 +140,7 @@ const Index = () => {
   const isLandingPage = appState === 'hero';
 
   return (
-    <div className={`${isLandingPage ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-background`}>
+    <div className={`min-h-screen flex flex-col bg-background ${isLandingPage ? 'h-screen overflow-hidden' : ''}`}>
       {appState !== 'generating' && (
         <AppHeader
           user={user}
@@ -152,7 +152,7 @@ const Index = () => {
         />
       )}
 
-      <main className={`flex-1 ${isLandingPage ? 'overflow-hidden' : ''} ${appState !== 'generating' ? 'pt-14 sm:pt-16' : ''}`}>
+      <main className={`flex-1 flex items-center justify-center ${isLandingPage ? 'overflow-hidden' : ''} ${appState !== 'generating' ? 'pt-14 sm:pt-16' : ''}`}>
         {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
