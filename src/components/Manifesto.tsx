@@ -9,16 +9,16 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-8 bg-background overflow-hidden" style={{ height: '100dvh' }}>
+    <div className="flex flex-col items-center justify-center px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-background overflow-hidden" style={{ height: '100dvh' }}>
       {/* Manifesto content - English only, not translated */}
-      <article className="max-w-2xl mx-auto text-center flex flex-col items-center">
-        <header className="mb-6 sm:mb-8">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-3">Manifesto</h1>
-          <div className="w-12 h-px bg-primary mx-auto" />
+      <article className="max-w-2xl mx-auto text-center flex flex-col items-center min-h-0 flex-shrink">
+        <header className="mb-3 xs:mb-4 sm:mb-6">
+          <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-2 xs:mb-3">Manifesto</h1>
+          <div className="w-10 sm:w-12 h-px bg-primary mx-auto" />
         </header>
 
         <div
-          className="font-serif text-base sm:text-lg leading-relaxed text-foreground/90 space-y-4 sm:space-y-6"
+          className="font-serif text-sm xs:text-base sm:text-lg leading-relaxed text-foreground/90 space-y-2 xs:space-y-3 sm:space-y-5"
           style={{ letterSpacing: "-0.02em" }}
         >
           <p>
@@ -55,16 +55,16 @@ export function Manifesto({ onClose }: ManifestoProps) {
             so every table becomes a place to create, together.
           </p>
 
-          <p className="italic text-muted-foreground pt-4">— WhatEat</p>
+          <p className="italic text-muted-foreground pt-2 xs:pt-3 sm:pt-4">— WhatEat</p>
         </div>
 
         {/* Close button - below content, centered */}
         <button
           onClick={onClose}
-          className="mt-6 sm:mt-8 p-2.5 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+          className="mt-3 xs:mt-4 sm:mt-6 p-2 xs:p-2.5 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
           aria-label={t.common.close}
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4 xs:h-5 xs:w-5" />
         </button>
       </article>
     </div>
