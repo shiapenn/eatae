@@ -9,7 +9,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div className="h-full flex flex-col items-center justify-center px-6 py-8 bg-background overflow-hidden">
+    <div className="h-screen flex flex-col items-center justify-center px-6 py-8 bg-background overflow-hidden">
       {/* Manifesto content - English only, not translated */}
       <article className="max-w-2xl mx-auto text-center flex flex-col items-center">
         <header className="mb-6 sm:mb-8">
