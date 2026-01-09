@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Loader2, Mail, ArrowLeft } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { TermsAcceptance } from '@/components/legal';
 
 type AuthMode = 'magiclink' | 'check-email' | 'forgot';
 
@@ -23,11 +24,13 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const [mode, setMode] = useState<AuthMode>('magiclink');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setMode('magiclink');
     setEmail('');
+    setTermsAccepted(false);
   }, [open, defaultMode]);
 
   const resetForm = () => {
@@ -37,6 +40,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   const normalizedEmail = email.trim().toLowerCase();
 
   const handleGoogleAuth = async () => {
+    if (!termsAccepted) {
+      toast.error(t.legal.pleaseAcceptTerms || 'Please accept the terms to continue');
+      return;
+    }
+    
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -58,6 +66,11 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
     if (!normalizedEmail) {
       toast.error('Please enter your email');
+      return;
+    }
+
+    if (!termsAccepted) {
+      toast.error(t.legal.pleaseAcceptTerms || 'Please accept the terms to continue');
       return;
     }
 
@@ -197,10 +210,15 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               />
             </div>
 
-            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading || !termsAccepted}>
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t.auth.sendMagicLink}
             </Button>
           </form>
+
+          <TermsAcceptance 
+            onAcceptanceChange={setTermsAccepted} 
+            className="mt-4"
+          />
 
           <p className="text-center text-xs text-stone">
             {t.auth.noPasswordNeeded}

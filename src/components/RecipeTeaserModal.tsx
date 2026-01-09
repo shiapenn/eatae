@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import { RecipeSafetyBanner } from '@/components/legal';
 
 interface RecipeTeaserModalProps {
   dish: Dish;
@@ -181,6 +182,9 @@ export function RecipeTeaserModal({ dish, onClose, sourceMenuId }: RecipeTeaserM
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Safety Banner */}
+        <RecipeSafetyBanner />
 
         {/* Content - Scrollable */}
         <div className="overflow-y-auto flex-1 overscroll-contain">

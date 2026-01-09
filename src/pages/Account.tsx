@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import { LegalFooter } from '@/components/legal';
 
 // Constants (DRY fix - centralized magic numbers)
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -156,7 +157,7 @@ export default function Account() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background flex flex-col">
       <AppHeader
         user={user}
         onCreateNew={() => navigate('/', { state: { startInput: true } })}
@@ -164,7 +165,7 @@ export default function Account() {
         showAuthButtons={false}
       />
 
-      <div className="pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
+      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-md mx-auto">
           <button
             onClick={() => navigate('/')}
@@ -262,11 +263,13 @@ export default function Account() {
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}
-              Save Changes
+            Save Changes
             </Button>
           </div>
         </div>
       </div>
+
+      <LegalFooter />
     </main>
   );
 }
