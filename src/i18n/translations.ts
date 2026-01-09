@@ -352,6 +352,7 @@ export const translations = {
       termsOfService: "Terms of Service",
       privacyPolicy: "Privacy Policy",
       iAm16OrOlder: "I confirm I am 16 years or older",
+      pleaseAcceptTerms: "Please accept the terms to continue",
     },
   },
 
@@ -709,6 +710,7 @@ export const translations = {
       termsOfService: "服务条款",
       privacyPolicy: "隐私政策",
       iAm16OrOlder: "我确认我已年满16岁",
+      pleaseAcceptTerms: "请接受条款以继续",
     },
   },
 };

@@ -12,6 +12,7 @@ import { CURRENCIES } from '@/types/menu';
 import { cn } from '@/lib/utils';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import { LegalFooter } from '@/components/legal';
 
 interface SavedMenu {
   id: string;
@@ -114,7 +115,7 @@ export default function MenuLibrary() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background flex flex-col">
       <AppHeader
         user={user}
         onCreateNew={() => navigate('/', { state: { startInput: true } })}
@@ -122,7 +123,7 @@ export default function MenuLibrary() {
         showAuthButtons={false}
       />
 
-      <div className="pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
+      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
             <div className="min-w-0">
@@ -265,6 +266,8 @@ export default function MenuLibrary() {
           )}
         </div>
       </div>
+
+      <LegalFooter />
     </main>
   );
 }
