@@ -15,6 +15,7 @@ import { AuthModal } from '@/components/AuthModal';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { getPendingMenuSave, clearPendingMenuSave } from '@/lib/pendingMenuSave';
+import { LegalFooter } from '@/components/legal';
 
 type AppState = 'hero' | 'input' | 'generating' | 'output';
 
@@ -137,7 +138,7 @@ const Index = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background flex flex-col">
       {appState !== 'generating' && (
         <AppHeader
           user={user}
@@ -149,7 +150,7 @@ const Index = () => {
         />
       )}
 
-      <div className={appState !== 'generating' ? 'pt-16' : ''}>
+      <div className={`flex-1 ${appState !== 'generating' ? 'pt-16' : ''}`}>
         {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
         {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
         {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
@@ -164,6 +165,8 @@ const Index = () => {
           />
         )}
       </div>
+
+      {appState !== 'generating' && appState !== 'hero' && <LegalFooter />}
 
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
     </main>
