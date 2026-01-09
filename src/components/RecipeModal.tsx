@@ -2,6 +2,7 @@ import { X, Clock, Users, ChefHat, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dish } from '@/types/menu';
 import { cn } from '@/lib/utils';
+import { RecipeSafetyBanner } from '@/components/legal';
 
 interface RecipeModalProps {
   dish: Dish;
@@ -37,8 +38,11 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           </button>
         </div>
 
+        {/* Safety Banner */}
+        <RecipeSafetyBanner />
+
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-6 space-y-6">
+        <div className="overflow-y-auto max-h-[calc(90vh-140px)] p-6 space-y-6">
           {/* Meta info */}
           <div className="flex flex-wrap gap-4 text-sm">
             {dish.recipe.cookingTime && (
