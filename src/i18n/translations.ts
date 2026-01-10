@@ -112,9 +112,11 @@ export const translations = {
 
     // Auth Modal
     auth: {
+      startCrafting: "Start Crafting.",
       startEstimating: "Start Estimating.",
       signInSubtitleNew: "Sign in to your account",
       signUpSubtitle: "Create your account",
+      createFreeAccount: "Create a free account",
       continueWithGoogle: "Continue with Google",
       or: "or",
       email: "Email",
@@ -489,9 +491,11 @@ export const translations = {
 
     // Auth Modal
     auth: {
+      startCrafting: "开始创作。",
       startEstimating: "开始定制。",
       signInSubtitleNew: "登录您的账户",
       signUpSubtitle: "创建您的账户",
+      createFreeAccount: "创建免费账户",
       continueWithGoogle: "使用 Google 继续",
       or: "或",
       email: "邮箱",
