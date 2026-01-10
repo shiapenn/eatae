@@ -254,10 +254,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            {t.auth.startEstimating}
+            {mode === 'signin' ? t.auth.startCrafting : t.auth.startEstimating}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' ? t.auth.signInSubtitleNew : t.auth.signUpSubtitle}
+            {mode === 'signin' ? t.auth.signInSubtitleNew : (step === 'password' ? t.auth.createFreeAccount : t.auth.signUpSubtitle)}
           </DialogDescription>
         </DialogHeader>
 
@@ -327,10 +327,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 disabled={loading || checkingEmail}
               >
                 {checkingEmail ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    {t.common.loading}
-                  </>
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t.common.loading}</span>
+                  </span>
                 ) : (
                   t.auth.continue
                 )}
@@ -440,7 +440,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 disabled={loading || (mode === 'signup' && !isPasswordValid)}
               >
                 {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t.common.loading}</span>
+                  </span>
                 ) : mode === 'signin' ? (
                   t.auth.signInBtn
                 ) : (
