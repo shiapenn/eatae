@@ -166,7 +166,7 @@ const Index = () => {
         )}
       </div>
 
-      {appState !== 'generating' && appState !== 'hero' && <LegalFooter />}
+      {appState !== 'generating' && <LegalFooter />}
 
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
     </main>

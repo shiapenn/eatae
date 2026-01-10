@@ -1,0 +1,127 @@
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { ArrowLeft } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { termsContent, privacyContent, cookiesContent, aiDisclaimerContent } from '@/content/legal';
+import { cn } from '@/lib/utils';
+import { LegalFooter } from '@/components/legal';
+import { AppHeader } from '@/components/AppHeader';
+import { useAuth } from '@/hooks/useAuth';
+
+type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer';
+
+const contentMap = {
+  terms: termsContent,
+  privacy: privacyContent,
+  cookies: cookiesContent,
+  'ai-disclaimer': aiDisclaimerContent,
+};
+
+const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer'];
+
+export default function LegalPage() {
+  const { type } = useParams<{ type: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { language, t } = useLanguage();
+  const { user } = useAuth();
+
+  const legalType = type as LegalType;
+  const content = contentMap[legalType];
+
+  if (!content) {
+    navigate('/');
+    return null;
+  }
+
+  const localizedContent = language === 'zh' ? content.zh : content.en;
+
+  const getLinkLabel = (linkType: LegalType) => {
+    switch (linkType) {
+      case 'terms':
+        return t.legal.terms;
+      case 'privacy':
+        return t.legal.privacy;
+      case 'cookies':
+        return t.legal.cookies;
+      case 'ai-disclaimer':
+        return t.legal.aiDisclaimer;
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-background flex flex-col">
+      <AppHeader
+        user={user}
+        showCreateButton={false}
+        showAuthButtons={false}
+      />
+
+      <div className="flex-1 pt-20 pb-8 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto">
+          {/* Back button */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(-1)}
+            className="mb-6 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            {t.account.backToWhatEat}
+          </Button>
+
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Sidebar navigation */}
+            <nav className="lg:w-48 flex-shrink-0">
+              <ul className="flex lg:flex-col gap-2 overflow-x-auto pb-2 lg:pb-0">
+                {legalTypes.map((linkType) => (
+                  <li key={linkType}>
+                    <Link
+                      to={`/legal/${linkType}`}
+                      className={cn(
+                        "block px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors",
+                        location.pathname === `/legal/${linkType}`
+                          ? "bg-primary/10 text-primary font-medium border-l-2 border-primary"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                    >
+                      {getLinkLabel(linkType)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            {/* Main content */}
+            <article className="flex-1 min-w-0">
+              <header className="mb-8 pb-6 border-b border-border">
+                <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+                  {localizedContent.title}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {t.legal.lastUpdated}: {localizedContent.lastUpdated}
+                </p>
+              </header>
+
+              <div className="space-y-8">
+                {localizedContent.sections.map((section, index) => (
+                  <section key={index} className="space-y-3">
+                    <h2 className="font-serif text-xl font-semibold text-foreground">
+                      {section.heading}
+                    </h2>
+                    <div className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
+                      {section.content}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <LegalFooter />
+    </main>
+  );
+}
