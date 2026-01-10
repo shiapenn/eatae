@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { Badge } from '@/components/ui/badge';
 import { CURRENCIES } from '@/types/menu';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,7 @@ interface SavedMenu {
 export default function MenuLibrary() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { t, language } = useLanguage();
   const [menus, setMenus] = useState<SavedMenu[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export default function MenuLibrary() {
 
   const formatCreatedAt = (dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -127,8 +129,8 @@ export default function MenuLibrary() {
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">My Menus</h1>
-              <p className="text-stone text-xs sm:text-sm">Your saved menu collection</p>
+              <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">{t.library.title}</h1>
+              <p className="text-stone text-xs sm:text-sm">{t.library.subtitle}</p>
             </div>
             <Button 
               variant="hero" 
@@ -137,8 +139,8 @@ export default function MenuLibrary() {
               className="gap-1.5 sm:gap-2 flex-shrink-0 h-9 sm:h-10 px-3 sm:px-4"
             >
               <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Create</span>
-              <span className="sm:hidden">New</span>
+              <span className="hidden sm:inline">{t.library.createNew}</span>
+              <span className="sm:hidden">{t.library.createNewMobile}</span>
             </Button>
           </div>
 
@@ -150,9 +152,9 @@ export default function MenuLibrary() {
                   <ChefHat className="w-12 h-12 text-gold/60" />
                 </div>
               </div>
-              <h2 className="text-2xl font-serif text-charcoal mb-3">Your menu collection is empty</h2>
+              <h2 className="text-2xl font-serif text-charcoal mb-3">{t.library.emptyTitle}</h2>
               <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-                Generate personalized menus with seasonal ingredients and local flavors.
+                {t.library.emptyDescription}
               </p>
               <Button 
                 variant="hero" 
@@ -161,7 +163,7 @@ export default function MenuLibrary() {
                 className="gap-2"
               >
                 <Plus className="w-4 h-4" />
-                Create Your First Menu
+                {t.library.createFirst}
               </Button>
             </div>
           ) : (
@@ -188,7 +190,7 @@ export default function MenuLibrary() {
                             {menu.menu_name}
                           </h3>
                           <Badge variant="secondary" className="text-[10px] sm:text-xs px-1.5 py-0 h-5 flex-shrink-0 bg-stone/10 text-stone border-stone/20">
-                            Basic Menu
+                            {t.library.basicMenu}
                           </Badge>
                         </div>
                         {/* Show carte blanche phrase if different from menu_name */}
@@ -228,7 +230,7 @@ export default function MenuLibrary() {
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        {new Date(menu.dining_date).toLocaleDateString('en-US', { 
+                        {new Date(menu.dining_date).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { 
                           month: 'short', 
                           day: 'numeric', 
                           year: 'numeric' 
@@ -239,7 +241,7 @@ export default function MenuLibrary() {
                         {menu.diners}
                       </span>
                       <span className="text-xs sm:text-sm">
-                        {getCurrencySymbol(menu.currency)}{menu.budget}/person
+                        {getCurrencySymbol(menu.currency)}{menu.budget}{t.library.perPerson}
                       </span>
                     </div>
 
@@ -251,12 +253,12 @@ export default function MenuLibrary() {
                         onClick={() => handleView(menu)}
                         className="text-xs sm:text-sm h-8"
                       >
-                        Details
+                        {t.library.details}
                       </Button>
                       <span className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-stone">
                         <Clock className="w-3 h-3" />
                         <span className="hidden sm:inline">{formatCreatedAt(menu.created_at)}</span>
-                        <span className="sm:hidden">{new Date(menu.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                        <span className="sm:hidden">{new Date(menu.created_at).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric' })}</span>
                       </span>
                     </div>
                   </div>

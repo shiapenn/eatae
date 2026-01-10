@@ -5,46 +5,48 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Mail, ArrowLeft } from 'lucide-react';
+import { Loader2, Mail, ArrowLeft, Check, X, Eye, EyeOff } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { TermsAcceptance } from '@/components/legal';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 
-type AuthMode = 'magiclink' | 'check-email' | 'forgot';
+type AuthMode = 'signin' | 'signup';
+type AuthStep = 'email' | 'password' | 'check-email';
 
 interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultMode?: 'signin' | 'signup';
+  defaultMode?: AuthMode;
   onAuthenticated?: (user: User) => void;
 }
 
 export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
   const { t } = useLanguage();
-  const [mode, setMode] = useState<AuthMode>('magiclink');
+  const [mode, setMode] = useState<AuthMode>(defaultMode);
+  const [step, setStep] = useState<AuthStep>('email');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+
+  // Password validation states
+  const hasMinLength = password.length >= 8;
+  const hasNumber = /\d/.test(password);
+  const isPasswordValid = hasMinLength && hasNumber;
 
   useEffect(() => {
     if (!open) return;
-    setMode('magiclink');
+    setMode(defaultMode);
+    setStep('email');
     setEmail('');
-    setTermsAccepted(false);
+    setPassword('');
   }, [open, defaultMode]);
-
-  const resetForm = () => {
-    setEmail('');
-  };
 
   const normalizedEmail = email.trim().toLowerCase();
 
   const handleGoogleAuth = async () => {
-    if (!termsAccepted) {
-      toast.error(t.legal.pleaseAcceptTerms || 'Please accept the terms to continue');
-      return;
-    }
-    
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -55,29 +57,83 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       });
       if (error) toast.error(error.message);
     } catch {
-      toast.error('Google sign-in failed. Please try again.');
+      toast.error(t.messages.googleSignInFailed);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleMagicLink = async (e: React.FormEvent) => {
+  const handleEmailContinue = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!normalizedEmail) {
-      toast.error('Please enter your email');
+      toast.error(t.messages.pleaseEnterEmail);
       return;
     }
 
-    if (!termsAccepted) {
-      toast.error(t.legal.pleaseAcceptTerms || 'Please accept the terms to continue');
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      toast.error(t.messages.pleaseEnterValidEmail);
+      return;
+    }
+
+    setCheckingEmail(true);
+    
+    // For signup, just proceed to password step
+    // For signin, we also go to password step (email/password login)
+    setTimeout(() => {
+      setCheckingEmail(false);
+      setStep('password');
+    }, 500);
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!password) {
+      toast.error(t.auth.enterPassword);
       return;
     }
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
+        password,
+      });
+
+      if (error) {
+        // If password login fails, offer magic link
+        if (error.message.includes('Invalid login credentials')) {
+          toast.error(t.auth.invalidCredentials);
+        } else {
+          toast.error(error.message);
+        }
+        return;
+      }
+
+      onOpenChange(false);
+    } catch {
+      toast.error(t.messages.somethingWentWrong);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!isPasswordValid) {
+      toast.error(t.auth.passwordRequirements);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
         options: {
           emailRedirectTo: window.location.origin,
         },
@@ -88,23 +144,81 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
         return;
       }
 
-      setMode('check-email');
+      setStep('check-email');
     } catch {
-      toast.error('Failed to send magic link');
+      toast.error(t.messages.somethingWentWrong);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!normalizedEmail) {
+      toast.error(t.messages.pleaseEnterEmail);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/account`,
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success(t.auth.passwordResetSent);
+    } catch {
+      toast.error(t.messages.somethingWentWrong);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEditEmail = () => {
+    setStep('email');
+    setPassword('');
+  };
+
+  const switchMode = () => {
+    setMode(mode === 'signin' ? 'signup' : 'signin');
+    setStep('email');
+    setPassword('');
+  };
+
+  const TermsText = () => (
+    <p className="text-xs text-muted-foreground leading-relaxed">
+      {t.auth.byContinuing}{' '}
+      <Link 
+        to="/legal/terms" 
+        target="_blank"
+        className="text-primary hover:text-primary/80 underline underline-offset-2"
+      >
+        {t.legal.termsOfService}
+      </Link>{' '}
+      {t.auth.and}{' '}
+      <Link 
+        to="/legal/privacy" 
+        target="_blank"
+        className="text-primary hover:text-primary/80 underline underline-offset-2"
+      >
+        {t.legal.privacyPolicy}
+      </Link>
+      .
+    </p>
+  );
+
   // Check email confirmation view
-  if (mode === 'check-email') {
+  if (step === 'check-email') {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl text-charcoal">{t.auth.checkEmail}</DialogTitle>
             <DialogDescription className="text-stone">
-              {t.auth.magicLinkSent} <strong className="text-charcoal">{normalizedEmail}</strong>
+              {t.auth.verificationSent} <strong className="text-charcoal">{normalizedEmail}</strong>
             </DialogDescription>
           </DialogHeader>
 
@@ -112,7 +226,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
             <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
               <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
               <p className="text-charcoal text-sm">
-                {t.auth.clickLinkToSignIn}
+                {t.auth.clickLinkToVerify}
               </p>
             </div>
 
@@ -120,7 +234,8 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               {t.auth.didntReceive}{' '}
               <button
                 onClick={() => {
-                  setMode('magiclink');
+                  setStep('email');
+                  setMode('signup');
                 }}
                 className="text-gold hover:text-gold-dark font-medium transition-colors"
                 type="button"
@@ -128,15 +243,6 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                 {t.auth.tryAgain}
               </button>
             </p>
-
-            <button
-              type="button"
-              onClick={() => setMode('magiclink')}
-              className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors mx-auto"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              {t.auth.useDifferentEmail}
-            </button>
           </div>
         </DialogContent>
       </Dialog>
@@ -148,10 +254,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            {t.auth.signInTitle}
+            {t.auth.startEstimating}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {t.auth.signInSubtitle}
+            {mode === 'signin' ? t.auth.signInSubtitleNew : t.auth.signUpSubtitle}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,40 +295,171 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
               <div className="w-full border-t border-stone/20" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-4 text-stone">{t.auth.orContinueWithEmail}</span>
+              <span className="bg-background px-4 text-stone">{t.auth.or}</span>
             </div>
           </div>
 
-          <form onSubmit={handleMagicLink} className="space-y-4">
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <Mail className="w-4 h-4 text-gold" />
-                {t.auth.email}
-              </Label>
-              <Input
-                type="email"
-                placeholder={t.auth.emailPlaceholder}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                disabled={loading}
-                autoComplete="email"
-              />
-            </div>
+          {step === 'email' ? (
+            <form onSubmit={handleEmailContinue} className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-charcoal text-sm">
+                  {t.auth.email}
+                </Label>
+                <Input
+                  type="email"
+                  placeholder={t.auth.emailPlaceholder}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  disabled={loading || checkingEmail}
+                  autoComplete="email"
+                  autoFocus
+                />
+              </div>
 
-            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading || !termsAccepted}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t.auth.sendMagicLink}
-            </Button>
-          </form>
+              {mode === 'signup' && <TermsText />}
 
-          <TermsAcceptance 
-            onAcceptanceChange={setTermsAccepted} 
-            className="mt-4"
-          />
+              <Button 
+                type="submit" 
+                variant="hero" 
+                size="lg" 
+                className="w-full" 
+                disabled={loading || checkingEmail}
+              >
+                {checkingEmail ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    {t.common.loading}
+                  </>
+                ) : (
+                  t.auth.continue
+                )}
+              </Button>
 
-          <p className="text-center text-xs text-stone">
-            {t.auth.noPasswordNeeded}
-          </p>
+              <p className="text-center text-sm text-stone">
+                {mode === 'signin' ? t.auth.noAccount : t.auth.haveAccount}{' '}
+                <button
+                  type="button"
+                  onClick={switchMode}
+                  className="text-gold hover:text-gold-dark font-medium transition-colors"
+                >
+                  {mode === 'signin' ? t.auth.createAccount : t.auth.signIn}
+                </button>
+              </p>
+            </form>
+          ) : (
+            <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
+              {/* Email display with edit */}
+              <div className="space-y-2">
+                <Label className="text-charcoal text-sm">
+                  {t.auth.email}
+                </Label>
+                <div className="flex items-center h-12 px-3 bg-muted/50 border border-stone/20 rounded-md">
+                  <span className="flex-1 text-muted-foreground truncate">{normalizedEmail}</span>
+                  <button
+                    type="button"
+                    onClick={handleEditEmail}
+                    className="text-primary hover:text-primary/80 text-sm font-medium ml-2"
+                  >
+                    {t.auth.edit}
+                  </button>
+                </div>
+              </div>
+
+              {/* Password field */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-charcoal text-sm">
+                    {t.auth.password}
+                  </Label>
+                  {mode === 'signin' && (
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      className="text-primary hover:text-primary/80 text-xs font-medium"
+                    >
+                      {t.auth.forgotPassword}
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder={mode === 'signin' ? t.auth.passwordPlaceholder : t.auth.createPassword}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-10"
+                    disabled={loading}
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Password requirements for signup */}
+              {mode === 'signup' && (
+                <div className="space-y-1.5 text-xs">
+                  <p className="text-muted-foreground">{t.auth.passwordMustContain}</p>
+                  <div className="flex items-center gap-2">
+                    {hasMinLength ? (
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                    ) : (
+                      <X className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                    <span className={cn(hasMinLength ? 'text-green-600' : 'text-muted-foreground')}>
+                      {t.auth.atLeast8Chars}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {hasNumber ? (
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                    ) : (
+                      <X className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                    <span className={cn(hasNumber ? 'text-green-600' : 'text-muted-foreground')}>
+                      {t.auth.aNumber}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {mode === 'signup' && <TermsText />}
+
+              <Button 
+                type="submit" 
+                variant="hero" 
+                size="lg" 
+                className="w-full" 
+                disabled={loading || (mode === 'signup' && !isPasswordValid)}
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : mode === 'signin' ? (
+                  t.auth.signInBtn
+                ) : (
+                  t.auth.createAccountBtn
+                )}
+              </Button>
+
+              <p className="text-center text-sm text-stone">
+                {mode === 'signin' ? t.auth.noAccount : t.auth.haveAccount}{' '}
+                <button
+                  type="button"
+                  onClick={switchMode}
+                  className="text-gold hover:text-gold-dark font-medium transition-colors"
+                >
+                  {mode === 'signin' ? t.auth.createAccount : t.auth.signIn}
+                </button>
+              </p>
+            </form>
+          )}
         </div>
       </DialogContent>
     </Dialog>
