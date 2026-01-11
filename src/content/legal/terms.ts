@@ -1,10 +1,10 @@
 // Terms of Service content - sourced from legal documentation package
-// Last Updated: January 9, 2026
+// Last Updated: January 10, 2026
 
 export const termsContent = {
   en: {
     title: "Terms of Service",
-    lastUpdated: "January 9, 2026",
+    lastUpdated: "January 10, 2026",
     sections: [
       {
         heading: "1. Acceptance of Terms",
@@ -71,18 +71,40 @@ You assume full responsibility for any outcomes from using our AI-generated cont
         content: `We reserve the right to modify or discontinue any aspect of the Service with reasonable notice. Premium features (full recipes, PDF exports) will be introduced in future updates.`
       },
       {
-        heading: "10. Governing Law",
-        content: `These Terms are governed by the laws of the State of California without regard to conflict of laws principles. Any disputes will be resolved in the courts of San Francisco County.`
+        heading: "10. Governing Law and Dispute Resolution",
+        content: `10.1 Current Interim Provisions (Pre-Entity Formation)
+
+Until WhatEat establishes a formal legal entity, this agreement is governed by the laws of Singapore without regard to its conflict of laws principles. Any disputes arising from this agreement will be resolved through binding arbitration administered by the Singapore International Arbitration Centre (SIAC) in accordance with its rules. The place of arbitration shall be Singapore, and the language shall be English.
+
+10.2 Future Entity Transition
+
+Upon formation of our legal entity (either in the United States or Hong Kong), these Terms will be updated to reflect the governing law of our registered jurisdiction. Users will receive 30 days' notice of any changes to the governing law or dispute resolution provisions via email and in-app notification.`
       },
       {
-        heading: "11. Contact Information",
-        content: `For legal inquiries: info@whateat.xyz`
+        heading: "11. Data Processing and Privacy",
+        content: `For users in specific regions, additional terms may apply:
+
+• Chinese Users: Additional terms under China's Personal Information Protection Law (PIPL) apply to the processing of your personal information.
+• European Users: Additional terms under GDPR apply to your data rights and processing.
+• California Users: Additional terms under CCPA apply to your data rights.
+
+Full details are available in our Privacy Policy.`
+      },
+      {
+        heading: "12. Contact Information",
+        content: `For legal inquiries: info@whateat.xyz
+
+For general support: info@whateat.xyz
+
+NOTICE TO CHINESE USERS:
+
+As required by Chinese regulations, we inform you that WhatEat is currently operated under Singapore law during our pre-entity formation phase. We are committed to complying with all applicable Chinese laws regarding data protection and content when serving users in mainland China. If you have specific concerns related to Chinese regulations, please contact info@whateat.xyz`
       }
     ]
   },
   zh: {
     title: "服务条款",
-    lastUpdated: "2026年1月9日",
+    lastUpdated: "2026年1月10日",
     sections: [
       {
         heading: "1. 条款接受",
@@ -149,12 +171,34 @@ You assume full responsibility for any outcomes from using our AI-generated cont
         content: `我们保留在合理通知后修改或停止服务任何方面的权利。高级功能（完整食谱、PDF 导出）将在未来更新中推出。`
       },
       {
-        heading: "10. 管辖法律",
-        content: `本条款受加利福尼亚州法律管辖，不考虑法律冲突原则。任何争议将在旧金山县法院解决。`
+        heading: "10. 管辖法律和争议解决",
+        content: `10.1 当前临时条款（实体成立前）
+
+在 WhatEat 成立正式法律实体之前，本协议受新加坡法律管辖，不考虑其法律冲突原则。因本协议引起的任何争议将通过新加坡国际仲裁中心（SIAC）按照其规则进行的具有约束力的仲裁解决。仲裁地点为新加坡，语言为英语。
+
+10.2 未来实体过渡
+
+在我们的法律实体成立后（在美国或香港），本条款将更新以反映我们注册司法管辖区的管辖法律。用户将通过电子邮件和应用内通知收到关于管辖法律或争议解决条款变更的30天通知。`
       },
       {
-        heading: "11. 联系信息",
-        content: `法律咨询：info@whateat.xyz`
+        heading: "11. 数据处理和隐私",
+        content: `对于特定地区的用户，可能适用额外条款：
+
+• 中国用户：根据中国《个人信息保护法》（PIPL）的附加条款适用于您个人信息的处理。
+• 欧洲用户：根据 GDPR 的附加条款适用于您的数据权利和处理。
+• 加利福尼亚用户：根据 CCPA 的附加条款适用于您的数据权利。
+
+完整详情请参阅我们的隐私政策。`
+      },
+      {
+        heading: "12. 联系信息",
+        content: `法律咨询：info@whateat.xyz
+
+一般支持：info@whateat.xyz
+
+中国用户须知：
+
+根据中国法规要求，我们告知您，WhatEat 目前在实体成立前阶段根据新加坡法律运营。我们致力于在为中国大陆用户提供服务时遵守所有适用的中国数据保护和内容相关法律。如果您对中国法规有特定问题，请联系 info@whateat.xyz`
       }
     ]
   }

@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 
-type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer';
+type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
 
 export function LegalFooter() {
   const { t } = useLanguage();
@@ -13,6 +13,8 @@ export function LegalFooter() {
     { key: 'privacy', path: '/legal/privacy', label: t.legal.privacy },
     { key: 'cookies', path: '/legal/cookies', label: t.legal.cookies },
     { key: 'ai-disclaimer', path: '/legal/ai-disclaimer', label: t.legal.aiDisclaimer },
+    { key: 'refund', path: '/legal/refund', label: t.legal.refund },
+    { key: 'dpa', path: '/legal/dpa', label: t.legal.dpa },
   ];
 
   return (

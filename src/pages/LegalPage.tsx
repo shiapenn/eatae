@@ -1,24 +1,25 @@
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { termsContent, privacyContent, cookiesContent, aiDisclaimerContent } from '@/content/legal';
+import { termsContent, privacyContent, cookiesContent, aiDisclaimerContent, refundContent, dpaContent } from '@/content/legal';
 import { cn } from '@/lib/utils';
 import { LegalFooter } from '@/components/legal';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 
-type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer';
+type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
 
 const contentMap = {
   terms: termsContent,
   privacy: privacyContent,
   cookies: cookiesContent,
   'ai-disclaimer': aiDisclaimerContent,
+  refund: refundContent,
+  dpa: dpaContent,
 };
 
-const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer'];
+const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer', 'refund', 'dpa'];
 
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
@@ -47,6 +48,10 @@ export default function LegalPage() {
         return t.legal.cookies;
       case 'ai-disclaimer':
         return t.legal.aiDisclaimer;
+      case 'refund':
+        return t.legal.refund;
+      case 'dpa':
+        return t.legal.dpa;
     }
   };
 
