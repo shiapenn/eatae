@@ -40,7 +40,7 @@ export const refundContent = {
 
 • Your access continues until the end of your current billing period
 • No refunds will be issued for the remaining portion of your billing cycle unless covered by our 30-day money-back guarantee
-• To cancel, visit your Account page or email billing@whateat.ai`,
+• To cancel, visit your Account page or email info@whateat.xyz`,
       },
       {
         heading: "6. Billing Errors",
@@ -106,7 +106,7 @@ Response Time: Within 48 business hours`,
 
 • 您的访问权限将持续到当前计费期结束
 • 除非在我们的 30 天退款保证范围内，否则不会退还计费周期剩余部分的款项
-• 要取消，请访问您的账户页面或发送电子邮件至 billing@whateat.ai`,
+• 要取消，请访问您的账户页面或发送电子邮件至 info@whateat.xyz`,
       },
       {
         heading: "6. 账单错误",
