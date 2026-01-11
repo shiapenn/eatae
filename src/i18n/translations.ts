@@ -13,8 +13,8 @@ export const translations = {
     header: {
       menu: "Menu",
       create: "Create",
-      signIn: "Sign in",
-      signUp: "Sign up",
+      logIn: "Log in",
+      createAccount: "Create account",
     },
 
     // Hero Section
@@ -113,8 +113,8 @@ export const translations = {
     // Auth Modal
     auth: {
       startCrafting: "Start Crafting.",
-      startEstimating: "Start Estimating.",
-      signInSubtitleNew: "Sign in to your account",
+      startEstimating: "Start Crafting.",
+      logInSubtitle: "Log in to your account",
       signUpSubtitle: "Create your account",
       createFreeAccount: "Create a free account",
       continueWithGoogle: "Continue with Google",
@@ -125,7 +125,7 @@ export const translations = {
       noAccount: "Don't have an account?",
       haveAccount: "Already have an account?",
       createAccount: "Create your account",
-      signIn: "Sign in",
+      logIn: "Log in",
       password: "Password",
       passwordPlaceholder: "Enter your password",
       createPassword: "Create a password",
@@ -136,7 +136,7 @@ export const translations = {
       aNumber: "a number (0-9)",
       byContinuing: "By continuing, you agree to the",
       and: "and",
-      signInBtn: "Sign In",
+      logInBtn: "Log In",
       createAccountBtn: "Create your account",
       enterPassword: "Please enter your password",
       invalidCredentials: "Invalid email or password",
@@ -389,10 +389,10 @@ export const translations = {
   zh: {
     // App Header
     header: {
-      menu: "\u83DC\u5355",
-      create: "\u521B\u5EFA",
-      signIn: "\u767B\u5F55",
-      signUp: "\u6CE8\u518C",
+      menu: "菜单",
+      create: "创建",
+      logIn: "登录",
+      createAccount: "创建账户",
     },
 
     // Hero Section
@@ -492,8 +492,8 @@ export const translations = {
     // Auth Modal
     auth: {
       startCrafting: "开始创作。",
-      startEstimating: "开始定制。",
-      signInSubtitleNew: "登录您的账户",
+      startEstimating: "开始创作。",
+      logInSubtitle: "登录您的账户",
       signUpSubtitle: "创建您的账户",
       createFreeAccount: "创建免费账户",
       continueWithGoogle: "使用 Google 继续",
@@ -504,7 +504,7 @@ export const translations = {
       noAccount: "还没有账户？",
       haveAccount: "已有账户？",
       createAccount: "创建账户",
-      signIn: "登录",
+      logIn: "登录",
       password: "密码",
       passwordPlaceholder: "输入密码",
       createPassword: "创建密码",
@@ -515,7 +515,7 @@ export const translations = {
       aNumber: "一个数字 (0-9)",
       byContinuing: "继续即表示您同意",
       and: "和",
-      signInBtn: "登录",
+      logInBtn: "登录",
       createAccountBtn: "创建账户",
       enterPassword: "请输入密码",
       invalidCredentials: "邮箱或密码无效",
