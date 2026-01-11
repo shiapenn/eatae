@@ -76,7 +76,7 @@ export function AppHeader({
                   onClick={onSignIn}
                   className="font-serif text-stone hover:text-charcoal text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
-                  {t.header.signIn}
+                  {t.header.logIn}
                 </Button>
                 <Button
                   variant="hero"
@@ -84,7 +84,7 @@ export function AppHeader({
                   onClick={onSignUp}
                   className="text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
                 >
-                  {t.header.signUp}
+                  {t.header.createAccount}
                 </Button>
               </div>
             )

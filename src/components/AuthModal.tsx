@@ -80,12 +80,43 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
 
     setCheckingEmail(true);
     
-    // For signup, just proceed to password step
-    // For signin, we also go to password step (email/password login)
-    setTimeout(() => {
+    try {
+      // Check if user exists by attempting to sign in with a dummy password
+      // We'll use the signInWithPassword endpoint - if user doesn't exist, we get a specific error
+      const { error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password: '__check_user_exists__',
+      });
+      
       setCheckingEmail(false);
+      
+      if (error) {
+        // "Invalid login credentials" means user exists but wrong password
+        if (error.message.includes('Invalid login credentials')) {
+          // User exists - if we're in signin mode, go to password step
+          // If we're in signup mode, switch to signin mode
+          if (mode === 'signup') {
+            setMode('signin');
+          }
+          setStep('password');
+        } else {
+          // Other errors likely mean user doesn't exist
+          // If we're in signin mode, switch to signup and go to password step
+          if (mode === 'signin') {
+            setMode('signup');
+          }
+          setStep('password');
+        }
+      } else {
+        // Somehow signed in (shouldn't happen with dummy password)
+        // Just proceed to password step
+        setStep('password');
+      }
+    } catch {
+      setCheckingEmail(false);
+      // On error, just proceed to password step in current mode
       setStep('password');
-    }, 500);
+    }
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -254,10 +285,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            {mode === 'signin' ? t.auth.startCrafting : t.auth.startEstimating}
+            {t.auth.startCrafting}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' ? t.auth.signInSubtitleNew : (step === 'password' ? t.auth.createFreeAccount : t.auth.signUpSubtitle)}
+            {mode === 'signin' ? t.auth.logInSubtitle : (step === 'password' ? t.auth.createFreeAccount : t.auth.signUpSubtitle)}
           </DialogDescription>
         </DialogHeader>
 
@@ -343,7 +374,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                   onClick={switchMode}
                   className="text-gold hover:text-gold-dark font-medium transition-colors"
                 >
-                  {mode === 'signin' ? t.auth.createAccount : t.auth.signIn}
+                  {mode === 'signin' ? t.auth.createAccount : t.auth.logIn}
                 </button>
               </p>
             </form>
@@ -445,7 +476,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                     <span>{t.common.loading}</span>
                   </span>
                 ) : mode === 'signin' ? (
-                  t.auth.signInBtn
+                  t.auth.logInBtn
                 ) : (
                   t.auth.createAccountBtn
                 )}
@@ -458,7 +489,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
                   onClick={switchMode}
                   className="text-gold hover:text-gold-dark font-medium transition-colors"
                 >
-                  {mode === 'signin' ? t.auth.createAccount : t.auth.signIn}
+                  {mode === 'signin' ? t.auth.createAccount : t.auth.logIn}
                 </button>
               </p>
             </form>
