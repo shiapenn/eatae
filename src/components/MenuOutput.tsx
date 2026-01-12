@@ -1,12 +1,12 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save, Lock, AlertTriangle } from 'lucide-react';
+import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
-import { RecipeTeaserModal } from '@/components/RecipeTeaserModal';
+import { RecipeModal } from '@/components/RecipeModal';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
-import { SamplePdfDialog } from '@/components/SamplePdfDialog';
+import { ExportPdfDialog } from '@/components/ExportPdfDialog';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -38,11 +38,11 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
-  const [teaserDish, setTeaserDish] = useState<Dish | null>(null);
+  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showSamplePdfDialog, setShowSamplePdfDialog] = useState(false);
+  const [showExportPdfDialog, setShowExportPdfDialog] = useState(false);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   
@@ -75,8 +75,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   }, [hasUnsavedChanges, menuSavedThisSession]);
 
   const handleExportPDF = () => {
-    // Always show Sample PDF dialog for all users (Premium gated)
-    setShowSamplePdfDialog(true);
+    setShowExportPdfDialog(true);
   };
 
   const handleRegenerate = () => {
@@ -137,8 +136,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   };
 
   const handleViewRecipe = (dish: Dish) => {
-    // Always show Recipe Teaser modal for all users (Premium gated)
-    setTeaserDish(dish);
+    setSelectedDish(dish);
   };
 
   // Check if save button should be enabled
@@ -223,10 +221,9 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                 {/* Intro */}
                 <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-3 sm:mb-4">{dish.intro}</p>
 
-                {/* View Recipe Button - Always shows teaser (Premium gated) */}
+                {/* View Recipe Button */}
                 {dish.recipe && (
                   <Button variant="hero" size="sm" onClick={() => handleViewRecipe(dish)} className="mb-3 sm:mb-4 w-full sm:w-auto gap-2">
-                    <Lock className="w-4 h-4" />
                     <BookOpen className="w-4 h-4" />
                     {t.menuOutput.viewRecipe}
                   </Button>
@@ -323,9 +320,8 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
               className="w-full border-stone/20 hover:border-gold font-serif gap-2"
               onClick={handleExportPDF}
             >
-              <Lock className="w-4 h-4" />
               <Download className="w-4 h-4" />
-              {t.menuOutput.previewPdf}
+              {t.menuOutput.exportPdf}
             </Button>
           </div>
 
@@ -368,20 +364,18 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         }}
       />
 
-      <SamplePdfDialog
-        open={showSamplePdfDialog}
-        onOpenChange={setShowSamplePdfDialog}
+      <ExportPdfDialog
+        open={showExportPdfDialog}
+        onOpenChange={setShowExportPdfDialog}
         menu={menu}
         input={input}
         currencySymbol={symbol}
-        sourceMenuId={sessionMenuId}
       />
 
-      {teaserDish && (
-        <RecipeTeaserModal 
-          dish={teaserDish} 
-          onClose={() => setTeaserDish(null)} 
-          sourceMenuId={sessionMenuId}
+      {selectedDish && (
+        <RecipeModal 
+          dish={selectedDish} 
+          onClose={() => setSelectedDish(null)} 
         />
       )}
 
