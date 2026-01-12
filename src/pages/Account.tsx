@@ -1,6 +1,5 @@
-// Optimized from Version 1
-// Fix: Mobile responsiveness matching other pages
-// Improve: Uses centralized useAuth hook and AppHeader component
+// Account Page with Subscription Management
+// Optimized from Version 1: Added subscription & usage display
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,12 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard, TrendingUp } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import { useSubscription } from '@/hooks/useSubscription';
 import { LegalFooter } from '@/components/legal';
+import { UsageDisplay, CancellationModal } from '@/components/pricing';
+import { getTierConfig } from '@/types/subscription';
+import { cn } from '@/lib/utils';
 
-// Constants (DRY fix - centralized magic numbers)
+// Constants
 const DISPLAY_NAME_MAX_LENGTH = 30;
 const PASSWORD_MIN_LENGTH = 6;
 
@@ -28,6 +31,8 @@ interface Profile {
 export default function Account() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
+  
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -35,6 +40,7 @@ export default function Account() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -58,7 +64,6 @@ export default function Account() {
         .single();
 
       if (error) {
-        // Profile might not exist yet, create it
         if (error.code === 'PGRST116') {
           const { data: newProfile, error: createError } = await supabase
             .from('profiles')
@@ -114,27 +119,24 @@ export default function Account() {
   };
 
   const handleUpdatePassword = async () => {
-    const p1 = newPassword;
-    const p2 = confirmPassword;
-
-    if (!p1 || !p2) {
+    if (!newPassword || !confirmPassword) {
       toast.error('Please enter and confirm your new password');
       return;
     }
 
-    if (p1.length < PASSWORD_MIN_LENGTH) {
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
       toast.error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters`);
       return;
     }
 
-    if (p1 !== p2) {
+    if (newPassword !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
     }
 
     setUpdatingPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: p1 });
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
 
       setNewPassword('');
@@ -147,6 +149,15 @@ export default function Account() {
       setUpdatingPassword(false);
     }
   };
+
+  const handleCancelSubscription = async () => {
+    // Mock cancellation - in production this would call Stripe
+    toast.info('Subscription cancellation coming soon with Stripe integration');
+    setShowCancelModal(false);
+  };
+
+  const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
+  const isPaidTier = subscription && subscription.tier !== 'free';
 
   if (authLoading || loading) {
     return (
@@ -166,7 +177,7 @@ export default function Account() {
       />
 
       <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
-        <div className="max-w-md mx-auto">
+        <div className="max-w-lg mx-auto">
           <button
             onClick={() => navigate('/')}
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
@@ -177,99 +188,187 @@ export default function Account() {
 
           <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Account</h1>
 
-          <div className="space-y-4 sm:space-y-6">
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <UserIcon className="w-4 h-4 text-gold" />
-                Display Name
-              </Label>
-              <Input
-                type="text"
-                placeholder="Your display name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                maxLength={DISPLAY_NAME_MAX_LENGTH}
-                className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-              />
-              <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} characters</p>
+          <div className="space-y-6">
+            {/* Subscription Section */}
+            <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-gold" />
+                  <h2 className="text-lg font-medium text-charcoal">Subscription</h2>
+                </div>
+                {tierConfig?.popular && (
+                  <span className="text-xs bg-gold/10 text-gold px-2 py-1 rounded-full">
+                    Most Popular
+                  </span>
+                )}
+              </div>
+
+              {subLoading ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-5 h-5 animate-spin text-gold" />
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <p className="text-xl font-serif text-charcoal">
+                        {tierConfig?.name || 'Free'}
+                      </p>
+                      {subscription?.billingCycle && (
+                        <p className="text-sm text-stone">
+                          {subscription.billingCycle === 'annual' ? 'Annual' : 'Monthly'} billing
+                        </p>
+                      )}
+                    </div>
+                    {isPaidTier && subscription.currentPeriodEnd && (
+                      <p className="text-sm text-stone">
+                        Renews {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => navigate('/pricing')}
+                    >
+                      <TrendingUp className="w-4 h-4 mr-1" />
+                      {isPaidTier ? 'Change Plan' : 'Upgrade'}
+                    </Button>
+                    {isPaidTier && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => setShowCancelModal(true)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <Mail className="w-4 h-4 text-gold" />
-                Email
-              </Label>
-              <Input
-                type="email"
-                value={profile?.email || user?.email || ''}
-                disabled
-                className="h-11 sm:h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
-              />
-              <p className="text-xs text-stone">Email cannot be changed</p>
-            </div>
-
-            <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
-              <div>
-                <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-gold" />
-                  Set password
-                </h2>
-                <p className="text-xs text-stone mt-1">
-                  If you previously used Google sign-in, setting a password lets you sign in with email + password too.
+            {/* Usage Section */}
+            {usage && limits && (
+              <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+                <h2 className="text-lg font-medium text-charcoal">Usage This Week</h2>
+                <UsageDisplay usage={usage} limits={limits} />
+                <p className="text-xs text-stone">
+                  Resets every Monday at 12am UTC
                 </p>
               </div>
+            )}
 
+            {/* Profile Section */}
+            <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs text-stone">New password</Label>
+                <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  <UserIcon className="w-4 h-4 text-gold" />
+                  Display Name
+                </Label>
                 <Input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                  type="text"
+                  placeholder="Your display name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  maxLength={DISPLAY_NAME_MAX_LENGTH}
+                  className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 />
+                <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} characters</p>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-stone">Confirm password</Label>
+                <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  <Mail className="w-4 h-4 text-gold" />
+                  Email
+                </Label>
                 <Input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                  type="email"
+                  value={profile?.email || user?.email || ''}
+                  disabled
+                  className="h-11 sm:h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
                 />
+                <p className="text-xs text-stone">Email cannot be changed</p>
+              </div>
+
+              <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
+                <div>
+                  <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-gold" />
+                    Set password
+                  </h2>
+                  <p className="text-xs text-stone mt-1">
+                    If you previously used Google sign-in, setting a password lets you sign in with email + password too.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs text-stone">New password</Label>
+                  <Input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs text-stone">Confirm password</Label>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                  />
+                </div>
+
+                <Button
+                  variant="outline"
+                  onClick={handleUpdatePassword}
+                  disabled={updatingPassword}
+                  className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                >
+                  {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Set password'}
+                </Button>
               </div>
 
               <Button
-                variant="outline"
-                onClick={handleUpdatePassword}
-                disabled={updatingPassword}
-                className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                variant="hero"
+                size="lg"
+                className="w-full h-11 sm:h-12"
+                onClick={handleSave}
+                disabled={saving}
               >
-                {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Set password'}
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                Save Changes
               </Button>
             </div>
-
-            <Button
-              variant="hero"
-              size="lg"
-              className="w-full h-11 sm:h-12"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-            Save Changes
-            </Button>
           </div>
         </div>
       </div>
 
       <LegalFooter />
+
+      {/* Cancellation Modal */}
+      {subscription && isPaidTier && (
+        <CancellationModal
+          open={showCancelModal}
+          onOpenChange={setShowCancelModal}
+          subscription={subscription}
+          pdfExportsUsed={usage?.weeklyPdfs || 0}
+          onConfirmCancel={handleCancelSubscription}
+        />
+      )}
     </main>
   );
 }

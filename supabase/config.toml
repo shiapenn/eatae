@@ -1,1 +1,7 @@
 project_id = "uileehkbpnhnuvzkhjnr"
+
+[functions.generate-menu]
+verify_jwt = false
+
+[functions.reset-weekly-counters]
+verify_jwt = false

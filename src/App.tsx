@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/i18n/LanguageContext";
 import Index from "./pages/Index";
 import MenuLibrary from "./pages/MenuLibrary";
 import Account from "./pages/Account";
+import Pricing from "./pages/Pricing";
 import LegalPage from "./pages/LegalPage";
 import NotFound from "./pages/NotFound";
 
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/menu-library" element={<MenuLibrary />} />
             <Route path="/account" element={<Account />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="/legal/:type" element={<LegalPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
