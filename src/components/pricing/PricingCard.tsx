@@ -42,7 +42,7 @@ export function PricingCard({
       <div className="text-center mb-6 h-[88px] flex flex-col justify-start">
         {isFree ? <>
             <div className="text-4xl font-serif text-charcoal">$0</div>
-            <p className="text-sm text-stone mt-1">Taste the magic of AI-crafted menus</p>
+            <p className="text-sm text-stone mt-1">Taste the magic of menus</p>
           </> : <>
             <div className="flex items-baseline justify-center gap-1">
               <span className="text-4xl font-serif text-charcoal">
