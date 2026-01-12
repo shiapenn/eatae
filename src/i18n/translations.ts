@@ -871,7 +871,7 @@ export const translations = {
     pricing: {
       chooseYourPlan: "\u9009\u62E9\u60A8\u7684\u65B9\u6848",
       subtitle:
-        "\u514D\u8D39\u5F00\u59CB\uFF0C\u968F\u65F6\u5347\u7EA7\u3002\u6240\u6709\u65B9\u6848\u5747\u5305\u542B\u83DC\u5355\u751F\u6210\u548C\u65F6\u4EE4\u6D1E\u5BDF\u3002",
+        "\u514d\u8d39\u5f00\u59cb\uff0c\u968f\u65f6\u5347\u7ea7\u3002\u6240\u6709\u65b9\u6848\u5747\u5305\u542b\u65f6\u4ee4\u6d1e\u5bdf\u548c\u83dc\u5355\u521b\u4f5c",
       monthly: "\u6708\u4ED8",
       annual: "\u5E74\u4ED8",
       saveUpTo: "\u8282\u7701\u9AD8\u8FBE",
@@ -889,8 +889,8 @@ export const translations = {
       tasteTheMagic: "\u4F53\u9A8C\u83DC\u5355\u7684\u9B54\u529B",
       tiers: {
         free: "\u514D\u8D39",
-        homeChef: "\u5BB6\u5ead\u5c0f\u53a8",
-        proHost: "\u4E13\u4E1A\u5927\u53a8",
+        homeChef: "\u5BB6\u5EAD\u4E3B\u53A8",
+        proHost: "\u4E13\u4E1A\u5BA4\u53CB",
       },
       features: {
         menusPerWeek: "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210",
