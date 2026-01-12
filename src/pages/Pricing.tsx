@@ -9,12 +9,14 @@ import { PricingSection } from '@/components/pricing';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { SubscriptionTier } from '@/types/subscription';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 
 export default function Pricing() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { subscription } = useSubscription(user);
+  const { t } = useLanguage();
 
   const handleSelectTier = (tierId: SubscriptionTier, isAnnual: boolean) => {
     if (tierId === 'free') {
@@ -48,7 +50,7 @@ export default function Pricing() {
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Back</span>
+            <span className="text-sm">{t.navigation.back}</span>
           </button>
 
           <PricingSection
