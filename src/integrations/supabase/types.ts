@@ -101,6 +101,90 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          billing_cycle: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          pdf_exports_at_cancel: number | null
+          status: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          pdf_exports_at_cancel?: number | null
+          status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tier?: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          pdf_exports_at_cancel?: number | null
+          status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tier?: Database["public"]["Enums"]["subscription_tier"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      usage_counters: {
+        Row: {
+          created_at: string
+          id: string
+          total_saved_menus: number
+          updated_at: string
+          user_id: string
+          week_start_date: string
+          weekly_menus: number
+          weekly_pdfs: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          total_saved_menus?: number
+          updated_at?: string
+          user_id: string
+          week_start_date?: string
+          weekly_menus?: number
+          weekly_pdfs?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          total_saved_menus?: number
+          updated_at?: string
+          user_id?: string
+          week_start_date?: string
+          weekly_menus?: number
+          weekly_pdfs?: number
+        }
+        Relationships: []
+      }
       waitlist_signups: {
         Row: {
           created_at: string
@@ -133,10 +217,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_tier_limits: {
+        Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
+        Returns: {
+          can_view_full_recipes: boolean
+          pdf_watermarked: boolean
+          saved_menu_limit: number
+          weekly_menu_limit: number
+          weekly_pdf_limit: number
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      billing_cycle: "monthly" | "annual"
+      subscription_status: "active" | "past_due" | "canceled" | "trialing"
+      subscription_tier: "free" | "home_chef" | "pro_host"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -263,6 +358,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      billing_cycle: ["monthly", "annual"],
+      subscription_status: ["active", "past_due", "canceled", "trialing"],
+      subscription_tier: ["free", "home_chef", "pro_host"],
+    },
   },
 } as const
