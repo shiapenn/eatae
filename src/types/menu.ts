@@ -165,9 +165,14 @@ export const LOCATION_CURRENCY_MAP: Record<string, string> = {
 
 export function detectCurrencyFromLocation(location: string): string | null {
   const lowerLocation = location.toLowerCase().trim();
-  for (const [key, currency] of Object.entries(LOCATION_CURRENCY_MAP)) {
+  
+  // Sort keys by length (longest first) to prioritize specific matches
+  // e.g., "hong kong" should match before "china" in "Hong Kong, China"
+  const sortedKeys = Object.keys(LOCATION_CURRENCY_MAP).sort((a, b) => b.length - a.length);
+  
+  for (const key of sortedKeys) {
     if (lowerLocation.includes(key)) {
-      return currency;
+      return LOCATION_CURRENCY_MAP[key];
     }
   }
   return null;
