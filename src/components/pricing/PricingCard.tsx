@@ -56,10 +56,13 @@ export function PricingCard({
         {tier.name}
       </h3>
 
-      {/* Price */}
-      <div className="text-center mb-6">
+      {/* Price - fixed height container for alignment */}
+      <div className="text-center mb-6 h-[88px] flex flex-col justify-start">
         {isFree ? (
-          <div className="text-4xl font-serif text-charcoal">Free</div>
+          <>
+            <div className="text-4xl font-serif text-charcoal">Free</div>
+            <p className="text-sm text-stone mt-1">Forever</p>
+          </>
         ) : (
           <>
             <div className="flex items-baseline justify-center gap-1">
