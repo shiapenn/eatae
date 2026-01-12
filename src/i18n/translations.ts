@@ -390,9 +390,9 @@ export const translations = {
     // Auth Gate
     authGate: {
       freeForever: "Free forever",
-      signUpToUnlock: "Sign up to unlock",
+      signUpToUnlock: "Create a free account to unlock",
       continueAsGuest: "Continue as guest",
-      signUpToSeeFullRecipe: "Sign up to see full recipe",
+      signUpToSeeFullRecipe: "Create a free account to see full recipe",
       pdfPreviewTitle: "PDF Export Preview",
       pdfPreviewDescription: "See what your menu will look like as a PDF",
       samplePreview: "SAMPLE PREVIEW",
@@ -401,7 +401,7 @@ export const translations = {
       elegantTemplates: "Multiple elegant template designs",
       costBreakdown: "Chef's notes and cost breakdown",
       printReady: "Print-ready A4 formatting",
-      signUpForFullPdf: "Sign up for full PDF",
+      signUpForFullPdf: "Create a free account for full PDF",
       maybeLater: "Maybe later",
     },
   },
@@ -795,9 +795,9 @@ export const translations = {
     // Auth Gate
     authGate: {
       freeForever: "永久免费",
-      signUpToUnlock: "注册解锁",
+      signUpToUnlock: "免费创建账户解锁",
       continueAsGuest: "以访客身份继续",
-      signUpToSeeFullRecipe: "注册查看完整食谱",
+      signUpToSeeFullRecipe: "免费创建账户查看完整食谱",
       pdfPreviewTitle: "PDF 导出预览",
       pdfPreviewDescription: "查看您的菜单 PDF 效果",
       samplePreview: "示例预览",
@@ -806,7 +806,7 @@ export const translations = {
       elegantTemplates: "多种精美模板设计",
       costBreakdown: "主厨笔记和成本明细",
       printReady: "可打印 A4 格式",
-      signUpForFullPdf: "注册获取完整 PDF",
+      signUpForFullPdf: "免费创建账户获取完整 PDF",
       maybeLater: "稍后再说",
     },
   },

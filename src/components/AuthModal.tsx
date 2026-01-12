@@ -78,44 +78,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       return;
     }
 
-    setCheckingEmail(true);
-    
-    try {
-      // Check if user exists by attempting to sign up with a dummy password
-      // If user exists, Supabase returns a specific response
-      const { data, error } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password: '__check_user_exists_dummy_password_12345__',
-        options: {
-          // Don't actually create the user - we just want to check
-          emailRedirectTo: window.location.origin,
-        },
-      });
-      
-      setCheckingEmail(false);
-      
-      // Check if user already exists
-      // When user exists, signUp returns a user object with identities array empty or null
-      // When user doesn't exist, signUp creates the user (but we handle this)
-      const userExists = data?.user?.identities?.length === 0 || 
-                         (data?.user && !data?.user?.identities);
-      
-      if (userExists || error?.message?.includes('already registered')) {
-        // User exists - go to login password step
-        setMode('signin');
-        setStep('password');
-      } else {
-        // User doesn't exist - go to signup password step
-        // Note: We may have just created a user with a dummy password
-        // We need to handle this - the user will set their real password
-        setMode('signup');
-        setStep('password');
-      }
-    } catch {
-      setCheckingEmail(false);
-      // On error, just proceed to password step in current mode
-      setStep('password');
-    }
+    // Simply proceed to password step without checking if user exists
+    // This avoids the rate limiting issue from dummy signUp calls
+    // The actual signin/signup will determine if user exists
+    setStep('password');
   };
 
   const handleSignIn = async (e: React.FormEvent) => {

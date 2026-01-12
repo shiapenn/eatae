@@ -31,7 +31,7 @@ const FEATURE_MESSAGES: Record<GatedFeature, { title: string; description: strin
     title: 'Save Your Menus',
     description: 'Create a free account to save menus and access them anytime.',
     valueProp: [
-      'Save unlimited menus to your collection',
+      'Save menus to your collection',
       'Access your menus from any device',
       'Share menus with friends and family',
       'Build your personal recipe library',

@@ -77,12 +77,14 @@ export function FeatureGateModal({
             ))}
           </ul>
 
-          {/* Free badge */}
-          <div className="flex items-center justify-center gap-2 py-2">
-            <span className="text-xs font-medium text-gold bg-gold/10 px-3 py-1 rounded-full">
-              {t.authGate?.freeForever || 'Free forever'}
-            </span>
-          </div>
+          {/* Free badge - only show for non-save_menu features */}
+          {feature !== 'save_menu' && (
+            <div className="flex items-center justify-center gap-2 py-2">
+              <span className="text-xs font-medium text-gold bg-gold/10 px-3 py-1 rounded-full">
+                {t.authGate?.freeForever || 'Free forever'}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-3">
