@@ -386,6 +386,24 @@ export const translations = {
       iAm16OrOlder: "I confirm I am 16 years or older",
       pleaseAcceptTerms: "Please accept the terms to continue",
     },
+
+    // Auth Gate
+    authGate: {
+      freeForever: "Free forever",
+      signUpToUnlock: "Sign up to unlock",
+      continueAsGuest: "Continue as guest",
+      signUpToSeeFullRecipe: "Sign up to see full recipe",
+      pdfPreviewTitle: "PDF Export Preview",
+      pdfPreviewDescription: "See what your menu will look like as a PDF",
+      samplePreview: "SAMPLE PREVIEW",
+      fullVersionIncludes: "Full version includes:",
+      allDishes: "All dishes with full descriptions",
+      elegantTemplates: "Multiple elegant template designs",
+      costBreakdown: "Chef's notes and cost breakdown",
+      printReady: "Print-ready A4 formatting",
+      signUpForFullPdf: "Sign up for full PDF",
+      maybeLater: "Maybe later",
+    },
   },
 
   zh: {
@@ -772,6 +790,24 @@ export const translations = {
       privacyPolicy: "隐私政策",
       iAm16OrOlder: "我确认我已年满16岁",
       pleaseAcceptTerms: "请接受条款以继续",
+    },
+
+    // Auth Gate
+    authGate: {
+      freeForever: "永久免费",
+      signUpToUnlock: "注册解锁",
+      continueAsGuest: "以访客身份继续",
+      signUpToSeeFullRecipe: "注册查看完整食谱",
+      pdfPreviewTitle: "PDF 导出预览",
+      pdfPreviewDescription: "查看您的菜单 PDF 效果",
+      samplePreview: "示例预览",
+      fullVersionIncludes: "完整版包含：",
+      allDishes: "所有菜品及完整描述",
+      elegantTemplates: "多种精美模板设计",
+      costBreakdown: "主厨笔记和成本明细",
+      printReady: "可打印 A4 格式",
+      signUpForFullPdf: "注册获取完整 PDF",
+      maybeLater: "稍后再说",
     },
   },
 };

@@ -4,9 +4,13 @@ import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } fro
 import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
+import { RecipeTeaser } from '@/components/RecipeTeaser';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
+import { WatermarkedPdfPreview } from '@/components/WatermarkedPdfPreview';
+import { FeatureGateModal } from '@/components/FeatureGateModal';
+import { useAuthGate, GatedFeature } from '@/hooks/useAuthGate';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -37,14 +41,21 @@ interface MenuOutputProps {
 export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const authGate = useAuthGate();
+  
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showExportPdfDialog, setShowExportPdfDialog] = useState(false);
+  const [showWatermarkedPreview, setShowWatermarkedPreview] = useState(false);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  
+  // Track intended action after authentication
+  const [pendingAction, setPendingAction] = useState<GatedFeature | null>(null);
   
   // Track if menu has unsaved changes (new generation or regeneration)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(!isFromLibrary);
@@ -59,6 +70,31 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   // Check if using Chinese language
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   const fontClass = isChinese ? 'font-serif-cn' : 'font-serif';
+
+  // Handle post-authentication action completion
+  useEffect(() => {
+    if (user && pendingAction) {
+      // User just authenticated, complete the pending action
+      const action = pendingAction;
+      setPendingAction(null);
+      
+      switch (action) {
+        case 'view_recipe':
+          if (selectedDish) {
+            setShowRecipeTeaser(false);
+            // Recipe modal will show since user is now authenticated
+          }
+          break;
+        case 'save_menu':
+          performSave(user.id);
+          break;
+        case 'export_pdf':
+          setShowWatermarkedPreview(false);
+          setShowExportPdfDialog(true);
+          break;
+      }
+    }
+  }, [user, pendingAction]);
 
   // Prompt user before leaving with unsaved changes
   useEffect(() => {
@@ -75,7 +111,13 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   }, [hasUnsavedChanges, menuSavedThisSession]);
 
   const handleExportPDF = () => {
-    setShowExportPdfDialog(true);
+    if (!user) {
+      // Show watermarked preview for unauthenticated users
+      setShowWatermarkedPreview(true);
+      setPendingAction('export_pdf');
+    } else {
+      setShowExportPdfDialog(true);
+    }
   };
 
   const handleRegenerate = () => {
@@ -87,8 +129,10 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
 
   const handleSaveMenu = async () => {
     if (!user) {
+      // Trigger auth gate for save menu
+      authGate.triggerGate('save_menu');
+      setPendingAction('save_menu');
       setPendingMenuSave({ menu, input, createdAt: Date.now() });
-      setShowAuthModal(true);
       return;
     }
 
@@ -137,6 +181,28 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
 
   const handleViewRecipe = (dish: Dish) => {
     setSelectedDish(dish);
+    
+    if (!user) {
+      // Show teaser for unauthenticated users
+      setShowRecipeTeaser(true);
+      setPendingAction('view_recipe');
+    }
+    // If user is authenticated, the recipe modal will show via selectedDish state
+  };
+
+  const handleAuthFromGate = () => {
+    authGate.setShowGate(false);
+    setShowAuthModal(true);
+  };
+
+  const handleAuthFromTeaser = () => {
+    setShowRecipeTeaser(false);
+    setShowAuthModal(true);
+  };
+
+  const handleAuthFromPdfPreview = () => {
+    setShowWatermarkedPreview(false);
+    setShowAuthModal(true);
   };
 
   // Check if save button should be enabled
@@ -301,7 +367,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                     size="lg" 
                     className="w-full" 
                     onClick={handleSaveMenu} 
-                    disabled={isSaving || !canSave}
+                    disabled={isSaving || (!canSave && !!user)}
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                     {menuSavedThisSession ? t.menuOutput.saved : t.menuOutput.saveMenu}
@@ -354,16 +420,32 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         </footer>
       </div>
 
+      {/* Auth Modal */}
       <AuthModal
         open={showAuthModal}
         onOpenChange={(open) => {
           setShowAuthModal(open);
+          if (!open && !user) {
+            // User closed auth modal without signing in
+            setPendingAction(null);
+          }
         }}
         onAuthenticated={() => {
           toast.success(t.messages.signedInClickSave);
         }}
       />
 
+      {/* Feature Gate Modal (for save menu) */}
+      <FeatureGateModal
+        open={authGate.showGate}
+        onOpenChange={authGate.setShowGate}
+        feature={authGate.gatedFeature}
+        featureMessage={authGate.gatedFeature ? authGate.getFeatureMessage(authGate.gatedFeature) : undefined}
+        onSignUp={handleAuthFromGate}
+        onContinueAsGuest={authGate.continueAsGuest}
+      />
+
+      {/* PDF Export - Full version for authenticated users */}
       <ExportPdfDialog
         open={showExportPdfDialog}
         onOpenChange={setShowExportPdfDialog}
@@ -372,10 +454,32 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         currencySymbol={symbol}
       />
 
-      {selectedDish && (
+      {/* Watermarked PDF Preview - For unauthenticated users */}
+      <WatermarkedPdfPreview
+        open={showWatermarkedPreview}
+        onOpenChange={setShowWatermarkedPreview}
+        menu={menu}
+        input={input}
+        onSignUp={handleAuthFromPdfPreview}
+      />
+
+      {/* Recipe Modal - Full version for authenticated users */}
+      {selectedDish && user && !showRecipeTeaser && (
         <RecipeModal 
           dish={selectedDish} 
           onClose={() => setSelectedDish(null)} 
+        />
+      )}
+
+      {/* Recipe Teaser - For unauthenticated users */}
+      {selectedDish && showRecipeTeaser && (
+        <RecipeTeaser
+          dish={selectedDish}
+          onClose={() => {
+            setShowRecipeTeaser(false);
+            setSelectedDish(null);
+          }}
+          onSignUp={handleAuthFromTeaser}
         />
       )}
 
