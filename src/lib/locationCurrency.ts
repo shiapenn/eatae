@@ -62,8 +62,23 @@ function validateNominatimItem(item: unknown): {
     address?.municipality || address?.county || address?.state
   );
   const country = sanitizeString(address?.country);
+
+  // Nominatim often returns "country_code": "cn" for Hong Kong (CN-HK) because it's a SAR.
+  // Prefer ISO3166-2 subdivision codes when present to map to the correct alpha-2 code.
   const rawCountryCode = sanitizeString(address?.country_code, 2);
-  const countryCode = rawCountryCode ? rawCountryCode.toUpperCase() : undefined;
+  let countryCode = rawCountryCode ? rawCountryCode.toUpperCase() : undefined;
+
+  const isoSubdivisionValues = address
+    ? Object.keys(address)
+        .filter((k) => k.startsWith("ISO3166-2"))
+        .map((k) => sanitizeString((address as Record<string, unknown>)[k], 16).toUpperCase())
+        .filter(Boolean)
+    : [];
+
+  if (countryCode === "CN") {
+    if (isoSubdivisionValues.includes("CN-HK")) countryCode = "HK";
+    if (isoSubdivisionValues.includes("CN-MO")) countryCode = "MO";
+  }
 
   // Build label
   let label = "";
