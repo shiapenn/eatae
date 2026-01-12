@@ -18,7 +18,7 @@ export function LegalFooter() {
   ];
 
   return (
-    <footer className="w-full border-t border-border bg-background/80 backdrop-blur-sm">
+    <footer className="w-full border-t border-border/30 bg-background/80 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">

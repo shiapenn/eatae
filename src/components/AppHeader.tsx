@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { UserDropdown } from '@/components/UserDropdown';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/i18n/LanguageContext';
+import logo from '@/assets/logo.png';
 
 interface AppHeaderProps {
   user: User | null;
