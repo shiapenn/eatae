@@ -1,0 +1,84 @@
+// Weekly Usage Reset Cron Edge Function
+// Runs every Monday at 12am UTC to reset weekly counters
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.88.0';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+Deno.serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  console.log('[reset-weekly-counters] Starting weekly reset...');
+
+  try {
+    // Create Supabase client with service role for admin access
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      throw new Error('Missing Supabase environment variables');
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // Calculate new week start date (Monday)
+    const now = new Date();
+    const day = now.getUTCDay();
+    const diff = now.getUTCDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(now.setUTCDate(diff));
+    const weekStartDate = monday.toISOString().split('T')[0];
+
+    console.log(`[reset-weekly-counters] Resetting to week starting: ${weekStartDate}`);
+
+    // Reset all weekly counters
+    const { data, error } = await supabase
+      .from('usage_counters')
+      .update({
+        weekly_menus: 0,
+        weekly_pdfs: 0,
+        week_start_date: weekStartDate,
+      })
+      .lt('week_start_date', weekStartDate)
+      .select('id');
+
+    if (error) {
+      console.error('[reset-weekly-counters] Error:', error);
+      throw error;
+    }
+
+    const resetCount = data?.length || 0;
+    console.log(`[reset-weekly-counters] Reset ${resetCount} user counters`);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: `Reset ${resetCount} user counters for week ${weekStartDate}`,
+        resetCount,
+        weekStartDate,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      }
+    );
+  } catch (error) {
+    console.error('[reset-weekly-counters] Fatal error:', error);
+    
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      }
+    );
+  }
+});
