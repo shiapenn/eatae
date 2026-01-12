@@ -39,8 +39,9 @@ export function AppHeader({
         <div className="flex items-center gap-4 sm:gap-6">
           <button
             onClick={() => navigate('/')}
-            className="text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
+            className="flex items-center gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
           >
+            <img src={logo} alt="WhatEat" className="h-7 sm:h-8 w-auto" />
             WhatEat
           </button>
           {user && (
