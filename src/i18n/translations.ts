@@ -372,7 +372,8 @@ export const translations = {
       iUnderstand: "I Understand",
       safetyFirst: "⚠ Safety First",
       safetyNotice: "Safety Notice",
-      safetyBannerText: "AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.",
+      safetyBannerText:
+        "AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.",
       ageVerificationTitle: "Safety Verification Required",
       ageVerificationSubtitle: "WhatEat contains cooking instructions that require adult supervision",
       birthYear: "Birth Year",
@@ -869,7 +870,8 @@ export const translations = {
     // Pricing
     pricing: {
       chooseYourPlan: "\u9009\u62E9\u60A8\u7684\u65B9\u6848",
-      subtitle: "\u514D\u8D39\u5F00\u59CB\uFF0C\u968F\u65F6\u5347\u7EA7\u3002\u6240\u6709\u65B9\u6848\u5747\u5305\u542B\u83DC\u5355\u751F\u6210\u548C\u65F6\u4EE4\u6D1E\u5BDF\u3002",
+      subtitle:
+        "\u514D\u8D39\u5F00\u59CB\uFF0C\u968F\u65F6\u5347\u7EA7\u3002\u6240\u6709\u65B9\u6848\u5747\u5305\u542B\u83DC\u5355\u751F\u6210\u548C\u65F6\u4EE4\u6D1E\u5BDF\u3002",
       monthly: "\u6708\u4ED8",
       annual: "\u5E74\u4ED8",
       saveUpTo: "\u8282\u7701\u9AD8\u8FBE",
@@ -887,8 +889,8 @@ export const translations = {
       tasteTheMagic: "\u4F53\u9A8C\u83DC\u5355\u7684\u9B54\u529B",
       tiers: {
         free: "\u514D\u8D39",
-        homeChef: "\u5BB6\u5EAD\u4E3B\u53A8",
-        proHost: "\u4E13\u4E1A\u5BA4\u53CB",
+        homeChef: "\u5BB6\u5ead\u5c0f\u53a8",
+        proHost: "\u4E13\u4E1A\u5927\u53a8",
       },
       features: {
         menusPerWeek: "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210",
@@ -909,10 +911,6 @@ export const translations = {
 };
 
 // Use a more flexible type that accepts both language variants
-type DeepStringify<T> = T extends string 
-  ? string 
-  : T extends object 
-    ? { [K in keyof T]: DeepStringify<T[K]> }
-    : T;
+type DeepStringify<T> = T extends string ? string : T extends object ? { [K in keyof T]: DeepStringify<T[K]> } : T;
 
 export type Translations = DeepStringify<typeof translations.en>;
