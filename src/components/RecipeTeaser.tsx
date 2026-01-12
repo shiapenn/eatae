@@ -130,10 +130,7 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
                     <Lock className="w-5 h-5 text-gold" />
                   </div>
                   <p className="text-sm text-charcoal font-medium mb-1">
-                    {t.authGate?.signUpToSeeFullRecipe || 'Sign up to see full recipe'}
-                  </p>
-                  <p className="text-xs text-stone">
-                    {t.authGate?.freeForever || 'Free forever'}
+                    {t.authGate?.signUpToSeeFullRecipe || 'Create a free account to see full recipe'}
                   </p>
                 </div>
               </div>
