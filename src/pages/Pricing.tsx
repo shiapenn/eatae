@@ -37,6 +37,8 @@ export default function Pricing() {
         onCreateNew={() => navigate('/', { state: { startInput: true } })}
         showCreateButton={true}
         showAuthButtons={!user}
+        onSignIn={() => navigate('/', { state: { openAuth: 'signin' } })}
+        onSignUp={() => navigate('/', { state: { openAuth: 'signup' } })}
       />
 
       <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">

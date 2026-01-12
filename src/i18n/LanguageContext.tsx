@@ -5,6 +5,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, SiteLanguage, Translations } from './translations';
 
+// Re-export SiteLanguage for use in other components
+export type { SiteLanguage };
+
 interface LanguageContextType {
   language: SiteLanguage;
   setLanguage: (lang: SiteLanguage) => void;
