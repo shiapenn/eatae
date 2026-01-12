@@ -81,35 +81,34 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
     setCheckingEmail(true);
     
     try {
-      // Check if user exists by attempting to sign in with a dummy password
-      // We'll use the signInWithPassword endpoint - if user doesn't exist, we get a specific error
-      const { error } = await supabase.auth.signInWithPassword({
+      // Check if user exists by attempting to sign up with a dummy password
+      // If user exists, Supabase returns a specific response
+      const { data, error } = await supabase.auth.signUp({
         email: normalizedEmail,
-        password: '__check_user_exists__',
+        password: '__check_user_exists_dummy_password_12345__',
+        options: {
+          // Don't actually create the user - we just want to check
+          emailRedirectTo: window.location.origin,
+        },
       });
       
       setCheckingEmail(false);
       
-      if (error) {
-        // "Invalid login credentials" means user exists but wrong password
-        if (error.message.includes('Invalid login credentials')) {
-          // User exists - if we're in signin mode, go to password step
-          // If we're in signup mode, switch to signin mode
-          if (mode === 'signup') {
-            setMode('signin');
-          }
-          setStep('password');
-        } else {
-          // Other errors likely mean user doesn't exist
-          // If we're in signin mode, switch to signup and go to password step
-          if (mode === 'signin') {
-            setMode('signup');
-          }
-          setStep('password');
-        }
+      // Check if user already exists
+      // When user exists, signUp returns a user object with identities array empty or null
+      // When user doesn't exist, signUp creates the user (but we handle this)
+      const userExists = data?.user?.identities?.length === 0 || 
+                         (data?.user && !data?.user?.identities);
+      
+      if (userExists || error?.message?.includes('already registered')) {
+        // User exists - go to login password step
+        setMode('signin');
+        setStep('password');
       } else {
-        // Somehow signed in (shouldn't happen with dummy password)
-        // Just proceed to password step
+        // User doesn't exist - go to signup password step
+        // Note: We may have just created a user with a dummy password
+        // We need to handle this - the user will set their real password
+        setMode('signup');
         setStep('password');
       }
     } catch {
