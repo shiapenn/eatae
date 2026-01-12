@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { PricingCard } from './PricingCard';
 import { TIER_CONFIGS, SubscriptionTier } from '@/types/subscription';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface PricingSectionProps {
   currentTier?: SubscriptionTier;
@@ -19,6 +20,7 @@ export function PricingSection({
   onSelectTier,
   compact = false,
 }: PricingSectionProps) {
+  const { t } = useLanguage();
   // Default to annual billing
   const [isAnnual, setIsAnnual] = useState(true);
 
@@ -28,10 +30,10 @@ export function PricingSection({
       {!compact && (
         <div className="text-center mb-8">
           <h2 className="text-3xl md:text-4xl font-serif text-charcoal mb-3">
-            Choose Your Plan
+            {t.pricing.chooseYourPlan}
           </h2>
           <p className="text-stone max-w-xl mx-auto">
-            Start free, upgrade when you're ready. All plans include menu generation and seasonal insights.
+            {t.pricing.subtitle}
           </p>
         </div>
       )}
@@ -45,7 +47,7 @@ export function PricingSection({
             !isAnnual ? "text-charcoal font-medium" : "text-stone"
           )}
         >
-          Monthly
+          {t.pricing.monthly}
         </Label>
         <Switch
           id="billing-toggle"
@@ -60,8 +62,8 @@ export function PricingSection({
             isAnnual ? "text-charcoal font-medium" : "text-stone"
           )}
         >
-          Annual
-          <span className="ml-1 text-xs text-gold">(Save up to 18%)</span>
+          {t.pricing.annual}
+          <span className="ml-1 text-xs text-gold">({t.pricing.saveUpTo} 18%)</span>
         </Label>
       </div>
 
@@ -87,16 +89,16 @@ export function PricingSection({
       {!compact && (
         <div className="flex flex-wrap items-center justify-center gap-6 mt-10 text-sm text-stone">
           <span className="flex items-center gap-2">
-            <span className="text-gold">✓</span>
-            30-day money-back guarantee
+            <span className="text-gold">{'\u2713'}</span>
+            {t.pricing.moneyBackGuarantee}
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-gold">✓</span>
-            Cancel anytime
+            <span className="text-gold">{'\u2713'}</span>
+            {t.pricing.cancelAnytime}
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-gold">✓</span>
-            Secure payment
+            <span className="text-gold">{'\u2713'}</span>
+            {t.pricing.securePayment}
           </span>
         </div>
       )}
