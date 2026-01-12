@@ -31,7 +31,7 @@ export function LegalFooter() {
           </p>
           
           <nav 
-            className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2"
+            className="flex flex-wrap items-center justify-center gap-y-2"
             aria-label={t.legal.legalLinks}
           >
             {links.map((link, index) => (
@@ -48,9 +48,12 @@ export function LegalFooter() {
                 >
                   {link.label}
                 </Link>
-                <span className="mx-1.5 text-muted-foreground/50">|</span>
+                {index < links.length - 1 && (
+                  <span className="mx-1.5 text-muted-foreground/50">{'\u2022'}</span>
+                )}
               </span>
             ))}
+            <span className="mx-2 text-muted-foreground/50">|</span>
             {languages.map((lang, index) => (
               <span key={lang.key} className="flex items-center">
                 <button
@@ -65,7 +68,7 @@ export function LegalFooter() {
                   {lang.label}
                 </button>
                 {index < languages.length - 1 && (
-                  <span className="mx-1.5 text-muted-foreground/50">|</span>
+                  <span className="mx-1 text-muted-foreground/50">/</span>
                 )}
               </span>
             ))}
