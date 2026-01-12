@@ -6,6 +6,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { UserDropdown } from '@/components/UserDropdown';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/i18n/LanguageContext';
 import logo from '@/assets/logo.png';
 
@@ -55,6 +56,7 @@ export function AppHeader({
           )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
+          <LanguageSwitcher />
           {showCreateButton && onCreateNew && (
             <Button
               variant="outline"
