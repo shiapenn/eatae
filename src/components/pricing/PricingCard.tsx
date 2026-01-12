@@ -101,7 +101,7 @@ export function PricingCard({
       <Button
         variant={isPopular ? "hero" : "outline"}
         size="lg"
-        className="w-full"
+        className="w-full font-serif"
         onClick={() => onSelect(tier.id, isAnnual)}
         disabled={disabled || isCurrentTier}
       >

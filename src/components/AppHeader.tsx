@@ -6,8 +6,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { UserDropdown } from '@/components/UserDropdown';
-import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { toast } from 'sonner';
 import logo from '@/assets/logo.png';
 
 interface AppHeaderProps {
@@ -17,6 +17,7 @@ interface AppHeaderProps {
   onCreateNew?: () => void;
   showCreateButton?: boolean;
   showAuthButtons?: boolean;
+  onMenuClick?: () => void;
 }
 
 export function AppHeader({
@@ -26,12 +27,27 @@ export function AppHeader({
   onCreateNew,
   showCreateButton = false,
   showAuthButtons = true,
+  onMenuClick,
 }: AppHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
 
   const isMenuLibrary = location.pathname === '/menu-library';
+  const isPricing = location.pathname === '/pricing';
+
+  const handleMenuClick = () => {
+    if (user) {
+      navigate('/menu-library');
+    } else {
+      toast.info(t.navigation.createAccountToViewMenus, {
+        action: onMenuClick ? {
+          label: t.header.createAccount,
+          onClick: onMenuClick,
+        } : undefined,
+      });
+    }
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
@@ -44,19 +60,24 @@ export function AppHeader({
             <img src={logo} alt="WhatEat" className="h-7 sm:h-8 w-auto" />
             WhatEat
           </button>
-          {user && (
-            <button
-              onClick={() => navigate('/menu-library')}
-              className={`text-xs sm:text-sm transition-colors ${
-                isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
-              }`}
-            >
-              {t.header.menu}
-            </button>
-          )}
+          <button
+            onClick={handleMenuClick}
+            className={`text-xs sm:text-sm transition-colors ${
+              isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+            }`}
+          >
+            {t.header.menu}
+          </button>
+          <button
+            onClick={() => navigate('/pricing')}
+            className={`text-xs sm:text-sm transition-colors ${
+              isPricing ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+            }`}
+          >
+            {t.header.pricing}
+          </button>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <LanguageSwitcher />
           {showCreateButton && onCreateNew && (
             <Button
               variant="outline"

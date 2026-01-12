@@ -1,11 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { useLanguage, SiteLanguage } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 
 type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
 
 export function LegalFooter() {
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const location = useLocation();
 
   const links: { key: LegalDocType; path: string; label: string }[] = [
@@ -17,6 +17,11 @@ export function LegalFooter() {
     { key: 'dpa', path: '/legal/dpa', label: t.legal.dpa },
   ];
 
+  const languages: { key: SiteLanguage; label: string }[] = [
+    { key: 'en', label: 'EN' },
+    { key: 'zh', label: '\u4E2D\u6587' },
+  ];
+
   return (
     <footer className="w-full border-t border-border/30 bg-background/80 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 py-4">
@@ -26,7 +31,7 @@ export function LegalFooter() {
           </p>
           
           <nav 
-            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
+            className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2"
             aria-label={t.legal.legalLinks}
           >
             {links.map((link, index) => (
@@ -43,8 +48,24 @@ export function LegalFooter() {
                 >
                   {link.label}
                 </Link>
-                {index < links.length - 1 && (
-                  <span className="hidden sm:inline ml-4 text-border">•</span>
+                <span className="mx-1.5 text-muted-foreground/50">|</span>
+              </span>
+            ))}
+            {languages.map((lang, index) => (
+              <span key={lang.key} className="flex items-center">
+                <button
+                  onClick={() => setLanguage(lang.key)}
+                  className={cn(
+                    "text-xs transition-colors",
+                    language === lang.key
+                      ? "text-primary font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {lang.label}
+                </button>
+                {index < languages.length - 1 && (
+                  <span className="mx-1.5 text-muted-foreground/50">|</span>
                 )}
               </span>
             ))}

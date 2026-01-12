@@ -12,6 +12,7 @@ export const translations = {
     // App Header
     header: {
       menu: "Menu",
+      pricing: "Pricing",
       create: "Create",
       logIn: "Log in",
       createAccount: "Create account",
@@ -404,15 +405,22 @@ export const translations = {
       signUpForFullPdf: "Create a free account for full PDF",
       maybeLater: "Maybe later",
     },
+
+    // Navigation
+    navigation: {
+      loginToViewMenus: "Log in to view your menus",
+      createAccountToViewMenus: "Create a free account to view your menus",
+    },
   },
 
   zh: {
     // App Header
     header: {
-      menu: "菜单",
-      create: "创建",
-      logIn: "登录",
-      createAccount: "创建账户",
+      menu: "\u83DC\u5355",
+      pricing: "\u4EF7\u683C",
+      create: "\u521B\u5EFA",
+      logIn: "\u767B\u5F55",
+      createAccount: "\u521B\u5EFA\u8D26\u6237",
     },
 
     // Hero Section
@@ -806,8 +814,14 @@ export const translations = {
       elegantTemplates: "多种精美模板设计",
       costBreakdown: "主厨笔记和成本明细",
       printReady: "可打印 A4 格式",
-      signUpForFullPdf: "免费创建账户获取完整 PDF",
-      maybeLater: "稍后再说",
+      signUpForFullPdf: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u83B7\u53D6\u5B8C\u6574 PDF",
+      maybeLater: "\u7A0D\u540E\u518D\u8BF4",
+    },
+
+    // Navigation
+    navigation: {
+      loginToViewMenus: "\u767B\u5F55\u4EE5\u67E5\u770B\u60A8\u7684\u83DC\u5355",
+      createAccountToViewMenus: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u4EE5\u67E5\u770B\u60A8\u7684\u83DC\u5355",
     },
   },
 };

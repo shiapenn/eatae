@@ -147,6 +147,7 @@ const Index = () => {
           onCreateNew={handleCreateNew}
           showCreateButton={appState !== 'hero' && appState !== 'input'}
           showAuthButtons={true}
+          onMenuClick={() => openAuthModal('signup')}
         />
       )}
 
