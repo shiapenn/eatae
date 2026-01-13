@@ -58,7 +58,7 @@ export function AppHeader({
             className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
           >
             <img src={logo} alt="WhatEat" className="h-6 sm:h-8 w-auto" />
-            <span className="hidden xs:inline">WhatEat</span>
+            WhatEat
           </button>
           <nav className="flex items-center gap-3 sm:gap-4">
             <button
