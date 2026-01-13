@@ -15,9 +15,9 @@ interface LanguageDropdownProps {
   className?: string;
 }
 
-const languages: { key: SiteLanguage; label: string; flag: string }[] = [
-  { key: 'en', label: 'English', flag: '🇺🇸' },
-  { key: 'zh', label: '中文', flag: '🇨🇳' },
+const languages: { key: SiteLanguage; label: string }[] = [
+  { key: 'en', label: 'English' },
+  { key: 'zh', label: '中文' },
 ];
 
 export function LanguageDropdown({ className }: LanguageDropdownProps) {
@@ -33,7 +33,6 @@ export function LanguageDropdown({ className }: LanguageDropdownProps) {
           className
         )}
       >
-        <span>{currentLang.flag}</span>
         <span>{currentLang.key === 'en' ? 'EN' : '中文'}</span>
         <ChevronDown className="h-3 w-3" />
       </DropdownMenuTrigger>
@@ -47,7 +46,6 @@ export function LanguageDropdown({ className }: LanguageDropdownProps) {
               language === lang.key && "bg-muted font-medium"
             )}
           >
-            <span className="mr-2">{lang.flag}</span>
             {lang.label}
           </DropdownMenuItem>
         ))}
