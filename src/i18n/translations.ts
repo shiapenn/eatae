@@ -414,6 +414,22 @@ export const translations = {
       back: "Back",
     },
 
+    // Support
+    support: {
+      support: "Support",
+      title: "Customer Support",
+      emailSupport: "Email Support",
+      emailDescription: "For account issues, billing questions, and technical problems",
+      responseTime: "We respond within 24-48 hours",
+      communitySupport: "Community Support",
+      communityDescription: "Join our community for discussions and support",
+      joinCommunity: "Join Friends of WhatEat",
+      memberCount: "Over 500 active members sharing recipes and tips",
+      helpfulResources: "Helpful Resources",
+      gettingStarted: "Getting Started Guide",
+      faq: "Frequently Asked Questions",
+    },
+
     // Pricing
     pricing: {
       chooseYourPlan: "Choose Your Plan",
@@ -865,6 +881,22 @@ export const translations = {
       loginToViewMenus: "\u767B\u5F55\u4EE5\u67E5\u770B\u60A8\u7684\u83DC\u5355",
       createAccountToViewMenus: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u4EE5\u67E5\u770B\u60A8\u7684\u83DC\u5355",
       back: "\u8FD4\u56DE",
+    },
+
+    // Support
+    support: {
+      support: "支持",
+      title: "客户支持",
+      emailSupport: "邮件支持",
+      emailDescription: "账户问题、账单咨询和技术问题",
+      responseTime: "我们会在24-48小时内回复",
+      communitySupport: "社区支持",
+      communityDescription: "加入我们的社区进行讨论和获取帮助",
+      joinCommunity: "加入 WhatEat 之友",
+      memberCount: "500+ 活跃成员分享食谱和技巧",
+      helpfulResources: "实用资源",
+      gettingStarted: "入门指南",
+      faq: "常见问题",
     },
 
     // Pricing

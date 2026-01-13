@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useLanguage, SiteLanguage } from '@/i18n/LanguageContext';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
+import { LanguageDropdown } from '@/components/LanguageDropdown';
 
 type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
 
 export function LegalFooter() {
-  const { t, language, setLanguage } = useLanguage();
+  const { t } = useLanguage();
   const location = useLocation();
 
   const links: { key: LegalDocType; path: string; label: string }[] = [
@@ -17,10 +18,7 @@ export function LegalFooter() {
     { key: 'dpa', path: '/legal/dpa', label: t.legal.dpa },
   ];
 
-  const languages: { key: SiteLanguage; label: string }[] = [
-    { key: 'en', label: 'EN' },
-    { key: 'zh', label: '\u4E2D\u6587' },
-  ];
+  const isSupport = location.pathname === '/support';
 
   return (
     <footer className="w-full border-t border-border/30 bg-background/80 backdrop-blur-sm">
@@ -56,26 +54,23 @@ export function LegalFooter() {
             ))}
           </nav>
 
-          <div className="flex items-center justify-center">
-            {languages.map((lang, index) => (
-              <span key={lang.key} className="flex items-center">
-                <button
-                  onClick={() => setLanguage(lang.key)}
-                  className={cn(
-                    "text-xs transition-colors",
-                    language === lang.key
-                      ? "text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {lang.label}
-                </button>
-                {index < languages.length - 1 && (
-                  <span className="mx-1 text-muted-foreground/50">/</span>
-                )}
-              </span>
-            ))}
+          {/* Support link */}
+          <div className="flex items-center">
+            <Link
+              to="/support"
+              className={cn(
+                "text-xs transition-colors",
+                isSupport
+                  ? "text-primary font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.support.support}
+            </Link>
           </div>
+
+          {/* Language Dropdown */}
+          <LanguageDropdown />
         </div>
 
         {/* Desktop: horizontal layout */}
@@ -107,25 +102,28 @@ export function LegalFooter() {
                 )}
               </span>
             ))}
+            
+            {/* Separator before Support */}
             <span className="mx-2 text-muted-foreground/50">|</span>
-            {languages.map((lang, index) => (
-              <span key={lang.key} className="flex items-center">
-                <button
-                  onClick={() => setLanguage(lang.key)}
-                  className={cn(
-                    "text-xs transition-colors",
-                    language === lang.key
-                      ? "text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {lang.label}
-                </button>
-                {index < languages.length - 1 && (
-                  <span className="mx-1 text-muted-foreground/50">/</span>
-                )}
-              </span>
-            ))}
+            
+            {/* Support link */}
+            <Link
+              to="/support"
+              className={cn(
+                "text-xs transition-colors",
+                isSupport
+                  ? "text-primary font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.support.support}
+            </Link>
+            
+            {/* Separator before Language */}
+            <span className="mx-2 text-muted-foreground/50">|</span>
+            
+            {/* Language Dropdown */}
+            <LanguageDropdown />
           </nav>
         </div>
       </div>

@@ -11,6 +11,7 @@ import MenuLibrary from "./pages/MenuLibrary";
 import Account from "./pages/Account";
 import Pricing from "./pages/Pricing";
 import LegalPage from "./pages/LegalPage";
+import Support from "./pages/Support";
 import NotFound from "./pages/NotFound";
 
 // QueryClient instance for react-query
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/account" element={<Account />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/legal/:type" element={<LegalPage />} />
+            <Route path="/support" element={<Support />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
