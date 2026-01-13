@@ -51,31 +51,33 @@ export function AppHeader({
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4 sm:gap-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+        <div className="flex items-center gap-2 sm:gap-6">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
+            className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
           >
-            <img src={logo} alt="WhatEat" className="h-7 sm:h-8 w-auto" />
-            WhatEat
+            <img src={logo} alt="WhatEat" className="h-6 sm:h-8 w-auto" />
+            <span className="hidden xs:inline">WhatEat</span>
           </button>
-          <button
-            onClick={handleMenuClick}
-            className={`text-xs sm:text-sm transition-colors ${
-              isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
-            }`}
-          >
-            {t.header.menu}
-          </button>
-          <button
-            onClick={() => navigate('/pricing')}
-            className={`text-xs sm:text-sm transition-colors ${
-              isPricing ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
-            }`}
-          >
-            {t.header.pricing}
-          </button>
+          <nav className="flex items-center gap-3 sm:gap-4">
+            <button
+              onClick={handleMenuClick}
+              className={`text-xs sm:text-sm transition-colors ${
+                isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+              }`}
+            >
+              {t.header.menu}
+            </button>
+            <button
+              onClick={() => navigate('/pricing')}
+              className={`text-xs sm:text-sm transition-colors ${
+                isPricing ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+              }`}
+            >
+              {t.header.pricing}
+            </button>
+          </nav>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           {showCreateButton && onCreateNew && (
