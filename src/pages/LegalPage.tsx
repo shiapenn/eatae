@@ -69,11 +69,13 @@ export default function LegalPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/')}
+            asChild
             className="mb-6 text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t.account.backToWhatEat}
+            <Link to="/">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t.account.backToWhatEat}
+            </Link>
           </Button>
 
           <div className="flex flex-col lg:flex-row gap-8">
