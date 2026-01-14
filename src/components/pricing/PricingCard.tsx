@@ -125,20 +125,27 @@ export function PricingCard({
       )}
 
       {/* CTA Button */}
-      <Button
-        variant={isPopular ? "hero" : "outline"}
-        size="lg"
-        className="w-full font-serif"
-        onClick={() => onSelect(tier.id, isAnnual)}
-        disabled={disabled || isCurrentTier}
-      >
-        {isCurrentTier 
-          ? t.pricing.currentPlan 
-          : isFree 
-            ? t.pricing.getStarted 
-            : t.pricing.selectPlan
-        }
-      </Button>
+      {isCurrentTier ? (
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full font-serif border-gold/50 bg-gold/5 text-gold cursor-default"
+          disabled
+          title="Your current plan - manage billing in Account settings"
+        >
+          {t.pricing.currentPlan}
+        </Button>
+      ) : (
+        <Button
+          variant={isPopular ? "hero" : "outline"}
+          size="lg"
+          className="w-full font-serif"
+          onClick={() => onSelect(tier.id, isAnnual)}
+          disabled={disabled}
+        >
+          {isFree ? t.pricing.getStarted : t.pricing.selectPlan}
+        </Button>
+      )}
     </div>
   );
 }

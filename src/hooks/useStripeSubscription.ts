@@ -90,7 +90,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     }
   }, [user, checkSubscription]);
 
-  // Create Stripe checkout session
+  // Create Stripe checkout session or upgrade existing subscription
   const createCheckout = useCallback(async (
     tier: Exclude<SubscriptionTier, 'free'>,
     billingCycle: BillingCycle,
@@ -122,13 +122,20 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         throw new Error(data.error);
       }
 
+      // Handle direct subscription upgrade (no redirect needed)
+      if (data.success && data.upgraded) {
+        toast.success(data.message || `Successfully upgraded to ${tier}!`);
+        // Refresh subscription status
+        await checkSubscription();
+        return;
+      }
+
+      // Handle portal redirect (for same plan or management)
       if (data.url) {
-        // If it's a portal session (user already has subscription), inform them
         if (data.isPortal) {
-          toast.info('Opening subscription management...');
+          toast.info(data.message || 'Opening subscription management...');
         }
-        // Open Stripe checkout in new tab for better UX
-        // This prevents the skeleton flash and allows user to stay on pricing page
+        // Open Stripe checkout/portal in new tab for better UX
         window.open(data.url, '_blank');
       } else {
         throw new Error('No checkout URL returned');
@@ -140,7 +147,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user, checkSubscription]);
 
   // Open Stripe customer portal
   const openCustomerPortal = useCallback(async (returnUrl?: string) => {

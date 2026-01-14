@@ -1,5 +1,5 @@
 // Usage Display Component
-// Shows current usage progress bars
+// Shows current usage progress bars - separates weekly vs total limits
 
 import { Progress } from '@/components/ui/progress';
 import { UsageCounters, TierLimits } from '@/types/subscription';
@@ -9,6 +9,7 @@ interface UsageDisplayProps {
   usage: UsageCounters;
   limits: TierLimits;
   compact?: boolean;
+  showWeeklyOnly?: boolean; // Only show weekly metrics
 }
 
 interface UsageBarProps {
@@ -50,7 +51,8 @@ function UsageBar({ label, current, max, unit, compact }: UsageBarProps) {
   );
 }
 
-export function UsageDisplay({ usage, limits, compact = false }: UsageDisplayProps) {
+// Weekly usage display (resets every Monday)
+export function UsageDisplay({ usage, limits, compact = false, showWeeklyOnly = false }: UsageDisplayProps) {
   return (
     <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar
@@ -67,6 +69,30 @@ export function UsageDisplay({ usage, limits, compact = false }: UsageDisplayPro
         unit="this week"
         compact={compact}
       />
+      {/* Saved menus is NOT a weekly limit - show only when not weekly-only mode */}
+      {!showWeeklyOnly && (
+        <UsageBar
+          label="Saved menus"
+          current={usage.totalSavedMenus}
+          max={limits.savedMenuLimit}
+          unit="total"
+          compact={compact}
+        />
+      )}
+    </div>
+  );
+}
+
+// Separate component for total/permanent limits like saved menus
+interface TotalLimitsDisplayProps {
+  usage: UsageCounters;
+  limits: TierLimits;
+  compact?: boolean;
+}
+
+export function TotalLimitsDisplay({ usage, limits, compact = false }: TotalLimitsDisplayProps) {
+  return (
+    <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar
         label="Saved menus"
         current={usage.totalSavedMenus}
