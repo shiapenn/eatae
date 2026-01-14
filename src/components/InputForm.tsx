@@ -156,6 +156,21 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const handleSubmit = () => {
+    // Check menu generation limit before generating
+    const currentTier = subscription.subscription?.tier || 'free';
+    
+    // Only check limits for authenticated users with usage data
+    if (user && subscription.usage && subscription.limits) {
+      if (upgradeTriggers.checkMenuGenerationLimit(subscription.usage, subscription.limits, currentTier)) {
+        upgradeTriggers.triggerUpgrade('menu_generation_limit', {
+          targetTier: 'home_chef',
+          currentUsage: subscription.usage,
+          currentLimit: subscription.limits.weeklyMenuLimit,
+        });
+        return;
+      }
+    }
+    
     onGenerate(input);
   };
 

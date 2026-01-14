@@ -223,8 +223,20 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       // Show teaser for unauthenticated users
       setShowRecipeTeaser(true);
       setPendingAction('view_recipe');
+      return;
     }
-    // If user is authenticated, the recipe modal will show via selectedDish state
+
+    // Check if authenticated user can view full recipes (based on tier)
+    const currentTier = subscription.subscription?.tier || 'free';
+    if (upgradeTriggers.checkRecipeAccessLimit(currentTier)) {
+      // Free tier users see teaser and get upgrade prompt
+      setShowRecipeTeaser(true);
+      upgradeTriggers.triggerUpgrade('recipe_access_limit', {
+        targetTier: 'home_chef',
+      });
+      return;
+    }
+    // If user has full recipe access, the recipe modal will show via selectedDish state
   };
 
   const handleAuthFromGate = () => {
@@ -520,23 +532,27 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         onSignUp={handleAuthFromPdfPreview}
       />
 
-      {/* Recipe Modal - Full version for authenticated users */}
-      {selectedDish && user && !showRecipeTeaser && (
+      {/* Recipe Modal - Full version for users with recipe access */}
+      {selectedDish && user && !showRecipeTeaser && subscription.canViewFullRecipes() && (
         <RecipeModal 
           dish={selectedDish} 
           onClose={() => setSelectedDish(null)} 
         />
       )}
 
-      {/* Recipe Teaser - For unauthenticated users */}
+      {/* Recipe Teaser - For unauthenticated users or free tier without access */}
       {selectedDish && showRecipeTeaser && (
         <RecipeTeaser
           dish={selectedDish}
           onClose={() => {
             setShowRecipeTeaser(false);
             setSelectedDish(null);
+            upgradeTriggers.closeUpgradeModal();
           }}
-          onSignUp={handleAuthFromTeaser}
+          onSignUp={user ? () => {
+            // Already authenticated free user - upgrade flow
+            setShowRecipeTeaser(false);
+          } : handleAuthFromTeaser}
         />
       )}
 
