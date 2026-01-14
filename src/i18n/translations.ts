@@ -873,17 +873,17 @@ export const translations = {
       sesame: "\u829D\u9EBB",
       // Religious
       halal: "\u6E05\u771F",
-      kosher: "\u72B9\u592A\u6D01\u98DF",
-      hindu: "\u5370\u5EA6\u6559",
-      buddhist: "\u4F5B\u6559\u7D20\u98DF",
-      jain: "\u8006\u90A3\u6559",
+      kosher: "\u4f0a\u4e9a\u6d01\u98df",
+      hindu: "\u5370\u5ea6\u4f1a",
+      buddhist: "\u4f5b\u6559",
+      jain: "\u5b81\u90a3\u6559",
       // Ethical
-      vegetarian: "\u7D20\u98DF",
-      vegan: "\u7EAF\u7D20",
-      pescatarian: "\u9C7C\u7D20",
+      vegetarian: "\u81ea\u7136\u98df",
+      vegan: "\u654f\u6570\u98df",
+      pescatarian: "\u5403\u9c7c\u98df",
       // Fasting
-      ramadan: "\u6591\u6708",
-      lent: "\u5927\u6591\u671F",
+      ramadan: "\u6c9f\u6708",
+      lent: "\u56db\u5bcb\u9b3c",
     },
 
     // Location Input
