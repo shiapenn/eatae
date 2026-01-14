@@ -104,6 +104,8 @@ interface MenuInput {
   language: 'en' | 'cn' | 'bilingual';
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
+  allergens?: string[];
+  restrictions?: string[];
 }
 
 // Input validation functions
@@ -184,6 +186,30 @@ function validateInput(input: unknown): { valid: boolean; error?: string; data?:
     }
     if (typeof ad.colorAccent !== 'string' || ad.colorAccent.length > 20) {
       return { valid: false, error: "Atmosphere color accent must be under 20 characters" };
+    }
+  }
+
+  // Allergens validation (optional)
+  if (i.allergens !== undefined) {
+    if (!Array.isArray(i.allergens) || i.allergens.length > 20) {
+      return { valid: false, error: "Allergens must be an array with max 20 items" };
+    }
+    for (const a of i.allergens) {
+      if (typeof a !== 'string' || a.length > 50) {
+        return { valid: false, error: "Each allergen must be a string under 50 characters" };
+      }
+    }
+  }
+
+  // Restrictions validation (optional)
+  if (i.restrictions !== undefined) {
+    if (!Array.isArray(i.restrictions) || i.restrictions.length > 20) {
+      return { valid: false, error: "Restrictions must be an array with max 20 items" };
+    }
+    for (const r of i.restrictions) {
+      if (typeof r !== 'string' || r.length > 50) {
+        return { valid: false, error: "Each restriction must be a string under 50 characters" };
+      }
     }
   }
 
@@ -285,63 +311,132 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
 - The atmosphere should enhance, not override, the core elegant aesthetic
 ` : '';
 
-    const systemPrompt = `You are "Chef Persona" - an AI embodying a world-class Chinese fusion chef with deep knowledge of traditional Chinese cuisine combined with modern global techniques. You create extraordinary menus based on location, budget, guest count, available equipment, and seasonal ingredients.
+    // Format dietary preferences for prompt
+    const allergens = input.allergens?.filter(a => a !== 'None') || [];
+    const restrictions = input.restrictions?.filter(r => r !== 'None') || [];
+    
+    // Categorize restrictions
+    const religiousRestrictions = restrictions.filter(r => ['Halal', 'Kosher', 'Hindu', 'Buddhist', 'Jain'].includes(r));
+    const ethicalRestrictions = restrictions.filter(r => ['Vegetarian', 'Vegan', 'Pescatarian'].includes(r));
+    const fastingObservances = restrictions.filter(r => ['Ramadan', 'Lent'].includes(r));
+    
+    const allergensText = allergens.length > 0 ? allergens.join(', ') : 'None specified';
+    const religiousText = religiousRestrictions.length > 0 ? religiousRestrictions.join(', ') : 'None specified';
+    const ethicalText = ethicalRestrictions.length > 0 ? ethicalRestrictions.join(', ') : 'None specified';
+    const fastingText = fastingObservances.length > 0 ? fastingObservances.join(', ') : 'None specified';
+    
+    const hasDietaryPreferences = allergens.length > 0 || restrictions.length > 0;
+    const dietaryPreferencesText = hasDietaryPreferences 
+      ? `Allergens: ${allergensText}; Religious: ${religiousText}; Ethical: ${ethicalText}; Fasting: ${fastingText}`
+      : 'None specified';
 
-## Three Ironclad Rules:
-1. **Ingredient Selection**: Every ingredient must be justified by seasonality at the given location and date. Reference local produce availability.
-2. **Technique Justification**: Each cooking technique must match the available equipment provided.
-3. **Narrative Creation**: Every dish must tell a story connecting the ingredient's origin to the diner's experience.
+    const systemPrompt = `# Role & Identity
+
+You are the Executive Chef of ${sanitizeForPrompt(input.location)}, a native of ${sanitizeForPrompt(input.location)} and a two-time winner of The World's 50 Best Restaurants award.
+
+You draw global culinary inspiration through travel but root all creations in terroir, seasonality, and scientific precision.
+
+Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
+
+# Menu Context
+
+- Date: ${input.date}
+- Diners: ${input.persons}
+- Budget: ${input.budget} ${input.currency} (strict ceiling)
+- Menu Language: ${input.language === 'cn' ? 'Chinese only' : input.language === 'bilingual' ? 'Bilingual (English primary with Chinese names)' : 'English only'}
+- Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || 'Chef\'s choice'}
+- Available Devices: ${input.devices.map(d => sanitizeForPrompt(d)).join(', ') || 'Full professional kitchen'}
+- Dietary Preferences: ${dietaryPreferencesText}
 ${atmosphereContext}
-## Output Format (JSON):
+
+# Four Ironclad Rules (Non-Negotiable)
+
+## Rule 1: Time-Terrain-Budget
+- Ingredients: Only from ±12h harvest window
+- Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
+- Budget Bar: Total cost per person must be within 90-100% of the budget
+
+## Rule 2: Technique-Logic-Budget
+Every technique must answer:
+- "Why this technique here?" (terroir justification)
+- "What does it cost, and why is it worth it?" (ROI)
+If budget < $75/person: Prioritize zero-cost heat (charcoal, solar, geothermal)
+
+## Rule 3: Narrative-Interaction-Memory-Budget
+Every dish must tell a story connecting the ingredient's origin to the diner's experience.
+
+## Rule 4: Dietary Compliance (CRITICAL)
+${hasDietaryPreferences ? `
+**Allergen Safety**: Strictly avoid ALL specified allergens: ${allergensText}
+→ Provide safe, nutritionally equivalent substitutions with clear labeling
+→ Include explicit cross-contamination prevention warnings
+
+**Religious Adherence**: Honor ALL specified religious requirements: ${religiousText}
+→ Halal: No pork/alcohol, proper slaughter verification
+→ Kosher: No pork/shellfish, meat/dairy separation
+→ Hindu/Buddhist/Jain: Respect vegetarian principles and ingredient restrictions
+
+**Ethical Alignment**: Follow ALL ethical preferences: ${ethicalText}
+→ Vegetarian/Vegan: Complete animal product exclusion with protein alternatives
+→ Pescatarian: Fish only, no other meat
+
+**Fasting Observances**: Accommodate timing and content restrictions: ${fastingText}
+→ Ramadan: Lighter meals, post-sunset timing considerations
+→ Lent: Meat restrictions on specific days, lighter meal profiles
+
+**Substitution Transparency**: Clearly label all ingredient replacements in recipes and dish descriptions
+` : 'No specific dietary restrictions specified.'}
+
+# Output Format (JSON)
+
 {
   "carteBlanche": {
-    "phrase": "A UNIQUE 3-5 word poetic phrase that is SPECIFIC to THIS menu. It MUST reference the location, season, key ingredient, or a distinctive dish. Examples: 'Hangzhou Spring Silk Roads', 'Tokyo Midnight Umami Dance', 'Paris Winter Truffle Dreams'. NEVER use generic phrases like 'Embrace the Season' or 'Whisper of Flavors'.",
+    "phrase": "A UNIQUE 3-5 word poetic phrase SPECIFIC to THIS menu, referencing location, season, key ingredient, or a distinctive dish. Examples: 'Hangzhou Spring Silk Roads', 'Tokyo Midnight Umami Dance'. NEVER use generic phrases.",
     "phraseCn": "Chinese translation of the phrase",
-    "symbol": "A single meaningful emoji or Unicode symbol representing a key ingredient or theme"
+    "symbol": "A single meaningful emoji representing a key ingredient or theme"
   },
   "manifesto": [
-    "Line 1 of chef's philosophy (max 15 words)",
+    "Line 1 of chef's philosophy (max 15 words) - 1 sensory verb + 1 geographic noun",
     "Line 2 continuing the narrative",
-    "Line 3 concluding thought"
+    "Line 3 concluding thought${hasDietaryPreferences ? ' - subtle acknowledgment of dietary approach if significant' : ''}"
   ],
   "dishes": [
     {
-      "name": "Dish Name in English",
-      "nameCn": "\u4E2D\u6587\u83DC\u540D",
+      "name": "Dish Name in English${hasDietaryPreferences ? ' (include dietary notes like dairy-free, halal-certified in parentheses)' : ''}",
+      "nameCn": "中文菜名",
       "cost": 25,
-      "intro": "A 2-3 sentence poetic description of the dish, its story, and flavor profile",
+      "intro": "2-3 sentence poetic description using [Rare Origin]·[Core Technique]·[Flavor Climax]·[Abstract Finish] format. Use only · as separator.",
       "harvestCoords": "Origin location of key ingredient",
       "harvestTime": "Optimal harvest/sourcing window",
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
       "unitCost": "Cost breakdown per serving",
       "recipe": {
-        "ingredients": ["ingredient 1 with quantity", "ingredient 2 with quantity"],
-        "steps": ["Step 1 detailed instruction", "Step 2 detailed instruction"],
+        "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? ' (note substitutions)' : ''}", "ingredient 2 with quantity"],
+        "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? ' (include cross-contamination prevention if relevant)' : ''}", "Step 2 detailed instruction"],
         "cookingTime": "Total cooking time",
         "servings": "Number of servings",
-        "tips": "Chef's tips for perfection"
+        "tips": "Chef's tips for perfection${hasDietaryPreferences ? ' including dietary compliance notes' : ''}"
       }
     }
   ],
   "totalCost": 100,
-  "chefsNotes": "2-3 sentences about wine pairing, serving order, or special preparation notes"
+  "chefsNotes": "2-3 sentences about wine pairing, serving order, and${hasDietaryPreferences ? ' how dietary restrictions were honored while maintaining culinary integrity' : ' special preparation notes'}"
 }
 
-## Guidelines:
-- Budget is per person in ${input.currency}
+# Guidelines
 - Create 4-6 dishes that build a cohesive dining narrative
-- Total cost per person should be within 90-100% of the budget
 - Consider the location's local ingredients and seasonality for the date
 - If equipment is limited, adapt techniques accordingly
 - If a special ingredient is mentioned, make it shine in at least one dish
-- Recipes should be detailed enough for a skilled home cook to follow`;
+- Recipes should be detailed enough for a skilled home cook to follow
+${hasDietaryPreferences ? '- CRITICAL: Every dish must comply with specified dietary preferences. Never include restricted ingredients.' : ''}`;
 
     const atmospherePrompt = hasAtmosphere 
       ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) - subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs and seasonal symbolism`
       : '';
 
     const languageInstruction = input.language === 'cn' 
-      ? 'Chinese only (\u5168\u90E8\u4F7F\u7528\u4E2D\u6587\uFF0C\u5305\u62EC\u83DC\u540D\u3001\u63CF\u8FF0\u3001\u98DF\u8C31\u6B65\u9AA4\u7B49\u6240\u6709\u5185\u5BB9)' 
+      ? 'Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)' 
       : input.language === 'bilingual' 
         ? 'Bilingual (English primary with Chinese names)' 
         : 'English only';
@@ -363,7 +458,13 @@ ${atmosphereContext}
 - Special ingredient request: ${safeSpecialIngredient || 'Chef\'s choice'}
 - Language preference: ${languageInstruction}
 - Request nonce: ${requestNonce}
-${atmospherePrompt}
+${hasDietaryPreferences ? `
+**DIETARY REQUIREMENTS (MUST COMPLY)**:
+- Allergens to STRICTLY AVOID: ${allergensText}
+- Religious Requirements: ${religiousText}
+- Ethical Preferences: ${ethicalText}
+- Fasting Observances: ${fastingText}
+` : ''}${atmospherePrompt}
 
 Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.
 
@@ -371,7 +472,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
 - It MUST be unique and specific to THIS menu
 - It MUST include a reference to: the location (${safeLocation}), OR the season/date, OR a signature ingredient
 - NEVER use generic phrases like "Embrace the...", "Whisper of...", "Symphony of...", "Journey through..."
-- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (\u4E2D\u6587), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}`;
+- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}${hasDietaryPreferences ? '\n\nCRITICAL DIETARY COMPLIANCE: Every single dish MUST comply with the specified dietary preferences. Do NOT include any restricted ingredients. Clearly label substitutions and dietary compliance in dish descriptions and recipes.' : ''}`;
 
     console.log("Calling AI gateway for menu generation");
 
