@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Calendar, DollarSign, Users, ChefHat, Leaf, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LocationInput } from '@/components/LocationInput';
 import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelector';
+import { PreferencesAccordion } from '@/components/PreferencesAccordion';
 import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
 import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     specialIngredient: '',
     language: 'en',
     atmosphere: 'standard',
+    allergens: [],
+    restrictions: [],
   });
 
   // Set default date to next Saturday if not provided
@@ -81,6 +84,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       } : undefined,
     }));
   };
+
+  const handlePreferencesChange = useCallback((allergens: string[], restrictions: string[]) => {
+    setInput(prev => ({ ...prev, allergens, restrictions }));
+  }, []);
 
   const handleSubmit = () => {
     onGenerate(input);
@@ -270,8 +277,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 value={input.specialIngredient}
                 onChange={(e) => setInput(prev => ({ ...prev, specialIngredient: e.target.value }))}
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-              />
+            />
             </div>
+
+            {/* Preferences Accordion */}
+            <PreferencesAccordion onPreferencesChange={handlePreferencesChange} />
 
             {/* Language */}
             <div className="space-y-3">
