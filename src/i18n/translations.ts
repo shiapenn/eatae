@@ -503,6 +503,10 @@ export const translations = {
       subscriptionSuccess: "Subscription activated!",
       subscriptionCanceled: "Subscription canceled",
       manageSubscription: "Manage Subscription",
+      switchToAnnual: "Switch to annual billing",
+      andSave18: "and save 18% on your",
+      subscription: "subscription",
+      orUpgradeToProHost: "Or upgrade to Pro Host annual for unlimited everything.",
       tiers: {
         free: "Free",
         homeChef: "Home Chef",
@@ -1151,6 +1155,10 @@ export const translations = {
       subscriptionSuccess: "订阅已激活！",
       subscriptionCanceled: "订阅已取消",
       manageSubscription: "管理订阅",
+      switchToAnnual: "切换到年付",
+      andSave18: "可节省18%，您的",
+      subscription: "订阅",
+      orUpgradeToProHost: "或升级到专业大厨年付享受无限一切。",
       tiers: {
         free: "免费",
         homeChef: "家庭小厨",

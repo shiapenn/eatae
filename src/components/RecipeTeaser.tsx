@@ -61,18 +61,6 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
         {/* AI Safety Banner */}
         <RecipeSafetyBanner />
 
-        {/* Upgrade Banner - simplified message */}
-        <div className="mx-6 mt-4 p-4 bg-gold/5 border border-gold/20 rounded-lg">
-          <div className="flex items-center justify-center gap-3 text-center">
-            <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
-              <Lock className="w-4 h-4 text-gold" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {t.recipeTeaser?.upgradeToSeeFullRecipe || 'Upgrade to see full recipe'}
-            </p>
-          </div>
-        </div>
-
         {/* Content */}
         <div className="overflow-y-auto max-h-[calc(90vh-320px)] p-6 space-y-6">
           {/* Meta info */}

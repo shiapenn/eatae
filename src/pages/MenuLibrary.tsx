@@ -189,9 +189,6 @@ export default function MenuLibrary() {
                           )}>
                             {menu.menu_name}
                           </h3>
-                          <Badge variant="secondary" className="text-[10px] sm:text-xs px-1.5 py-0 h-5 flex-shrink-0 bg-stone/10 text-stone border-stone/20">
-                            {t.library.basicMenu}
-                          </Badge>
                         </div>
                         {/* Show carte blanche phrase if different from menu_name */}
                         {menu.carte_blanche_phrase && menu.carte_blanche_phrase !== menu.menu_name && (
