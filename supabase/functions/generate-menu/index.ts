@@ -37,24 +37,24 @@ function cleanupRateLimitMap() {
 function checkRateLimit(ip: string): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now();
   const entry = rateLimitMap.get(ip);
-  
+
   // Clean up occasionally (roughly every 100 requests)
   if (Math.random() < 0.01) {
     cleanupRateLimitMap();
   }
-  
+
   if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
     // New window
     rateLimitMap.set(ip, { count: 1, windowStart: now });
     return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetIn: RATE_LIMIT_WINDOW_MS };
   }
-  
+
   if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
     // Rate limit exceeded
     const resetIn = RATE_LIMIT_WINDOW_MS - (now - entry.windowStart);
     return { allowed: false, remaining: 0, resetIn };
   }
-  
+
   // Increment count
   entry.count++;
   const remaining = RATE_LIMIT_MAX_REQUESTS - entry.count;
@@ -70,17 +70,17 @@ function getClientIP(req: Request): string {
     // x-forwarded-for can contain multiple IPs, take the first one
     return forwarded.split(",")[0].trim();
   }
-  
+
   const realIP = req.headers.get("x-real-ip");
   if (realIP) {
     return realIP.trim();
   }
-  
+
   const cfConnectingIP = req.headers.get("cf-connecting-ip");
   if (cfConnectingIP) {
     return cfConnectingIP.trim();
   }
-  
+
   // Fallback - this shouldn't happen in production
   return "unknown";
 }
@@ -101,7 +101,7 @@ interface MenuInput {
   persons: number;
   devices: string[];
   specialIngredient: string;
-  language: 'en' | 'cn' | 'bilingual';
+  language: "en" | "cn" | "bilingual";
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
   allergens?: string[];
@@ -110,34 +110,34 @@ interface MenuInput {
 
 // Input validation functions
 function validateInput(input: unknown): { valid: boolean; error?: string; data?: MenuInput } {
-  if (!input || typeof input !== 'object') {
+  if (!input || typeof input !== "object") {
     return { valid: false, error: "Invalid input format" };
   }
 
   const i = input as Record<string, unknown>;
 
   // Location validation
-  if (typeof i.location !== 'string' || i.location.length < 1 || i.location.length > 200) {
+  if (typeof i.location !== "string" || i.location.length < 1 || i.location.length > 200) {
     return { valid: false, error: "Location must be 1-200 characters" };
   }
 
   // Date validation (YYYY-MM-DD format)
-  if (typeof i.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(i.date)) {
+  if (typeof i.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(i.date)) {
     return { valid: false, error: "Date must be in YYYY-MM-DD format" };
   }
 
   // Budget validation
-  if (typeof i.budget !== 'number' || i.budget < 1 || i.budget > 10000) {
+  if (typeof i.budget !== "number" || i.budget < 1 || i.budget > 10000) {
     return { valid: false, error: "Budget must be between 1 and 10,000" };
   }
 
   // Currency validation (3-letter code)
-  if (typeof i.currency !== 'string' || !/^[A-Z]{3}$/.test(i.currency)) {
+  if (typeof i.currency !== "string" || !/^[A-Z]{3}$/.test(i.currency)) {
     return { valid: false, error: "Currency must be a 3-letter code" };
   }
 
   // Persons validation
-  if (typeof i.persons !== 'number' || !Number.isInteger(i.persons) || i.persons < 1 || i.persons > 50) {
+  if (typeof i.persons !== "number" || !Number.isInteger(i.persons) || i.persons < 1 || i.persons > 50) {
     return { valid: false, error: "Persons must be between 1 and 50" };
   }
 
@@ -146,45 +146,45 @@ function validateInput(input: unknown): { valid: boolean; error?: string; data?:
     return { valid: false, error: "Devices must be an array with max 20 items" };
   }
   for (const d of i.devices) {
-    if (typeof d !== 'string' || d.length > 100) {
+    if (typeof d !== "string" || d.length > 100) {
       return { valid: false, error: "Each device must be a string under 100 characters" };
     }
   }
 
   // Special ingredient validation
-  if (typeof i.specialIngredient !== 'string' || i.specialIngredient.length > 200) {
+  if (typeof i.specialIngredient !== "string" || i.specialIngredient.length > 200) {
     return { valid: false, error: "Special ingredient must be under 200 characters" };
   }
 
   // Language validation
-  if (!['en', 'cn', 'bilingual'].includes(i.language as string)) {
+  if (!["en", "cn", "bilingual"].includes(i.language as string)) {
     return { valid: false, error: "Language must be 'en', 'cn', or 'bilingual'" };
   }
 
   // Atmosphere validation (optional)
-  if (i.atmosphere !== undefined && (typeof i.atmosphere !== 'string' || i.atmosphere.length > 50)) {
+  if (i.atmosphere !== undefined && (typeof i.atmosphere !== "string" || i.atmosphere.length > 50)) {
     return { valid: false, error: "Atmosphere must be under 50 characters" };
   }
 
   // AtmosphereData validation (optional)
   if (i.atmosphereData !== undefined) {
     const ad = i.atmosphereData as Record<string, unknown>;
-    if (typeof ad !== 'object') {
+    if (typeof ad !== "object") {
       return { valid: false, error: "Invalid atmosphere data format" };
     }
-    if (typeof ad.id !== 'string' || ad.id.length > 50) {
+    if (typeof ad.id !== "string" || ad.id.length > 50) {
       return { valid: false, error: "Atmosphere ID must be under 50 characters" };
     }
-    if (typeof ad.name !== 'string' || ad.name.length > 100) {
+    if (typeof ad.name !== "string" || ad.name.length > 100) {
       return { valid: false, error: "Atmosphere name must be under 100 characters" };
     }
-    if (typeof ad.nameCn !== 'string' || ad.nameCn.length > 100) {
+    if (typeof ad.nameCn !== "string" || ad.nameCn.length > 100) {
       return { valid: false, error: "Atmosphere Chinese name must be under 100 characters" };
     }
-    if (typeof ad.motif !== 'string' || ad.motif.length > 500) {
+    if (typeof ad.motif !== "string" || ad.motif.length > 500) {
       return { valid: false, error: "Atmosphere motif must be under 500 characters" };
     }
-    if (typeof ad.colorAccent !== 'string' || ad.colorAccent.length > 20) {
+    if (typeof ad.colorAccent !== "string" || ad.colorAccent.length > 20) {
       return { valid: false, error: "Atmosphere color accent must be under 20 characters" };
     }
   }
@@ -195,7 +195,7 @@ function validateInput(input: unknown): { valid: boolean; error?: string; data?:
       return { valid: false, error: "Allergens must be an array with max 20 items" };
     }
     for (const a of i.allergens) {
-      if (typeof a !== 'string' || a.length > 50) {
+      if (typeof a !== "string" || a.length > 50) {
         return { valid: false, error: "Each allergen must be a string under 50 characters" };
       }
     }
@@ -207,7 +207,7 @@ function validateInput(input: unknown): { valid: boolean; error?: string; data?:
       return { valid: false, error: "Restrictions must be an array with max 20 items" };
     }
     for (const r of i.restrictions) {
-      if (typeof r !== 'string' || r.length > 50) {
+      if (typeof r !== "string" || r.length > 50) {
         return { valid: false, error: "Each restriction must be a string under 50 characters" };
       }
     }
@@ -219,8 +219,8 @@ function validateInput(input: unknown): { valid: boolean; error?: string; data?:
 // Sanitize strings to prevent prompt injection
 function sanitizeForPrompt(text: string): string {
   return text
-    .replace(/\n{3,}/g, '\n\n') // Limit consecutive newlines
-    .replace(/[<>]/g, '') // Remove angle brackets
+    .replace(/\n{3,}/g, "\n\n") // Limit consecutive newlines
+    .replace(/[<>]/g, "") // Remove angle brackets
     .trim()
     .slice(0, 500); // Enforce max length
 }
@@ -232,13 +232,13 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
 
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
-    if (msg.includes('rate limit') || msg.includes('429')) {
+    if (msg.includes("rate limit") || msg.includes("429")) {
       return { message: "Too many requests. Please try again in a moment.", statusCode: 429 };
     }
-    if (msg.includes('credit') || msg.includes('402')) {
+    if (msg.includes("credit") || msg.includes("402")) {
       return { message: "Service temporarily unavailable. Please try again later.", statusCode: 503 };
     }
-    if (msg.includes('parse') || msg.includes('json')) {
+    if (msg.includes("parse") || msg.includes("json")) {
       return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
     }
   }
@@ -254,81 +254,85 @@ serve(async (req) => {
   // ============= Rate Limiting Check =============
   const clientIP = getClientIP(req);
   const rateLimit = checkRateLimit(clientIP);
-  
+
   console.log(`Rate limit check for IP ${clientIP}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
-  
+
   if (!rateLimit.allowed) {
     const resetMinutes = Math.ceil(rateLimit.resetIn / 60000);
     console.warn(`Rate limit exceeded for IP ${clientIP}. Reset in ${resetMinutes} minutes.`);
     return new Response(
-      JSON.stringify({ 
-        error: `Too many requests. Please try again in ${resetMinutes} minute${resetMinutes > 1 ? 's' : ''}.` 
+      JSON.stringify({
+        error: `Too many requests. Please try again in ${resetMinutes} minute${resetMinutes > 1 ? "s" : ""}.`,
       }),
-      { 
-        status: 429, 
-        headers: { 
-          ...corsHeaders, 
+      {
+        status: 429,
+        headers: {
+          ...corsHeaders,
           "Content-Type": "application/json",
           "Retry-After": String(Math.ceil(rateLimit.resetIn / 1000)),
           "X-RateLimit-Remaining": "0",
-          "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetIn / 1000))
-        } 
-      }
+          "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetIn / 1000)),
+        },
+      },
     );
   }
 
   try {
     const body = await req.json();
-    
+
     // Validate input early
     const validation = validateInput(body.input);
     if (!validation.valid) {
-      return new Response(
-        JSON.stringify({ error: validation.error }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: validation.error }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
-    
+
     const input = validation.data!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    
+
     if (!LOVABLE_API_KEY) {
       console.error("LOVABLE_API_KEY is not configured");
-      return new Response(
-        JSON.stringify({ error: "Service configuration error. Please try again later." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Service configuration error. Please try again later." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Build atmosphere context if selected (sanitized)
-    const hasAtmosphere = input.atmosphere && input.atmosphere !== 'standard' && input.atmosphereData;
-    const atmosphereContext = hasAtmosphere ? `
+    const hasAtmosphere = input.atmosphere && input.atmosphere !== "standard" && input.atmosphereData;
+    const atmosphereContext = hasAtmosphere
+      ? `
 ## Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)})
 The menu should subtly incorporate the essence of this traditional Chinese festival/solar term:
 - Motif: ${sanitizeForPrompt(input.atmosphereData!.motif)}
 - Integrate symbolic references naturally through ingredients and descriptions
 - Subtle narrative elements evoking this season's spirit
 - The atmosphere should enhance, not override, the core elegant aesthetic
-` : '';
+`
+      : "";
 
     // Format dietary preferences for prompt
-    const allergens = input.allergens?.filter(a => a !== 'None') || [];
-    const restrictions = input.restrictions?.filter(r => r !== 'None') || [];
-    
+    const allergens = input.allergens?.filter((a) => a !== "None") || [];
+    const restrictions = input.restrictions?.filter((r) => r !== "None") || [];
+
     // Categorize restrictions
-    const religiousRestrictions = restrictions.filter(r => ['Halal', 'Kosher', 'Hindu', 'Buddhist', 'Jain'].includes(r));
-    const ethicalRestrictions = restrictions.filter(r => ['Vegetarian', 'Vegan', 'Pescatarian'].includes(r));
-    const fastingObservances = restrictions.filter(r => ['Ramadan', 'Lent'].includes(r));
-    
-    const allergensText = allergens.length > 0 ? allergens.join(', ') : 'None specified';
-    const religiousText = religiousRestrictions.length > 0 ? religiousRestrictions.join(', ') : 'None specified';
-    const ethicalText = ethicalRestrictions.length > 0 ? ethicalRestrictions.join(', ') : 'None specified';
-    const fastingText = fastingObservances.length > 0 ? fastingObservances.join(', ') : 'None specified';
-    
+    const religiousRestrictions = restrictions.filter((r) =>
+      ["Halal", "Kosher", "Hindu", "Buddhist", "Jain"].includes(r),
+    );
+    const ethicalRestrictions = restrictions.filter((r) => ["Vegetarian", "Vegan", "Pescatarian"].includes(r));
+    const fastingObservances = restrictions.filter((r) => ["Ramadan", "Lent"].includes(r));
+
+    const allergensText = allergens.length > 0 ? allergens.join(", ") : "None specified";
+    const religiousText = religiousRestrictions.length > 0 ? religiousRestrictions.join(", ") : "None specified";
+    const ethicalText = ethicalRestrictions.length > 0 ? ethicalRestrictions.join(", ") : "None specified";
+    const fastingText = fastingObservances.length > 0 ? fastingObservances.join(", ") : "None specified";
+
     const hasDietaryPreferences = allergens.length > 0 || restrictions.length > 0;
-    const dietaryPreferencesText = hasDietaryPreferences 
+    const dietaryPreferencesText = hasDietaryPreferences
       ? `Allergens: ${allergensText}; Religious: ${religiousText}; Ethical: ${ethicalText}; Fasting: ${fastingText}`
-      : 'None specified';
+      : "None specified";
 
     const systemPrompt = `# Role & Identity
 
@@ -343,9 +347,9 @@ Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 - Date: ${input.date}
 - Diners: ${input.persons}
 - Budget: ${input.budget} ${input.currency} (strict ceiling)
-- Menu Language: ${input.language === 'cn' ? 'Chinese only' : input.language === 'bilingual' ? 'Bilingual (English primary with Chinese names)' : 'English only'}
-- Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || 'Chef\'s choice'}
-- Available Devices: ${input.devices.map(d => sanitizeForPrompt(d)).join(', ') || 'Full professional kitchen'}
+- Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
+- Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
+- Available Devices: ${input.devices.map((d) => sanitizeForPrompt(d)).join(", ") || "Full professional kitchen"}
 - Dietary Preferences: ${dietaryPreferencesText}
 ${atmosphereContext}
 
@@ -366,7 +370,9 @@ If budget < $75/person: Prioritize zero-cost heat (charcoal, solar, geothermal)
 Every dish must tell a story connecting the ingredient's origin to the diner's experience.
 
 ## Rule 4: Dietary Compliance (CRITICAL)
-${hasDietaryPreferences ? `
+${
+  hasDietaryPreferences
+    ? `
 **Allergen Safety**: Strictly avoid ALL specified allergens: ${allergensText}
 → Provide safe, nutritionally equivalent substitutions with clear labeling
 → Include explicit cross-contamination prevention warnings
@@ -377,15 +383,18 @@ ${hasDietaryPreferences ? `
 → Hindu/Buddhist/Jain: Respect vegetarian principles and ingredient restrictions
 
 **Ethical Alignment**: Follow ALL ethical preferences: ${ethicalText}
-→ Vegetarian/Vegan: Complete animal product exclusion with protein alternatives
-→ Pescatarian: Fish only, no other meat
+→ Vegetarian: Vegetarians avoid meat and fish but typically consume other animal products like dairy (milk, cheese, yogurt) and eggs.
+→ Vegan: Vegans avoid all animal-derived products, including meat, fish, dairy, eggs, and honey. They also avoid products like gelatin, which is made from animal collagen.
+→ Pescatarian: Pescatarians eat fish and seafood but avoid other types of meat (beef, chicken, pork, etc.). They may also include dairy and eggs, depending on individual choices.
 
 **Fasting Observances**: Accommodate timing and content restrictions: ${fastingText}
 → Ramadan: Lighter meals, post-sunset timing considerations
 → Lent: Meat restrictions on specific days, lighter meal profiles
 
 **Substitution Transparency**: Clearly label all ingredient replacements in recipes and dish descriptions
-` : 'No specific dietary restrictions specified.'}
+`
+    : "No specific dietary restrictions specified."
+}
 
 # Output Format (JSON)
 
@@ -398,11 +407,11 @@ ${hasDietaryPreferences ? `
   "manifesto": [
     "Line 1 of chef's philosophy (max 15 words) - 1 sensory verb + 1 geographic noun",
     "Line 2 continuing the narrative",
-    "Line 3 concluding thought${hasDietaryPreferences ? ' - subtle acknowledgment of dietary approach if significant' : ''}"
+    "Line 3 concluding thought${hasDietaryPreferences ? " - subtle acknowledgment of dietary approach if significant" : ""}"
   ],
   "dishes": [
     {
-      "name": "Dish Name in English${hasDietaryPreferences ? ' (include dietary notes like dairy-free, halal-certified in parentheses)' : ''}",
+      "name": "Dish Name in English${hasDietaryPreferences ? " (include dietary notes like dairy-free, halal-certified in parentheses)" : ""}",
       "nameCn": "中文菜名",
       "cost": 25,
       "intro": "2-3 sentence poetic description using [Rare Origin]·[Core Technique]·[Flavor Climax]·[Abstract Finish] format. Use only · as separator.",
@@ -411,16 +420,16 @@ ${hasDietaryPreferences ? `
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
       "unitCost": "Cost breakdown per serving",
       "recipe": {
-        "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? ' (note substitutions)' : ''}", "ingredient 2 with quantity"],
-        "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? ' (include cross-contamination prevention if relevant)' : ''}", "Step 2 detailed instruction"],
+        "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? " (note substitutions)" : ""}", "ingredient 2 with quantity"],
+        "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? " (include cross-contamination prevention if relevant)" : ""}", "Step 2 detailed instruction"],
         "cookingTime": "Total cooking time",
         "servings": "Number of servings",
-        "tips": "Chef's tips for perfection${hasDietaryPreferences ? ' including dietary compliance notes' : ''}"
+        "tips": "Chef's tips for perfection${hasDietaryPreferences ? " including dietary compliance notes" : ""}"
       }
     }
   ],
   "totalCost": 100,
-  "chefsNotes": "2-3 sentences about wine pairing, serving order, and${hasDietaryPreferences ? ' how dietary restrictions were honored while maintaining culinary integrity' : ' special preparation notes'}"
+  "chefsNotes": "2-3 sentences about wine pairing, serving order, and${hasDietaryPreferences ? " how dietary restrictions were honored while maintaining culinary integrity" : " special preparation notes"}"
 }
 
 # Guidelines
@@ -429,42 +438,47 @@ ${hasDietaryPreferences ? `
 - If equipment is limited, adapt techniques accordingly
 - If a special ingredient is mentioned, make it shine in at least one dish
 - Recipes should be detailed enough for a skilled home cook to follow
-${hasDietaryPreferences ? '- CRITICAL: Every dish must comply with specified dietary preferences. Never include restricted ingredients.' : ''}`;
+${hasDietaryPreferences ? "- CRITICAL: Every dish must comply with specified dietary preferences. Never include restricted ingredients." : ""}`;
 
-    const atmospherePrompt = hasAtmosphere 
+    const atmospherePrompt = hasAtmosphere
       ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) - subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs and seasonal symbolism`
-      : '';
+      : "";
 
-    const languageInstruction = input.language === 'cn' 
-      ? 'Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)' 
-      : input.language === 'bilingual' 
-        ? 'Bilingual (English primary with Chinese names)' 
-        : 'English only';
+    const languageInstruction =
+      input.language === "cn"
+        ? "Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)"
+        : input.language === "bilingual"
+          ? "Bilingual (English primary with Chinese names)"
+          : "English only";
 
     // A tiny nonce helps ensure the carte blanche phrase isn't repeated across identical inputs.
     const requestNonce = crypto.randomUUID();
 
     // Sanitize user-provided strings for prompt
     const safeLocation = sanitizeForPrompt(input.location);
-    const safeSpecialIngredient = sanitizeForPrompt(input.specialIngredient || '');
-    const safeDevices = input.devices.map(d => sanitizeForPrompt(d)).join(', ');
+    const safeSpecialIngredient = sanitizeForPrompt(input.specialIngredient || "");
+    const safeDevices = input.devices.map((d) => sanitizeForPrompt(d)).join(", ");
 
     const userPrompt = `Create a menu for:
 - Location: ${safeLocation}
 - Date: ${input.date}
 - Budget: ${input.budget} ${input.currency} per person
 - Number of guests: ${input.persons}
-- Available equipment: ${safeDevices.length > 0 ? safeDevices : 'Full professional kitchen'}
-- Special ingredient request: ${safeSpecialIngredient || 'Chef\'s choice'}
+- Available equipment: ${safeDevices.length > 0 ? safeDevices : "Full professional kitchen"}
+- Special ingredient request: ${safeSpecialIngredient || "Chef's choice"}
 - Language preference: ${languageInstruction}
 - Request nonce: ${requestNonce}
-${hasDietaryPreferences ? `
+${
+  hasDietaryPreferences
+    ? `
 **DIETARY REQUIREMENTS (MUST COMPLY)**:
 - Allergens to STRICTLY AVOID: ${allergensText}
 - Religious Requirements: ${religiousText}
 - Ethical Preferences: ${ethicalText}
 - Fasting Observances: ${fastingText}
-` : ''}${atmospherePrompt}
+`
+    : ""
+}${atmospherePrompt}
 
 Generate a complete menu following the JSON format exactly. Make sure dishes are appropriate for the location's seasonal availability on the given date.
 
@@ -472,7 +486,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
 - It MUST be unique and specific to THIS menu
 - It MUST include a reference to: the location (${safeLocation}), OR the season/date, OR a signature ingredient
 - NEVER use generic phrases like "Embrace the...", "Whisper of...", "Symphony of...", "Journey through..."
-- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === 'cn' ? '\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields.' : ''}${hasDietaryPreferences ? '\n\nCRITICAL DIETARY COMPLIANCE: Every single dish MUST comply with the specified dietary preferences. Do NOT include any restricted ingredients. Clearly label substitutions and dietary compliance in dish descriptions and recipes.' : ''}`;
+- Good examples: "Sichuan Winter Fire Bloom", "Melbourne Autumn Lamb Trail", "Kyoto Cherry Blossom Feast"${input.language === "cn" ? "\n\nIMPORTANT: All text content must be in Chinese (中文), including dish names, descriptions, manifesto, chef notes, recipe instructions, and all other textual fields." : ""}${hasDietaryPreferences ? "\n\nCRITICAL DIETARY COMPLIANCE: Every single dish MUST comply with the specified dietary preferences. Do NOT include any restricted ingredients. Clearly label substitutions and dietary compliance in dish descriptions and recipes." : ""}`;
 
     console.log("Calling AI gateway for menu generation");
 
@@ -497,37 +511,37 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
       // Log detailed error server-side
       const errorText = await response.text();
       console.error("AI gateway error:", response.status, errorText);
-      
+
       // Return generic user-friendly messages
       if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Too many requests. Please try again in a moment." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "Too many requests. Please try again in a moment." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
       if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "Service temporarily unavailable. Please try again later." }),
-          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "Service temporarily unavailable. Please try again later." }), {
+          status: 503,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
-      
-      return new Response(
-        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+
+      return new Response(JSON.stringify({ error: "Failed to generate menu. Please try again." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const data = await response.json();
     console.log("AI response received");
-    
+
     let content = data.choices?.[0]?.message?.content;
     if (!content) {
       console.error("No content in AI response");
-      return new Response(
-        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Failed to generate menu. Please try again." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Clean the content - remove markdown code blocks if present
@@ -546,18 +560,18 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     // Fix missing commas between array string elements: "text"\n          "text" -> "text",\n          "text"
     content = content.replace(/"\s*\n(\s*)"(?![:,\]}])/g, '",\n$1"');
     // Fix missing commas between array objects: }\n          { -> },\n          {
-    content = content.replace(/\}\s*\n(\s*)\{/g, '},\n$1{');
+    content = content.replace(/\}\s*\n(\s*)\{/g, "},\n$1{");
     // Fix trailing commas before closing brackets: ,] -> ]
-    content = content.replace(/,(\s*[\]\}])/g, '$1');
+    content = content.replace(/,(\s*[\]\}])/g, "$1");
 
     // Function to repair truncated JSON
     const repairTruncatedJson = (jsonStr: string): string => {
       let repaired = jsonStr;
-      
+
       // If JSON appears truncated (doesn't end with }), try to repair it
-      if (!repaired.trim().endsWith('}')) {
+      if (!repaired.trim().endsWith("}")) {
         console.log("Detected truncated JSON, attempting repair...");
-        
+
         // Find the last complete dish by looking for the last complete recipe object
         const lastCompleteRecipeEnd = repaired.lastIndexOf('"tips":');
         if (lastCompleteRecipeEnd !== -1) {
@@ -569,7 +583,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
           if (repaired[pos] === '"') {
             pos++; // Skip opening quote
             while (pos < repaired.length) {
-              if (repaired[pos] === '\\' && pos + 1 < repaired.length) {
+              if (repaired[pos] === "\\" && pos + 1 < repaired.length) {
                 pos += 2; // Skip escaped character
               } else if (repaired[pos] === '"') {
                 pos++; // Include closing quote
@@ -580,7 +594,9 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
             }
           }
           // Now we need to close: recipe }, dish }, dishes array ], and root }
-          repaired = repaired.substring(0, pos) + '}}],"totalCost":0,"chefsNotes":"Menu generation was truncated. Please regenerate for complete details."}';
+          repaired =
+            repaired.substring(0, pos) +
+            '}}],"totalCost":0,"chefsNotes":"Menu generation was truncated. Please regenerate for complete details."}';
         } else {
           // Fallback: try to close any open structures
           // Count open braces and brackets
@@ -588,13 +604,13 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
           let openBrackets = 0;
           let inString = false;
           let escape = false;
-          
+
           for (const char of repaired) {
             if (escape) {
               escape = false;
               continue;
             }
-            if (char === '\\' && inString) {
+            if (char === "\\" && inString) {
               escape = true;
               continue;
             }
@@ -603,31 +619,31 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
               continue;
             }
             if (!inString) {
-              if (char === '{') openBraces++;
-              else if (char === '}') openBraces--;
-              else if (char === '[') openBrackets++;
-              else if (char === ']') openBrackets--;
+              if (char === "{") openBraces++;
+              else if (char === "}") openBraces--;
+              else if (char === "[") openBrackets++;
+              else if (char === "]") openBrackets--;
             }
           }
-          
+
           // If we're in a string, close it
           if (inString) {
             repaired += '"';
           }
-          
+
           // Close any open structures
           while (openBrackets > 0) {
-            repaired += ']';
+            repaired += "]";
             openBrackets--;
           }
           while (openBraces > 0) {
-            repaired += '}';
+            repaired += "}";
             openBraces--;
           }
         }
         console.log("JSON repair completed");
       }
-      
+
       return repaired;
     };
 
@@ -636,7 +652,7 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
       menu = JSON.parse(content);
     } catch (parseError) {
       console.error("JSON parse error");
-      
+
       // Try to repair truncated JSON
       try {
         const repairedContent = repairTruncatedJson(content);
@@ -644,10 +660,10 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
         console.log("Successfully parsed repaired JSON");
       } catch (repairError) {
         console.error("JSON repair also failed");
-        return new Response(
-          JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "Failed to generate menu. Please try again." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
     }
     console.log("Menu generated successfully");
@@ -657,9 +673,9 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
     });
   } catch (error) {
     const { message, statusCode } = getUserFriendlyError(error);
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: statusCode, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ error: message }), {
+      status: statusCode,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });
