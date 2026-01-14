@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { ChevronDown, AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, X, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { usePreferences } from '@/hooks/usePreferences';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 // Allergen options
 const ALLERGENS = [
@@ -63,7 +64,7 @@ interface PreferencesAccordionProps {
 }
 
 export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
-  const { language } = useLanguage();
+  const { language, t: translations } = useLanguage();
   const t = language === 'zh' ? 'zh' : 'en';
   
   const {
@@ -145,42 +146,36 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
   return (
     <div className="space-y-3">
-      {/* Accordion Header */}
-      <button
-        type="button"
+      {/* Header - matching Available Equipment style */}
+      <Label 
+        className="flex items-center gap-2 text-charcoal flex-wrap cursor-pointer"
         onClick={handleExpandToggle}
-        className={cn(
-          "w-full flex items-center justify-between p-4 rounded-lg border transition-all",
-          "bg-ivory border-stone/20 hover:border-gold",
-          expanded && "border-gold bg-gold/5"
-        )}
-        aria-expanded={expanded}
-        aria-controls="preferences-content"
       >
-        <div className="flex items-center gap-2">
-          <span className="text-charcoal font-medium">
-            {t === 'zh' ? '\u504F\u597D\u8BBE\u7F6E' : 'Preferences'}
-          </span>
-          {activeCount > 0 && (
-            <span className="px-2 py-0.5 text-xs rounded-full bg-gold/20 text-gold-dark font-medium">
-              {activeCount}
-            </span>
-          )}
-        </div>
-        <ChevronDown 
-          className={cn(
-            "w-5 h-5 text-stone transition-transform duration-200",
-            expanded && "rotate-180"
-          )} 
-        />
-      </button>
+        <Heart className="w-4 h-4 text-gold" />
+        <span>{t === 'zh' ? '\u504F\u597D\u8BBE\u7F6E' : 'Preferences'}</span>
+        <span className="text-stone text-xs">
+          {t === 'zh' ? '(\u53EF\u9009)' : '(optional)'}
+          {activeCount > 0 && ` \u2022 ${activeCount} ${t === 'zh' ? '\u5DF2\u9009' : 'selected'}`}
+        </span>
+      </Label>
 
-      {/* Accordion Content */}
-      {expanded && (
-        <div 
-          id="preferences-content"
-          className="space-y-6 px-1 animate-fade-up"
+      {/* Collapsed state - show expand button */}
+      {!expanded && (
+        <button
+          type="button"
+          onClick={handleExpandToggle}
+          className={cn(
+            "px-3 py-1.5 text-sm rounded-full border transition-all",
+            "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+          )}
         >
+          {t === 'zh' ? '\u70B9\u51FB\u5C55\u5F00' : 'Click to expand'}
+        </button>
+      )}
+
+      {/* Expanded Content */}
+      {expanded && (
+        <div className="space-y-5 animate-fade-up">
           {/* Conflict Warning */}
           {conflictWarning && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
@@ -196,11 +191,11 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           )}
 
           {/* Allergens Section */}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-charcoal">
+              <span className="text-xs text-stone uppercase tracking-wider">
                 {t === 'zh' ? '\u8FC7\u654F\u539F\u89C4\u907F' : 'Allergens to Avoid'}
-              </label>
+              </span>
               {preferences.allergens.length > 0 && (
                 <Button
                   type="button"
@@ -213,15 +208,14 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="flex flex-wrap gap-2">
               {ALLERGENS.map(allergen => (
                 <button
                   key={allergen.id}
                   type="button"
                   onClick={() => toggleAllergen(allergen.id)}
                   className={cn(
-                    "px-3 py-2.5 text-sm rounded-md border transition-all min-h-[44px]",
-                    "focus:outline-none focus:ring-2 focus:ring-gold/50",
+                    "px-3 py-1.5 text-sm rounded-full border transition-all",
                     preferences.allergens.includes(allergen.id)
                       ? "bg-charcoal text-ivory border-charcoal"
                       : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
@@ -237,9 +231,9 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           {/* Dietary Restrictions Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-charcoal">
+              <span className="text-xs text-stone uppercase tracking-wider">
                 {t === 'zh' ? '\u996E\u98DF\u9650\u5236' : 'Dietary Restrictions'}
-              </label>
+              </span>
               {preferences.restrictions.length > 0 && (
                 <Button
                   type="button"
@@ -255,18 +249,17 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
             {Object.entries(RESTRICTION_CATEGORIES).map(([categoryKey, category]) => (
               <div key={categoryKey} className="space-y-2">
-                <span className="text-xs text-stone uppercase tracking-wider">
+                <span className="text-xs text-stone/70 uppercase tracking-wider">
                   {category[t]}
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="flex flex-wrap gap-2">
                   {category.items.map(item => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => toggleRestriction(item.id)}
                       className={cn(
-                        "px-3 py-2.5 text-sm rounded-md border transition-all min-h-[44px]",
-                        "focus:outline-none focus:ring-2 focus:ring-gold/50",
+                        "px-3 py-1.5 text-sm rounded-full border transition-all",
                         preferences.restrictions.includes(item.id)
                           ? "bg-charcoal text-ivory border-charcoal"
                           : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
@@ -280,6 +273,15 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
               </div>
             ))}
           </div>
+
+          {/* Collapse button */}
+          <button
+            type="button"
+            onClick={handleExpandToggle}
+            className="text-xs text-stone hover:text-charcoal transition-colors"
+          >
+            {t === 'zh' ? '\u6536\u8D77' : 'Collapse'}
+          </button>
         </div>
       )}
     </div>
