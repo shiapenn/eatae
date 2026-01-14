@@ -19,12 +19,13 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
   if (!dish.recipe) return null;
 
   // Get first 2 ingredients and first step for teaser
-  const teaserIngredients = Array.isArray(dish.recipe.ingredients)
-    ? dish.recipe.ingredients.slice(0, 2)
-    : Object.entries(dish.recipe.ingredients).slice(0, 2).map(([name, qty]) => `${qty} ${name}`);
+  const ingredientsArray = Array.isArray(dish.recipe.ingredients)
+    ? dish.recipe.ingredients
+    : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`);
+  const teaserIngredients = ingredientsArray.slice(0, 2);
 
   const teaserStep = dish.recipe.steps[0];
-  const hasMoreContent = dish.recipe.ingredients.length > 2 || dish.recipe.steps.length > 1;
+  const hasMoreContent = ingredientsArray.length > 2 || dish.recipe.steps.length > 1;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
