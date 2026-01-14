@@ -414,7 +414,7 @@ ${
       "name": "Dish Name in English${hasDietaryPreferences ? " (include dietary notes like dairy-free, halal-certified in parentheses)" : ""}",
       "nameCn": "中文菜名",
       "cost": 25,
-      "intro": "2-3 sentence poetic description using [Rare Origin]·[Core Technique]·[Flavor Climax]·[Abstract Finish] format. Use only · as separator.",
+      "intro": "2-3 sentence poetic description using the Hard Rules: [Rare Origin] • [Core Technique] • [Flavor Climax] • [Abstract Finish] format. Use only • as separator.". No conjunctions (and, or, but, etc.). Final word: Capitalized abstract noun (e.g., Resonance, Stillness, Memory).
       "harvestCoords": "Origin location of key ingredient",
       "harvestTime": "Optimal harvest/sourcing window",
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
@@ -435,6 +435,7 @@ ${
 # Guidelines
 - Create 4-6 dishes that build a cohesive dining narrative
 - Consider the location's local ingredients and seasonality for the date
+- Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly
 - If a special ingredient is mentioned, make it shine in at least one dish
 - Recipes should be detailed enough for a skilled home cook to follow
