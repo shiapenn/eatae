@@ -876,7 +876,7 @@ export const translations = {
       kosher: "\u4f0a\u4e9a\u6d01\u98df",
       hindu: "\u5370\u5ea6\u4f1a",
       buddhist: "\u4f5b\u6559",
-      jain: "\u5b81\u90a3\u6559",
+      jain: "\u8001\u90a3\u6559",
       // Ethical
       vegetarian: "\u81ea\u7136\u98df",
       vegan: "\u654f\u6570\u98df",
