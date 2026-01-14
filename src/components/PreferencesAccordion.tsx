@@ -29,7 +29,7 @@ const RESTRICTION_CATEGORIES = {
       { id: "kosher", en: "Kosher", zh: "\u72B9\u592A\u6D01\u98DF" },
       { id: "hindu", en: "Hindu", zh: "\u5370\u5ea6\u6559" },
       { id: "buddhist", en: "Buddhist", zh: "\u4f5b\u6559" },
-      { id: "jain", en: "Jain", zh: "\u8001\u90a3\u6559" },
+      { id: "jain", en: "Jain", zh: "\u8036\u90a3\u6559" },
     ],
   },
   ethical: {
