@@ -1,35 +1,61 @@
 // Pricing Page
-// Dedicated pricing page with full tier comparison
+// Dedicated pricing page with Stripe checkout integration
 
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { LegalFooter } from '@/components/legal';
 import { PricingSection } from '@/components/pricing';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { SubscriptionTier } from '@/types/subscription';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 
 export default function Pricing() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { subscription } = useSubscription(user);
+  const { subscription, refreshUsage } = useSubscription(user);
+  const { createCheckout, checkSubscription, isLoading } = useStripeSubscription(user);
   const { t } = useLanguage();
 
-  const handleSelectTier = (tierId: SubscriptionTier, isAnnual: boolean) => {
+  // Handle success/cancel from Stripe checkout
+  useEffect(() => {
+    const success = searchParams.get('success');
+    const canceled = searchParams.get('canceled');
+    const contextId = searchParams.get('context');
+
+    if (success === 'true') {
+      toast.success(t.pricing.subscriptionSuccess || 'Subscription activated!');
+      // Refresh subscription status
+      checkSubscription();
+      refreshUsage();
+      
+      // Clear URL params
+      navigate('/pricing', { replace: true });
+    } else if (canceled === 'true') {
+      toast.info(t.pricing.subscriptionCanceled || 'Checkout canceled');
+      navigate('/pricing', { replace: true });
+    }
+  }, [searchParams, navigate, checkSubscription, refreshUsage, t]);
+
+  const handleSelectTier = async (tierId: SubscriptionTier, isAnnual: boolean) => {
     if (tierId === 'free') {
-      // Already on free or downgrading - just navigate home
       navigate('/');
       return;
     }
 
-    // Mock payment - in production this would trigger Stripe checkout
-    toast.info(
-      `Payment integration coming soon! You selected ${tierId} (${isAnnual ? 'annual' : 'monthly'})`,
-      { duration: 5000 }
-    );
+    if (!user) {
+      // Redirect to auth with return URL
+      navigate('/', { state: { openAuth: 'signup', returnTo: '/pricing' } });
+      return;
+    }
+
+    // Create Stripe checkout
+    await createCheckout(tierId, isAnnual ? 'annual' : 'monthly');
   };
 
   return (

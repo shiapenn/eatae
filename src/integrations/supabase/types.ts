@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      payment_contexts: {
+        Row: {
+          billing_cycle: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          intended_action: string
+          menu_id: string | null
+          tier_selection: string | null
+          user_id: string
+        }
+        Insert: {
+          billing_cycle?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          intended_action: string
+          menu_id?: string | null
+          tier_selection?: string | null
+          user_id: string
+        }
+        Update: {
+          billing_cycle?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          intended_action?: string
+          menu_id?: string | null
+          tier_selection?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_contexts_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -109,7 +150,10 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          grace_period_end: string | null
           id: string
+          last_payment_error: string | null
+          payment_retry_count: number | null
           pdf_exports_at_cancel: number | null
           status: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id: string | null
@@ -125,7 +169,10 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          grace_period_end?: string | null
           id?: string
+          last_payment_error?: string | null
+          payment_retry_count?: number | null
           pdf_exports_at_cancel?: number | null
           status?: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id?: string | null
@@ -141,7 +188,10 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          grace_period_end?: string | null
           id?: string
+          last_payment_error?: string | null
+          payment_retry_count?: number | null
           pdf_exports_at_cancel?: number | null
           status?: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id?: string | null
@@ -217,6 +267,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {
