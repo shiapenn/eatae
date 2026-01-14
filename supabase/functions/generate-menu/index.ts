@@ -314,20 +314,54 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
       : "";
 
     // Format dietary preferences for prompt
-    const allergens = input.allergens?.filter((a) => a !== "None") || [];
-    const restrictions = input.restrictions?.filter((r) => r !== "None") || [];
+    const allergens = input.allergens?.filter((a) => a !== "None" && a !== "none") || [];
+    const restrictions = input.restrictions?.filter((r) => r !== "None" && r !== "none") || [];
 
-    // Categorize restrictions
-    const religiousRestrictions = restrictions.filter((r) =>
-      ["Halal", "Kosher", "Hindu", "Buddhist", "Jain"].includes(r),
-    );
-    const ethicalRestrictions = restrictions.filter((r) => ["Vegetarian", "Vegan", "Pescatarian"].includes(r));
-    const fastingObservances = restrictions.filter((r) => ["Ramadan", "Lent"].includes(r));
+    // Helper to normalize case for comparison (lowercase input IDs)
+    const normalizeId = (id: string) => id.toLowerCase();
 
-    const allergensText = allergens.length > 0 ? allergens.join(", ") : "None specified";
-    const religiousText = religiousRestrictions.length > 0 ? religiousRestrictions.join(", ") : "None specified";
-    const ethicalText = ethicalRestrictions.length > 0 ? ethicalRestrictions.join(", ") : "None specified";
-    const fastingText = fastingObservances.length > 0 ? fastingObservances.join(", ") : "None specified";
+    // Categorize restrictions (case-insensitive matching)
+    const religiousIds = ["halal", "kosher", "hindu", "buddhist", "jain"];
+    const ethicalIds = ["vegetarian", "vegan", "pescatarian"];
+    const fastingIds = ["ramadan", "lent"];
+
+    const religiousRestrictions = restrictions.filter((r) => religiousIds.includes(normalizeId(r)));
+    const ethicalRestrictions = restrictions.filter((r) => ethicalIds.includes(normalizeId(r)));
+    const fastingObservances = restrictions.filter((r) => fastingIds.includes(normalizeId(r)));
+
+    // Map IDs to human-readable labels for the prompt
+    const allergenLabels: Record<string, string> = {
+      peanuts: "Peanuts",
+      treeNuts: "Tree Nuts",
+      dairy: "Dairy",
+      eggs: "Eggs",
+      shellfish: "Shellfish",
+      wheatGluten: "Wheat/Gluten",
+      soy: "Soy",
+      fish: "Fish",
+      sesame: "Sesame",
+    };
+
+    const restrictionLabels: Record<string, string> = {
+      halal: "Halal",
+      kosher: "Kosher",
+      hindu: "Hindu Vegetarian",
+      buddhist: "Buddhist Vegetarian",
+      jain: "Jain",
+      vegetarian: "Vegetarian",
+      vegan: "Vegan",
+      pescatarian: "Pescatarian",
+      ramadan: "Ramadan",
+      lent: "Lent",
+    };
+
+    const formatWithLabels = (ids: string[], labelMap: Record<string, string>) =>
+      ids.map((id) => labelMap[normalizeId(id)] || id).join(", ");
+
+    const allergensText = allergens.length > 0 ? formatWithLabels(allergens, allergenLabels) : "None specified";
+    const religiousText = religiousRestrictions.length > 0 ? formatWithLabels(religiousRestrictions, restrictionLabels) : "None specified";
+    const ethicalText = ethicalRestrictions.length > 0 ? formatWithLabels(ethicalRestrictions, restrictionLabels) : "None specified";
+    const fastingText = fastingObservances.length > 0 ? formatWithLabels(fastingObservances, restrictionLabels) : "None specified";
 
     const hasDietaryPreferences = allergens.length > 0 || restrictions.length > 0;
     const dietaryPreferencesText = hasDietaryPreferences
