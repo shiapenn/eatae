@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { AlertTriangle, X, Heart } from 'lucide-react';
+import { AlertTriangle, X, Heart, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -66,6 +66,7 @@ interface PreferencesAccordionProps {
 export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
   const { language, t: translations } = useLanguage();
   const t = language === 'zh' ? 'zh' : 'en';
+  const prefT = translations.preferences;
   
   const {
     preferences,
@@ -146,32 +147,24 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
   return (
     <div className="space-y-3">
-      {/* Header - matching Available Equipment style */}
+      {/* Header - matching Available Equipment style with dropdown icon */}
       <Label 
-        className="flex items-center gap-2 text-charcoal flex-wrap cursor-pointer"
+        className="flex items-center gap-2 text-charcoal cursor-pointer"
         onClick={handleExpandToggle}
       >
         <Heart className="w-4 h-4 text-gold" />
-        <span>{t === 'zh' ? '\u504F\u597D\u8BBE\u7F6E' : 'Preferences'}</span>
+        <span>{prefT.title}</span>
         <span className="text-stone text-xs">
-          {t === 'zh' ? '(\u53EF\u9009)' : '(optional)'}
-          {activeCount > 0 && ` \u2022 ${activeCount} ${t === 'zh' ? '\u5DF2\u9009' : 'selected'}`}
+          {prefT.optional}
+          {activeCount > 0 && ` \u2022 ${activeCount} ${prefT.selected}`}
         </span>
-      </Label>
-
-      {/* Collapsed state - show expand button */}
-      {!expanded && (
-        <button
-          type="button"
-          onClick={handleExpandToggle}
+        <ChevronDown 
           className={cn(
-            "px-3 py-1.5 text-sm rounded-full border transition-all",
-            "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-          )}
-        >
-          {t === 'zh' ? '\u70B9\u51FB\u5C55\u5F00' : 'Click to expand'}
-        </button>
-      )}
+            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            expanded && "rotate-180"
+          )} 
+        />
+      </Label>
 
       {/* Expanded Content */}
       {expanded && (
@@ -194,7 +187,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone uppercase tracking-wider">
-                {t === 'zh' ? '\u8FC7\u654F\u539F\u89C4\u907F' : 'Allergens to Avoid'}
+                {prefT.allergensToAvoid}
               </span>
               {preferences.allergens.length > 0 && (
                 <Button
@@ -204,7 +197,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                   onClick={clearAllergens}
                   className="text-xs text-stone hover:text-charcoal h-auto py-1 px-2"
                 >
-                  {t === 'zh' ? '\u6E05\u9664' : 'Clear'}
+                  {prefT.clear}
                 </Button>
               )}
             </div>
@@ -232,7 +225,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone uppercase tracking-wider">
-                {t === 'zh' ? '\u996E\u98DF\u9650\u5236' : 'Dietary Restrictions'}
+                {prefT.dietaryRestrictions}
               </span>
               {preferences.restrictions.length > 0 && (
                 <Button
@@ -242,7 +235,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                   onClick={clearRestrictions}
                   className="text-xs text-stone hover:text-charcoal h-auto py-1 px-2"
                 >
-                  {t === 'zh' ? '\u6E05\u9664' : 'Clear'}
+                  {prefT.clear}
                 </Button>
               )}
             </div>
@@ -280,7 +273,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
             onClick={handleExpandToggle}
             className="text-xs text-stone hover:text-charcoal transition-colors"
           >
-            {t === 'zh' ? '\u6536\u8D77' : 'Collapse'}
+            {prefT.collapse}
           </button>
         </div>
       )}

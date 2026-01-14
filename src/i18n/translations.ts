@@ -335,6 +335,43 @@ export const translations = {
       bilingual: "Bilingual",
     },
 
+    // Preferences
+    preferences: {
+      title: "Preferences",
+      optional: "(optional)",
+      selected: "selected",
+      allergensToAvoid: "Allergens to Avoid",
+      dietaryRestrictions: "Dietary Restrictions",
+      clear: "Clear",
+      collapse: "Collapse",
+      religious: "Religious",
+      ethical: "Ethical",
+      fasting: "Fasting",
+      // Allergens
+      peanuts: "Peanuts",
+      treeNuts: "Tree nuts",
+      dairy: "Dairy",
+      eggs: "Eggs",
+      shellfish: "Shellfish",
+      wheatGluten: "Wheat/Gluten",
+      soy: "Soy",
+      fish: "Fish",
+      sesame: "Sesame",
+      // Religious
+      halal: "Halal",
+      kosher: "Kosher",
+      hindu: "Hindu",
+      buddhist: "Buddhist",
+      jain: "Jain",
+      // Ethical
+      vegetarian: "Vegetarian",
+      vegan: "Vegan",
+      pescatarian: "Pescatarian",
+      // Fasting
+      ramadan: "Ramadan",
+      lent: "Lent",
+    },
+
     // Location Input
     locationInput: {
       detectingLocation: "Detecting location...",
@@ -810,6 +847,43 @@ export const translations = {
       en: "\u82F1\u6587",
       cn: "\u4E2D\u6587",
       bilingual: "\u53CC\u8BED",
+    },
+
+    // Preferences
+    preferences: {
+      title: "\u504F\u597D\u8BBE\u7F6E",
+      optional: "(\u53EF\u9009)",
+      selected: "\u5DF2\u9009",
+      allergensToAvoid: "\u8FC7\u654F\u539F\u89C4\u907F",
+      dietaryRestrictions: "\u996E\u98DF\u9650\u5236",
+      clear: "\u6E05\u9664",
+      collapse: "\u6536\u8D77",
+      religious: "\u5B97\u6559",
+      ethical: "\u4F26\u7406",
+      fasting: "\u7981\u98DF",
+      // Allergens
+      peanuts: "\u82B1\u751F",
+      treeNuts: "\u5805\u679C",
+      dairy: "\u4E73\u5236\u54C1",
+      eggs: "\u9E21\u86CB",
+      shellfish: "\u8D1D\u7C7B",
+      wheatGluten: "\u5C0F\u9EA6/\u9EBA\u8D28",
+      soy: "\u5927\u8C46",
+      fish: "\u9C7C\u7C7B",
+      sesame: "\u829D\u9EBB",
+      // Religious
+      halal: "\u6E05\u771F",
+      kosher: "\u72B9\u592A\u6D01\u98DF",
+      hindu: "\u5370\u5EA6\u6559",
+      buddhist: "\u4F5B\u6559\u7D20\u98DF",
+      jain: "\u8006\u90A3\u6559",
+      // Ethical
+      vegetarian: "\u7D20\u98DF",
+      vegan: "\u7EAF\u7D20",
+      pescatarian: "\u9C7C\u7D20",
+      // Fasting
+      ramadan: "\u6591\u6708",
+      lent: "\u5927\u6591\u671F",
     },
 
     // Location Input
