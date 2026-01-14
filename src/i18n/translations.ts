@@ -230,6 +230,16 @@ export const translations = {
       addedToWaitlist: "Added to waitlist.",
       reserveSpot: "Reserve Spot",
       continueToMenu: "Continue to Menu",
+      upgradeToSeeFullRecipe: "Upgrade to see full recipe",
+    },
+
+    // Export PDF Dialog
+    exportPdf: {
+      title: "Export PDF",
+      description: "Select a template and preview your menu before exporting as PDF.",
+      chooseTemplate: "Choose a Template",
+      templates: "Templates",
+      preview: "Preview",
     },
 
     // Sample PDF Dialog
@@ -867,6 +877,16 @@ export const translations = {
       addedToWaitlist: "\u5DF2\u52A0\u5165\u7B49\u5019\u540D\u5355\u3002",
       reserveSpot: "\u9884\u7559\u4F4D\u7F6E",
       continueToMenu: "\u7EE7\u7EED\u67E5\u770B\u83DC\u5355",
+      upgradeToSeeFullRecipe: "\u5347\u7EA7\u67E5\u770B\u5B8C\u6574\u98DF\u8C31",
+    },
+
+    // Export PDF Dialog
+    exportPdf: {
+      title: "\u5BFC\u51FA PDF",
+      description: "\u9009\u62E9\u6A21\u677F\u5E76\u9884\u89C8\u60A8\u7684\u83DC\u5355\uFF0C\u7136\u540E\u5BFC\u51FA\u4E3A PDF\u3002",
+      chooseTemplate: "\u9009\u62E9\u6A21\u677F",
+      templates: "\u6A21\u677F",
+      preview: "\u9884\u89C8",
     },
 
     // Sample PDF Dialog

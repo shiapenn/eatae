@@ -4,6 +4,7 @@
 import { Lock, ChefHat, List, BookOpen, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dish } from '@/types/menu';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface RecipeAuthGateProps {
   dish: Dish;
@@ -13,6 +14,8 @@ interface RecipeAuthGateProps {
 }
 
 export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: RecipeAuthGateProps) {
+  const { t } = useLanguage();
+  
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
@@ -35,7 +38,7 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
           >
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -50,10 +53,10 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
               <Lock className="w-8 h-8 text-gold" />
             </div>
             <h3 className="text-xl font-serif text-charcoal mb-2">
-              Unlock Full Recipes
+              {t.upgradeTriggers.recipeAccess.title}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.
+              {t.upgradeTriggers.recipeAccess.description}
             </p>
           </div>
 
@@ -63,25 +66,25 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
               <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
                 <List className="w-3 h-3 text-gold" />
               </div>
-              <span>Full ingredient lists with precise measurements</span>
+              <span>{t.upgradeTriggers.recipeAccess.prop1}</span>
             </div>
             <div className="flex items-center gap-3 text-sm text-charcoal">
               <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
                 <BookOpen className="w-3 h-3 text-gold" />
               </div>
-              <span>Step-by-step cooking instructions</span>
+              <span>{t.upgradeTriggers.recipeAccess.prop2}</span>
             </div>
             <div className="flex items-center gap-3 text-sm text-charcoal">
               <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
                 <ChefHat className="w-3 h-3 text-gold" />
               </div>
-              <span>Chef's tips and plating techniques</span>
+              <span>{t.upgradeTriggers.recipeAccess.prop3}</span>
             </div>
             <div className="flex items-center gap-3 text-sm text-charcoal">
               <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
                 <Utensils className="w-3 h-3 text-gold" />
               </div>
-              <span>Professional substitution suggestions</span>
+              <span>{t.upgradeTriggers.recipeAccess.prop4}</span>
             </div>
           </div>
         </div>
@@ -89,10 +92,10 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
         {/* Footer - CTAs */}
         <div className="bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
           <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
-            Create a free account to unlock
+            {t.authGate.signUpToUnlock}
           </Button>
           <Button variant="ghost" onClick={onContinueAsGuest} className="w-full text-stone">
-            Continue as guest
+            {t.authGate.continueAsGuest}
           </Button>
         </div>
       </div>

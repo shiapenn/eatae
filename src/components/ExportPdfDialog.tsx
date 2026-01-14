@@ -12,6 +12,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { loadExternalScript } from '@/lib/loadExternalScript';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 declare global {
   interface Window {
@@ -307,6 +308,7 @@ function MenuContent({
 }
 
 export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbol, onExportSuccess }: ExportPdfDialogProps) {
+  const { t } = useLanguage();
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
   const exportContainerRef = useRef<HTMLDivElement>(null);
@@ -561,9 +563,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl h-[85vh] flex flex-col p-0 gap-0" aria-describedby="export-pdf-description">
         <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle>Export PDF</DialogTitle>
+          <DialogTitle>{t.exportPdf?.title || 'Export PDF'}</DialogTitle>
           <DialogDescription id="export-pdf-description">
-            Select a template and preview your menu before exporting as PDF.
+            {t.exportPdf?.description || 'Select a template and preview your menu before exporting as PDF.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -572,7 +574,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
           <div className="w-64 border-r bg-muted/30 flex-shrink-0">
             <div className="p-4">
               <p className="text-sm font-medium mb-3">
-                {isStandard ? 'Choose a Template' : `${input.atmosphereData?.name || 'Seasonal'} Templates`}
+                {isStandard 
+                  ? (t.exportPdf?.chooseTemplate || 'Choose a Template') 
+                  : `${input.atmosphereData?.name || 'Seasonal'} ${t.exportPdf?.templates || 'Templates'}`}
               </p>
               <ScrollArea className="h-[calc(85vh-220px)]">
                 <div className="space-y-2 pr-2">
@@ -601,9 +605,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
 
           {/* Right: Preview */}
           <div className="flex-1 p-6 overflow-auto bg-muted/20">
-            <p className="text-sm text-muted-foreground mb-4">Preview (A4)</p>
+            <p className="text-sm text-muted-foreground mb-4">{t.exportPdf?.preview || 'Preview'} (A4)</p>
             <div className="flex justify-center">
-              <div 
+              <div
                 className="origin-top shadow-2xl" 
                 style={{ 
                   transform: 'scale(0.38)',
@@ -624,7 +628,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
 
         <div className="px-6 py-4 border-t flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
             {isExporting ? (
@@ -632,7 +636,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
             ) : (
               <Download className="w-4 h-4 mr-2" />
             )}
-            Confirm
+            {t.common.confirm}
           </Button>
         </div>
       </DialogContent>
