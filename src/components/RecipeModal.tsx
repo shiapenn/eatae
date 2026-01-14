@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dish } from '@/types/menu';
 import { cn } from '@/lib/utils';
 import { RecipeSafetyBanner } from '@/components/legal';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface RecipeModalProps {
   dish: Dish;
@@ -10,6 +11,8 @@ interface RecipeModalProps {
 }
 
 export function RecipeModal({ dish, onClose }: RecipeModalProps) {
+  const { t } = useLanguage();
+  
   if (!dish.recipe) return null;
 
   return (
@@ -68,7 +71,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           <div>
             <h3 className="flex items-center gap-2 text-lg font-serif text-charcoal mb-3">
               <ChefHat className="w-5 h-5 text-gold" />
-              Ingredients
+              {t.recipeModal.ingredients}
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(Array.isArray(dish.recipe.ingredients) 
@@ -89,7 +92,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {/* Steps */}
           <div>
             <h3 className="text-lg font-serif text-charcoal mb-3">
-              Instructions
+              {t.recipeModal.instructions}
             </h3>
             <ol className="space-y-4">
               {dish.recipe.steps.map((step, i) => (
@@ -110,7 +113,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
             <div className="bg-gold/5 rounded-lg p-4">
               <h3 className="flex items-center gap-2 text-sm font-medium text-gold mb-2">
                 <Lightbulb className="w-4 h-4" />
-                Chef's Tips
+                {t.recipeModal.chefsTips}
               </h3>
               <p className="text-sm text-charcoal/70">
                 {dish.recipe.tips}
@@ -122,22 +125,22 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {(dish.harvestCoords || dish.harvestTime || dish.flavorMolecule) && (
             <div className="border-t border-stone/10 pt-4">
               <h3 className="text-xs font-medium text-gold uppercase tracking-wider mb-3">
-                Provenance
+                {t.recipeModal.provenance}
               </h3>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone">
                 {dish.harvestCoords && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">{'\u25C9'}</span> Origin: {dish.harvestCoords}
+                    <span className="text-gold">{'\u25C9'}</span> {t.recipeModal.origin}: {dish.harvestCoords}
                   </span>
                 )}
                 {dish.harvestTime && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">{'\u25C9'}</span> Season: {dish.harvestTime}
+                    <span className="text-gold">{'\u25C9'}</span> {t.recipeModal.season}: {dish.harvestTime}
                   </span>
                 )}
                 {dish.flavorMolecule && (
                   <span className="flex items-center gap-1">
-                    <span className="text-gold">{'\u25C9'}</span> Key: {dish.flavorMolecule}
+                    <span className="text-gold">{'\u25C9'}</span> {t.recipeModal.key}: {dish.flavorMolecule}
                   </span>
                 )}
               </div>
@@ -148,7 +151,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
         {/* Footer */}
         <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4">
           <Button variant="hero" onClick={onClose} className="w-full">
-            Close Recipe
+            {t.recipeModal.closeRecipe}
           </Button>
         </div>
       </div>

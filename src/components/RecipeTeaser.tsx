@@ -51,7 +51,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
           >
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -61,26 +61,15 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
         {/* AI Safety Banner */}
         <RecipeSafetyBanner />
 
-        {/* Upgrade Banner */}
+        {/* Upgrade Banner - simplified message */}
         <div className="mx-6 mt-4 p-4 bg-gold/5 border border-gold/20 rounded-lg">
-          <div className="flex items-start gap-3">
+          <div className="flex items-center justify-center gap-3 text-center">
             <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
-              <Star className="w-4 h-4 text-gold" />
+              <Lock className="w-4 h-4 text-gold" />
             </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-medium text-charcoal mb-1">
-                Unlock Full Recipes
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.
-              </p>
-              <button 
-                onClick={onUpgrade}
-                className="text-xs text-gold hover:text-gold/80 font-medium mt-1 underline underline-offset-2"
-              >
-                Learn More
-              </button>
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {t.recipeTeaser?.upgradeToSeeFullRecipe || 'Upgrade to see full recipe'}
+            </p>
           </div>
         </div>
 
@@ -111,7 +100,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
           <div>
             <h3 className="flex items-center gap-2 text-lg font-serif text-charcoal mb-3">
               <ChefHat className="w-5 h-5 text-gold" />
-              {t.recipeModal?.ingredients || 'Ingredients'}
+              {t.recipeModal.ingredients}
             </h3>
             <ul className="space-y-2">
               {teaserIngredients.map((ingredient, i) => (
@@ -129,7 +118,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
           {/* Teaser step - first step only */}
           <div>
             <h3 className="text-lg font-serif text-charcoal mb-3">
-              {t.recipeModal?.instructions || 'Instructions'}
+              {t.recipeModal.instructions}
             </h3>
             <div className="flex gap-4">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
@@ -159,7 +148,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
                     <Lock className="w-4 h-4 text-gold" />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Upgrade to see full recipe
+                    {t.recipeTeaser?.upgradeToSeeFullRecipe || 'Upgrade to see full recipe'}
                   </p>
                 </div>
               </div>
@@ -171,10 +160,10 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
         <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
           <Button variant="hero" onClick={onUpgrade} className="w-full gap-2">
             <Star className="w-4 h-4" />
-            Unlock Full Recipes
+            {t.upgradeTriggers.recipeAccess.cta}
           </Button>
           <Button variant="ghost" onClick={onMaybeLater} className="w-full text-stone">
-            Maybe later
+            {t.upgradeTriggers.maybeLater}
           </Button>
         </div>
       </div>
