@@ -148,15 +148,16 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
   return (
     <div className="space-y-3">
       {/* Header - matching Available Equipment style with dropdown icon */}
-      <Label 
-        className="flex items-center gap-2 text-charcoal cursor-pointer"
+      <button
+        type="button"
         onClick={handleExpandToggle}
+        className="flex items-center gap-2 text-charcoal cursor-pointer w-full text-left"
       >
         <Heart className="w-4 h-4 text-gold" />
-        <span>{prefT.title}</span>
+        <span className="text-sm font-medium">{prefT.title}</span>
         <span className="text-stone text-xs">
           {prefT.optional}
-          {activeCount > 0 && ` \u2022 ${activeCount} ${prefT.selected}`}
+          {activeCount > 0 && ` • ${activeCount} ${prefT.selected}`}
         </span>
         <ChevronDown 
           className={cn(
@@ -164,11 +165,11 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
             expanded && "rotate-180"
           )} 
         />
-      </Label>
+      </button>
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="space-y-5 animate-fade-up">
+        <div className="space-y-4 pl-6 animate-fade-up">
           {/* Conflict Warning */}
           {conflictWarning && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
@@ -185,21 +186,22 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
           {/* Allergens Section */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between h-6">
               <span className="text-xs text-stone uppercase tracking-wider">
                 {prefT.allergensToAvoid}
               </span>
-              {preferences.allergens.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearAllergens}
-                  className="text-xs text-stone hover:text-charcoal h-auto py-1 px-2"
-                >
-                  {prefT.clear}
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearAllergens}
+                className={cn(
+                  "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
+                  preferences.allergens.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
+                )}
+              >
+                {prefT.clear}
+              </Button>
             </div>
             <div className="flex flex-wrap gap-2">
               {ALLERGENS.map(allergen => (
@@ -222,26 +224,27 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           </div>
 
           {/* Dietary Restrictions Section */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between h-6">
               <span className="text-xs text-stone uppercase tracking-wider">
                 {prefT.dietaryRestrictions}
               </span>
-              {preferences.restrictions.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearRestrictions}
-                  className="text-xs text-stone hover:text-charcoal h-auto py-1 px-2"
-                >
-                  {prefT.clear}
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearRestrictions}
+                className={cn(
+                  "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
+                  preferences.restrictions.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
+                )}
+              >
+                {prefT.clear}
+              </Button>
             </div>
 
             {Object.entries(RESTRICTION_CATEGORIES).map(([categoryKey, category]) => (
-              <div key={categoryKey} className="space-y-2">
+              <div key={categoryKey} className="space-y-1.5">
                 <span className="text-xs text-stone/70 uppercase tracking-wider">
                   {category[t]}
                 </span>
@@ -266,15 +269,6 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
               </div>
             ))}
           </div>
-
-          {/* Collapse button */}
-          <button
-            type="button"
-            onClick={handleExpandToggle}
-            className="text-xs text-stone hover:text-charcoal transition-colors"
-          >
-            {prefT.collapse}
-          </button>
         </div>
       )}
     </div>
