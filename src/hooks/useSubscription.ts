@@ -27,6 +27,7 @@ interface UseSubscriptionReturn {
   // Usage tracking
   incrementMenuGeneration: () => Promise<void>;
   incrementPdfExport: () => Promise<void>;
+  incrementSavedMenus: () => Promise<void>;
   refreshUsage: () => Promise<void>;
   // Upgrade prompts
   getUpgradeReason: (action: 'menu' | 'pdf' | 'save' | 'recipe') => string | null;
@@ -302,6 +303,21 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     }
   }, [user, usage]);
 
+  const incrementSavedMenus = useCallback(async () => {
+    if (!user || !usage) return;
+
+    try {
+      await supabase
+        .from('usage_counters')
+        .update({ total_saved_menus: usage.totalSavedMenus + 1 })
+        .eq('user_id', user.id);
+
+      setUsage(prev => prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null);
+    } catch (err) {
+      console.error('Error incrementing saved menus count:', err);
+    }
+  }, [user, usage]);
+
   const refreshUsage = useCallback(async () => {
     await fetchData();
   }, [fetchData]);
@@ -367,6 +383,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     isPdfWatermarked,
     incrementMenuGeneration,
     incrementPdfExport,
+    incrementSavedMenus,
     refreshUsage,
     getUpgradeReason,
   };

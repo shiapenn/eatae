@@ -194,6 +194,9 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
 
       if (error) throw error;
 
+      // Track saved menus usage
+      await subscription.incrementSavedMenus();
+
       clearPendingMenuSave();
       setHasUnsavedChanges(false);
       setMenuSavedThisSession(true);
@@ -493,6 +496,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         menu={menu}
         input={input}
         currencySymbol={symbol}
+        onExportSuccess={() => subscription.incrementPdfExport()}
       />
 
       {/* Upgrade Trigger Modal */}
