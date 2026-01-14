@@ -1,0 +1,101 @@
+// Recipe Auth Gate Component - Shown to unauthenticated users
+// No recipe content shown at all, just auth gate with value props
+
+import { Lock, ChefHat, List, BookOpen, Utensils } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dish } from '@/types/menu';
+
+interface RecipeAuthGateProps {
+  dish: Dish;
+  onClose: () => void;
+  onSignUp: () => void;
+  onContinueAsGuest: () => void;
+}
+
+export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: RecipeAuthGateProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
+        {/* Header */}
+        <div className="bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
+          <div>
+            <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
+            {dish.nameCn && (
+              <p className="text-lg font-serif text-stone">{dish.nameCn}</p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 text-stone hover:text-charcoal transition-colors"
+          >
+            <span className="sr-only">Close</span>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Content - Auth Gate */}
+        <div className="p-6 space-y-6">
+          {/* Lock icon and title */}
+          <div className="text-center">
+            <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-8 h-8 text-gold" />
+            </div>
+            <h3 className="text-xl font-serif text-charcoal mb-2">
+              Unlock Full Recipes
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.
+            </p>
+          </div>
+
+          {/* Value props */}
+          <div className="space-y-3 py-4 border-y border-stone/10">
+            <div className="flex items-center gap-3 text-sm text-charcoal">
+              <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
+                <List className="w-3 h-3 text-gold" />
+              </div>
+              <span>Full ingredient lists with precise measurements</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-charcoal">
+              <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
+                <BookOpen className="w-3 h-3 text-gold" />
+              </div>
+              <span>Step-by-step cooking instructions</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-charcoal">
+              <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
+                <ChefHat className="w-3 h-3 text-gold" />
+              </div>
+              <span>Chef's tips and plating techniques</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-charcoal">
+              <div className="w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
+                <Utensils className="w-3 h-3 text-gold" />
+              </div>
+              <span>Professional substitution suggestions</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer - CTAs */}
+        <div className="bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
+          <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
+            Create a free account to unlock
+          </Button>
+          <Button variant="ghost" onClick={onContinueAsGuest} className="w-full text-stone">
+            Continue as guest
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

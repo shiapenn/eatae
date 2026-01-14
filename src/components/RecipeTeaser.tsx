@@ -1,19 +1,21 @@
-// Recipe Teaser Component - Shows limited preview for unauthenticated users
-// Displays first 2 lines of recipe with blurred full content
+// Recipe Teaser Component - Shows limited preview for FREE TIER authenticated users
+// Displays first 2 ingredients and first step with upgrade banner and blurred content
 
-import { Lock, ChefHat, Clock, Users } from 'lucide-react';
+import { Lock, ChefHat, Clock, Users, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dish } from '@/types/menu';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { RecipeSafetyBanner } from '@/components/legal';
 
 interface RecipeTeaserProps {
   dish: Dish;
   onClose: () => void;
-  onSignUp: () => void;
+  onUpgrade: () => void;
+  onMaybeLater: () => void;
 }
 
-export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
+export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeTeaserProps) {
   const { t } = useLanguage();
 
   if (!dish.recipe) return null;
@@ -56,8 +58,34 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
           </button>
         </div>
 
+        {/* AI Safety Banner */}
+        <RecipeSafetyBanner />
+
+        {/* Upgrade Banner */}
+        <div className="mx-6 mt-4 p-4 bg-gold/5 border border-gold/20 rounded-lg">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
+              <Star className="w-4 h-4 text-gold" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-medium text-charcoal mb-1">
+                Unlock Full Recipes
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.
+              </p>
+              <button 
+                onClick={onUpgrade}
+                className="text-xs text-gold hover:text-gold/80 font-medium mt-1 underline underline-offset-2"
+              >
+                Learn More
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="overflow-y-auto max-h-[calc(90vh-320px)] p-6 space-y-6">
           {/* Meta info */}
           <div className="flex flex-wrap gap-4 text-sm">
             {dish.recipe.cookingTime && (
@@ -79,7 +107,7 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
             {dish.intro}
           </p>
 
-          {/* Teaser ingredients */}
+          {/* Teaser ingredients - first 2 only */}
           <div>
             <h3 className="flex items-center gap-2 text-lg font-serif text-charcoal mb-3">
               <ChefHat className="w-5 h-5 text-gold" />
@@ -98,7 +126,7 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
             </ul>
           </div>
 
-          {/* Teaser step */}
+          {/* Teaser step - first step only */}
           <div>
             <h3 className="text-lg font-serif text-charcoal mb-3">
               {t.recipeModal?.instructions || 'Instructions'}
@@ -113,7 +141,7 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
             </div>
           </div>
 
-          {/* Blurred preview indicator */}
+          {/* Blurred preview indicator - shows there's more content */}
           {hasMoreContent && (
             <div className="relative">
               {/* Fake blurred content */}
@@ -124,14 +152,14 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
                 <div className="h-4 bg-stone/20 rounded w-5/6" />
               </div>
 
-              {/* Overlay CTA */}
+              {/* Overlay with lock */}
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-ivory via-ivory/80 to-transparent">
                 <div className="text-center px-4">
-                  <div className="w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-3">
-                    <Lock className="w-5 h-5 text-gold" />
+                  <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-2">
+                    <Lock className="w-4 h-4 text-gold" />
                   </div>
-                  <p className="text-sm text-charcoal font-medium mb-1">
-                    {t.authGate?.signUpToSeeFullRecipe || 'Create a free account to see full recipe'}
+                  <p className="text-xs text-muted-foreground">
+                    Upgrade to see full recipe
                   </p>
                 </div>
               </div>
@@ -139,14 +167,14 @@ export function RecipeTeaser({ dish, onClose, onSignUp }: RecipeTeaserProps) {
           )}
         </div>
 
-        {/* Footer */}
+        {/* Footer - CTAs */}
         <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
-          <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
-            <Lock className="w-4 h-4" />
-            {t.authGate?.signUpToUnlock || 'Sign up to unlock'}
+          <Button variant="hero" onClick={onUpgrade} className="w-full gap-2">
+            <Star className="w-4 h-4" />
+            Unlock Full Recipes
           </Button>
-          <Button variant="ghost" onClick={onClose} className="w-full text-stone">
-            {t.authGate?.continueAsGuest || 'Continue as guest'}
+          <Button variant="ghost" onClick={onMaybeLater} className="w-full text-stone">
+            Maybe later
           </Button>
         </div>
       </div>
