@@ -4,59 +4,33 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { usePreferences } from "@/hooks/usePreferences";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 
-// Allergen options
-const ALLERGENS = [
-  { id: "peanuts", en: "Peanuts", zh: "\u82B1\u751F" },
-  { id: "tree_nuts", en: "Tree nuts", zh: "\u5805\u679C" },
-  { id: "dairy", en: "Dairy", zh: "\u4E73\u5236\u54C1" },
-  { id: "eggs", en: "Eggs", zh: "\u9E21\u86CB" },
-  { id: "shellfish", en: "Shellfish", zh: "\u8D1D\u7C7B" },
-  { id: "wheat_gluten", en: "Wheat/Gluten", zh: "\u5C0F\u9EA6/\u9EBA\u8D28" },
-  { id: "soy", en: "Soy", zh: "\u5927\u8C46" },
-  { id: "fish", en: "Fish", zh: "\u9C7C\u7C7B" },
-  { id: "sesame", en: "Sesame", zh: "\u829D\u9EBB" },
+// Allergen IDs - labels come from translations
+const ALLERGEN_IDS = [
+  "peanuts",
+  "treeNuts",
+  "dairy",
+  "eggs",
+  "shellfish",
+  "wheatGluten",
+  "soy",
+  "fish",
+  "sesame",
 ] as const;
 
-// Dietary restriction categories
+// Restriction category keys - labels come from translations
 const RESTRICTION_CATEGORIES = {
-  religious: {
-    en: "Religious",
-    zh: "\u5B97\u6559",
-    items: [
-      { id: "halal", en: "Halal", zh: "\u6E05\u771F" },
-      { id: "kosher", en: "Kosher", zh: "\u72B9\u592A\u6D01\u98DF" },
-      { id: "hindu", en: "Hindu", zh: "\u5370\u5ea6\u6559" },
-      { id: "buddhist", en: "Buddhist", zh: "\u4f5b\u6559" },
-      { id: "jain", en: "Jain", zh: "\u8006\u90a3\u6559" },
-    ],
-  },
-  ethical: {
-    en: "Ethical",
-    zh: "\u4F26\u7406",
-    items: [
-      { id: "vegetarian", en: "Vegetarian", zh: "\u7d20\u98df" },
-      { id: "vegan", en: "Vegan", zh: "\u4e25\u683c\u7d20\u98df" },
-      { id: "pescatarian", en: "Pescatarian", zh: "\u5403\u9c7c\u7d20" },
-    ],
-  },
-  fasting: {
-    en: "Fasting",
-    zh: "\u7981\u98DF",
-    items: [
-      { id: "ramadan", en: "Ramadan", zh: "\u658b\u6708" },
-      { id: "lent", en: "Lent", zh: "\u56db\u65ec\u658b" },
-    ],
-  },
+  religious: ["halal", "kosher", "hindu", "buddhist", "jain"],
+  ethical: ["vegetarian", "vegan", "pescatarian"],
+  fasting: ["ramadan", "lent"],
 } as const;
 
 // Conflict definitions
 const CONFLICTS: Record<string, string[]> = {
-  vegan: ["vegetarian", "pescatarian"], // Vegan is stricter
-  vegetarian: ["pescatarian"], // Vegetarian excludes fish
-  halal: ["hindu"], // Different meat restrictions
-  kosher: ["hindu"], // Different meat restrictions
+  vegan: ["vegetarian", "pescatarian"],
+  vegetarian: ["pescatarian"],
+  halal: ["hindu"],
+  kosher: ["hindu"],
 };
 
 interface PreferencesAccordionProps {
@@ -64,9 +38,8 @@ interface PreferencesAccordionProps {
 }
 
 export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
-  const { language, t: translations } = useLanguage();
-  const t = language === "zh" ? "zh" : "en";
-  const prefT = translations.preferences;
+  const { t } = useLanguage();
+  const prefT = t.preferences;
 
   const {
     preferences,
@@ -113,11 +86,10 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
       if (conflicts) {
         const conflicting = conflicts.filter((c) => current.includes(c));
         if (conflicting.length > 0) {
-          // Show warning but allow selection
+          const label = (key: string) => prefT[key as keyof typeof prefT] || key;
+          const warningText = t.common.error || "Warning";
           setConflictWarning(
-            t === "zh"
-              ? `\u8B66\u544A: ${restrictionId} \u53EF\u80FD\u4E0E ${conflicting.join(", ")} \u51B2\u7A81`
-              : `Warning: ${restrictionId} may conflict with ${conflicting.join(", ")}`,
+            `${warningText}: ${label(restrictionId)} → ${conflicting.map(label).join(", ")}`,
           );
           setTimeout(() => setConflictWarning(null), 4000);
         }
@@ -126,7 +98,8 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
     updateRestrictions(newSelection);
   };
 
-  const getLabel = (item: { en: string; zh: string }) => item[t];
+  // Get label from translations using key
+  const getLabel = (key: string) => prefT[key as keyof typeof prefT] || key;
 
   if (isLoading) {
     return <div className="animate-pulse bg-stone-light/50 rounded-lg h-14" />;
@@ -183,20 +156,20 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {ALLERGENS.map((allergen) => (
+              {ALLERGEN_IDS.map((allergenId) => (
                 <button
-                  key={allergen.id}
+                  key={allergenId}
                   type="button"
-                  onClick={() => toggleAllergen(allergen.id)}
+                  onClick={() => toggleAllergen(allergenId)}
                   className={cn(
                     "px-3 py-1.5 text-sm rounded-full border transition-all",
-                    preferences.allergens.includes(allergen.id)
+                    preferences.allergens.includes(allergenId)
                       ? "bg-charcoal text-ivory border-charcoal"
                       : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
                   )}
-                  aria-pressed={preferences.allergens.includes(allergen.id)}
+                  aria-pressed={preferences.allergens.includes(allergenId)}
                 >
-                  {getLabel(allergen)}
+                  {getLabel(allergenId)}
                 </button>
               ))}
             </div>
@@ -220,24 +193,26 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
               </Button>
             </div>
 
-            {Object.entries(RESTRICTION_CATEGORIES).map(([categoryKey, category]) => (
+            {Object.entries(RESTRICTION_CATEGORIES).map(([categoryKey, itemIds]) => (
               <div key={categoryKey} className="space-y-1.5">
-                <span className="text-xs text-stone/70 uppercase tracking-wider">{category[t]}</span>
+                <span className="text-xs text-stone/70 uppercase tracking-wider">
+                  {getLabel(categoryKey)}
+                </span>
                 <div className="flex flex-wrap gap-2">
-                  {category.items.map((item) => (
+                  {itemIds.map((itemId) => (
                     <button
-                      key={item.id}
+                      key={itemId}
                       type="button"
-                      onClick={() => toggleRestriction(item.id)}
+                      onClick={() => toggleRestriction(itemId)}
                       className={cn(
                         "px-3 py-1.5 text-sm rounded-full border transition-all",
-                        preferences.restrictions.includes(item.id)
+                        preferences.restrictions.includes(itemId)
                           ? "bg-charcoal text-ivory border-charcoal"
                           : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
                       )}
-                      aria-pressed={preferences.restrictions.includes(item.id)}
+                      aria-pressed={preferences.restrictions.includes(itemId)}
                     >
-                      {getLabel(item)}
+                      {getLabel(itemId)}
                     </button>
                   ))}
                 </div>
