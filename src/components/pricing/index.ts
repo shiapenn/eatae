@@ -2,7 +2,7 @@
 export { PricingCard } from './PricingCard';
 export { PricingSection } from './PricingSection';
 export { UpgradeModal } from './UpgradeModal';
-export { UsageDisplay } from './UsageDisplay';
+export { UsageDisplay, TotalLimitsDisplay } from './UsageDisplay';
 export { CancellationModal } from './CancellationModal';
 export { RefundPolicyLink } from './RefundPolicyLink';
 export { CheckoutCard } from './CheckoutCard';

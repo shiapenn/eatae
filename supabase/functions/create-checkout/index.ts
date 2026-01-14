@@ -1,5 +1,5 @@
 // Create Stripe Checkout Session Edge Function
-// Creates checkout session with context preservation
+// Handles new subscriptions AND upgrades/downgrades with proration
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -10,7 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Stripe tier configuration
+// Stripe tier configuration with price IDs
 const STRIPE_TIERS = {
   home_chef: {
     monthly: { priceId: 'price_1SpJQSFuRDRxvkaud0mNoOnE' },
@@ -20,6 +20,14 @@ const STRIPE_TIERS = {
     monthly: { priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC' },
     annual: { priceId: 'price_1SpJR7FuRDRxvkau0Xn5rifv' },
   },
+};
+
+// Price ID to tier mapping for reverse lookup
+const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
+  'price_1SpJQSFuRDRxvkaud0mNoOnE': { tier: 'home_chef', billingCycle: 'monthly' },
+  'price_1SpJQgFuRDRxvkau7J1ZCpaa': { tier: 'home_chef', billingCycle: 'annual' },
+  'price_1SpJQqFuRDRxvkauxrIM5saC': { tier: 'pro_host', billingCycle: 'monthly' },
+  'price_1SpJR7FuRDRxvkau0Xn5rifv': { tier: 'pro_host', billingCycle: 'annual' },
 };
 
 const logStep = (step: string, details?: unknown) => {
@@ -55,8 +63,8 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     // Parse request body
-    const { tier, billingCycle, contextId, returnUrl } = await req.json();
-    logStep("Request parsed", { tier, billingCycle, contextId });
+    const { tier, billingCycle, contextId, returnUrl, upgradeMode } = await req.json();
+    logStep("Request parsed", { tier, billingCycle, contextId, upgradeMode });
 
     if (!tier || !billingCycle) {
       throw new Error("Missing tier or billingCycle");
@@ -71,13 +79,14 @@ serve(async (req) => {
       throw new Error(`Invalid tier: ${tier}`);
     }
 
-    const priceId = tierConfig[billingCycle as 'monthly' | 'annual']?.priceId;
-    if (!priceId) {
+    const targetPriceId = tierConfig[billingCycle as 'monthly' | 'annual']?.priceId;
+    if (!targetPriceId) {
       throw new Error(`Invalid billing cycle: ${billingCycle}`);
     }
-    logStep("Price determined", { priceId });
+    logStep("Target price determined", { targetPriceId });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+    const origin = req.headers.get("origin") || "https://whateat.lovable.app";
 
     // Check if customer already exists
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
@@ -95,38 +104,158 @@ serve(async (req) => {
       });
       
       if (subscriptions.data.length > 0) {
-        logStep("User already has active subscription");
-        // Return customer portal URL instead for upgrades/downgrades
-        const portalSession = await stripe.billingPortal.sessions.create({
-          customer: customerId,
-          return_url: returnUrl || `${req.headers.get("origin")}/pricing`,
-        });
+        const currentSub = subscriptions.data[0];
+        const currentPriceId = currentSub.items.data[0]?.price?.id;
+        const currentItemId = currentSub.items.data[0]?.id;
         
-        return new Response(JSON.stringify({ 
-          url: portalSession.url,
-          isPortal: true 
-        }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200,
+        logStep("Existing subscription found", { 
+          subscriptionId: currentSub.id, 
+          currentPriceId,
+          targetPriceId 
         });
+
+        // If same price, just return portal for management
+        if (currentPriceId === targetPriceId) {
+          logStep("Same plan selected, redirecting to portal");
+          const portalSession = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: returnUrl || `${origin}/pricing`,
+          });
+          
+          return new Response(JSON.stringify({ 
+            url: portalSession.url,
+            isPortal: true,
+            message: "You're already on this plan. Opening billing management."
+          }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200,
+          });
+        }
+
+        // Determine if this is an upgrade or downgrade
+        const currentTierInfo = PRICE_TO_TIER[currentPriceId];
+        const targetTierInfo = PRICE_TO_TIER[targetPriceId];
+        
+        // Tier hierarchy: free < home_chef < pro_host
+        const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
+        const isUpgrade = tierOrder[targetTierInfo?.tier || 'free'] > tierOrder[currentTierInfo?.tier || 'free'];
+        const isBillingCycleChange = currentTierInfo?.tier === targetTierInfo?.tier && 
+                                      currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
+
+        logStep("Subscription change detected", { 
+          isUpgrade, 
+          isBillingCycleChange,
+          from: currentTierInfo,
+          to: targetTierInfo
+        });
+
+        // Perform subscription modification with proration
+        try {
+          // Calculate proration preview first
+          const prorationPreview = await stripe.invoices.createPreview({
+            customer: customerId,
+            subscription: currentSub.id,
+            subscription_items: [
+              {
+                id: currentItemId,
+                price: targetPriceId,
+              },
+            ],
+            subscription_proration_behavior: 'create_prorations',
+          });
+
+          const prorationAmount = prorationPreview.amount_due / 100;
+          logStep("Proration calculated", { 
+            amountDue: prorationAmount,
+            currency: prorationPreview.currency 
+          });
+
+          // For upgrades and monthly->annual changes: charge immediately
+          // For downgrades and annual->monthly: apply at next billing cycle
+          let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
+          
+          if (isUpgrade || (isBillingCycleChange && billingCycle === 'annual')) {
+            // Upgrades and monthly->annual: charge immediately
+            prorationBehavior = 'always_invoice';
+          } else if (isBillingCycleChange && billingCycle === 'monthly') {
+            // Annual->monthly: apply at next renewal, no immediate charge
+            prorationBehavior = 'none';
+          }
+
+          logStep("Updating subscription", { prorationBehavior });
+
+          const updatedSubscription = await stripe.subscriptions.update(currentSub.id, {
+            items: [
+              {
+                id: currentItemId,
+                price: targetPriceId,
+              },
+            ],
+            proration_behavior: prorationBehavior,
+            metadata: {
+              user_id: user.id,
+              tier: tier,
+              billing_cycle: billingCycle,
+              context_id: contextId || '',
+              previous_tier: currentTierInfo?.tier || '',
+              previous_billing_cycle: currentTierInfo?.billingCycle || '',
+            },
+          });
+
+          logStep("Subscription updated successfully", { 
+            newSubscriptionId: updatedSubscription.id,
+            status: updatedSubscription.status
+          });
+
+          // Return success response with proration info
+          return new Response(JSON.stringify({ 
+            success: true,
+            upgraded: true,
+            newTier: tier,
+            newBillingCycle: billingCycle,
+            prorationAmount: prorationAmount,
+            effectiveImmediately: prorationBehavior !== 'none',
+            message: prorationBehavior === 'none' 
+              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
+              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
+          }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200,
+          });
+        } catch (subError) {
+          logStep("Subscription update failed, falling back to portal", { 
+            error: subError instanceof Error ? subError.message : String(subError) 
+          });
+          
+          // Fallback to customer portal if direct update fails
+          const portalSession = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: returnUrl || `${origin}/pricing`,
+          });
+          
+          return new Response(JSON.stringify({ 
+            url: portalSession.url,
+            isPortal: true 
+          }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 200,
+          });
+        }
       }
     }
 
-    const origin = req.headers.get("origin") || "https://whateat.lovable.app";
-    
-    // Build success URL with context
+    // No existing subscription - create new checkout session
     let successUrl = `${origin}/pricing?success=true`;
     if (contextId) {
       successUrl += `&context=${contextId}`;
     }
 
-    // Create checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       line_items: [
         {
-          price: priceId,
+          price: targetPriceId,
           quantity: 1,
         },
       ],

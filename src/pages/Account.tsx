@@ -13,7 +13,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { LegalFooter } from '@/components/legal';
-import { UsageDisplay, CancellationModal } from '@/components/pricing';
+import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
 import { getTierConfig } from '@/types/subscription';
 import { cn } from '@/lib/utils';
 
@@ -252,13 +252,24 @@ export default function Account() {
               )}
             </div>
 
-            {/* Usage Section */}
+            {/* Weekly Usage Section */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
                 <h2 className="text-lg font-medium text-charcoal">Usage This Week</h2>
-                <UsageDisplay usage={usage} limits={limits} />
+                <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
                 <p className="text-xs text-stone">
                   Resets every Monday at 12am UTC
+                </p>
+              </div>
+            )}
+
+            {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
+            {usage && limits && (
+              <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+                <h2 className="text-lg font-medium text-charcoal">Storage Limits</h2>
+                <TotalLimitsDisplay usage={usage} limits={limits} />
+                <p className="text-xs text-stone">
+                  Total saved menus across your account (does not reset)
                 </p>
               </div>
             )}
