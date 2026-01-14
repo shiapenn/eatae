@@ -1,62 +1,62 @@
-import { useState, useEffect } from 'react';
-import { AlertTriangle, X, Heart, ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { usePreferences } from '@/hooks/usePreferences';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { useState, useEffect } from "react";
+import { AlertTriangle, X, Heart, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { usePreferences } from "@/hooks/usePreferences";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 // Allergen options
 const ALLERGENS = [
-  { id: 'peanuts', en: 'Peanuts', zh: '\u82B1\u751F' },
-  { id: 'tree_nuts', en: 'Tree nuts', zh: '\u5805\u679C' },
-  { id: 'dairy', en: 'Dairy', zh: '\u4E73\u5236\u54C1' },
-  { id: 'eggs', en: 'Eggs', zh: '\u9E21\u86CB' },
-  { id: 'shellfish', en: 'Shellfish', zh: '\u8D1D\u7C7B' },
-  { id: 'wheat_gluten', en: 'Wheat/Gluten', zh: '\u5C0F\u9EA6/\u9EBA\u8D28' },
-  { id: 'soy', en: 'Soy', zh: '\u5927\u8C46' },
-  { id: 'fish', en: 'Fish', zh: '\u9C7C\u7C7B' },
-  { id: 'sesame', en: 'Sesame', zh: '\u829D\u9EBB' },
+  { id: "peanuts", en: "Peanuts", zh: "\u82B1\u751F" },
+  { id: "tree_nuts", en: "Tree nuts", zh: "\u5805\u679C" },
+  { id: "dairy", en: "Dairy", zh: "\u4E73\u5236\u54C1" },
+  { id: "eggs", en: "Eggs", zh: "\u9E21\u86CB" },
+  { id: "shellfish", en: "Shellfish", zh: "\u8D1D\u7C7B" },
+  { id: "wheat_gluten", en: "Wheat/Gluten", zh: "\u5C0F\u9EA6/\u9EBA\u8D28" },
+  { id: "soy", en: "Soy", zh: "\u5927\u8C46" },
+  { id: "fish", en: "Fish", zh: "\u9C7C\u7C7B" },
+  { id: "sesame", en: "Sesame", zh: "\u829D\u9EBB" },
 ] as const;
 
 // Dietary restriction categories
 const RESTRICTION_CATEGORIES = {
   religious: {
-    en: 'Religious',
-    zh: '\u5B97\u6559',
+    en: "Religious",
+    zh: "\u5B97\u6559",
     items: [
-      { id: 'halal', en: 'Halal', zh: '\u6E05\u771F' },
-      { id: 'kosher', en: 'Kosher', zh: '\u72B9\u592A\u6D01\u98DF' },
-      { id: 'hindu', en: 'Hindu', zh: '\u5370\u5EA6\u6559' },
-      { id: 'buddhist', en: 'Buddhist', zh: '\u4F5B\u6559\u7D20\u98DF' },
-      { id: 'jain', en: 'Jain', zh: '\u8006\u90A3\u6559' },
+      { id: "halal", en: "Halal", zh: "\u6E05\u771F" },
+      { id: "kosher", en: "Kosher", zh: "\u72B9\u592A\u6D01\u98DF" },
+      { id: "hindu", en: "Hindu", zh: "\u5370\u5ea6\u4f1a" },
+      { id: "buddhist", en: "Buddhist", zh: "\u4f5b\u6559" },
+      { id: "jain", en: "Jain", zh: "\u5b81\u90a3\u6559" },
     ],
   },
   ethical: {
-    en: 'Ethical',
-    zh: '\u4F26\u7406',
+    en: "Ethical",
+    zh: "\u4F26\u7406",
     items: [
-      { id: 'vegetarian', en: 'Vegetarian', zh: '\u7D20\u98DF' },
-      { id: 'vegan', en: 'Vegan', zh: '\u7EAF\u7D20' },
-      { id: 'pescatarian', en: 'Pescatarian', zh: '\u9C7C\u7D20' },
+      { id: "vegetarian", en: "Vegetarian", zh: "\u81ea\u7136\u98df" },
+      { id: "vegan", en: "Vegan", zh: "\u654f\u6570\u98df" },
+      { id: "pescatarian", en: "Pescatarian", zh: "\u5403\u9c7c\u98df" },
     ],
   },
   fasting: {
-    en: 'Fasting',
-    zh: '\u7981\u98DF',
+    en: "Fasting",
+    zh: "\u7981\u98DF",
     items: [
-      { id: 'ramadan', en: 'Ramadan', zh: '\u6591\u6708' },
-      { id: 'lent', en: 'Lent', zh: '\u5927\u6591\u671F' },
+      { id: "ramadan", en: "Ramadan", zh: "\u6c9f\u6708" },
+      { id: "lent", en: "Lent", zh: "\u56db\u5bcb\u9b3c" },
     ],
   },
 } as const;
 
 // Conflict definitions
 const CONFLICTS: Record<string, string[]> = {
-  vegan: ['vegetarian', 'pescatarian'], // Vegan is stricter
-  vegetarian: ['pescatarian'], // Vegetarian excludes fish
-  halal: ['hindu'], // Different meat restrictions
-  kosher: ['hindu'], // Different meat restrictions
+  vegan: ["vegetarian", "pescatarian"], // Vegan is stricter
+  vegetarian: ["pescatarian"], // Vegetarian excludes fish
+  halal: ["hindu"], // Different meat restrictions
+  kosher: ["hindu"], // Different meat restrictions
 };
 
 interface PreferencesAccordionProps {
@@ -65,9 +65,9 @@ interface PreferencesAccordionProps {
 
 export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
   const { language, t: translations } = useLanguage();
-  const t = language === 'zh' ? 'zh' : 'en';
+  const t = language === "zh" ? "zh" : "en";
   const prefT = translations.preferences;
-  
+
   const {
     preferences,
     isLoading,
@@ -105,7 +105,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
   const toggleAllergen = (allergenId: string) => {
     const current = preferences.allergens;
     const newSelection = current.includes(allergenId)
-      ? current.filter(id => id !== allergenId)
+      ? current.filter((id) => id !== allergenId)
       : [...current, allergenId];
     updateAllergens(newSelection);
   };
@@ -115,20 +115,20 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
     let newSelection: string[];
 
     if (current.includes(restrictionId)) {
-      newSelection = current.filter(id => id !== restrictionId);
+      newSelection = current.filter((id) => id !== restrictionId);
     } else {
       newSelection = [...current, restrictionId];
-      
+
       // Check for conflicts
       const conflicts = CONFLICTS[restrictionId];
       if (conflicts) {
-        const conflicting = conflicts.filter(c => current.includes(c));
+        const conflicting = conflicts.filter((c) => current.includes(c));
         if (conflicting.length > 0) {
           // Show warning but allow selection
           setConflictWarning(
-            t === 'zh' 
-              ? `\u8B66\u544A: ${restrictionId} \u53EF\u80FD\u4E0E ${conflicting.join(', ')} \u51B2\u7A81`
-              : `Warning: ${restrictionId} may conflict with ${conflicting.join(', ')}`
+            t === "zh"
+              ? `\u8B66\u544A: ${restrictionId} \u53EF\u80FD\u4E0E ${conflicting.join(", ")} \u51B2\u7A81`
+              : `Warning: ${restrictionId} may conflict with ${conflicting.join(", ")}`,
           );
           setTimeout(() => setConflictWarning(null), 4000);
         }
@@ -140,9 +140,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
   const getLabel = (item: { en: string; zh: string }) => item[t];
 
   if (isLoading) {
-    return (
-      <div className="animate-pulse bg-stone-light/50 rounded-lg h-14" />
-    );
+    return <div className="animate-pulse bg-stone-light/50 rounded-lg h-14" />;
   }
 
   return (
@@ -159,11 +157,8 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           {prefT.optional}
           {activeCount > 0 && ` • ${activeCount} ${prefT.selected}`}
         </span>
-        <ChevronDown 
-          className={cn(
-            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
-            expanded && "rotate-180"
-          )} 
+        <ChevronDown
+          className={cn("w-4 h-4 text-stone ml-auto transition-transform duration-200", expanded && "rotate-180")}
         />
       </button>
 
@@ -175,10 +170,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{conflictWarning}</span>
-              <button
-                onClick={() => setConflictWarning(null)}
-                className="ml-auto p-1 hover:bg-amber-100 rounded"
-              >
+              <button onClick={() => setConflictWarning(null)} className="ml-auto p-1 hover:bg-amber-100 rounded">
                 <X className="w-3 h-3" />
               </button>
             </div>
@@ -187,9 +179,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           {/* Allergens Section */}
           <div className="space-y-2">
             <div className="flex items-center justify-between h-6">
-              <span className="text-xs text-stone uppercase tracking-wider">
-                {prefT.allergensToAvoid}
-              </span>
+              <span className="text-xs text-stone uppercase tracking-wider">{prefT.allergensToAvoid}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -197,14 +187,14 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                 onClick={clearAllergens}
                 className={cn(
                   "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
-                  preferences.allergens.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
+                  preferences.allergens.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none",
                 )}
               >
                 {prefT.clear}
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {ALLERGENS.map(allergen => (
+              {ALLERGENS.map((allergen) => (
                 <button
                   key={allergen.id}
                   type="button"
@@ -213,7 +203,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                     "px-3 py-1.5 text-sm rounded-full border transition-all",
                     preferences.allergens.includes(allergen.id)
                       ? "bg-charcoal text-ivory border-charcoal"
-                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
                   )}
                   aria-pressed={preferences.allergens.includes(allergen.id)}
                 >
@@ -226,9 +216,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
           {/* Dietary Restrictions Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between h-6">
-              <span className="text-xs text-stone uppercase tracking-wider">
-                {prefT.dietaryRestrictions}
-              </span>
+              <span className="text-xs text-stone uppercase tracking-wider">{prefT.dietaryRestrictions}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -236,7 +224,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                 onClick={clearRestrictions}
                 className={cn(
                   "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
-                  preferences.restrictions.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
+                  preferences.restrictions.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none",
                 )}
               >
                 {prefT.clear}
@@ -245,11 +233,9 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
             {Object.entries(RESTRICTION_CATEGORIES).map(([categoryKey, category]) => (
               <div key={categoryKey} className="space-y-1.5">
-                <span className="text-xs text-stone/70 uppercase tracking-wider">
-                  {category[t]}
-                </span>
+                <span className="text-xs text-stone/70 uppercase tracking-wider">{category[t]}</span>
                 <div className="flex flex-wrap gap-2">
-                  {category.items.map(item => (
+                  {category.items.map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -258,7 +244,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
                         "px-3 py-1.5 text-sm rounded-full border transition-all",
                         preferences.restrictions.includes(item.id)
                           ? "bg-charcoal text-ivory border-charcoal"
-                          : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
+                          : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
                       )}
                       aria-pressed={preferences.restrictions.includes(item.id)}
                     >
