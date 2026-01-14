@@ -17,6 +17,8 @@ export interface MenuInput {
   language: 'en' | 'cn' | 'bilingual';
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
+  allergens?: string[];
+  restrictions?: string[];
 }
 
 export interface Recipe {
