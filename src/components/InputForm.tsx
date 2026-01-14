@@ -289,13 +289,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 <Globe className="w-4 h-4 text-gold" />
                 {t.form.menuLanguage}
               </Label>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="flex flex-wrap gap-2">
                 {LANGUAGES.map(lang => (
                   <button
                     key={lang.code}
                     onClick={() => setInput(prev => ({ ...prev, language: lang.code as MenuInput['language'] }))}
                     className={cn(
-                      "py-2.5 sm:py-3 text-xs sm:text-sm rounded-md border transition-all",
+                      "px-3 py-1.5 text-sm rounded-full border transition-all",
                       input.language === lang.code
                         ? "bg-charcoal text-ivory border-charcoal"
                         : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
