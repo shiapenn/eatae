@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from '@/types/menu';
 import { RecipeModal } from '@/components/RecipeModal';
 import { RecipeTeaser } from '@/components/RecipeTeaser';
+import { RecipeAuthGate } from '@/components/RecipeAuthGate';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
@@ -53,6 +54,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
+  const [showRecipeAuthGate, setShowRecipeAuthGate] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -88,8 +90,15 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       switch (action) {
         case 'view_recipe':
           if (selectedDish) {
-            setShowRecipeTeaser(false);
-            // Recipe modal will show since user is now authenticated
+            setShowRecipeAuthGate(false);
+            // Check if new user is free tier - show teaser, otherwise show full
+            const tier = subscription.subscription?.tier || 'free';
+            if (tier === 'free') {
+              setShowRecipeTeaser(true);
+            } else {
+              setShowRecipeTeaser(false);
+              // Recipe modal will show since user has full access
+            }
           }
           break;
         case 'save_menu':
@@ -101,7 +110,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           break;
       }
     }
-  }, [user, pendingAction]);
+  }, [user, pendingAction, subscription.subscription?.tier]);
 
   // Prompt user before leaving with unsaved changes
   useEffect(() => {
@@ -220,23 +229,25 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
     setSelectedDish(dish);
     
     if (!user) {
-      // Show teaser for unauthenticated users
-      setShowRecipeTeaser(true);
+      // Unauthenticated users: Show auth gate (no recipe content at all)
+      setShowRecipeAuthGate(true);
+      setShowRecipeTeaser(false);
       setPendingAction('view_recipe');
       return;
     }
 
     // Check if authenticated user can view full recipes (based on tier)
     const currentTier = subscription.subscription?.tier || 'free';
-    if (upgradeTriggers.checkRecipeAccessLimit(currentTier)) {
-      // Free tier users see teaser and get upgrade prompt
+    if (currentTier === 'free') {
+      // Free tier authenticated users: Show teaser with upgrade banner
       setShowRecipeTeaser(true);
-      upgradeTriggers.triggerUpgrade('recipe_access_limit', {
-        targetTier: 'home_chef',
-      });
+      setShowRecipeAuthGate(false);
       return;
     }
-    // If user has full recipe access, the recipe modal will show via selectedDish state
+    
+    // Paid tier users: Show full recipe modal (handled by rendering logic below)
+    setShowRecipeTeaser(false);
+    setShowRecipeAuthGate(false);
   };
 
   const handleAuthFromGate = () => {
@@ -532,27 +543,51 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         onSignUp={handleAuthFromPdfPreview}
       />
 
-      {/* Recipe Modal - Full version for users with recipe access */}
-      {selectedDish && user && !showRecipeTeaser && subscription.canViewFullRecipes() && (
+      {/* Recipe Modal - Full version for paid tier users */}
+      {selectedDish && user && !showRecipeTeaser && !showRecipeAuthGate && subscription.canViewFullRecipes() && (
         <RecipeModal 
           dish={selectedDish} 
           onClose={() => setSelectedDish(null)} 
         />
       )}
 
-      {/* Recipe Teaser - For unauthenticated users or free tier without access */}
-      {selectedDish && showRecipeTeaser && (
+      {/* Recipe Auth Gate - For unauthenticated users (no recipe content shown) */}
+      {selectedDish && showRecipeAuthGate && !user && (
+        <RecipeAuthGate
+          dish={selectedDish}
+          onClose={() => {
+            setShowRecipeAuthGate(false);
+            setSelectedDish(null);
+          }}
+          onSignUp={() => {
+            setShowRecipeAuthGate(false);
+            setShowAuthModal(true);
+          }}
+          onContinueAsGuest={() => {
+            setShowRecipeAuthGate(false);
+            setSelectedDish(null);
+          }}
+        />
+      )}
+
+      {/* Recipe Teaser - For authenticated free tier users (teaser content + upgrade banner) */}
+      {selectedDish && showRecipeTeaser && user && (
         <RecipeTeaser
           dish={selectedDish}
           onClose={() => {
             setShowRecipeTeaser(false);
             setSelectedDish(null);
-            upgradeTriggers.closeUpgradeModal();
           }}
-          onSignUp={user ? () => {
-            // Already authenticated free user - upgrade flow
+          onUpgrade={() => {
             setShowRecipeTeaser(false);
-          } : handleAuthFromTeaser}
+            upgradeTriggers.triggerUpgrade('recipe_access_limit', {
+              targetTier: 'home_chef',
+            });
+          }}
+          onMaybeLater={() => {
+            setShowRecipeTeaser(false);
+            setSelectedDish(null);
+          }}
         />
       )}
 
