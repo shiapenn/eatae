@@ -383,7 +383,7 @@ ${
 → Hindu/Buddhist/Jain: Respect vegetarian principles and ingredient restrictions
 
 **Ethical Alignment**: Follow ALL ethical preferences: ${ethicalText}
-→ Vegetarian: Vegetarians avoid meat and fish but typically consume other animal products like dairy (milk, cheese, yogurt) and eggs.
+→ Vegetarian: Vegetarians avoid meat, fish, and seafood but typically consume other animal products like dairy (milk, cheese, yogurt) and eggs.
 → Vegan: Vegans avoid all animal-derived products, including meat, fish, dairy, eggs, and honey. They also avoid products like gelatin, which is made from animal collagen.
 → Pescatarian: Pescatarians eat fish and seafood but avoid other types of meat (beef, chicken, pork, etc.). They may also include dairy and eggs, depending on individual choices.
 
