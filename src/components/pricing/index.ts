@@ -6,3 +6,4 @@ export { UsageDisplay, TotalLimitsDisplay } from './UsageDisplay';
 export { CancellationModal } from './CancellationModal';
 export { RefundPolicyLink } from './RefundPolicyLink';
 export { CheckoutCard } from './CheckoutCard';
+export { UpgradeTriggerModal } from '../UpgradeTriggerModal';
