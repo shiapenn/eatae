@@ -81,6 +81,7 @@ export default function Pricing() {
 
           <PricingSection
             currentTier={subscription?.tier}
+            currentSubscription={subscription}
             onSelectTier={handleSelectTier}
           />
         </div>

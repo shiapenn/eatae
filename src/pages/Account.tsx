@@ -1,14 +1,14 @@
 // Account Page with Subscription Management
 // Optimized from Version 1: Added subscription & usage display
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -16,6 +16,7 @@ import { LegalFooter } from '@/components/legal';
 import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
 import { getTierConfig } from '@/types/subscription';
 import { cn } from '@/lib/utils';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 // Constants
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -159,6 +160,47 @@ export default function Account() {
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
   const isPaidTier = subscription && subscription.tier !== 'free';
 
+  // Trigger #13: Account Dashboard Usage - Check if approaching limits (80%+)
+  const usageWarning = useMemo(() => {
+    if (!usage || !limits) return null;
+    
+    const warnings: string[] = [];
+    const tier = subscription?.tier || 'free';
+    
+    // Weekly menus at 80%+
+    if (limits.weeklyMenuLimit !== -1) {
+      const menuPercent = (usage.weeklyMenus / limits.weeklyMenuLimit) * 100;
+      if (menuPercent >= 80 && menuPercent < 100) {
+        warnings.push(`menu generations (${Math.round(menuPercent)}%)`);
+      }
+    }
+    
+    // Weekly PDFs at 80%+
+    if (limits.weeklyPdfLimit !== -1) {
+      const pdfPercent = (usage.weeklyPdfs / limits.weeklyPdfLimit) * 100;
+      if (pdfPercent >= 80 && pdfPercent < 100) {
+        warnings.push(`PDF exports (${Math.round(pdfPercent)}%)`);
+      }
+    }
+    
+    // Saved menus at 80%+
+    if (limits.savedMenuLimit !== -1) {
+      const savedPercent = (usage.totalSavedMenus / limits.savedMenuLimit) * 100;
+      if (savedPercent >= 80 && savedPercent < 100) {
+        warnings.push(`saved menus (${Math.round(savedPercent)}%)`);
+      }
+    }
+    
+    if (warnings.length === 0) return null;
+    
+    return {
+      tier,
+      items: warnings,
+      message: `You're approaching your ${tier === 'free' ? 'free tier' : 'plan'} limit for ${warnings.join(' and ')}.`,
+      upgradeTo: tier === 'free' ? 'Home Chef' : tier === 'home_chef' ? 'Pro Host' : null,
+    };
+  }, [usage, limits, subscription?.tier]);
+
   if (authLoading || loading) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center">
@@ -251,6 +293,24 @@ export default function Account() {
                 </>
               )}
             </div>
+
+            {/* Usage Warning Banner - Trigger #13 */}
+            {usageWarning && usageWarning.upgradeTo && (
+              <Alert className="border-gold/30 bg-gold/5">
+                <AlertCircle className="h-4 w-4 text-gold" />
+                <AlertTitle className="text-charcoal">Approaching Limits</AlertTitle>
+                <AlertDescription className="text-stone">
+                  {usageWarning.message}
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
+                    onClick={() => navigate('/pricing')}
+                  >
+                    Upgrade to {usageWarning.upgradeTo} for more →
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
 
             {/* Weekly Usage Section */}
             {usage && limits && (

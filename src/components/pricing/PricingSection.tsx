@@ -4,25 +4,32 @@
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Sparkles } from 'lucide-react';
 import { PricingCard } from './PricingCard';
-import { TIER_CONFIGS, SubscriptionTier } from '@/types/subscription';
+import { TIER_CONFIGS, SubscriptionTier, Subscription } from '@/types/subscription';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface PricingSectionProps {
   currentTier?: SubscriptionTier;
+  currentSubscription?: Subscription | null;
   onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void;
   compact?: boolean;
 }
 
 export function PricingSection({ 
   currentTier,
+  currentSubscription,
   onSelectTier,
   compact = false,
 }: PricingSectionProps) {
   const { t } = useLanguage();
   // Default to annual billing
   const [isAnnual, setIsAnnual] = useState(true);
+
+  // Trigger #18: Annual Billing Optimization - Show for monthly subscribers
+  const showAnnualOptimization = currentSubscription?.billingCycle === 'monthly' && currentTier !== 'free';
 
   return (
     <div className={cn("w-full", compact ? "py-4" : "py-12")}>
@@ -36,6 +43,17 @@ export function PricingSection({
             {t.pricing.subtitle}
           </p>
         </div>
+      )}
+
+      {/* Annual Billing Optimization Banner - Trigger #18 */}
+      {showAnnualOptimization && (
+        <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5">
+          <Sparkles className="h-4 w-4 text-gold" />
+          <AlertDescription className="text-charcoal">
+            <span className="font-medium">Switch to annual billing</span> and save 18% on your {currentTier === 'home_chef' ? 'Home Chef' : 'Pro Host'} subscription.
+            {currentTier === 'home_chef' && ' Or upgrade to Pro Host annual for unlimited everything.'}
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Billing Toggle */}

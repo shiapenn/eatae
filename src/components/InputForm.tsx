@@ -6,10 +6,16 @@ import { Label } from '@/components/ui/label';
 import { LocationInput } from '@/components/LocationInput';
 import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelector';
 import { PreferencesAccordion } from '@/components/PreferencesAccordion';
+import { UpgradeTriggerModal } from '@/components/UpgradeTriggerModal';
 import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
 import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
+import { useSubscription } from '@/hooks/useSubscription';
+import { useUpgradeTriggers } from '@/hooks/useUpgradeTriggers';
+import { useStripeSubscription } from '@/hooks/useStripeSubscription';
+import { SubscriptionTier } from '@/types/subscription';
 
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
@@ -18,6 +24,11 @@ interface InputFormProps {
 
 export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const subscription = useSubscription(user);
+  const upgradeTriggers = useUpgradeTriggers();
+  const { createCheckout } = useStripeSubscription(user);
+  
   const [step, setStep] = useState(1);
   const [input, setInput] = useState<MenuInput>(initialInput || {
     location: '',
@@ -32,6 +43,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     allergens: [],
     restrictions: [],
   });
+
+  // Track if power user triggers have been shown this session
+  const [hasShownPremiumEquipment, setHasShownPremiumEquipment] = useState(false);
+  const [hasShownPowerUser, setHasShownPowerUser] = useState(false);
+  const [hasShownComplexPrefs, setHasShownComplexPrefs] = useState(false);
 
   // Set default date to next Saturday if not provided
   useEffect(() => {
@@ -63,12 +79,33 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const toggleDevice = (device: string) => {
-    setInput(prev => ({
-      ...prev,
-      devices: prev.devices.includes(device)
-        ? prev.devices.filter(d => d !== device)
-        : [...prev.devices, device],
-    }));
+    const newDevices = input.devices.includes(device)
+      ? input.devices.filter(d => d !== device)
+      : [...input.devices, device];
+    
+    setInput(prev => ({ ...prev, devices: newDevices }));
+
+    // Trigger #7: Premium Equipment Selection (3+ devices including premium)
+    const currentTier = subscription.subscription?.tier || 'free';
+    if (currentTier === 'free' && !hasShownPremiumEquipment) {
+      if (upgradeTriggers.checkPremiumEquipment(newDevices, currentTier)) {
+        setHasShownPremiumEquipment(true);
+        upgradeTriggers.triggerUpgrade('premium_equipment', { 
+          targetTier: 'home_chef',
+          equipmentCount: newDevices.length 
+        });
+      }
+    }
+
+    // Trigger #8: Power User Detection (using preferences + equipment)
+    if (currentTier === 'free' && !hasShownPowerUser) {
+      const hasPrefs = (input.allergens?.length || 0) + (input.restrictions?.length || 0) > 0;
+      const hasEquipment = newDevices.length > 0;
+      if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
+        setHasShownPowerUser(true);
+        upgradeTriggers.triggerUpgrade('power_user_detection', { targetTier: 'home_chef' });
+      }
+    }
   };
 
   const handleAtmosphereChange = (value: string, option?: AtmosphereOption) => {
@@ -87,7 +124,36 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
   const handlePreferencesChange = useCallback((allergens: string[], restrictions: string[]) => {
     setInput(prev => ({ ...prev, allergens, restrictions }));
-  }, []);
+
+    // Trigger #6: Complex Preference Configuration (4+ allergens/restrictions)
+    const currentTier = subscription.subscription?.tier || 'free';
+    if (currentTier === 'free' && !hasShownComplexPrefs) {
+      if (upgradeTriggers.checkComplexPreferences(allergens.length, restrictions.length, currentTier)) {
+        setHasShownComplexPrefs(true);
+        upgradeTriggers.triggerUpgrade('complex_preferences', { 
+          targetTier: 'home_chef',
+          preferenceCount: allergens.length + restrictions.length 
+        });
+      }
+    }
+
+    // Trigger #8: Power User Detection (using preferences + equipment)
+    if (currentTier === 'free' && !hasShownPowerUser) {
+      const hasPrefs = allergens.length + restrictions.length > 0;
+      const hasEquipment = input.devices.length > 0;
+      if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
+        setHasShownPowerUser(true);
+        upgradeTriggers.triggerUpgrade('power_user_detection', { targetTier: 'home_chef' });
+      }
+    }
+  }, [subscription.subscription?.tier, hasShownComplexPrefs, hasShownPowerUser, input.devices.length, upgradeTriggers]);
+
+  // Handle upgrade from trigger modal
+  const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
+    if (tier !== 'free') {
+      await createCheckout(tier, isAnnual ? 'annual' : 'monthly');
+    }
+  };
 
   const handleSubmit = () => {
     onGenerate(input);
@@ -335,6 +401,17 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           </div>
         )}
       </div>
+
+      {/* Upgrade Trigger Modal */}
+      <UpgradeTriggerModal
+        open={upgradeTriggers.showUpgradeModal}
+        onOpenChange={(open) => !open && upgradeTriggers.closeUpgradeModal()}
+        context={upgradeTriggers.triggerContext}
+        message={upgradeTriggers.triggerMessage}
+        currentTier={subscription.subscription?.tier || 'free'}
+        onUpgrade={handleUpgradeFromTrigger}
+        isGuest={!user}
+      />
     </section>
   );
 }
