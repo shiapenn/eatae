@@ -1,0 +1,185 @@
+// Check Subscription Status Edge Function
+// Verifies active subscriptions and syncs with local database
+
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+// Reverse lookup for product IDs
+const PRODUCT_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
+  'prod_TmtCS4fTPtzcdO': { tier: 'home_chef', billingCycle: 'monthly' },
+  'prod_TmtDWTm34RwJAJ': { tier: 'home_chef', billingCycle: 'annual' },
+  'prod_TmtDpomWQXSSRv': { tier: 'pro_host', billingCycle: 'monthly' },
+  'prod_TmtDC0ikW47qwN': { tier: 'pro_host', billingCycle: 'annual' },
+};
+
+const logStep = (step: string, details?: unknown) => {
+  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
+  console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabaseClient = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    logStep("Function started");
+
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
+
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header provided");
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
+    if (userError) throw new Error(`Authentication error: ${userError.message}`);
+    
+    const user = userData.user;
+    if (!user?.email) throw new Error("User not authenticated or email not available");
+    logStep("User authenticated", { userId: user.id, email: user.email });
+
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
+    // Find Stripe customer
+    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    
+    if (customers.data.length === 0) {
+      logStep("No Stripe customer found");
+      
+      // Ensure user has free tier subscription in database
+      await supabaseClient
+        .from('subscriptions')
+        .upsert({
+          user_id: user.id,
+          tier: 'free',
+          status: 'active',
+          billing_cycle: null,
+          stripe_subscription_id: null,
+          stripe_customer_id: null,
+          current_period_start: null,
+          current_period_end: null,
+        }, { onConflict: 'user_id' });
+      
+      return new Response(JSON.stringify({
+        subscribed: false,
+        tier: 'free',
+        billingCycle: null,
+        subscriptionEnd: null,
+        cancelAtPeriodEnd: false,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
+    const customerId = customers.data[0].id;
+    logStep("Found Stripe customer", { customerId });
+
+    // Check for active or past_due subscriptions
+    const subscriptions = await stripe.subscriptions.list({
+      customer: customerId,
+      status: "all",
+      limit: 10,
+    });
+
+    // Find the most relevant subscription (active or past_due)
+    const activeSubscription = subscriptions.data.find(
+      (sub: { status: string }) => sub.status === 'active' || sub.status === 'past_due' || sub.status === 'trialing'
+    );
+
+    if (!activeSubscription) {
+      logStep("No active subscription found");
+      
+      // Update database to free tier
+      await supabaseClient
+        .from('subscriptions')
+        .upsert({
+          user_id: user.id,
+          tier: 'free',
+          status: 'active',
+          billing_cycle: null,
+          stripe_subscription_id: null,
+          stripe_customer_id: customerId,
+          current_period_start: null,
+          current_period_end: null,
+        }, { onConflict: 'user_id' });
+
+      return new Response(JSON.stringify({
+        subscribed: false,
+        tier: 'free',
+        billingCycle: null,
+        subscriptionEnd: null,
+        cancelAtPeriodEnd: false,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
+    const productId = activeSubscription.items.data[0].price.product as string;
+    const tierInfo = PRODUCT_TO_TIER[productId];
+    const subscriptionEnd = new Date(activeSubscription.current_period_end * 1000).toISOString();
+
+    logStep("Active subscription found", {
+      subscriptionId: activeSubscription.id,
+      productId,
+      tier: tierInfo?.tier,
+      billingCycle: tierInfo?.billingCycle,
+      status: activeSubscription.status,
+      cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+    });
+
+    // Sync subscription to database
+    const dbStatus = activeSubscription.status === 'trialing' ? 'trialing' :
+                     activeSubscription.status === 'past_due' ? 'past_due' : 'active';
+
+    await supabaseClient
+      .from('subscriptions')
+      .upsert({
+        user_id: user.id,
+        tier: tierInfo?.tier || 'home_chef',
+        billing_cycle: tierInfo?.billingCycle || 'monthly',
+        status: dbStatus,
+        stripe_subscription_id: activeSubscription.id,
+        stripe_customer_id: customerId,
+        current_period_start: new Date(activeSubscription.current_period_start * 1000).toISOString(),
+        current_period_end: subscriptionEnd,
+        cancel_at_period_end: activeSubscription.cancel_at_period_end,
+        canceled_at: activeSubscription.canceled_at 
+          ? new Date(activeSubscription.canceled_at * 1000).toISOString() 
+          : null,
+      }, { onConflict: 'user_id' });
+
+    return new Response(JSON.stringify({
+      subscribed: true,
+      tier: tierInfo?.tier || 'home_chef',
+      billingCycle: tierInfo?.billingCycle || 'monthly',
+      subscriptionEnd,
+      cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+      status: activeSubscription.status,
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    logStep("ERROR", { message: errorMessage });
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});

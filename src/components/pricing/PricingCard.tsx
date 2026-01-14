@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { TierConfig, getMonthlyEquivalent, getAnnualSavings } from '@/types/subscription';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { RefundPolicyLink } from './RefundPolicyLink';
 
 interface PricingCardProps {
   tier: TierConfig;
@@ -116,6 +117,13 @@ export function PricingCard({
         ))}
       </ul>
 
+      {/* Refund policy link for paid tiers */}
+      {!isFree && (
+        <div className="mb-4">
+          <RefundPolicyLink variant="checkout" />
+        </div>
+      )}
+
       {/* CTA Button */}
       <Button
         variant={isPopular ? "hero" : "outline"}
@@ -131,9 +139,6 @@ export function PricingCard({
             : t.pricing.selectPlan
         }
       </Button>
-
-      {/* Refund policy link for paid tiers */}
-      {!isFree}
     </div>
   );
 }
