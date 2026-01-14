@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { AuthModal } from '@/components/AuthModal';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import { useSubscription } from '@/hooks/useSubscription';
 import { getPendingMenuSave, clearPendingMenuSave } from '@/lib/pendingMenuSave';
 import { LegalFooter } from '@/components/legal';
 
@@ -22,6 +23,7 @@ type AppState = 'hero' | 'input' | 'generating' | 'output';
 const Index = () => {
   const location = useLocation();
   const { user } = useAuth();
+  const { incrementMenuGeneration } = useSubscription(user);
   const [appState, setAppState] = useState<AppState>('hero');
   const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
@@ -103,6 +105,10 @@ const Index = () => {
       if (data?.menu) {
         setGeneratedMenu(data.menu);
         setAppState('output');
+        
+        // Track menu generation usage
+        await incrementMenuGeneration();
+        
         if (isRegenerate) {
           toast.success('Menu regenerated!');
         }
@@ -116,7 +122,7 @@ const Index = () => {
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [incrementMenuGeneration]);
 
   const handleGenerate = (input: MenuInput) => generateMenu(input, false);
 

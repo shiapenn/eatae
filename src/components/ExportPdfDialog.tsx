@@ -62,6 +62,7 @@ interface ExportPdfDialogProps {
   menu: MenuData;
   input: InputData;
   currencySymbol: string;
+  onExportSuccess?: () => void;
 }
 
 // Standard templates (7 options) - Cohesive warm/neutral palette
@@ -305,7 +306,7 @@ function MenuContent({
   );
 }
 
-export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbol }: ExportPdfDialogProps) {
+export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbol, onExportSuccess }: ExportPdfDialogProps) {
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
   const exportContainerRef = useRef<HTMLDivElement>(null);
@@ -542,6 +543,9 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const languageLabel = languageMap[input.language] || 'English';
       const filename = `What Eat-Menu-at-${sanitizedLocation}-for-${formattedDate}-${languageLabel}.pdf`;
       pdf.save(filename);
+
+      // Notify parent of successful export for usage tracking
+      onExportSuccess?.();
 
       onOpenChange(false);
     } catch (error) {
