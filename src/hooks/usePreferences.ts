@@ -92,41 +92,49 @@ export function usePreferences() {
     }
   }, [user]);
 
-  const updateAllergens = useCallback((allergens: string[]) => {
-    const newPrefs = { ...preferences, allergens };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences, savePreferences]);
+  const updatePrefs = useCallback(
+    (updater: (prev: DietaryPreferences) => DietaryPreferences) => {
+      setPreferences((prev) => {
+        const next = updater(prev);
+        void savePreferences(next);
+        return next;
+      });
+    },
+    [savePreferences],
+  );
 
-  const updateRestrictions = useCallback((restrictions: string[]) => {
-    const newPrefs = { ...preferences, restrictions };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences, savePreferences]);
+  const updateAllergens = useCallback(
+    (allergens: string[]) => {
+      updatePrefs((prev) => ({ ...prev, allergens }));
+    },
+    [updatePrefs],
+  );
 
-  const setAccordionExpanded = useCallback((expanded: boolean) => {
-    const newPrefs = { ...preferences, accordionExpanded: expanded };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences, savePreferences]);
+  const updateRestrictions = useCallback(
+    (restrictions: string[]) => {
+      updatePrefs((prev) => ({ ...prev, restrictions }));
+    },
+    [updatePrefs],
+  );
+
+  const setAccordionExpanded = useCallback(
+    (expanded: boolean) => {
+      updatePrefs((prev) => ({ ...prev, accordionExpanded: expanded }));
+    },
+    [updatePrefs],
+  );
 
   const clearAllergens = useCallback(() => {
-    const newPrefs = { ...preferences, allergens: [] };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences, savePreferences]);
+    updatePrefs((prev) => ({ ...prev, allergens: [] }));
+  }, [updatePrefs]);
 
   const clearRestrictions = useCallback(() => {
-    const newPrefs = { ...preferences, restrictions: [] };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences, savePreferences]);
+    updatePrefs((prev) => ({ ...prev, restrictions: [] }));
+  }, [updatePrefs]);
 
   const clearAll = useCallback(() => {
-    const newPrefs = { allergens: [], restrictions: [], accordionExpanded: preferences.accordionExpanded };
-    setPreferences(newPrefs);
-    savePreferences(newPrefs);
-  }, [preferences.accordionExpanded, savePreferences]);
+    updatePrefs((prev) => ({ ...prev, allergens: [], restrictions: [] }));
+  }, [updatePrefs]);
 
   // Count of active preferences (for badge display)
   const activeCount = preferences.allergens.length + preferences.restrictions.length;

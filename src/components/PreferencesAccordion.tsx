@@ -79,17 +79,8 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
     activeCount,
   } = usePreferences();
 
-  const [expanded, setExpanded] = useState(false);
+  const expanded = preferences.accordionExpanded;
   const [conflictWarning, setConflictWarning] = useState<string | null>(null);
-
-  // Auto-expand if user has saved preferences
-  useEffect(() => {
-    if (!isLoading && activeCount > 0) {
-      setExpanded(true);
-    } else if (!isLoading && preferences.accordionExpanded) {
-      setExpanded(true);
-    }
-  }, [isLoading, activeCount, preferences.accordionExpanded]);
 
   // Notify parent of preference changes
   useEffect(() => {
@@ -97,9 +88,7 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
   }, [preferences.allergens, preferences.restrictions, onPreferencesChange]);
 
   const handleExpandToggle = () => {
-    const newExpanded = !expanded;
-    setExpanded(newExpanded);
-    setAccordionExpanded(newExpanded);
+    setAccordionExpanded(!expanded);
   };
 
   const toggleAllergen = (allergenId: string) => {
