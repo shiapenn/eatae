@@ -131,8 +131,9 @@ serve(async (req) => {
 
     const productId = activeSubscription.items.data[0].price.product as string;
     const tierInfo = PRODUCT_TO_TIER[productId];
-    const subscriptionEnd = new Date(activeSubscription.current_period_end * 1000).toISOString();
-
+    const subscriptionEnd = activeSubscription.current_period_end 
+      ? new Date(activeSubscription.current_period_end * 1000).toISOString() 
+      : null;
     logStep("Active subscription found", {
       subscriptionId: activeSubscription.id,
       productId,
@@ -155,7 +156,9 @@ serve(async (req) => {
         status: dbStatus,
         stripe_subscription_id: activeSubscription.id,
         stripe_customer_id: customerId,
-        current_period_start: new Date(activeSubscription.current_period_start * 1000).toISOString(),
+        current_period_start: activeSubscription.current_period_start 
+          ? new Date(activeSubscription.current_period_start * 1000).toISOString() 
+          : null,
         current_period_end: subscriptionEnd,
         cancel_at_period_end: activeSubscription.cancel_at_period_end,
         canceled_at: activeSubscription.canceled_at 
