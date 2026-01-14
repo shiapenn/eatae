@@ -10,7 +10,11 @@ import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
 import { WatermarkedPdfPreview } from '@/components/WatermarkedPdfPreview';
 import { FeatureGateModal } from '@/components/FeatureGateModal';
+import { UpgradeTriggerModal } from '@/components/UpgradeTriggerModal';
 import { useAuthGate, GatedFeature } from '@/hooks/useAuthGate';
+import { useSubscription } from '@/hooks/useSubscription';
+import { useUpgradeTriggers } from '@/hooks/useUpgradeTriggers';
+import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { cn } from '@/lib/utils';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
@@ -18,6 +22,7 @@ import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { SubscriptionTier } from '@/types/subscription';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +47,9 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const navigate = useNavigate();
   const { t } = useLanguage();
   const authGate = useAuthGate();
-  
+  const subscription = useSubscription(user);
+  const upgradeTriggers = useUpgradeTriggers();
+  const { createCheckout } = useStripeSubscription(user);
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
@@ -115,9 +122,23 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       // Show watermarked preview for unauthenticated users
       setShowWatermarkedPreview(true);
       setPendingAction('export_pdf');
-    } else {
-      setShowExportPdfDialog(true);
+      return;
     }
+
+    // Check PDF export limit for authenticated users
+    if (subscription.usage && subscription.limits) {
+      const currentTier = subscription.subscription?.tier || 'free';
+      if (upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)) {
+        const targetTier = upgradeTriggers.getTargetTier('pdf_export_limit', currentTier);
+        upgradeTriggers.triggerUpgrade(
+          currentTier === 'home_chef' ? 'pdf_capacity_reached' : 'pdf_export_limit',
+          { targetTier }
+        );
+        return;
+      }
+    }
+
+    setShowExportPdfDialog(true);
   };
 
   const handleRegenerate = () => {
@@ -134,6 +155,19 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       setPendingAction('save_menu');
       setPendingMenuSave({ menu, input, createdAt: Date.now() });
       return;
+    }
+
+    // Check saved menus limit for authenticated users
+    if (subscription.usage && subscription.limits) {
+      const currentTier = subscription.subscription?.tier || 'free';
+      if (upgradeTriggers.checkSavedMenusLimit(subscription.usage, subscription.limits, currentTier)) {
+        const targetTier = upgradeTriggers.getTargetTier('saved_menus_limit', currentTier);
+        upgradeTriggers.triggerUpgrade(
+          currentTier === 'home_chef' ? 'saved_menus_capacity' : 'saved_menus_limit',
+          { targetTier }
+        );
+        return;
+      }
     }
 
     await performSave(user.id);
@@ -203,6 +237,13 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const handleAuthFromPdfPreview = () => {
     setShowWatermarkedPreview(false);
     setShowAuthModal(true);
+  };
+
+  // Handle upgrade from trigger modal
+  const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
+    if (tier !== 'free') {
+      await createCheckout(tier, isAnnual ? 'annual' : 'monthly');
+    }
   };
 
   // Check if save button should be enabled
@@ -452,6 +493,18 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         menu={menu}
         input={input}
         currencySymbol={symbol}
+      />
+
+      {/* Upgrade Trigger Modal */}
+      <UpgradeTriggerModal
+        open={upgradeTriggers.showUpgradeModal}
+        onOpenChange={(open) => !open && upgradeTriggers.closeUpgradeModal()}
+        context={upgradeTriggers.triggerContext}
+        message={upgradeTriggers.triggerMessage}
+        currentTier={subscription.subscription?.tier || 'free'}
+        onUpgrade={handleUpgradeFromTrigger}
+        onSignUp={() => setShowAuthModal(true)}
+        isGuest={!user}
       />
 
       {/* Watermarked PDF Preview - For unauthenticated users */}
