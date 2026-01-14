@@ -27,26 +27,26 @@ const RESTRICTION_CATEGORIES = {
     items: [
       { id: "halal", en: "Halal", zh: "\u6E05\u771F" },
       { id: "kosher", en: "Kosher", zh: "\u72B9\u592A\u6D01\u98DF" },
-      { id: "hindu", en: "Hindu", zh: "\u5370\u5ea6\u4f1a" },
+      { id: "hindu", en: "Hindu", zh: "\u5370\u5ea6\u6559" },
       { id: "buddhist", en: "Buddhist", zh: "\u4f5b\u6559" },
-      { id: "jain", en: "Jain", zh: "\u5b81\u90a3\u6559" },
+      { id: "jain", en: "Jain", zh: "\u8001\u90a3\u6559" },
     ],
   },
   ethical: {
     en: "Ethical",
     zh: "\u4F26\u7406",
     items: [
-      { id: "vegetarian", en: "Vegetarian", zh: "\u81ea\u7136\u98df" },
-      { id: "vegan", en: "Vegan", zh: "\u654f\u6570\u98df" },
-      { id: "pescatarian", en: "Pescatarian", zh: "\u5403\u9c7c\u98df" },
+      { id: "vegetarian", en: "Vegetarian", zh: "\u7d20\u98df" },
+      { id: "vegan", en: "Vegan", zh: "\u4e25\u683c\u7d20\u98df" },
+      { id: "pescatarian", en: "Pescatarian", zh: "\u5403\u9c7c\u7d20" },
     ],
   },
   fasting: {
     en: "Fasting",
     zh: "\u7981\u98DF",
     items: [
-      { id: "ramadan", en: "Ramadan", zh: "\u6c9f\u6708" },
-      { id: "lent", en: "Lent", zh: "\u56db\u5bcb\u9b3c" },
+      { id: "ramadan", en: "Ramadan", zh: "\u658b\u6708" },
+      { id: "lent", en: "Lent", zh: "\u56db\u65ec\u658b" },
     ],
   },
 } as const;
