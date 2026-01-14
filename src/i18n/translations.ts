@@ -554,7 +554,8 @@ export const translations = {
       },
       complexPrefs: {
         title: "Advanced Dietary Needs",
-        description: "You've configured advanced dietary requirements. Upgrade to ensure perfect compliance in every recipe.",
+        description:
+          "You've configured advanced dietary requirements. Upgrade to ensure perfect compliance in every recipe.",
         prop1: "Professional-grade dietary accommodation",
         prop2: "Substitution transparency in recipes",
         prop3: "Full ingredient verification",
@@ -599,7 +600,8 @@ export const translations = {
       },
       proPattern: {
         title: "You're a Power User!",
-        description: "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
+        description:
+          "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
         prop1: "Unlimited everything",
         prop2: "Priority generation (3× speed)",
         prop3: "Professional toolkit for serious entertainers",
@@ -994,18 +996,18 @@ export const translations = {
       fish: "\u9C7C\u7C7B",
       sesame: "\u829D\u9EBB",
       // Religious
-      halal: "\u6E05\u771F",
-      kosher: "\u4f0a\u4e9a\u6d01\u98df",
-      hindu: "\u5370\u5ea6\u4f1a",
+      halal: "\u6e05\u771f",
+      kosher: "\u725b\u592a\u6d01\u98df",
+      hindu: "\u5370\u5ea6\u6559",
       buddhist: "\u4f5b\u6559",
-      jain: "\u8001\u90a3\u6559",
+      jain: "\u8006\u90A3\u6559",
       // Ethical
-      vegetarian: "\u81ea\u7136\u98df",
-      vegan: "\u654f\u6570\u98df",
-      pescatarian: "\u5403\u9c7c\u98df",
+      vegetarian: "\u7d20\u98df",
+      vegan: "\u4e25\u683c\u7d20\u98df",
+      pescatarian: "\u5403\u9c7c\u7d20",
       // Fasting
-      ramadan: "\u6c9f\u6708",
-      lent: "\u56db\u5bcb\u9b3c",
+      ramadan: "\u658b\u6708",
+      lent: "\u56db\u65ec\u658b",
     },
 
     // Location Input
