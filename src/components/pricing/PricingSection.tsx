@@ -50,8 +50,11 @@ export function PricingSection({
         <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5">
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
-            <span className="font-medium">Switch to annual billing</span> and save 18% on your {currentTier === 'home_chef' ? 'Home Chef' : 'Pro Host'} subscription.
-            {currentTier === 'home_chef' && ' Or upgrade to Pro Host annual for unlimited everything.'}
+            <span className="font-medium">{t.pricing?.switchToAnnual || 'Switch to annual billing'}</span>{' '}
+            {t.pricing?.andSave18 || 'and save 18% on your'}{' '}
+            {currentTier === 'home_chef' ? t.pricing?.tiers?.homeChef || 'Home Chef' : t.pricing?.tiers?.proHost || 'Pro Host'}{' '}
+            {t.pricing?.subscription || 'subscription'}.
+            {currentTier === 'home_chef' && ` ${t.pricing?.orUpgradeToProHost || 'Or upgrade to Pro Host annual for unlimited everything.'}`}
           </AlertDescription>
         </Alert>
       )}
