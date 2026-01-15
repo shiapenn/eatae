@@ -37,9 +37,11 @@ interface PreferencesAccordionProps {
   onPreferencesChange?: (allergens: string[], restrictions: string[]) => void;
   /** Maximum total preferences allowed (allergens + restrictions). Pass -1 for unlimited. */
   maxPreferences?: number;
+  /** Callback when user tries to exceed the limit */
+  onLimitExceeded?: () => void;
 }
 
-export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 }: PreferencesAccordionProps) {
+export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1, onLimitExceeded }: PreferencesAccordionProps) {
   const { t } = useLanguage();
   const prefT = t.preferences;
 
@@ -73,9 +75,10 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 
     const current = preferences.allergens;
     const isRemoving = current.includes(allergenId);
     
-    // If at limit and trying to add, don't allow
+    // If at limit and trying to add, don't allow and trigger callback
     if (!isRemoving && isAtLimit) {
-      return; // The parent will show upgrade modal
+      onLimitExceeded?.();
+      return;
     }
     
     const newSelection = isRemoving
@@ -88,9 +91,10 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 
     const current = preferences.restrictions;
     const isRemoving = current.includes(restrictionId);
     
-    // If at limit and trying to add, don't allow
+    // If at limit and trying to add, don't allow and trigger callback
     if (!isRemoving && isAtLimit) {
-      return; // The parent will show upgrade modal
+      onLimitExceeded?.();
+      return;
     }
     
     let newSelection: string[];
@@ -125,7 +129,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 
   }
 
   return (
-    <div className="space-y-3">
+    <div>
       {/* Header - matching Available Equipment style with dropdown icon */}
       <button
         type="button"
@@ -145,7 +149,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="space-y-4 pl-6 animate-fade-up">
+        <div className="pt-3 pl-6 animate-fade-up space-y-4">
           {/* Conflict Warning */}
           {conflictWarning && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
