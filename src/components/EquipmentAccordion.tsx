@@ -116,8 +116,8 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="space-y-3 pl-6 animate-fade-up">
-          <div className="flex items-center justify-end h-6">
+        <div className="space-y-2 pl-6 animate-fade-up">
+          <div className="flex items-center justify-end">
             <Button
               type="button"
               variant="ghost"

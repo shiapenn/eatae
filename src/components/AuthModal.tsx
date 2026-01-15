@@ -14,14 +14,29 @@ import { cn } from '@/lib/utils';
 type AuthMode = 'signin' | 'signup';
 type AuthStep = 'email' | 'password' | 'check-email';
 
+// Enhanced messaging context from silent triggers
+export interface EnhancedAuthContext {
+  hasComplexPreferences?: boolean;
+  preferenceCount?: number;
+  hasPremiumEquipment?: boolean;
+}
+
 interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultMode?: AuthMode;
   onAuthenticated?: (user: User) => void;
+  /** Enhanced context from silent triggers for better messaging */
+  enhancedContext?: EnhancedAuthContext;
 }
 
-export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthenticated }: AuthModalProps) {
+export function AuthModal({ 
+  open, 
+  onOpenChange, 
+  defaultMode = 'signup', 
+  onAuthenticated,
+  enhancedContext,
+}: AuthModalProps) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [step, setStep] = useState<AuthStep>('email');
@@ -45,6 +60,30 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
   }, [open, defaultMode]);
 
   const normalizedEmail = email.trim().toLowerCase();
+
+  // Determine enhanced title and subtitle based on context
+  const getEnhancedTitle = () => {
+    if (enhancedContext?.hasPremiumEquipment) {
+      return t.auth.enhancedEquipmentTitle || t.auth.startCrafting;
+    }
+    if (enhancedContext?.hasComplexPreferences) {
+      return t.auth.enhancedDietaryTitle || t.auth.startCrafting;
+    }
+    return t.auth.startCrafting;
+  };
+
+  const getEnhancedSubtitle = () => {
+    if (mode === 'signin') return t.auth.logInSubtitle;
+    if (step === 'password') return t.auth.createFreeAccount;
+    
+    if (enhancedContext?.hasPremiumEquipment) {
+      return t.auth.enhancedEquipmentSubtitle || t.auth.signUpSubtitle;
+    }
+    if (enhancedContext?.hasComplexPreferences) {
+      return t.auth.enhancedDietarySubtitle || t.auth.signUpSubtitle;
+    }
+    return t.auth.signUpSubtitle;
+  };
 
   const handleGoogleAuth = async () => {
     setLoading(true);
@@ -250,10 +289,10 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signup', onAuthen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-charcoal">
-            {t.auth.startCrafting}
+            {getEnhancedTitle()}
           </DialogTitle>
           <DialogDescription className="text-stone">
-            {mode === 'signin' ? t.auth.logInSubtitle : (step === 'password' ? t.auth.createFreeAccount : t.auth.signUpSubtitle)}
+            {getEnhancedSubtitle()}
           </DialogDescription>
         </DialogHeader>
 

@@ -159,6 +159,11 @@ export const translations = {
       magicLinkSent: "We sent a magic link to",
       clickLinkToSignIn: "Click the link in your email to sign in. The link will expire in 1 hour.",
       useDifferentEmail: "Use a different email",
+      // Enhanced messaging for silent triggers (unauthenticated users)
+      enhancedDietaryTitle: "Save Your Dietary Profile",
+      enhancedDietarySubtitle: "You've built a sophisticated dietary profile! Create an account to save it and unlock full recipes.",
+      enhancedEquipmentTitle: "Unlock Pro Techniques",
+      enhancedEquipmentSubtitle: "Professional equipment deserves professional recipes. Sign up to unlock technique-optimized menus.",
     },
 
     // User Dropdown
@@ -956,8 +961,13 @@ export const translations = {
       sendMagicLink: "发送魔法链接",
       noPasswordNeeded: "无需密码。我们将通过邮件发送安全链接让您登录。",
       magicLinkSent: "我们已发送魔法链接至",
-      clickLinkToSignIn: "点击邮件中的链接登录。链接将在1小时后失效。",
-      useDifferentEmail: "使用其他邮箱",
+      clickLinkToSignIn: "\u70B9\u51FB\u90AE\u4EF6\u4E2D\u7684\u94FE\u63A5\u767B\u5F55\u3002\u94FE\u63A5\u5C06\u57281\u5C0F\u65F6\u540E\u5931\u6548\u3002",
+      useDifferentEmail: "\u4F7F\u7528\u5176\u4ED6\u90AE\u7BB1",
+      // Enhanced messaging for silent triggers (unauthenticated users)
+      enhancedDietaryTitle: "\u4FDD\u5B58\u60A8\u7684\u996E\u98DF\u504F\u597D",
+      enhancedDietarySubtitle: "\u60A8\u5DF2\u914D\u7F6E\u4E86\u590D\u6742\u7684\u996E\u98DF\u504F\u597D\uFF01\u521B\u5EFA\u8D26\u6237\u4EE5\u4FDD\u5B58\u5E76\u89E3\u9501\u5B8C\u6574\u98DF\u8C31\u3002",
+      enhancedEquipmentTitle: "\u89E3\u9501\u4E13\u4E1A\u6280\u5DE7",
+      enhancedEquipmentSubtitle: "\u4E13\u4E1A\u8BBE\u5907\u503C\u5F97\u4E13\u4E1A\u98DF\u8C31\u3002\u6CE8\u518C\u89E3\u9501\u6280\u672F\u4F18\u5316\u83DC\u5355\u3002",
     },
 
     // User Dropdown
