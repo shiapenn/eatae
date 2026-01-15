@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Calendar, DollarSign, Users, ChefHat, Leaf, Globe } from 'lucide-react';
+import { Calendar, DollarSign, Users, Leaf, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LocationInput } from '@/components/LocationInput';
 import { SeasonalAtmosphereSelector } from '@/components/SeasonalAtmosphereSelector';
 import { PreferencesAccordion } from '@/components/PreferencesAccordion';
+import { EquipmentAccordion, PREMIUM_DEVICES } from '@/components/EquipmentAccordion';
 import { UpgradeTriggerModal } from '@/components/UpgradeTriggerModal';
-import { MenuInput, DEVICES, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
+import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from '@/types/menu';
 import { AtmosphereOption } from '@/data/lunisolarCalendar';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -78,17 +79,14 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     setInput(prev => ({ ...prev, currency }));
   };
 
-  const toggleDevice = (device: string) => {
-    const newDevices = input.devices.includes(device)
-      ? input.devices.filter(d => d !== device)
-      : [...input.devices, device];
-    
+  const handleDevicesChange = (newDevices: string[]) => {
     setInput(prev => ({ ...prev, devices: newDevices }));
 
     // Trigger #7: Premium Equipment Selection (3+ devices including premium)
     const currentTier = subscription.subscription?.tier || 'free';
     if (currentTier === 'free' && !hasShownPremiumEquipment) {
-      if (upgradeTriggers.checkPremiumEquipment(newDevices, currentTier)) {
+      const hasPremium = newDevices.some(d => PREMIUM_DEVICES.includes(d));
+      if (newDevices.length >= 3 && hasPremium) {
         setHasShownPremiumEquipment(true);
         upgradeTriggers.triggerUpgrade('premium_equipment', { 
           targetTier: 'home_chef',
@@ -321,31 +319,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <p className="text-stone text-sm">{t.form.step2Subtitle}</p>
             </div>
 
-            {/* Devices */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-charcoal flex-wrap">
-                <ChefHat className="w-4 h-4 text-gold" />
-                <span>{t.form.equipment}</span>
-                <span className="text-stone text-xs">{t.form.equipmentOptional}</span>
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {DEVICES.map(device => (
-                  <button
-                    key={device}
-                    onClick={() => toggleDevice(device)}
-                    className={cn(
-                      "px-3 py-1.5 text-sm rounded-full border transition-all",
-                      input.devices.includes(device)
-                        ? "bg-charcoal text-ivory border-charcoal"
-                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                    )}
-                  >
-                    {t.equipment[device as keyof typeof t.equipment] || device}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* Special Ingredient */}
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-charcoal flex-wrap">
@@ -360,6 +333,12 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
             />
             </div>
+
+            {/* Equipment Accordion */}
+            <EquipmentAccordion
+              selectedDevices={input.devices}
+              onDevicesChange={handleDevicesChange}
+            />
 
             {/* Preferences Accordion */}
             <PreferencesAccordion onPreferencesChange={handlePreferencesChange} />

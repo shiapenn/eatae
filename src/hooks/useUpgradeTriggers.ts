@@ -356,7 +356,22 @@ export interface UseUpgradeTriggersReturn {
   isAuthRequired: (type: UpgradeTriggerType) => boolean;
 }
 
-const PREMIUM_DEVICES = ['Sous-vide', 'Temp Monitoring', 'Smoking'];
+// Premium devices from WhatEat_Cooking_Device.xlsx (Category=Premium)
+const PREMIUM_DEVICES = [
+  'rice-sushi-prep',
+  'tempura',
+  'asado',
+  'claypot-cooking',
+  'fermentation',
+  'canning-pickling',
+  'smoking-hot',
+  'smoking-cold',
+  'sous-vide',
+  'flambe',
+  'rotisserie-cooking',
+  'shawarma',
+  'tandoori',
+];
 
 export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
