@@ -38,14 +38,14 @@ export function CancellationModal({
   const hasLowPdfUsage = pdfExportsUsed <= 3;
   const isRefundEligible = isWithin30Days && hasLowPdfUsage;
 
-  // Calculate access end date
+  // Calculate access end date with i18n support
+  const { language } = useLanguage();
   const accessEndDate = subscription.currentPeriodEnd 
-    ? new Date(subscription.currentPeriodEnd).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : 'the end of your billing period';
+    ? new Date(subscription.currentPeriodEnd).toLocaleDateString(
+        language === 'zh' ? 'zh-CN' : 'en-US', 
+        { month: 'long', day: 'numeric', year: 'numeric' }
+      )
+    : cancellationT.billingPeriodEnd;
 
   const handleCancel = async () => {
     setIsProcessing(true);
