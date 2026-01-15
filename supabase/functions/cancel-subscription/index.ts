@@ -169,7 +169,16 @@ serve(async (req) => {
     });
 
     // Update local subscription record
-    const accessEndDate = new Date(stripeSubscription.current_period_end * 1000);
+    // Safely handle current_period_end - use Stripe's value or fallback to 30 days from now
+    const periodEndTimestamp = stripeSubscription.current_period_end;
+    const accessEndDate = periodEndTimestamp && !isNaN(periodEndTimestamp)
+      ? new Date(periodEndTimestamp * 1000)
+      : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // Fallback to 30 days from now
+    
+    logStep("Access end date calculated", { 
+      stripeValue: periodEndTimestamp,
+      accessEndDate: accessEndDate.toISOString() 
+    });
     
     await supabaseClient
       .from('subscriptions')
