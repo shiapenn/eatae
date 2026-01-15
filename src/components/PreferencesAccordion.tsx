@@ -35,13 +35,9 @@ const CONFLICTS: Record<string, string[]> = {
 
 interface PreferencesAccordionProps {
   onPreferencesChange?: (allergens: string[], restrictions: string[]) => void;
-  /** If true, the component should check with parent before allowing selections beyond 3 total */
-  enforceFreeLimit?: boolean;
-  /** Callback to check if a new selection is allowed (returns false to block) */
-  onSelectionAttempt?: (newAllergens: string[], newRestrictions: string[]) => boolean;
 }
 
-export function PreferencesAccordion({ onPreferencesChange, enforceFreeLimit, onSelectionAttempt }: PreferencesAccordionProps) {
+export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
   const { t } = useLanguage();
   const prefT = t.preferences;
 
@@ -70,35 +66,20 @@ export function PreferencesAccordion({ onPreferencesChange, enforceFreeLimit, on
 
   const toggleAllergen = (allergenId: string) => {
     const current = preferences.allergens;
-    const isAdding = !current.includes(allergenId);
-    const newAllergens = isAdding
-      ? [...current, allergenId]
-      : current.filter((id) => id !== allergenId);
-    
-    // Check if selection is allowed (for free tier limit enforcement)
-    if (isAdding && onSelectionAttempt) {
-      const allowed = onSelectionAttempt(newAllergens, preferences.restrictions);
-      if (!allowed) return; // Block the selection
-    }
-    
-    updateAllergens(newAllergens);
+    const newSelection = current.includes(allergenId)
+      ? current.filter((id) => id !== allergenId)
+      : [...current, allergenId];
+    updateAllergens(newSelection);
   };
 
   const toggleRestriction = (restrictionId: string) => {
     const current = preferences.restrictions;
-    const isAdding = !current.includes(restrictionId);
     let newSelection: string[];
 
-    if (!isAdding) {
+    if (current.includes(restrictionId)) {
       newSelection = current.filter((id) => id !== restrictionId);
     } else {
       newSelection = [...current, restrictionId];
-      
-      // Check if selection is allowed (for free tier limit enforcement)
-      if (onSelectionAttempt) {
-        const allowed = onSelectionAttempt(preferences.allergens, newSelection);
-        if (!allowed) return; // Block the selection
-      }
 
       // Check for conflicts
       const conflicts = CONFLICTS[restrictionId];

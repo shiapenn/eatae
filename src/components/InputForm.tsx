@@ -48,8 +48,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   );
 
   // Track if power user triggers have been shown this session
-  // Note: These flags prevent repeat modal shows, but the ACTUAL enforcement
-  // happens by reverting selections when limits are exceeded on free tier
   const [hasShownPremiumEquipment, setHasShownPremiumEquipment] = useState(false);
   const [hasShownPowerUser, setHasShownPowerUser] = useState(false);
   const [hasShownComplexPrefs, setHasShownComplexPrefs] = useState(false);
@@ -84,45 +82,28 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const handleDevicesChange = (newDevices: string[]) => {
-    const currentTier = subscription.subscription?.tier || "free";
-    
-    // ENFORCEMENT: Block premium equipment selection for free users
-    // Trigger #7: Premium Equipment Selection (1+ devices including premium on Free tier)
-    if (currentTier === "free") {
-      const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
-      if (hasPremium) {
-        // Show modal if not shown yet, but ALWAYS block the selection
-        if (!hasShownPremiumEquipment) {
-          setHasShownPremiumEquipment(true);
-          upgradeTriggers.triggerUpgrade("premium_equipment", {
-            targetTier: "home_chef",
-            equipmentCount: newDevices.length,
-          });
-        }
-        // Automatically remove premium devices from selection (don't revert everything)
-        const nonPremiumDevices = newDevices.filter((d) => !PREMIUM_DEVICES.includes(d));
-        setInput((prev) => ({ ...prev, devices: nonPremiumDevices }));
-        return;
-      }
-    }
-    
-    // Valid selection - update state
     setInput((prev) => ({ ...prev, devices: newDevices }));
 
-    // ENFORCEMENT: Block power user pattern for free users
-    // Trigger #8: Power User Detection (using preferences + equipment on Free tier)
-    if (currentTier === "free") {
+    // Trigger #7: Premium Equipment Selection (3+ devices including premium)
+    const currentTier = subscription.subscription?.tier || "free";
+    if (currentTier === "free" && !hasShownPremiumEquipment) {
+      const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
+      if (newDevices.length >= 1 && hasPremium) {
+        setHasShownPremiumEquipment(true);
+        upgradeTriggers.triggerUpgrade("premium_equipment", {
+          targetTier: "home_chef",
+          equipmentCount: newDevices.length,
+        });
+      }
+    }
+
+    // Trigger #8: Power User Detection (using preferences + equipment)
+    if (currentTier === "free" && !hasShownPowerUser) {
       const hasPrefs = (input.allergens?.length || 0) + (input.restrictions?.length || 0) > 0;
       const hasEquipment = newDevices.length > 0;
-      if (hasPrefs && hasEquipment) {
-        // Show modal if not shown yet
-        if (!hasShownPowerUser) {
-          setHasShownPowerUser(true);
-          upgradeTriggers.triggerUpgrade("power_user_detection", { targetTier: "home_chef" });
-        }
-        // Note: Power user pattern is a soft trigger - we warn but allow the combination
-        // since both features are individually valid. Full enforcement is on premium_equipment
-        // and complex_preferences which are individually blocked.
+      if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
+        setHasShownPowerUser(true);
+        upgradeTriggers.triggerUpgrade("power_user_detection", { targetTier: "home_chef" });
       }
     }
   };
@@ -143,52 +124,33 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }));
   };
 
-  /**
-   * Callback for PreferencesAccordion to check if a selection is allowed
-   * Returns false to block the selection (triggers upgrade modal)
-   */
-  const handlePreferenceSelectionAttempt = useCallback(
-    (newAllergens: string[], newRestrictions: string[]): boolean => {
+  const handlePreferencesChange = useCallback(
+    (allergens: string[], restrictions: string[]) => {
+      setInput((prev) => ({ ...prev, allergens, restrictions }));
+
+      // Trigger #6: Complex Preference Configuration (4+ allergens/restrictions)
       const currentTier = subscription.subscription?.tier || "free";
-      const totalPrefs = newAllergens.length + newRestrictions.length;
-      
-      // ENFORCEMENT: Block complex preferences for free users (4+ allergens/restrictions)
-      // Trigger #6: Complex Preference Configuration
-      if (currentTier === "free" && totalPrefs >= 4) {
-        // Show modal if not shown yet
-        if (!hasShownComplexPrefs) {
+      if (currentTier === "free" && !hasShownComplexPrefs) {
+        if (upgradeTriggers.checkComplexPreferences(allergens.length, restrictions.length, currentTier)) {
           setHasShownComplexPrefs(true);
           upgradeTriggers.triggerUpgrade("complex_preferences", {
             targetTier: "home_chef",
-            preferenceCount: totalPrefs,
+            preferenceCount: allergens.length + restrictions.length,
           });
         }
-        return false; // Block the selection
       }
-      
-      return true; // Allow the selection
-    },
-    [subscription.subscription?.tier, hasShownComplexPrefs, upgradeTriggers],
-  );
 
-  const handlePreferencesChange = useCallback(
-    (allergens: string[], restrictions: string[]) => {
-      // Update state with valid selection (blocking already handled by onSelectionAttempt)
-      setInput((prev) => ({ ...prev, allergens, restrictions }));
-
-      // ENFORCEMENT: Check power user pattern for free users
-      // Trigger #8: Power User Detection (using preferences + equipment on Free tier)
-      const currentTier = subscription.subscription?.tier || "free";
-      if (currentTier === "free") {
+      // Trigger #8: Power User Detection (using preferences + equipment)
+      if (currentTier === "free" && !hasShownPowerUser) {
         const hasPrefs = allergens.length + restrictions.length > 0;
         const hasEquipment = input.devices.length > 0;
-        if (hasPrefs && hasEquipment && !hasShownPowerUser) {
+        if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
           setHasShownPowerUser(true);
           upgradeTriggers.triggerUpgrade("power_user_detection", { targetTier: "home_chef" });
         }
       }
     },
-    [subscription.subscription?.tier, hasShownPowerUser, input.devices.length, upgradeTriggers],
+    [subscription.subscription?.tier, hasShownComplexPrefs, hasShownPowerUser, input.devices.length, upgradeTriggers],
   );
 
   // Handle upgrade from trigger modal
@@ -386,10 +348,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <EquipmentAccordion selectedDevices={input.devices} onDevicesChange={handleDevicesChange} />
 
             {/* Preferences Accordion */}
-            <PreferencesAccordion 
-              onPreferencesChange={handlePreferencesChange}
-              onSelectionAttempt={handlePreferenceSelectionAttempt}
-            />
+            <PreferencesAccordion onPreferencesChange={handlePreferencesChange} />
 
             {/* Language */}
             <div className="space-y-3">
