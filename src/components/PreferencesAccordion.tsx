@@ -65,6 +65,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
   }, [preferences.allergens, preferences.restrictions, onPreferencesChange]);
 
   const handleExpandToggle = () => {
+    if (isLoading) return;
     setAccordionExpanded(!expanded);
   };
 
@@ -72,31 +73,33 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
   const isAtLimit = maxPreferences !== -1 && activeCount >= maxPreferences;
 
   const toggleAllergen = (allergenId: string) => {
+    if (isLoading) return;
+
     const current = preferences.allergens;
     const isRemoving = current.includes(allergenId);
-    
+
     // If at limit and trying to add, don't allow and trigger callback
     if (!isRemoving && isAtLimit) {
       onLimitExceeded?.();
       return;
     }
-    
-    const newSelection = isRemoving
-      ? current.filter((id) => id !== allergenId)
-      : [...current, allergenId];
+
+    const newSelection = isRemoving ? current.filter((id) => id !== allergenId) : [...current, allergenId];
     updateAllergens(newSelection);
   };
 
   const toggleRestriction = (restrictionId: string) => {
+    if (isLoading) return;
+
     const current = preferences.restrictions;
     const isRemoving = current.includes(restrictionId);
-    
+
     // If at limit and trying to add, don't allow and trigger callback
     if (!isRemoving && isAtLimit) {
       onLimitExceeded?.();
       return;
     }
-    
+
     let newSelection: string[];
 
     if (isRemoving) {
@@ -111,9 +114,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
         if (conflicting.length > 0) {
           const label = (key: string) => prefT[key as keyof typeof prefT] || key;
           const warningText = t.common.error || "Warning";
-          setConflictWarning(
-            `${warningText}: ${label(restrictionId)} → ${conflicting.map(label).join(", ")}`,
-          );
+          setConflictWarning(`${warningText}: ${label(restrictionId)} → ${conflicting.map(label).join(", ")}`);
           setTimeout(() => setConflictWarning(null), 4000);
         }
       }
@@ -123,10 +124,6 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
 
   // Get label from translations using key
   const getLabel = (key: string) => prefT[key as keyof typeof prefT] || key;
-
-  if (isLoading) {
-    return <div className="animate-pulse bg-stone-light/50 rounded-lg h-14" />;
-  }
 
   return (
     <div>

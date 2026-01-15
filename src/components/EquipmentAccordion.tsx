@@ -117,7 +117,10 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
       {/* Expanded Content */}
       {expanded && (
         <div className="pt-3 pl-6 animate-fade-up">
-          <div className="flex items-center justify-end h-6 mb-2">
+          <div className="flex items-center justify-between h-6 mb-2">
+            <span className="text-xs text-stone uppercase tracking-wider">
+              {(t.form as Record<string, string> | undefined)?.selectCookingMethods || "SELECT COOKING METHODS"}
+            </span>
             <Button
               type="button"
               variant="ghost"
