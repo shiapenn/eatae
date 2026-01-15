@@ -1,10 +1,10 @@
 // Pricing Card Component
-// Individual tier card with pricing toggle support
+// Individual tier card with pricing toggle support and context-aware button text
 
 import { Check, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { TierConfig, getMonthlyEquivalent, getAnnualSavings } from '@/types/subscription';
+import { TierConfig, SubscriptionTier, getMonthlyEquivalent, getAnnualSavings } from '@/types/subscription';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { RefundPolicyLink } from './RefundPolicyLink';
 
@@ -12,14 +12,25 @@ interface PricingCardProps {
   tier: TierConfig;
   isAnnual: boolean;
   isCurrentTier?: boolean;
+  currentTier?: SubscriptionTier; // User's current subscription tier
+  isAuthenticated?: boolean; // Whether user is logged in
   onSelect: (tierId: string, isAnnual: boolean) => void;
   disabled?: boolean;
 }
+
+// Tier hierarchy for upgrade/downgrade determination
+const TIER_ORDER: Record<SubscriptionTier, number> = {
+  free: 0,
+  home_chef: 1,
+  pro_host: 2,
+};
 
 export function PricingCard({
   tier,
   isAnnual,
   isCurrentTier = false,
+  currentTier,
+  isAuthenticated = false,
   onSelect,
   disabled = false
 }: PricingCardProps) {
@@ -30,10 +41,11 @@ export function PricingCard({
   const isPopular = tier.popular;
 
   // Get translated tier name
-  const getTierName = () => {
-    if (tier.id === 'free') return t.pricing.tiers.free;
-    if (tier.id === 'home_chef') return t.pricing.tiers.homeChef;
-    if (tier.id === 'pro_host') return t.pricing.tiers.proHost;
+  const getTierName = (tierId?: string) => {
+    const id = tierId || tier.id;
+    if (id === 'free') return t.pricing.tiers.free;
+    if (id === 'home_chef') return t.pricing.tiers.homeChef;
+    if (id === 'pro_host') return t.pricing.tiers.proHost;
     return tier.name;
   };
 
@@ -46,6 +58,46 @@ export function PricingCard({
     }
     return fallback;
   };
+
+  // Determine button text based on user's subscription state
+  const getButtonText = (): string => {
+    // Current plan - show "Current Plan"
+    if (isCurrentTier) {
+      return t.pricing.currentPlan;
+    }
+
+    // Unauthenticated user
+    if (!isAuthenticated || !currentTier) {
+      return isFree ? t.pricing.getStarted : t.pricing.selectPlan;
+    }
+
+    // Authenticated user - show upgrade/downgrade text
+    const currentOrder = TIER_ORDER[currentTier];
+    const targetOrder = TIER_ORDER[tier.id as SubscriptionTier];
+
+    if (targetOrder > currentOrder) {
+      // Upgrade
+      if (tier.id === 'home_chef') {
+        return t.pricing?.upgradeToHomeChef || 'Upgrade to Home Chef';
+      }
+      if (tier.id === 'pro_host') {
+        return t.pricing?.upgradeToProHost || 'Upgrade to Pro Host';
+      }
+    } else if (targetOrder < currentOrder) {
+      // Downgrade
+      if (tier.id === 'home_chef') {
+        return t.pricing?.downgradeToHomeChef || 'Downgrade to Home Chef';
+      }
+      if (tier.id === 'free') {
+        return t.pricing?.downgradeToFree || 'Downgrade to Free';
+      }
+    }
+
+    return t.pricing.selectPlan;
+  };
+
+  // Determine if this is a downgrade action
+  const isDowngrade = currentTier && TIER_ORDER[tier.id as SubscriptionTier] < TIER_ORDER[currentTier];
 
   return (
     <div className={cn(
@@ -137,13 +189,16 @@ export function PricingCard({
         </Button>
       ) : (
         <Button
-          variant={isPopular ? "hero" : "outline"}
+          variant={isDowngrade ? "outline" : (isPopular ? "hero" : "outline")}
           size="lg"
-          className="w-full font-serif"
+          className={cn(
+            "w-full font-serif",
+            isDowngrade && "border-stone/30 text-stone hover:text-charcoal"
+          )}
           onClick={() => onSelect(tier.id, isAnnual)}
           disabled={disabled}
         >
-          {isFree ? t.pricing.getStarted : t.pricing.selectPlan}
+          {getButtonText()}
         </Button>
       )}
     </div>

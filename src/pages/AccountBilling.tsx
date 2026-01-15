@@ -4,23 +4,28 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle, Settings } from 'lucide-react';
+import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { LegalFooter } from '@/components/legal';
-import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
-import { getTierConfig } from '@/types/subscription';
+import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } from '@/components/pricing';
+import { getTierConfig, SubscriptionTier } from '@/types/subscription';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
+  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
+  const { createCheckout, checkSubscription, isLoading: stripeLoading } = useStripeSubscription(user);
   
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showChangePlanModal, setShowChangePlanModal] = useState(false);
+  const [isCanceling, setIsCanceling] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -30,9 +35,45 @@ export default function AccountBilling() {
   }, [user, authLoading, navigate]);
 
   const handleCancelSubscription = async () => {
-    // Mock cancellation - in production this would call Stripe
-    toast.info('Subscription cancellation coming soon with Stripe integration');
-    setShowCancelModal(false);
+    setIsCanceling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('cancel-subscription');
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      toast.success(data.message || 'Subscription canceled successfully');
+      await checkSubscription();
+      await refreshUsage();
+      setShowCancelModal(false);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to cancel subscription';
+      toast.error(message);
+    } finally {
+      setIsCanceling(false);
+    }
+  };
+
+  const handleUpgrade = async (tier: SubscriptionTier) => {
+    if (tier === 'free') return;
+    await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, subscription?.billingCycle || 'annual');
+    await checkSubscription();
+  };
+
+  const handleDowngrade = async (tier: SubscriptionTier) => {
+    if (tier === 'free') {
+      // For downgrade to free, show cancel modal
+      setShowChangePlanModal(false);
+      setShowCancelModal(true);
+    } else {
+      await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, subscription?.billingCycle || 'annual');
+      await checkSubscription();
+    }
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
@@ -152,7 +193,8 @@ export default function AccountBilling() {
                       variant="outline"
                       size="sm"
                       className="flex-1"
-                      onClick={() => navigate('/pricing')}
+                      onClick={() => isPaidTier ? setShowChangePlanModal(true) : navigate('/pricing')}
+                      disabled={stripeLoading}
                     >
                       <TrendingUp className="w-4 h-4 mr-1" />
                       {isPaidTier ? 'Change Plan' : 'Upgrade'}
@@ -163,6 +205,7 @@ export default function AccountBilling() {
                         size="sm"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setShowCancelModal(true)}
+                        disabled={stripeLoading || isCanceling}
                       >
                         Cancel
                       </Button>
@@ -201,7 +244,7 @@ export default function AccountBilling() {
               </div>
             )}
 
-            {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
+            {/* Total Limits Section */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
                 <h2 className="text-lg font-medium text-charcoal">Storage Limits</h2>
@@ -216,6 +259,22 @@ export default function AccountBilling() {
       </div>
 
       <LegalFooter />
+
+      {/* Change Plan Modal */}
+      {subscription && isPaidTier && (
+        <ChangePlanModal
+          open={showChangePlanModal}
+          onOpenChange={setShowChangePlanModal}
+          subscription={subscription}
+          onUpgrade={handleUpgrade}
+          onDowngrade={handleDowngrade}
+          onCancel={() => {
+            setShowChangePlanModal(false);
+            setShowCancelModal(true);
+          }}
+          isLoading={stripeLoading}
+        />
+      )}
 
       {/* Cancellation Modal */}
       {subscription && isPaidTier && (
