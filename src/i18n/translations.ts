@@ -887,7 +887,8 @@ export const translations = {
     // Export PDF Dialog
     exportPdf: {
       title: "\u5BFC\u51FA PDF",
-      description: "\u9009\u62E9\u6A21\u677F\u5E76\u9884\u89C8\u60A8\u7684\u83DC\u5355\uFF0C\u7136\u540E\u5BFC\u51FA\u4E3A PDF\u3002",
+      description:
+        "\u9009\u62E9\u6A21\u677F\u5E76\u9884\u89C8\u60A8\u7684\u83DC\u5355\uFF0C\u7136\u540E\u5BFC\u51FA\u4E3A PDF\u3002",
       chooseTemplate: "\u9009\u62E9\u6A21\u677F",
       templates: "\u6A21\u677F",
       preview: "\u9884\u89C8",
@@ -1021,7 +1022,7 @@ export const translations = {
       sesame: "\u829D\u9EBB",
       // Religious
       halal: "\u6e05\u771f",
-      kosher: "\u725b\u592a\u6d01\u98df",
+      kosher: "\u72B9\u592A\u6D01\u98DF",
       hindu: "\u5370\u5ea6\u6559",
       buddhist: "\u4f5b\u6559",
       jain: "\u8006\u90A3\u6559",
