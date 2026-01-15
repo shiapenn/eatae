@@ -106,28 +106,7 @@ export default function AccountBilling() {
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-4">Billing & Subscription</h1>
-
-          {/* Navigation Tabs */}
-          <div className="flex gap-2 mb-6 sm:mb-8">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/account/settings')}
-              className="border-stone/20"
-            >
-              <Settings className="w-4 h-4 mr-1" />
-              Settings
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              className="bg-gold hover:bg-gold/90 text-white"
-            >
-              <CreditCard className="w-4 h-4 mr-1" />
-              Billing
-            </Button>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Billing & Subscription</h1>
 
           <div className="space-y-6">
             {/* Subscription Section */}
