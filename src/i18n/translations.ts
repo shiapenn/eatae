@@ -824,7 +824,6 @@ export const translations = {
       confirmButton: "Confirm Downgrade",
       processing: "Processing...",
       limitExceededTitle: "Some limits exceeded",
-      preferencesPreserved: "Your dietary preferences and equipment settings are fully preserved.",
       upgradeBack: "Upgrade back to {tier}",
       warnings: {
         savedMenusExcessHomeChef: "You have {current} saved menus. You'll keep all existing menus but won't be able to save new ones until you're under {limit}.",
@@ -837,8 +836,6 @@ export const translations = {
       preserved: {
         allSavedMenus: "Keep all saved menus",
         exportedPdfs: "Keep all exported PDFs",
-        dietaryPreferences: "Keep all dietary preferences",
-        equipmentSelections: "Keep all equipment selections",
         generatedMenus: "Keep all generated menus",
       },
       actionItems: {
@@ -1636,7 +1633,6 @@ export const translations = {
       confirmButton: "\u786E\u8BA4\u964D\u7EA7",
       processing: "\u5904\u7406\u4E2D...",
       limitExceededTitle: "\u90E8\u5206\u9650\u5236\u5DF2\u8D85\u51FA",
-      preferencesPreserved: "\u60A8\u7684\u996E\u98DF\u504F\u597D\u548C\u8BBE\u5907\u8BBE\u7F6E\u5DF2\u5B8C\u5168\u4FDD\u7559\u3002",
       upgradeBack: "\u5347\u7EA7\u56DE {tier}",
       warnings: {
         savedMenusExcessHomeChef: "\u60A8\u6709 {current} \u4E2A\u5DF2\u4FDD\u5B58\u83DC\u5355\u3002\u60A8\u5C06\u4FDD\u7559\u6240\u6709\u73B0\u6709\u83DC\u5355\uFF0C\u4F46\u5728\u4F4E\u4E8E {limit} \u4E4B\u524D\u65E0\u6CD5\u4FDD\u5B58\u65B0\u83DC\u5355\u3002",
@@ -1649,8 +1645,6 @@ export const translations = {
       preserved: {
         allSavedMenus: "\u4FDD\u7559\u6240\u6709\u5DF2\u4FDD\u5B58\u83DC\u5355",
         exportedPdfs: "\u4FDD\u7559\u6240\u6709\u5DF2\u5BFC\u51FA\u7684 PDF",
-        dietaryPreferences: "\u4FDD\u7559\u6240\u6709\u996E\u98DF\u504F\u597D",
-        equipmentSelections: "\u4FDD\u7559\u6240\u6709\u8BBE\u5907\u9009\u62E9",
         generatedMenus: "\u4FDD\u7559\u6240\u6709\u751F\u6210\u7684\u83DC\u5355",
       },
       actionItems: {

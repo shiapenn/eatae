@@ -13,7 +13,7 @@ export interface DowngradeWarning {
 }
 
 export interface DowngradePreserved {
-  type: 'saved_menus' | 'exported_pdfs' | 'dietary_preferences' | 'equipment_selections' | 'generated_menus';
+  type: 'saved_menus' | 'exported_pdfs' | 'generated_menus';
   messageKey: string;
 }
 
@@ -68,8 +68,6 @@ export function useDowngrade(): UseDowngradeReturn {
 
     // Always preserved items regardless of downgrade type
     preserved.push(
-      { type: 'dietary_preferences', messageKey: 'downgrade.preserved.dietaryPreferences' },
-      { type: 'equipment_selections', messageKey: 'downgrade.preserved.equipmentSelections' },
       { type: 'exported_pdfs', messageKey: 'downgrade.preserved.exportedPdfs' },
       { type: 'generated_menus', messageKey: 'downgrade.preserved.generatedMenus' }
     );
