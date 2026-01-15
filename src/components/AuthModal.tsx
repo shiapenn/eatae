@@ -196,7 +196,7 @@ export function AuthModal({
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${window.location.origin}/account`,
+        redirectTo: `${window.location.origin}/account/settings`,
       });
 
       if (error) {

@@ -8,11 +8,13 @@ import { LanguageProvider } from "@/i18n/LanguageContext";
 
 import Index from "./pages/Index";
 import MenuLibrary from "./pages/MenuLibrary";
-import Account from "./pages/Account";
+import AccountSettings from "./pages/AccountSettings";
+import AccountBilling from "./pages/AccountBilling";
 import Pricing from "./pages/Pricing";
 import LegalPage from "./pages/LegalPage";
 import Support from "./pages/Support";
 import NotFound from "./pages/NotFound";
+import { Navigate } from "react-router-dom";
 
 // QueryClient instance for react-query
 const queryClient = new QueryClient();
@@ -27,7 +29,9 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/menu-library" element={<MenuLibrary />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/account" element={<Navigate to="/account/settings" replace />} />
+            <Route path="/account/settings" element={<AccountSettings />} />
+            <Route path="/account/billing" element={<AccountBilling />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/legal/:type" element={<LegalPage />} />
             <Route path="/support" element={<Support />} />

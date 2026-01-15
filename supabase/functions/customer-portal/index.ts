@@ -57,7 +57,7 @@ serve(async (req) => {
     const origin = req.headers.get("origin") || "https://whateat.lovable.app";
     
     // Parse request for custom return URL
-    let returnUrl = `${origin}/account`;
+    let returnUrl = `${origin}/account/billing`;
     try {
       const body = await req.json();
       if (body.returnUrl) {
