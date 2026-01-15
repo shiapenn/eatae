@@ -187,14 +187,23 @@ export function PricingCard({
         >
           {t.pricing.currentPlan}
         </Button>
-      ) : (
+      ) : isDowngrade ? (
+        // Downgrade buttons - Medium/Secondary style
         <Button
-          variant={isDowngrade ? "outline" : (isPopular ? "hero" : "outline")}
+          variant="secondary"
           size="lg"
-          className={cn(
-            "w-full font-serif",
-            isDowngrade && "border-stone/30 text-stone hover:text-charcoal"
-          )}
+          className="w-full font-serif bg-stone/10 hover:bg-stone/20 text-charcoal"
+          onClick={() => onSelect(tier.id, isAnnual)}
+          disabled={disabled}
+        >
+          {getButtonText()}
+        </Button>
+      ) : (
+        // Upgrade buttons - Heavy/Hero style for popular, outline for others
+        <Button
+          variant={isPopular ? "hero" : "outline"}
+          size="lg"
+          className="w-full font-serif"
           onClick={() => onSelect(tier.id, isAnnual)}
           disabled={disabled}
         >

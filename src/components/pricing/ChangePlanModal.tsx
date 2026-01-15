@@ -28,7 +28,6 @@ export function ChangePlanModal({
 }: ChangePlanModalProps) {
   const { t } = useLanguage();
   const currentTier = subscription.tier;
-  const currentConfig = getTierConfig(currentTier);
   const billingCycleText = subscription.billingCycle === 'annual' ? 'Annual' : 'Monthly';
 
   // Get tier display name
@@ -61,108 +60,86 @@ export function ChangePlanModal({
         </DialogHeader>
 
         <div className="space-y-3 py-4">
-          {/* Show upgrade options */}
-          {currentTier === 'free' && (
-            <>
-              <Button
-                variant="outline"
-                className="w-full justify-start gap-3 h-auto py-3"
-                onClick={() => handleAction('upgrade', 'home_chef')}
-                disabled={isLoading}
-              >
-                <ArrowUp className="w-5 h-5 text-gold" />
-                <div className="text-left">
-                  <p className="font-medium">{t.pricing?.changePlan?.upgradeTo || 'Upgrade to'} {getTierName('home_chef')}</p>
-                  <p className="text-xs text-stone">{t.pricing?.changePlan?.unlockFullRecipes || 'Unlock full recipes & 9 PDF exports/week'}</p>
-                </div>
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-start gap-3 h-auto py-3"
-                onClick={() => handleAction('upgrade', 'pro_host')}
-                disabled={isLoading}
-              >
-                <ArrowUp className="w-5 h-5 text-gold" />
-                <div className="text-left">
-                  <p className="font-medium">{t.pricing?.changePlan?.upgradeTo || 'Upgrade to'} {getTierName('pro_host')}</p>
-                  <p className="text-xs text-stone">{t.pricing?.changePlan?.unlimitedEverything || 'Unlimited everything + priority generation'}</p>
-                </div>
-              </Button>
-            </>
-          )}
-
+          {/* Home Chef tier options */}
           {currentTier === 'home_chef' && (
             <>
+              {/* Upgrade to Pro Host - Heavy/Hero style */}
               <Button
-                variant="outline"
+                variant="hero"
                 className="w-full justify-start gap-3 h-auto py-3"
                 onClick={() => handleAction('upgrade', 'pro_host')}
                 disabled={isLoading}
               >
-                <ArrowUp className="w-5 h-5 text-gold" />
+                <ArrowUp className="w-5 h-5" />
                 <div className="text-left">
                   <p className="font-medium">{t.pricing?.changePlan?.upgradeTo || 'Upgrade to'} {getTierName('pro_host')}</p>
-                  <p className="text-xs text-stone">{t.pricing?.changePlan?.unlimitedEverything || 'Unlimited everything + priority generation'}</p>
+                  <p className="text-xs opacity-80">{t.pricing?.changePlan?.unlimitedEverything || 'Unlimited everything + priority generation'}</p>
                 </div>
               </Button>
+              {/* Downgrade to Free - Medium/Secondary style */}
               <Button
-                variant="outline"
-                className="w-full justify-start gap-3 h-auto py-3 border-stone/20"
+                variant="secondary"
+                className="w-full justify-start gap-3 h-auto py-3 bg-stone/10 hover:bg-stone/20 text-charcoal"
                 onClick={() => handleAction('downgrade', 'free')}
                 disabled={isLoading}
               >
                 <ArrowDown className="w-5 h-5 text-stone" />
                 <div className="text-left">
-                  <p className="font-medium text-stone">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('free')}</p>
+                  <p className="font-medium">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('free')}</p>
                   <p className="text-xs text-stone">{t.pricing?.changePlan?.basicAccess || 'Basic access with limited features'}</p>
                 </div>
               </Button>
             </>
           )}
 
+          {/* Pro Host tier options */}
           {currentTier === 'pro_host' && (
             <>
+              {/* Downgrade to Home Chef - Medium style */}
               <Button
-                variant="outline"
-                className="w-full justify-start gap-3 h-auto py-3 border-stone/20"
+                variant="secondary"
+                className="w-full justify-start gap-3 h-auto py-3 bg-stone/10 hover:bg-stone/20 text-charcoal"
                 onClick={() => handleAction('downgrade', 'home_chef')}
                 disabled={isLoading}
               >
                 <ArrowDown className="w-5 h-5 text-stone" />
                 <div className="text-left">
-                  <p className="font-medium text-stone">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('home_chef')}</p>
+                  <p className="font-medium">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('home_chef')}</p>
                   <p className="text-xs text-stone">{t.pricing?.changePlan?.keepRecipes || 'Keep full recipes, 9 PDFs/week'}</p>
                 </div>
               </Button>
+              {/* Downgrade to Free - Medium style */}
               <Button
-                variant="outline"
-                className="w-full justify-start gap-3 h-auto py-3 border-stone/20"
+                variant="secondary"
+                className="w-full justify-start gap-3 h-auto py-3 bg-stone/10 hover:bg-stone/20 text-charcoal"
                 onClick={() => handleAction('downgrade', 'free')}
                 disabled={isLoading}
               >
                 <ArrowDown className="w-5 h-5 text-stone" />
                 <div className="text-left">
-                  <p className="font-medium text-stone">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('free')}</p>
+                  <p className="font-medium">{t.pricing?.changePlan?.downgradeTo || 'Downgrade to'} {getTierName('free')}</p>
                   <p className="text-xs text-stone">{t.pricing?.changePlan?.basicAccess || 'Basic access with limited features'}</p>
                 </div>
               </Button>
             </>
           )}
 
-          {/* Cancel subscription option for paid tiers */}
+          {/* Cancel subscription option - subtle text link style */}
           {currentTier !== 'free' && (
-            <Button
-              variant="ghost"
-              className="w-full justify-start gap-3 h-auto py-3 text-destructive hover:text-destructive hover:bg-destructive/5"
-              onClick={onCancel}
-              disabled={isLoading}
-            >
-              <XCircle className="w-5 h-5" />
-              <div className="text-left">
-                <p className="font-medium">{t.pricing?.changePlan?.cancelSubscription || 'Cancel Subscription'}</p>
-                <p className="text-xs opacity-80">{t.pricing?.changePlan?.keepAccessUntilEnd || 'Keep access until billing period ends'}</p>
-              </div>
-            </Button>
+            <div className="pt-2 border-t border-stone/10 mt-4">
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-3 h-auto py-3 text-stone hover:text-charcoal hover:bg-stone/5"
+                onClick={onCancel}
+                disabled={isLoading}
+              >
+                <XCircle className="w-5 h-5" />
+                <div className="text-left">
+                  <p className="font-medium">{t.pricing?.changePlan?.cancelSubscription || 'Cancel Subscription'}</p>
+                  <p className="text-xs opacity-80">{t.pricing?.changePlan?.keepAccessUntilEnd || 'Keep access until billing period ends'}</p>
+                </div>
+              </Button>
+            </div>
           )}
         </div>
 
