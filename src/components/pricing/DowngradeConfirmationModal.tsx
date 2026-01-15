@@ -110,10 +110,6 @@ export function DowngradeConfirmationModal({
           return 'Keep all saved menus';
         case 'exported_pdfs':
           return 'Keep all exported PDFs';
-        case 'dietary_preferences':
-          return 'Keep all dietary preferences';
-        case 'equipment_selections':
-          return 'Keep all equipment selections';
         case 'generated_menus':
           return 'Keep all generated menus';
         default:
