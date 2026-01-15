@@ -96,7 +96,7 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
   const activeCount = selectedDevices.length;
 
   return (
-    <div className="space-y-3">
+    <div>
       {/* Header - matching Preferences style with dropdown icon */}
       <button
         type="button"
@@ -116,8 +116,8 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="space-y-2 pl-6 animate-fade-up">
-          <div className="flex items-center justify-end">
+        <div className="pt-3 pl-6 animate-fade-up">
+          <div className="flex items-center justify-end h-6 mb-2">
             <Button
               type="button"
               variant="ghost"
@@ -131,7 +131,6 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
               {t.preferences?.clear || "Clear"}
             </Button>
           </div>
-          
           <TooltipProvider delayDuration={200}>
             <div className="flex flex-wrap gap-2">
               {DEVICE_DATA.sort((a, b) => a.order - b.order).map((device) => {

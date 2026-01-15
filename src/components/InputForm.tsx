@@ -153,41 +153,34 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
   const handlePreferencesChange = useCallback(
     (allergens: string[], restrictions: string[]) => {
-      const currentTier = subscription.subscription?.tier || "free";
       const isAuthenticated = !!user;
       const totalPrefs = allergens.length + restrictions.length;
 
-      // For unauthenticated users: Allow selection but track for silent trigger
-      if (!isAuthenticated) {
-        setInput((prev) => ({ ...prev, allergens, restrictions }));
-        
-        // Update silent trigger context for enhanced auth modal
-        if (totalPrefs >= 4) {
-          setSilentTriggerContext((prev) => ({
-            ...prev,
-            hasComplexPreferences: true,
-            preferenceCount: totalPrefs,
-          }));
-        }
-        return;
-      }
-
-      // For authenticated free tier users: Check if limit is exceeded
-      if (currentTier === "free" && totalPrefs >= 4) {
-        // Trigger upgrade modal every time they exceed limit
-        upgradeTriggers.triggerUpgrade("complex_preferences", {
-          targetTier: "home_chef",
+      // For unauthenticated users: Track for silent trigger
+      if (!isAuthenticated && totalPrefs >= 4) {
+        setSilentTriggerContext((prev) => ({
+          ...prev,
+          hasComplexPreferences: true,
           preferenceCount: totalPrefs,
-        });
-        // Note: PreferencesAccordion will handle the hard block and prevent selection
-        return;
+        }));
       }
 
-      // Update input for allowed selections
+      // Update input for allowed selections (limit is enforced by PreferencesAccordion)
       setInput((prev) => ({ ...prev, allergens, restrictions }));
     },
-    [subscription.subscription?.tier, user, upgradeTriggers],
+    [user],
   );
+
+  // Handle when preference limit is exceeded (for free tier users)
+  const handlePreferenceLimitExceeded = useCallback(() => {
+    const currentTier = subscription.subscription?.tier || "free";
+    if (currentTier === "free") {
+      upgradeTriggers.triggerUpgrade("complex_preferences", {
+        targetTier: "home_chef",
+        preferenceCount: input.allergens.length + input.restrictions.length,
+      });
+    }
+  }, [subscription.subscription?.tier, upgradeTriggers, input.allergens.length, input.restrictions.length]);
 
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
@@ -387,6 +380,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <PreferencesAccordion 
               onPreferencesChange={handlePreferencesChange}
               maxPreferences={user && (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
+              onLimitExceeded={handlePreferenceLimitExceeded}
             />
 
             {/* Language */}
