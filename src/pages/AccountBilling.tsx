@@ -1,105 +1,26 @@
 // Account Billing & Subscription Page
 // Subscription management, usage tracking, and storage limits
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle, Settings } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { LegalFooter } from '@/components/legal';
-import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal, DowngradeToFreeModal } from '@/components/pricing';
-import { getTierConfig, SubscriptionTier } from '@/types/subscription';
+import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
+import { getTierConfig } from '@/types/subscription';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
-
-// Free user upgrade modal - simple selection between tiers
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ArrowUp } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-
-interface FreeUserUpgradeModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSelectTier: (tier: 'home_chef' | 'pro_host') => void;
-  isLoading?: boolean;
-}
-
-function FreeUserUpgradeModal({ open, onOpenChange, onSelectTier, isLoading = false }: FreeUserUpgradeModalProps) {
-  const { t } = useLanguage();
-  
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-serif text-charcoal">
-            {t.pricing?.changePlan?.title || 'Choose Your Plan'}
-          </DialogTitle>
-          <DialogDescription>
-            {t.pricing?.subtitle || 'Select a plan to unlock more features.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-3 py-4">
-          {/* Upgrade to Home Chef - Most Popular, Heavy/Hero style */}
-          <Button
-            variant="hero"
-            className="w-full justify-start gap-3 h-auto py-4"
-            onClick={() => onSelectTier('home_chef')}
-            disabled={isLoading}
-          >
-            <ArrowUp className="w-5 h-5" />
-            <div className="text-left">
-              <p className="font-medium">{t.pricing?.upgradeToHomeChef || 'Upgrade to Home Chef'}</p>
-              <p className="text-xs opacity-80">{t.pricing?.changePlan?.unlockFullRecipes || 'Unlock full recipes & 9 PDF exports/week'}</p>
-            </div>
-          </Button>
-
-          {/* Upgrade to Pro Host - Medium style */}
-          <Button
-            variant="secondary"
-            className="w-full justify-start gap-3 h-auto py-4 bg-stone/10 hover:bg-stone/20 text-charcoal"
-            onClick={() => onSelectTier('pro_host')}
-            disabled={isLoading}
-          >
-            <ArrowUp className="w-5 h-5 text-gold" />
-            <div className="text-left">
-              <p className="font-medium">{t.pricing?.upgradeToProHost || 'Upgrade to Pro Host'}</p>
-              <p className="text-xs text-stone">{t.pricing?.changePlan?.unlimitedEverything || 'Unlimited everything + priority generation'}</p>
-            </div>
-          </Button>
-        </div>
-
-        {isLoading && (
-          <div className="flex items-center justify-center py-2">
-            <Loader2 className="w-5 h-5 animate-spin text-gold mr-2" />
-            <span className="text-sm text-stone">{t.common?.loading || 'Processing...'}</span>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
-  const { 
-    modifySubscription, 
-    createCheckout,
-    checkSubscription, 
-    cancelSubscription,
-    isLoading: stripeLoading 
-  } = useStripeSubscription(user);
+  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
   
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [showChangePlanModal, setShowChangePlanModal] = useState(false);
-  const [showFreeUpgradeModal, setShowFreeUpgradeModal] = useState(false);
-  const [showDowngradeToFreeModal, setShowDowngradeToFreeModal] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -109,81 +30,9 @@ export default function AccountBilling() {
   }, [user, authLoading, navigate]);
 
   const handleCancelSubscription = async () => {
-    setIsProcessing(true);
-    try {
-      const result = await cancelSubscription();
-      if (result.success) {
-        await refreshUsage();
-        setShowCancelModal(false);
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleDowngradeToFree = async () => {
-    setIsProcessing(true);
-    try {
-      const result = await cancelSubscription();
-      if (result.success) {
-        await refreshUsage();
-        setShowDowngradeToFreeModal(false);
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleFreeUserUpgrade = async (tier: 'home_chef' | 'pro_host') => {
-    setIsProcessing(true);
-    try {
-      await createCheckout(tier, 'annual');
-      setShowFreeUpgradeModal(false);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleUpgrade = async (tier: SubscriptionTier) => {
-    if (tier === 'free') return;
-    setIsProcessing(true);
-    try {
-      const result = await modifySubscription(
-        tier, 
-        subscription?.billingCycle || 'annual',
-        false // not a downgrade
-      );
-      if (result.success) {
-        await refreshUsage();
-        setShowChangePlanModal(false);
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleDowngrade = async (tier: SubscriptionTier) => {
-    if (tier === 'free') {
-      // For downgrade to free, show the downgrade modal (not cancel modal)
-      setShowChangePlanModal(false);
-      setShowDowngradeToFreeModal(true);
-      return;
-    }
-    
-    setIsProcessing(true);
-    try {
-      const result = await modifySubscription(
-        tier, 
-        subscription?.billingCycle || 'annual',
-        true // is a downgrade
-      );
-      if (result.success) {
-        await refreshUsage();
-        setShowChangePlanModal(false);
-      }
-    } finally {
-      setIsProcessing(false);
-    }
+    // Mock cancellation - in production this would call Stripe
+    toast.info('Subscription cancellation coming soon with Stripe integration');
+    setShowCancelModal(false);
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
@@ -299,29 +148,23 @@ export default function AccountBilling() {
                   </div>
 
                   <div className="flex gap-2">
-                    {isPaidTier ? (
-                      // Paid tier: Show "Change Plan" button
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => navigate('/pricing')}
+                    >
+                      <TrendingUp className="w-4 h-4 mr-1" />
+                      {isPaidTier ? 'Change Plan' : 'Upgrade'}
+                    </Button>
+                    {isPaidTier && (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        className="flex-1"
-                        onClick={() => setShowChangePlanModal(true)}
-                        disabled={stripeLoading || isProcessing}
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => setShowCancelModal(true)}
                       >
-                        <TrendingUp className="w-4 h-4 mr-1" />
-                        Change Plan
-                      </Button>
-                    ) : (
-                      // Free tier: Show "Upgrade" button that opens modal
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => setShowFreeUpgradeModal(true)}
-                        disabled={stripeLoading || isProcessing}
-                      >
-                        <TrendingUp className="w-4 h-4 mr-1" />
-                        Upgrade
+                        Cancel
                       </Button>
                     )}
                   </div>
@@ -339,7 +182,7 @@ export default function AccountBilling() {
                   <Button
                     variant="link"
                     className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
-                    onClick={() => setShowFreeUpgradeModal(true)}
+                    onClick={() => navigate('/pricing')}
                   >
                     Upgrade to {usageWarning.upgradeTo} for more →
                   </Button>
@@ -358,7 +201,7 @@ export default function AccountBilling() {
               </div>
             )}
 
-            {/* Total Limits Section */}
+            {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
                 <h2 className="text-lg font-medium text-charcoal">Storage Limits</h2>
@@ -373,40 +216,6 @@ export default function AccountBilling() {
       </div>
 
       <LegalFooter />
-
-      {/* Free User Upgrade Modal */}
-      <FreeUserUpgradeModal
-        open={showFreeUpgradeModal}
-        onOpenChange={setShowFreeUpgradeModal}
-        onSelectTier={handleFreeUserUpgrade}
-        isLoading={stripeLoading || isProcessing}
-      />
-
-      {/* Change Plan Modal (for paid users) */}
-      {subscription && isPaidTier && (
-        <ChangePlanModal
-          open={showChangePlanModal}
-          onOpenChange={setShowChangePlanModal}
-          subscription={subscription}
-          onUpgrade={handleUpgrade}
-          onDowngrade={handleDowngrade}
-          onCancel={() => {
-            setShowChangePlanModal(false);
-            setShowCancelModal(true);
-          }}
-          isLoading={stripeLoading || isProcessing}
-        />
-      )}
-
-      {/* Downgrade to Free Modal */}
-      {subscription && isPaidTier && (
-        <DowngradeToFreeModal
-          open={showDowngradeToFreeModal}
-          onOpenChange={setShowDowngradeToFreeModal}
-          subscription={subscription}
-          onConfirmDowngrade={handleDowngradeToFree}
-        />
-      )}
 
       {/* Cancellation Modal */}
       {subscription && isPaidTier && (

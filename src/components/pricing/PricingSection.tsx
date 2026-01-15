@@ -16,7 +16,6 @@ interface PricingSectionProps {
   currentSubscription?: Subscription | null;
   onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void;
   compact?: boolean;
-  isAuthenticated?: boolean;
 }
 
 export function PricingSection({ 
@@ -24,7 +23,6 @@ export function PricingSection({
   currentSubscription,
   onSelectTier,
   compact = false,
-  isAuthenticated = false,
 }: PricingSectionProps) {
   const { t } = useLanguage();
   // Default to annual billing
@@ -103,8 +101,6 @@ export function PricingSection({
             tier={tier}
             isAnnual={isAnnual}
             isCurrentTier={currentTier === tier.id}
-            currentTier={currentTier}
-            isAuthenticated={isAuthenticated}
             onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
           />
         ))}

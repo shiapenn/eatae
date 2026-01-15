@@ -25,14 +25,8 @@ interface UseStripeSubscriptionReturn {
     billingCycle: BillingCycle,
     contextId?: string
   ) => Promise<void>;
-  modifySubscription: (
-    tier: SubscriptionTier,
-    billingCycle: BillingCycle,
-    isDowngrade?: boolean
-  ) => Promise<{ success: boolean; message?: string }>;
   checkSubscription: () => Promise<StripeSubscriptionStatus | null>;
   openCustomerPortal: (returnUrl?: string) => Promise<void>;
-  cancelSubscription: () => Promise<{ success: boolean; message?: string }>;
   savePaymentContext: (
     intendedAction: string,
     menuId?: string,
@@ -129,8 +123,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       }
 
       // Handle direct subscription upgrade (no redirect needed)
-      if (data.success && (data.upgraded || data.downgradeScheduled)) {
-        toast.success(data.message || `Successfully updated to ${tier}!`);
+      if (data.success && data.upgraded) {
+        toast.success(data.message || `Successfully upgraded to ${tier}!`);
         // Refresh subscription status
         await checkSubscription();
         return;
@@ -150,100 +144,6 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       const message = err instanceof Error ? err.message : 'Failed to create checkout';
       setError(message);
       toast.error(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user, checkSubscription]);
-
-  // Modify subscription (upgrade or downgrade)
-  const modifySubscription = useCallback(async (
-    tier: SubscriptionTier,
-    billingCycle: BillingCycle,
-    isDowngrade?: boolean
-  ): Promise<{ success: boolean; message?: string }> => {
-    if (!user) {
-      toast.error('Please sign in to modify subscription');
-      return { success: false, message: 'Not authenticated' };
-    }
-
-    if (tier === 'free') {
-      // For downgrade to free, use cancel subscription
-      return cancelSubscription();
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { data, error: fnError } = await supabase.functions.invoke('create-checkout', {
-        body: {
-          tier,
-          billingCycle,
-          isDowngrade,
-          returnUrl: window.location.origin + '/account/billing',
-        },
-      });
-
-      if (fnError) {
-        throw new Error(fnError.message);
-      }
-
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      // Handle direct subscription update
-      if (data.success) {
-        toast.success(data.message || `Subscription updated to ${tier}!`);
-        await checkSubscription();
-        return { success: true, message: data.message };
-      }
-
-      // Handle portal redirect as fallback
-      if (data.url) {
-        window.open(data.url, '_blank');
-        return { success: true, message: 'Opening billing portal...' };
-      }
-
-      throw new Error('Unexpected response');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to modify subscription';
-      setError(message);
-      toast.error(message);
-      return { success: false, message };
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user, checkSubscription]);
-
-  // Cancel subscription
-  const cancelSubscription = useCallback(async (): Promise<{ success: boolean; message?: string }> => {
-    if (!user) {
-      return { success: false, message: 'Not authenticated' };
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { data, error: fnError } = await supabase.functions.invoke('cancel-subscription');
-
-      if (fnError) {
-        throw new Error(fnError.message);
-      }
-
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      toast.success(data.message || 'Subscription canceled successfully');
-      await checkSubscription();
-      return { success: true, message: data.message };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to cancel subscription';
-      setError(message);
-      toast.error(message);
-      return { success: false, message };
     } finally {
       setIsLoading(false);
     }
@@ -361,10 +261,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     error,
     stripeStatus,
     createCheckout,
-    modifySubscription,
     checkSubscription,
     openCustomerPortal,
-    cancelSubscription,
     savePaymentContext,
     restorePaymentContext,
   };

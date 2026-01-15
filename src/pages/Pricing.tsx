@@ -83,7 +83,6 @@ export default function Pricing() {
             currentTier={subscription?.tier}
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
-            isAuthenticated={!!user}
           />
         </div>
       </div>
