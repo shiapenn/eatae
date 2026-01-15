@@ -114,28 +114,6 @@ export const translations = {
       saveChanges: "Save Changes",
     },
 
-    // Cancellation Modal
-    cancellation: {
-      title: "Cancel Subscription",
-      subtitle: "We're sorry to see you go. Please review the details below.",
-      accessContinuesUntil: "Your access will continue until",
-      billingPeriodEnd: "the end of your billing period",
-      refundEligibility: "Refund Eligibility",
-      within30Days: "Within 30 days of signup",
-      days: "days",
-      pdfExportsLimit: "3 or fewer PDF exports used",
-      used: "used",
-      eligibleForRefund: "You're eligible for a full refund. We'll process it within 5-7 business days.",
-      notEligibleForRefund: "Your subscription doesn't qualify for a refund, but you'll retain access until",
-      viewRefundPolicy: "View full Refund Policy",
-      keepSubscription: "Keep Subscription",
-      cancelAnyway: "Cancel Anyway",
-      processing: "Processing...",
-      cancelledWithRefund: "Subscription cancelled. Refund of ${amount} processed.",
-      cancelledNoRefund: "Subscription will end on {date}",
-      cancellationFailed: "Failed to cancel subscription",
-    },
-
     // Auth Modal
     auth: {
       startCrafting: "Start Crafting.",
@@ -832,40 +810,6 @@ export const translations = {
       },
       maybeLater: "Maybe later",
     },
-
-    // Downgrade Translations
-    downgrade: {
-      confirmTitle: "Confirm Downgrade",
-      confirmSubtitle: "You're downgrading from {from} to {to}. Here's what changes:",
-      whatsPreserved: "What's Preserved",
-      whatChanges: "What Changes",
-      effectiveImmediately: "Changes take effect immediately",
-      effectiveAtRenewal: "Changes take effect on {date}",
-      accessUntil: "Your {tier} access continues until {date}",
-      upgradeBackAnytime: "You can upgrade back anytime from your Account or Pricing page.",
-      confirmButton: "Confirm Downgrade",
-      processing: "Processing...",
-      limitExceededTitle: "Some limits exceeded",
-      upgradeBack: "Upgrade back to {tier}",
-      warnings: {
-        savedMenusExcessHomeChef: "You have {current} saved menus. You'll keep all existing menus but won't be able to save new ones until you're under {limit}.",
-        savedMenusExcessFree: "You have {current} saved menus. You'll keep all existing menus but won't be able to save new ones until you're under {limit}.",
-        pdfUsageExcess: "You've already exported {current} PDFs this week. You won't be able to export more until your weekly limit resets.",
-        usageLimitsReset: "Your weekly usage will reset to {menuLimit} menus and {pdfLimit} PDF per week.",
-        priorityRemoval: "Your next menu will use standard generation speed.",
-        recipeAccessLoss: "New recipe views will show preview content only.",
-      },
-      preserved: {
-        allSavedMenus: "Keep all saved menus",
-        exportedPdfs: "Keep all exported PDFs",
-        generatedMenus: "Keep all generated menus",
-      },
-      actionItems: {
-        deleteMenus: "You have {current} saved menus ({excess} over limit). Delete menus to save new ones.",
-        pdfReset: "You've used {current}/{limit} PDF exports. Wait for weekly reset.",
-        menuReset: "You've used {current}/{limit} menu generations. Wait for weekly reset.",
-      },
-    },
   },
 
   zh: {
@@ -973,28 +917,6 @@ export const translations = {
       confirmPassword: "\u786E\u8BA4\u5BC6\u7801",
       setPasswordBtn: "\u8BBE\u7F6E\u5BC6\u7801",
       saveChanges: "\u4FDD\u5B58\u66F4\u6539",
-    },
-
-    // Cancellation Modal
-    cancellation: {
-      title: "\u53D6\u6D88\u8BA2\u9605",
-      subtitle: "\u5F88\u9057\u61BE\u770B\u5230\u60A8\u79BB\u5F00\u3002\u8BF7\u67E5\u770B\u4EE5\u4E0B\u8BE6\u60C5\u3002",
-      accessContinuesUntil: "\u60A8\u7684\u8BBF\u95EE\u6743\u9650\u5C06\u6301\u7EED\u5230",
-      billingPeriodEnd: "\u8BA1\u8D39\u5468\u671F\u7ED3\u675F",
-      refundEligibility: "\u9000\u6B3E\u8D44\u683C",
-      within30Days: "\u6CE8\u518C\u540E30\u5929\u5185",
-      days: "\u5929",
-      pdfExportsLimit: "\u5DF2\u4F7F\u7528\u4E0D\u8D85\u8FC73\u6B21PDF\u5BFC\u51FA",
-      used: "\u5DF2\u4F7F\u7528",
-      eligibleForRefund: "\u60A8\u6709\u8D44\u683C\u83B7\u5F97\u5168\u989D\u9000\u6B3E\u3002\u6211\u4EEC\u5C06\u57285-7\u4E2A\u5DE5\u4F5C\u65E5\u5185\u5904\u7406\u3002",
-      notEligibleForRefund: "\u60A8\u7684\u8BA2\u9605\u4E0D\u7B26\u5408\u9000\u6B3E\u6761\u4EF6\uFF0C\u4F46\u60A8\u5C06\u4FDD\u7559\u8BBF\u95EE\u6743\u9650\u76F4\u5230",
-      viewRefundPolicy: "\u67E5\u770B\u5B8C\u6574\u9000\u6B3E\u653F\u7B56",
-      keepSubscription: "\u4FDD\u7559\u8BA2\u9605",
-      cancelAnyway: "\u786E\u8BA4\u53D6\u6D88",
-      processing: "\u5904\u7406\u4E2D...",
-      cancelledWithRefund: "\u8BA2\u9605\u5DF2\u53D6\u6D88\u3002\u5DF2\u9000\u6B3E ${amount}\u3002",
-      cancelledNoRefund: "\u8BA2\u9605\u5C06\u4E8E {date} \u7ED3\u675F",
-      cancellationFailed: "\u53D6\u6D88\u8BA2\u9605\u5931\u8D25",
     },
 
     // Auth Modal
@@ -1659,43 +1581,9 @@ export const translations = {
         prop2: "所有菜品完整详情",
         prop3: "打印就绪格式",
         prop4: "分享数字菜单卡",
-        cta: "\u521B\u5EFA\u514D\u8D39\u8D26\u6237",
+        cta: "创建免费账户",
       },
-      maybeLater: "\u7A0D\u540E\u518D\u8BF4",
-    },
-
-    // Downgrade Translations (Chinese)
-    downgrade: {
-      confirmTitle: "\u786E\u8BA4\u964D\u7EA7",
-      confirmSubtitle: "\u60A8\u6B63\u5728\u4ECE {from} \u964D\u7EA7\u5230 {to}\u3002\u4EE5\u4E0B\u662F\u53D8\u5316\u5185\u5BB9\uFF1A",
-      whatsPreserved: "\u4FDD\u7559\u5185\u5BB9",
-      whatChanges: "\u53D8\u5316\u5185\u5BB9",
-      effectiveImmediately: "\u66F4\u6539\u7ACB\u5373\u751F\u6548",
-      effectiveAtRenewal: "\u66F4\u6539\u5C06\u4E8E {date} \u751F\u6548",
-      accessUntil: "\u60A8\u7684 {tier} \u8BBF\u95EE\u6743\u9650\u5C06\u6301\u7EED\u5230 {date}",
-      upgradeBackAnytime: "\u60A8\u53EF\u4EE5\u968F\u65F6\u4ECE\u8D26\u6237\u6216\u4EF7\u683C\u9875\u9762\u5347\u7EA7\u3002",
-      confirmButton: "\u786E\u8BA4\u964D\u7EA7",
-      processing: "\u5904\u7406\u4E2D...",
-      limitExceededTitle: "\u90E8\u5206\u9650\u5236\u5DF2\u8D85\u51FA",
-      upgradeBack: "\u5347\u7EA7\u56DE {tier}",
-      warnings: {
-        savedMenusExcessHomeChef: "\u60A8\u6709 {current} \u4E2A\u5DF2\u4FDD\u5B58\u83DC\u5355\u3002\u60A8\u5C06\u4FDD\u7559\u6240\u6709\u73B0\u6709\u83DC\u5355\uFF0C\u4F46\u5728\u4F4E\u4E8E {limit} \u4E4B\u524D\u65E0\u6CD5\u4FDD\u5B58\u65B0\u83DC\u5355\u3002",
-        savedMenusExcessFree: "\u60A8\u6709 {current} \u4E2A\u5DF2\u4FDD\u5B58\u83DC\u5355\u3002\u60A8\u5C06\u4FDD\u7559\u6240\u6709\u73B0\u6709\u83DC\u5355\uFF0C\u4F46\u5728\u4F4E\u4E8E {limit} \u4E4B\u524D\u65E0\u6CD5\u4FDD\u5B58\u65B0\u83DC\u5355\u3002",
-        pdfUsageExcess: "\u60A8\u672C\u5468\u5DF2\u5BFC\u51FA {current} \u4E2A PDF\u3002\u5728\u6BCF\u5468\u9650\u5236\u91CD\u7F6E\u524D\u65E0\u6CD5\u5BFC\u51FA\u66F4\u591A\u3002",
-        usageLimitsReset: "\u60A8\u7684\u6BCF\u5468\u4F7F\u7528\u91CF\u5C06\u91CD\u7F6E\u4E3A {menuLimit} \u4E2A\u83DC\u5355\u548C {pdfLimit} \u4E2A PDF\u3002",
-        priorityRemoval: "\u60A8\u7684\u4E0B\u4E00\u4E2A\u83DC\u5355\u5C06\u4F7F\u7528\u6807\u51C6\u751F\u6210\u901F\u5EA6\u3002",
-        recipeAccessLoss: "\u65B0\u7684\u98DF\u8C31\u67E5\u770B\u5C06\u4EC5\u663E\u793A\u9884\u89C8\u5185\u5BB9\u3002",
-      },
-      preserved: {
-        allSavedMenus: "\u4FDD\u7559\u6240\u6709\u5DF2\u4FDD\u5B58\u83DC\u5355",
-        exportedPdfs: "\u4FDD\u7559\u6240\u6709\u5DF2\u5BFC\u51FA\u7684 PDF",
-        generatedMenus: "\u4FDD\u7559\u6240\u6709\u751F\u6210\u7684\u83DC\u5355",
-      },
-      actionItems: {
-        deleteMenus: "\u60A8\u6709 {current} \u4E2A\u5DF2\u4FDD\u5B58\u83DC\u5355\uFF08\u8D85\u51FA\u9650\u5236 {excess} \u4E2A\uFF09\u3002\u5220\u9664\u83DC\u5355\u4EE5\u4FDD\u5B58\u65B0\u83DC\u5355\u3002",
-        pdfReset: "\u60A8\u5DF2\u4F7F\u7528 {current}/{limit} \u4E2A PDF \u5BFC\u51FA\u3002\u7B49\u5F85\u6BCF\u5468\u91CD\u7F6E\u3002",
-        menuReset: "\u60A8\u5DF2\u4F7F\u7528 {current}/{limit} \u4E2A\u83DC\u5355\u751F\u6210\u3002\u7B49\u5F85\u6BCF\u5468\u91CD\u7F6E\u3002",
-      },
+      maybeLater: "稍后再说",
     },
   },
 };

@@ -135,8 +135,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         if (data.isPortal) {
           toast.info(data.message || 'Opening subscription management...');
         }
-        // Redirect in same tab (default behavior)
-        window.location.href = data.url;
+        // Open Stripe checkout/portal in new tab for better UX
+        window.open(data.url, '_blank');
       } else {
         throw new Error('No checkout URL returned');
       }

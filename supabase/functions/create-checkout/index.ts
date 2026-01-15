@@ -138,107 +138,40 @@ serve(async (req) => {
         
         // Tier hierarchy: free < home_chef < pro_host
         const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
-        const currentTierLevel = tierOrder[currentTierInfo?.tier || 'free'];
-        const targetTierLevel = tierOrder[targetTierInfo?.tier || 'free'];
-        const isUpgrade = targetTierLevel > currentTierLevel;
-        const isDowngrade = targetTierLevel < currentTierLevel;
+        const isUpgrade = tierOrder[targetTierInfo?.tier || 'free'] > tierOrder[currentTierInfo?.tier || 'free'];
         const isBillingCycleChange = currentTierInfo?.tier === targetTierInfo?.tier && 
                                       currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
 
         logStep("Subscription change detected", { 
           isUpgrade, 
-          isDowngrade,
           isBillingCycleChange,
           from: currentTierInfo,
           to: targetTierInfo
         });
 
-        // Perform subscription modification
+        // Perform subscription modification with proration
         try {
-          // DOWNGRADES: Schedule for end of billing period (no immediate charge/credit)
-          if (isDowngrade) {
-            logStep("Processing downgrade - scheduling for period end");
-            
-            // Get PDF export count at time of cancellation for pro-rating benefits
-            const serviceRoleClient = createClient(
-              Deno.env.get("SUPABASE_URL") ?? "",
-              Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-            );
-            
-            const { data: usageData } = await serviceRoleClient
-              .from('usage_counters')
-              .select('weekly_pdfs')
-              .eq('user_id', user.id)
-              .single();
-            
-            const pdfExportsAtDowngrade = usageData?.weekly_pdfs || 0;
-            
-            // Schedule the downgrade for end of current period
-            const updatedSubscription = await stripe.subscriptions.update(currentSub.id, {
-              items: [
-                {
-                  id: currentItemId,
-                  price: targetPriceId,
-                },
-              ],
-              proration_behavior: 'none', // No proration for downgrades
-              billing_cycle_anchor: 'unchanged', // Keep current billing date
-              cancel_at_period_end: false, // Not canceling, just changing
-              metadata: {
-                user_id: user.id,
-                tier: tier,
-                billing_cycle: billingCycle,
-                context_id: contextId || '',
-                previous_tier: currentTierInfo?.tier || '',
-                previous_billing_cycle: currentTierInfo?.billingCycle || '',
-                downgrade_scheduled: 'true',
-                pdf_exports_at_downgrade: String(pdfExportsAtDowngrade),
+          // Calculate proration preview first
+          const prorationPreview = await stripe.invoices.createPreview({
+            customer: customerId,
+            subscription: currentSub.id,
+            subscription_items: [
+              {
+                id: currentItemId,
+                price: targetPriceId,
               },
-            });
-            
-            // Update local subscription record to track pending downgrade
-            await serviceRoleClient
-              .from('subscriptions')
-              .update({
-                // Note: actual tier change happens at period end via Stripe
-                // We track the pending state here
-                updated_at: new Date().toISOString(),
-                pdf_exports_at_cancel: pdfExportsAtDowngrade,
-              })
-              .eq('user_id', user.id);
+            ],
+            subscription_proration_behavior: 'create_prorations',
+          });
 
-            const periodEnd = new Date(currentSub.current_period_end * 1000);
-            const formattedDate = periodEnd.toLocaleDateString('en-US', { 
-              month: 'long', 
-              day: 'numeric', 
-              year: 'numeric' 
-            });
-
-            logStep("Downgrade scheduled successfully", { 
-              subscriptionId: updatedSubscription.id,
-              effectiveDate: formattedDate,
-              newTier: tier
-            });
-
-            return new Response(JSON.stringify({ 
-              success: true,
-              downgraded: true,
-              newTier: tier,
-              newBillingCycle: billingCycle,
-              effectiveDate: periodEnd.toISOString(),
-              effectiveImmediately: false,
-              message: `Your plan will change to ${tier === 'home_chef' ? 'Home Chef' : 'Free'} on ${formattedDate}. You'll keep your current ${currentTierInfo?.tier === 'pro_host' ? 'Pro Host' : 'Home Chef'} benefits until then.`
-            }), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-              status: 200,
-            });
-          }
-
-          // UPGRADES & BILLING CYCLE CHANGES: Process immediately with proration
-          logStep("Processing upgrade/billing change - immediate proration");
+          const prorationAmount = prorationPreview.amount_due / 100;
+          logStep("Proration calculated", { 
+            amountDue: prorationAmount,
+            currency: prorationPreview.currency 
+          });
 
           // For upgrades and monthly->annual changes: charge immediately
-          // For annual->monthly (same tier): schedule for next billing cycle
+          // For downgrades and annual->monthly: apply at next billing cycle
           let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
           
           if (isUpgrade || (isBillingCycleChange && billingCycle === 'annual')) {
@@ -274,17 +207,17 @@ serve(async (req) => {
             status: updatedSubscription.status
           });
 
-          // Return success response
-          const tierDisplayName = tier === 'home_chef' ? 'Home Chef' : tier === 'pro_host' ? 'Pro Host' : tier;
+          // Return success response with proration info
           return new Response(JSON.stringify({ 
             success: true,
             upgraded: true,
             newTier: tier,
             newBillingCycle: billingCycle,
+            prorationAmount: prorationAmount,
             effectiveImmediately: prorationBehavior !== 'none',
             message: prorationBehavior === 'none' 
-              ? `Your plan will change to ${tierDisplayName} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tierDisplayName} (${billingCycle}).`
+              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
+              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
             status: 200,
