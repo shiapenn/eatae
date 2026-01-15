@@ -345,8 +345,8 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
     const restrictionLabels: Record<string, string> = {
       halal: "Halal",
       kosher: "Kosher",
-      hindu: "Hindu Vegetarian",
-      buddhist: "Buddhist Vegetarian",
+      hindu: "Hindu",
+      buddhist: "Buddhist",
       jain: "Jain",
       vegetarian: "Vegetarian",
       vegan: "Vegan",
@@ -359,9 +359,12 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
       ids.map((id) => labelMap[normalizeId(id)] || id).join(", ");
 
     const allergensText = allergens.length > 0 ? formatWithLabels(allergens, allergenLabels) : "None specified";
-    const religiousText = religiousRestrictions.length > 0 ? formatWithLabels(religiousRestrictions, restrictionLabels) : "None specified";
-    const ethicalText = ethicalRestrictions.length > 0 ? formatWithLabels(ethicalRestrictions, restrictionLabels) : "None specified";
-    const fastingText = fastingObservances.length > 0 ? formatWithLabels(fastingObservances, restrictionLabels) : "None specified";
+    const religiousText =
+      religiousRestrictions.length > 0 ? formatWithLabels(religiousRestrictions, restrictionLabels) : "None specified";
+    const ethicalText =
+      ethicalRestrictions.length > 0 ? formatWithLabels(ethicalRestrictions, restrictionLabels) : "None specified";
+    const fastingText =
+      fastingObservances.length > 0 ? formatWithLabels(fastingObservances, restrictionLabels) : "None specified";
 
     const hasDietaryPreferences = allergens.length > 0 || restrictions.length > 0;
     const dietaryPreferencesText = hasDietaryPreferences
