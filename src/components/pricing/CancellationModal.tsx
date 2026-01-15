@@ -1,11 +1,12 @@
 // Cancellation Modal Component
 // Shows refund eligibility and confirmation with i18n support
+// Focus on: "Keep features until billing period ends, then become Free"
 
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Subscription } from '@/types/subscription';
-import { Check, X, AlertTriangle, Loader2 } from 'lucide-react';
+import { Subscription, getTierConfig } from '@/types/subscription';
+import { Check, X, AlertTriangle, Loader2, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -26,6 +27,8 @@ export function CancellationModal({
 }: CancellationModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const { t } = useLanguage();
+
+  const tierName = getTierConfig(subscription.tier).name;
 
   // Calculate refund eligibility
   const subscriptionStart = subscription.currentPeriodStart 
@@ -72,12 +75,23 @@ export function CancellationModal({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="bg-muted/50 rounded-lg p-4">
-            <p className="text-sm text-charcoal">
-              {cancellation?.accessContinues || 'Your access will continue until'} <strong>{accessEndDate}</strong>
-            </p>
+          {/* Main message - focus on keeping access until period ends */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <Calendar className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-blue-800">
+                  {cancellation?.keepFeatures || `You'll keep ${tierName} features until`}
+                </p>
+                <p className="text-lg font-semibold text-blue-900">{accessEndDate}</p>
+                <p className="text-sm text-blue-700">
+                  {cancellation?.thenBecomeFree || 'Then automatically become a Free user.'}
+                </p>
+              </div>
+            </div>
           </div>
 
+          {/* Refund eligibility section */}
           <div className="border rounded-lg p-4 space-y-3">
             <h4 className="font-medium text-charcoal">{cancellation?.refundEligibility || 'Refund Eligibility'}</h4>
             
@@ -101,7 +115,7 @@ export function CancellationModal({
               {isRefundEligible ? (
                 <p>✅ {cancellation?.eligibleForRefund || "You're eligible for a full refund. We'll process it within 5-7 business days."}</p>
               ) : (
-                <p>{cancellation?.notEligible || "Your subscription doesn't qualify for a refund, but you'll retain access until"} {accessEndDate}.</p>
+                <p>{cancellation?.notEligible || "Your subscription doesn't qualify for a refund, but you'll retain full access until"} {accessEndDate}.</p>
               )}
             </div>
           </div>
@@ -117,14 +131,19 @@ export function CancellationModal({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
             {cancellation?.keepSubscription || 'Keep Subscription'}
           </Button>
-          <Button variant="destructive" onClick={handleCancel} disabled={isProcessing}>
+          <Button 
+            variant="secondary" 
+            onClick={handleCancel} 
+            disabled={isProcessing}
+            className="bg-stone/10 hover:bg-stone/20 text-charcoal"
+          >
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 {cancellation?.processing || 'Processing...'}
               </>
             ) : (
-              cancellation?.cancelAnyway || 'Cancel Anyway'
+              cancellation?.cancelAnyway || 'Cancel Subscription'
             )}
           </Button>
         </DialogFooter>
