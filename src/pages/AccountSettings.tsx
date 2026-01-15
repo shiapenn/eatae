@@ -172,27 +172,7 @@ export default function AccountSettings() {
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-4">Account Settings</h1>
-
-          {/* Navigation Tabs */}
-          <div className="flex gap-2 mb-6 sm:mb-8">
-            <Button
-              variant="default"
-              size="sm"
-              className="bg-gold hover:bg-gold/90 text-white"
-            >
-              Settings
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/account/billing')}
-              className="border-stone/20"
-            >
-              <CreditCard className="w-4 h-4 mr-1" />
-              Billing
-            </Button>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Account Settings</h1>
 
           <div className="space-y-6">
             {/* Profile Section */}
