@@ -7,3 +7,5 @@ export { CancellationModal } from './CancellationModal';
 export { RefundPolicyLink } from './RefundPolicyLink';
 export { CheckoutCard } from './CheckoutCard';
 export { UpgradeTriggerModal } from '../UpgradeTriggerModal';
+export { DowngradeConfirmationModal } from './DowngradeConfirmationModal';
+export { PostDowngradeNotice } from './PostDowngradeNotice';

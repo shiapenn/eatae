@@ -13,7 +13,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { LegalFooter } from '@/components/legal';
-import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
+import { UsageDisplay, TotalLimitsDisplay, CancellationModal, PostDowngradeNotice } from '@/components/pricing';
 import { getTierConfig } from '@/types/subscription';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -293,6 +293,15 @@ export default function Account() {
                 </>
               )}
             </div>
+
+            {/* Post-Downgrade Notice - shows when over limits */}
+            {usage && limits && subscription && (
+              <PostDowngradeNotice
+                tier={subscription.tier}
+                usage={usage}
+                limits={limits}
+              />
+            )}
 
             {/* Usage Warning Banner - Trigger #13 */}
             {usageWarning && usageWarning.upgradeTo && (
