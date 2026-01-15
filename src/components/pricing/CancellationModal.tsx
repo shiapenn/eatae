@@ -40,12 +40,33 @@ export function CancellationModal({
 
   // Calculate access end date with i18n support
   const { language } = useLanguage();
-  const accessEndDate = subscription.currentPeriodEnd 
-    ? new Date(subscription.currentPeriodEnd).toLocaleDateString(
-        language === 'zh' ? 'zh-CN' : 'en-US', 
-        { month: 'long', day: 'numeric', year: 'numeric' }
-      )
-    : cancellationT.billingPeriodEnd;
+  
+  // Format the access end date - always show a concrete date
+  const formatAccessEndDate = (): string => {
+    let endDate: Date;
+    
+    if (subscription.currentPeriodEnd) {
+      endDate = new Date(subscription.currentPeriodEnd);
+    } else if (subscription.canceledAt) {
+      // If cancelled but no period end, use 30 days from cancellation
+      endDate = new Date(new Date(subscription.canceledAt).getTime() + 30 * 24 * 60 * 60 * 1000);
+    } else {
+      // Fallback to 30 days from now
+      endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    }
+    
+    // Check for invalid date
+    if (isNaN(endDate.getTime())) {
+      endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    }
+    
+    return endDate.toLocaleDateString(
+      language === 'zh' ? 'zh-CN' : 'en-US', 
+      { month: 'long', day: 'numeric', year: 'numeric' }
+    );
+  };
+  
+  const accessEndDate = formatAccessEndDate();
 
   const handleCancel = async () => {
     setIsProcessing(true);

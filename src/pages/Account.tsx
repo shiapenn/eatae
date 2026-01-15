@@ -32,7 +32,7 @@ interface Profile {
 export default function Account() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
+  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
   
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -173,8 +173,12 @@ export default function Account() {
           toast.success(`Subscription will end on ${data.formattedEndDate}`);
         }
         setShowCancelModal(false);
-        // Refresh subscription data
-        window.location.reload();
+        
+        // Refresh subscription and usage data without full page reload
+        // First call check-subscription to sync from Stripe
+        await supabase.functions.invoke('check-subscription');
+        // Then refresh local state
+        await refreshUsage();
       } else {
         throw new Error(data?.error || 'Cancellation failed');
       }

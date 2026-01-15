@@ -235,24 +235,7 @@ serve(async (req) => {
           }
 
           // UPGRADES & BILLING CYCLE CHANGES: Process immediately with proration
-          // Calculate proration preview first
-          const prorationPreview = await stripe.invoices.createPreview({
-            customer: customerId,
-            subscription: currentSub.id,
-            subscription_items: [
-              {
-                id: currentItemId,
-                price: targetPriceId,
-              },
-            ],
-            subscription_proration_behavior: 'create_prorations',
-          });
-
-          const prorationAmount = prorationPreview.amount_due / 100;
-          logStep("Proration calculated", { 
-            amountDue: prorationAmount,
-            currency: prorationPreview.currency 
-          });
+          logStep("Processing upgrade/billing change - immediate proration");
 
           // For upgrades and monthly->annual changes: charge immediately
           // For annual->monthly (same tier): schedule for next billing cycle
@@ -291,17 +274,17 @@ serve(async (req) => {
             status: updatedSubscription.status
           });
 
-          // Return success response with proration info
+          // Return success response
+          const tierDisplayName = tier === 'home_chef' ? 'Home Chef' : tier === 'pro_host' ? 'Pro Host' : tier;
           return new Response(JSON.stringify({ 
             success: true,
             upgraded: true,
             newTier: tier,
             newBillingCycle: billingCycle,
-            prorationAmount: prorationAmount,
             effectiveImmediately: prorationBehavior !== 'none',
             message: prorationBehavior === 'none' 
-              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
+              ? `Your plan will change to ${tierDisplayName} (${billingCycle}) at your next billing date.`
+              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tierDisplayName} (${billingCycle}).`
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
             status: 200,
