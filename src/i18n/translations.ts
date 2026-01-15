@@ -114,6 +114,27 @@ export const translations = {
       saveChanges: "Save Changes",
     },
 
+    // Cancellation Modal
+    cancellation: {
+      title: "Cancel Subscription",
+      subtitle: "We're sorry to see you go. Please review the details below.",
+      accessContinuesUntil: "Your access will continue until",
+      refundEligibility: "Refund Eligibility",
+      within30Days: "Within 30 days of signup",
+      days: "days",
+      pdfExportsLimit: "3 or fewer PDF exports used",
+      used: "used",
+      eligibleForRefund: "You're eligible for a full refund. We'll process it within 5-7 business days.",
+      notEligibleForRefund: "Your subscription doesn't qualify for a refund, but you'll retain access until",
+      viewRefundPolicy: "View full Refund Policy",
+      keepSubscription: "Keep Subscription",
+      cancelAnyway: "Cancel Anyway",
+      processing: "Processing...",
+      cancelledWithRefund: "Subscription cancelled. Refund of ${amount} processed.",
+      cancelledNoRefund: "Subscription will end on {date}",
+      cancellationFailed: "Failed to cancel subscription",
+    },
+
     // Auth Modal
     auth: {
       startCrafting: "Start Crafting.",
@@ -951,6 +972,27 @@ export const translations = {
       confirmPassword: "\u786E\u8BA4\u5BC6\u7801",
       setPasswordBtn: "\u8BBE\u7F6E\u5BC6\u7801",
       saveChanges: "\u4FDD\u5B58\u66F4\u6539",
+    },
+
+    // Cancellation Modal
+    cancellation: {
+      title: "\u53D6\u6D88\u8BA2\u9605",
+      subtitle: "\u5F88\u9057\u61BE\u770B\u5230\u60A8\u79BB\u5F00\u3002\u8BF7\u67E5\u770B\u4EE5\u4E0B\u8BE6\u60C5\u3002",
+      accessContinuesUntil: "\u60A8\u7684\u8BBF\u95EE\u6743\u9650\u5C06\u6301\u7EED\u5230",
+      refundEligibility: "\u9000\u6B3E\u8D44\u683C",
+      within30Days: "\u6CE8\u518C\u540E30\u5929\u5185",
+      days: "\u5929",
+      pdfExportsLimit: "\u5DF2\u4F7F\u7528\u4E0D\u8D85\u8FC73\u6B21PDF\u5BFC\u51FA",
+      used: "\u5DF2\u4F7F\u7528",
+      eligibleForRefund: "\u60A8\u6709\u8D44\u683C\u83B7\u5F97\u5168\u989D\u9000\u6B3E\u3002\u6211\u4EEC\u5C06\u57285-7\u4E2A\u5DE5\u4F5C\u65E5\u5185\u5904\u7406\u3002",
+      notEligibleForRefund: "\u60A8\u7684\u8BA2\u9605\u4E0D\u7B26\u5408\u9000\u6B3E\u6761\u4EF6\uFF0C\u4F46\u60A8\u5C06\u4FDD\u7559\u8BBF\u95EE\u6743\u9650\u76F4\u5230",
+      viewRefundPolicy: "\u67E5\u770B\u5B8C\u6574\u9000\u6B3E\u653F\u7B56",
+      keepSubscription: "\u4FDD\u7559\u8BA2\u9605",
+      cancelAnyway: "\u786E\u8BA4\u53D6\u6D88",
+      processing: "\u5904\u7406\u4E2D...",
+      cancelledWithRefund: "\u8BA2\u9605\u5DF2\u53D6\u6D88\u3002\u5DF2\u9000\u6B3E ${amount}\u3002",
+      cancelledNoRefund: "\u8BA2\u9605\u5C06\u4E8E {date} \u7ED3\u675F",
+      cancellationFailed: "\u53D6\u6D88\u8BA2\u9605\u5931\u8D25",
     },
 
     // Auth Modal

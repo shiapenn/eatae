@@ -1,5 +1,5 @@
 // Cancellation Modal Component
-// Shows refund eligibility and confirmation
+// In-app cancellation with refund eligibility display
 
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Subscription } from '@/types/subscription';
 import { Check, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface CancellationModalProps {
   open: boolean;
@@ -24,8 +25,10 @@ export function CancellationModal({
   onConfirmCancel,
 }: CancellationModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const { t } = useLanguage();
+  const cancellationT = t.cancellation;
 
-  // Calculate refund eligibility
+  // Calculate refund eligibility (client-side preview - server validates)
   const subscriptionStart = subscription.currentPeriodStart 
     ? new Date(subscription.currentPeriodStart) 
     : new Date(subscription.canceledAt || Date.now());
@@ -48,7 +51,6 @@ export function CancellationModal({
     setIsProcessing(true);
     try {
       await onConfirmCancel();
-      onOpenChange(false);
     } finally {
       setIsProcessing(false);
     }
@@ -60,10 +62,10 @@ export function CancellationModal({
         <DialogHeader>
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-gold" />
-            Cancel Subscription
+            {cancellationT.title}
           </DialogTitle>
           <DialogDescription>
-            We're sorry to see you go. Please review the details below.
+            {cancellationT.subtitle}
           </DialogDescription>
         </DialogHeader>
 
@@ -71,13 +73,13 @@ export function CancellationModal({
           {/* Access end date */}
           <div className="bg-muted/50 rounded-lg p-4">
             <p className="text-sm text-charcoal">
-              Your access will continue until <strong>{accessEndDate}</strong>
+              {cancellationT.accessContinuesUntil} <strong>{accessEndDate}</strong>
             </p>
           </div>
 
           {/* Refund eligibility */}
           <div className="border rounded-lg p-4 space-y-3">
-            <h4 className="font-medium text-charcoal">Refund Eligibility</h4>
+            <h4 className="font-medium text-charcoal">{cancellationT.refundEligibility}</h4>
             
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm">
@@ -87,7 +89,7 @@ export function CancellationModal({
                   <X className="w-4 h-4 text-destructive" />
                 )}
                 <span className={cn(isWithin30Days ? "text-charcoal" : "text-stone")}>
-                  Within 30 days of signup ({daysSinceSignup} days)
+                  {cancellationT.within30Days} ({daysSinceSignup} {cancellationT.days})
                 </span>
               </div>
               
@@ -98,7 +100,7 @@ export function CancellationModal({
                   <X className="w-4 h-4 text-destructive" />
                 )}
                 <span className={cn(hasLowPdfUsage ? "text-charcoal" : "text-stone")}>
-                  3 or fewer PDF exports used ({pdfExportsUsed} used)
+                  {cancellationT.pdfExportsLimit} ({pdfExportsUsed} {cancellationT.used})
                 </span>
               </div>
             </div>
@@ -108,9 +110,9 @@ export function CancellationModal({
               isRefundEligible ? "bg-green-50 text-green-800" : "bg-muted text-stone"
             )}>
               {isRefundEligible ? (
-                <p>✅ You're eligible for a full refund. We'll process it within 5-7 business days.</p>
+                <p>✅ {cancellationT.eligibleForRefund}</p>
               ) : (
-                <p>Your subscription doesn't qualify for a refund, but you'll retain access until {accessEndDate}.</p>
+                <p>{cancellationT.notEligibleForRefund} {accessEndDate}.</p>
               )}
             </div>
           </div>
@@ -118,7 +120,7 @@ export function CancellationModal({
           {/* Policy link */}
           <p className="text-xs text-center text-stone">
             <a href="/legal/refund" className="text-gold hover:underline">
-              View full Refund Policy
+              {cancellationT.viewRefundPolicy}
             </a>
           </p>
         </div>
@@ -129,7 +131,7 @@ export function CancellationModal({
             onClick={() => onOpenChange(false)}
             disabled={isProcessing}
           >
-            Keep Subscription
+            {cancellationT.keepSubscription}
           </Button>
           <Button
             variant="destructive"
@@ -139,10 +141,10 @@ export function CancellationModal({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Processing...
+                {cancellationT.processing}
               </>
             ) : (
-              'Cancel Anyway'
+              cancellationT.cancelAnyway
             )}
           </Button>
         </DialogFooter>

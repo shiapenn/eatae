@@ -152,9 +152,36 @@ export default function Account() {
   };
 
   const handleCancelSubscription = async () => {
-    // Mock cancellation - in production this would call Stripe
-    toast.info('Subscription cancellation coming soon with Stripe integration');
-    setShowCancelModal(false);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      
+      if (!accessToken) {
+        throw new Error('Not authenticated');
+      }
+
+      const { data, error } = await supabase.functions.invoke('cancel-subscription', {
+        body: { action: 'cancel', reason: 'user_requested' },
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        if (data.refundProcessed) {
+          toast.success(`Subscription cancelled. Refund of $${data.refundAmount?.toFixed(2)} processed.`);
+        } else {
+          toast.success(`Subscription will end on ${data.formattedEndDate}`);
+        }
+        setShowCancelModal(false);
+        // Refresh subscription data
+        window.location.reload();
+      } else {
+        throw new Error(data?.error || 'Cancellation failed');
+      }
+    } catch (error) {
+      console.error('Cancellation error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to cancel subscription');
+    }
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
