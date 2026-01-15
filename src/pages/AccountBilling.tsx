@@ -1,7 +1,7 @@
 // Account Billing & Subscription Page
 // Subscription management, usage tracking, and storage limits
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
@@ -13,19 +13,22 @@ import { LegalFooter } from '@/components/legal';
 import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } from '@/components/pricing';
 import { getTierConfig, SubscriptionTier } from '@/types/subscription';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
-  const { createCheckout, checkSubscription, isLoading: stripeLoading } = useStripeSubscription(user);
+  const { 
+    modifySubscription, 
+    checkSubscription, 
+    cancelSubscription,
+    isLoading: stripeLoading 
+  } = useStripeSubscription(user);
   
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
-  const [isCanceling, setIsCanceling] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -35,34 +38,34 @@ export default function AccountBilling() {
   }, [user, authLoading, navigate]);
 
   const handleCancelSubscription = async () => {
-    setIsCanceling(true);
+    setIsProcessing(true);
     try {
-      const { data, error } = await supabase.functions.invoke('cancel-subscription');
-      
-      if (error) {
-        throw new Error(error.message);
+      const result = await cancelSubscription();
+      if (result.success) {
+        await refreshUsage();
+        setShowCancelModal(false);
       }
-      
-      if (data.error) {
-        throw new Error(data.error);
-      }
-      
-      toast.success(data.message || 'Subscription canceled successfully');
-      await checkSubscription();
-      await refreshUsage();
-      setShowCancelModal(false);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to cancel subscription';
-      toast.error(message);
     } finally {
-      setIsCanceling(false);
+      setIsProcessing(false);
     }
   };
 
   const handleUpgrade = async (tier: SubscriptionTier) => {
     if (tier === 'free') return;
-    await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, subscription?.billingCycle || 'annual');
-    await checkSubscription();
+    setIsProcessing(true);
+    try {
+      const result = await modifySubscription(
+        tier, 
+        subscription?.billingCycle || 'annual',
+        false // not a downgrade
+      );
+      if (result.success) {
+        await refreshUsage();
+        setShowChangePlanModal(false);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleDowngrade = async (tier: SubscriptionTier) => {
@@ -70,9 +73,22 @@ export default function AccountBilling() {
       // For downgrade to free, show cancel modal
       setShowChangePlanModal(false);
       setShowCancelModal(true);
-    } else {
-      await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, subscription?.billingCycle || 'annual');
-      await checkSubscription();
+      return;
+    }
+    
+    setIsProcessing(true);
+    try {
+      const result = await modifySubscription(
+        tier, 
+        subscription?.billingCycle || 'annual',
+        true // is a downgrade
+      );
+      if (result.success) {
+        await refreshUsage();
+        setShowChangePlanModal(false);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -194,7 +210,7 @@ export default function AccountBilling() {
                       size="sm"
                       className="flex-1"
                       onClick={() => isPaidTier ? setShowChangePlanModal(true) : navigate('/pricing')}
-                      disabled={stripeLoading}
+                      disabled={stripeLoading || isProcessing}
                     >
                       <TrendingUp className="w-4 h-4 mr-1" />
                       {isPaidTier ? 'Change Plan' : 'Upgrade'}
@@ -205,7 +221,7 @@ export default function AccountBilling() {
                         size="sm"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setShowCancelModal(true)}
-                        disabled={stripeLoading || isCanceling}
+                        disabled={stripeLoading || isProcessing}
                       >
                         Cancel
                       </Button>
@@ -272,7 +288,7 @@ export default function AccountBilling() {
             setShowChangePlanModal(false);
             setShowCancelModal(true);
           }}
-          isLoading={stripeLoading}
+          isLoading={stripeLoading || isProcessing}
         />
       )}
 
