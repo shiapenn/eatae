@@ -706,6 +706,23 @@ export const translations = {
         cancelSubscription: "Cancel Subscription",
         keepAccessUntilEnd: "Keep access until billing period ends",
       },
+      // Cancellation Modal
+      cancellation: {
+        title: "Cancel Subscription",
+        subtitle: "We're sorry to see you go. Please review the details below.",
+        accessContinues: "Your access will continue until",
+        refundEligibility: "Refund Eligibility",
+        within30Days: "Within 30 days of signup",
+        days: "days",
+        pdfExportsUsed: "3 or fewer PDF exports used",
+        used: "used",
+        eligibleForRefund: "You're eligible for a full refund. We'll process it within 5-7 business days.",
+        notEligible: "Your subscription doesn't qualify for a refund, but you'll retain access until",
+        viewRefundPolicy: "View full Refund Policy",
+        keepSubscription: "Keep Subscription",
+        cancelAnyway: "Cancel Anyway",
+        processing: "Processing...",
+      },
     },
 
     // Upgrade Triggers
@@ -1503,6 +1520,23 @@ export const translations = {
         basicAccess: "基础访问，功能有限",
         cancelSubscription: "取消订阅",
         keepAccessUntilEnd: "保留访问权直到计费周期结束",
+      },
+      // Cancellation Modal
+      cancellation: {
+        title: "取消订阅",
+        subtitle: "很遗憾看到您离开。请查看以下详情。",
+        accessContinues: "您的访问权限将持续到",
+        refundEligibility: "退款资格",
+        within30Days: "注册后30天内",
+        days: "天",
+        pdfExportsUsed: "PDF导出不超过3次",
+        used: "已使用",
+        eligibleForRefund: "您有资格获得全额退款。我们将在5-7个工作日内处理。",
+        notEligible: "您的订阅不符合退款条件，但您将保留访问权限直到",
+        viewRefundPolicy: "查看完整退款政策",
+        keepSubscription: "保留订阅",
+        cancelAnyway: "仍然取消",
+        processing: "处理中...",
       },
     },
 

@@ -30,6 +30,9 @@ const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
   'price_1SpJR7FuRDRxvkau0Xn5rifv': { tier: 'pro_host', billingCycle: 'annual' },
 };
 
+// Tier hierarchy for upgrade/downgrade determination
+const TIER_ORDER: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
+
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
   console.log(`[CREATE-CHECKOUT] ${step}${detailsStr}`);
@@ -63,8 +66,8 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     // Parse request body
-    const { tier, billingCycle, contextId, returnUrl, upgradeMode } = await req.json();
-    logStep("Request parsed", { tier, billingCycle, contextId, upgradeMode });
+    const { tier, billingCycle, contextId, returnUrl, isDowngrade } = await req.json();
+    logStep("Request parsed", { tier, billingCycle, contextId, isDowngrade });
 
     if (!tier || !billingCycle) {
       throw new Error("Missing tier or billingCycle");
@@ -132,25 +135,71 @@ serve(async (req) => {
           });
         }
 
-        // Determine if this is an upgrade or downgrade
+        // Determine if this is an upgrade or downgrade based on tier hierarchy
         const currentTierInfo = PRICE_TO_TIER[currentPriceId];
         const targetTierInfo = PRICE_TO_TIER[targetPriceId];
         
-        // Tier hierarchy: free < home_chef < pro_host
-        const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
-        const isUpgrade = tierOrder[targetTierInfo?.tier || 'free'] > tierOrder[currentTierInfo?.tier || 'free'];
+        const currentOrder = TIER_ORDER[currentTierInfo?.tier || 'free'];
+        const targetOrder = TIER_ORDER[targetTierInfo?.tier || 'free'];
+        const isActualDowngrade = targetOrder < currentOrder;
         const isBillingCycleChange = currentTierInfo?.tier === targetTierInfo?.tier && 
                                       currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
 
         logStep("Subscription change detected", { 
-          isUpgrade, 
+          isActualDowngrade, 
           isBillingCycleChange,
           from: currentTierInfo,
           to: targetTierInfo
         });
 
-        // Perform subscription modification with proration
         try {
+          // DOWNGRADES: Schedule for end of billing period (no immediate charge)
+          if (isActualDowngrade) {
+            logStep("Processing downgrade - scheduling for period end");
+            
+            // Create subscription schedule for downgrade at period end
+            const schedule = await stripe.subscriptionSchedules.create({
+              from_subscription: currentSub.id,
+            });
+
+            // Update the schedule to change plans at the next phase
+            const currentPhaseEnd = currentSub.current_period_end;
+            
+            await stripe.subscriptionSchedules.update(schedule.id, {
+              end_behavior: 'release',
+              phases: [
+                {
+                  items: [{ price: currentPriceId, quantity: 1 }],
+                  end_date: currentPhaseEnd,
+                },
+                {
+                  items: [{ price: targetPriceId, quantity: 1 }],
+                  iterations: 1,
+                },
+              ],
+            });
+
+            const effectiveDate = new Date(currentPhaseEnd * 1000).toLocaleDateString();
+            
+            logStep("Downgrade scheduled successfully", { 
+              scheduleId: schedule.id,
+              effectiveDate 
+            });
+
+            return new Response(JSON.stringify({ 
+              success: true,
+              downgradeScheduled: true,
+              newTier: tier,
+              newBillingCycle: billingCycle,
+              effectiveDate: effectiveDate,
+              message: `Your plan will change to ${tier} (${billingCycle}) on ${effectiveDate}. You'll keep access to your current features until then.`
+            }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            });
+          }
+
+          // UPGRADES & BILLING CYCLE CHANGES: Apply immediately with proration
           // Calculate proration preview first
           const prorationPreview = await stripe.invoices.createPreview({
             customer: customerId,
@@ -171,10 +220,9 @@ serve(async (req) => {
           });
 
           // For upgrades and monthly->annual changes: charge immediately
-          // For downgrades and annual->monthly: apply at next billing cycle
           let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
           
-          if (isUpgrade || (isBillingCycleChange && billingCycle === 'annual')) {
+          if (!isActualDowngrade || (isBillingCycleChange && billingCycle === 'annual')) {
             // Upgrades and monthly->annual: charge immediately
             prorationBehavior = 'always_invoice';
           } else if (isBillingCycleChange && billingCycle === 'monthly') {
@@ -214,10 +262,8 @@ serve(async (req) => {
             newTier: tier,
             newBillingCycle: billingCycle,
             prorationAmount: prorationAmount,
-            effectiveImmediately: prorationBehavior !== 'none',
-            message: prorationBehavior === 'none' 
-              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
+            effectiveImmediately: true,
+            message: `Successfully upgraded to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
             status: 200,
