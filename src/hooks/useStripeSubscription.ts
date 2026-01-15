@@ -162,7 +162,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     try {
       const { data, error: fnError } = await supabase.functions.invoke('customer-portal', {
         body: {
-          returnUrl: returnUrl || window.location.origin + '/account',
+          returnUrl: returnUrl || window.location.origin + '/account/billing',
         },
       });
 

@@ -59,7 +59,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem 
-          onClick={() => navigate('/account')}
+          onClick={() => navigate('/account/settings')}
           className="cursor-pointer"
         >
           <UserIcon className="w-4 h-4 mr-2" />
