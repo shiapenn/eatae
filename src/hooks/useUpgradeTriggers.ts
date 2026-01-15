@@ -403,60 +403,123 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
     return type.startsWith("auth_required_");
   }, []);
 
-  // Limit check functions - return true if limit is reached
+  // =====================================================
+  // HARD LIMIT CHECK FUNCTIONS
+  // These return true if limit is reached and action should be BLOCKED
+  // =====================================================
+  
+  /**
+   * Trigger #1: menu_generation_limit
+   * Condition: usage.weeklyMenus >= limits.weeklyMenuLimit (8 for Free tier)
+   * Effect: BLOCKS menu generation, shows upgrade modal
+   * Enforcement: InputForm.tsx handleSubmit()
+   */
   const checkMenuGenerationLimit = useCallback(
     (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
-      if (limits.weeklyMenuLimit === -1) return false;
+      if (limits.weeklyMenuLimit === -1) return false; // -1 = unlimited
       return usage.weeklyMenus >= limits.weeklyMenuLimit;
     },
     [],
   );
 
+  /**
+   * Trigger #2: recipe_access_limit
+   * Condition: tier === 'free' (canViewFullRecipes === false)
+   * Effect: Shows RecipeTeaser instead of full recipe
+   * Enforcement: MenuOutput.tsx handleViewRecipe()
+   */
   const checkRecipeAccessLimit = useCallback((tier: SubscriptionTier): boolean => {
     const config = getTierConfig(tier);
     return !config.limits.canViewFullRecipes;
   }, []);
 
+  /**
+   * Trigger #3: pdf_export_limit (Free tier) / pdf_capacity_reached (Home Chef tier)
+   * Condition: usage.weeklyPdfs >= limits.weeklyPdfLimit (1 for Free, 9 for Home Chef)
+   * Effect: BLOCKS PDF export, shows upgrade modal
+   * Enforcement: MenuOutput.tsx handleExportPDF()
+   */
   const checkPdfExportLimit = useCallback(
     (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
-      if (limits.weeklyPdfLimit === -1) return false;
+      if (limits.weeklyPdfLimit === -1) return false; // -1 = unlimited
       return usage.weeklyPdfs >= limits.weeklyPdfLimit;
     },
     [],
   );
 
+  /**
+   * Trigger #4: saved_menus_limit (Free tier) / saved_menus_capacity (Home Chef tier)
+   * Condition: usage.totalSavedMenus >= limits.savedMenuLimit (3 for Free, 50 for Home Chef)
+   * Effect: BLOCKS save action, shows upgrade modal
+   * Enforcement: MenuOutput.tsx handleSaveMenu()
+   */
   const checkSavedMenusLimit = useCallback(
     (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
-      if (limits.savedMenuLimit === -1) return false;
+      if (limits.savedMenuLimit === -1) return false; // -1 = unlimited
       return usage.totalSavedMenus >= limits.savedMenuLimit;
     },
     [],
   );
 
+  // =====================================================
+  // BEHAVIORAL TRIGGER CHECK FUNCTIONS (Soft Triggers)
+  // These return true if pattern is detected - used for warnings
+  // Actual BLOCKING is done in InputForm.tsx by reverting selections
+  // =====================================================
+
+  /**
+   * Trigger #6: complex_preferences
+   * Condition: allergenCount + restrictionCount >= 4 on Free tier
+   * Effect: BLOCKS selection, reverts to previous valid state
+   * Enforcement: InputForm.tsx handlePreferencesChange()
+   */
   const checkComplexPreferences = useCallback(
     (allergenCount: number, restrictionCount: number, tier: SubscriptionTier): boolean => {
-      // Trigger when user configures 4+ dietary restrictions/allergens on Free tier
       if (tier !== "free") return false;
       return allergenCount + restrictionCount >= 4;
     },
     [],
   );
 
+  /**
+   * Trigger #7: premium_equipment
+   * Condition: Selecting 1+ premium devices on Free tier
+   * Premium devices: sous-vide, flambe, rotisserie, tandoori, etc.
+   * Effect: BLOCKS selection, removes premium devices from selection
+   * Enforcement: InputForm.tsx handleDevicesChange()
+   */
   const checkPremiumEquipment = useCallback((devices: string[], tier: SubscriptionTier): boolean => {
-    // Trigger when user selects 1+ devices including premium ones on Free tier
     if (tier !== "free") return false;
     const hasPremium = devices.some((d) => PREMIUM_DEVICES.includes(d));
-    return devices.length >= 1 && hasPremium;
+    return hasPremium;
   }, []);
 
+  /**
+   * Trigger #8: power_user_detection
+   * Condition: Using both preferences AND equipment on Free tier
+   * Effect: Shows upgrade modal (soft warning, doesn't block)
+   * Enforcement: InputForm.tsx handleDevicesChange() / handlePreferencesChange()
+   */
   const checkPowerUserPattern = useCallback(
     (hasPreferences: boolean, hasEquipment: boolean, tier: SubscriptionTier): boolean => {
-      // Trigger when user uses 2+ Step 2 options on Free tier
       if (tier !== "free") return false;
       return hasPreferences && hasEquipment;
     },
     [],
   );
+
+  // =====================================================
+  // HOME CHEF → PRO HOST TRIGGERS
+  // These are tier-upgrade specific conditions
+  // =====================================================
+  
+  /**
+   * Trigger: professional_pattern
+   * Condition: Home Chef user consistently hitting limits (pattern detection)
+   * Note: Currently triggered manually when usage patterns indicate power use
+   * This could be enhanced with actual usage history tracking
+   */
+
 
   // Trigger the upgrade modal
   const triggerUpgrade = useCallback((type: UpgradeTriggerType, context?: Partial<UpgradeTriggerContext>) => {
