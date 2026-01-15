@@ -170,6 +170,8 @@ export const translations = {
     // User Dropdown
     userMenu: {
       account: "Account",
+      accountSettings: "Account Settings",
+      billing: "Billing & Subscription",
       signOut: "Sign Out",
     },
 
@@ -975,6 +977,8 @@ export const translations = {
     // User Dropdown
     userMenu: {
       account: "\u8D26\u6237",
+      accountSettings: "\u8D26\u6237\u8BBE\u7F6E",
+      billing: "\u8BA2\u9605\u4E0E\u8D26\u5355",
       signOut: "\u9000\u51FA\u767B\u5F55",
     },
 

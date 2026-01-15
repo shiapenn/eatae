@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { User as UserIcon, LogOut, ChevronDown } from 'lucide-react';
+import { User as UserIcon, LogOut, ChevronDown, Settings, CreditCard } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
   DropdownMenu,
@@ -57,13 +57,20 @@ export function UserDropdown({ user }: UserDropdownProps) {
         <span className="hidden sm:inline max-w-[100px] truncate">{displayName}</span>
         <ChevronDown className="w-3 h-3" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem 
           onClick={() => navigate('/account/settings')}
           className="cursor-pointer"
         >
-          <UserIcon className="w-4 h-4 mr-2" />
-          {t.userMenu.account}
+          <Settings className="w-4 h-4 mr-2" />
+          {t.userMenu.accountSettings}
+        </DropdownMenuItem>
+        <DropdownMenuItem 
+          onClick={() => navigate('/account/billing')}
+          className="cursor-pointer"
+        >
+          <CreditCard className="w-4 h-4 mr-2" />
+          {t.userMenu.billing}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem 
