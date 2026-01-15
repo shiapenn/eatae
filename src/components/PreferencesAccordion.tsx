@@ -35,9 +35,11 @@ const CONFLICTS: Record<string, string[]> = {
 
 interface PreferencesAccordionProps {
   onPreferencesChange?: (allergens: string[], restrictions: string[]) => void;
+  /** Maximum total preferences allowed (allergens + restrictions). Pass -1 for unlimited. */
+  maxPreferences?: number;
 }
 
-export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordionProps) {
+export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1 }: PreferencesAccordionProps) {
   const { t } = useLanguage();
   const prefT = t.preferences;
 
@@ -64,9 +66,19 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
     setAccordionExpanded(!expanded);
   };
 
+  // Check if adding more preferences would exceed the limit
+  const isAtLimit = maxPreferences !== -1 && activeCount >= maxPreferences;
+
   const toggleAllergen = (allergenId: string) => {
     const current = preferences.allergens;
-    const newSelection = current.includes(allergenId)
+    const isRemoving = current.includes(allergenId);
+    
+    // If at limit and trying to add, don't allow
+    if (!isRemoving && isAtLimit) {
+      return; // The parent will show upgrade modal
+    }
+    
+    const newSelection = isRemoving
       ? current.filter((id) => id !== allergenId)
       : [...current, allergenId];
     updateAllergens(newSelection);
@@ -74,9 +86,16 @@ export function PreferencesAccordion({ onPreferencesChange }: PreferencesAccordi
 
   const toggleRestriction = (restrictionId: string) => {
     const current = preferences.restrictions;
+    const isRemoving = current.includes(restrictionId);
+    
+    // If at limit and trying to add, don't allow
+    if (!isRemoving && isAtLimit) {
+      return; // The parent will show upgrade modal
+    }
+    
     let newSelection: string[];
 
-    if (current.includes(restrictionId)) {
+    if (isRemoving) {
       newSelection = current.filter((id) => id !== restrictionId);
     } else {
       newSelection = [...current, restrictionId];

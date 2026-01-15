@@ -8,6 +8,7 @@ import { SeasonalAtmosphereSelector } from "@/components/SeasonalAtmosphereSelec
 import { PreferencesAccordion } from "@/components/PreferencesAccordion";
 import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccordion";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
+import { AuthModal } from "@/components/AuthModal";
 import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from "@/types/menu";
 import { AtmosphereOption } from "@/data/lunisolarCalendar";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,14 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { SubscriptionTier } from "@/types/subscription";
+
+// Context for enhanced auth modal messaging
+export interface SilentTriggerContext {
+  hasComplexPreferences: boolean;
+  preferenceCount: number;
+  hasPremiumEquipment: boolean;
+  premiumDevices: string[];
+}
 
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
@@ -47,10 +56,16 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     },
   );
 
-  // Track if power user triggers have been shown this session
-  const [hasShownPremiumEquipment, setHasShownPremiumEquipment] = useState(false);
-  const [hasShownPowerUser, setHasShownPowerUser] = useState(false);
-  const [hasShownComplexPrefs, setHasShownComplexPrefs] = useState(false);
+  // Track silent triggers for unauthenticated users (enhanced auth modal)
+  const [silentTriggerContext, setSilentTriggerContext] = useState<SilentTriggerContext>({
+    hasComplexPreferences: false,
+    preferenceCount: 0,
+    hasPremiumEquipment: false,
+    premiumDevices: [],
+  });
+
+  // State for showing auth modal with enhanced messaging
+  const [showEnhancedAuthModal, setShowEnhancedAuthModal] = useState(false);
 
   // Set default date to next Saturday if not provided
   useEffect(() => {
@@ -82,30 +97,42 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const handleDevicesChange = (newDevices: string[]) => {
-    setInput((prev) => ({ ...prev, devices: newDevices }));
-
-    // Trigger #7: Premium Equipment Selection (3+ devices including premium)
     const currentTier = subscription.subscription?.tier || "free";
-    if (currentTier === "free" && !hasShownPremiumEquipment) {
-      const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
-      if (newDevices.length >= 1 && hasPremium) {
-        setHasShownPremiumEquipment(true);
-        upgradeTriggers.triggerUpgrade("premium_equipment", {
-          targetTier: "home_chef",
-          equipmentCount: newDevices.length,
-        });
+    const isAuthenticated = !!user;
+    const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
+    const premiumInSelection = newDevices.filter((d) => PREMIUM_DEVICES.includes(d));
+
+    // For unauthenticated users: Allow selection but track for silent trigger
+    if (!isAuthenticated) {
+      setInput((prev) => ({ ...prev, devices: newDevices }));
+      
+      // Update silent trigger context for enhanced auth modal
+      if (hasPremium) {
+        setSilentTriggerContext((prev) => ({
+          ...prev,
+          hasPremiumEquipment: true,
+          premiumDevices: premiumInSelection,
+        }));
       }
+      return;
     }
 
-    // Trigger #8: Power User Detection (using preferences + equipment)
-    if (currentTier === "free" && !hasShownPowerUser) {
-      const hasPrefs = (input.allergens?.length || 0) + (input.restrictions?.length || 0) > 0;
-      const hasEquipment = newDevices.length > 0;
-      if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
-        setHasShownPowerUser(true);
-        upgradeTriggers.triggerUpgrade("power_user_detection", { targetTier: "home_chef" });
-      }
+    // For authenticated free tier users: HARD BLOCK premium equipment
+    if (currentTier === "free" && hasPremium) {
+      // Remove premium devices from selection
+      const filteredDevices = newDevices.filter((d) => !PREMIUM_DEVICES.includes(d));
+      setInput((prev) => ({ ...prev, devices: filteredDevices }));
+      
+      // Trigger upgrade modal every time they try to select premium
+      upgradeTriggers.triggerUpgrade("premium_equipment", {
+        targetTier: "home_chef",
+        equipmentCount: newDevices.length,
+      });
+      return;
     }
+
+    // Paid tier users: Allow all selections
+    setInput((prev) => ({ ...prev, devices: newDevices }));
   };
 
   const handleAtmosphereChange = (value: string, option?: AtmosphereOption) => {
@@ -126,31 +153,40 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
   const handlePreferencesChange = useCallback(
     (allergens: string[], restrictions: string[]) => {
-      setInput((prev) => ({ ...prev, allergens, restrictions }));
-
-      // Trigger #6: Complex Preference Configuration (4+ allergens/restrictions)
       const currentTier = subscription.subscription?.tier || "free";
-      if (currentTier === "free" && !hasShownComplexPrefs) {
-        if (upgradeTriggers.checkComplexPreferences(allergens.length, restrictions.length, currentTier)) {
-          setHasShownComplexPrefs(true);
-          upgradeTriggers.triggerUpgrade("complex_preferences", {
-            targetTier: "home_chef",
-            preferenceCount: allergens.length + restrictions.length,
-          });
+      const isAuthenticated = !!user;
+      const totalPrefs = allergens.length + restrictions.length;
+
+      // For unauthenticated users: Allow selection but track for silent trigger
+      if (!isAuthenticated) {
+        setInput((prev) => ({ ...prev, allergens, restrictions }));
+        
+        // Update silent trigger context for enhanced auth modal
+        if (totalPrefs >= 4) {
+          setSilentTriggerContext((prev) => ({
+            ...prev,
+            hasComplexPreferences: true,
+            preferenceCount: totalPrefs,
+          }));
         }
+        return;
       }
 
-      // Trigger #8: Power User Detection (using preferences + equipment)
-      if (currentTier === "free" && !hasShownPowerUser) {
-        const hasPrefs = allergens.length + restrictions.length > 0;
-        const hasEquipment = input.devices.length > 0;
-        if (upgradeTriggers.checkPowerUserPattern(hasPrefs, hasEquipment, currentTier)) {
-          setHasShownPowerUser(true);
-          upgradeTriggers.triggerUpgrade("power_user_detection", { targetTier: "home_chef" });
-        }
+      // For authenticated free tier users: Check if limit is exceeded
+      if (currentTier === "free" && totalPrefs >= 4) {
+        // Trigger upgrade modal every time they exceed limit
+        upgradeTriggers.triggerUpgrade("complex_preferences", {
+          targetTier: "home_chef",
+          preferenceCount: totalPrefs,
+        });
+        // Note: PreferencesAccordion will handle the hard block and prevent selection
+        return;
       }
+
+      // Update input for allowed selections
+      setInput((prev) => ({ ...prev, allergens, restrictions }));
     },
-    [subscription.subscription?.tier, hasShownComplexPrefs, hasShownPowerUser, input.devices.length, upgradeTriggers],
+    [subscription.subscription?.tier, user, upgradeTriggers],
   );
 
   // Handle upgrade from trigger modal
@@ -347,8 +383,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             {/* Equipment Accordion */}
             <EquipmentAccordion selectedDevices={input.devices} onDevicesChange={handleDevicesChange} />
 
-            {/* Preferences Accordion */}
-            <PreferencesAccordion onPreferencesChange={handlePreferencesChange} />
+            {/* Preferences Accordion - Pass maxPreferences=3 for free tier authenticated users */}
+            <PreferencesAccordion 
+              onPreferencesChange={handlePreferencesChange}
+              maxPreferences={user && (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
+            />
 
             {/* Language */}
             <div className="space-y-3">
