@@ -687,6 +687,25 @@ export const translations = {
         unlimitedSavedMenus: "Unlimited saved menus",
         priorityGeneration: "Priority generation (3× speed)",
       },
+      // Button text variations
+      upgradeToHomeChef: "Upgrade to Home Chef",
+      upgradeToProHost: "Upgrade to Pro Host",
+      downgradeToHomeChef: "Downgrade to Home Chef",
+      downgradeToFree: "Downgrade to Free",
+      // Change Plan Modal
+      changePlan: {
+        title: "Change Your Plan",
+        subtitle: "You're currently on",
+        whatToDo: "What would you like to do?",
+        upgradeTo: "Upgrade to",
+        downgradeTo: "Downgrade to",
+        unlockFullRecipes: "Unlock full recipes & 9 PDF exports/week",
+        unlimitedEverything: "Unlimited everything + priority generation",
+        keepRecipes: "Keep full recipes, 9 PDFs/week",
+        basicAccess: "Basic access with limited features",
+        cancelSubscription: "Cancel Subscription",
+        keepAccessUntilEnd: "Keep access until billing period ends",
+      },
     },
 
     // Upgrade Triggers
@@ -1465,6 +1484,25 @@ export const translations = {
         cleanPdfs30: "每周 30 个无水印 PDF",
         unlimitedSavedMenus: "无限保存菜单",
         priorityGeneration: "优先生成（3倍速度）",
+      },
+      // Button text variations
+      upgradeToHomeChef: "升级到家庭小厨",
+      upgradeToProHost: "升级到专业大厨",
+      downgradeToHomeChef: "降级到家庭小厨",
+      downgradeToFree: "降级到免费",
+      // Change Plan Modal
+      changePlan: {
+        title: "更改方案",
+        subtitle: "您当前订阅的是",
+        whatToDo: "您想做什么？",
+        upgradeTo: "升级到",
+        downgradeTo: "降级到",
+        unlockFullRecipes: "解锁完整食谱和每周9个PDF导出",
+        unlimitedEverything: "无限一切 + 优先生成",
+        keepRecipes: "保留完整食谱，每周9个PDF",
+        basicAccess: "基础访问，功能有限",
+        cancelSubscription: "取消订阅",
+        keepAccessUntilEnd: "保留访问权直到计费周期结束",
       },
     },
 

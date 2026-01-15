@@ -101,6 +101,8 @@ export function PricingSection({
             tier={tier}
             isAnnual={isAnnual}
             isCurrentTier={currentTier === tier.id}
+            currentTier={currentTier}
+            isAuthenticated={!!currentTier}
             onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
           />
         ))}
