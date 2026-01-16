@@ -1,9 +1,9 @@
 // Subscription and Tier Types
 // Matches database schema enums
 
-export type SubscriptionTier = 'free' | 'home_chef' | 'pro_host';
-export type BillingCycle = 'monthly' | 'annual';
-export type SubscriptionStatus = 'active' | 'past_due' | 'canceled' | 'trialing';
+export type SubscriptionTier = "free" | "home_chef" | "pro_host";
+export type BillingCycle = "monthly" | "annual";
+export type SubscriptionStatus = "active" | "past_due" | "canceled" | "trialing";
 
 export interface TierLimits {
   weeklyMenuLimit: number; // -1 for unlimited
@@ -51,9 +51,9 @@ export interface TierConfig {
 
 export const TIER_CONFIGS: TierConfig[] = [
   {
-    id: 'free',
-    name: 'Free',
-    nameKey: 'pricing.tiers.free',
+    id: "free",
+    name: "Free",
+    nameKey: "pricing.tiers.free",
     monthlyPrice: 0,
     annualPrice: 0,
     annualSavingsPercent: 0,
@@ -64,23 +64,18 @@ export const TIER_CONFIGS: TierConfig[] = [
       canViewFullRecipes: false,
       pdfWatermarked: true,
     },
-    features: [
-      '8 menu generations/week',
-      'Teaser recipes (preview only)',
-      '1 watermarked PDF/week',
-      '3 saved menus',
-    ],
+    features: ["8 menu generations/week", "Teaser recipes (preview only)", "1 watermarked PDF/week", "3 saved menus"],
     featuresKeys: [
-      'pricing.features.menusPerWeek',
-      'pricing.features.teaserRecipes',
-      'pricing.features.watermarkedPdf',
-      'pricing.features.savedMenus',
+      "pricing.features.menusPerWeek",
+      "pricing.features.teaserRecipes",
+      "pricing.features.watermarkedPdf",
+      "pricing.features.savedMenus",
     ],
   },
   {
-    id: 'home_chef',
-    name: 'Home Chef',
-    nameKey: 'pricing.tiers.homeChef',
+    id: "home_chef",
+    name: "Home Chef",
+    nameKey: "pricing.tiers.homeChef",
     monthlyPrice: 7.99,
     annualPrice: 79,
     annualSavingsPercent: 18,
@@ -93,25 +88,25 @@ export const TIER_CONFIGS: TierConfig[] = [
       pdfWatermarked: false,
     },
     features: [
-      'Unlimited menu generations',
-      'Full recipes with techniques',
-      '9 clean PDF exports/week',
-      '50 saved menus',
+      "Unlimited menu generations",
+      "Full recipes with techniques",
+      "9 clean PDF exports/week",
+      "50 saved menus",
     ],
     featuresKeys: [
-      'pricing.features.unlimitedMenus',
-      'pricing.features.fullRecipes',
-      'pricing.features.cleanPdfs9',
-      'pricing.features.savedMenus50',
+      "pricing.features.unlimitedMenus",
+      "pricing.features.fullRecipes",
+      "pricing.features.cleanPdfs9",
+      "pricing.features.savedMenus50",
     ],
   },
   {
-    id: 'pro_host',
-    name: 'Pro Host',
-    nameKey: 'pricing.tiers.proHost',
+    id: "pro_host",
+    name: "Pro Host",
+    nameKey: "pricing.tiers.proHost",
     monthlyPrice: 16.99,
-    annualPrice: 179,
-    annualSavingsPercent: 12,
+    annualPrice: 169,
+    annualSavingsPercent: 20,
     limits: {
       weeklyMenuLimit: -1,
       weeklyPdfLimit: 30,
@@ -120,23 +115,23 @@ export const TIER_CONFIGS: TierConfig[] = [
       pdfWatermarked: false,
     },
     features: [
-      'Everything in Home Chef',
-      '30 clean PDF exports/week',
-      'Unlimited saved menus',
-      'Priority generation (3× speed)',
+      "Everything in Home Chef",
+      "30 clean PDF exports/week",
+      "Unlimited saved menus",
+      "Priority generation (3× speed)",
     ],
     featuresKeys: [
-      'pricing.features.everythingHomeChef',
-      'pricing.features.cleanPdfs30',
-      'pricing.features.unlimitedSavedMenus',
-      'pricing.features.priorityGeneration',
+      "pricing.features.everythingHomeChef",
+      "pricing.features.cleanPdfs30",
+      "pricing.features.unlimitedSavedMenus",
+      "pricing.features.priorityGeneration",
     ],
   },
 ];
 
 // Helper to get tier config
 export function getTierConfig(tier: SubscriptionTier): TierConfig {
-  return TIER_CONFIGS.find(t => t.id === tier) || TIER_CONFIGS[0];
+  return TIER_CONFIGS.find((t) => t.id === tier) || TIER_CONFIGS[0];
 }
 
 // Helper to calculate monthly equivalent for annual
