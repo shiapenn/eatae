@@ -1,7 +1,6 @@
 // Legal content exports
-export { termsContent } from './terms';
-export { privacyContent } from './privacy';
-export { cookiesContent } from './cookies';
-export { aiDisclaimerContent } from './ai-disclaimer';
-export { refundContent } from './refund';
-export { dpaContent } from './dpa';
+export { termsContent, termsVersions } from './terms';
+export { privacyContent, privacyVersions } from './privacy';
+export { cookiesContent, cookiesVersions } from './cookies';
+export { aiDisclaimerContent, aiDisclaimerVersions } from './ai-disclaimer';
+export { refundContent, refundVersions } from './refund';

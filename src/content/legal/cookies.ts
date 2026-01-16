@@ -1,10 +1,16 @@
 // Cookie Policy content - sourced from legal documentation package
-// Last Updated: January 9, 2026
+// Last Updated: January 10, 2026
 
-export const cookiesContent = {
+import type { LegalVersion } from './terms';
+
+export const cookiesVersions: LegalVersion[] = [
+  { version: "2026-01-10", date: "January 10, 2026", label: "Latest" },
+];
+
+const cookiesContent_2026_01_10 = {
   en: {
     title: "Cookie Policy",
-    lastUpdated: "January 9, 2026",
+    lastUpdated: "January 10, 2026",
     sections: [
       {
         heading: "1. What Are Cookies",
@@ -35,7 +41,11 @@ Analytics Cookies (Optional):
       },
       {
         heading: "5. Managing Cookies",
-        content: `You can manage cookies through your browser settings. Note that disabling essential cookies may affect service functionality.`
+        content: `You can:
+
+• Configure your browser to reject cookies (may limit functionality)
+• Use our Cookie Preference Center (coming soon)
+• Delete existing cookies through browser settings`
       },
       {
         heading: "6. Tracking Technologies",
@@ -57,7 +67,7 @@ Analytics Cookies (Optional):
   },
   zh: {
     title: "Cookie 政策",
-    lastUpdated: "2026年1月9日",
+    lastUpdated: "2026年1月10日",
     sections: [
       {
         heading: "1. 什么是 Cookie",
@@ -88,7 +98,11 @@ Analytics Cookies (Optional):
       },
       {
         heading: "5. 管理 Cookie",
-        content: `您可以通过浏览器设置管理 Cookie。请注意，禁用必要 Cookie 可能会影响服务功能。`
+        content: `您可以：
+
+• 配置浏览器拒绝 Cookie（可能限制功能）
+• 使用我们的 Cookie 偏好中心（即将推出）
+• 通过浏览器设置删除现有 Cookie`
       },
       {
         heading: "6. 跟踪技术",
@@ -109,3 +123,11 @@ Analytics Cookies (Optional):
     ]
   }
 };
+
+// Version map for easy lookup
+export const cookiesContentByVersion: Record<string, typeof cookiesContent_2026_01_10> = {
+  "2026-01-10": cookiesContent_2026_01_10,
+};
+
+// Default export is always the latest version
+export const cookiesContent = cookiesContent_2026_01_10;

@@ -1,14 +1,33 @@
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { termsContent, privacyContent, cookiesContent, aiDisclaimerContent, refundContent, dpaContent } from '@/content/legal';
+import { 
+  termsContent, termsVersions, 
+  privacyContent, privacyVersions, 
+  cookiesContent, cookiesVersions, 
+  aiDisclaimerContent, aiDisclaimerVersions, 
+  refundContent, refundVersions 
+} from '@/content/legal';
+import { termsContentByVersion } from '@/content/legal/terms';
+import { privacyContentByVersion } from '@/content/legal/privacy';
+import { cookiesContentByVersion } from '@/content/legal/cookies';
+import { aiDisclaimerContentByVersion } from '@/content/legal/ai-disclaimer';
+import { refundContentByVersion } from '@/content/legal/refund';
 import { cn } from '@/lib/utils';
 import { LegalFooter } from '@/components/legal';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
+type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund';
 
 const contentMap = {
   terms: termsContent,
@@ -16,20 +35,61 @@ const contentMap = {
   cookies: cookiesContent,
   'ai-disclaimer': aiDisclaimerContent,
   refund: refundContent,
-  dpa: dpaContent,
 };
 
-const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer', 'refund', 'dpa'];
+const versionsMap = {
+  terms: termsVersions,
+  privacy: privacyVersions,
+  cookies: cookiesVersions,
+  'ai-disclaimer': aiDisclaimerVersions,
+  refund: refundVersions,
+};
+
+const contentByVersionMap = {
+  terms: termsContentByVersion,
+  privacy: privacyContentByVersion,
+  cookies: cookiesContentByVersion,
+  'ai-disclaimer': aiDisclaimerContentByVersion,
+  refund: refundContentByVersion,
+};
+
+const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer', 'refund'];
 
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { language, t } = useLanguage();
   const { user } = useAuth();
 
   const legalType = type as LegalType;
-  const content = contentMap[legalType];
+  const versions = versionsMap[legalType] || [];
+  const latestVersion = versions[0]?.version || '';
+  
+  const [selectedVersion, setSelectedVersion] = useState(searchParams.get('version') || latestVersion);
+
+  useEffect(() => {
+    const versionParam = searchParams.get('version');
+    if (versionParam && versions.some(v => v.version === versionParam)) {
+      setSelectedVersion(versionParam);
+    } else {
+      setSelectedVersion(latestVersion);
+    }
+  }, [searchParams, latestVersion, versions]);
+
+  const handleVersionChange = (version: string) => {
+    setSelectedVersion(version);
+    if (version === latestVersion) {
+      searchParams.delete('version');
+    } else {
+      searchParams.set('version', version);
+    }
+    setSearchParams(searchParams);
+  };
+
+  const contentByVersion = contentByVersionMap[legalType];
+  const content = contentByVersion?.[selectedVersion] || contentMap[legalType];
 
   if (!content) {
     navigate('/');
@@ -50,8 +110,6 @@ export default function LegalPage() {
         return t.legal.aiDisclaimer;
       case 'refund':
         return t.legal.refund;
-      case 'dpa':
-        return t.legal.dpa;
     }
   };
 
@@ -106,9 +164,25 @@ export default function LegalPage() {
                 <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
                   {localizedContent.title}
                 </h1>
-                <p className="text-sm text-muted-foreground">
-                  {t.legal.lastUpdated}: {localizedContent.lastUpdated}
-                </p>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {t.legal.lastUpdated}: {localizedContent.lastUpdated}
+                  </p>
+                  {versions.length > 1 && (
+                    <Select value={selectedVersion} onValueChange={handleVersionChange}>
+                      <SelectTrigger className="w-[200px] h-8 text-xs">
+                        <SelectValue placeholder={t.legal.selectVersion || "Select version"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {versions.map((v) => (
+                          <SelectItem key={v.version} value={v.version} className="text-xs">
+                            {v.date} {v.label && <span className="ml-1 text-primary">({v.label})</span>}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
               </header>
 
               <div className="space-y-8">
