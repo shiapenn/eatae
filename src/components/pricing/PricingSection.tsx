@@ -1,5 +1,6 @@
 // Pricing Section Component
 // Full pricing display with tier cards and billing toggle
+// Updated: 2026-01-16 - Ensured isAuthenticated prop is passed to PricingCard
 
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
