@@ -149,8 +149,15 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     }
   }, [user, checkSubscription]);
 
-  // Open Stripe customer portal
-  const openCustomerPortal = useCallback(async (returnUrl?: string) => {
+  // Open Stripe customer portal with optional flow_data for direct navigation
+  const openCustomerPortal = useCallback(async (
+    returnUrl?: string,
+    options?: {
+      flowType?: 'subscription_update' | 'subscription_cancel';
+      subscriptionId?: string;
+      priceId?: string;
+    }
+  ) => {
     if (!user) {
       toast.error('Please sign in to manage subscription');
       return;
@@ -160,9 +167,15 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     setError(null);
 
     try {
+      // Use current page as return URL if not specified
+      const effectiveReturnUrl = returnUrl || window.location.href;
+      
       const { data, error: fnError } = await supabase.functions.invoke('customer-portal', {
         body: {
-          returnUrl: returnUrl || window.location.origin + '/account/billing',
+          returnUrl: effectiveReturnUrl,
+          flowType: options?.flowType,
+          subscriptionId: options?.subscriptionId,
+          priceId: options?.priceId,
         },
       });
 

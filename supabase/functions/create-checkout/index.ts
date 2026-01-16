@@ -10,15 +10,15 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Stripe tier configuration with ACTIVE price IDs
+// Stripe tier configuration with ACTIVE price IDs (verified 2026-01-16)
 const STRIPE_TIERS = {
   home_chef: {
-    monthly: { priceId: 'price_1SppmNFuRDRxvkauBoewejzW' },
-    annual: { priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa' },
+    monthly: { priceId: 'price_1SppmNFuRDRxvkauBoewejzW' }, // $7.99/mo
+    annual: { priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa' },   // $79/yr
   },
   pro_host: {
-    monthly: { priceId: 'price_1SpplNFuRDRxvkauX9YEsNtB' },
-    annual: { priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR' },
+    monthly: { priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC' }, // $16.99/mo - ACTIVE
+    annual: { priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR' },   // $169/yr
   },
 };
 
@@ -26,7 +26,7 @@ const STRIPE_TIERS = {
 const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
   'price_1SppmNFuRDRxvkauBoewejzW': { tier: 'home_chef', billingCycle: 'monthly' },
   'price_1SpJQgFuRDRxvkau7J1ZCpaa': { tier: 'home_chef', billingCycle: 'annual' },
-  'price_1SpplNFuRDRxvkauX9YEsNtB': { tier: 'pro_host', billingCycle: 'monthly' },
+  'price_1SpJQqFuRDRxvkauxrIM5saC': { tier: 'pro_host', billingCycle: 'monthly' },
   'price_1Sq5CUFuRDRxvkauXc93k8uR': { tier: 'pro_host', billingCycle: 'annual' },
 };
 
