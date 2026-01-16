@@ -10,12 +10,15 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Reverse lookup for product IDs
-const PRODUCT_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
-  'prod_TmtCS4fTPtzcdO': { tier: 'home_chef', billingCycle: 'monthly' },
-  'prod_TmtDWTm34RwJAJ': { tier: 'home_chef', billingCycle: 'annual' },
-  'prod_TmtDpomWQXSSRv': { tier: 'pro_host', billingCycle: 'monthly' },
-  'prod_TmtDC0ikW47qwN': { tier: 'pro_host', billingCycle: 'annual' },
+// Product ID to tier mapping (billing cycle determined from price interval)
+const PRODUCT_TO_TIER: Record<string, string> = {
+  'prod_TmtDWTm34RwJAJ': 'home_chef', // Home Chef (both monthly and annual)
+  'prod_TmtDpomWQXSSRv': 'pro_host',  // Pro Host (both monthly and annual)
+};
+
+// Helper to determine billing cycle from Stripe price interval
+const getBillingCycleFromInterval = (interval: string): string => {
+  return interval === 'year' ? 'annual' : 'monthly';
 };
 
 const logStep = (step: string, details?: unknown) => {
@@ -129,16 +132,22 @@ serve(async (req) => {
       });
     }
 
-    const productId = activeSubscription.items.data[0].price.product as string;
-    const tierInfo = PRODUCT_TO_TIER[productId];
+    const priceData = activeSubscription.items.data[0].price;
+    const productId = priceData.product as string;
+    const priceInterval = priceData.recurring?.interval || 'month';
+    
+    const tier = PRODUCT_TO_TIER[productId] || 'home_chef';
+    const billingCycle = getBillingCycleFromInterval(priceInterval);
+    
     const subscriptionEnd = activeSubscription.current_period_end 
       ? new Date(activeSubscription.current_period_end * 1000).toISOString() 
       : null;
     logStep("Active subscription found", {
       subscriptionId: activeSubscription.id,
       productId,
-      tier: tierInfo?.tier,
-      billingCycle: tierInfo?.billingCycle,
+      priceInterval,
+      tier,
+      billingCycle,
       status: activeSubscription.status,
       cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
     });
@@ -151,8 +160,8 @@ serve(async (req) => {
       .from('subscriptions')
       .upsert({
         user_id: user.id,
-        tier: tierInfo?.tier || 'home_chef',
-        billing_cycle: tierInfo?.billingCycle || 'monthly',
+        tier: tier,
+        billing_cycle: billingCycle,
         status: dbStatus,
         stripe_subscription_id: activeSubscription.id,
         stripe_customer_id: customerId,
@@ -168,8 +177,8 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({
       subscribed: true,
-      tier: tierInfo?.tier || 'home_chef',
-      billingCycle: tierInfo?.billingCycle || 'monthly',
+      tier,
+      billingCycle,
       subscriptionEnd,
       cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
       status: activeSubscription.status,
