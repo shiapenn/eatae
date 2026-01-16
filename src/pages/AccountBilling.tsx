@@ -1,5 +1,6 @@
 // Account Billing & Subscription Page
 // Subscription management, usage tracking, and storage limits
+// Updated: 2026-01-16 - New Change Plan modal and enhanced Cancel flow
 
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,19 +9,24 @@ import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle, Settings } fro
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { LegalFooter } from '@/components/legal';
-import { UsageDisplay, TotalLimitsDisplay, CancellationModal } from '@/components/pricing';
-import { getTierConfig } from '@/types/subscription';
+import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } from '@/components/pricing';
+import { getTierConfig, SubscriptionTier, BillingCycle } from '@/types/subscription';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
+  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
+  const { openCustomerPortal, createCheckout, checkSubscription, isLoading: stripeLoading } = useStripeSubscription(user);
+  const { t } = useLanguage();
   
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showChangePlanModal, setShowChangePlanModal] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -30,13 +36,73 @@ export default function AccountBilling() {
   }, [user, authLoading, navigate]);
 
   const handleCancelSubscription = async () => {
-    // Mock cancellation - in production this would call Stripe
-    toast.info('Subscription cancellation coming soon with Stripe integration');
+    // Redirect to Stripe Customer Portal for cancellation
+    await openCustomerPortal(window.location.origin + '/account/billing');
     setShowCancelModal(false);
+  };
+
+  const handleChangePlan = async (tier: SubscriptionTier, billingCycle: BillingCycle) => {
+    const currentTier = subscription?.tier || 'free';
+    
+    // If downgrading to free, open customer portal for cancellation
+    if (tier === 'free') {
+      await openCustomerPortal(window.location.origin + '/account/billing');
+      return;
+    }
+    
+    // If upgrading from free, create checkout
+    if (currentTier === 'free') {
+      await createCheckout(tier, billingCycle);
+      return;
+    }
+    
+    // For all other changes (upgrade/downgrade between paid tiers), use customer portal
+    await openCustomerPortal(window.location.origin + '/account/billing');
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
   const isPaidTier = subscription && subscription.tier !== 'free';
+
+  // Get current plan summary text
+  const getPlanSummary = () => {
+    if (!subscription || subscription.tier === 'free') {
+      return {
+        name: t.pricing?.tiers?.free || 'Free Plan',
+        price: t.pricing?.tasteTheMagic || 'Forever free',
+        features: '8 menu generations/week • 3 saved menus • 1 watermarked PDF/week',
+      };
+    }
+    
+    const billingText = subscription.billingCycle === 'annual' 
+      ? `$${tierConfig?.annualPrice || 0}/${t.pricing?.year || 'year'}` 
+      : `$${tierConfig?.monthlyPrice || 0}/${t.pricing?.month || 'month'}`;
+    
+    const renewalDate = subscription.currentPeriodEnd 
+      ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
+      : null;
+    
+    if (subscription.tier === 'home_chef') {
+      return {
+        name: t.pricing?.tiers?.homeChef || 'Home Chef Plan',
+        price: billingText,
+        renewal: renewalDate ? `Next renewal: ${renewalDate}` : null,
+        features: 'Unlimited generations • 50 saved menus • 9 clean PDFs/week',
+      };
+    }
+    
+    if (subscription.tier === 'pro_host') {
+      return {
+        name: t.pricing?.tiers?.proHost || 'Pro Host Plan',
+        price: billingText,
+        renewal: renewalDate ? `Next renewal: ${renewalDate}` : null,
+        features: 'Unlimited generations, saves, and 30 clean PDFs/week • 3× speed',
+      };
+    }
+    
+    return { name: 'Unknown', price: '', features: '' };
+  };
+
+  const planSummary = getPlanSummary();
 
   // Trigger #13: Account Dashboard Usage - Check if approaching limits (80%+)
   const usageWarning = useMemo(() => {
@@ -106,19 +172,23 @@ export default function AccountBilling() {
             <span className="text-sm">Back to WhatEat</span>
           </button>
 
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Billing & Subscription</h1>
+          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
+            {t.userMenu?.billing || 'Billing & Subscription'}
+          </h1>
 
           <div className="space-y-6">
-            {/* Subscription Section */}
+            {/* Current Plan Summary */}
             <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-gold" />
-                  <h2 className="text-lg font-medium text-charcoal">Subscription</h2>
+                  <h2 className="text-lg font-medium text-charcoal">
+                    {t.changePlan?.currentPlan || 'Current Plan'}
+                  </h2>
                 </div>
                 {tierConfig?.popular && (
                   <span className="text-xs bg-gold/10 text-gold px-2 py-1 rounded-full">
-                    Most Popular
+                    {t.pricing?.mostPopular || 'Most Popular'}
                   </span>
                 )}
               </div>
@@ -129,33 +199,26 @@ export default function AccountBilling() {
                 </div>
               ) : (
                 <>
-                  <div className="flex items-baseline justify-between">
-                    <div>
-                      <p className="text-xl font-serif text-charcoal">
-                        {tierConfig?.name || 'Free'}
-                      </p>
-                      {subscription?.billingCycle && (
-                        <p className="text-sm text-stone">
-                          {subscription.billingCycle === 'annual' ? 'Annual' : 'Monthly'} billing
-                        </p>
-                      )}
-                    </div>
-                    {isPaidTier && subscription.currentPeriodEnd && (
-                      <p className="text-sm text-stone">
-                        Renews {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
-                      </p>
+                  <div className="space-y-1">
+                    <p className="text-xl font-serif text-charcoal">
+                      {planSummary.name} • {planSummary.price}
+                    </p>
+                    {planSummary.renewal && (
+                      <p className="text-sm text-stone">{planSummary.renewal}</p>
                     )}
+                    <p className="text-sm text-stone mt-2">{planSummary.features}</p>
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 pt-2">
                     <Button
                       variant="outline"
                       size="sm"
                       className="flex-1"
-                      onClick={() => navigate('/pricing')}
+                      onClick={() => setShowChangePlanModal(true)}
+                      disabled={stripeLoading}
                     >
                       <TrendingUp className="w-4 h-4 mr-1" />
-                      {isPaidTier ? 'Change Plan' : 'Upgrade'}
+                      {t.changePlan?.title || 'Change Plan'}
                     </Button>
                     {isPaidTier && (
                       <Button
@@ -163,8 +226,9 @@ export default function AccountBilling() {
                         size="sm"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setShowCancelModal(true)}
+                        disabled={stripeLoading}
                       >
-                        Cancel
+                        {t.cancellation?.title || 'Cancel Subscription'}
                       </Button>
                     )}
                   </div>
@@ -182,7 +246,7 @@ export default function AccountBilling() {
                   <Button
                     variant="link"
                     className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
-                    onClick={() => navigate('/pricing')}
+                    onClick={() => setShowChangePlanModal(true)}
                   >
                     Upgrade to {usageWarning.upgradeTo} for more →
                   </Button>
@@ -217,6 +281,15 @@ export default function AccountBilling() {
 
       <LegalFooter />
 
+      {/* Change Plan Modal */}
+      <ChangePlanModal
+        open={showChangePlanModal}
+        onOpenChange={setShowChangePlanModal}
+        subscription={subscription}
+        onConfirmChange={handleChangePlan}
+        periodEndDate={subscription?.currentPeriodEnd || undefined}
+      />
+
       {/* Cancellation Modal */}
       {subscription && isPaidTier && (
         <CancellationModal
@@ -225,6 +298,10 @@ export default function AccountBilling() {
           subscription={subscription}
           pdfExportsUsed={usage?.weeklyPdfs || 0}
           onConfirmCancel={handleCancelSubscription}
+          onSwitchToMonthly={() => {
+            setShowCancelModal(false);
+            setShowChangePlanModal(true);
+          }}
         />
       )}
     </main>

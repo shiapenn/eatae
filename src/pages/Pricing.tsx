@@ -1,12 +1,14 @@
 // Pricing Page
 // Dedicated pricing page with Stripe checkout integration
+// Updated: 2026-01-16 - New button behavior per spec
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { LegalFooter } from '@/components/legal';
 import { PricingSection } from '@/components/pricing';
+import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useStripeSubscription } from '@/hooks/useStripeSubscription';
@@ -19,14 +21,16 @@ export default function Pricing() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { subscription, refreshUsage } = useSubscription(user);
-  const { createCheckout, checkSubscription, isLoading } = useStripeSubscription(user);
+  const { createCheckout, checkSubscription, openCustomerPortal, isLoading } = useStripeSubscription(user);
   const { t } = useLanguage();
+  
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup');
 
   // Handle success/cancel from Stripe checkout
   useEffect(() => {
     const success = searchParams.get('success');
     const canceled = searchParams.get('canceled');
-    const contextId = searchParams.get('context');
 
     if (success === 'true') {
       toast.success(t.pricing.subscriptionSuccess || 'Subscription activated!');
@@ -42,20 +46,54 @@ export default function Pricing() {
     }
   }, [searchParams, navigate, checkSubscription, refreshUsage, t]);
 
+  /**
+   * Handle tier selection per spec:
+   * 
+   * Unauthenticated:
+   * - Free: Redirect to Homepage
+   * - Home Chef/Pro Host: Open Create Account dialog, stay on Pricing after signup
+   * 
+   * Free Plan User:
+   * - Free: N/A (current plan)
+   * - Home Chef/Pro Host: Redirect to Stripe Customer Portal
+   * 
+   * Home Chef User:
+   * - Free: Redirect to Stripe Customer Portal (downgrade/cancel)
+   * - Home Chef: N/A (current plan)
+   * - Pro Host: Redirect to Stripe Customer Portal
+   * 
+   * Pro Host User:
+   * - All non-current: Redirect to Stripe Customer Portal
+   */
   const handleSelectTier = async (tierId: SubscriptionTier, isAnnual: boolean) => {
-    if (tierId === 'free') {
-      navigate('/');
-      return;
-    }
-
+    // Unauthenticated user
     if (!user) {
-      // Redirect to auth with return URL
-      navigate('/', { state: { openAuth: 'signup', returnTo: '/pricing' } });
+      if (tierId === 'free') {
+        // Redirect to homepage
+        navigate('/');
+        return;
+      }
+      // Open signup modal for paid plans
+      setAuthMode('signup');
+      setShowAuthModal(true);
       return;
     }
 
-    // Create Stripe checkout
-    await createCheckout(tierId, isAnnual ? 'annual' : 'monthly');
+    // Authenticated user - current tier
+    const currentTier = subscription?.tier || 'free';
+    if (tierId === currentTier) {
+      return; // Already on this tier
+    }
+
+    // Free tier user selecting a paid tier - create checkout
+    if (currentTier === 'free' && tierId !== 'free') {
+      await createCheckout(tierId as Exclude<SubscriptionTier, 'free'>, isAnnual ? 'annual' : 'monthly');
+      return;
+    }
+
+    // Paid tier user - all changes go through Stripe Customer Portal
+    // This includes upgrades, downgrades, and cancellations
+    await openCustomerPortal(window.location.origin + '/pricing');
   };
 
   return (
@@ -88,6 +126,13 @@ export default function Pricing() {
       </div>
 
       <LegalFooter />
+      
+      {/* Auth Modal for unauthenticated users selecting paid plans */}
+      <AuthModal
+        open={showAuthModal}
+        onOpenChange={setShowAuthModal}
+        defaultMode={authMode}
+      />
     </main>
   );
 }

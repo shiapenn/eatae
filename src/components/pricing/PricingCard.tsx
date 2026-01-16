@@ -1,5 +1,6 @@
 // Pricing Card Component
 // Individual tier card with pricing toggle support
+// Updated: 2026-01-16 - New button text logic per spec
 
 import { Check, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -59,7 +60,29 @@ export function PricingCard({
     return fallback;
   };
 
-  // Determine button text based on auth state and tier comparison
+  /**
+   * Button Text Logic per Spec:
+   * 
+   * Unauthenticated:
+   * - Free: "Get Started Free" (Button Style 2)
+   * - Home Chef: "Select Plan" (Button Style 1 - hero)
+   * - Pro Host: "Select Plan" (Button Style 2)
+   * 
+   * Free Plan User:
+   * - Free: "Current Plan" (Button Style 3)
+   * - Home Chef: "Upgrade to Home Chef" (Button Style 1)
+   * - Pro Host: "Upgrade to Pro Host" (Button Style 2)
+   * 
+   * Home Chef User:
+   * - Free: "Downgrade to Free" (Button Style 2)
+   * - Home Chef: "Current Plan" (Button Style 3)
+   * - Pro Host: "Upgrade to Pro Host" (Button Style 1)
+   * 
+   * Pro Host User:
+   * - Free: "Downgrade to Free" (Button Style 2)
+   * - Home Chef: "Downgrade to Home Chef" (Button Style 2)
+   * - Pro Host: "Current Plan" (Button Style 3)
+   */
   const getButtonText = () => {
     if (isCurrentTier) {
       return t.pricing.currentPlan;
@@ -73,17 +96,34 @@ export function PricingCard({
       return t.pricing.selectPlan;
     }
     
-    // Authenticated user
-    if (isFree) {
-      return t.pricing.getStartedFree || 'Get Started Free';
-    }
-    
-    if (isUpgrade) {
+    // Authenticated user - Free tier
+    if (currentUserTier === 'free') {
+      if (isFree) {
+        return t.pricing.currentPlan;
+      }
+      // Upgrades
       const tierName = getTierName();
       return `${t.pricing.upgradeTo || 'Upgrade to'} ${tierName}`;
     }
     
-    if (isDowngrade) {
+    // Authenticated user - Home Chef tier
+    if (currentUserTier === 'home_chef') {
+      if (tier.id === 'home_chef') {
+        return t.pricing.currentPlan;
+      }
+      if (tier.id === 'free') {
+        return `${t.pricing.downgradeTo || 'Downgrade to'} ${t.pricing.tiers.free}`;
+      }
+      // Pro Host upgrade
+      return `${t.pricing.upgradeTo || 'Upgrade to'} ${getTierName()}`;
+    }
+    
+    // Authenticated user - Pro Host tier
+    if (currentUserTier === 'pro_host') {
+      if (tier.id === 'pro_host') {
+        return t.pricing.currentPlan;
+      }
+      // Downgrades
       const tierName = getTierName();
       return `${t.pricing.downgradeTo || 'Downgrade to'} ${tierName}`;
     }
@@ -91,29 +131,33 @@ export function PricingCard({
     return t.pricing.selectPlan;
   };
 
-  // Determine button variant (style)
+  /**
+   * Button Style Logic per Spec:
+   * - Style 1 (hero): Primary action - upgrades to recommended tier
+   * - Style 2 (outline): Secondary action - other plans
+   * - Style 3 (outline, disabled): Current plan indicator
+   */
   const getButtonVariant = (): 'hero' | 'outline' | 'ghost' => {
     if (isCurrentTier) {
       return 'outline'; // Style 3: Current Plan (disabled)
     }
     
     if (!isAuthenticated) {
-      // For unauthenticated: Home Chef gets hero (Style 1), others get outline (Style 2)
-      return isPopular ? 'hero' : 'outline';
+      // Unauthenticated: Home Chef gets hero (Style 1), Free and Pro Host get outline (Style 2)
+      return tier.id === 'home_chef' ? 'hero' : 'outline';
     }
     
-    // For authenticated users
-    if (isUpgrade) {
-      // For Free user: Home Chef upgrade gets hero (Style 1)
-      // For Home Chef user: Pro Host upgrade gets hero (Style 1)
-      if ((currentUserTier === 'free' && tier.id === 'home_chef') ||
-          (currentUserTier === 'home_chef' && tier.id === 'pro_host')) {
-        return 'hero';
-      }
-      return 'outline';
+    // Authenticated Free user: Home Chef upgrade gets hero (Style 1), Pro Host gets outline
+    if (currentUserTier === 'free') {
+      return tier.id === 'home_chef' ? 'hero' : 'outline';
     }
     
-    // Downgrades get outline (Style 2)
+    // Authenticated Home Chef user: Pro Host upgrade gets hero (Style 1), Free downgrade gets outline
+    if (currentUserTier === 'home_chef') {
+      return tier.id === 'pro_host' ? 'hero' : 'outline';
+    }
+    
+    // Authenticated Pro Host user: All are downgrades, use outline (Style 2)
     return 'outline';
   };
 
