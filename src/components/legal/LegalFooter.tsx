@@ -3,7 +3,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 import { LanguageDropdown } from '@/components/LanguageDropdown';
 
-type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund' | 'dpa';
+type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund';
 
 export function LegalFooter() {
   const { t } = useLanguage();
@@ -15,7 +15,6 @@ export function LegalFooter() {
     { key: 'cookies', path: '/legal/cookies', label: t.legal.cookies },
     { key: 'ai-disclaimer', path: '/legal/ai-disclaimer', label: t.legal.aiDisclaimer },
     { key: 'refund', path: '/legal/refund', label: t.legal.refund },
-    { key: 'dpa', path: '/legal/dpa', label: t.legal.dpa },
   ];
 
   const isSupport = location.pathname === '/support';
