@@ -72,7 +72,7 @@ export function ChangePlanModal({
     const options: PlanOption[] = [];
 
     const homeChefFeatures = ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week', 'Full recipes with techniques'];
-    const proHostFeatures = ['Unlimited everything', '30 clean PDFs/week', '3\u00d7 generation speed', 'Priority support'];
+    const proHostFeatures = ['Unlimited everything', '30 clean PDFs/week', '3x generation speed', 'Priority support'];
     const freeFeatures = ['8 menu generations/week', '3 saved menus', '1 watermarked PDF/week'];
 
     if (currentTier === 'free') {
@@ -174,11 +174,11 @@ export function ChangePlanModal({
           isUpgrade: false,
           isDowngrade: true,
           price: 'Free',
-          valueProp: 'Return to basic features at no cost.',
+          valueProp: '',
           features: freeFeatures,
-          details: 'Your subscription will not renew. You\u2019ll keep all Home Chef benefits until your paid period ends.',
+          details: 'Your subscription will not renew. You\'ll keep all Home Chef benefits until your paid period ends.',
           alertType: 'grace',
-          alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Home Chef access until then.`,
+          alertMessage: `You've already paid through ${formattedEndDate}. You'll keep full Home Chef access until then.`,
         });
       } else {
         // Home Chef Monthly options
@@ -226,11 +226,11 @@ export function ChangePlanModal({
           isUpgrade: false,
           isDowngrade: true,
           price: 'Free',
-          valueProp: 'Return to basic features at no cost.',
+          valueProp: '',
           features: freeFeatures,
-          details: 'Your subscription will not renew. You\u2019ll keep all Home Chef benefits until your paid period ends.',
+          details: 'Your subscription will not renew. You\'ll keep all Home Chef benefits until your paid period ends.',
           alertType: 'grace',
-          alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Home Chef access until then.`,
+          alertMessage: `You've already paid through ${formattedEndDate}. You'll keep full Home Chef access until then.`,
         });
       }
     } else if (currentTier === 'pro_host') {
@@ -296,11 +296,11 @@ export function ChangePlanModal({
         isUpgrade: false,
         isDowngrade: true,
         price: 'Free',
-        valueProp: 'Return to basic features at no cost.',
+        valueProp: '',
         features: freeFeatures,
-        details: 'Your subscription will not renew. You\u2019ll keep all Pro Host benefits until your paid period ends.',
+        details: 'Your subscription will not renew. You\'ll keep all Pro Host benefits until your paid period ends.',
         alertType: 'grace',
-        alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Pro Host access until then.`,
+        alertMessage: `You've already paid through ${formattedEndDate}. You'll keep full Pro Host access until then.`,
       });
     }
 
@@ -371,20 +371,17 @@ export function ChangePlanModal({
                 </span>
               </div>
 
-              {/* Layer 1: Value Prop - Bold, prominent */}
-              <p className="text-sm font-semibold text-charcoal leading-relaxed">
-                {selectedOption.valueProp}
-              </p>
+              {/* Layer 1: Value Prop - Bold, prominent (only if exists) */}
+              {selectedOption.valueProp && (
+                <p className="text-sm font-semibold text-charcoal leading-relaxed">
+                  {selectedOption.valueProp}
+                </p>
+              )}
 
-              {/* Layer 2: Features List */}
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-                {selectedOption.features.map((feature, idx) => (
-                  <span key={idx} className="text-xs text-stone">
-                    {idx > 0 && <span className="mr-1.5">\u2022</span>}
-                    {feature}
-                  </span>
-                ))}
-              </div>
+              {/* Layer 2: Features List - Primary content */}
+              <p className="text-sm font-semibold text-charcoal leading-relaxed">
+                {selectedOption.features.join(' · ')}
+              </p>
 
               {/* Layer 3: Details - Muted, supporting */}
               <p className="text-xs text-stone/80 leading-relaxed">
@@ -395,7 +392,6 @@ export function ChangePlanModal({
               {selectedOption.alertType === 'cost' && selectedOption.alertMessage && (
                 <div className="rounded-md px-3 py-2.5 bg-blue-50/80 border border-blue-100 mt-3">
                   <p className="text-xs text-blue-800 leading-relaxed">
-                    <span className="font-semibold">\ud83d\udca1 Cost Notice:</span>{' '}
                     {selectedOption.alertMessage}
                   </p>
                 </div>
@@ -404,7 +400,6 @@ export function ChangePlanModal({
               {selectedOption.alertType === 'grace' && selectedOption.alertMessage && (
                 <div className="rounded-md px-3 py-2.5 bg-amber-50/80 border border-amber-100 mt-3">
                   <p className="text-xs text-amber-800 leading-relaxed">
-                    <span className="font-semibold">\u2757 Grace Period:</span>{' '}
                     {selectedOption.alertMessage}
                   </p>
                 </div>
