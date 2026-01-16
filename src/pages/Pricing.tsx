@@ -1,6 +1,6 @@
 // Pricing Page
 // Dedicated pricing page with Stripe checkout integration
-// Updated: 2026-01-16 - New button behavior per spec
+// Updated: 2026-01-16 - Fixed button behavior and auth modal per spec
 
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,7 +12,8 @@ import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useStripeSubscription } from '@/hooks/useStripeSubscription';
-import { SubscriptionTier } from '@/types/subscription';
+import { SubscriptionTier, BillingCycle } from '@/types/subscription';
+import { getStripePriceId } from '@/config/stripe';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 
@@ -49,51 +50,97 @@ export default function Pricing() {
   /**
    * Handle tier selection per spec:
    * 
-   * Unauthenticated:
-   * - Free: Redirect to Homepage
-   * - Home Chef/Pro Host: Open Create Account dialog, stay on Pricing after signup
+   * 5.1 Unauthenticated User:
+   * 5.1.1 "Get Started Free" -> Redirect to Homepage
+   * 5.1.2 "Select Plan" (Home Chef/Pro Host) -> Open "Create Account" dialog
    * 
-   * Free Plan User:
-   * - Free: N/A (current plan)
-   * - Home Chef/Pro Host: Redirect to Stripe Customer Portal
+   * 5.2 Free Plan User:
+   * 5.2.1 "Upgrade to Home Chef" -> subscription_update_confirm + Home Chef Price ID
+   * 5.2.2 "Upgrade to Pro Host" -> subscription_update_confirm + Pro Host Price ID
    * 
-   * Home Chef User:
-   * - Free: Redirect to Stripe Customer Portal (downgrade/cancel)
-   * - Home Chef: N/A (current plan)
-   * - Pro Host: Redirect to Stripe Customer Portal
+   * 5.3 Home Chef Plan User:
+   * 5.3.1 "Upgrade to Pro Host" -> subscription_update_confirm + Pro Host Price ID
+   * 5.3.2 "Downgrade to Free" -> subscription_cancel (Customer Portal)
    * 
-   * Pro Host User:
-   * - All non-current: Redirect to Stripe Customer Portal
+   * 5.4 Pro Host Plan User:
+   * 5.4.1 "Downgrade to Home Chef" -> subscription_update_confirm + Home Chef Price ID
+   * 5.4.2 "Downgrade to Free" -> subscription_cancel (Customer Portal)
    */
   const handleSelectTier = async (tierId: SubscriptionTier, isAnnual: boolean) => {
-    // Unauthenticated user
+    const billingCycle: BillingCycle = isAnnual ? 'annual' : 'monthly';
+    
+    // 5.1 Unauthenticated user
     if (!user) {
       if (tierId === 'free') {
-        // Redirect to homepage
+        // 5.1.1 Redirect to homepage
         navigate('/');
         return;
       }
-      // Open signup modal for paid plans
+      // 5.1.2 Open signup modal for paid plans
       setAuthMode('signup');
       setShowAuthModal(true);
       return;
     }
 
-    // Authenticated user - current tier
     const currentTier = subscription?.tier || 'free';
+    
+    // Already on this tier - do nothing
     if (tierId === currentTier) {
-      return; // Already on this tier
-    }
-
-    // Free tier user selecting a paid tier - create checkout
-    if (currentTier === 'free' && tierId !== 'free') {
-      await createCheckout(tierId as Exclude<SubscriptionTier, 'free'>, isAnnual ? 'annual' : 'monthly');
       return;
     }
 
-    // Paid tier user - all changes go through Stripe Customer Portal
-    // This includes upgrades, downgrades, and cancellations
-    await openCustomerPortal(window.location.origin + '/pricing');
+    // Determine tier hierarchy
+    const tierOrder: Record<SubscriptionTier, number> = { free: 0, home_chef: 1, pro_host: 2 };
+    const isUpgrade = tierOrder[tierId] > tierOrder[currentTier];
+    const isDowngradeToFree = tierId === 'free';
+
+    // 5.2 Free Plan User
+    if (currentTier === 'free') {
+      if (tierId !== 'free') {
+        // 5.2.1/5.2.2 Use subscription_update_confirm flow (createCheckout handles new subscriptions)
+        await createCheckout(tierId as Exclude<SubscriptionTier, 'free'>, billingCycle);
+      }
+      return;
+    }
+
+    // 5.3 Home Chef Plan User
+    if (currentTier === 'home_chef') {
+      if (tierId === 'pro_host') {
+        // 5.3.1 Upgrade to Pro Host - subscription_update_confirm + Pro Host Price ID
+        await createCheckout('pro_host', billingCycle);
+        return;
+      }
+      if (tierId === 'free') {
+        // 5.3.2 Downgrade to Free - subscription_cancel (Customer Portal)
+        await openCustomerPortal(window.location.origin + '/pricing');
+        return;
+      }
+    }
+
+    // 5.4 Pro Host Plan User
+    if (currentTier === 'pro_host') {
+      if (tierId === 'home_chef') {
+        // 5.4.1 Downgrade to Home Chef - subscription_update_confirm + Home Chef Price ID
+        await createCheckout('home_chef', billingCycle);
+        return;
+      }
+      if (tierId === 'free') {
+        // 5.4.2 Downgrade to Free - subscription_cancel (Customer Portal)
+        await openCustomerPortal(window.location.origin + '/pricing');
+        return;
+      }
+    }
+  };
+
+  // Handle auth button clicks - open modal on Pricing page instead of redirect
+  const handleSignIn = () => {
+    setAuthMode('signin');
+    setShowAuthModal(true);
+  };
+
+  const handleSignUp = () => {
+    setAuthMode('signup');
+    setShowAuthModal(true);
   };
 
   return (
@@ -103,8 +150,8 @@ export default function Pricing() {
         onCreateNew={() => navigate('/', { state: { startInput: true } })}
         showCreateButton={true}
         showAuthButtons={!user}
-        onSignIn={() => navigate('/', { state: { openAuth: 'signin' } })}
-        onSignUp={() => navigate('/', { state: { openAuth: 'signup' } })}
+        onSignIn={handleSignIn}
+        onSignUp={handleSignUp}
       />
 
       <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
@@ -121,13 +168,14 @@ export default function Pricing() {
             currentTier={subscription?.tier}
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
+            isAuthenticated={!!user}
           />
         </div>
       </div>
 
       <LegalFooter />
       
-      {/* Auth Modal for unauthenticated users selecting paid plans */}
+      {/* Auth Modal for unauthenticated users - stays on Pricing page after auth */}
       <AuthModal
         open={showAuthModal}
         onOpenChange={setShowAuthModal}

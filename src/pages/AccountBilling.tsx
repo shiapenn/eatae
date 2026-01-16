@@ -1,11 +1,11 @@
 // Account Billing & Subscription Page
 // Subscription management, usage tracking, and storage limits
-// Updated: 2026-01-16 - New Change Plan modal and enhanced Cancel flow
+// Updated: 2026-01-16 - Fixed Change Plan modal flows per spec
 
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle, Settings } from 'lucide-react';
+import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -15,7 +15,6 @@ import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } 
 import { getTierConfig, SubscriptionTier, BillingCycle } from '@/types/subscription';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AccountBilling() {
@@ -35,29 +34,48 @@ export default function AccountBilling() {
     }
   }, [user, authLoading, navigate]);
 
+  /**
+   * Handle Cancel Subscription:
+   * - Uses subscription_cancel flow
+   * - Redirects to Stripe Customer Portal
+   */
   const handleCancelSubscription = async () => {
-    // Redirect to Stripe Customer Portal for cancellation
     await openCustomerPortal(window.location.origin + '/account/billing');
     setShowCancelModal(false);
   };
 
+  /**
+   * Handle Change Plan per spec:
+   * 
+   * 4.1 Free Plan User:
+   * 4.1.1 Select paid tier -> subscription_update_confirm + Target Price ID
+   * 
+   * 4.2 Home Chef Plan User:
+   * 4.2.1 Change to Pro Host -> subscription_update_confirm + Pro Host Price ID
+   * 4.2.2 Change to Free -> subscription_cancel (Customer Portal)
+   * 
+   * 4.3 Pro Host Plan User:
+   * 4.3.1 Change to Home Chef -> subscription_update_confirm + Home Chef Price ID
+   * 4.3.2 Change to Free -> subscription_cancel (Customer Portal)
+   */
   const handleChangePlan = async (tier: SubscriptionTier, billingCycle: BillingCycle) => {
     const currentTier = subscription?.tier || 'free';
     
-    // If downgrading to free, open customer portal for cancellation
+    // 4.x.x: If downgrading to free, use subscription_cancel flow (Customer Portal)
     if (tier === 'free') {
       await openCustomerPortal(window.location.origin + '/account/billing');
       return;
     }
     
-    // If upgrading from free, create checkout
+    // 4.1.1: Free user upgrading to paid tier - subscription_update_confirm + Price ID
     if (currentTier === 'free') {
-      await createCheckout(tier, billingCycle);
+      await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
       return;
     }
     
-    // For all other changes (upgrade/downgrade between paid tiers), use customer portal
-    await openCustomerPortal(window.location.origin + '/account/billing');
+    // 4.2.1 / 4.3.1: Paid tier changing to another paid tier
+    // Use subscription_update_confirm + Target Price ID (createCheckout handles this)
+    await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
