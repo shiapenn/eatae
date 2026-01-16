@@ -17,8 +17,8 @@ export interface StripeTierConfig {
 export const STRIPE_TIERS: Record<Exclude<SubscriptionTier, 'free'>, StripeTierConfig> = {
   home_chef: {
     monthly: {
-      priceId: 'price_1SpJQSFuRDRxvkaud0mNoOnE',
-      productId: 'prod_TmtCS4fTPtzcdO',
+      priceId: 'price_1SppmNFuRDRxvkauBoewejzW',
+      productId: 'prod_TmtDWTm34RwJAJ',
     },
     annual: {
       priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa',
@@ -27,12 +27,12 @@ export const STRIPE_TIERS: Record<Exclude<SubscriptionTier, 'free'>, StripeTierC
   },
   pro_host: {
     monthly: {
-      priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC',
-      productId: 'prod_TmtDpomWQXSSRv',
+      priceId: 'price_1SpplNFuRDRxvkauX9YEsNtB',
+      productId: 'prod_TmtDC0ikW47qwN',
     },
     annual: {
-      priceId: 'price_1SpJR7FuRDRxvkau0Xn5rifv',
-      productId: 'prod_TmtDC0ikW47qwN',
+      priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR',
+      productId: 'prod_TmtDpomWQXSSRv',
     },
   },
 };
