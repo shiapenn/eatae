@@ -10,24 +10,24 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Stripe tier configuration with price IDs
+// Stripe tier configuration with ACTIVE price IDs
 const STRIPE_TIERS = {
   home_chef: {
-    monthly: { priceId: 'price_1SpJQSFuRDRxvkaud0mNoOnE' },
+    monthly: { priceId: 'price_1SppmNFuRDRxvkauBoewejzW' },
     annual: { priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa' },
   },
   pro_host: {
-    monthly: { priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC' },
-    annual: { priceId: 'price_1SpJR7FuRDRxvkau0Xn5rifv' },
+    monthly: { priceId: 'price_1SpplNFuRDRxvkauX9YEsNtB' },
+    annual: { priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR' },
   },
 };
 
 // Price ID to tier mapping for reverse lookup
 const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
-  'price_1SpJQSFuRDRxvkaud0mNoOnE': { tier: 'home_chef', billingCycle: 'monthly' },
+  'price_1SppmNFuRDRxvkauBoewejzW': { tier: 'home_chef', billingCycle: 'monthly' },
   'price_1SpJQgFuRDRxvkau7J1ZCpaa': { tier: 'home_chef', billingCycle: 'annual' },
-  'price_1SpJQqFuRDRxvkauxrIM5saC': { tier: 'pro_host', billingCycle: 'monthly' },
-  'price_1SpJR7FuRDRxvkau0Xn5rifv': { tier: 'pro_host', billingCycle: 'annual' },
+  'price_1SpplNFuRDRxvkauX9YEsNtB': { tier: 'pro_host', billingCycle: 'monthly' },
+  'price_1Sq5CUFuRDRxvkauXc93k8uR': { tier: 'pro_host', billingCycle: 'annual' },
 };
 
 const logStep = (step: string, details?: unknown) => {

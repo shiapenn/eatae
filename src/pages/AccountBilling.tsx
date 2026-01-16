@@ -113,7 +113,7 @@ export default function AccountBilling() {
         name: t.pricing?.tiers?.proHost || 'Pro Host Plan',
         price: billingText,
         renewal: renewalDate ? `Next renewal: ${renewalDate}` : null,
-        features: 'Unlimited generations, saves, and 30 clean PDFs/week • 3× speed',
+        features: 'Unlimited everything • 30 clean PDFs/week • 3× generation speed',
       };
     }
     
