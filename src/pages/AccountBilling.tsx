@@ -13,6 +13,7 @@ import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { LegalFooter } from '@/components/legal';
 import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } from '@/components/pricing';
 import { getTierConfig, SubscriptionTier, BillingCycle } from '@/types/subscription';
+import { getStripePriceId } from '@/config/stripe';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -21,7 +22,7 @@ export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
-  const { openCustomerPortal, createCheckout, checkSubscription, isLoading: stripeLoading } = useStripeSubscription(user);
+  const { openCustomerPortal, createCheckout, checkSubscription, stripeStatus, isLoading: stripeLoading } = useStripeSubscription(user);
   const { t } = useLanguage();
   
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -36,11 +37,15 @@ export default function AccountBilling() {
 
   /**
    * Handle Cancel Subscription:
-   * - Uses subscription_cancel flow
-   * - Redirects to Stripe Customer Portal
+   * - Uses subscription_cancel flow with flow_data
+   * - Redirects to Stripe Customer Portal cancellation page
    */
   const handleCancelSubscription = async () => {
-    await openCustomerPortal(window.location.origin + '/account/billing');
+    const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
+    await openCustomerPortal(window.location.origin + '/account/billing', {
+      flowType: 'subscription_cancel',
+      subscriptionId: subscriptionId || undefined,
+    });
     setShowCancelModal(false);
   };
 
@@ -48,34 +53,44 @@ export default function AccountBilling() {
    * Handle Change Plan per spec:
    * 
    * 4.1 Free Plan User:
-   * 4.1.1 Select paid tier -> subscription_update_confirm + Target Price ID
+   * 4.1.1 Select paid tier -> createCheckout (new subscription)
    * 
-   * 4.2 Home Chef Plan User:
-   * 4.2.1 Change to Pro Host -> subscription_update_confirm + Pro Host Price ID
+   * 4.2 Home Chef / Pro Host Plan User:
+   * 4.2.1 Change to another paid tier -> subscription_update_confirm + Target Price ID (Customer Portal)
    * 4.2.2 Change to Free -> subscription_cancel (Customer Portal)
-   * 
-   * 4.3 Pro Host Plan User:
-   * 4.3.1 Change to Home Chef -> subscription_update_confirm + Home Chef Price ID
-   * 4.3.2 Change to Free -> subscription_cancel (Customer Portal)
    */
   const handleChangePlan = async (tier: SubscriptionTier, billingCycle: BillingCycle) => {
     const currentTier = subscription?.tier || 'free';
+    const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
     
     // 4.x.x: If downgrading to free, use subscription_cancel flow (Customer Portal)
     if (tier === 'free') {
-      await openCustomerPortal(window.location.origin + '/account/billing');
+      await openCustomerPortal(window.location.origin + '/account/billing', {
+        flowType: 'subscription_cancel',
+        subscriptionId: subscriptionId || undefined,
+      });
       return;
     }
     
-    // 4.1.1: Free user upgrading to paid tier - subscription_update_confirm + Price ID
+    // 4.1.1: Free user upgrading to paid tier - createCheckout (new subscription)
     if (currentTier === 'free') {
       await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
       return;
     }
     
     // 4.2.1 / 4.3.1: Paid tier changing to another paid tier
-    // Use subscription_update_confirm + Target Price ID (createCheckout handles this)
-    await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
+    // Use subscription_update_confirm with flow_data via Customer Portal
+    if (subscriptionId) {
+      const targetPriceId = getStripePriceId(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
+      await openCustomerPortal(window.location.origin + '/account/billing', {
+        flowType: 'subscription_update',
+        subscriptionId,
+        priceId: targetPriceId,
+      });
+    } else {
+      // Fallback: use createCheckout if no subscriptionId available
+      await createCheckout(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
+    }
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;

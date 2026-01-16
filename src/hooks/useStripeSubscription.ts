@@ -14,6 +14,7 @@ interface StripeSubscriptionStatus {
   subscriptionEnd: string | null;
   cancelAtPeriodEnd: boolean;
   status?: string;
+  subscriptionId?: string; // Stripe subscription ID for portal flows
 }
 
 interface UseStripeSubscriptionReturn {
@@ -26,7 +27,14 @@ interface UseStripeSubscriptionReturn {
     contextId?: string
   ) => Promise<void>;
   checkSubscription: () => Promise<StripeSubscriptionStatus | null>;
-  openCustomerPortal: (returnUrl?: string) => Promise<void>;
+  openCustomerPortal: (
+    returnUrl?: string,
+    options?: {
+      flowType?: 'subscription_update' | 'subscription_cancel';
+      subscriptionId?: string;
+      priceId?: string;
+    }
+  ) => Promise<void>;
   savePaymentContext: (
     intendedAction: string,
     menuId?: string,
@@ -71,6 +79,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         subscriptionEnd: data.subscriptionEnd || null,
         cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
         status: data.status,
+        subscriptionId: data.subscriptionId || undefined,
       };
 
       setStripeStatus(status);

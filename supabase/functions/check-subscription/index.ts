@@ -173,6 +173,7 @@ serve(async (req) => {
       subscriptionEnd,
       cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
       status: activeSubscription.status,
+      subscriptionId: activeSubscription.id, // Include subscription ID for portal flows
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,

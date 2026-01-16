@@ -22,7 +22,7 @@ export default function Pricing() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { subscription, refreshUsage } = useSubscription(user);
-  const { createCheckout, checkSubscription, openCustomerPortal, isLoading } = useStripeSubscription(user);
+  const { createCheckout, checkSubscription, openCustomerPortal, stripeStatus, isLoading } = useStripeSubscription(user);
   const { t } = useLanguage();
   
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -97,22 +97,37 @@ export default function Pricing() {
     // 5.2 Free Plan User
     if (currentTier === 'free') {
       if (tierId !== 'free') {
-        // 5.2.1/5.2.2 Use subscription_update_confirm flow (createCheckout handles new subscriptions)
+        // 5.2.1/5.2.2 Free users create a new subscription
         await createCheckout(tierId as Exclude<SubscriptionTier, 'free'>, billingCycle);
       }
       return;
     }
 
+    // Get subscription ID for portal flows
+    const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
+
     // 5.3 Home Chef Plan User
     if (currentTier === 'home_chef') {
       if (tierId === 'pro_host') {
         // 5.3.1 Upgrade to Pro Host - subscription_update_confirm + Pro Host Price ID
-        await createCheckout('pro_host', billingCycle);
+        if (subscriptionId) {
+          const targetPriceId = getStripePriceId('pro_host', billingCycle);
+          await openCustomerPortal(window.location.origin + '/pricing', {
+            flowType: 'subscription_update',
+            subscriptionId,
+            priceId: targetPriceId,
+          });
+        } else {
+          await createCheckout('pro_host', billingCycle);
+        }
         return;
       }
       if (tierId === 'free') {
         // 5.3.2 Downgrade to Free - subscription_cancel (Customer Portal)
-        await openCustomerPortal(window.location.origin + '/pricing');
+        await openCustomerPortal(window.location.origin + '/pricing', {
+          flowType: 'subscription_cancel',
+          subscriptionId: subscriptionId || undefined,
+        });
         return;
       }
     }
@@ -121,12 +136,24 @@ export default function Pricing() {
     if (currentTier === 'pro_host') {
       if (tierId === 'home_chef') {
         // 5.4.1 Downgrade to Home Chef - subscription_update_confirm + Home Chef Price ID
-        await createCheckout('home_chef', billingCycle);
+        if (subscriptionId) {
+          const targetPriceId = getStripePriceId('home_chef', billingCycle);
+          await openCustomerPortal(window.location.origin + '/pricing', {
+            flowType: 'subscription_update',
+            subscriptionId,
+            priceId: targetPriceId,
+          });
+        } else {
+          await createCheckout('home_chef', billingCycle);
+        }
         return;
       }
       if (tierId === 'free') {
         // 5.4.2 Downgrade to Free - subscription_cancel (Customer Portal)
-        await openCustomerPortal(window.location.origin + '/pricing');
+        await openCustomerPortal(window.location.origin + '/pricing', {
+          flowType: 'subscription_cancel',
+          subscriptionId: subscriptionId || undefined,
+        });
         return;
       }
     }
