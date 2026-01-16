@@ -20,6 +20,7 @@ interface PlanOption {
   isIntervalDowngrade?: boolean;
   price: string;
   valueProp: string;
+  features: string[];
   details: string;
   alertType?: 'cost' | 'grace' | null;
   alertMessage?: string;
@@ -70,6 +71,10 @@ export function ChangePlanModal({
   const planOptions = useMemo((): PlanOption[] => {
     const options: PlanOption[] = [];
 
+    const homeChefFeatures = ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week', 'Full recipes with techniques'];
+    const proHostFeatures = ['Unlimited everything', '30 clean PDFs/week', '3\u00d7 generation speed', 'Priority support'];
+    const freeFeatures = ['8 menu generations/week', '3 saved menus', '1 watermarked PDF/week'];
+
     if (currentTier === 'free') {
       options.push({
         id: 'home_chef_annual',
@@ -79,8 +84,9 @@ export function ChangePlanModal({
         isUpgrade: true,
         isDowngrade: false,
         price: '$79/yr',
-        valueProp: 'Best value. Save 18% vs monthly.',
-        details: 'Unlimited menus, 50 saved menus, 9 clean PDFs/week. Features activate immediately.',
+        valueProp: 'Best value. Save 18% compared to monthly billing.',
+        features: homeChefFeatures,
+        details: 'Features activate immediately. You\u2019ll be charged $79 today.',
       });
       options.push({
         id: 'home_chef_monthly',
@@ -90,8 +96,9 @@ export function ChangePlanModal({
         isUpgrade: true,
         isDowngrade: false,
         price: '$7.99/mo',
-        valueProp: 'Flexible monthly billing.',
-        details: 'Unlimited menus, 50 saved menus, 9 clean PDFs/week. Features activate immediately.',
+        valueProp: 'Flexible monthly billing with full Home Chef features.',
+        features: homeChefFeatures,
+        details: 'Features activate immediately. You\u2019ll be charged $7.99 today.',
       });
       options.push({
         id: 'pro_host_annual',
@@ -101,8 +108,9 @@ export function ChangePlanModal({
         isUpgrade: true,
         isDowngrade: false,
         price: '$169/yr',
-        valueProp: 'Maximum power. Save 20% vs monthly.',
-        details: 'Unlimited everything, 30 PDFs/week, 3\u00d7 generation speed.',
+        valueProp: 'Maximum power for serious hosts. Save 20% vs monthly.',
+        features: proHostFeatures,
+        details: 'Features activate immediately. You\u2019ll be charged $169 today.',
       });
       options.push({
         id: 'pro_host_monthly',
@@ -112,8 +120,9 @@ export function ChangePlanModal({
         isUpgrade: true,
         isDowngrade: false,
         price: '$16.99/mo',
-        valueProp: 'Full power, monthly flexibility.',
-        details: 'Unlimited everything, 30 PDFs/week, 3\u00d7 generation speed.',
+        valueProp: 'Full Pro Host power with monthly flexibility.',
+        features: proHostFeatures,
+        details: 'Features activate immediately. You\u2019ll be charged $16.99 today.',
       });
     } else if (currentTier === 'home_chef') {
       if (currentBillingCycle === 'annual') {
@@ -126,8 +135,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$169/yr',
-          valueProp: 'Maximum power with annual savings.',
-          details: `Prorated credit applied. Billed $169 on ${nextAnnualDate}. Features activate immediately.`,
+          valueProp: 'Upgrade to maximum power with annual savings.',
+          features: proHostFeatures,
+          details: `Prorated credit applied from your current plan. Billed $169 on ${nextAnnualDate}. Features activate immediately.`,
         });
         options.push({
           id: 'pro_host_monthly',
@@ -137,8 +147,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$16.99/mo',
-          valueProp: 'Full Pro Host features, monthly billing.',
-          details: 'Prorated amount charged now. Features activate immediately.',
+          valueProp: 'Full Pro Host features with monthly billing flexibility.',
+          features: proHostFeatures,
+          details: 'Prorated amount charged now based on remaining days. Features activate immediately.',
         });
         options.push({
           id: 'home_chef_monthly',
@@ -150,9 +161,10 @@ export function ChangePlanModal({
           isIntervalDowngrade: true,
           price: '$7.99/mo',
           valueProp: 'Switch to flexible monthly billing.',
-          details: `Annual plan active until ${formattedEndDate}. Monthly billing starts ${nextAnnualDate}.`,
+          features: homeChefFeatures,
+          details: `Your annual plan remains active until ${formattedEndDate}. Monthly billing of $7.99 starts on ${nextAnnualDate}.`,
           alertType: 'cost',
-          alertMessage: `You\u2019re saving 18% with annual billing ($79/yr = ~$6.58/mo). Monthly costs $7.99/mo ($95.88/yr)\u2014more long-term, but flexible.`,
+          alertMessage: `You\u2019re currently saving 18% with annual billing ($79/yr = ~$6.58/mo). Switching to monthly costs $7.99/mo ($95.88/yr)\u2014you\u2019ll pay more long-term but gain billing flexibility.`,
         });
         options.push({
           id: 'free',
@@ -162,10 +174,11 @@ export function ChangePlanModal({
           isUpgrade: false,
           isDowngrade: true,
           price: 'Free',
-          valueProp: 'Basic features, no cost.',
-          details: '8 menus/week, 3 saved menus, 1 watermarked PDF.',
+          valueProp: 'Return to basic features at no cost.',
+          features: freeFeatures,
+          details: 'Your subscription will not renew. You\u2019ll keep all Home Chef benefits until your paid period ends.',
           alertType: 'grace',
-          alertMessage: `Access ends ${formattedEndDate}. You\u2019ll keep Home Chef benefits until then.`,
+          alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Home Chef access until then.`,
         });
       } else {
         // Home Chef Monthly options
@@ -177,8 +190,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$169/yr',
-          valueProp: 'Maximum power with annual savings.',
-          details: 'Prorated credit applied. Features activate immediately.',
+          valueProp: 'Upgrade to maximum power with 20% annual savings.',
+          features: proHostFeatures,
+          details: 'Prorated credit applied from your current plan. Features activate immediately.',
         });
         options.push({
           id: 'pro_host_monthly',
@@ -188,8 +202,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$16.99/mo',
-          valueProp: 'Full power, monthly flexibility.',
-          details: 'Prorated amount charged now. Features activate immediately.',
+          valueProp: 'Full Pro Host power, same monthly billing.',
+          features: proHostFeatures,
+          details: 'Prorated amount charged now based on remaining days. Features activate immediately.',
         });
         options.push({
           id: 'home_chef_annual',
@@ -199,8 +214,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$79/yr',
-          valueProp: 'Save 18% with annual billing.',
-          details: 'Same features, lower yearly cost. Prorated credit applied.',
+          valueProp: 'Lock in 18% savings with annual billing.',
+          features: homeChefFeatures,
+          details: 'Prorated credit applied from your current plan. Same features, lower yearly cost.',
         });
         options.push({
           id: 'free',
@@ -210,10 +226,11 @@ export function ChangePlanModal({
           isUpgrade: false,
           isDowngrade: true,
           price: 'Free',
-          valueProp: 'Basic features, no cost.',
-          details: '8 menus/week, 3 saved menus, 1 watermarked PDF.',
+          valueProp: 'Return to basic features at no cost.',
+          features: freeFeatures,
+          details: 'Your subscription will not renew. You\u2019ll keep all Home Chef benefits until your paid period ends.',
           alertType: 'grace',
-          alertMessage: `Access ends ${formattedEndDate}. You\u2019ll keep Home Chef benefits until then.`,
+          alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Home Chef access until then.`,
         });
       }
     } else if (currentTier === 'pro_host') {
@@ -228,9 +245,10 @@ export function ChangePlanModal({
           isIntervalDowngrade: true,
           price: '$16.99/mo',
           valueProp: 'Switch to flexible monthly billing.',
-          details: `Annual plan active until ${formattedEndDate}. Monthly billing starts ${nextAnnualDate}.`,
+          features: proHostFeatures,
+          details: `Your annual plan remains active until ${formattedEndDate}. Monthly billing of $16.99 starts on ${nextAnnualDate}.`,
           alertType: 'cost',
-          alertMessage: `You\u2019re saving 20% with annual billing ($169/yr = ~$14.08/mo). Monthly costs $16.99/mo ($203.88/yr).`,
+          alertMessage: `You\u2019re currently saving 20% with annual billing ($169/yr = ~$14.08/mo). Switching to monthly costs $16.99/mo ($203.88/yr).`,
         });
       } else {
         options.push({
@@ -241,8 +259,9 @@ export function ChangePlanModal({
           isUpgrade: true,
           isDowngrade: false,
           price: '$169/yr',
-          valueProp: 'Save 20% with annual billing.',
-          details: 'Same features, lower yearly cost. Prorated credit applied.',
+          valueProp: 'Lock in 20% savings with annual billing.',
+          features: proHostFeatures,
+          details: 'Prorated credit applied. Same features, lower yearly cost.',
         });
       }
       options.push({
@@ -253,8 +272,9 @@ export function ChangePlanModal({
         isUpgrade: false,
         isDowngrade: true,
         price: '$79/yr',
-        valueProp: 'Step down with annual savings.',
-        details: `Downgrade takes effect ${nextAnnualDate}. You\u2019ll keep Pro Host until then.`,
+        valueProp: 'Step down to Home Chef with annual savings.',
+        features: homeChefFeatures,
+        details: `Downgrade takes effect on ${nextAnnualDate}. You\u2019ll keep full Pro Host access until then.`,
       });
       options.push({
         id: 'home_chef_monthly',
@@ -264,8 +284,9 @@ export function ChangePlanModal({
         isUpgrade: false,
         isDowngrade: true,
         price: '$7.99/mo',
-        valueProp: 'Step down with monthly flexibility.',
-        details: `Downgrade takes effect ${formattedEndDate}. You\u2019ll keep Pro Host until then.`,
+        valueProp: 'Step down to Home Chef with monthly flexibility.',
+        features: homeChefFeatures,
+        details: `Downgrade takes effect on ${formattedEndDate}. You\u2019ll keep full Pro Host access until then.`,
       });
       options.push({
         id: 'free',
@@ -275,10 +296,11 @@ export function ChangePlanModal({
         isUpgrade: false,
         isDowngrade: true,
         price: 'Free',
-        valueProp: 'Basic features, no cost.',
-        details: '8 menus/week, 3 saved menus, 1 watermarked PDF.',
+        valueProp: 'Return to basic features at no cost.',
+        features: freeFeatures,
+        details: 'Your subscription will not renew. You\u2019ll keep all Pro Host benefits until your paid period ends.',
         alertType: 'grace',
-        alertMessage: `Access ends ${formattedEndDate}. You\u2019ll keep Pro Host benefits until then.`,
+        alertMessage: `You\u2019ve already paid through ${formattedEndDate}. You\u2019ll keep full Pro Host access until then.`,
       });
     }
 
@@ -339,7 +361,7 @@ export function ChangePlanModal({
             </Select>
           </div>
 
-          {/* Selected Plan Info - Layered Typography */}
+          {/* Selected Plan Info - 3 Layered Typography */}
           {selectedOption && (
             <div className="space-y-4">
               {/* Price Display - matches Pricing page styling */}
@@ -349,19 +371,29 @@ export function ChangePlanModal({
                 </span>
               </div>
 
-              {/* Layer 1: Value Prop */}
-              <p className="text-sm font-medium text-charcoal leading-relaxed">
+              {/* Layer 1: Value Prop - Bold, prominent */}
+              <p className="text-sm font-semibold text-charcoal leading-relaxed">
                 {selectedOption.valueProp}
               </p>
 
-              {/* Layer 2: Details */}
-              <p className="text-sm text-stone leading-relaxed">
+              {/* Layer 2: Features List */}
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                {selectedOption.features.map((feature, idx) => (
+                  <span key={idx} className="text-xs text-stone">
+                    {idx > 0 && <span className="mr-1.5">\u2022</span>}
+                    {feature}
+                  </span>
+                ))}
+              </div>
+
+              {/* Layer 3: Details - Muted, supporting */}
+              <p className="text-xs text-stone/80 leading-relaxed">
                 {selectedOption.details}
               </p>
 
-              {/* Layer 3: Alerts/Notices - only show for relevant selections */}
+              {/* Layer 4: Alerts/Notices - Boxed, distinct */}
               {selectedOption.alertType === 'cost' && selectedOption.alertMessage && (
-                <div className="rounded-md px-3 py-2.5 bg-blue-50/80 border border-blue-100">
+                <div className="rounded-md px-3 py-2.5 bg-blue-50/80 border border-blue-100 mt-3">
                   <p className="text-xs text-blue-800 leading-relaxed">
                     <span className="font-semibold">\ud83d\udca1 Cost Notice:</span>{' '}
                     {selectedOption.alertMessage}
@@ -370,7 +402,7 @@ export function ChangePlanModal({
               )}
 
               {selectedOption.alertType === 'grace' && selectedOption.alertMessage && (
-                <div className="rounded-md px-3 py-2.5 bg-amber-50/80 border border-amber-100">
+                <div className="rounded-md px-3 py-2.5 bg-amber-50/80 border border-amber-100 mt-3">
                   <p className="text-xs text-amber-800 leading-relaxed">
                     <span className="font-semibold">\u2757 Grace Period:</span>{' '}
                     {selectedOption.alertMessage}
