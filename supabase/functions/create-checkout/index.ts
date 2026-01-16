@@ -1,5 +1,6 @@
 // Create Stripe Checkout Session Edge Function
 // Handles new subscriptions AND upgrades/downgrades with proration
+// Supports immediate proration for upgrades and scheduled changes for downgrades
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -107,10 +108,12 @@ serve(async (req) => {
         const currentSub = subscriptions.data[0];
         const currentPriceId = currentSub.items.data[0]?.price?.id;
         const currentItemId = currentSub.items.data[0]?.id;
+        const currentInterval = currentSub.items.data[0]?.price?.recurring?.interval;
         
         logStep("Existing subscription found", { 
           subscriptionId: currentSub.id, 
           currentPriceId,
+          currentInterval,
           targetPriceId 
         });
 
@@ -139,33 +142,52 @@ serve(async (req) => {
         // Tier hierarchy: free < home_chef < pro_host
         const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
         const isUpgrade = tierOrder[targetTierInfo?.tier || 'free'] > tierOrder[currentTierInfo?.tier || 'free'];
-        const isBillingCycleChange = currentTierInfo?.tier === targetTierInfo?.tier && 
-                                      currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
+        const isDowngrade = tierOrder[targetTierInfo?.tier || 'free'] < tierOrder[currentTierInfo?.tier || 'free'];
+        const isSameTier = currentTierInfo?.tier === targetTierInfo?.tier;
+        const isBillingCycleChange = isSameTier && currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
+        
+        // Detect specific transitions
+        const isAnnualToMonthly = isBillingCycleChange && 
+                                   currentTierInfo?.billingCycle === 'annual' && 
+                                   targetTierInfo?.billingCycle === 'monthly';
+        const isMonthlyToAnnual = isBillingCycleChange && 
+                                   currentTierInfo?.billingCycle === 'monthly' && 
+                                   targetTierInfo?.billingCycle === 'annual';
 
         logStep("Subscription change detected", { 
           isUpgrade, 
+          isDowngrade,
           isBillingCycleChange,
+          isAnnualToMonthly,
+          isMonthlyToAnnual,
           from: currentTierInfo,
           to: targetTierInfo
         });
 
         // Perform subscription modification with proration
         try {
-          // For upgrades and monthly->annual changes: charge immediately
-          // For downgrades and annual->monthly: apply at next billing cycle
+          // Determine proration behavior based on transition type
           let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
+          let billingCycleAnchor: 'unchanged' | 'now' = 'unchanged';
           
-          if (isUpgrade || (isBillingCycleChange && billingCycle === 'annual')) {
+          if (isUpgrade || isMonthlyToAnnual) {
             // Upgrades and monthly->annual: charge immediately
             prorationBehavior = 'always_invoice';
-          } else if (isBillingCycleChange && billingCycle === 'monthly') {
-            // Annual->monthly: apply at next renewal, no immediate charge
+            logStep("Applying immediate proration", { reason: isUpgrade ? 'upgrade' : 'monthly_to_annual' });
+          } else if (isAnnualToMonthly) {
+            // Annual->monthly (same tier): schedule for period end, no immediate charge
+            // Use subscription schedule or proration_behavior 'none'
             prorationBehavior = 'none';
+            logStep("Scheduling change for period end", { reason: 'annual_to_monthly' });
+          } else if (isDowngrade) {
+            // Tier downgrade: apply at next renewal
+            prorationBehavior = 'none';
+            logStep("Scheduling downgrade for period end", { reason: 'tier_downgrade' });
           }
 
-          logStep("Updating subscription", { prorationBehavior });
+          logStep("Updating subscription", { prorationBehavior, billingCycleAnchor });
 
-          const updatedSubscription = await stripe.subscriptions.update(currentSub.id, {
+          const updateParams: Stripe.SubscriptionUpdateParams = {
             items: [
               {
                 id: currentItemId,
@@ -180,24 +202,55 @@ serve(async (req) => {
               context_id: contextId || '',
               previous_tier: currentTierInfo?.tier || '',
               previous_billing_cycle: currentTierInfo?.billingCycle || '',
+              transition_type: isUpgrade ? 'upgrade' : isDowngrade ? 'downgrade' : 'billing_cycle_change',
             },
-          });
+          };
+
+          // For annual->monthly transitions, we want to keep current features until period end
+          // and then switch. This is handled by proration_behavior: 'none'
+          // The new price will apply from the next billing cycle
+
+          const updatedSubscription = await stripe.subscriptions.update(currentSub.id, updateParams);
 
           logStep("Subscription updated successfully", { 
             newSubscriptionId: updatedSubscription.id,
-            status: updatedSubscription.status
+            status: updatedSubscription.status,
+            prorationBehavior
           });
+
+          // Determine the appropriate message
+          let message = '';
+          let effectiveImmediately = true;
+          
+          if (prorationBehavior === 'none') {
+            effectiveImmediately = false;
+            const periodEnd = currentSub.current_period_end 
+              ? new Date(currentSub.current_period_end * 1000).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
+                })
+              : 'your next billing date';
+            
+            if (isAnnualToMonthly) {
+              message = `Your plan will switch to ${tier} (${billingCycle}) on ${periodEnd}. You'll keep your current benefits until then.`;
+            } else if (isDowngrade) {
+              message = `Your plan will change to ${tier} (${billingCycle}) on ${periodEnd}. You'll keep your current benefits until then.`;
+            } else {
+              message = `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`;
+            }
+          } else {
+            message = `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}). Prorated amount applied.`;
+          }
 
           // Return success response
           return new Response(JSON.stringify({ 
             success: true,
-            upgraded: true,
+            upgraded: isUpgrade,
             newTier: tier,
             newBillingCycle: billingCycle,
-            effectiveImmediately: prorationBehavior !== 'none',
-            message: prorationBehavior === 'none' 
-              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).`
+            effectiveImmediately,
+            message
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
             status: 200,

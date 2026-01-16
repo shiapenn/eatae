@@ -1,12 +1,13 @@
 // Change Plan Modal Component
 // Enhanced dropdown selection for plan changes with tier-specific options
+// Includes Home Chef tier-specific transition logic and cost efficiency notices
 
 import { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Subscription, SubscriptionTier, BillingCycle } from '@/types/subscription';
-import { Loader2, AlertTriangle, Sparkles, Crown, ChefHat, Star, Check } from 'lucide-react';
+import { Loader2, AlertTriangle, Sparkles, Crown, ChefHat, Star, Check, Info } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface PlanOption {
@@ -18,8 +19,12 @@ interface PlanOption {
   billingCycle: BillingCycle;
   isUpgrade: boolean;
   isDowngrade: boolean;
+  isBillingCycleChange: boolean;
   price: string;
   features: string[];
+  costNotice?: string; // Special cost efficiency notice
+  timingNotice?: string; // When the change takes effect
+  immediateProration: boolean;
 }
 
 interface ChangePlanModalProps {
@@ -52,7 +57,16 @@ export function ChangePlanModal({
       })
     : 'your next billing date';
 
-  // Generate plan options based on current tier
+  // Calculate next annual date from renewal
+  const nextAnnualDate = periodEndDate
+    ? new Date(periodEndDate).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : 'your next renewal date';
+
+  // Generate plan options based on current tier and billing cycle
   const planOptions = useMemo((): PlanOption[] => {
     const options: PlanOption[] = [];
 
@@ -67,8 +81,10 @@ export function ChangePlanModal({
         billingCycle: 'annual',
         isUpgrade: true,
         isDowngrade: false,
+        isBillingCycleChange: false,
         price: '$79/yr',
         features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+        immediateProration: true,
       });
       options.push({
         id: 'home_chef_monthly',
@@ -79,8 +95,10 @@ export function ChangePlanModal({
         billingCycle: 'monthly',
         isUpgrade: true,
         isDowngrade: false,
+        isBillingCycleChange: false,
         price: '$7.99/mo',
         features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+        immediateProration: true,
       });
       options.push({
         id: 'pro_host_annual',
@@ -91,8 +109,10 @@ export function ChangePlanModal({
         billingCycle: 'annual',
         isUpgrade: true,
         isDowngrade: false,
+        isBillingCycleChange: false,
         price: '$169/yr',
         features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+        immediateProration: true,
       });
       options.push({
         id: 'pro_host_monthly',
@@ -103,75 +123,220 @@ export function ChangePlanModal({
         billingCycle: 'monthly',
         isUpgrade: true,
         isDowngrade: false,
+        isBillingCycleChange: false,
         price: '$16.99/mo',
         features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+        immediateProration: true,
       });
     } else if (currentTier === 'home_chef') {
-      // Home Chef: Upgrade to Pro Host or downgrade to Free
-      options.push({
-        id: 'pro_host_annual',
-        label: `${t.changePlan?.upgradeToProHostAnnual || 'Upgrade to Pro Host Annual'} – $169/yr (save 20%)`,
-        shortLabel: 'Pro Host Annual – $169/yr',
-        description: currentBillingCycle === 'monthly' 
-          ? (t.changePlan?.proHostAnnualFromMonthlyDesc || 'Switch to annual billing and save. Prorated credit applied.')
-          : (t.changePlan?.proHostAnnualDesc || 'Best value for power users. Save $25/year.'),
-        tier: 'pro_host',
-        billingCycle: 'annual',
-        isUpgrade: true,
-        isDowngrade: false,
-        price: '$169/yr',
-        features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
-      });
-      options.push({
-        id: 'pro_host_monthly',
-        label: `${t.changePlan?.upgradeToProHostMonthly || 'Upgrade to Pro Host Monthly'} – $16.99/mo`,
-        shortLabel: 'Pro Host Monthly – $16.99/mo',
-        description: t.changePlan?.proHostMonthlyUpgradeDesc || "You'll be charged a prorated amount for the rest of this billing cycle. Full Pro Host features (unlimited saves, 30 PDFs/week, 3× speed) activate immediately.",
-        tier: 'pro_host',
-        billingCycle: 'monthly',
-        isUpgrade: true,
-        isDowngrade: false,
-        price: '$16.99/mo',
-        features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
-      });
-      options.push({
-        id: 'free',
-        label: t.changePlan?.downgradeToFree || 'Downgrade to Free Plan',
-        shortLabel: 'Free Plan',
-        description: `${t.changePlan?.alreadyPaidThrough || "You've already paid through"} ${formattedEndDate}. ${t.changePlan?.keepBenefitsUntilThen || "You'll keep all Home Chef benefits until then."}`,
-        tier: 'free',
-        billingCycle: 'annual',
-        isUpgrade: false,
-        isDowngrade: true,
-        price: 'Free',
-        features: ['8 generations/week', '3 saved menus', '1 watermarked PDF'],
-      });
+      // HOME CHEF TIER - Special logic based on billing cycle
+      
+      if (currentBillingCycle === 'annual') {
+        // Home Chef Annual user options
+        
+        // Option 1: Switch to Home Chef Monthly (at period end)
+        options.push({
+          id: 'home_chef_monthly',
+          label: 'Switch to Home Chef Monthly – $7.99/mo',
+          shortLabel: 'Home Chef Monthly – $7.99/mo',
+          description: `Annual plan active until ${formattedEndDate}. Monthly billing starts on your renewal date.`,
+          tier: 'home_chef',
+          billingCycle: 'monthly',
+          isUpgrade: false,
+          isDowngrade: false,
+          isBillingCycleChange: true,
+          price: '$7.99/mo',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          costNotice: "You're currently saving 18% with annual billing ($79/yr ≈ $6.58/mo). Switching to monthly costs $7.99/mo ($95.88/yr)—you'll pay more long-term but gain billing flexibility.",
+          timingNotice: `Your annual plan remains active until ${formattedEndDate}. Monthly billing of $7.99 will begin on your renewal date.`,
+          immediateProration: false,
+        });
+        
+        // Option 2: Upgrade to Pro Host Annual (immediate proration)
+        options.push({
+          id: 'pro_host_annual',
+          label: `${t.changePlan?.upgradeToProHostAnnual || 'Upgrade to Pro Host Annual'} – $169/yr`,
+          shortLabel: 'Pro Host Annual – $169/yr',
+          description: "Upgrade now with prorated credit for your remaining Home Chef time. Pro Host features activate immediately.",
+          tier: 'pro_host',
+          billingCycle: 'annual',
+          isUpgrade: true,
+          isDowngrade: false,
+          isBillingCycleChange: false,
+          price: '$169/yr',
+          features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+          immediateProration: true,
+        });
+        
+        // Option 3: Downgrade to Free
+        options.push({
+          id: 'free',
+          label: t.changePlan?.downgradeToFree || 'Downgrade to Free Plan',
+          shortLabel: 'Free Plan',
+          description: `Your Home Chef access continues until ${formattedEndDate}. After that, you'll move to the Free plan.`,
+          tier: 'free',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: 'Free',
+          features: ['8 generations/week', '3 saved menus', '1 watermarked PDF'],
+          timingNotice: `You've already paid through ${formattedEndDate}. All saved menus and preferences will be preserved.`,
+          immediateProration: false,
+        });
+        
+      } else {
+        // Home Chef Monthly user options
+        
+        // Option 1: Switch to Home Chef Annual (immediate proration with savings)
+        options.push({
+          id: 'home_chef_annual',
+          label: 'Switch to Home Chef Annual – $79/yr (save 18%)',
+          shortLabel: 'Home Chef Annual – $79/yr',
+          description: `Lock in 18% savings. You'll be charged a prorated amount now, then billed $79 on ${nextAnnualDate}.`,
+          tier: 'home_chef',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: false,
+          isBillingCycleChange: true,
+          price: '$79/yr',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          costNotice: "Save 18% by switching to annual billing! That's $6.58/mo vs $7.99/mo—you'll save $16 over the year.",
+          immediateProration: true,
+        });
+        
+        // Option 2: Upgrade to Pro Host Monthly
+        options.push({
+          id: 'pro_host_monthly',
+          label: `${t.changePlan?.upgradeToProHostMonthly || 'Upgrade to Pro Host Monthly'} – $16.99/mo`,
+          shortLabel: 'Pro Host Monthly – $16.99/mo',
+          description: t.changePlan?.proHostMonthlyUpgradeDesc || "You'll be charged a prorated amount for the rest of this billing cycle. Full Pro Host features activate immediately.",
+          tier: 'pro_host',
+          billingCycle: 'monthly',
+          isUpgrade: true,
+          isDowngrade: false,
+          isBillingCycleChange: false,
+          price: '$16.99/mo',
+          features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+          immediateProration: true,
+        });
+        
+        // Option 3: Upgrade to Pro Host Annual
+        options.push({
+          id: 'pro_host_annual',
+          label: `${t.changePlan?.upgradeToProHostAnnual || 'Upgrade to Pro Host Annual'} – $169/yr (save 20%)`,
+          shortLabel: 'Pro Host Annual – $169/yr',
+          description: 'Best value for power users. Prorated credit applied, then $169/year. Save $25 vs monthly.',
+          tier: 'pro_host',
+          billingCycle: 'annual',
+          isUpgrade: true,
+          isDowngrade: false,
+          isBillingCycleChange: false,
+          price: '$169/yr',
+          features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+          immediateProration: true,
+        });
+        
+        // Option 4: Downgrade to Free
+        options.push({
+          id: 'free',
+          label: t.changePlan?.downgradeToFree || 'Downgrade to Free Plan',
+          shortLabel: 'Free Plan',
+          description: `You'll keep Home Chef access until ${formattedEndDate}. All saved menus and preferences preserved.`,
+          tier: 'free',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: 'Free',
+          features: ['8 generations/week', '3 saved menus', '1 watermarked PDF'],
+          immediateProration: false,
+        });
+      }
     } else if (currentTier === 'pro_host') {
       // Pro Host: Downgrade options only
-      options.push({
-        id: 'home_chef_annual',
-        label: `${t.changePlan?.downgradeToHomeChefAnnual || 'Downgrade to Home Chef Annual'} – $79/yr (save 18%)`,
-        shortLabel: 'Home Chef Annual – $79/yr',
-        description: t.changePlan?.homeChefAnnualDowngradeDesc || 'Switch to annual and save. Your downgrade applies at next renewal.',
-        tier: 'home_chef',
-        billingCycle: 'annual',
-        isUpgrade: false,
-        isDowngrade: true,
-        price: '$79/yr',
-        features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
-      });
-      options.push({
-        id: 'home_chef_monthly',
-        label: `${t.changePlan?.downgradeToHomeChefMonthly || 'Downgrade to Home Chef Monthly'} – $7.99/mo`,
-        shortLabel: 'Home Chef Monthly – $7.99/mo',
-        description: `${t.changePlan?.alreadyPaidThrough || "You've already paid through"} ${formattedEndDate}. ${t.changePlan?.keepProHostBenefits || "You'll keep all Pro Host benefits until then."}`,
-        tier: 'home_chef',
-        billingCycle: 'monthly',
-        isUpgrade: false,
-        isDowngrade: true,
-        price: '$7.99/mo',
-        features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
-      });
+      
+      if (currentBillingCycle === 'annual') {
+        // Pro Host Annual user options
+        options.push({
+          id: 'home_chef_annual',
+          label: `${t.changePlan?.downgradeToHomeChefAnnual || 'Downgrade to Home Chef Annual'} – $79/yr`,
+          shortLabel: 'Home Chef Annual – $79/yr',
+          description: `Pro Host access continues until ${formattedEndDate}. Home Chef billing starts at renewal.`,
+          tier: 'home_chef',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: '$79/yr',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          timingNotice: `You've already paid through ${formattedEndDate}. Keep Pro Host benefits until then.`,
+          immediateProration: false,
+        });
+        options.push({
+          id: 'home_chef_monthly',
+          label: `${t.changePlan?.downgradeToHomeChefMonthly || 'Downgrade to Home Chef Monthly'} – $7.99/mo`,
+          shortLabel: 'Home Chef Monthly – $7.99/mo',
+          description: `Pro Host access until ${formattedEndDate}. Monthly Home Chef billing starts at renewal.`,
+          tier: 'home_chef',
+          billingCycle: 'monthly',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: '$7.99/mo',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          timingNotice: `You've already paid through ${formattedEndDate}. Keep Pro Host benefits until then.`,
+          immediateProration: false,
+        });
+      } else {
+        // Pro Host Monthly user options
+        options.push({
+          id: 'pro_host_annual',
+          label: 'Switch to Pro Host Annual – $169/yr (save 20%)',
+          shortLabel: 'Pro Host Annual – $169/yr',
+          description: 'Lock in savings with annual billing. Prorated credit applied for remaining month.',
+          tier: 'pro_host',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: false,
+          isBillingCycleChange: true,
+          price: '$169/yr',
+          features: ['Unlimited everything', '30 clean PDFs/week', '3× generation speed'],
+          costNotice: "Save 20% by switching to annual! That's $14.08/mo vs $16.99/mo.",
+          immediateProration: true,
+        });
+        options.push({
+          id: 'home_chef_monthly',
+          label: `${t.changePlan?.downgradeToHomeChefMonthly || 'Downgrade to Home Chef Monthly'} – $7.99/mo`,
+          shortLabel: 'Home Chef Monthly – $7.99/mo',
+          description: `Pro Host access until ${formattedEndDate}. Home Chef billing starts at renewal.`,
+          tier: 'home_chef',
+          billingCycle: 'monthly',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: '$7.99/mo',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          timingNotice: `You've already paid through ${formattedEndDate}. Keep Pro Host benefits until then.`,
+          immediateProration: false,
+        });
+        options.push({
+          id: 'home_chef_annual',
+          label: `${t.changePlan?.downgradeToHomeChefAnnual || 'Downgrade to Home Chef Annual'} – $79/yr`,
+          shortLabel: 'Home Chef Annual – $79/yr',
+          description: `Pro Host access until ${formattedEndDate}. Home Chef Annual billing starts at renewal.`,
+          tier: 'home_chef',
+          billingCycle: 'annual',
+          isUpgrade: false,
+          isDowngrade: true,
+          isBillingCycleChange: false,
+          price: '$79/yr',
+          features: ['Unlimited menu generations', '50 saved menus', '9 clean PDFs/week'],
+          timingNotice: `You've already paid through ${formattedEndDate}. Keep Pro Host benefits until then.`,
+          immediateProration: false,
+        });
+      }
+      
       options.push({
         id: 'free',
         label: t.changePlan?.downgradeToFree || 'Downgrade to Free Plan',
@@ -181,13 +346,15 @@ export function ChangePlanModal({
         billingCycle: 'annual',
         isUpgrade: false,
         isDowngrade: true,
+        isBillingCycleChange: false,
         price: 'Free',
         features: ['8 generations/week', '3 saved menus', '1 watermarked PDF'],
+        immediateProration: false,
       });
     }
 
     return options;
-  }, [currentTier, currentBillingCycle, formattedEndDate, t]);
+  }, [currentTier, currentBillingCycle, formattedEndDate, nextAnnualDate, t]);
 
   // Set default selection (first option)
   const defaultOption = planOptions[0]?.id || '';
@@ -222,7 +389,7 @@ export function ChangePlanModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl flex flex-col max-h-[80vh]">
+      <DialogContent className="sm:max-w-xl flex flex-col max-h-[85vh]">
         <DialogHeader className="pb-3 border-b border-muted shrink-0">
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             {getTierIcon(currentTier)}
@@ -233,7 +400,7 @@ export function ChangePlanModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 space-y-4 py-4 overflow-hidden">
+        <div className="flex-1 space-y-4 py-4 overflow-y-auto">
           {/* Current Plan Summary - Compact */}
           <div className="bg-gold/5 rounded-lg p-3 border border-gold/20">
             <div className="flex items-center justify-between">
@@ -279,6 +446,8 @@ export function ChangePlanModal({
                     <div className="flex items-center gap-2">
                       {selectedOption.isUpgrade ? (
                         <Sparkles className="w-4 h-4 text-gold shrink-0" />
+                      ) : selectedOption.isBillingCycleChange ? (
+                        <Info className="w-4 h-4 text-blue-500 shrink-0" />
                       ) : (
                         <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                       )}
@@ -297,6 +466,8 @@ export function ChangePlanModal({
                     <div className="flex items-center gap-2">
                       {option.isUpgrade ? (
                         <Sparkles className="w-4 h-4 text-gold shrink-0" />
+                      ) : option.isBillingCycleChange ? (
+                        <Info className="w-4 h-4 text-blue-500 shrink-0" />
                       ) : (
                         <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                       )}
@@ -304,6 +475,9 @@ export function ChangePlanModal({
                         <span className="font-medium text-sm">{option.shortLabel}</span>
                         {option.isUpgrade && (
                           <span className="text-xs text-gold font-medium uppercase">Upgrade</span>
+                        )}
+                        {option.isBillingCycleChange && !option.isUpgrade && !option.isDowngrade && (
+                          <span className="text-xs text-blue-600 font-medium uppercase">Switch</span>
                         )}
                       </div>
                     </div>
@@ -318,11 +492,17 @@ export function ChangePlanModal({
             <div className={`rounded-lg overflow-hidden border transition-all duration-200 ${
               selectedOption.isDowngrade 
                 ? 'border-amber-200 bg-amber-50/50' 
+                : selectedOption.isBillingCycleChange && !selectedOption.isUpgrade
+                ? 'border-blue-200 bg-blue-50/30'
                 : 'border-gold/30 bg-gradient-to-br from-gold/5 to-transparent'
             }`}>
               {/* Plan Header */}
               <div className={`px-4 py-3 ${
-                selectedOption.isDowngrade ? 'bg-amber-100/50' : 'bg-gold/10'
+                selectedOption.isDowngrade 
+                  ? 'bg-amber-100/50' 
+                  : selectedOption.isBillingCycleChange && !selectedOption.isUpgrade
+                  ? 'bg-blue-100/30'
+                  : 'bg-gold/10'
               }`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -349,6 +529,27 @@ export function ChangePlanModal({
                   ))}
                 </div>
                 
+                {/* Cost Efficiency Notice - Special callout for billing cycle changes */}
+                {selectedOption.costNotice && (
+                  <div className="rounded-md p-2.5 text-xs bg-blue-50 border border-blue-200 text-blue-900">
+                    <div className="flex items-start gap-2">
+                      <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-medium">Cost Efficiency Notice:</span>
+                        <p className="mt-0.5">{selectedOption.costNotice}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Timing Notice */}
+                {selectedOption.timingNotice && (
+                  <div className="rounded-md p-2.5 text-xs bg-muted/50 text-charcoal">
+                    <p>{selectedOption.timingNotice}</p>
+                  </div>
+                )}
+                
+                {/* Main Description */}
                 <div className={`rounded-md p-2.5 text-xs ${
                   selectedOption.isDowngrade ? 'bg-amber-100/50 text-amber-900' : 'bg-gold/5 text-charcoal'
                 }`}>
@@ -361,6 +562,21 @@ export function ChangePlanModal({
                     </div>
                   )}
                   <p className={selectedOption.isDowngrade ? 'ml-4' : ''}>{selectedOption.description}</p>
+                </div>
+                
+                {/* Proration Indicator */}
+                <div className="text-xs text-stone flex items-center gap-1.5">
+                  {selectedOption.immediateProration ? (
+                    <>
+                      <Sparkles className="w-3 h-3 text-gold" />
+                      <span>Changes take effect immediately with prorated billing</span>
+                    </>
+                  ) : (
+                    <>
+                      <Info className="w-3 h-3 text-stone" />
+                      <span>Changes take effect at your next billing date</span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
