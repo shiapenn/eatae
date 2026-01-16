@@ -1,5 +1,6 @@
 // Customer Portal Edge Function
 // Creates Stripe Customer Portal session for subscription management
+// Supports flow_data for direct navigation to subscription update confirmation
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -56,21 +57,89 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "https://whateat.lovable.app";
     
-    // Parse request for custom return URL
+    // Parse request for options
     let returnUrl = `${origin}/account/billing`;
+    let flowType: string | null = null;
+    let subscriptionId: string | null = null;
+    let targetPriceId: string | null = null;
+    
     try {
       const body = await req.json();
       if (body.returnUrl) {
         returnUrl = body.returnUrl;
       }
+      if (body.flowType) {
+        flowType = body.flowType;
+      }
+      if (body.subscriptionId) {
+        subscriptionId = body.subscriptionId;
+      }
+      if (body.priceId) {
+        targetPriceId = body.priceId;
+      }
     } catch {
-      // No body or invalid JSON - use default
+      // No body or invalid JSON - use defaults
     }
 
-    const portalSession = await stripe.billingPortal.sessions.create({
+    logStep("Portal options", { returnUrl, flowType, subscriptionId, targetPriceId });
+
+    // Build portal session configuration
+    const portalConfig: Stripe.BillingPortal.SessionCreateParams = {
       customer: customerId,
       return_url: returnUrl,
-    });
+    };
+
+    // If flowType is 'subscription_update' and we have the required data,
+    // use flow_data to go directly to the update confirmation page
+    if (flowType === 'subscription_update' && subscriptionId && targetPriceId) {
+      // Get subscription to find the item ID
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const subscriptionItemId = subscription.items.data[0]?.id;
+      
+      if (subscriptionItemId) {
+        portalConfig.flow_data = {
+          type: 'subscription_update_confirm',
+          subscription_update_confirm: {
+            subscription: subscriptionId,
+            items: [
+              {
+                id: subscriptionItemId,
+                price: targetPriceId,
+                quantity: 1,
+              },
+            ],
+          },
+          after_completion: {
+            type: 'redirect',
+            redirect: {
+              return_url: returnUrl,
+            },
+          },
+        };
+        logStep("Using flow_data for subscription update", { 
+          subscriptionId, 
+          subscriptionItemId,
+          targetPriceId 
+        });
+      }
+    } else if (flowType === 'subscription_cancel' && subscriptionId) {
+      // Flow for cancellation
+      portalConfig.flow_data = {
+        type: 'subscription_cancel',
+        subscription_cancel: {
+          subscription: subscriptionId,
+        },
+        after_completion: {
+          type: 'redirect',
+          redirect: {
+            return_url: returnUrl,
+          },
+        },
+      };
+      logStep("Using flow_data for subscription cancel", { subscriptionId });
+    }
+
+    const portalSession = await stripe.billingPortal.sessions.create(portalConfig);
 
     logStep("Portal session created", { sessionId: portalSession.id, url: portalSession.url });
 

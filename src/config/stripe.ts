@@ -14,24 +14,25 @@ export interface StripeTierConfig {
 }
 
 // Stripe product/price mapping
+// ACTIVE Stripe price IDs (verified 2026-01-16)
 export const STRIPE_TIERS: Record<Exclude<SubscriptionTier, 'free'>, StripeTierConfig> = {
   home_chef: {
     monthly: {
-      priceId: 'price_1SppmNFuRDRxvkauBoewejzW',
+      priceId: 'price_1SppmNFuRDRxvkauBoewejzW', // $7.99/mo
       productId: 'prod_TmtDWTm34RwJAJ',
     },
     annual: {
-      priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa',
+      priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa', // $79/yr
       productId: 'prod_TmtDWTm34RwJAJ',
     },
   },
   pro_host: {
     monthly: {
-      priceId: 'price_1SpplNFuRDRxvkauX9YEsNtB',
-      productId: 'prod_TmtDC0ikW47qwN',
+      priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC', // $16.99/mo - ACTIVE
+      productId: 'prod_TmtDpomWQXSSRv',
     },
     annual: {
-      priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR',
+      priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR', // $169/yr
       productId: 'prod_TmtDpomWQXSSRv',
     },
   },
