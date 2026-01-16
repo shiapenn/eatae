@@ -1,6 +1,7 @@
 // Customer Portal Edge Function
 // Creates Stripe Customer Portal session for subscription management
 // Supports flow_data for direct navigation to subscription update confirmation
+// Updated: 2026-01-16 - Support for interval downgrades (Annual→Monthly) at period end
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -62,6 +63,7 @@ serve(async (req) => {
     let flowType: string | null = null;
     let subscriptionId: string | null = null;
     let targetPriceId: string | null = null;
+    let isIntervalDowngrade: boolean = false;
     
     try {
       const body = await req.json();
@@ -77,11 +79,14 @@ serve(async (req) => {
       if (body.priceId) {
         targetPriceId = body.priceId;
       }
+      if (body.isIntervalDowngrade) {
+        isIntervalDowngrade = body.isIntervalDowngrade;
+      }
     } catch {
       // No body or invalid JSON - use defaults
     }
 
-    logStep("Portal options", { returnUrl, flowType, subscriptionId, targetPriceId });
+    logStep("Portal options", { returnUrl, flowType, subscriptionId, targetPriceId, isIntervalDowngrade });
 
     // Build portal session configuration
     const portalConfig: Stripe.BillingPortal.SessionCreateParams = {
@@ -97,6 +102,9 @@ serve(async (req) => {
       const subscriptionItemId = subscription.items.data[0]?.id;
       
       if (subscriptionItemId) {
+        // For interval downgrades (e.g., Annual → Monthly), 
+        // the portal will handle it - we just redirect to the confirmation
+        // The actual proration behavior is controlled in portal configuration
         portalConfig.flow_data = {
           type: 'subscription_update_confirm',
           subscription_update_confirm: {
@@ -119,7 +127,8 @@ serve(async (req) => {
         logStep("Using flow_data for subscription update", { 
           subscriptionId, 
           subscriptionItemId,
-          targetPriceId 
+          targetPriceId,
+          isIntervalDowngrade
         });
       }
     } else if (flowType === 'subscription_cancel' && subscriptionId) {

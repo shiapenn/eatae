@@ -33,6 +33,7 @@ interface UseStripeSubscriptionReturn {
       flowType?: 'subscription_update' | 'subscription_cancel';
       subscriptionId?: string;
       priceId?: string;
+      isIntervalDowngrade?: boolean;
     }
   ) => Promise<void>;
   savePaymentContext: (
@@ -165,6 +166,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       flowType?: 'subscription_update' | 'subscription_cancel';
       subscriptionId?: string;
       priceId?: string;
+      isIntervalDowngrade?: boolean;
     }
   ) => {
     if (!user) {
@@ -185,6 +187,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           flowType: options?.flowType,
           subscriptionId: options?.subscriptionId,
           priceId: options?.priceId,
+          isIntervalDowngrade: options?.isIntervalDowngrade,
         },
       });
 
