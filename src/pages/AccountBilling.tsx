@@ -59,7 +59,7 @@ export default function AccountBilling() {
    * 4.2.1 Change to another paid tier -> subscription_update_confirm + Target Price ID (Customer Portal)
    * 4.2.2 Change to Free -> subscription_cancel (Customer Portal)
    */
-  const handleChangePlan = async (tier: SubscriptionTier, billingCycle: BillingCycle) => {
+  const handleChangePlan = async (tier: SubscriptionTier, billingCycle: BillingCycle, isIntervalDowngrade?: boolean) => {
     const currentTier = subscription?.tier || 'free';
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
     
@@ -80,12 +80,14 @@ export default function AccountBilling() {
     
     // 4.2.1 / 4.3.1: Paid tier changing to another paid tier
     // Use subscription_update_confirm with flow_data via Customer Portal
+    // For interval downgrades (Annual→Monthly), pass the flag for portal to handle at period end
     if (subscriptionId) {
       const targetPriceId = getStripePriceId(tier as Exclude<SubscriptionTier, 'free'>, billingCycle);
       await openCustomerPortal(window.location.origin + '/account/billing', {
         flowType: 'subscription_update',
         subscriptionId,
         priceId: targetPriceId,
+        isIntervalDowngrade,
       });
     } else {
       // Fallback: use createCheckout if no subscriptionId available
