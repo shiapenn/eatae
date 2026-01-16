@@ -1,10 +1,16 @@
 // AI Content Disclaimer - sourced from legal documentation package
-// Last Updated: January 9, 2026
+// Last Updated: January 10, 2026
 
-export const aiDisclaimerContent = {
+import type { LegalVersion } from './terms';
+
+export const aiDisclaimerVersions: LegalVersion[] = [
+  { version: "2026-01-10", date: "January 10, 2026", label: "Latest" },
+];
+
+const aiDisclaimerContent_2026_01_10 = {
   en: {
     title: "AI Content Disclaimer",
-    lastUpdated: "January 9, 2026",
+    lastUpdated: "January 10, 2026",
     sections: [
       {
         heading: "1. Not Professional Culinary Advice",
@@ -42,7 +48,7 @@ You assume full responsibility for any health or safety outcomes resulting from 
   },
   zh: {
     title: "AI 内容免责声明",
-    lastUpdated: "2026年1月9日",
+    lastUpdated: "2026年1月10日",
     sections: [
       {
         heading: "1. 非专业烹饪建议",
@@ -79,3 +85,11 @@ You assume full responsibility for any health or safety outcomes resulting from 
     ]
   }
 };
+
+// Version map for easy lookup
+export const aiDisclaimerContentByVersion: Record<string, typeof aiDisclaimerContent_2026_01_10> = {
+  "2026-01-10": aiDisclaimerContent_2026_01_10,
+};
+
+// Default export is always the latest version
+export const aiDisclaimerContent = aiDisclaimerContent_2026_01_10;
