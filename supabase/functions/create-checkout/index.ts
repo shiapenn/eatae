@@ -151,25 +151,6 @@ serve(async (req) => {
 
         // Perform subscription modification with proration
         try {
-          // Calculate proration preview first
-          const prorationPreview = await stripe.invoices.createPreview({
-            customer: customerId,
-            subscription: currentSub.id,
-            subscription_items: [
-              {
-                id: currentItemId,
-                price: targetPriceId,
-              },
-            ],
-            subscription_proration_behavior: 'create_prorations',
-          });
-
-          const prorationAmount = prorationPreview.amount_due / 100;
-          logStep("Proration calculated", { 
-            amountDue: prorationAmount,
-            currency: prorationPreview.currency 
-          });
-
           // For upgrades and monthly->annual changes: charge immediately
           // For downgrades and annual->monthly: apply at next billing cycle
           let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
@@ -207,17 +188,16 @@ serve(async (req) => {
             status: updatedSubscription.status
           });
 
-          // Return success response with proration info
+          // Return success response
           return new Response(JSON.stringify({ 
             success: true,
             upgraded: true,
             newTier: tier,
             newBillingCycle: billingCycle,
-            prorationAmount: prorationAmount,
             effectiveImmediately: prorationBehavior !== 'none',
             message: prorationBehavior === 'none' 
               ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).${prorationAmount > 0 ? ` Charged: $${prorationAmount.toFixed(2)}` : ''}`
+              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).`
           }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
             status: 200,
