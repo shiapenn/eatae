@@ -379,11 +379,11 @@ export function ChangePlanModal({
               )}
 
               {/* Layer 2: Features List - Primary content */}
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              <ul className="space-y-1">
                 {selectedOption.features.map((feature, index) => (
-                  <li key={index} className="text-sm font-medium text-charcoal flex items-start gap-1.5">
-                    <span className="text-gold mt-0.5">•</span>
-                    <span>{feature}</span>
+                  <li key={index} className="text-sm font-medium text-charcoal flex items-center gap-2">
+                    <span className="w-1 h-1 rounded-full bg-gold shrink-0" />
+                    {feature}
                   </li>
                 ))}
               </ul>
