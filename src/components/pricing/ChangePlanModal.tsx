@@ -30,7 +30,6 @@ interface ChangePlanModalProps {
   subscription: Subscription | null;
   onConfirmChange: (tier: SubscriptionTier, billingCycle: BillingCycle, isIntervalDowngrade?: boolean) => Promise<void>;
   periodEndDate?: string;
-  periodEndLoading?: boolean;
 }
 
 export function ChangePlanModal({
@@ -39,7 +38,6 @@ export function ChangePlanModal({
   subscription,
   onConfirmChange,
   periodEndDate,
-  periodEndLoading = false,
 }: ChangePlanModalProps) {
   const { t } = useLanguage();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
@@ -48,16 +46,14 @@ export function ChangePlanModal({
   const currentTier = subscription?.tier || "free";
   const currentBillingCycle = subscription?.billingCycle || "annual";
 
-  // Format dates for display - shows skeleton if loading
-  const formattedEndDate = periodEndLoading
-    ? "..."
-    : periodEndDate
-      ? new Date(periodEndDate).toLocaleDateString("en-US", {
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        })
-      : "your next billing date";
+  // Format dates for display
+  const formattedEndDate = periodEndDate
+    ? new Date(periodEndDate).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "your next billing date";
 
   // Get tier display name
   const getTierName = (tier: SubscriptionTier): string => {

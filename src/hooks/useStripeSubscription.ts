@@ -50,7 +50,6 @@ interface UseStripeSubscriptionReturn {
 
 export function useStripeSubscription(user: User | null): UseStripeSubscriptionReturn {
   const [isLoading, setIsLoading] = useState(false);
-  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeSubscriptionStatus | null>(null);
 
@@ -61,7 +60,6 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       return null;
     }
 
-    setIsCheckingStatus(true);
     try {
       const { data, error: fnError } = await supabase.functions.invoke('check-subscription');
       
@@ -90,8 +88,6 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     } catch (err) {
       console.error('Failed to check subscription:', err);
       return null;
-    } finally {
-      setIsCheckingStatus(false);
     }
   }, [user]);
 
@@ -286,7 +282,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   }, [user]);
 
   return {
-    isLoading: isLoading || isCheckingStatus,
+    isLoading,
     error,
     stripeStatus,
     createCheckout,
