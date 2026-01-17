@@ -79,6 +79,10 @@ export default function MenuLibrary() {
         .eq('id', id);
 
       if (error) throw error;
+      
+      // Decrement the usage counter to keep it in sync
+      await supabase.rpc('decrement_saved_menus');
+      
       setMenus(menus.filter(m => m.id !== id));
       toast.success('Menu deleted');
     } catch (error) {
