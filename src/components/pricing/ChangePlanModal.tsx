@@ -509,10 +509,10 @@ export function ChangePlanModal({
             </div>
           </div>
 
-          {/* Select New Plan Dropdown */}
+          {/* Select Target Plan Dropdown */}
           <div className="space-y-2">
             <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest font-medium">
-              {t.changePlan?.selectNewPlan || "SELECT NEW PLAN"}
+              {t.changePlan?.selectNewPlan || "SELECT TARGET PLAN"}
             </p>
             <Select value={selectedPlanId || planOptions[0]?.id} onValueChange={setSelectedPlanId}>
               <SelectTrigger className="w-full h-11 sm:h-12 border-border bg-background ring-offset-background focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 focus:border-primary/50 transition-colors">
@@ -550,13 +550,13 @@ export function ChangePlanModal({
             </Select>
           </div>
 
-          {/* NEW Plan Container */}
+          {/* Target Plan Container */}
           {selectedOption && (
             <div className="space-y-3">
-              {/* NEW Plan Card with Value Props inside */}
+              {/* Target Plan Card with Value Props inside */}
               <div className="rounded-lg border border-border/50 bg-muted/10 p-3 sm:p-4">
                 <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
-                  {t.changePlan?.targetPlan || "NEW PLAN"}
+                  {t.changePlan?.targetPlan || "TARGET PLAN"}
                 </p>
                 <div className="flex items-baseline justify-between mb-3 sm:mb-4">
                   <span className="font-serif text-base sm:text-lg text-charcoal">
