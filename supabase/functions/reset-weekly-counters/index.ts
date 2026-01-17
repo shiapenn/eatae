@@ -1,5 +1,6 @@
 // Weekly Usage Reset Cron Edge Function
 // Runs every Monday at 12am UTC to reset weekly counters
+// Protected by CRON_SECRET authentication
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.88.0';
 
@@ -14,9 +15,30 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  console.log('[reset-weekly-counters] Starting weekly reset...');
+  console.log('[reset-weekly-counters] Request received');
 
   try {
+    // Validate CRON_SECRET authentication
+    const cronSecret = Deno.env.get('CRON_SECRET');
+    if (!cronSecret) {
+      console.error('[reset-weekly-counters] CRON_SECRET not configured');
+      return new Response(
+        JSON.stringify({ error: 'Server configuration error' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
+      console.warn('[reset-weekly-counters] Unauthorized access attempt');
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('[reset-weekly-counters] Authentication successful, starting weekly reset...');
+
     // Create Supabase client with service role for admin access
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
