@@ -482,7 +482,7 @@ export function ChangePlanModal({
           {/* Select Target Plan Dropdown */}
           <div className="space-y-2">
             <p className="text-xs text-stone uppercase tracking-wide">
-              {t.changePlan?.selectNewPlan || "Select Target Plan"}
+              {t.changePlan?.selectTargetPlan || "Select Target Plan"}
             </p>
             <Select value={selectedPlanId || planOptions[0]?.id} onValueChange={setSelectedPlanId}>
               <SelectTrigger className="w-full h-12 border-border hover:border-primary/50 transition-colors">
