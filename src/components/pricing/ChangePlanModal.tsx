@@ -63,17 +63,26 @@ export function ChangePlanModal({
     return tier;
   };
 
-  // Get current plan price display
-  const getCurrentPlanPrice = (): string => {
-    if (currentTier === 'free') return t.pricing?.tiers?.free || 'Free';
+  // Get current plan price display (price and label separate for consistent styling)
+  const getCurrentPlanPriceInfo = (): { price: string; label: string } => {
+    const yearLabel = `/${t.pricing?.year || 'year'}`;
+    const monthLabel = `/${t.pricing?.month || 'month'}`;
+    
+    if (currentTier === 'free') return { price: '$0', label: '' };
     if (currentTier === 'home_chef') {
-      return currentBillingCycle === 'annual' ? '$79/yr' : '$7.99/mo';
+      return currentBillingCycle === 'annual' 
+        ? { price: '$6.58', label: monthLabel }
+        : { price: '$7.99', label: monthLabel };
     }
     if (currentTier === 'pro_host') {
-      return currentBillingCycle === 'annual' ? '$169/yr' : '$16.99/mo';
+      return currentBillingCycle === 'annual' 
+        ? { price: '$14.08', label: monthLabel }
+        : { price: '$16.99', label: monthLabel };
     }
-    return '';
+    return { price: '', label: '' };
   };
+  
+  const currentPriceInfo = getCurrentPlanPriceInfo();
 
   // Get translations for value props and tips
   const getChangePlanText = (key: string): string => {
@@ -83,7 +92,8 @@ export function ChangePlanModal({
   // Generate plan options based on current state
   const planOptions = useMemo((): PlanOption[] => {
     const options: PlanOption[] = [];
-    const bullet = ' \u2022 ';
+    const yearLabel = t.pricing?.year || 'year';
+    const monthLabel = t.pricing?.month || 'month';
 
     if (currentTier === 'free') {
       // Free → Home Chef Annual
@@ -91,9 +101,9 @@ export function ChangePlanModal({
         id: 'home_chef_annual',
         tier: 'home_chef',
         billingCycle: 'annual',
-        displayName: `${getTierName('home_chef')}${bullet}$79/${t.pricing?.year || 'yr'}`,
+        displayName: `${getTierName('home_chef')} · $79/${yearLabel}`,
         price: '$6.58',
-        priceLabel: `/${t.pricing?.month || 'mo'}`,
+        priceLabel: `/${monthLabel}`,
         direction: 'upgrade',
         directionLabel: getChangePlanText('directionUpgrade'),
         valueProps: [
@@ -108,9 +118,9 @@ export function ChangePlanModal({
         id: 'home_chef_monthly',
         tier: 'home_chef',
         billingCycle: 'monthly',
-        displayName: `${getTierName('home_chef')}${bullet}$7.99/${t.pricing?.month || 'mo'}`,
+        displayName: `${getTierName('home_chef')} · $7.99/${monthLabel}`,
         price: '$7.99',
-        priceLabel: `/${t.pricing?.month || 'mo'}`,
+        priceLabel: `/${monthLabel}`,
         direction: 'upgrade',
         directionLabel: getChangePlanText('directionUpgrade'),
         valueProps: [
@@ -125,9 +135,9 @@ export function ChangePlanModal({
         id: 'pro_host_annual',
         tier: 'pro_host',
         billingCycle: 'annual',
-        displayName: `${getTierName('pro_host')}${bullet}$169/${t.pricing?.year || 'yr'}`,
+        displayName: `${getTierName('pro_host')} · $169/${yearLabel}`,
         price: '$14.08',
-        priceLabel: `/${t.pricing?.month || 'mo'}`,
+        priceLabel: `/${monthLabel}`,
         direction: 'upgrade',
         directionLabel: getChangePlanText('directionUpgrade'),
         valueProps: [
@@ -142,9 +152,9 @@ export function ChangePlanModal({
         id: 'pro_host_monthly',
         tier: 'pro_host',
         billingCycle: 'monthly',
-        displayName: `${getTierName('pro_host')}${bullet}$16.99/${t.pricing?.month || 'mo'}`,
+        displayName: `${getTierName('pro_host')} · $16.99/${monthLabel}`,
         price: '$16.99',
-        priceLabel: `/${t.pricing?.month || 'mo'}`,
+        priceLabel: `/${monthLabel}`,
         direction: 'upgrade',
         directionLabel: getChangePlanText('directionUpgrade'),
         valueProps: [
@@ -161,9 +171,9 @@ export function ChangePlanModal({
           id: 'pro_host_annual',
           tier: 'pro_host',
           billingCycle: 'annual',
-          displayName: `${getTierName('pro_host')}${bullet}$169/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('pro_host')} · $169/${yearLabel}`,
           price: '$14.08',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'upgrade',
           directionLabel: getChangePlanText('directionUpgrade'),
           valueProps: [
@@ -178,9 +188,9 @@ export function ChangePlanModal({
           id: 'pro_host_monthly',
           tier: 'pro_host',
           billingCycle: 'monthly',
-          displayName: `${getTierName('pro_host')}${bullet}$16.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('pro_host')} · $16.99/${monthLabel}`,
           price: '$16.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'upgrade',
           directionLabel: getChangePlanText('directionUpgrade'),
           valueProps: [
@@ -195,9 +205,9 @@ export function ChangePlanModal({
           id: 'home_chef_monthly',
           tier: 'home_chef',
           billingCycle: 'monthly',
-          displayName: `${getTierName('home_chef')}${bullet}$7.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('home_chef')} · $7.99/${monthLabel}`,
           price: '$7.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'switch',
           directionLabel: getChangePlanText('directionSwitch'),
           isIntervalDowngrade: true,
@@ -231,9 +241,9 @@ export function ChangePlanModal({
           id: 'pro_host_annual',
           tier: 'pro_host',
           billingCycle: 'annual',
-          displayName: `${getTierName('pro_host')}${bullet}$169/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('pro_host')} · $169/${yearLabel}`,
           price: '$14.08',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'upgrade',
           directionLabel: getChangePlanText('directionUpgrade'),
           valueProps: [
@@ -248,9 +258,9 @@ export function ChangePlanModal({
           id: 'pro_host_monthly',
           tier: 'pro_host',
           billingCycle: 'monthly',
-          displayName: `${getTierName('pro_host')}${bullet}$16.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('pro_host')} · $16.99/${monthLabel}`,
           price: '$16.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'upgrade',
           directionLabel: getChangePlanText('directionUpgrade'),
           valueProps: [
@@ -265,9 +275,9 @@ export function ChangePlanModal({
           id: 'home_chef_annual',
           tier: 'home_chef',
           billingCycle: 'annual',
-          displayName: `${getTierName('home_chef')}${bullet}$79/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('home_chef')} · $79/${yearLabel}`,
           price: '$6.58',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'switch',
           directionLabel: getChangePlanText('directionSwitch'),
           valueProps: [
@@ -302,9 +312,9 @@ export function ChangePlanModal({
           id: 'pro_host_monthly',
           tier: 'pro_host',
           billingCycle: 'monthly',
-          displayName: `${getTierName('pro_host')}${bullet}$16.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('pro_host')} · $16.99/${monthLabel}`,
           price: '$16.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'switch',
           directionLabel: getChangePlanText('directionSwitch'),
           isIntervalDowngrade: true,
@@ -320,9 +330,9 @@ export function ChangePlanModal({
           id: 'home_chef_annual',
           tier: 'home_chef',
           billingCycle: 'annual',
-          displayName: `${getTierName('home_chef')}${bullet}$79/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('home_chef')} · $79/${yearLabel}`,
           price: '$6.58',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'downgrade',
           directionLabel: getChangePlanText('directionDowngrade'),
           valueProps: [
@@ -337,9 +347,9 @@ export function ChangePlanModal({
           id: 'home_chef_monthly',
           tier: 'home_chef',
           billingCycle: 'monthly',
-          displayName: `${getTierName('home_chef')}${bullet}$7.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('home_chef')} · $7.99/${monthLabel}`,
           price: '$7.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'downgrade',
           directionLabel: getChangePlanText('directionDowngrade'),
           valueProps: [
@@ -372,9 +382,9 @@ export function ChangePlanModal({
           id: 'pro_host_annual',
           tier: 'pro_host',
           billingCycle: 'annual',
-          displayName: `${getTierName('pro_host')}${bullet}$169/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('pro_host')} · $169/${yearLabel}`,
           price: '$14.08',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'switch',
           directionLabel: getChangePlanText('directionSwitch'),
           valueProps: [
@@ -389,9 +399,9 @@ export function ChangePlanModal({
           id: 'home_chef_annual',
           tier: 'home_chef',
           billingCycle: 'annual',
-          displayName: `${getTierName('home_chef')}${bullet}$79/${t.pricing?.year || 'yr'}`,
+          displayName: `${getTierName('home_chef')} · $79/${yearLabel}`,
           price: '$6.58',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'downgrade',
           directionLabel: getChangePlanText('directionDowngrade'),
           valueProps: [
@@ -406,9 +416,9 @@ export function ChangePlanModal({
           id: 'home_chef_monthly',
           tier: 'home_chef',
           billingCycle: 'monthly',
-          displayName: `${getTierName('home_chef')}${bullet}$7.99/${t.pricing?.month || 'mo'}`,
+          displayName: `${getTierName('home_chef')} · $7.99/${monthLabel}`,
           price: '$7.99',
-          priceLabel: `/${t.pricing?.month || 'mo'}`,
+          priceLabel: `/${monthLabel}`,
           direction: 'downgrade',
           directionLabel: getChangePlanText('directionDowngrade'),
           valueProps: [
@@ -455,7 +465,7 @@ export function ChangePlanModal({
     }
   };
 
-  // Get direction chip styles
+  // Get direction chip styles - using semantic tokens
   const getDirectionChipStyles = (direction: 'upgrade' | 'downgrade' | 'switch') => {
     switch (direction) {
       case 'upgrade':
@@ -463,7 +473,7 @@ export function ChangePlanModal({
       case 'downgrade':
         return 'bg-muted text-stone border-border/50';
       case 'switch':
-        return 'bg-blue-50 text-blue-600 border-blue-200';
+        return 'bg-muted/50 text-charcoal/70 border-border/40';
       default:
         return 'bg-muted text-stone border-border/50';
     }
@@ -471,7 +481,7 @@ export function ChangePlanModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl md:max-w-2xl p-4 sm:p-6">
+      <DialogContent className="w-[95vw] max-w-md sm:max-w-lg p-4 sm:p-6">
         {/* Header */}
         <DialogHeader className="shrink-0 pb-2">
           <DialogTitle className="font-serif text-xl text-charcoal">
@@ -488,17 +498,19 @@ export function ChangePlanModal({
             <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
               {t.changePlan?.currentPlan || 'CURRENT PLAN'}
             </p>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline justify-between">
               <span className="font-serif text-base sm:text-lg text-charcoal">
                 {getTierName(currentTier)}
               </span>
               {currentTier !== 'free' && (
-                <>
-                  <span className="text-stone">•</span>
-                  <span className="font-serif text-base sm:text-lg tabular-nums text-charcoal">
-                    {getCurrentPlanPrice()}
+                <div className="flex items-baseline">
+                  <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
+                    {currentPriceInfo.price}
                   </span>
-                </>
+                  <span className="text-stone text-xs sm:text-sm">
+                    {currentPriceInfo.label}
+                  </span>
+                </div>
               )}
             </div>
           </div>
