@@ -114,6 +114,18 @@ export const translations = {
       saveChanges: "Save Changes",
     },
 
+    // Billing Page
+    billing: {
+      usageThisWeek: "USAGE THIS WEEK",
+      storageLimits: "STORAGE LIMITS",
+      resetsMonday: "Resets every Monday at 12am UTC",
+      storageNote: "Total saved menus across your account (does not reset)",
+      nextRenewal: "Next renewal",
+      freeFeatures: "8 menu generations/week \u2022 3 saved menus \u2022 1 watermarked PDF/week",
+      homeChefFeatures: "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
+      proHostFeatures: "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
+    },
+
     // Auth Modal
     auth: {
       startCrafting: "Start Crafting.",
@@ -1016,6 +1028,18 @@ export const translations = {
       confirmPassword: "\u786E\u8BA4\u5BC6\u7801",
       setPasswordBtn: "\u8BBE\u7F6E\u5BC6\u7801",
       saveChanges: "\u4FDD\u5B58\u66F4\u6539",
+    },
+
+    // Billing Page
+    billing: {
+      usageThisWeek: "\u672C\u5468\u4F7F\u7528\u60C5\u51B5",
+      storageLimits: "\u5B58\u50A8\u9650\u5236",
+      resetsMonday: "\u6BCF\u5468\u4E00\u51CC\u6668 12 \u70B9 (UTC) \u91CD\u7F6E",
+      storageNote: "\u60A8\u8D26\u6237\u4E2D\u7684\u603B\u4FDD\u5B58\u83DC\u5355\uFF08\u4E0D\u4F1A\u91CD\u7F6E\uFF09",
+      nextRenewal: "\u4E0B\u6B21\u7EED\u671F",
+      freeFeatures: "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210 \u2022 3 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 1 \u4E2A\u5E26\u6C34\u5370 PDF",
+      homeChefFeatures: "\u65E0\u9650\u751F\u6210 \u2022 50 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF",
+      proHostFeatures: "\u65E0\u9650\u4E00\u5207 \u2022 \u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u2022 3\u00D7 \u751F\u6210\u901F\u5EA6",
     },
 
     // Auth Modal

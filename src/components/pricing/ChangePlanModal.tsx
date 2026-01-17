@@ -604,7 +604,7 @@ export function ChangePlanModal({
           <Button
             variant="ghost"
             size="default"
-            className="text-stone hover:text-charcoal px-4 sm:px-6"
+            className="text-stone hover:text-charcoal px-4 sm:px-6 font-serif text-sm sm:text-base"
             onClick={() => onOpenChange(false)}
             disabled={isProcessing}
           >
@@ -613,7 +613,7 @@ export function ChangePlanModal({
           <Button
             variant="hero"
             size="default"
-            className="px-4 sm:px-6"
+            className="px-4 sm:px-6 font-serif text-sm sm:text-base"
             onClick={handleConfirm}
             disabled={isProcessing || !selectedOption}
           >

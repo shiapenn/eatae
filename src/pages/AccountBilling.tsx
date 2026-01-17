@@ -114,7 +114,7 @@ export default function AccountBilling() {
       return {
         name: t.pricing?.tiers?.free || "Free Plan",
         price: t.pricing?.tasteTheMagic || "Forever free",
-        features: "8 menu generations/week • 3 saved menus • 1 watermarked PDF/week",
+        features: t.billing?.freeFeatures || "8 menu generations/week \u2022 3 saved menus \u2022 1 watermarked PDF/week",
       };
     }
 
@@ -127,12 +127,14 @@ export default function AccountBilling() {
       ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
       : null;
 
+    const nextRenewalLabel = t.billing?.nextRenewal || "Next renewal";
+
     if (subscription.tier === "home_chef") {
       return {
         name: t.pricing?.tiers?.homeChef || "Home Chef Plan",
         price: billingText,
-        renewal: renewalDate ? `Next renewal: ${renewalDate}` : null,
-        features: "Unlimited generations • 50 saved menus • 9 clean PDFs/week",
+        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
+        features: t.billing?.homeChefFeatures || "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
       };
     }
 
@@ -140,8 +142,8 @@ export default function AccountBilling() {
       return {
         name: t.pricing?.tiers?.proHost || "Pro Host Plan",
         price: billingText,
-        renewal: renewalDate ? `Next renewal: ${renewalDate}` : null,
-        features: "Unlimited everything • 30 clean PDFs/week • 3× generation speed",
+        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
+        features: t.billing?.proHostFeatures || "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
       };
     }
 
@@ -215,7 +217,7 @@ export default function AccountBilling() {
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Back to WhatEat</span>
+            <span className="text-sm">{t.account?.backToWhatEat || "Back to WhatEat"}</span>
           </button>
 
           <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
@@ -299,18 +301,18 @@ export default function AccountBilling() {
             {/* Weekly Usage Section */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">USAGE THIS WEEK</h2>
+                <h2 className="text-lg font-medium text-charcoal">{t.billing?.usageThisWeek || "USAGE THIS WEEK"}</h2>
                 <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-                <p className="text-xs text-stone">Resets every Monday at 12am UTC</p>
+                <p className="text-xs text-stone">{t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}</p>
               </div>
             )}
 
             {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">STORAGE LIMITS</h2>
+                <h2 className="text-lg font-medium text-charcoal">{t.billing?.storageLimits || "STORAGE LIMITS"}</h2>
                 <TotalLimitsDisplay usage={usage} limits={limits} />
-                <p className="text-xs text-stone">Total saved menus across your account (does not reset)</p>
+                <p className="text-xs text-stone">{t.billing?.storageNote || "Total saved menus across your account (does not reset)"}</p>
               </div>
             )}
           </div>

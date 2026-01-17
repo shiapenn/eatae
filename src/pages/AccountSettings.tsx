@@ -13,6 +13,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { LegalFooter } from '@/components/legal';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 // Constants
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -28,6 +29,7 @@ interface Profile {
 export default function AccountSettings() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
   
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -169,10 +171,12 @@ export default function AccountSettings() {
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Back to WhatEat</span>
+            <span className="text-sm">{t.account?.backToWhatEat || "Back to WhatEat"}</span>
           </button>
 
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">Account Settings</h1>
+          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
+            {t.userMenu?.accountSettings || "Account Settings"}
+          </h1>
 
           <div className="space-y-6">
             {/* Profile Section */}
@@ -180,23 +184,23 @@ export default function AccountSettings() {
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal text-sm">
                   <UserIcon className="w-4 h-4 text-gold" />
-                  Display Name
+                  {t.account?.displayName || "Display Name"}
                 </Label>
                 <Input
                   type="text"
-                  placeholder="Your display name"
+                  placeholder={t.account?.displayNamePlaceholder || "Your display name"}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   maxLength={DISPLAY_NAME_MAX_LENGTH}
                   className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 />
-                <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} characters</p>
+                <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} {t.account?.characters || "characters"}</p>
               </div>
 
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal text-sm">
                   <Mail className="w-4 h-4 text-gold" />
-                  Email
+                  {t.account?.email || "Email"}
                 </Label>
                 <Input
                   type="email"
@@ -204,22 +208,22 @@ export default function AccountSettings() {
                   disabled
                   className="h-11 sm:h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
                 />
-                <p className="text-xs text-stone">Email cannot be changed</p>
+                <p className="text-xs text-stone">{t.account?.emailCantChange || "Email cannot be changed"}</p>
               </div>
 
               <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
                 <div>
                   <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
                     <Lock className="w-4 h-4 text-gold" />
-                    Set password
+                    {t.account?.setPassword || "Set password"}
                   </h2>
                   <p className="text-xs text-stone mt-1">
-                    If you previously used Google sign-in, setting a password lets you sign in with email + password too.
+                    {t.account?.setPasswordHint || "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-stone">New password</Label>
+                  <Label className="text-xs text-stone">{t.account?.newPassword || "New password"}</Label>
                   <Input
                     type="password"
                     value={newPassword}
@@ -230,7 +234,7 @@ export default function AccountSettings() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-stone">Confirm password</Label>
+                  <Label className="text-xs text-stone">{t.account?.confirmPassword || "Confirm password"}</Label>
                   <Input
                     type="password"
                     value={confirmPassword}
@@ -246,7 +250,7 @@ export default function AccountSettings() {
                   disabled={updatingPassword}
                   className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
                 >
-                  {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Set password'}
+                  {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : (t.account?.setPasswordBtn || 'Set password')}
                 </Button>
               </div>
 
@@ -262,7 +266,7 @@ export default function AccountSettings() {
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}
-                Save Changes
+                {t.account?.saveChanges || "Save Changes"}
               </Button>
             </div>
           </div>
