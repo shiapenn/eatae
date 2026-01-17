@@ -4,6 +4,7 @@
 import { Progress } from '@/components/ui/progress';
 import { UsageCounters, TierLimits } from '@/types/subscription';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface UsageDisplayProps {
   usage: UsageCounters;
@@ -17,10 +18,11 @@ interface UsageBarProps {
   current: number;
   max: number;
   unit: string;
+  unlimitedLabel?: string;
   compact?: boolean;
 }
 
-function UsageBar({ label, current, max, unit, compact }: UsageBarProps) {
+function UsageBar({ label, current, max, unit, unlimitedLabel = "unlimited", compact }: UsageBarProps) {
   const isUnlimited = max === -1;
   const percentage = isUnlimited ? 0 : Math.min((current / max) * 100, 100);
   const isNearLimit = !isUnlimited && percentage >= 80;
@@ -35,7 +37,7 @@ function UsageBar({ label, current, max, unit, compact }: UsageBarProps) {
           isAtLimit ? "text-destructive" : isNearLimit ? "text-gold" : "text-charcoal"
         )}>
           {current}{isUnlimited ? '' : ` / ${max}`} {unit}
-          {isUnlimited && <span className="text-stone ml-1">(unlimited)</span>}
+          {isUnlimited && <span className="text-stone ml-1">({unlimitedLabel})</span>}
         </span>
       </div>
       {!isUnlimited && (
@@ -53,29 +55,34 @@ function UsageBar({ label, current, max, unit, compact }: UsageBarProps) {
 
 // Weekly usage display (resets every Monday)
 export function UsageDisplay({ usage, limits, compact = false, showWeeklyOnly = false }: UsageDisplayProps) {
+  const { t } = useLanguage();
+  
   return (
     <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar
-        label="Menu generations"
+        label={t.billing?.menuGenerations || "Menu generations"}
         current={usage.weeklyMenus}
         max={limits.weeklyMenuLimit}
-        unit="this week"
+        unit={t.billing?.thisWeek || "this week"}
+        unlimitedLabel={t.billing?.unlimited || "unlimited"}
         compact={compact}
       />
       <UsageBar
-        label="PDF exports"
+        label={t.billing?.pdfExports || "PDF exports"}
         current={usage.weeklyPdfs}
         max={limits.weeklyPdfLimit}
-        unit="this week"
+        unit={t.billing?.thisWeek || "this week"}
+        unlimitedLabel={t.billing?.unlimited || "unlimited"}
         compact={compact}
       />
       {/* Saved menus is NOT a weekly limit - show only when not weekly-only mode */}
       {!showWeeklyOnly && (
         <UsageBar
-          label="Saved menus"
+          label={t.billing?.savedMenus || "Saved menus"}
           current={usage.totalSavedMenus}
           max={limits.savedMenuLimit}
-          unit="total"
+          unit={t.billing?.total || "total"}
+          unlimitedLabel={t.billing?.unlimited || "unlimited"}
           compact={compact}
         />
       )}
@@ -91,13 +98,16 @@ interface TotalLimitsDisplayProps {
 }
 
 export function TotalLimitsDisplay({ usage, limits, compact = false }: TotalLimitsDisplayProps) {
+  const { t } = useLanguage();
+  
   return (
     <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar
-        label="Saved menus"
+        label={t.billing?.savedMenus || "Saved menus"}
         current={usage.totalSavedMenus}
         max={limits.savedMenuLimit}
-        unit="total"
+        unit={t.billing?.total || "total"}
+        unlimitedLabel={t.billing?.unlimited || "unlimited"}
         compact={compact}
       />
     </div>

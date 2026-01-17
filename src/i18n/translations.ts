@@ -124,6 +124,12 @@ export const translations = {
       freeFeatures: "8 menu generations/week \u2022 3 saved menus \u2022 1 watermarked PDF/week",
       homeChefFeatures: "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
       proHostFeatures: "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
+      menuGenerations: "Menu generations",
+      pdfExports: "PDF exports",
+      savedMenus: "Saved menus",
+      thisWeek: "this week",
+      total: "total",
+      unlimited: "unlimited",
     },
 
     // Auth Modal
@@ -1040,6 +1046,12 @@ export const translations = {
       freeFeatures: "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210 \u2022 3 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 1 \u4E2A\u5E26\u6C34\u5370 PDF",
       homeChefFeatures: "\u65E0\u9650\u751F\u6210 \u2022 50 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF",
       proHostFeatures: "\u65E0\u9650\u4E00\u5207 \u2022 \u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u2022 3\u00D7 \u751F\u6210\u901F\u5EA6",
+      menuGenerations: "\u83DC\u5355\u751F\u6210",
+      pdfExports: "PDF \u5BFC\u51FA",
+      savedMenus: "\u4FDD\u5B58\u83DC\u5355",
+      thisWeek: "\u672C\u5468",
+      total: "\u603B\u8BA1",
+      unlimited: "\u65E0\u9650",
     },
 
     // Auth Modal
