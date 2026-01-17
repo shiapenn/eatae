@@ -1,0 +1,23 @@
+{
+  "name": "WhatEat | Fine Dining, Anywhere You Are",
+  "short_name": "WhatEat",
+  "description": "Tailored menus and fusion recipes built for your location, your time, and the people at your table.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#C4A962",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
