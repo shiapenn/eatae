@@ -1,5 +1,5 @@
 // Application entry point
-// v1.1 - force clean rebuild
+// v1.2 - force clean rebuild
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";

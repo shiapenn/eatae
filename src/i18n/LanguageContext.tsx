@@ -1,6 +1,6 @@
 // Full-Site Language Switching Context
 // Persists to localStorage, detects browser language on first visit
-// v1.1 - force rebuild
+// v1.2 - force clean rebuild after translations update
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, SiteLanguage, Translations } from './translations';
