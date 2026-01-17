@@ -271,6 +271,7 @@ export type Database = {
     }
     Functions: {
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
+      decrement_saved_menus: { Args: never; Returns: undefined }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {
@@ -281,6 +282,10 @@ export type Database = {
           weekly_pdf_limit: number
         }[]
       }
+      increment_saved_menus: { Args: never; Returns: undefined }
+      increment_weekly_menus: { Args: never; Returns: undefined }
+      increment_weekly_pdfs: { Args: never; Returns: undefined }
+      reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
     }
     Enums: {
       billing_cycle: "monthly" | "annual"
