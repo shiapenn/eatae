@@ -155,13 +155,13 @@ export function UpgradeTriggerModal({
               <div className="text-center">
                 <div className="flex items-baseline justify-center gap-1">
                   <span className="text-3xl font-bold text-charcoal">
-                    ${isAnnual ? monthlyEquivalent.toFixed(2) : monthlyPrice.toFixed(2)}
+                    ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
                   </span>
-                  <span className="text-stone">/{t.pricing?.month || 'month'}</span>
+                  <span className="text-stone">/{isAnnual ? (t.pricing?.year || 'year') : (t.pricing?.month || 'month')}</span>
                 </div>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
-                    ${annualPrice}/{t.pricing?.year || 'year'} • {t.pricing?.cancelAnytime || 'Cancel anytime'}
+                    (${monthlyEquivalent.toFixed(2)}{t.pricing?.perMonth || '/month'}) • {t.pricing?.cancelAnytime || 'Cancel anytime'}
                   </p>
                 )}
               </div>
