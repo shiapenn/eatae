@@ -31,6 +31,28 @@ export default function AccountBilling() {
   } = useStripeSubscription(user);
   const { t } = useLanguage();
 
+  // Derive renewal/expiry info from Stripe API response
+  const renewalDateInfo = useMemo(() => {
+    if (!stripeStatus?.subscriptionEnd) return null;
+    
+    const date = new Date(stripeStatus.subscriptionEnd);
+    const formattedDate = date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    
+    const isCanceling = stripeStatus.cancelAtPeriodEnd;
+    
+    return {
+      date: formattedDate,
+      label: isCanceling 
+        ? "Your access expires on"
+        : (t.billing?.nextRenewal || "Your plan renews on"),
+      isCanceling,
+    };
+  }, [stripeStatus?.subscriptionEnd, stripeStatus?.cancelAtPeriodEnd, t]);
+
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
 
@@ -108,7 +130,7 @@ export default function AccountBilling() {
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
   const isPaidTier = subscription && subscription.tier !== "free";
 
-  // Get current plan summary text
+  // Get current plan summary text (without renewal - now handled separately via Stripe API)
   const getPlanSummary = () => {
     if (!subscription || subscription.tier === "free") {
       return {
@@ -123,17 +145,10 @@ export default function AccountBilling() {
         ? `$${tierConfig?.annualPrice || 0}/${t.pricing?.year || "year"}`
         : `$${tierConfig?.monthlyPrice || 0}/${t.pricing?.month || "month"}`;
 
-    const renewalDate = subscription.currentPeriodEnd
-      ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
-      : null;
-
-    const nextRenewalLabel = t.billing?.nextRenewal || "Next renewal";
-
     if (subscription.tier === "home_chef") {
       return {
         name: t.pricing?.tiers?.homeChef || "Home Chef Plan",
         price: billingText,
-        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
         features: t.billing?.homeChefFeatures || "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
       };
     }
@@ -142,7 +157,6 @@ export default function AccountBilling() {
       return {
         name: t.pricing?.tiers?.proHost || "Pro Host Plan",
         price: billingText,
-        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
         features: t.billing?.proHostFeatures || "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
       };
     }
@@ -249,7 +263,18 @@ export default function AccountBilling() {
                     <p className="text-xl font-serif text-charcoal">
                       {planSummary.name} • {planSummary.price}
                     </p>
-                    {planSummary.renewal && <p className="text-sm text-stone">{planSummary.renewal}</p>}
+                    {/* Renewal/Expiry date from Stripe API with skeleton loader */}
+                    {isPaidTier && (
+                      <div className="text-sm text-stone">
+                        {stripeLoading ? (
+                          <div className="h-4 w-48 bg-muted animate-pulse rounded" />
+                        ) : renewalDateInfo ? (
+                          <span className={renewalDateInfo.isCanceling ? "text-destructive" : ""}>
+                            {renewalDateInfo.label} {renewalDateInfo.date}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
                     <p className="text-sm text-stone mt-2">{planSummary.features}</p>
                   </div>
 
@@ -327,7 +352,8 @@ export default function AccountBilling() {
         onOpenChange={setShowChangePlanModal}
         subscription={subscription}
         onConfirmChange={handleChangePlan}
-        periodEndDate={subscription?.currentPeriodEnd || undefined}
+        periodEndDate={stripeStatus?.subscriptionEnd || undefined}
+        periodEndLoading={stripeLoading}
       />
 
       {/* Cancellation Modal */}
