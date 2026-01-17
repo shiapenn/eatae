@@ -167,27 +167,25 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       }
 
       if (usageData) {
-        // Check if we need to reset (new week)
+        // Check if we need to reset (new week) - uses secure RPC function
         const currentWeekStart = getWeekStart();
         if (usageData.week_start_date !== currentWeekStart) {
-          // Reset counters for new week
+          // Reset counters for new week using secure RPC
+          await supabase.rpc('reset_weekly_counters_if_needed');
+          
+          // Refetch to get updated data
           const { data: resetData } = await supabase
             .from('usage_counters')
-            .update({
-              weekly_menus: 0,
-              weekly_pdfs: 0,
-              week_start_date: currentWeekStart,
-            })
+            .select('*')
             .eq('user_id', user.id)
-            .select()
             .single();
 
           if (resetData) {
             setUsage({
-              weeklyMenus: 0,
-              weeklyPdfs: 0,
+              weeklyMenus: resetData.weekly_menus,
+              weeklyPdfs: resetData.weekly_pdfs,
               totalSavedMenus: resetData.total_saved_menus,
-              weekStartDate: currentWeekStart,
+              weekStartDate: resetData.week_start_date,
             });
           }
         } else {
@@ -267,7 +265,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     return limits?.pdfWatermarked ?? true;
   }, [user, limits]);
 
-  // Usage tracking
+  // Usage tracking - uses secure RPC functions to prevent client-side manipulation
   const incrementMenuGeneration = useCallback(async () => {
     if (!user) {
       incrementGuestMenus();
@@ -277,10 +275,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!usage) return;
 
     try {
-      await supabase
-        .from('usage_counters')
-        .update({ weekly_menus: usage.weeklyMenus + 1 })
-        .eq('user_id', user.id);
+      const { error } = await supabase.rpc('increment_weekly_menus');
+      if (error) throw error;
 
       setUsage(prev => prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null);
     } catch (err) {
@@ -292,10 +288,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!user || !usage) return;
 
     try {
-      await supabase
-        .from('usage_counters')
-        .update({ weekly_pdfs: usage.weeklyPdfs + 1 })
-        .eq('user_id', user.id);
+      const { error } = await supabase.rpc('increment_weekly_pdfs');
+      if (error) throw error;
 
       setUsage(prev => prev ? { ...prev, weeklyPdfs: prev.weeklyPdfs + 1 } : null);
     } catch (err) {
@@ -307,10 +301,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!user || !usage) return;
 
     try {
-      await supabase
-        .from('usage_counters')
-        .update({ total_saved_menus: usage.totalSavedMenus + 1 })
-        .eq('user_id', user.id);
+      const { error } = await supabase.rpc('increment_saved_menus');
+      if (error) throw error;
 
       setUsage(prev => prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null);
     } catch (err) {
