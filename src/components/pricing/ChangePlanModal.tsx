@@ -71,7 +71,7 @@ export function ChangePlanModal({
     if (currentTier === "free") return { price: "$0", label: "" };
     if (currentTier === "home_chef") {
       return currentBillingCycle === "annual"
-        ? { price: "$6.58", label: monthLabel }
+        ? { price: "$79", label: yearLabel }
         : { price: "$7.99", label: monthLabel };
     }
     if (currentTier === "pro_host") {
@@ -102,8 +102,8 @@ export function ChangePlanModal({
         tier: "home_chef",
         billingCycle: "annual",
         displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-        price: "$6.58",
-        priceLabel: `/${monthLabel}`,
+        price: "$79",
+        priceLabel: `/${yearLabel}`,
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
         valueProps: [
@@ -276,8 +276,8 @@ export function ChangePlanModal({
           tier: "home_chef",
           billingCycle: "annual",
           displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$6.58",
-          priceLabel: `/${monthLabel}`,
+          price: "$79",
+          priceLabel: `/${yearLabel}`,
           direction: "switch",
           directionLabel: getChangePlanText("directionSwitch"),
           valueProps: [
@@ -331,8 +331,8 @@ export function ChangePlanModal({
           tier: "home_chef",
           billingCycle: "annual",
           displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$6.58",
-          priceLabel: `/${monthLabel}`,
+          price: "$79",
+          priceLabel: `/${yearLabel}`,
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
@@ -400,8 +400,8 @@ export function ChangePlanModal({
           tier: "home_chef",
           billingCycle: "annual",
           displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$6.58",
-          priceLabel: `/${monthLabel}`,
+          price: "$79",
+          priceLabel: `/${yearLabel}`,
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
