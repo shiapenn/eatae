@@ -693,7 +693,7 @@ export const translations = {
       title: "Change Plan",
       subtitle: "Select a new plan to upgrade or downgrade your subscription.",
       currentPlan: "Current Plan",
-      selectNewPlan: "Select TARGET Plan",
+      selectTargetPlan: "Select TARGET Plan",
       selectPlanPlaceholder: "Choose a plan...",
       confirmChange: "Confirm Change",
       // Direction labels
@@ -1624,7 +1624,7 @@ export const translations = {
       title: "\u66F4\u6539\u65B9\u6848",
       subtitle: "\u9009\u62E9\u65B0\u65B9\u6848\u4EE5\u5347\u7EA7\u6216\u964D\u7EA7\u60A8\u7684\u8BA2\u9605\u3002",
       currentPlan: "\u5F53\u524D\u65B9\u6848",
-      selectNewPlan: "\u9009\u62E9\u65B0\u65B9\u6848",
+      selectTargetPlan: "\u9009\u62e9\u76ee\u6807\u65b9\u6848",
       selectPlanPlaceholder: "\u9009\u62E9\u4E00\u4E2A\u65B9\u6848...",
       confirmChange: "\u786E\u8BA4\u66F4\u6539",
       // Direction labels
