@@ -308,7 +308,7 @@ export default function AccountBilling() {
             {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">Storage Limits</h2>
+                <h2 className="text-lg font-medium text-charcoal">STORAGE LIMITS</h2>
                 <TotalLimitsDisplay usage={usage} limits={limits} />
                 <p className="text-xs text-stone">Total saved menus across your account (does not reset)</p>
               </div>
