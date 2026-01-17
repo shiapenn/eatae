@@ -76,7 +76,7 @@ export function ChangePlanModal({
     }
     if (currentTier === "pro_host") {
       return currentBillingCycle === "annual"
-        ? { price: "$14.08", label: monthLabel }
+        ? { price: "$169", label: yearLabel }
         : { price: "$16.99", label: monthLabel };
     }
     return { price: "", label: "" };
@@ -136,7 +136,7 @@ export function ChangePlanModal({
         tier: "pro_host",
         billingCycle: "annual",
         displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-        price: "$14.08",
+        price: "$169",
         priceLabel: `/${monthLabel}`,
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
@@ -172,7 +172,7 @@ export function ChangePlanModal({
           tier: "pro_host",
           billingCycle: "annual",
           displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$14.08",
+          price: "$169",
           priceLabel: `/${monthLabel}`,
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
@@ -242,7 +242,7 @@ export function ChangePlanModal({
           tier: "pro_host",
           billingCycle: "annual",
           displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$14.08",
+          price: "$169",
           priceLabel: `/${monthLabel}`,
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
@@ -383,7 +383,7 @@ export function ChangePlanModal({
           tier: "pro_host",
           billingCycle: "annual",
           displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$14.08",
+          price: "$169",
           priceLabel: `/${monthLabel}`,
           direction: "switch",
           directionLabel: getChangePlanText("directionSwitch"),
