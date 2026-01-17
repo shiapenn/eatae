@@ -46,7 +46,7 @@ export function PricingSection({
 
       {/* Annual Billing Optimization Banner - Trigger #18 */}
       {showAnnualOptimization && (
-        <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5">
+        <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5 py-4">
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
             <span className="font-medium">{t.pricing?.switchToAnnual || "Switch to annual billing"}</span>{" "}
