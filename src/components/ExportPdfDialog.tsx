@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Download, Loader2 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,6 +14,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { loadExternalScript } from '@/lib/loadExternalScript';
 import { useLanguage } from '@/i18n/LanguageContext';
+
+// Sanitize text content to prevent XSS from AI-generated content
+const sanitizeText = (text: string | undefined | null): string => {
+  if (!text) return '';
+  // Use DOMPurify with ALLOWED_TAGS as empty to strip all HTML, keeping only text
+  return DOMPurify.sanitize(text, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+};
 
 declare global {
   interface Window {
@@ -386,15 +394,18 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
       const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
       
-      // Main title font
-      const titleText = isChinese && menu.carteBlanche.phraseCn 
+      // Main title font - sanitize AI-generated content
+      const titleText = sanitizeText(isChinese && menu.carteBlanche.phraseCn 
         ? menu.carteBlanche.phraseCn 
-        : menu.carteBlanche.phrase;
+        : menu.carteBlanche.phrase);
       const titleFont = getFont(titleText, isChinese);
       
-      // SECURITY NOTE: This uses innerHTML with AI-generated content only.
-      // If user-editable menu fields are added in the future, sanitization is required.
-      // Current data flow: AI response -> JSON parse -> display (no direct user input)
+      // Sanitize all AI-generated content before rendering
+      const sanitizedSymbol = sanitizeText(menu.carteBlanche.symbol);
+      const sanitizedPhraseCn = sanitizeText(menu.carteBlanche.phraseCn);
+      const sanitizedManifesto = menu.manifesto.map(line => sanitizeText(line));
+      const sanitizedInputLocation = sanitizeText(input.location);
+      
       root.innerHTML = `
         <div style="width: 794px; height: 1123px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
           <div style="height: 100%; display: flex; flex-direction: column;">
@@ -405,17 +416,17 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
               <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
                 ${titleText}
               </h1>
-              ${isBilingual && menu.carteBlanche.phraseCn ? `
-                <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menu.carteBlanche.phraseCn}</p>
+              ${isBilingual && sanitizedPhraseCn ? `
+                <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${sanitizedPhraseCn}</p>
               ` : ''}
               <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
-                ${menu.carteBlanche.symbol}
+                ${sanitizedSymbol}
               </p>
             </header>
 
             <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-              ${menu.manifesto.map((line, i) => `
-                <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < menu.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
+              ${sanitizedManifesto.map((line, i) => `
+                <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
                   ${line}
                 </p>
               `).join('')}
@@ -423,7 +434,10 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
 
             <div style="flex: 1;">
               ${menu.dishes.map((dish, index) => {
-                const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+                const sanitizedDishName = sanitizeText(dish.name);
+                const sanitizedDishNameCn = sanitizeText(dish.nameCn);
+                const sanitizedDishIntro = sanitizeText(dish.intro);
+                const dishNameText = isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
                 const dishNameFont = getFont(dishNameText, isChinese);
                 return `
                 <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
@@ -436,8 +450,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                         <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
                           ${dishNameText}
                         </h3>
-                        ${isBilingual && dish.nameCn ? `
-                          <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${dish.nameCn}</p>
+                        ${isBilingual && sanitizedDishNameCn ? `
+                          <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${sanitizedDishNameCn}</p>
                         ` : ''}
                       </div>
                     </div>
@@ -445,8 +459,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                       ${currencySymbol}${dish.cost}
                     </span>
                   </div>
-                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(dish.intro, isChinese)};">
-                    ${dish.intro}
+                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
+                    ${sanitizedDishIntro}
                   </p>
                 </div>
               `}).join('')}
@@ -460,7 +474,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                 </span>
               </div>
               <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${fontSerif};">
-                Generated by WhatEat \u2022 ${input.location} \u2022 ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                Generated by WhatEat \u2022 ${sanitizedInputLocation} \u2022 ${new Date(input.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
               </p>
             </footer>
           </div>
