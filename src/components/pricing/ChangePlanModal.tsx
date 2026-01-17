@@ -479,7 +479,7 @@ export function ChangePlanModal({
             </div>
           </div>
 
-          {/* Select New Plan Dropdown */}
+          {/* Select Target Plan Dropdown */}
           <div className="space-y-2">
             <p className="text-xs text-stone uppercase tracking-wide">
               {t.changePlan?.selectNewPlan || "Select Target Plan"}
