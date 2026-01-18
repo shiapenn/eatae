@@ -111,8 +111,7 @@ export function WatermarkedPdfPreview({
         {/* Actions */}
         <div className="space-y-3">
           <Button variant="hero" size="lg" className="w-full gap-2" onClick={handleSignUp}>
-            <Lock className="w-4 h-4" />
-            {t.authGate?.signUpForFullPdf || 'Sign up for full PDF'}
+            {t.authGate?.ctaExportPdf || 'Create account to export clean PDFs'}
           </Button>
           <Button
             variant="ghost"
@@ -120,8 +119,17 @@ export function WatermarkedPdfPreview({
             className="w-full text-stone"
             onClick={() => onOpenChange(false)}
           >
-            {t.authGate?.maybeLater || 'Maybe later'}
+            {t.authGate?.continueAsGuest || 'Continue as guest'}
           </Button>
+          <p className="text-center text-sm text-stone">
+            {t.authGate?.alreadyHaveAccount || 'Already have an account?'}{' '}
+            <button
+              onClick={handleSignUp}
+              className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+            >
+              {t.authGate?.logIn || 'Log in'}
+            </button>
+          </p>
         </div>
       </DialogContent>
     </Dialog>

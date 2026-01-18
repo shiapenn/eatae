@@ -92,11 +92,20 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
         {/* Footer - CTAs */}
         <div className="bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
           <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
-            {t.authGate.signUpToUnlock}
+            {t.authGate?.ctaViewRecipe || 'Create account to view full recipes'}
           </Button>
           <Button variant="ghost" onClick={onContinueAsGuest} className="w-full text-stone">
-            {t.authGate.continueAsGuest}
+            {t.authGate?.continueAsGuest || 'Continue as guest'}
           </Button>
+          <p className="text-center text-sm text-stone">
+            {t.authGate?.alreadyHaveAccount || 'Already have an account?'}{' '}
+            <button
+              onClick={onSignUp}
+              className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+            >
+              {t.authGate?.logIn || 'Log in'}
+            </button>
+          </p>
         </div>
       </div>
     </div>
