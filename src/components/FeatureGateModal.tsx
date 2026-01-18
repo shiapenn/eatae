@@ -92,9 +92,9 @@ export function FeatureGateModal({
 
           {onContinueAsGuest && (
             <Button
-              variant="outline"
+              variant="gold"
               size="lg"
-              className="w-full text-stone hover:text-charcoal font-serif"
+              className="w-full text-stone hover:text-charcoal"
               onClick={handleContinueAsGuest}
             >
               {t.authGate?.continueAsGuest || "Continue as guest"}
