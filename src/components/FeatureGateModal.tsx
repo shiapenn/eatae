@@ -91,7 +91,7 @@ export function FeatureGateModal({
           </Button>
 
           {onContinueAsGuest && (
-            <Button variant="gold" size="lg" className="w-full" onClick={handleContinueAsGuest}>
+            <Button variant="ghost" size="lg" className="w-full" onClick={handleContinueAsGuest}>
               {t.authGate?.continueAsGuest || "Continue as guest"}
             </Button>
           )}
