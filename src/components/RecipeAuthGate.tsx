@@ -82,7 +82,7 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
           <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
             {t.authGate?.ctaViewRecipe || "Create account to view full recipes"}
           </Button>
-          <Button variant="gold" onClick={onContinueAsGuest} className="w-full text-stone">
+          <Button variant="gold" onClick={onContinueAsGuest} className="w-full">
             {t.authGate?.continueAsGuest || "Continue as guest"}
           </Button>
           <p className="text-center text-sm text-stone">
