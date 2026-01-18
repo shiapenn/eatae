@@ -15,7 +15,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         // WhatEat custom variants
         hero: "bg-charcoal text-ivory font-serif text-base tracking-wide hover:bg-charcoal/90 hover:scale-[1.02] active:scale-[0.98]",
-        gold: "bg-gold text-charcoal font-serif text-base hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
+        gold: "bg-gold text-charcoal font-serif text-base tracking-wide hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
         minimal:
           "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide",
         elegant:
