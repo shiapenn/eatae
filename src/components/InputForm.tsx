@@ -266,7 +266,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     type="date"
                     value={input.date}
                     onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                    className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                    className="h-12 w-full max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                   />
                 </div>
               </div>
