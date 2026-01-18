@@ -14,7 +14,7 @@ const buttonVariants = cva("inline-flex items-center justify-center gap-2 whites
       // WhatEat custom variants
       hero: "bg-charcoal text-ivory font-serif text-base tracking-wide hover:bg-charcoal/90 hover:scale-[1.02] active:scale-[0.98]",
       gold: "bg-gold text-charcoal font-medium hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
-      minimal: "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif text-base tracking-wide",
+      minimal: "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide",
       elegant: "bg-ivory text-charcoal border border-stone/30 hover:border-gold hover:shadow-sm font-serif tracking-wide"
     },
     size: {
