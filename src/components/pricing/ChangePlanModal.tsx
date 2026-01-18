@@ -589,11 +589,11 @@ export function ChangePlanModal({
                   border: "1px solid rgba(194, 168, 107, 0.2)",
                 }}
               >
-                <p
-                  dangerouslySetInnerHTML={{
-                    __html: selectedOption.tips.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"),
-                  }}
-                />
+                <p>
+                  {selectedOption.tips.split(/\*\*/).map((part, i) =>
+                    i % 2 === 0 ? part : <strong key={i}>{part}</strong>
+                  )}
+                </p>
               </div>
             </div>
           )}
