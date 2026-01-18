@@ -79,10 +79,10 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
 
         {/* Footer - CTAs */}
         <div className="bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
-          <Button variant="hero" size="lg" className="w-full" onClick={onSignUp} className="w-full gap-2">
+          <Button variant="hero" size="lg" className="w-full" onClick={onSignUp}>
             {t.authGate?.ctaViewRecipe || "Create account to view full recipes"}
           </Button>
-          <Button variant="gold" size="lg" className="w-full" onClick={onContinueAsGuest} className="w-full">
+          <Button variant="gold" size="lg" className="w-full" onClick={onContinueAsGuest}>
             {t.authGate?.continueAsGuest || "Continue as guest"}
           </Button>
           <p className="text-center text-sm text-stone">
