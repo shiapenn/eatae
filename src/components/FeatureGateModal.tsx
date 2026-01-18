@@ -1,12 +1,12 @@
 // Feature Gate Modal - Shows auth prompt with value proposition
 // Appears when unregistered users attempt restricted actions
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Check, Lock, Sparkles } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { GatedFeature } from '@/hooks/useAuthGate';
-import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Check, Lock, Sparkles } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { GatedFeature } from "@/hooks/useAuthGate";
+import { cn } from "@/lib/utils";
 
 interface FeatureGateModalProps {
   open: boolean;
@@ -56,12 +56,8 @@ export function FeatureGateModal({
           <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-gold mb-4">
             {FEATURE_ICONS[feature]}
           </div>
-          <DialogTitle className="font-serif text-2xl text-charcoal">
-            {featureMessage.title}
-          </DialogTitle>
-          <DialogDescription className="text-stone">
-            {featureMessage.description}
-          </DialogDescription>
+          <DialogTitle className="font-serif text-2xl text-charcoal">{featureMessage.title}</DialogTitle>
+          <DialogDescription className="text-stone">{featureMessage.description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -78,45 +74,40 @@ export function FeatureGateModal({
           </ul>
 
           {/* Free badge - only show for non-save_menu features */}
-          {feature !== 'save_menu' && (
+          {feature !== "save_menu" && (
             <div className="flex items-center justify-center gap-2 py-2">
               <span className="text-xs font-medium text-gold bg-gold/10 px-3 py-1 rounded-full">
-                {t.authGate?.freeForever || 'Free forever'}
+                {t.authGate?.freeForever || "Free forever"}
               </span>
             </div>
           )}
         </div>
 
         <div className="space-y-3">
-          <Button
-            variant="hero"
-            size="lg"
-            className="w-full"
-            onClick={handleSignUp}
-          >
-            {feature === 'view_recipe' && (t.authGate?.ctaViewRecipe || 'Create account to view full recipes')}
-            {feature === 'save_menu' && (t.authGate?.ctaSaveMenu || 'Create account to save this menu')}
-            {feature === 'export_pdf' && (t.authGate?.ctaExportPdf || 'Create account to export clean PDFs')}
+          <Button variant="hero" size="lg" className="w-full" onClick={handleSignUp}>
+            {feature === "view_recipe" && (t.authGate?.ctaViewRecipe || "Create account to view full recipes")}
+            {feature === "save_menu" && (t.authGate?.ctaSaveMenu || "Create account to save this menu")}
+            {feature === "export_pdf" && (t.authGate?.ctaExportPdf || "Create account to export clean PDFs")}
           </Button>
 
           {onContinueAsGuest && (
             <Button
-              variant="ghost"
+              variant="outline"
               size="lg"
               className="w-full text-stone hover:text-charcoal"
               onClick={handleContinueAsGuest}
             >
-              {t.authGate?.continueAsGuest || 'Continue as guest'}
+              {t.authGate?.continueAsGuest || "Continue as guest"}
             </Button>
           )}
 
           <p className="text-center text-sm text-stone">
-            {t.authGate?.alreadyHaveAccount || 'Already have an account?'}{' '}
+            {t.authGate?.alreadyHaveAccount || "Already have an account?"}{" "}
             <button
               onClick={handleSignUp}
               className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
             >
-              {t.authGate?.logIn || 'Log in'}
+              {t.authGate?.logIn || "Log in"}
             </button>
           </p>
         </div>
