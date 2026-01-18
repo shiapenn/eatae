@@ -623,6 +623,13 @@ export const translations = {
       printReady: "Print-ready A4 formatting",
       signUpForFullPdf: "Create a free account for full PDF",
       maybeLater: "Maybe later",
+      // Dynamic CTAs based on feature
+      ctaViewRecipe: "Create account to view full recipes",
+      ctaSaveMenu: "Create account to save this menu",
+      ctaExportPdf: "Create account to export clean PDFs",
+      // Login link
+      alreadyHaveAccount: "Already have an account?",
+      logIn: "Log in",
     },
 
     // Navigation
@@ -1558,20 +1565,27 @@ export const translations = {
 
     // Auth Gate
     authGate: {
-      freeForever: "永久免费",
-      signUpToUnlock: "免费创建账户解锁",
-      continueAsGuest: "以访客身份继续",
-      signUpToSeeFullRecipe: "免费创建账户查看完整食谱",
-      pdfPreviewTitle: "PDF 导出预览",
-      pdfPreviewDescription: "查看您的菜单 PDF 效果",
-      samplePreview: "示例预览",
-      fullVersionIncludes: "完整版包含：",
-      allDishes: "所有菜品及完整描述",
-      elegantTemplates: "多种精美模板设计",
-      costBreakdown: "主厨笔记和成本明细",
-      printReady: "可打印 A4 格式",
+      freeForever: "\u6C38\u4E45\u514D\u8D39",
+      signUpToUnlock: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u89E3\u9501",
+      continueAsGuest: "\u4EE5\u8BBF\u5BA2\u8EAB\u4EFD\u7EE7\u7EED",
+      signUpToSeeFullRecipe: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u67E5\u770B\u5B8C\u6574\u98DF\u8C31",
+      pdfPreviewTitle: "PDF \u5BFC\u51FA\u9884\u89C8",
+      pdfPreviewDescription: "\u67E5\u770B\u60A8\u7684\u83DC\u5355 PDF \u6548\u679C",
+      samplePreview: "\u793A\u4F8B\u9884\u89C8",
+      fullVersionIncludes: "\u5B8C\u6574\u7248\u5305\u542B\uFF1A",
+      allDishes: "\u6240\u6709\u83DC\u54C1\u53CA\u5B8C\u6574\u63CF\u8FF0",
+      elegantTemplates: "\u591A\u79CD\u7CBE\u7F8E\u6A21\u677F\u8BBE\u8BA1",
+      costBreakdown: "\u4E3B\u53A8\u7B14\u8BB0\u548C\u6210\u672C\u660E\u7EC6",
+      printReady: "\u53EF\u6253\u5370 A4 \u683C\u5F0F",
       signUpForFullPdf: "\u514D\u8D39\u521B\u5EFA\u8D26\u6237\u83B7\u53D6\u5B8C\u6574 PDF",
       maybeLater: "\u7A0D\u540E\u518D\u8BF4",
+      // Dynamic CTAs based on feature
+      ctaViewRecipe: "\u521B\u5EFA\u8D26\u6237\u67E5\u770B\u5B8C\u6574\u98DF\u8C31",
+      ctaSaveMenu: "\u521B\u5EFA\u8D26\u6237\u4FDD\u5B58\u6B64\u83DC\u5355",
+      ctaExportPdf: "\u521B\u5EFA\u8D26\u6237\u5BFC\u51FA\u6E05\u6670 PDF",
+      // Login link
+      alreadyHaveAccount: "\u5DF2\u6709\u8D26\u6237\uFF1F",
+      logIn: "\u767B\u5F55",
     },
 
     // Navigation

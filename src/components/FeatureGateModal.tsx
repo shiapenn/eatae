@@ -94,22 +94,12 @@ export function FeatureGateModal({
             className="w-full"
             onClick={handleSignUp}
           >
-            {t.authGate?.signUpToUnlock || 'Sign up to unlock'}
+            {feature === 'view_recipe' && (t.authGate?.ctaViewRecipe || 'Create account to view full recipes')}
+            {feature === 'save_menu' && (t.authGate?.ctaSaveMenu || 'Create account to save this menu')}
+            {feature === 'export_pdf' && (t.authGate?.ctaExportPdf || 'Create account to export clean PDFs')}
           </Button>
 
-          {feature === 'save_menu' && (
-            <p className="text-center text-sm text-stone">
-              {t.auth?.haveAccount || 'Already have an account?'}{' '}
-              <button
-                onClick={handleSignUp}
-                className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
-              >
-                {t.auth?.logIn || 'Log in'}
-              </button>
-            </p>
-          )}
-
-          {onContinueAsGuest && feature !== 'save_menu' && (
+          {onContinueAsGuest && (
             <Button
               variant="ghost"
               size="lg"
@@ -119,6 +109,16 @@ export function FeatureGateModal({
               {t.authGate?.continueAsGuest || 'Continue as guest'}
             </Button>
           )}
+
+          <p className="text-center text-sm text-stone">
+            {t.authGate?.alreadyHaveAccount || 'Already have an account?'}{' '}
+            <button
+              onClick={handleSignUp}
+              className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+            >
+              {t.authGate?.logIn || 'Log in'}
+            </button>
+          </p>
         </div>
       </DialogContent>
     </Dialog>
