@@ -1,10 +1,10 @@
 // Recipe Auth Gate Component - Shown to unauthenticated users
 // No recipe content shown at all, just auth gate with value props
 
-import { Lock, ChefHat, List, BookOpen, Utensils } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dish } from '@/types/menu';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { Lock, ChefHat, List, BookOpen, Utensils } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dish } from "@/types/menu";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface RecipeAuthGateProps {
   dish: Dish;
@@ -15,14 +15,11 @@ interface RecipeAuthGateProps {
 
 export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: RecipeAuthGateProps) {
   const { t } = useLanguage();
-  
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
@@ -30,14 +27,9 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
         <div className="bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
           <div>
             <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
-            {dish.nameCn && (
-              <p className="text-lg font-serif text-stone">{dish.nameCn}</p>
-            )}
+            {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-stone hover:text-charcoal transition-colors"
-          >
+          <button onClick={onClose} className="p-2 text-stone hover:text-charcoal transition-colors">
             <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -52,12 +44,8 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
             <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-4">
               <Lock className="w-8 h-8 text-gold" />
             </div>
-            <h3 className="text-xl font-serif text-charcoal mb-2">
-              {t.upgradeTriggers.recipeAccess.title}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t.upgradeTriggers.recipeAccess.description}
-            </p>
+            <h3 className="text-xl font-serif text-charcoal mb-2">{t.upgradeTriggers.recipeAccess.title}</h3>
+            <p className="text-sm text-muted-foreground">{t.upgradeTriggers.recipeAccess.description}</p>
           </div>
 
           {/* Value props */}
@@ -92,18 +80,18 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
         {/* Footer - CTAs */}
         <div className="bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
           <Button variant="hero" onClick={onSignUp} className="w-full gap-2">
-            {t.authGate?.ctaViewRecipe || 'Create account to view full recipes'}
+            {t.authGate?.ctaViewRecipe || "Create account to view full recipes"}
           </Button>
-          <Button variant="ghost" onClick={onContinueAsGuest} className="w-full text-stone">
-            {t.authGate?.continueAsGuest || 'Continue as guest'}
+          <Button variant="outline" onClick={onContinueAsGuest} className="w-full text-stone">
+            {t.authGate?.continueAsGuest || "Continue as guest"}
           </Button>
           <p className="text-center text-sm text-stone">
-            {t.authGate?.alreadyHaveAccount || 'Already have an account?'}{' '}
+            {t.authGate?.alreadyHaveAccount || "Already have an account?"}{" "}
             <button
               onClick={onSignUp}
               className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
             >
-              {t.authGate?.logIn || 'Log in'}
+              {t.authGate?.logIn || "Log in"}
             </button>
           </p>
         </div>
