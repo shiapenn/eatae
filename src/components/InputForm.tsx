@@ -19,14 +19,6 @@ import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { SubscriptionTier } from "@/types/subscription";
 
-// Context for enhanced auth modal messaging
-export interface SilentTriggerContext {
-  hasComplexPreferences: boolean;
-  preferenceCount: number;
-  hasPremiumEquipment: boolean;
-  premiumDevices: string[];
-}
-
 interface InputFormProps {
   onGenerate: (input: MenuInput) => void;
   initialInput?: MenuInput | null;
@@ -55,17 +47,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       restrictions: [],
     },
   );
-
-  // Track silent triggers for unauthenticated users (enhanced auth modal)
-  const [silentTriggerContext, setSilentTriggerContext] = useState<SilentTriggerContext>({
-    hasComplexPreferences: false,
-    preferenceCount: 0,
-    hasPremiumEquipment: false,
-    premiumDevices: [],
-  });
-
-  // State for showing auth modal with enhanced messaging
-  const [showEnhancedAuthModal, setShowEnhancedAuthModal] = useState(false);
 
   // Set default date to next Saturday if not provided
   useEffect(() => {
@@ -100,25 +81,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     const currentTier = subscription.subscription?.tier || "free";
     const isAuthenticated = !!user;
     const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
-    const premiumInSelection = newDevices.filter((d) => PREMIUM_DEVICES.includes(d));
 
-    // For unauthenticated users: Allow selection but track for silent trigger
-    if (!isAuthenticated) {
-      setInput((prev) => ({ ...prev, devices: newDevices }));
-      
-      // Update silent trigger context for enhanced auth modal
-      if (hasPremium) {
-        setSilentTriggerContext((prev) => ({
-          ...prev,
-          hasPremiumEquipment: true,
-          premiumDevices: premiumInSelection,
-        }));
-      }
-      return;
-    }
-
-    // For authenticated free tier users: HARD BLOCK premium equipment
-    if (currentTier === "free" && hasPremium) {
+    // For unauthenticated users OR free tier: HARD BLOCK premium equipment
+    // Treat guests the same as free-tier users to prevent bypass via post-login save
+    if ((!isAuthenticated || currentTier === "free") && hasPremium) {
       // Remove premium devices from selection
       const filteredDevices = newDevices.filter((d) => !PREMIUM_DEVICES.includes(d));
       setInput((prev) => ({ ...prev, devices: filteredDevices }));
@@ -153,34 +119,23 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
   const handlePreferencesChange = useCallback(
     (allergens: string[], restrictions: string[]) => {
-      const isAuthenticated = !!user;
-      const totalPrefs = allergens.length + restrictions.length;
-
-      // For unauthenticated users: Track for silent trigger
-      if (!isAuthenticated && totalPrefs >= 4) {
-        setSilentTriggerContext((prev) => ({
-          ...prev,
-          hasComplexPreferences: true,
-          preferenceCount: totalPrefs,
-        }));
-      }
-
       // Update input for allowed selections (limit is enforced by PreferencesAccordion)
       setInput((prev) => ({ ...prev, allergens, restrictions }));
     },
-    [user],
+    [],
   );
 
-  // Handle when preference limit is exceeded (for free tier users)
+  // Handle when preference limit is exceeded (for unauthenticated users AND free tier users)
   const handlePreferenceLimitExceeded = useCallback(() => {
     const currentTier = subscription.subscription?.tier || "free";
-    if (currentTier === "free") {
+    // Trigger for both unauthenticated and free-tier users
+    if (!user || currentTier === "free") {
       upgradeTriggers.triggerUpgrade("complex_preferences", {
         targetTier: "home_chef",
         preferenceCount: input.allergens.length + input.restrictions.length,
       });
     }
-  }, [subscription.subscription?.tier, upgradeTriggers, input.allergens.length, input.restrictions.length]);
+  }, [user, subscription.subscription?.tier, upgradeTriggers, input.allergens.length, input.restrictions.length]);
 
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
@@ -376,10 +331,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             {/* Equipment Accordion */}
             <EquipmentAccordion selectedDevices={input.devices} onDevicesChange={handleDevicesChange} />
 
-            {/* Preferences Accordion - Pass maxPreferences=3 for free tier authenticated users */}
+            {/* Preferences Accordion - Pass maxPreferences=3 for unauthenticated users AND free tier users */}
             <PreferencesAccordion 
               onPreferencesChange={handlePreferencesChange}
-              maxPreferences={user && (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
+              maxPreferences={!user || (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
               onLimitExceeded={handlePreferenceLimitExceeded}
             />
 
