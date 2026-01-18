@@ -97,6 +97,18 @@ export function FeatureGateModal({
             {t.authGate?.signUpToUnlock || 'Sign up to unlock'}
           </Button>
 
+          {feature === 'save_menu' && (
+            <p className="text-center text-sm text-stone">
+              {t.auth?.haveAccount || 'Already have an account?'}{' '}
+              <button
+                onClick={handleSignUp}
+                className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+              >
+                {t.auth?.logIn || 'Log in'}
+              </button>
+            </p>
+          )}
+
           {onContinueAsGuest && feature !== 'save_menu' && (
             <Button
               variant="ghost"
