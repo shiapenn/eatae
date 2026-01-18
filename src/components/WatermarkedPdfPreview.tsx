@@ -105,7 +105,7 @@ export function WatermarkedPdfPreview({ open, onOpenChange, menu, input, onSignU
           <Button variant="hero" size="lg" className="w-full gap-2" onClick={handleSignUp}>
             {t.authGate?.ctaExportPdf || "Create account to export clean PDFs"}
           </Button>
-          <Button variant="gold" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
             {t.authGate?.continueAsGuest || "Continue as guest"}
           </Button>
           <p className="text-center text-sm text-stone">
