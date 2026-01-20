@@ -181,7 +181,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           size="sm"
           onClick={handleDeleteClick}
           disabled={!deletionState.enabled}
-          className="w-full text-sm h-9 sm:h-10"
+          className="text-sm h-9 sm:h-10"
         >
           {t.deleteAccount?.button || "Delete your account"}
         </Button>
