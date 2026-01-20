@@ -163,9 +163,9 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
 
   return (
     <>
-      <div className="space-y-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:p-4">
+      <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
         <div>
-          <h2 className="text-sm font-medium text-destructive flex items-center gap-2">
+          <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
             <Trash2 className="w-4 h-4" />
             {t.deleteAccount?.title || "Delete Account"}
           </h2>
