@@ -183,7 +183,6 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           disabled={!deletionState.enabled}
           className="w-full text-sm h-9 sm:h-10"
         >
-          <Trash2 className="w-4 h-4 mr-2" />
           {t.deleteAccount?.button || "Delete your account"}
         </Button>
       </div>
