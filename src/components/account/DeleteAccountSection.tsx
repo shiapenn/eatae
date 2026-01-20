@@ -4,13 +4,13 @@
 // State B: Canceled but in grace period (disabled)
 // State C: Post-billing period or free tier (enabled)
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Loader2, Trash2 } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { supabase } from '@/integrations/supabase/client';
-import { DeleteFeedbackDialog } from './DeleteFeedbackDialog';
-import { DeleteConfirmDialog } from './DeleteConfirmDialog';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Trash2 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
+import { DeleteFeedbackDialog } from "./DeleteFeedbackDialog";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 interface DeleteAccountSectionProps {
   userId: string;
@@ -33,7 +33,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [selectedFeedback, setSelectedFeedback] = useState<string[]>([]);
-  const [otherFeedback, setOtherFeedback] = useState('');
+  const [otherFeedback, setOtherFeedback] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -44,20 +44,20 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     try {
       // Fetch subscription data
       const { data: subscription, error } = await supabase
-        .from('subscriptions')
-        .select('tier, status, cancel_at_period_end, current_period_end')
-        .eq('user_id', userId)
+        .from("subscriptions")
+        .select("tier, status, cancel_at_period_end, current_period_end")
+        .eq("user_id", userId)
         .single();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching subscription:', error);
+      if (error && error.code !== "PGRST116") {
+        console.error("Error fetching subscription:", error);
       }
 
       // Determine deletion state
       const state = calculateDeletionState(subscription);
       setDeletionState(state);
     } catch (error) {
-      console.error('Error in fetchDeletionState:', error);
+      console.error("Error in fetchDeletionState:", error);
       // Default to enabled for free users if error
       setDeletionState({ enabled: true, message: null, endDate: null });
     } finally {
@@ -67,24 +67,23 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
 
   const calculateDeletionState = (subscription: any): DeletionState => {
     // No subscription or free tier = can delete
-    if (!subscription || subscription.tier === 'free') {
+    if (!subscription || subscription.tier === "free") {
       return { enabled: true, message: null, endDate: null };
     }
 
     const now = new Date();
-    const endDate = subscription.current_period_end 
-      ? new Date(subscription.current_period_end) 
-      : null;
-    
-    const formattedEndDate = endDate 
-      ? endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    const endDate = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
+
+    const formattedEndDate = endDate
+      ? endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
       : null;
 
     // State A: Active subscription (not canceled)
-    if (subscription.status === 'active' && !subscription.cancel_at_period_end) {
+    if (subscription.status === "active" && !subscription.cancel_at_period_end) {
       return {
         enabled: false,
-        message: t.deleteAccount?.stateActiveMessage || 
+        message:
+          t.deleteAccount?.stateActiveMessage ||
           `You can cancel your subscription now. Your account will remain active until ${formattedEndDate}. You may delete your account after that date.`,
         endDate: formattedEndDate,
       };
@@ -94,7 +93,8 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     if (subscription.cancel_at_period_end && endDate && now < endDate) {
       return {
         enabled: false,
-        message: t.deleteAccount?.stateCanceledMessage ||
+        message:
+          t.deleteAccount?.stateCanceledMessage ||
           `You've canceled your subscription. Your account will remain active until ${formattedEndDate}. You may delete your account after that date.`,
         endDate: formattedEndDate,
       };
@@ -120,11 +120,11 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
       const accessToken = sessionData.session?.access_token;
 
       if (!accessToken) {
-        throw new Error('Not authenticated');
+        throw new Error("Not authenticated");
       }
 
       // Call delete account edge function
-      const response = await supabase.functions.invoke('delete-account', {
+      const response = await supabase.functions.invoke("delete-account", {
         body: {
           feedback: selectedFeedback,
           otherFeedback: otherFeedback.trim() || null,
@@ -135,16 +135,16 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
       });
 
       if (response.error) {
-        throw new Error(response.error.message || 'Failed to delete account');
+        throw new Error(response.error.message || "Failed to delete account");
       }
 
       // Sign out and redirect
       await supabase.auth.signOut();
-      
+
       // Show success message and redirect
-      window.location.href = '/?deleted=true';
+      window.location.href = "/?deleted=true";
     } catch (error) {
-      console.error('Error deleting account:', error);
+      console.error("Error deleting account:", error);
       setIsDeleting(false);
       setShowConfirmDialog(false);
     }
@@ -159,10 +159,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
   }
 
   // Format message with actual end date
-  const displayMessage = deletionState.message?.replace(
-    /\$\{formattedEndDate\}/g, 
-    deletionState.endDate || ''
-  );
+  const displayMessage = deletionState.message?.replace(/\$\{formattedEndDate\}/g, deletionState.endDate || "");
 
   return (
     <>
@@ -170,11 +167,11 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
         <div>
           <h2 className="text-sm font-medium text-destructive flex items-center gap-2">
             <Trash2 className="w-4 h-4" />
-            {t.deleteAccount?.title || 'Delete Account'}
+            {t.deleteAccount?.title || "Delete Account"}
           </h2>
           <p className="text-xs text-stone mt-1">
             {deletionState.enabled
-              ? (t.deleteAccount?.descriptionEnabled || 'Permanently remove all your data from WhatEat.')
+              ? t.deleteAccount?.descriptionEnabled || "Permanently remove all your data from WhatEat."
               : displayMessage}
           </p>
         </div>
@@ -184,10 +181,10 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           size="sm"
           onClick={handleDeleteClick}
           disabled={!deletionState.enabled}
-          className="text-sm h-9 sm:h-10"
+          className="w-full text-sm h-9 sm:h-10"
         >
           <Trash2 className="w-4 h-4 mr-2" />
-          {t.deleteAccount?.button || 'Delete your account'}
+          {t.deleteAccount?.button || "Delete your account"}
         </Button>
       </div>
 
