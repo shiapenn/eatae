@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Heart } from "lucide-react";
+import { HeartCrack } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface DeleteFeedbackDialogProps {
@@ -68,7 +68,7 @@ export function DeleteFeedbackDialog({
         <DialogHeader>
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             {t.deleteAccount?.feedbackTitle || "We're sorry to see you go"}
-            <Heart className="w-5 h-5 text-destructive" />
+            <HeartCrack className="w-5 h-5 text-destructive" />
           </DialogTitle>
           <DialogDescription className="text-stone leading-relaxed">
             {t.deleteAccount?.feedbackDescription ||
