@@ -940,15 +940,18 @@ export const translations = {
       title: "Delete Account",
       button: "Delete your account",
       descriptionEnabled: "Permanently remove all your data from WhatEat.",
-      stateActiveMessage: "You can cancel your subscription now. Your account will remain active until {endDate}. You may delete your account after that date.",
-      stateCanceledMessage: "You've canceled your subscription. Your account will remain active until {endDate}. You may delete your account after that date.",
+      stateActiveMessage:
+        "You can cancel your subscription now. Your account will remain active until {endDate}. You may delete your account after that date.",
+      stateCanceledMessage:
+        "You've canceled your subscription. Your account will remain active until {endDate}. You may delete your account after that date.",
       feedbackTitle: "We're sorry to see you go",
-      feedbackDescription: "Thank you for being a part of my journey. Saying goodbye is never easy, and it's with a heavy heart that I have to part ways. I truly hope our paths cross again, somewhere, someday.",
+      feedbackDescription:
+        "Thank you for being a part of my journey. Saying goodbye is never easy, and it's with a heavy heart that I have to part ways. I truly hope our paths cross again, somewhere, someday.",
       feedbackPrompt: "Help us improve by sharing why you're leaving (optional):",
-      feedbackBetterAlternative: "Found a better alternative",
-      feedbackTooExpensive: "Too expensive",
-      feedbackDontUseAnymore: "Don't use the service anymore",
-      feedbackMissingFeatures: "Missing features I need",
+      feedbackCulinaryChanged: "My culinary needs have changed",
+      feedbackPreferManually: "I prefer to plan menus manually now",
+      feedbackConcernedAi: "I’m concerned about AI-generated food advice",
+      feedbackForPrivacy: "I’m closing my online accounts for privacy",
       feedbackOther: "Other",
       feedbackOtherPlaceholder: "Tell us more...",
       continueToDelete: "Continue to Deletion",
@@ -1074,9 +1077,12 @@ export const translations = {
       resetsMonday: "\u6BCF\u5468\u4E00\u51CC\u6668 12 \u70B9 (UTC) \u91CD\u7F6E",
       storageNote: "\u60A8\u8D26\u6237\u4E2D\u7684\u603B\u4FDD\u5B58\u83DC\u5355\uFF08\u4E0D\u4F1A\u91CD\u7F6E\uFF09",
       nextRenewal: "\u4E0B\u6B21\u7EED\u671F",
-      freeFeatures: "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210 \u2022 3 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 1 \u4E2A\u5E26\u6C34\u5370 PDF",
-      homeChefFeatures: "\u65E0\u9650\u751F\u6210 \u2022 50 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF",
-      proHostFeatures: "\u65E0\u9650\u4E00\u5207 \u2022 \u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u2022 3\u00D7 \u751F\u6210\u901F\u5EA6",
+      freeFeatures:
+        "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210 \u2022 3 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 1 \u4E2A\u5E26\u6C34\u5370 PDF",
+      homeChefFeatures:
+        "\u65E0\u9650\u751F\u6210 \u2022 50 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF",
+      proHostFeatures:
+        "\u65E0\u9650\u4E00\u5207 \u2022 \u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u2022 3\u00D7 \u751F\u6210\u901F\u5EA6",
       menuGenerations: "\u83DC\u5355\u751F\u6210",
       pdfExports: "PDF \u5BFC\u51FA",
       savedMenus: "\u4FDD\u5B58\u83DC\u5355",
@@ -1917,23 +1923,30 @@ export const translations = {
       title: "\u5220\u9664\u8D26\u6237",
       button: "\u5220\u9664\u60A8\u7684\u8D26\u6237",
       descriptionEnabled: "\u6C38\u4E45\u5220\u9664\u60A8\u5728WhatEat\u7684\u6240\u6709\u6570\u636E\u3002",
-      stateActiveMessage: "\u60A8\u53EF\u4EE5\u73B0\u5728\u53D6\u6D88\u8BA2\u9605\u3002\u60A8\u7684\u8D26\u6237\u5C06\u4FDD\u6301\u6D3B\u8DC3\u5230{endDate}\u3002\u60A8\u53EF\u4EE5\u5728\u8BE5\u65E5\u671F\u4E4B\u540E\u5220\u9664\u8D26\u6237\u3002",
-      stateCanceledMessage: "\u60A8\u5DF2\u53D6\u6D88\u8BA2\u9605\u3002\u60A8\u7684\u8D26\u6237\u5C06\u4FDD\u6301\u6D3B\u8DC3\u5230{endDate}\u3002\u60A8\u53EF\u4EE5\u5728\u8BE5\u65E5\u671F\u4E4B\u540E\u5220\u9664\u8D26\u6237\u3002",
+      stateActiveMessage:
+        "\u60A8\u53EF\u4EE5\u73B0\u5728\u53D6\u6D88\u8BA2\u9605\u3002\u60A8\u7684\u8D26\u6237\u5C06\u4FDD\u6301\u6D3B\u8DC3\u5230{endDate}\u3002\u60A8\u53EF\u4EE5\u5728\u8BE5\u65E5\u671F\u4E4B\u540E\u5220\u9664\u8D26\u6237\u3002",
+      stateCanceledMessage:
+        "\u60A8\u5DF2\u53D6\u6D88\u8BA2\u9605\u3002\u60A8\u7684\u8D26\u6237\u5C06\u4FDD\u6301\u6D3B\u8DC3\u5230{endDate}\u3002\u60A8\u53EF\u4EE5\u5728\u8BE5\u65E5\u671F\u4E4B\u540E\u5220\u9664\u8D26\u6237\u3002",
       feedbackTitle: "\u5F88\u62B1\u6B49\u770B\u5230\u60A8\u79BB\u5F00",
-      feedbackDescription: "\u611F\u8C22\u60A8\u6210\u4E3A\u6211\u65C5\u7A0B\u7684\u4E00\u90E8\u5206\u3002\u8BF4\u518D\u89C1\u4ECE\u6765\u4E0D\u6613\uFF0C\u6211\u5FC3\u60C5\u6C89\u91CD\u5730\u4E0E\u60A8\u5206\u522B\u3002\u771F\u8BDA\u5E0C\u671B\u6211\u4EEC\u7684\u8DEF\u80FD\u518D\u6B21\u4EA4\u6C47\u3002",
-      feedbackPrompt: "\u5E2E\u52A9\u6211\u4EEC\u6539\u8FDB\uFF0C\u544A\u8BC9\u6211\u4EEC\u60A8\u79BB\u5F00\u7684\u539F\u56E0\uFF08\u53EF\u9009\uFF09\uFF1A",
-      feedbackBetterAlternative: "\u627E\u5230\u4E86\u66F4\u597D\u7684\u66FF\u4EE3\u54C1",
-      feedbackTooExpensive: "\u592A\u8D35\u4E86",
-      feedbackDontUseAnymore: "\u4E0D\u518D\u4F7F\u7528\u6B64\u670D\u52A1",
-      feedbackMissingFeatures: "\u7F3A\u5C11\u6211\u9700\u8981\u7684\u529F\u80FD",
+      feedbackDescription:
+        "\u611F\u8C22\u60A8\u6210\u4E3A\u6211\u65C5\u7A0B\u7684\u4E00\u90E8\u5206\u3002\u8BF4\u518D\u89C1\u4ECE\u6765\u4E0D\u6613\uFF0C\u6211\u5FC3\u60C5\u6C89\u91CD\u5730\u4E0E\u60A8\u5206\u522B\u3002\u771F\u8BDA\u5E0C\u671B\u6211\u4EEC\u7684\u8DEF\u80FD\u518D\u6B21\u4EA4\u6C47\u3002",
+      feedbackPrompt:
+        "\u5E2E\u52A9\u6211\u4EEC\u6539\u8FDB\uFF0C\u544A\u8BC9\u6211\u4EEC\u60A8\u79BB\u5F00\u7684\u539F\u56E0\uFF08\u53EF\u9009\uFF09\uFF1A",
+      feedbackCulinaryChanged: "\u6211\u7684\u70f9\u996a\u9700\u6c42\u53d1\u751f\u4e86\u53d8\u5316",
+      feedbackPreferManually: "\u6211\u73b0\u5728\u66f4\u559c\u6b22\u624b\u52a8\u89c4\u5212\u83dc\u5355",
+      feedbackConcernedAi: "\u6211\u62c5\u5fc3\u4eba\u5de5\u667a\u80fd\u751f\u6210\u7684\u996e\u98df\u5efa\u8bae",
+      feedbackForPrivacy:
+        "\u4e3a\u4e86\u4fdd\u62a4\u9690\u79c1\uff0c\u6211\u6b63\u5728\u5173\u95ed\u6211\u7684\u5728\u7ebf\u8d26\u6237",
       feedbackOther: "\u5176\u4ED6",
       feedbackOtherPlaceholder: "\u8BF7\u544A\u8BC9\u6211\u4EEC\u66F4\u591A...",
       continueToDelete: "\u7EE7\u7EED\u5220\u9664",
       confirmTitle: "\u6C38\u4E45\u5220\u9664\u60A8\u7684\u8D26\u6237\uFF1F",
-      confirmDescription: "\u6B64\u64CD\u4F5C\u4E0D\u53EF\u64A4\u9500\u3002\u60A8\u7684\u6240\u6709\u83DC\u5355\u3001\u504F\u597D\u548C\u6570\u636E\u5C06\u88AB\u6C38\u4E45\u5220\u9664\u3002",
+      confirmDescription:
+        "\u6B64\u64CD\u4F5C\u4E0D\u53EF\u64A4\u9500\u3002\u60A8\u7684\u6240\u6709\u83DC\u5355\u3001\u504F\u597D\u548C\u6570\u636E\u5C06\u88AB\u6C38\u4E45\u5220\u9664\u3002",
       confirmButton: "\u786E\u8BA4\u5220\u9664",
       deleting: "\u5220\u9664\u4E2D...",
-      successMessage: "\u60A8\u7684\u8D26\u6237\u5DF2\u88AB\u6C38\u4E45\u5220\u9664\u3002\u611F\u8C22\u60A8\u6210\u4E3AWhatEat\u7684\u4E00\u90E8\u5206\u3002",
+      successMessage:
+        "\u60A8\u7684\u8D26\u6237\u5DF2\u88AB\u6C38\u4E45\u5220\u9664\u3002\u611F\u8C22\u60A8\u6210\u4E3AWhatEat\u7684\u4E00\u90E8\u5206\u3002",
     },
   },
 };
