@@ -112,7 +112,7 @@ export function DeleteFeedbackDialog({
                   value={otherFeedback}
                   onChange={(e) => onOtherFeedbackChange(e.target.value)}
                   placeholder={t.deleteAccount?.feedbackOtherPlaceholder || "Tell us more..."}
-                  className="pl-7 h-10 w-full max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 box-border"
+                  className="ml-7 h-10 w-full max-w-[calc(100%-1.75rem)] bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   maxLength={300}
                 />
               )}
