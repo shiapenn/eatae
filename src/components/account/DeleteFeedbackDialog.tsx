@@ -68,7 +68,7 @@ export function DeleteFeedbackDialog({
         <DialogHeader>
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             {t.deleteAccount?.feedbackTitle || "We're sorry to see you go"}
-            <BrokenHeart className="w-5 h-5 text-destructive" />
+            <Heart className="w-5 h-5 text-destructive" />
           </DialogTitle>
           <DialogDescription className="text-stone leading-relaxed">
             {t.deleteAccount?.feedbackDescription ||
