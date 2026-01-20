@@ -12,6 +12,7 @@ import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard } fr
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { LegalFooter } from '@/components/legal';
+import { DeleteAccountSection } from '@/components/account';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -268,6 +269,9 @@ export default function AccountSettings() {
                 )}
                 {t.account?.saveChanges || "Save Changes"}
               </Button>
+
+              {/* Delete Account Section */}
+              {user && <DeleteAccountSection userId={user.id} />}
             </div>
           </div>
         </div>
