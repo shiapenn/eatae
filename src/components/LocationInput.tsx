@@ -31,7 +31,7 @@ const DEFAULT_SUGGESTIONS: LocationSuggestion[] = [
 ];
 
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [showPermissionDialog, setShowPermissionDialog] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -82,7 +82,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
         searchAbortRef.current = controller;
 
         setIsSearching(true);
-        const results = await searchLocationSuggestions(q, { limit: 6, signal: controller.signal });
+        const results = await searchLocationSuggestions(q, { limit: 6, signal: controller.signal, language });
         setSuggestions(results.length ? results : DEFAULT_SUGGESTIONS);
       } catch {
         setSuggestions(DEFAULT_SUGGESTIONS);
@@ -117,9 +117,11 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
       const { latitude, longitude } = position.coords;
 
+      // Use app language for reverse geocoding
+      const acceptLanguage = language === 'zh' ? 'zh-CN' : 'en';
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`,
-        { headers: { 'Accept-Language': 'en' } }
+        { headers: { 'Accept-Language': acceptLanguage } }
       );
 
       if (!response.ok) return;
