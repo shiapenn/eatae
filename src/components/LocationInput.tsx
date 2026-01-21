@@ -288,12 +288,24 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   // IME composition handlers for smooth Chinese input
+  // Google Places Autocomplete needs a manual trigger after IME composition ends
   const handleCompositionStart = () => {
     isComposingRef.current = true;
   };
 
-  const handleCompositionEnd = () => {
+  const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = false;
+    
+    // After IME composition ends, manually dispatch an input event
+    // This ensures Google Places Autocomplete processes the final composed text
+    const input = e.currentTarget;
+    if (input) {
+      // Small delay to ensure the value is fully committed
+      requestAnimationFrame(() => {
+        const inputEvent = new Event('input', { bubbles: true });
+        input.dispatchEvent(inputEvent);
+      });
+    }
   };
 
   // Clear input and reset selected location
