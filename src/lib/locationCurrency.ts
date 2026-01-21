@@ -166,7 +166,7 @@ async function fetchWithTimeout(
 
 export async function searchLocationSuggestions(
   query: string,
-  opts?: { limit?: number; signal?: AbortSignal; language?: string }
+  opts?: { limit?: number; signal?: AbortSignal }
 ): Promise<LocationSuggestion[]> {
   const q = query.trim();
   if (!q || q.length > 200) return [];
@@ -179,16 +179,12 @@ export async function searchLocationSuggestions(
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("q", q);
 
-  // Map app language to Accept-Language header
-  // 'zh' -> 'zh-CN' for better Chinese results, 'en' -> 'en'
-  const acceptLanguage = opts?.language === 'zh' ? 'zh-CN' : (opts?.language || 'en');
-
   try {
     const res = await fetchWithTimeout(
       url.toString(),
       {
         signal: opts?.signal,
-        headers: { "Accept-Language": acceptLanguage },
+        headers: { "Accept-Language": "en" },
       },
       API_TIMEOUT_MS
     );
