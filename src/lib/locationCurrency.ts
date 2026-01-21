@@ -166,12 +166,15 @@ async function fetchWithTimeout(
 
 export async function searchLocationSuggestions(
   query: string,
-  opts?: { limit?: number; signal?: AbortSignal }
+  opts?: { limit?: number; signal?: AbortSignal; language?: string }
 ): Promise<LocationSuggestion[]> {
   const q = query.trim();
   if (!q || q.length > 200) return [];
 
   const limit = Math.min(opts?.limit ?? 6, 10); // Cap at 10 results
+  
+  // Map language code to Accept-Language header
+  const acceptLang = opts?.language === 'zh' ? 'zh-CN' : 'en';
 
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("format", "json");
@@ -184,7 +187,7 @@ export async function searchLocationSuggestions(
       url.toString(),
       {
         signal: opts?.signal,
-        headers: { "Accept-Language": "en" },
+        headers: { "Accept-Language": acceptLang },
       },
       API_TIMEOUT_MS
     );
