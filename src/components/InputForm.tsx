@@ -205,28 +205,30 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             />
 
             {/* Date & Persons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-2 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
-                  <Calendar className="w-4 h-4 text-gold flex-shrink-0" />
-                  <span className="underline decoration-dotted decoration-stone/40 underline-offset-2 truncate">
+                  <Calendar className="w-4 h-4 text-gold" />
+                  <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">
                     {t.form.date}
                   </span>
                   <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-xs text-stone transition-opacity ml-1">
                     {"\u2014"} {t.form.dateHint}
                   </span>
                 </Label>
-                <Input
-                  type="date"
-                  value={input.date}
-                  onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                  className="h-12 w-full min-w-0 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 text-sm sm:text-base [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-datetime-edit]:min-w-0 [&::-webkit-datetime-edit-fields-wrapper]:min-w-0"
-                />
+                <div className="relative">
+                  <Input
+                    type="date"
+                    value={input.date}
+                    onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
+                    className="h-12 w-full max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  />
+                </div>
               </div>
-              <div className="space-y-2 min-w-0">
+              <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
-                  <Users className="w-4 h-4 text-gold flex-shrink-0" />
-                  <span className="truncate">{t.form.guests}</span>
+                  <Users className="w-4 h-4 text-gold" />
+                  {t.form.guests}
                 </Label>
                 <Input
                   type="text"
@@ -240,7 +242,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   onBlur={() => {
                     if (input.persons < 1) setInput((prev) => ({ ...prev, persons: 1 }));
                   }}
-                  className="h-12 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 />
               </div>
             </div>

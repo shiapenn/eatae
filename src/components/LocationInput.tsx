@@ -287,9 +287,8 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
-  // IME composition handlers for smooth Chinese input (Simplified & Traditional)
-  // Google Places Autocomplete binds to the native input's value property setter
-  // We need to trigger it properly after IME composition completes
+  // IME composition handlers for smooth Chinese input
+  // Google Places Autocomplete needs a manual trigger after IME composition ends
   const handleCompositionStart = () => {
     isComposingRef.current = true;
   };
@@ -297,42 +296,16 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = false;
     
+    // After IME composition ends, manually dispatch an input event
+    // This ensures Google Places Autocomplete processes the final composed text
     const input = e.currentTarget;
-    if (!input) return;
-    
-    // Get the composed text from the event data
-    const composedText = e.data;
-    const currentValue = input.value;
-    
-    // Use multiple RAF frames to ensure React has flushed and the value is committed
-    requestAnimationFrame(() => {
+    if (input) {
+      // Small delay to ensure the value is fully committed
       requestAnimationFrame(() => {
-        // Trigger the native value setter to notify Google Places Autocomplete
-        // Google Places hooks into the input's value property descriptor
-        const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value'
-        )?.set;
-        
-        if (nativeInputValueSetter) {
-          // Re-set the value using the native setter to trigger watchers
-          nativeInputValueSetter.call(input, currentValue);
-        }
-        
-        // Dispatch both input and change events for maximum compatibility
-        const inputEvent = new InputEvent('input', { 
-          bubbles: true, 
-          cancelable: true,
-          data: composedText,
-          inputType: 'insertCompositionText',
-        });
+        const inputEvent = new Event('input', { bubbles: true });
         input.dispatchEvent(inputEvent);
-        
-        // Also dispatch a change event as a fallback
-        const changeEvent = new Event('change', { bubbles: true });
-        input.dispatchEvent(changeEvent);
       });
-    });
+    }
   };
 
   // Clear input and reset selected location
