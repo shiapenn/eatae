@@ -33,6 +33,9 @@ interface UseGooglePlacesOptions {
 const SCRIPT_ID = 'google-places-script';
 
 function getLanguageCode(lang: SiteLanguage): string {
+  // Support both Simplified (zh-CN) and the hook uses the app setting
+  // The app currently uses 'zh' for Simplified Chinese
+  // For Traditional Chinese support, we could extend SiteLanguage in the future
   return lang === 'zh' ? 'zh-CN' : 'en';
 }
 
