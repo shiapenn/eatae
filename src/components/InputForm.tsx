@@ -205,7 +205,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             />
 
             {/* Date & Persons */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2 min-w-0">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
                   <Calendar className="w-4 h-4 text-gold flex-shrink-0" />
