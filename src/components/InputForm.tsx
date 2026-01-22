@@ -88,7 +88,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       // Remove premium devices from selection
       const filteredDevices = newDevices.filter((d) => !PREMIUM_DEVICES.includes(d));
       setInput((prev) => ({ ...prev, devices: filteredDevices }));
-      
+
       // Trigger upgrade modal every time they try to select premium
       upgradeTriggers.triggerUpgrade("premium_equipment", {
         targetTier: "home_chef",
@@ -117,13 +117,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }));
   };
 
-  const handlePreferencesChange = useCallback(
-    (allergens: string[], restrictions: string[]) => {
-      // Update input for allowed selections (limit is enforced by PreferencesAccordion)
-      setInput((prev) => ({ ...prev, allergens, restrictions }));
-    },
-    [],
-  );
+  const handlePreferencesChange = useCallback((allergens: string[], restrictions: string[]) => {
+    // Update input for allowed selections (limit is enforced by PreferencesAccordion)
+    setInput((prev) => ({ ...prev, allergens, restrictions }));
+  }, []);
 
   // Handle when preference limit is exceeded (for unauthenticated users AND free tier users)
   const handlePreferenceLimitExceeded = useCallback(() => {
@@ -221,7 +218,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     type="date"
                     value={input.date}
                     onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                    className="h-12 w-full max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                    className="h-12 w-full min-w-0 max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 appearance-none pl-3 pr-10 [-webkit-appearance:none] [moz-appearance:none] [appearance:none] cursor-pointer"
                   />
                 </div>
               </div>
@@ -332,7 +329,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <EquipmentAccordion selectedDevices={input.devices} onDevicesChange={handleDevicesChange} />
 
             {/* Preferences Accordion - Pass maxPreferences=3 for unauthenticated users AND free tier users */}
-            <PreferencesAccordion 
+            <PreferencesAccordion
               onPreferencesChange={handlePreferencesChange}
               maxPreferences={!user || (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
               onLimitExceeded={handlePreferenceLimitExceeded}
