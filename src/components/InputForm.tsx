@@ -216,21 +216,15 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     {"\u2014"} {t.form.dateHint}
                   </span>
                 </Label>
-                <div className="relative w-full">
+                <div className="relative">
                   <Input
                     type="date"
                     value={input.date}
                     onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                    className={`
-                      h-12 w-full min-w-0 max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20
-                      appearance-none pl-3 pr-10 // ✅ MODIFIED: remove native styling, add padding for custom icon
-                      [-webkit-appearance:none] [moz-appearance:none] [appearance:none] // ✅ MODIFIED: fully suppress native appearance
-                      cursor-pointer
-                    `}
+                    className="h-12 w-full max-w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                   />
-                  {/* ✅ MODIFIED: added custom calendar icon for consistent UI */}
-                  <Calendar className="w-5 h-5 text-stone absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
+              </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <Users className="w-4 h-4 text-gold" />
