@@ -307,11 +307,16 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     isComposingRef.current = false;
     compositionJustEndedRef.current = true;
     
-    // After IME composition ends, manually dispatch an input event
-    // This ensures Google Places Autocomplete processes the final composed text
+    // After IME composition ends, ensure state updates immediately
     const input = e.currentTarget;
     if (input) {
-      // Small delay to ensure the value is fully committed
+      // Directly update the parent state to trigger search effect
+      const currentValue = input.value;
+      if (currentValue !== value) {
+        onChange(currentValue);
+      }
+      
+      // Also dispatch input event for Google Places Autocomplete
       requestAnimationFrame(() => {
         const inputEvent = new Event('input', { bubbles: true });
         input.dispatchEvent(inputEvent);
