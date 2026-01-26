@@ -199,9 +199,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       return;
     }
 
-    // Don't search while IME is composing
-    if (isComposingRef.current) return;
-
     debounceRef.current = window.setTimeout(() => {
       performSearch(q);
     }, 300);
