@@ -193,20 +193,25 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
 
-    const q = normalized;
+    // 2. Use 'value' directly to ensure we catch the state change
+    const q = value.trim();
     if (!q) {
       setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
       return;
     }
 
     debounceRef.current = window.setTimeout(() => {
-      performSearch(q);
+      // 3. CRITICAL: Only trigger the debounced search if NOT currently composing
+      // This prevents searching for "qing" before the user picks "清"
+      if (!isComposingRef.current) {
+        performSearch(q);
+      }
     }, 300);
 
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [normalized, showSuggestions, useFallback, performSearch]);
+  }, [value, showSuggestions, useFallback, performSearch]); // Changed dependency from normalized to value
 
   // Handle geolocation with language-aware reverse geocoding
   const handleGeolocation = async () => {
@@ -317,12 +322,10 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     // ALWAYS update the input value (so Pinyin appears)
     onChange(newValue);
 
-    // CRITICAL: Only trigger search/suggestions if NOT composing
-    if (!isComposingRef.current) {
-      // For fallback mode, show suggestions on typing
-      if (useFallback && newValue.trim()) {
-        setShowSuggestions(true);
-      }
+    // Only show the dropdown if not composing;
+    // actual searching is handled by the useEffect
+    if (!isComposingRef.current && useFallback && newValue.trim()) {
+      setShowSuggestions(true);
     }
   };
 
@@ -337,32 +340,29 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
-    console.log("✅ IME Composition ended:", e.currentTarget.value); // ADD THIS
     isComposingRef.current = false;
 
-    const inputElement = inputRef.current;
-    if (inputElement) {
-      const currentValue = inputElement.value;
+    // Get the final committed string
+    const finalValue = e.currentTarget.value;
 
-      // Update React state
-      onChange(currentValue);
+    // 1. Force React state update
+    onChange(finalValue);
 
-      // For fallback mode, queue an immediate search
-      if (useFallback) {
-        setShowSuggestions(true);
-        // Queue the search to happen on next effect run
-        pendingSearchRef.current = currentValue.trim();
-      }
-
-      // For Google Places, ensure it sees the value
-      setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.value = currentValue;
-          const inputEvent = new Event("input", { bubbles: true });
-          inputRef.current.dispatchEvent(inputEvent);
-        }
-      }, 0);
+    if (useFallback) {
+      setShowSuggestions(true);
+      // 2. Set the pending search ref to the final value
+      pendingSearchRef.current = finalValue.trim();
+      // 3. Manually trigger the search immediately for better UX
+      performSearch(finalValue.trim());
     }
+
+    // Google Places sync
+    setTimeout(() => {
+      if (inputRef.current) {
+        const inputEvent = new Event("input", { bubbles: true });
+        inputRef.current.dispatchEvent(inputEvent);
+      }
+    }, 0);
   };
 
   // Clear input and reset selected location
