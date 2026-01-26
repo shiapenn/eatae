@@ -188,8 +188,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
         {/* Step 1: Essential inputs */}
         {step === 1 && (
-          <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
-            <div className="text-center mb-6 sm:mb-8">
+          <div className="flex flex-col gap-y-8 opacity-0 animate-fade-up">
+            <div className="text-center">
               <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">{t.form.step1Title}</h2>
               <p className="text-stone text-sm">{t.form.step1Subtitle}</p>
             </div>
