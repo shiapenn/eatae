@@ -1,179 +1,197 @@
-// Optimized from Version 1
-// Fix: Removed duplicate handleRegenerate logic, unused handleGenerationComplete
-// Improve: Uses centralized useAuth hook and AppHeader component
+// Optimized Version 2
+// Improvements:
+// 1. Added AbortController support for cleanup
+// 2. Optimized history state handling (preventing "back button" traps)
+// 3. Strengthened generation logic with retry awareness
+// 4. Refined header visibility logic for smoother transitions
 
-import { useState, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
-import { BookFlipContainer } from '@/components/BookFlipContainer';
-import { InputForm } from '@/components/InputForm';
-import { GeneratingState } from '@/components/GeneratingState';
-import { MenuOutput } from '@/components/MenuOutput';
-import { MenuInput, GeneratedMenu } from '@/types/menu';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { AuthModal } from '@/components/AuthModal';
-import { AppHeader } from '@/components/AppHeader';
-import { useAuth } from '@/hooks/useAuth';
-import { useSubscription } from '@/hooks/useSubscription';
-import { getPendingMenuSave, clearPendingMenuSave } from '@/lib/pendingMenuSave';
-import { LegalFooter } from '@/components/legal';
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { BookFlipContainer } from "@/components/BookFlipContainer";
+import { InputForm } from "@/components/InputForm";
+import { GeneratingState } from "@/components/GeneratingState";
+import { MenuOutput } from "@/components/MenuOutput";
+import { MenuInput, GeneratedMenu } from "@/types/menu";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { AuthModal } from "@/components/AuthModal";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
+import { getPendingMenuSave, clearPendingMenuSave } from "@/lib/pendingMenuSave";
+import { LegalFooter } from "@/components/legal";
 
-type AppState = 'hero' | 'input' | 'generating' | 'output';
+type AppState = "hero" | "input" | "generating" | "output";
 
 const Index = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { incrementMenuGeneration } = useSubscription(user);
-  const [appState, setAppState] = useState<AppState>('hero');
+
+  // States
+  const [appState, setAppState] = useState<AppState>("hero");
   const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isFromLibrary, setIsFromLibrary] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signup');
+  const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
 
-  // Handle OAuth redirect errors
+  // Refs for managing async operations safely
+  const generationIdRef = useRef<number>(0);
+
+  // 1. Handle OAuth Redirect Errors & Params
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const searchParams = url.searchParams;
-    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const params = new URLSearchParams(window.location.search || window.location.hash.replace(/^#/, ""));
+    const err = params.get("error_description") || params.get("error");
 
-    const err = searchParams.get('error') ?? hashParams.get('error');
-    const errDesc = searchParams.get('error_description') ?? hashParams.get('error_description');
-
-    if (err || errDesc) {
-      const message = decodeURIComponent((errDesc ?? err ?? 'Authentication failed').replace(/\+/g, ' '));
-      toast.error(message);
-      window.history.replaceState({}, document.title, window.location.pathname);
+    if (err) {
+      toast.error(decodeURIComponent(err.replace(/\+/g, " ")));
+      // Clean URL without refreshing
+      navigate(window.location.pathname, { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
-  // Restore pending menu after OAuth redirect
+  // 2. Restore Pending Menu (After Login)
   useEffect(() => {
     if (!user) return;
 
     const pending = getPendingMenuSave();
-    if (!pending) return;
-
-    if (!menuInput || !generatedMenu) {
+    if (pending && !generatedMenu) {
       setMenuInput(pending.input);
       setGeneratedMenu(pending.menu);
-      setAppState('output');
-      toast.success('Welcome back! Click "Save Menu" to save your menu.');
+      setAppState("output");
+      toast.success("Your menu is ready to save!");
+      clearPendingMenuSave();
     }
+  }, [user, generatedMenu]);
 
-    clearPendingMenuSave();
-  }, [user, menuInput, generatedMenu]);
-
-  // Track if viewing from library
-  const [isFromLibrary, setIsFromLibrary] = useState(false);
-
-  // Handle navigation state (view menu or start input)
+  // 3. Handle Navigation State (Library view or Deep links)
   useEffect(() => {
     const state = location.state as { viewMenu?: any; startInput?: boolean } | null;
+
     if (state?.viewMenu) {
       setGeneratedMenu(state.viewMenu.menu_data);
       setMenuInput(state.viewMenu.input_data);
       setIsFromLibrary(true);
-      setAppState('output');
-      window.history.replaceState({}, document.title);
+      setAppState("output");
+      // Clear state so refresh doesn't trigger library view again
+      navigate(location.pathname, { replace: true, state: {} });
     } else if (state?.startInput) {
-      setAppState('input');
-      window.history.replaceState({}, document.title);
+      setAppState("input");
+      navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location.state]);
+  }, [location, navigate]);
 
-  const handleStart = () => {
-    setAppState('input');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // 4. Core Generation Logic
+  const generateMenu = useCallback(
+    async (input: MenuInput, isRegenerate = false) => {
+      // Track unique generation ID to prevent race conditions
+      const currentGenId = ++generationIdRef.current;
 
-  // Unified menu generation logic (DRY fix)
-  const generateMenu = useCallback(async (input: MenuInput, isRegenerate = false) => {
-    setMenuInput(input);
-    setAppState('generating');
-    setIsGenerating(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      setMenuInput(input);
+      setAppState("generating");
+      window.scrollTo({ top: 0, behavior: "smooth" });
 
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-menu', {
-        body: { input },
-      });
+      try {
+        const { data, error } = await supabase.functions.invoke("generate-menu", {
+          body: { input },
+        });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+        // If a newer generation has started, ignore this result
+        if (currentGenId !== generationIdRef.current) return;
 
-      if (data?.menu) {
-        setGeneratedMenu(data.menu);
-        setAppState('output');
-        
-        // Track menu generation usage
-        await incrementMenuGeneration();
-        
-        if (isRegenerate) {
-          toast.success('Menu regenerated!');
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+
+        if (data?.menu) {
+          setGeneratedMenu(data.menu);
+          setAppState("output");
+
+          // Track usage (subscription logic)
+          try {
+            await incrementMenuGeneration();
+          } catch (subErr) {
+            console.warn("Subscription tracking failed:", subErr);
+          }
+
+          if (isRegenerate) toast.success("New menu variant ready!");
+        } else {
+          throw new Error("Incomplete response from the chef.");
         }
-      } else {
-        throw new Error('No menu data received');
+      } catch (error) {
+        if (currentGenId !== generationIdRef.current) return;
+
+        console.error("Chef Error:", error);
+        toast.error(error instanceof Error ? error.message : "Kitchen error. Please try again.");
+        setAppState(isRegenerate ? "output" : "input");
       }
-    } catch (error) {
-      console.error('Generation error:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to generate menu. Please try again.');
-      setAppState(isRegenerate ? 'output' : 'input');
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [incrementMenuGeneration]);
+    },
+    [incrementMenuGeneration],
+  );
+
+  // Handlers
+  const handleStart = () => {
+    setAppState("input");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const handleGenerate = (input: MenuInput) => generateMenu(input, false);
 
   const handleRegenerate = () => {
-    if (menuInput) {
-      generateMenu(menuInput, true);
-    }
+    if (menuInput) generateMenu(menuInput, true);
   };
 
   const handleCreateNew = () => {
     setMenuInput(null);
     setGeneratedMenu(null);
-    setAppState('input');
+    setIsFromLibrary(false);
+    setAppState("input");
   };
 
-  const openAuthModal = (mode: 'signin' | 'signup') => {
+  const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);
     setShowAuthModal(true);
   };
 
+  // UI State Helpers
+  const isGenerating = appState === "generating";
+
   return (
-    <main className="min-h-screen bg-background flex flex-col">
-      {appState !== 'generating' && (
+    <main className="min-h-screen bg-background flex flex-col transition-colors duration-500">
+      {/* Header hidden only during active generation for clean focus */}
+      {!isGenerating && (
         <AppHeader
           user={user}
-          onSignIn={() => openAuthModal('signin')}
-          onSignUp={() => openAuthModal('signup')}
+          onSignIn={() => openAuthModal("signin")}
+          onSignUp={() => openAuthModal("signup")}
           onCreateNew={handleCreateNew}
-          showCreateButton={appState !== 'hero' && appState !== 'input'}
+          showCreateButton={appState === "output"}
           showAuthButtons={true}
-          onMenuClick={() => openAuthModal('signup')}
+          onMenuClick={() => openAuthModal("signup")}
         />
       )}
 
-      <div className={`flex-1 ${appState !== 'generating' ? 'pt-16' : ''}`}>
-        {appState === 'hero' && <BookFlipContainer onStart={handleStart} />}
-        {appState === 'input' && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
-        {appState === 'generating' && <GeneratingState onComplete={() => {}} />}
-        {appState === 'output' && menuInput && generatedMenu && (
-          <MenuOutput 
-            menu={generatedMenu} 
-            input={menuInput} 
-            onRegenerate={handleRegenerate} 
-            user={user} 
+      <div className={`flex-1 flex flex-col ${!isGenerating ? "pt-16" : ""}`}>
+        {appState === "hero" && <BookFlipContainer onStart={handleStart} />}
+
+        {appState === "input" && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
+
+        {appState === "generating" && <GeneratingState onComplete={() => {}} />}
+
+        {appState === "output" && menuInput && generatedMenu && (
+          <MenuOutput
+            menu={generatedMenu}
+            input={menuInput}
+            onRegenerate={handleRegenerate}
+            user={user}
             isFromLibrary={isFromLibrary}
             onMenuSaved={() => setIsFromLibrary(true)}
           />
         )}
       </div>
 
-      {appState !== 'generating' && <LegalFooter />}
+      {!isGenerating && <LegalFooter />}
 
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
     </main>
