@@ -292,14 +292,12 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
-  // IME composition handlers for smooth Chinese input
-  // Google Places Autocomplete needs a manual trigger after IME composition ends
+  // IME composition handlers for Chinese input (Simplified and Traditional)
   const handleCompositionStart = () => {
     isComposingRef.current = true;
   };
 
   const handleCompositionUpdate = () => {
-    // Keep tracking that we're still composing
     isComposingRef.current = true;
   };
 
@@ -307,20 +305,31 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     isComposingRef.current = false;
     compositionJustEndedRef.current = true;
     
-    // After IME composition ends, ensure state updates immediately
     const input = e.currentTarget;
     if (input) {
-      // Directly update the parent state to trigger search effect
       const currentValue = input.value;
+      
+      // Update parent state immediately to trigger search effect
+      onChange(currentValue);
+      
+      // Dispatch input event for Google Places Autocomplete (if active)
+      // Delayed slightly to ensure state update has propagated
+      setTimeout(() => {
+        const inputEvent = new Event('input', { bubbles: true });
+        input.dispatchEvent(inputEvent);
+      }, 0);
+    }
+  };
+
+  // Backup handler for native input event after composition
+  // Ensures state updates even if React's onChange is delayed
+  const handleInput = (e: React.FormEvent<HTMLInputElement>) => {
+    if (!isComposingRef.current && compositionJustEndedRef.current) {
+      const currentValue = e.currentTarget.value;
+      // Double-check state is synchronized
       if (currentValue !== value) {
         onChange(currentValue);
       }
-      
-      // Also dispatch input event for Google Places Autocomplete
-      requestAnimationFrame(() => {
-        const inputEvent = new Event('input', { bubbles: true });
-        input.dispatchEvent(inputEvent);
-      });
     }
   };
 
@@ -369,6 +378,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           placeholder={t.form.locationPlaceholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onInput={handleInput}
           onFocus={() => useFallback && setShowSuggestions(true)}
           onBlur={handleInputBlur}
           onCompositionStart={handleCompositionStart}
