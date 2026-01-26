@@ -343,18 +343,15 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    console.log("✅ IME Composition ended:", e.currentTarget.value);
     isComposingRef.current = false;
 
-    // Get the final committed string
     const finalValue = e.currentTarget.value;
-
-    // 1. Force React state update
     onChange(finalValue);
 
     if (useFallback && finalValue.trim()) {
       setShowSuggestions(true);
-      // Force immediate search bypasses the 300ms delay
-      performSearch(finalValue.trim());
+      pendingSearchRef.current = finalValue.trim(); // ← USE THIS INSTEAD
     }
 
     // Google Places sync
