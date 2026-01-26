@@ -77,6 +77,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const debounceRef = useRef<number | null>(null);
   const isComposingRef = useRef(false); // Track IME composition
   const compositionJustEndedRef = useRef(false); // Track if composition just ended
+  const lastSearchedQueryRef = useRef<string>(''); // Track last search to prevent duplicates
 
   // Handle place selection from Google Places
   const handlePlaceSelect = useCallback(async (place: PlaceResult) => {
@@ -156,17 +157,24 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     const q = normalized;
     if (!q) {
       setSuggestions(language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+      lastSearchedQueryRef.current = '';
       return;
     }
 
     // Don't search while IME is composing
     if (isComposingRef.current) return;
 
+    // Prevent duplicate searches (except when composition just ended)
+    if (q === lastSearchedQueryRef.current && !compositionJustEndedRef.current) return;
+
     // If composition just ended, search immediately without debounce
     const debounceTime = compositionJustEndedRef.current ? 0 : 300;
-    compositionJustEndedRef.current = false;
 
     debounceRef.current = window.setTimeout(async () => {
+      // Reset composition flag right before search starts
+      compositionJustEndedRef.current = false;
+      lastSearchedQueryRef.current = q;
+      
       try {
         searchAbortRef.current?.abort();
         const controller = new AbortController();
@@ -315,6 +323,11 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       // CRITICAL: Set DOM value directly and dispatch native input event
       // This ensures Google Places Autocomplete sees the Chinese characters immediately
       inputElement.value = currentValue;
+      
+      // Open dropdown immediately in fallback mode
+      if (useFallback) {
+        setShowSuggestions(true);
+      }
       
       setTimeout(() => {
         if (inputRef.current) {
