@@ -76,6 +76,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const searchAbortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
   const isComposingRef = useRef(false); // Track IME composition
+  const compositionJustEndedRef = useRef(false); // Track if composition just ended
 
   // Handle place selection from Google Places
   const handlePlaceSelect = useCallback(async (place: PlaceResult) => {
@@ -161,6 +162,10 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     // Don't search while IME is composing
     if (isComposingRef.current) return;
 
+    // If composition just ended, search immediately without debounce
+    const debounceTime = compositionJustEndedRef.current ? 0 : 300;
+    compositionJustEndedRef.current = false;
+
     debounceRef.current = window.setTimeout(async () => {
       try {
         searchAbortRef.current?.abort();
@@ -179,7 +184,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       } finally {
         setIsSearching(false);
       }
-    }, 300); // Slightly longer debounce for IME
+    }, debounceTime);
 
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
@@ -293,8 +298,14 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     isComposingRef.current = true;
   };
 
+  const handleCompositionUpdate = () => {
+    // Keep tracking that we're still composing
+    isComposingRef.current = true;
+  };
+
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = false;
+    compositionJustEndedRef.current = true;
     
     // After IME composition ends, manually dispatch an input event
     // This ensures Google Places Autocomplete processes the final composed text
@@ -356,6 +367,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           onFocus={() => useFallback && setShowSuggestions(true)}
           onBlur={handleInputBlur}
           onCompositionStart={handleCompositionStart}
+          onCompositionUpdate={handleCompositionUpdate}
           onCompositionEnd={handleCompositionEnd}
           className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-20"
           autoComplete="off"
