@@ -265,11 +265,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     onBlur={() => {
                       if (input.budget < 1) setInput((prev) => ({ ...prev, budget: 1 }));
                     }}
-                    className="h-12 pl-10 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    className="h-12 pl-10 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   />
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 space-y-2">
+              <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <Banknote className="w-4 h-4 text-gold" />
                   {t.form.currency}
@@ -277,7 +277,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 <select
                   value={input.currency}
                   onChange={(e) => setInput((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20"
+                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 appearance-none"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
