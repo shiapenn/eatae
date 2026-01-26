@@ -313,8 +313,36 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
+  const handleInputBlur = () => {
+    if (!onCurrencyDetected) return;
+
+    window.setTimeout(async () => {
+      const q = value.trim();
+      if (!q) return;
+
+      const detected = await detectSupportedCurrencyFromLocation(q);
+      if (detected) onCurrencyDetected(detected);
+    }, 150);
+  };
+
+  // ADD THIS NEW FUNCTION HERE ↓↓↓
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+
+    // CRITICAL: Only update state if NOT composing
+    if (!isComposingRef.current) {
+      onChange(newValue);
+
+      // For fallback mode, show suggestions on typing
+      if (useFallback && newValue.trim()) {
+        setShowSuggestions(true);
+      }
+    }
+  };
+
   // IME composition handlers - MODIFIED
   const handleCompositionStart = () => {
+    console.log("🎯 IME Composition started");
     isComposingRef.current = true;
   };
 
@@ -323,6 +351,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    console.log("✅ IME Composition ended:", e.currentTarget.value); // ADD THIS
     isComposingRef.current = false;
 
     const inputElement = inputRef.current;
@@ -396,9 +425,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           ref={inputRef}
           placeholder={t.form.locationPlaceholder}
           value={value}
-          onChange={(e) => {
-            onChange(e.target.value);
-          }}
+          onChange={handleInputChange}
           onFocus={() => useFallback && setShowSuggestions(true)}
           onBlur={handleInputBlur}
           onCompositionStart={handleCompositionStart}
