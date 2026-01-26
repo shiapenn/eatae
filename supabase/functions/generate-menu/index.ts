@@ -1,55 +1,68 @@
-// Version 3: Security hardened with rate limiting
+// Version 4: Enhanced security with optional authentication
 // - Fix: Added input validation with bounds checking
 // - Fix: Sanitized error messages to prevent info leakage
 // - Improve: Added prompt injection protection
-// - Fix: Added IP-based rate limiting (3 requests per 10 minutes)
+// - Fix: Added IP-based rate limiting for guests (3 requests per 10 minutes)
+// - NEW: Optional JWT validation with per-user rate limiting (8 requests per 10 minutes)
+// - NEW: Stricter anonymous rate limits to prevent abuse
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// ============= IP-Based Rate Limiting =============
-// Simple in-memory rate limiter - 3 requests per 10 minutes per IP
+// ============= Rate Limiting Configuration =============
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const RATE_LIMIT_MAX_REQUESTS = 3;
+
+// Anonymous users: stricter limits (3 requests per 10 minutes per IP)
+const ANONYMOUS_RATE_LIMIT_MAX = 3;
+
+// Authenticated users: more generous limits (8 requests per 10 minutes per user)
+const AUTHENTICATED_RATE_LIMIT_MAX = 8;
 
 interface RateLimitEntry {
   count: number;
   windowStart: number;
 }
 
-const rateLimitMap = new Map<string, RateLimitEntry>();
+// Separate rate limit maps for IPs (anonymous) and user IDs (authenticated)
+const ipRateLimitMap = new Map<string, RateLimitEntry>();
+const userRateLimitMap = new Map<string, RateLimitEntry>();
 
 // Clean up old entries periodically to prevent memory leaks
-function cleanupRateLimitMap() {
+function cleanupRateLimitMap(map: Map<string, RateLimitEntry>) {
   const now = Date.now();
-  for (const [ip, entry] of rateLimitMap.entries()) {
+  for (const [key, entry] of map.entries()) {
     if (now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-      rateLimitMap.delete(ip);
+      map.delete(key);
     }
   }
 }
 
-// Check and update rate limit for an IP
-function checkRateLimit(ip: string): { allowed: boolean; remaining: number; resetIn: number } {
+// Generic rate limit checker
+function checkRateLimit(
+  key: string,
+  map: Map<string, RateLimitEntry>,
+  maxRequests: number
+): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now();
-  const entry = rateLimitMap.get(ip);
+  const entry = map.get(key);
 
   // Clean up occasionally (roughly every 100 requests)
   if (Math.random() < 0.01) {
-    cleanupRateLimitMap();
+    cleanupRateLimitMap(map);
   }
 
   if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
     // New window
-    rateLimitMap.set(ip, { count: 1, windowStart: now });
-    return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetIn: RATE_LIMIT_WINDOW_MS };
+    map.set(key, { count: 1, windowStart: now });
+    return { allowed: true, remaining: maxRequests - 1, resetIn: RATE_LIMIT_WINDOW_MS };
   }
 
-  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+  if (entry.count >= maxRequests) {
     // Rate limit exceeded
     const resetIn = RATE_LIMIT_WINDOW_MS - (now - entry.windowStart);
     return { allowed: false, remaining: 0, resetIn };
@@ -57,7 +70,7 @@ function checkRateLimit(ip: string): { allowed: boolean; remaining: number; rese
 
   // Increment count
   entry.count++;
-  const remaining = RATE_LIMIT_MAX_REQUESTS - entry.count;
+  const remaining = maxRequests - entry.count;
   const resetIn = RATE_LIMIT_WINDOW_MS - (now - entry.windowStart);
   return { allowed: true, remaining, resetIn };
 }
@@ -83,6 +96,44 @@ function getClientIP(req: Request): string {
 
   // Fallback - this shouldn't happen in production
   return "unknown";
+}
+
+// Validate JWT and extract user ID (returns null if anonymous)
+async function validateAuth(req: Request): Promise<{ userId: string | null; error?: string }> {
+  const authHeader = req.headers.get("Authorization");
+  
+  // No auth header = anonymous user (allowed for guest access)
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return { userId: null };
+  }
+
+  const token = authHeader.replace("Bearer ", "");
+  
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error("Missing Supabase configuration");
+      return { userId: null }; // Fall back to anonymous
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data, error } = await supabase.auth.getClaims(token);
+    
+    if (error || !data?.claims?.sub) {
+      console.warn("Invalid JWT token:", error?.message || "No claims");
+      return { userId: null }; // Invalid token = treat as anonymous
+    }
+
+    return { userId: data.claims.sub };
+  } catch (err) {
+    console.error("Auth validation error:", err);
+    return { userId: null }; // Error = treat as anonymous
+  }
 }
 
 interface AtmosphereData {
@@ -251,15 +302,32 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // ============= Rate Limiting Check =============
+  // ============= Authentication (Optional) =============
+  const { userId } = await validateAuth(req);
+  const isAuthenticated = !!userId;
   const clientIP = getClientIP(req);
-  const rateLimit = checkRateLimit(clientIP);
 
-  console.log(`Rate limit check for IP ${clientIP}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
+  // ============= Rate Limiting Check =============
+  // Use different rate limits based on authentication status
+  let rateLimit: { allowed: boolean; remaining: number; resetIn: number };
+  let rateLimitKey: string;
+
+  if (isAuthenticated) {
+    // Authenticated users: per-user rate limiting with higher limits
+    rateLimitKey = userId!;
+    rateLimit = checkRateLimit(rateLimitKey, userRateLimitMap, AUTHENTICATED_RATE_LIMIT_MAX);
+    console.log(`Auth rate limit for user ${userId}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
+  } else {
+    // Anonymous users: IP-based rate limiting with stricter limits
+    rateLimitKey = clientIP;
+    rateLimit = checkRateLimit(rateLimitKey, ipRateLimitMap, ANONYMOUS_RATE_LIMIT_MAX);
+    console.log(`Anon rate limit for IP ${clientIP}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
+  }
 
   if (!rateLimit.allowed) {
     const resetMinutes = Math.ceil(rateLimit.resetIn / 60000);
-    console.warn(`Rate limit exceeded for IP ${clientIP}. Reset in ${resetMinutes} minutes.`);
+    const context = isAuthenticated ? `user ${userId}` : `IP ${clientIP}`;
+    console.warn(`Rate limit exceeded for ${context}. Reset in ${resetMinutes} minutes.`);
     return new Response(
       JSON.stringify({
         error: `Too many requests. Please try again in ${resetMinutes} minute${resetMinutes > 1 ? "s" : ""}.`,
