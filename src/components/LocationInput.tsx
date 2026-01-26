@@ -313,14 +313,27 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
+  const handleInputBlur = () => {
+    if (!onCurrencyDetected) return;
+
+    window.setTimeout(async () => {
+      const q = value.trim();
+      if (!q) return;
+
+      const detected = await detectSupportedCurrencyFromLocation(q);
+      if (detected) onCurrencyDetected(detected);
+    }, 150);
+  };
+
   // ADD THIS NEW FUNCTION HERE ↓↓↓
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
 
-    // CRITICAL: Only update state if NOT composing
-    if (!isComposingRef.current) {
-      onChange(newValue);
+    // ALWAYS update the input value (so Pinyin appears)
+    onChange(newValue);
 
+    // CRITICAL: Only trigger search/suggestions if NOT composing
+    if (!isComposingRef.current) {
       // For fallback mode, show suggestions on typing
       if (useFallback && newValue.trim()) {
         setShowSuggestions(true);
