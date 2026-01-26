@@ -245,8 +245,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             </div>
 
             {/* Budget & Currency */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-end">
-              <div className="col-span-2 sm:col-span-2 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
                   <Coins className="w-4 h-4 text-gold" />
                   {t.form.budgetPerPerson}
