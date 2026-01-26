@@ -1,21 +1,21 @@
 // Location Input with Google Places Autocomplete + i18n support
 // Falls back to Nominatim search if Google Places fails to load
 
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { MapPin, Loader2, X, Navigation, Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { MapPin, Loader2, X, Navigation, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import {
   detectSupportedCurrencyFromLocation,
   getCurrencyForCountry,
   LocationSuggestion,
   searchLocationSuggestions,
-} from '@/lib/locationCurrency';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { useGooglePlaces, PlaceResult } from '@/hooks/useGooglePlaces';
+} from "@/lib/locationCurrency";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { useGooglePlaces, PlaceResult } from "@/hooks/useGooglePlaces";
 
 interface LocationInputProps {
   value: string;
@@ -34,25 +34,25 @@ export interface SelectedLocation {
 
 // Default suggestions for fallback mode (bilingual)
 const DEFAULT_SUGGESTIONS_EN: LocationSuggestion[] = [
-  { label: 'Sydney, Australia', countryCode: 'AU' },
-  { label: 'Melbourne, Australia', countryCode: 'AU' },
-  { label: 'Shanghai, China', countryCode: 'CN' },
-  { label: 'Beijing, China', countryCode: 'CN' },
-  { label: 'Hong Kong', countryCode: 'HK' },
-  { label: 'Singapore', countryCode: 'SG' },
-  { label: 'New York, USA', countryCode: 'US' },
-  { label: 'London, UK', countryCode: 'GB' },
+  { label: "Sydney, Australia", countryCode: "AU" },
+  { label: "Melbourne, Australia", countryCode: "AU" },
+  { label: "Shanghai, China", countryCode: "CN" },
+  { label: "Beijing, China", countryCode: "CN" },
+  { label: "Hong Kong", countryCode: "HK" },
+  { label: "Singapore", countryCode: "SG" },
+  { label: "New York, USA", countryCode: "US" },
+  { label: "London, UK", countryCode: "GB" },
 ];
 
 const DEFAULT_SUGGESTIONS_ZH: LocationSuggestion[] = [
-  { label: '\u6089\u5C3C, \u6FB3\u5927\u5229\u4E9A', countryCode: 'AU' }, // Sydney, Australia
-  { label: '\u58A8\u5C14\u672C, \u6FB3\u5927\u5229\u4E9A', countryCode: 'AU' }, // Melbourne, Australia
-  { label: '\u4E0A\u6D77, \u4E2D\u56FD', countryCode: 'CN' }, // Shanghai, China
-  { label: '\u5317\u4EAC, \u4E2D\u56FD', countryCode: 'CN' }, // Beijing, China
-  { label: '\u9999\u6E2F', countryCode: 'HK' }, // Hong Kong
-  { label: '\u65B0\u52A0\u5761', countryCode: 'SG' }, // Singapore
-  { label: '\u7EBD\u7EA6, \u7F8E\u56FD', countryCode: 'US' }, // New York, USA
-  { label: '\u4F26\u6566, \u82F1\u56FD', countryCode: 'GB' }, // London, UK
+  { label: "悉尼, 澳大利亚", countryCode: "AU" },
+  { label: "墨尔本, 澳大利亚", countryCode: "AU" },
+  { label: "上海, 中国", countryCode: "CN" },
+  { label: "北京, 中国", countryCode: "CN" },
+  { label: "香港", countryCode: "HK" },
+  { label: "新加坡", countryCode: "SG" },
+  { label: "纽约, 美国", countryCode: "US" },
+  { label: "伦敦, 英国", countryCode: "GB" },
 ];
 
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
@@ -64,10 +64,10 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const [useFallback, setUseFallback] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>(
-    language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN
+    language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN,
   );
   const [isSearching, setIsSearching] = useState(false);
-  
+
   // Selected location for external access
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
 
@@ -75,45 +75,47 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const containerRef = useRef<HTMLDivElement>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
-  const isComposingRef = useRef(false); // Track IME composition
-  const compositionJustEndedRef = useRef(false); // Track if composition just ended
-  const lastSearchedQueryRef = useRef<string>(''); // Track last search to prevent duplicates
+  const isComposingRef = useRef(false);
+  const pendingSearchRef = useRef<string | null>(null); // NEW: Track pending search after composition
 
   // Handle place selection from Google Places
-  const handlePlaceSelect = useCallback(async (place: PlaceResult) => {
-    const locationString = place.name || place.formattedAddress;
-    onChange(locationString);
-    
-    // Store the full place object
-    setSelectedLocation({
-      formattedAddress: place.formattedAddress,
-      placeId: place.placeId,
-      name: place.name,
-      country: place.country,
-      countryCode: place.countryCode,
-    });
+  const handlePlaceSelect = useCallback(
+    async (place: PlaceResult) => {
+      const locationString = place.name || place.formattedAddress;
+      onChange(locationString);
 
-    // Detect currency from the selected place
-    if (onCurrencyDetected && place.countryCode) {
-      const currency = await getCurrencyForCountry({
+      // Store the full place object
+      setSelectedLocation({
+        formattedAddress: place.formattedAddress,
+        placeId: place.placeId,
+        name: place.name,
+        country: place.country,
         countryCode: place.countryCode,
-        countryName: place.country,
       });
-      if (currency) onCurrencyDetected(currency);
-    }
-  }, [onChange, onCurrencyDetected]);
+
+      // Detect currency from the selected place
+      if (onCurrencyDetected && place.countryCode) {
+        const currency = await getCurrencyForCountry({
+          countryCode: place.countryCode,
+          countryName: place.country,
+        });
+        if (currency) onCurrencyDetected(currency);
+      }
+    },
+    [onChange, onCurrencyDetected],
+  );
 
   // Initialize Google Places Autocomplete
   const { isLoaded: googleLoaded, error: googleError } = useGooglePlaces({
     inputRef,
     onPlaceSelect: handlePlaceSelect,
-    types: ['(cities)'],
+    types: ["(cities)"],
   });
 
   // Switch to fallback mode if Google Places fails
   useEffect(() => {
     if (googleError) {
-      console.warn('Google Places unavailable, using fallback:', googleError);
+      console.warn("Google Places unavailable, using fallback:", googleError);
       setUseFallback(true);
     }
   }, [googleError]);
@@ -121,13 +123,13 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   // Update default suggestions when language changes
   useEffect(() => {
     if (useFallback) {
-      setSuggestions(language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+      setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
     }
   }, [language, useFallback]);
 
   // Show permission dialog on first visit
   useEffect(() => {
-    const hasAskedLocation = sessionStorage.getItem('whateat-location-asked');
+    const hasAskedLocation = sessionStorage.getItem("whateat-location-asked");
     if (!hasAskedLocation && !value) {
       setShowPermissionDialog(true);
     }
@@ -136,73 +138,83 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   // Click outside handler for fallback dropdown
   useEffect(() => {
     if (!useFallback) return;
-    
+
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setShowSuggestions(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [useFallback]);
 
   const normalized = useMemo(() => value.trim(), [value]);
 
-  // Fallback search with Nominatim (with language support)
-  useEffect(() => {
-    if (!useFallback || !showSuggestions) return;
+  // NEW: Separate function to perform search
+  const performSearch = useCallback(
+    async (query: string) => {
+      if (!query) {
+        setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+        return;
+      }
 
-    if (debounceRef.current) window.clearTimeout(debounceRef.current);
-
-    const q = normalized;
-    if (!q) {
-      setSuggestions(language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
-      lastSearchedQueryRef.current = '';
-      return;
-    }
-
-    // Don't search while IME is composing
-    if (isComposingRef.current) return;
-
-    // Prevent duplicate searches (except when composition just ended)
-    if (q === lastSearchedQueryRef.current && !compositionJustEndedRef.current) return;
-
-    // If composition just ended, search immediately without debounce
-    const debounceTime = compositionJustEndedRef.current ? 0 : 300;
-
-    debounceRef.current = window.setTimeout(async () => {
-      // Reset composition flag right before search starts
-      compositionJustEndedRef.current = false;
-      lastSearchedQueryRef.current = q;
-      
       try {
         searchAbortRef.current?.abort();
         const controller = new AbortController();
         searchAbortRef.current = controller;
 
         setIsSearching(true);
-        const results = await searchLocationSuggestions(q, { 
-          limit: 6, 
+        const results = await searchLocationSuggestions(query, {
+          limit: 6,
           signal: controller.signal,
-          language, // Pass current language
+          language,
         });
-        setSuggestions(results.length ? results : (language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN));
+        setSuggestions(results.length ? results : language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
       } catch {
-        setSuggestions(language === 'zh' ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+        setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
       } finally {
         setIsSearching(false);
       }
-    }, debounceTime);
+    },
+    [language],
+  );
+
+  // Fallback search with Nominatim - MODIFIED to handle pending searches
+  useEffect(() => {
+    if (!useFallback || !showSuggestions) return;
+
+    // If there's a pending search from composition end, execute it immediately
+    if (pendingSearchRef.current !== null) {
+      const searchQuery = pendingSearchRef.current;
+      pendingSearchRef.current = null;
+      performSearch(searchQuery);
+      return;
+    }
+
+    if (debounceRef.current) window.clearTimeout(debounceRef.current);
+
+    const q = normalized;
+    if (!q) {
+      setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+      return;
+    }
+
+    // Don't search while IME is composing
+    if (isComposingRef.current) return;
+
+    debounceRef.current = window.setTimeout(() => {
+      performSearch(q);
+    }, 300);
 
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [normalized, showSuggestions, useFallback, language]);
+  }, [normalized, showSuggestions, useFallback, performSearch]);
 
   // Handle geolocation with language-aware reverse geocoding
   const handleGeolocation = async () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem('whateat-location-asked', 'true');
+    sessionStorage.setItem("whateat-location-asked", "true");
     setIsLocating(true);
 
     if (!navigator.geolocation) {
@@ -220,11 +232,11 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       });
 
       const { latitude, longitude } = position.coords;
-      const acceptLang = language === 'zh' ? 'zh-CN' : 'en';
+      const acceptLang = language === "zh" ? "zh-CN" : "en";
 
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`,
-        { headers: { 'Accept-Language': acceptLang } }
+        { headers: { "Accept-Language": acceptLang } },
       );
 
       if (!response.ok) return;
@@ -242,7 +254,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       // Store selected location
       setSelectedLocation({
         formattedAddress: locationString,
-        placeId: '',
+        placeId: "",
         name: city,
         country,
         countryCode,
@@ -261,7 +273,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   const handleDeclineGeolocation = () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem('whateat-location-asked', 'true');
+    sessionStorage.setItem("whateat-location-asked", "true");
     inputRef.current?.focus();
   };
 
@@ -273,7 +285,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     // Store selected location
     setSelectedLocation({
       formattedAddress: suggestion.label,
-      placeId: '',
+      placeId: "",
       name: suggestion.label,
       country: suggestion.country,
       countryCode: suggestion.countryCode,
@@ -281,9 +293,10 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
     if (!onCurrencyDetected) return;
 
-    const currency = suggestion.country || suggestion.countryCode
-      ? await getCurrencyForCountry({ countryCode: suggestion.countryCode, countryName: suggestion.country })
-      : await detectSupportedCurrencyFromLocation(suggestion.label);
+    const currency =
+      suggestion.country || suggestion.countryCode
+        ? await getCurrencyForCountry({ countryCode: suggestion.countryCode, countryName: suggestion.country })
+        : await detectSupportedCurrencyFromLocation(suggestion.label);
 
     if (currency) onCurrencyDetected(currency);
   };
@@ -300,7 +313,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
-  // IME composition handlers for Chinese/Japanese input
+  // IME composition handlers - MODIFIED
   const handleCompositionStart = () => {
     isComposingRef.current = true;
   };
@@ -311,36 +324,35 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
     isComposingRef.current = false;
-    compositionJustEndedRef.current = true;
-    
+
     const inputElement = inputRef.current;
     if (inputElement) {
       const currentValue = inputElement.value;
-      
-      // Commit the final composed value to parent state immediately
+
+      // Update React state
       onChange(currentValue);
-      
-      // CRITICAL: Set DOM value directly and dispatch native input event
-      // This ensures Google Places Autocomplete sees the Chinese characters immediately
-      inputElement.value = currentValue;
-      
-      // Open dropdown immediately in fallback mode
+
+      // For fallback mode, queue an immediate search
       if (useFallback) {
         setShowSuggestions(true);
+        // Queue the search to happen on next effect run
+        pendingSearchRef.current = currentValue.trim();
       }
-      
+
+      // For Google Places, ensure it sees the value
       setTimeout(() => {
         if (inputRef.current) {
-          const inputEvent = new Event('input', { bubbles: true });
+          inputRef.current.value = currentValue;
+          const inputEvent = new Event("input", { bubbles: true });
           inputRef.current.dispatchEvent(inputEvent);
         }
-      }, 30);
+      }, 0);
     }
   };
 
   // Clear input and reset selected location
   const handleClear = () => {
-    onChange('');
+    onChange("");
     setSelectedLocation(null);
   };
 
@@ -354,12 +366,14 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
               <Navigation className="w-6 h-6 sm:w-8 sm:h-8 text-gold" />
             </div>
             <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">{t.locationInput.allowLocationAccess}</h3>
-            <p className="text-xs sm:text-sm text-stone">
-              {t.locationInput.locationAccessDescription}
-            </p>
+            <p className="text-xs sm:text-sm text-stone">{t.locationInput.locationAccessDescription}</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-            <Button variant="minimal" onClick={handleDeclineGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
+            <Button
+              variant="minimal"
+              onClick={handleDeclineGeolocation}
+              className="flex-1 text-sm sm:text-base h-10 sm:h-11"
+            >
               {t.locationInput.enterManually}
             </Button>
             <Button variant="hero" onClick={handleGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
@@ -383,8 +397,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           placeholder={t.form.locationPlaceholder}
           value={value}
           onChange={(e) => {
-            // Always update state immediately, regardless of composition status
-            // This ensures React state stays in sync
             onChange(e.target.value);
           }}
           onFocus={() => useFallback && setShowSuggestions(true)}
@@ -412,10 +424,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             onClick={handleGeolocation}
             disabled={isLocating}
             type="button"
-            className={cn(
-              'p-1.5 rounded transition-colors',
-              isLocating ? 'text-gold' : 'text-stone hover:text-gold'
-            )}
+            className={cn("p-1.5 rounded transition-colors", isLocating ? "text-gold" : "text-stone hover:text-gold")}
             title={t.form.detectLocation}
             aria-label={t.form.detectLocation}
           >
@@ -435,7 +444,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           )}
           {suggestions.map((s) => (
             <button
-              key={`${s.label}-${s.countryCode ?? ''}`}
+              key={`${s.label}-${s.countryCode ?? ""}`}
               onClick={() => selectSuggestion(s)}
               className="w-full px-4 py-2.5 text-left text-sm text-charcoal hover:bg-gold/10 transition-colors flex items-center gap-2"
               type="button"
