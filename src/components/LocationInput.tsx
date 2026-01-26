@@ -292,7 +292,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
-  // IME composition handlers for Chinese input (Simplified and Traditional)
+  // IME composition handlers for Chinese/Japanese input
   const handleCompositionStart = () => {
     isComposingRef.current = true;
   };
@@ -309,29 +309,17 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     if (inputElement) {
       const currentValue = inputElement.value;
       
-      // Update parent state immediately to trigger search effect
+      // Commit the final composed value
       onChange(currentValue);
       
-      // Dispatch input event for Google Places Autocomplete (if active)
-      // Use inputRef and 20ms delay for Google Places to detect the change
+      // CRITICAL: Dispatch native input event for Google Places with 50ms delay
+      // This is the ONLY way to make Google Places detect Chinese character selection
       setTimeout(() => {
         if (inputRef.current) {
           const inputEvent = new Event('input', { bubbles: true });
           inputRef.current.dispatchEvent(inputEvent);
         }
-      }, 20);
-    }
-  };
-
-  // Backup handler for native input event after composition
-  // Ensures state updates even if React's onChange is delayed
-  const handleInput = (e: React.FormEvent<HTMLInputElement>) => {
-    if (!isComposingRef.current && compositionJustEndedRef.current) {
-      const currentValue = e.currentTarget.value;
-      // Double-check state is synchronized
-      if (currentValue !== value) {
-        onChange(currentValue);
-      }
+      }, 50);
     }
   };
 
@@ -379,8 +367,11 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           ref={inputRef}
           placeholder={t.form.locationPlaceholder}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onInput={handleInput}
+          onChange={(e) => {
+            // Always update state immediately, regardless of composition status
+            // This ensures React state stays in sync
+            onChange(e.target.value);
+          }}
           onFocus={() => useFallback && setShowSuggestions(true)}
           onBlur={handleInputBlur}
           onCompositionStart={handleCompositionStart}
