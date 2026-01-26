@@ -313,18 +313,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     }, 150);
   };
 
-  const handleInputBlur = () => {
-    if (!onCurrencyDetected) return;
-
-    window.setTimeout(async () => {
-      const q = value.trim();
-      if (!q) return;
-
-      const detected = await detectSupportedCurrencyFromLocation(q);
-      if (detected) onCurrencyDetected(detected);
-    }, 150);
-  };
-
   // ADD THIS NEW FUNCTION HERE ↓↓↓
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
