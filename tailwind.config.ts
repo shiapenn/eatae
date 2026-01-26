@@ -69,8 +69,15 @@ export default {
         ink: "hsl(var(--ink))",
       },
       fontFamily: {
-        serif: ["'Cormorant Garamond'", "Georgia", "serif"],
-        "serif-cn": ["'Noto Serif SC'", "'Source Han Serif SC'", "'Songti SC'", "SimSun", "serif"],
+        serif: [
+          "'Cormorant Garamond'",
+          "'Noto Serif SC'", // Added for Chinese Serif
+          "'Source Han Serif SC'", // Added for Chinese Serif
+          "'Songti SC'", // Standard iOS/macOS Serif
+          "Georgia",
+          "SimSun", // Fallback for older systems
+          "serif",
+        ],
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
       },
       borderRadius: {
