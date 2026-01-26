@@ -305,19 +305,21 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     isComposingRef.current = false;
     compositionJustEndedRef.current = true;
     
-    const input = e.currentTarget;
-    if (input) {
-      const currentValue = input.value;
+    const inputElement = inputRef.current;
+    if (inputElement) {
+      const currentValue = inputElement.value;
       
       // Update parent state immediately to trigger search effect
       onChange(currentValue);
       
       // Dispatch input event for Google Places Autocomplete (if active)
-      // Delayed slightly to ensure state update has propagated
+      // Use inputRef and 20ms delay for Google Places to detect the change
       setTimeout(() => {
-        const inputEvent = new Event('input', { bubbles: true });
-        input.dispatchEvent(inputEvent);
-      }, 0);
+        if (inputRef.current) {
+          const inputEvent = new Event('input', { bubbles: true });
+          inputRef.current.dispatchEvent(inputEvent);
+        }
+      }, 20);
     }
   };
 
