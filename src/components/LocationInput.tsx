@@ -183,7 +183,9 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   useEffect(() => {
     if (!useFallback || !showSuggestions) return;
 
-    // If there's a pending search from composition end, execute it immediately
+    const q = value.trim();
+
+    // 1. If we have a pending search from handleCompositionEnd, do it NOW.
     if (pendingSearchRef.current !== null) {
       const searchQuery = pendingSearchRef.current;
       pendingSearchRef.current = null;
@@ -191,18 +193,18 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       return;
     }
 
+    // 2. Clear previous debounce timers
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
 
-    // 2. Use 'value' directly to ensure we catch the state change
-    const q = value.trim();
     if (!q) {
       setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
       return;
     }
 
+    // 3. The Debounce Timer
     debounceRef.current = window.setTimeout(() => {
-      // 3. CRITICAL: Only trigger the debounced search if NOT currently composing
-      // This prevents searching for "qing" before the user picks "清"
+      // If the user is STILL typing Pinyin, don't search yet to save API calls.
+      // BUT, if they just finished or are typing English, go ahead.
       if (!isComposingRef.current) {
         performSearch(q);
       }
@@ -211,7 +213,8 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [value, showSuggestions, useFallback, performSearch]); // Changed dependency from normalized to value
+    // IMPORTANT: Ensure 'value' is the primary dependency
+  }, [value, showSuggestions, useFallback, performSearch, language]);
 
   // Handle geolocation with language-aware reverse geocoding
   const handleGeolocation = async () => {
@@ -324,7 +327,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
     // Only show the dropdown if not composing;
     // actual searching is handled by the useEffect
-    if (!isComposingRef.current && useFallback && newValue.trim()) {
+    if (useFallback && newValue.trim().length > 0) {
       setShowSuggestions(true);
     }
   };
@@ -348,11 +351,9 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     // 1. Force React state update
     onChange(finalValue);
 
-    if (useFallback) {
+    if (useFallback && finalValue.trim()) {
       setShowSuggestions(true);
-      // 2. Set the pending search ref to the final value
-      pendingSearchRef.current = finalValue.trim();
-      // 3. Manually trigger the search immediately for better UX
+      // Force immediate search bypasses the 300ms delay
       performSearch(finalValue.trim());
     }
 
