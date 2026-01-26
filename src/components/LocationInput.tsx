@@ -309,17 +309,19 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     if (inputElement) {
       const currentValue = inputElement.value;
       
-      // Commit the final composed value
+      // Commit the final composed value to parent state immediately
       onChange(currentValue);
       
-      // CRITICAL: Dispatch native input event for Google Places with 50ms delay
-      // This is the ONLY way to make Google Places detect Chinese character selection
+      // CRITICAL: Set DOM value directly and dispatch native input event
+      // This ensures Google Places Autocomplete sees the Chinese characters immediately
+      inputElement.value = currentValue;
+      
       setTimeout(() => {
         if (inputRef.current) {
           const inputEvent = new Event('input', { bubbles: true });
           inputRef.current.dispatchEvent(inputEvent);
         }
-      }, 50);
+      }, 30);
     }
   };
 
