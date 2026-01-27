@@ -26,6 +26,42 @@ export interface Festival {
   description: string;
 }
 
+// Symbol configuration for visual identity
+export interface SymbolConfig {
+  element: 'lantern' | 'plum-blossom' | 'willow' | 'moon' | 'dragon' | 'lotus' | 'bamboo' | 'cloud' | 'wave' | 'firecracker' | string;
+  position: 'header' | 'footer' | 'corner-tl' | 'corner-tr' | 'corner-bl' | 'corner-br' | 'watermark' | 'margin-left' | 'margin-right';
+  style: 'outline' | 'filled' | 'brushstroke' | 'stamp';
+  size: 'small' | 'medium' | 'large';
+  opacity: number;
+  rotation?: number;
+}
+
+// Visual identity configuration for festival/solar term atmospheres
+export interface VisualIdentity {
+  symbols: SymbolConfig[];
+  texture: {
+    type: 'paper' | 'silk' | 'stone' | 'wood' | 'ink-wash';
+    intensity: number;
+  };
+  pattern?: {
+    type: 'cloud' | 'wave' | 'lattice' | 'plum-blossom-scatter' | 'rain-lines' | string;
+    density: 'sparse' | 'medium' | 'dense';
+    placement: 'background' | 'border' | 'corner' | 'watermark';
+  };
+  border?: {
+    style: 'traditional-frame' | 'simple-line' | 'organic' | 'none';
+    motif?: string;
+  };
+  webMotion?: {
+    type: 'falling-petals' | 'drifting-snow' | 'floating-lanterns' | 'gentle-sway' | 'rain' | 'none';
+    speed: 'slow' | 'medium' | 'fast';
+    density: number;
+    element: string;
+  };
+  mood: string[];
+  season: 'spring' | 'summer' | 'autumn' | 'winter';
+}
+
 export interface AtmosphereOption {
   id: string;
   name: string;
@@ -34,6 +70,7 @@ export interface AtmosphereOption {
   motif: string;
   colorAccent: string;
   daysAway: number;
+  visualIdentity?: VisualIdentity;
 }
 
 // 24 Solar Terms
@@ -140,6 +177,160 @@ export const FESTIVALS: Festival[] = [
   },
 ];
 
+// Visual identity data for enhanced festival/solar term atmospheres
+// These provide rich visual decoration for PDF export and web preview
+const VISUAL_IDENTITY_MAP: Record<string, VisualIdentity> = {
+  // Spring Festival (Chinese New Year)
+  'festival-spring-festival': {
+    symbols: [
+      { element: 'lantern', position: 'corner-tl', style: 'filled', size: 'medium', opacity: 0.15, rotation: -15 },
+      { element: 'lantern', position: 'corner-tr', style: 'filled', size: 'medium', opacity: 0.15, rotation: 15 },
+      { element: 'firecracker', position: 'corner-bl', style: 'outline', size: 'small', opacity: 0.1 },
+      { element: 'firecracker', position: 'corner-br', style: 'outline', size: 'small', opacity: 0.1 },
+    ],
+    texture: { type: 'paper', intensity: 0.4 },
+    pattern: { type: 'cloud', density: 'sparse', placement: 'background' },
+    border: { style: 'traditional-frame', motif: 'cloud' },
+    webMotion: { type: 'floating-lanterns', speed: 'slow', density: 8, element: 'lantern' },
+    mood: ['joyful', 'festive', 'warm'],
+    season: 'winter',
+  },
+  
+  // Lantern Festival
+  'festival-lantern-festival': {
+    symbols: [
+      { element: 'lantern', position: 'header', style: 'filled', size: 'large', opacity: 0.12 },
+      { element: 'lantern', position: 'corner-bl', style: 'outline', size: 'small', opacity: 0.1 },
+      { element: 'lantern', position: 'corner-br', style: 'outline', size: 'small', opacity: 0.1 },
+    ],
+    texture: { type: 'silk', intensity: 0.3 },
+    pattern: { type: 'cloud', density: 'sparse', placement: 'background' },
+    webMotion: { type: 'floating-lanterns', speed: 'slow', density: 12, element: 'lantern' },
+    mood: ['luminous', 'celebratory'],
+    season: 'winter',
+  },
+  
+  // Qingming Festival
+  'festival-qingming-festival': {
+    symbols: [
+      { element: 'willow', position: 'margin-left', style: 'brushstroke', size: 'large', opacity: 0.12 },
+      { element: 'willow', position: 'margin-right', style: 'brushstroke', size: 'large', opacity: 0.12 },
+    ],
+    texture: { type: 'ink-wash', intensity: 0.35 },
+    pattern: { type: 'rain-lines', density: 'medium', placement: 'background' },
+    webMotion: { type: 'rain', speed: 'slow', density: 40, element: 'raindrop' },
+    mood: ['reflective', 'serene'],
+    season: 'spring',
+  },
+  
+  // Dragon Boat Festival
+  'festival-dragon-boat-festival': {
+    symbols: [
+      { element: 'dragon', position: 'header', style: 'brushstroke', size: 'large', opacity: 0.1 },
+      { element: 'wave', position: 'footer', style: 'outline', size: 'medium', opacity: 0.08 },
+      { element: 'bamboo', position: 'corner-tl', style: 'outline', size: 'small', opacity: 0.1 },
+    ],
+    texture: { type: 'paper', intensity: 0.3 },
+    pattern: { type: 'wave', density: 'sparse', placement: 'background' },
+    mood: ['energetic', 'traditional'],
+    season: 'summer',
+  },
+  
+  // Mid-Autumn Festival
+  'festival-mid-autumn-festival': {
+    symbols: [
+      { element: 'moon', position: 'header', style: 'filled', size: 'large', opacity: 0.15 },
+      { element: 'cloud', position: 'corner-tl', style: 'outline', size: 'medium', opacity: 0.08 },
+      { element: 'cloud', position: 'corner-tr', style: 'outline', size: 'medium', opacity: 0.08 },
+    ],
+    texture: { type: 'silk', intensity: 0.35 },
+    pattern: { type: 'cloud', density: 'sparse', placement: 'background' },
+    mood: ['romantic', 'nostalgic', 'warm'],
+    season: 'autumn',
+  },
+  
+  // Double Ninth Festival
+  'festival-double-ninth-festival': {
+    symbols: [
+      { element: 'plum-blossom', position: 'corner-tl', style: 'filled', size: 'medium', opacity: 0.12 },
+      { element: 'plum-blossom', position: 'corner-br', style: 'filled', size: 'medium', opacity: 0.12 },
+    ],
+    texture: { type: 'paper', intensity: 0.3 },
+    pattern: { type: 'plum-blossom-scatter', density: 'sparse', placement: 'background' },
+    webMotion: { type: 'falling-petals', speed: 'slow', density: 15, element: 'petal' },
+    mood: ['autumnal', 'contemplative'],
+    season: 'autumn',
+  },
+  
+  // Winter Solstice
+  'festival-winter-solstice-festival': {
+    symbols: [
+      { element: 'cloud', position: 'corner-tl', style: 'outline', size: 'medium', opacity: 0.1 },
+      { element: 'cloud', position: 'corner-br', style: 'outline', size: 'medium', opacity: 0.1 },
+    ],
+    texture: { type: 'paper', intensity: 0.4 },
+    webMotion: { type: 'drifting-snow', speed: 'slow', density: 20, element: 'snowflake' },
+    mood: ['cozy', 'familial'],
+    season: 'winter',
+  },
+  
+  // Solar term: Qingming
+  'term-Qingming': {
+    symbols: [
+      { element: 'willow', position: 'margin-left', style: 'brushstroke', size: 'medium', opacity: 0.1 },
+    ],
+    texture: { type: 'ink-wash', intensity: 0.3 },
+    pattern: { type: 'rain-lines', density: 'sparse', placement: 'background' },
+    webMotion: { type: 'rain', speed: 'slow', density: 30, element: 'raindrop' },
+    mood: ['reflective', 'renewal'],
+    season: 'spring',
+  },
+  
+  // Solar term: Chunfen (Spring Equinox)
+  'term-Chunfen': {
+    symbols: [
+      { element: 'plum-blossom', position: 'corner-tl', style: 'filled', size: 'medium', opacity: 0.12 },
+      { element: 'plum-blossom', position: 'corner-br', style: 'outline', size: 'small', opacity: 0.1 },
+    ],
+    texture: { type: 'silk', intensity: 0.25 },
+    pattern: { type: 'plum-blossom-scatter', density: 'sparse', placement: 'background' },
+    webMotion: { type: 'falling-petals', speed: 'medium', density: 20, element: 'petal' },
+    mood: ['fresh', 'hopeful'],
+    season: 'spring',
+  },
+  
+  // Solar term: Xiazhi (Summer Solstice)
+  'term-Xiazhi': {
+    symbols: [
+      { element: 'lotus', position: 'footer', style: 'brushstroke', size: 'large', opacity: 0.1 },
+    ],
+    texture: { type: 'silk', intensity: 0.25 },
+    pattern: { type: 'wave', density: 'sparse', placement: 'background' },
+    mood: ['vibrant', 'lush'],
+    season: 'summer',
+  },
+  
+  // Solar term: Dongzhi (Winter Solstice)
+  'term-Dongzhi': {
+    symbols: [
+      { element: 'cloud', position: 'header', style: 'outline', size: 'medium', opacity: 0.08 },
+    ],
+    texture: { type: 'paper', intensity: 0.35 },
+    webMotion: { type: 'drifting-snow', speed: 'slow', density: 15, element: 'snowflake' },
+    mood: ['cozy', 'peaceful'],
+    season: 'winter',
+  },
+  
+  // Solar term: Daxue (Major Snow)
+  'term-Daxue': {
+    symbols: [],
+    texture: { type: 'paper', intensity: 0.3 },
+    webMotion: { type: 'drifting-snow', speed: 'medium', density: 30, element: 'snowflake' },
+    mood: ['serene', 'quiet'],
+    season: 'winter',
+  },
+};
+
 // Known lunar dates for accurate conversion (key festivals 2025-2027)
 // Format: "lunarYear-lunarMonth-lunarDay" -> "solarYear-solarMonth-solarDay"
 const KNOWN_LUNAR_DATES: Record<string, Record<string, string>> = {
@@ -234,6 +425,7 @@ export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
     const daysAway = signedDaysBetween(selectedDate, candidateDate);
     // Only show if within threshold AND not more than 3 days in the past
     if (daysAway >= -3 && daysAway <= threshold) {
+      const visualIdentity = VISUAL_IDENTITY_MAP[id];
       candidates.push({
         id,
         name,
@@ -243,6 +435,7 @@ export function getAtmosphereOptions(selectedDate: Date): AtmosphereOption[] {
         colorAccent,
         daysAway: Math.abs(daysAway),
         actualDate: candidateDate,
+        visualIdentity,
       });
     }
   };

@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { Download, Loader2 } from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from "react";
+import { Download, Loader2, Sparkles } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,9 +11,16 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { loadExternalScript } from '@/lib/loadExternalScript';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { WebMotionLayer } from '@/components/atmosphere/WebMotionLayer';
+import { getSymbolSvg } from '@/components/atmosphere/MotifLibrary';
+import { getPatternByType, svgToDataUrl, generateTexture } from '@/lib/atmospherePatterns';
+import type { VisualIdentityData } from '@/types/menu';
+import type { VisualIdentity } from '@/data/lunisolarCalendar';
 
 // Sanitize text content to prevent XSS from AI-generated content
 const sanitizeText = (text: string | undefined | null): string => {
@@ -29,12 +36,19 @@ declare global {
   }
 }
 
+// Enhanced PdfTemplate interface with optional atmosphere enhancements
 interface PdfTemplate {
   id: string;
   name: string;
   background: string;
   textColor: string;
   accentColor: string;
+  atmosphere?: {
+    texture?: { pattern: string; opacity: number; blendMode: string };
+    backgroundPattern?: { svg: string; opacity: number };
+    symbols: Array<{ svg: string; position: { x: string; y: string }; size: number; opacity: number; rotation: number }>;
+    border?: { svg: string; width: number; color: string };
+  };
 }
 
 interface MenuData {
@@ -62,6 +76,7 @@ interface InputData {
   atmosphereData?: {
     colorAccent?: string;
     name?: string;
+    visualIdentity?: VisualIdentityData;
   };
 }
 
@@ -127,7 +142,7 @@ const STANDARD_TEMPLATES: PdfTemplate[] = [
   },
 ];
 
-// Atmosphere-specific templates generator
+// Atmosphere-specific templates generator (basic version without visual identity)
 function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
   const parts = colorAccent.split(' ');
   const h = parseFloat(parts[0]) || 40;
@@ -155,6 +170,105 @@ function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfT
       background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
       textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
       accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
+    },
+  ];
+}
+
+// Position mapping for symbols
+const positionMap: Record<string, { x: string; y: string }> = {
+  'header': { x: '50%', y: '5%' },
+  'footer': { x: '50%', y: '95%' },
+  'corner-tl': { x: '5%', y: '5%' },
+  'corner-tr': { x: '95%', y: '5%' },
+  'corner-bl': { x: '5%', y: '95%' },
+  'corner-br': { x: '95%', y: '95%' },
+  'watermark': { x: '50%', y: '50%' },
+  'margin-left': { x: '3%', y: '50%' },
+  'margin-right': { x: '97%', y: '50%' },
+};
+
+// Size mapping for symbols
+const sizeMap: Record<string, number> = {
+  small: 30,
+  medium: 50,
+  large: 80,
+};
+
+// Enhanced atmosphere templates with visual identity
+function getEnhancedAtmosphereTemplates(
+  atmosphereId: string,
+  colorAccent: string,
+  visualIdentity: VisualIdentityData
+): PdfTemplate[] {
+  const parts = colorAccent.split(' ');
+  const h = parseFloat(parts[0]) || 40;
+  const s = parseFloat(parts[1]) || 50;
+  const l = parseFloat(parts[2]) || 50;
+
+  // Generate pattern if configured
+  let backgroundPattern: { svg: string; opacity: number } | undefined;
+  if (visualIdentity.pattern) {
+    const patternSvg = getPatternByType(
+      visualIdentity.pattern.type,
+      h, s, l,
+      visualIdentity.pattern.density as 'sparse' | 'medium' | 'dense'
+    );
+    backgroundPattern = {
+      svg: patternSvg,
+      opacity: 0.05,
+    };
+  }
+
+  // Generate texture
+  const texture = generateTexture(visualIdentity.texture);
+
+  // Generate symbols
+  const symbols = visualIdentity.symbols.map(sym => {
+    const symbolColor = `hsl(${h}, ${s}%, ${l}%)`;
+    return {
+      svg: getSymbolSvg(sym.element, sym.style as 'outline' | 'filled' | 'brushstroke' | 'stamp', symbolColor),
+      position: positionMap[sym.position] || { x: '50%', y: '50%' },
+      size: sizeMap[sym.size] || 50,
+      opacity: sym.opacity,
+      rotation: sym.rotation || 0,
+    };
+  });
+
+  const atmosphereConfig = {
+    texture,
+    backgroundPattern,
+    symbols,
+    border: visualIdentity.border ? {
+      svg: '',
+      width: 2,
+      color: `hsl(${h}, ${s}%, ${l}%)`,
+    } : undefined,
+  };
+
+  return [
+    {
+      id: `${atmosphereId}-light`,
+      name: 'Light Harmony',
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
+      accentColor: `hsl(${h}, ${s}%, ${l}%)`,
+      atmosphere: atmosphereConfig,
+    },
+    {
+      id: `${atmosphereId}-balanced`,
+      name: 'Balanced Elegance',
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
+      atmosphere: atmosphereConfig,
+    },
+    {
+      id: `${atmosphereId}-dark`,
+      name: 'Deep Reverie',
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
+      atmosphere: atmosphereConfig,
     },
   ];
 }
@@ -319,16 +433,33 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
   const { t } = useLanguage();
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
+  const [showMotion, setShowMotion] = useState(true);
   const exportContainerRef = useRef<HTMLDivElement>(null);
 
   const isStandard = !input.atmosphere || input.atmosphere === 'standard';
+  const hasVisualIdentity = !isStandard && !!input.atmosphereData?.visualIdentity;
+  const hasWebMotion = hasVisualIdentity && !!input.atmosphereData?.visualIdentity?.webMotion;
 
-  const templates = isStandard
-    ? STANDARD_TEMPLATES
-    : getAtmosphereTemplates(
+  // Template selection with backward compatibility
+  const templates = useMemo(() => {
+    // Standard atmosphere or no visual identity: use original 7 templates
+    if (isStandard || !input.atmosphereData?.visualIdentity) {
+      if (isStandard) {
+        return STANDARD_TEMPLATES;
+      }
+      // Non-standard but no visual identity: use basic atmosphere templates
+      return getAtmosphereTemplates(
         input.atmosphere || 'standard',
         input.atmosphereData?.colorAccent || '40 50% 50%'
       );
+    }
+    // Enhanced atmosphere with visual identity: use enhanced templates
+    return getEnhancedAtmosphereTemplates(
+      input.atmosphere || 'standard',
+      input.atmosphereData.colorAccent || '40 50% 50%',
+      input.atmosphereData.visualIdentity
+    );
+  }, [isStandard, input.atmosphere, input.atmosphereData]);
 
   // Reset selection when dialog opens
   useEffect(() => {
@@ -619,10 +750,26 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
 
           {/* Right: Preview */}
           <div className="flex-1 p-6 overflow-auto bg-muted/20">
-            <p className="text-sm text-muted-foreground mb-4">{t.exportPdf?.preview || 'Preview'} (A4)</p>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm text-muted-foreground">{t.exportPdf?.preview || 'Preview'} (A4)</p>
+              {/* Motion toggle - only show for atmospheres with web motion */}
+              {hasWebMotion && (
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="motion-toggle"
+                    checked={showMotion}
+                    onCheckedChange={setShowMotion}
+                  />
+                  <Label htmlFor="motion-toggle" className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" />
+                    Animation
+                  </Label>
+                </div>
+              )}
+            </div>
             <div className="flex justify-center">
               <div
-                className="origin-top shadow-2xl" 
+                className="origin-top shadow-2xl relative" 
                 style={{ 
                   transform: 'scale(0.38)',
                   marginBottom: '-400px',
@@ -635,6 +782,13 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                   template={currentTemplate}
                   forExport={false}
                 />
+                {/* Web motion layer - only for enhanced atmospheres with motion */}
+                {hasWebMotion && showMotion && (
+                  <WebMotionLayer
+                    config={input.atmosphereData?.visualIdentity?.webMotion as VisualIdentity['webMotion']}
+                    accentColor={input.atmosphereData?.colorAccent || '40 50% 50%'}
+                  />
+                )}
               </div>
             </div>
           </div>

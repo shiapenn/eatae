@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Calendar, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
+import { Calendar, Users, Leaf, Globe, CircleDollarSign, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -248,7 +248,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
-                  <Coins className="w-4 h-4 text-gold" />
+                  <CircleDollarSign className="w-4 h-4 text-gold" />
                   {t.form.budgetPerPerson}
                 </Label>
                 <div className="relative">
@@ -271,7 +271,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal">
-                  <Banknote className="w-4 h-4 text-gold" />
+                  <Wallet className="w-4 h-4 text-gold" />
                   {t.form.currency}
                 </Label>
                 <select
