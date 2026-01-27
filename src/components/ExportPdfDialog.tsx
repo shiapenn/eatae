@@ -290,28 +290,81 @@ function MenuContent({
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   
   // Use pixel values for export (A4 at 96 DPI: 794 x 1123 px)
-  const containerStyle = forExport ? {
+  const containerStyle: React.CSSProperties = forExport ? {
+    position: 'relative',
     width: '794px',
     height: '1123px',
     background: template.background,
     color: template.textColor,
     padding: '60px',
-    boxSizing: 'border-box' as const,
+    boxSizing: 'border-box',
+    overflow: 'hidden',
     fontFamily: isChinese 
       ? "'Noto Serif SC', 'Songti SC', serif" 
       : "'Cormorant Garamond', Georgia, serif",
   } : {
+    position: 'relative',
     width: '210mm',
     height: '297mm',
     background: template.background,
     color: template.textColor,
     padding: '15mm',
+    overflow: 'hidden',
   };
 
   return (
     <div style={containerStyle}>
+      {/* Background texture layer */}
+      {template.atmosphere?.texture && (
+        <div 
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: template.atmosphere.texture.pattern,
+            backgroundSize: '100px 100px',
+            opacity: template.atmosphere.texture.opacity,
+            mixBlendMode: template.atmosphere.texture.blendMode as React.CSSProperties['mixBlendMode'],
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      
+      {/* Background pattern layer */}
+      {template.atmosphere?.backgroundPattern && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: template.atmosphere.backgroundPattern.opacity,
+            pointerEvents: 'none',
+          }}
+          dangerouslySetInnerHTML={{ __html: template.atmosphere.backgroundPattern.svg }}
+        />
+      )}
+      
+      {/* Decorative symbols */}
+      {template.atmosphere?.symbols?.map((symbol, index) => (
+        <div
+          key={index}
+          style={{
+            position: 'absolute',
+            left: symbol.position.x,
+            top: symbol.position.y,
+            transform: `translate(-50%, -50%) rotate(${symbol.rotation}deg)`,
+            opacity: symbol.opacity,
+            width: `${symbol.size}px`,
+            height: `${symbol.size}px`,
+            pointerEvents: 'none',
+          }}
+          dangerouslySetInnerHTML={{ __html: symbol.svg }}
+        />
+      ))}
+      
+      {/* Original content - now with relative positioning */}
       <div 
         style={{ 
+          position: 'relative',
+          zIndex: 10,
           height: '100%', 
           display: 'flex', 
           flexDirection: 'column' as const,
@@ -425,6 +478,19 @@ function MenuContent({
           </p>
         </footer>
       </div>
+      
+      {/* Border decoration on top */}
+      {template.atmosphere?.border && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 20,
+          }}
+          dangerouslySetInnerHTML={{ __html: template.atmosphere.border.svg }}
+        />
+      )}
     </div>
   );
 }
