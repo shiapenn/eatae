@@ -581,10 +581,9 @@ export function ExportPdfDialog({
     const atmosphereId = input.atmosphere || "standard";
     const colorAccent = input.atmosphereData?.colorAccent || "40 50% 50%";
 
-    // Try to get visual identity from three sources:
+    // Try to get visual identity from two sources:
     // 1. Directly from input.atmosphereData (passed from InputForm)
     // 2. From VISUAL_IDENTITY_MAP using the atmosphereId
-    // 3. Fall back to basic templates without visual identity
     let visualIdentity = input.atmosphereData?.visualIdentity;
 
     // If not in input, try to load from VISUAL_IDENTITY_MAP
