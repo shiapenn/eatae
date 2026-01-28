@@ -566,6 +566,12 @@ export function ExportPdfDialog({
   const hasVisualIdentity = !isStandard && !!input.atmosphereData?.visualIdentity;
   const hasWebMotion = hasVisualIdentity && !!input.atmosphereData?.visualIdentity?.webMotion;
 
+  console.log("🔍 EXPORT PDF DIALOG:"); // ADD THIS
+  console.log("  - atmosphere:", input.atmosphere); // ADD THIS
+  console.log("  - atmosphereData:", input.atmosphereData); // ADD THIS
+  console.log("  - hasVisualIdentity:", hasVisualIdentity); // ADD THIS
+  console.log("  - Will use:", hasVisualIdentity ? "ENHANCED" : "BASIC"); // ADD THIS
+
   // Template selection with backward compatibility
   const templates = useMemo(() => {
     // Standard atmosphere or no visual identity: use original 7 templates
