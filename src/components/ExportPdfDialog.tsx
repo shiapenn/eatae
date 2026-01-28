@@ -337,11 +337,13 @@ function MenuContent({
           style={{
             position: "absolute",
             inset: 0,
-            backgroundImage: template.atmosphere.texture.pattern,
+            backgroundImage: `url("${template.atmosphere.texture.pattern}")`,
             backgroundSize: "100px 100px",
+            backgroundRepeat: "repeat",
             opacity: template.atmosphere.texture.opacity,
             mixBlendMode: template.atmosphere.texture.blendMode as React.CSSProperties["mixBlendMode"],
             pointerEvents: "none",
+            zIndex: 1,
           }}
         />
       )}
@@ -354,6 +356,7 @@ function MenuContent({
             inset: 0,
             opacity: template.atmosphere.backgroundPattern.opacity,
             pointerEvents: "none",
+            zIndex: 2,
           }}
           dangerouslySetInnerHTML={{ __html: template.atmosphere.backgroundPattern.svg }}
         />
@@ -372,6 +375,7 @@ function MenuContent({
             width: `${symbol.size}px`,
             height: `${symbol.size}px`,
             pointerEvents: "none",
+            zIndex: 3,
           }}
           dangerouslySetInnerHTML={{ __html: symbol.svg }}
         />
@@ -565,12 +569,6 @@ export function ExportPdfDialog({
   const isStandard = !input.atmosphere || input.atmosphere === "standard";
   const hasVisualIdentity = !isStandard && !!input.atmosphereData?.visualIdentity;
   const hasWebMotion = hasVisualIdentity && !!input.atmosphereData?.visualIdentity?.webMotion;
-
-  console.log("🔍 EXPORT PDF DIALOG:"); // ADD THIS
-  console.log("  - atmosphere:", input.atmosphere); // ADD THIS
-  console.log("  - atmosphereData:", input.atmosphereData); // ADD THIS
-  console.log("  - hasVisualIdentity:", hasVisualIdentity); // ADD THIS
-  console.log("  - Will use:", hasVisualIdentity ? "ENHANCED" : "BASIC"); // ADD THIS
 
   // Template selection with backward compatibility
   const templates = useMemo(() => {

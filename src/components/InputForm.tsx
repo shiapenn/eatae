@@ -102,10 +102,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const handleAtmosphereChange = (value: string, option?: AtmosphereOption) => {
-    console.log('🔍 ATMOSPHERE OPTION RECEIVED:', option);  // ADD THIS
-    console.log('🔍 Has visualIdentity?', !!option?.visualIdentity);  // ADD THIS
-    console.log('🔍 visualIdentity data:', option?.visualIdentity);  // ADD THIS
-    
     setInput((prev) => ({
       ...prev,
       atmosphere: value,
@@ -120,9 +116,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           }
         : undefined,
     }));
-
-    console.log('🔍 ATMOSPHERE DATA SET IN INPUT');
-    
   };
 
   const handlePreferencesChange = useCallback((allergens: string[], restrictions: string[]) => {
