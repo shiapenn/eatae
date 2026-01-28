@@ -570,22 +570,35 @@ export function ExportPdfDialog({
   const hasVisualIdentity = !isStandard && !!input.atmosphereData?.visualIdentity;
   const hasWebMotion = hasVisualIdentity && !!input.atmosphereData?.visualIdentity?.webMotion;
 
-  // Template selection with backward compatibility
+  // Template selection with visual identity fallback
   const templates = useMemo(() => {
-    // Standard atmosphere or no visual identity: use original 7 templates
-    if (isStandard || !input.atmosphereData?.visualIdentity) {
-      if (isStandard) {
-        return STANDARD_TEMPLATES;
-      }
-      // Non-standard but no visual identity: use basic atmosphere templates
-      return getAtmosphereTemplates(input.atmosphere || "standard", input.atmosphereData?.colorAccent || "40 50% 50%");
+    // Standard atmosphere: use original 7 templates
+    if (isStandard) {
+      return STANDARD_TEMPLATES;
     }
-    // Enhanced atmosphere with visual identity: use enhanced templates
-    return getEnhancedAtmosphereTemplates(
-      input.atmosphere || "standard",
-      input.atmosphereData.colorAccent || "40 50% 50%",
-      input.atmosphereData.visualIdentity,
-    );
+
+    // Non-standard atmosphere (festival/solar term)
+    const atmosphereId = input.atmosphere || "standard";
+    const colorAccent = input.atmosphereData?.colorAccent || "40 50% 50%";
+
+    // Try to get visual identity from three sources:
+    // 1. Directly from input.atmosphereData (passed from InputForm)
+    // 2. From VISUAL_IDENTITY_MAP using the atmosphereId
+    // 3. Fall back to basic templates without visual identity
+    let visualIdentity = input.atmosphereData?.visualIdentity;
+
+    // If not in input, try to load from VISUAL_IDENTITY_MAP
+    if (!visualIdentity && atmosphereId !== "standard") {
+      visualIdentity = VISUAL_IDENTITY_MAP[atmosphereId as keyof typeof VISUAL_IDENTITY_MAP];
+    }
+
+    // If we have visual identity, use enhanced templates
+    if (visualIdentity) {
+      return getEnhancedAtmosphereTemplates(atmosphereId, colorAccent, visualIdentity);
+    }
+
+    // No visual identity available: use basic atmosphere templates
+    return getAtmosphereTemplates(atmosphereId, colorAccent);
   }, [isStandard, input.atmosphere, input.atmosphereData]);
 
   // Reset selection when dialog opens
