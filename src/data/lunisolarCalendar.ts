@@ -439,7 +439,7 @@ export const FESTIVALS: Festival[] = [
 
 // Visual identity data for enhanced festival/solar term atmospheres
 // These provide rich visual decoration for PDF export and web preview
-const VISUAL_IDENTITY_MAP: Record<string, VisualIdentity> = {
+export const VISUAL_IDENTITY_MAP: Record<string, VisualIdentity> = {
   // Spring Festival (Chinese New Year)
   "festival-spring-festival": {
     symbols: [
