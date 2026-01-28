@@ -148,38 +148,6 @@ const STANDARD_TEMPLATES: PdfTemplate[] = [
   },
 ];
 
-// Atmosphere-specific templates generator (basic version without visual identity)
-function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
-  const parts = colorAccent.split(" ");
-  const h = parseFloat(parts[0]) || 40;
-  const s = parseFloat(parts[1]) || 50;
-  const l = parseFloat(parts[2]) || 50;
-
-  return [
-    {
-      id: `${atmosphereId}-light`,
-      name: "Light Harmony",
-      background: `hsla(${h}, ${Math.min(s, 30)}%, 95%, 0)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
-      accentColor: `hsl(${h}, ${s}%, ${l}%)`,
-    },
-    {
-      id: `${atmosphereId}-balanced`,
-      name: "Balanced Elegance",
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
-    },
-    {
-      id: `${atmosphereId}-dark`,
-      name: "Deep Reverie",
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
-    },
-  ];
-}
-
 // Position mapping for symbols
 const positionMap: Record<string, { x: string; y: string }> = {
   header: { x: "50%", y: "5%" },
@@ -200,17 +168,41 @@ const sizeMap: Record<string, number> = {
   large: 80,
 };
 
-// Enhanced atmosphere templates with visual identity
-function getEnhancedAtmosphereTemplates(
-  atmosphereId: string,
-  colorAccent: string,
-  visualIdentity: VisualIdentityData,
-): PdfTemplate[] {
-  const parts = colorAccent.split(" ");
-  const h = parseFloat(parts[0]) || 40;
-  const s = parseFloat(parts[1]) || 50;
-  const l = parseFloat(parts[2]) || 50;
+// Season-based color adjustments
+const seasonColorAdjustments: Record<string, { hueShift: number; satBoost: number; lightBoost: number }> = {
+  spring: { hueShift: 0, satBoost: 10, lightBoost: 5 },
+  summer: { hueShift: 0, satBoost: 15, lightBoost: 0 },
+  autumn: { hueShift: 10, satBoost: -5, lightBoost: -5 },
+  winter: { hueShift: -10, satBoost: -10, lightBoost: 10 },
+};
 
+// Mood-based template names and styles
+const moodTemplateStyles: Record<string, { name: string; bgLightness: number; textSaturation: number }> = {
+  festive: { name: "Festive Glow", bgLightness: 95, textSaturation: 25 },
+  joyful: { name: "Joyful Warmth", bgLightness: 96, textSaturation: 20 },
+  warm: { name: "Warm Embrace", bgLightness: 94, textSaturation: 22 },
+  romantic: { name: "Romantic Haze", bgLightness: 95, textSaturation: 30 },
+  serene: { name: "Serene Calm", bgLightness: 97, textSaturation: 15 },
+  reflective: { name: "Reflective Quiet", bgLightness: 96, textSaturation: 18 },
+  solemn: { name: "Solemn Grace", bgLightness: 94, textSaturation: 12 },
+  nostalgic: { name: "Nostalgic Glow", bgLightness: 93, textSaturation: 25 },
+  traditional: { name: "Traditional Elegance", bgLightness: 95, textSaturation: 20 },
+  luminous: { name: "Luminous Night", bgLightness: 12, textSaturation: 20 },
+  celebratory: { name: "Celebratory Spirit", bgLightness: 96, textSaturation: 28 },
+  contemplative: { name: "Contemplative Dusk", bgLightness: 15, textSaturation: 15 },
+  cozy: { name: "Cozy Hearth", bgLightness: 93, textSaturation: 22 },
+  autumnal: { name: "Autumn Whisper", bgLightness: 94, textSaturation: 25 },
+  energetic: { name: "Dynamic Spirit", bgLightness: 96, textSaturation: 30 },
+  default: { name: "Seasonal Harmony", bgLightness: 95, textSaturation: 20 },
+};
+
+// Helper to build atmosphere config from visual identity
+function buildAtmosphereConfig(
+  visualIdentity: VisualIdentityData,
+  h: number,
+  s: number,
+  l: number,
+) {
   // Generate pattern if configured
   let backgroundPattern: { svg: string; opacity: number } | undefined;
   if (visualIdentity.pattern) {
@@ -223,21 +215,19 @@ function getEnhancedAtmosphereTemplates(
     );
     backgroundPattern = {
       svg: patternSvg,
-      opacity: 0.05,
+      opacity: visualIdentity.pattern.density === "dense" ? 0.08 : visualIdentity.pattern.density === "medium" ? 0.06 : 0.04,
     };
   }
 
-  // Generate texture
+  // Generate texture from visual identity
   const texture = generateTexture(visualIdentity.texture);
-
-  // Convert texture SVG to data URL for CSS background-image
   const textureWithDataUrl = {
     pattern: svgToDataUrl(texture.pattern),
-    opacity: texture.opacity,
+    opacity: texture.opacity * (visualIdentity.texture.intensity || 1),
     blendMode: texture.blendMode,
   };
 
-  // Generate symbols
+  // Generate symbols with proper colors
   const symbols = visualIdentity.symbols.map((sym) => {
     const symbolColor = `hsl(${h}, ${s}%, ${l}%)`;
     return {
@@ -249,7 +239,7 @@ function getEnhancedAtmosphereTemplates(
     };
   });
 
-  const atmosphereConfig = {
+  return {
     texture: textureWithDataUrl,
     backgroundPattern,
     symbols,
@@ -261,6 +251,45 @@ function getEnhancedAtmosphereTemplates(
         }
       : undefined,
   };
+}
+
+// Get template name based on mood and variant
+function getTemplateName(moods: string[], variant: "light" | "balanced" | "dark"): string {
+  const primaryMood = moods[0] || "default";
+  const moodStyle = moodTemplateStyles[primaryMood] || moodTemplateStyles.default;
+  
+  if (variant === "light") {
+    return moodStyle.name;
+  } else if (variant === "balanced") {
+    // Use secondary mood if available
+    const secondaryMood = moods[1] || primaryMood;
+    const secondaryStyle = moodTemplateStyles[secondaryMood] || moodStyle;
+    return secondaryStyle.name;
+  } else {
+    // Dark variant - evening/night version
+    const darkMoods: Record<string, string> = {
+      festive: "Evening Celebration",
+      joyful: "Midnight Joy",
+      warm: "Twilight Warmth",
+      romantic: "Starlit Romance",
+      serene: "Night Serenity",
+      reflective: "Moonlit Reflection",
+      solemn: "Reverent Night",
+      luminous: "Lantern Light",
+      contemplative: "Deep Contemplation",
+      cozy: "Fireside Evening",
+      default: "Evening Elegance",
+    };
+    return darkMoods[primaryMood] || darkMoods.default;
+  }
+}
+
+// Atmosphere-specific templates generator (basic version without visual identity)
+function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
+  const parts = colorAccent.split(" ");
+  const h = parseFloat(parts[0]) || 40;
+  const s = parseFloat(parts[1]) || 50;
+  const l = parseFloat(parts[2]) || 50;
 
   return [
     {
@@ -269,7 +298,6 @@ function getEnhancedAtmosphereTemplates(
       background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
       textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
       accentColor: `hsl(${h}, ${s}%, ${l}%)`,
-      atmosphere: atmosphereConfig,
     },
     {
       id: `${atmosphereId}-balanced`,
@@ -277,7 +305,6 @@ function getEnhancedAtmosphereTemplates(
       background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
       textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
       accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
-      atmosphere: atmosphereConfig,
     },
     {
       id: `${atmosphereId}-dark`,
@@ -285,6 +312,63 @@ function getEnhancedAtmosphereTemplates(
       background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
       textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
       accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
+    },
+  ];
+}
+
+// Enhanced atmosphere templates with visual identity - derives styling from mood, season, texture, pattern
+function getEnhancedAtmosphereTemplates(
+  atmosphereId: string,
+  colorAccent: string,
+  visualIdentity: VisualIdentityData,
+): PdfTemplate[] {
+  const parts = colorAccent.split(" ");
+  const baseH = parseFloat(parts[0]) || 40;
+  const baseS = parseFloat(parts[1]) || 50;
+  const baseL = parseFloat(parts[2]) || 50;
+
+  // Apply season-based adjustments
+  const seasonAdj = seasonColorAdjustments[visualIdentity.season] || { hueShift: 0, satBoost: 0, lightBoost: 0 };
+  const h = (baseH + seasonAdj.hueShift + 360) % 360;
+  const s = Math.min(100, Math.max(0, baseS + seasonAdj.satBoost));
+  const l = Math.min(100, Math.max(0, baseL + seasonAdj.lightBoost));
+
+  // Get mood-based styling
+  const moods = visualIdentity.mood || ["default"];
+  const primaryMoodStyle = moodTemplateStyles[moods[0]] || moodTemplateStyles.default;
+
+  // Build the atmosphere decoration config
+  const atmosphereConfig = buildAtmosphereConfig(visualIdentity, h, s, l);
+
+  // Texture intensity affects background opacity
+  const textureIntensity = visualIdentity.texture.intensity || 0.3;
+  
+  // Determine if this is a "warm" or "cool" palette based on hue
+  const isWarmPalette = (h >= 0 && h <= 60) || (h >= 300 && h <= 360);
+  
+  return [
+    {
+      id: `${atmosphereId}-light`,
+      name: getTemplateName(moods, "light"),
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 25)}%, ${primaryMoodStyle.bgLightness}%) 0%, hsl(${h}, ${Math.min(s, 30)}%, ${primaryMoodStyle.bgLightness - 4}%) 100%)`,
+      textColor: `hsl(${h}, ${primaryMoodStyle.textSaturation}%, 18%)`,
+      accentColor: `hsl(${h}, ${s}%, ${l}%)`,
+      atmosphere: atmosphereConfig,
+    },
+    {
+      id: `${atmosphereId}-balanced`,
+      name: getTemplateName(moods, "balanced"),
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 20)}%, 97%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 92%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(primaryMoodStyle.textSaturation + 5, 35)}%, 22%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 8, 35)}%)`,
+      atmosphere: atmosphereConfig,
+    },
+    {
+      id: `${atmosphereId}-dark`,
+      name: getTemplateName(moods, "dark"),
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 35)}%, ${isWarmPalette ? 12 : 10}%) 0%, hsl(${h}, ${Math.min(s, 30)}%, ${isWarmPalette ? 8 : 6}%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 15)}%, 92%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 12, 65)}%)`,
       atmosphere: atmosphereConfig,
     },
   ];
