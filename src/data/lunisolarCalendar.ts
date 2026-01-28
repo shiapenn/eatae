@@ -1164,5 +1164,3 @@ export function getAtmosphereSymbol(option: AtmosphereOption): string {
   const nameInfo = ATMOSPHERE_NAMES[option.id];
   return nameInfo?.suffix || option.motif;
 }
-
-export { VISUAL_IDENTITY_MAP };
