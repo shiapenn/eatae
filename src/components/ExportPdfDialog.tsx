@@ -20,7 +20,7 @@ import { WebMotionLayer } from "@/components/atmosphere/WebMotionLayer";
 import { getSymbolSvg } from "@/components/atmosphere/MotifLibrary";
 import { getPatternByType, svgToDataUrl, generateTexture } from "@/lib/atmospherePatterns";
 import type { VisualIdentityData } from "@/types/menu";
-import { VISUAL_IDENTITY_MAP, type VisualIdentity } from "@/data/lunisolarCalendar";
+import type { VisualIdentity } from "@/data/lunisolarCalendar";
 
 // Sanitize text content to prevent XSS from AI-generated content
 const sanitizeText = (text: string | undefined | null): string => {
@@ -148,142 +148,6 @@ const STANDARD_TEMPLATES: PdfTemplate[] = [
   },
 ];
 
-// Position mapping for symbols
-const positionMap: Record<string, { x: string; y: string }> = {
-  header: { x: "50%", y: "5%" },
-  footer: { x: "50%", y: "95%" },
-  "corner-tl": { x: "5%", y: "5%" },
-  "corner-tr": { x: "95%", y: "5%" },
-  "corner-bl": { x: "5%", y: "95%" },
-  "corner-br": { x: "95%", y: "95%" },
-  watermark: { x: "50%", y: "50%" },
-  "margin-left": { x: "3%", y: "50%" },
-  "margin-right": { x: "97%", y: "50%" },
-};
-
-// Size mapping for symbols
-const sizeMap: Record<string, number> = {
-  small: 30,
-  medium: 50,
-  large: 80,
-};
-
-// Season-based color adjustments
-const seasonColorAdjustments: Record<string, { hueShift: number; satBoost: number; lightBoost: number }> = {
-  spring: { hueShift: 0, satBoost: 10, lightBoost: 5 },
-  summer: { hueShift: 0, satBoost: 15, lightBoost: 0 },
-  autumn: { hueShift: 10, satBoost: -5, lightBoost: -5 },
-  winter: { hueShift: -10, satBoost: -10, lightBoost: 10 },
-};
-
-// Mood-based template names and styles
-const moodTemplateStyles: Record<string, { name: string; bgLightness: number; textSaturation: number }> = {
-  festive: { name: "Festive Glow", bgLightness: 95, textSaturation: 25 },
-  joyful: { name: "Joyful Warmth", bgLightness: 96, textSaturation: 20 },
-  warm: { name: "Warm Embrace", bgLightness: 94, textSaturation: 22 },
-  romantic: { name: "Romantic Haze", bgLightness: 95, textSaturation: 30 },
-  serene: { name: "Serene Calm", bgLightness: 97, textSaturation: 15 },
-  reflective: { name: "Reflective Quiet", bgLightness: 96, textSaturation: 18 },
-  solemn: { name: "Solemn Grace", bgLightness: 94, textSaturation: 12 },
-  nostalgic: { name: "Nostalgic Glow", bgLightness: 93, textSaturation: 25 },
-  traditional: { name: "Traditional Elegance", bgLightness: 95, textSaturation: 20 },
-  luminous: { name: "Luminous Night", bgLightness: 12, textSaturation: 20 },
-  celebratory: { name: "Celebratory Spirit", bgLightness: 96, textSaturation: 28 },
-  contemplative: { name: "Contemplative Dusk", bgLightness: 15, textSaturation: 15 },
-  cozy: { name: "Cozy Hearth", bgLightness: 93, textSaturation: 22 },
-  autumnal: { name: "Autumn Whisper", bgLightness: 94, textSaturation: 25 },
-  energetic: { name: "Dynamic Spirit", bgLightness: 96, textSaturation: 30 },
-  default: { name: "Seasonal Harmony", bgLightness: 95, textSaturation: 20 },
-};
-
-// Helper to build atmosphere config from visual identity
-function buildAtmosphereConfig(
-  visualIdentity: VisualIdentityData,
-  h: number,
-  s: number,
-  l: number,
-) {
-  // Generate pattern if configured
-  let backgroundPattern: { svg: string; opacity: number } | undefined;
-  if (visualIdentity.pattern) {
-    const patternSvg = getPatternByType(
-      visualIdentity.pattern.type,
-      h,
-      s,
-      l,
-      visualIdentity.pattern.density as "sparse" | "medium" | "dense",
-    );
-    backgroundPattern = {
-      svg: patternSvg,
-      opacity: visualIdentity.pattern.density === "dense" ? 0.08 : visualIdentity.pattern.density === "medium" ? 0.06 : 0.04,
-    };
-  }
-
-  // Generate texture from visual identity
-  const texture = generateTexture(visualIdentity.texture);
-  const textureWithDataUrl = {
-    pattern: svgToDataUrl(texture.pattern),
-    opacity: texture.opacity * (visualIdentity.texture.intensity || 1),
-    blendMode: texture.blendMode,
-  };
-
-  // Generate symbols with proper colors
-  const symbols = visualIdentity.symbols.map((sym) => {
-    const symbolColor = `hsl(${h}, ${s}%, ${l}%)`;
-    return {
-      svg: getSymbolSvg(sym.element, sym.style as "outline" | "filled" | "brushstroke" | "stamp", symbolColor),
-      position: positionMap[sym.position] || { x: "50%", y: "50%" },
-      size: sizeMap[sym.size] || 50,
-      opacity: sym.opacity,
-      rotation: sym.rotation || 0,
-    };
-  });
-
-  return {
-    texture: textureWithDataUrl,
-    backgroundPattern,
-    symbols,
-    border: visualIdentity.border
-      ? {
-          svg: "",
-          width: 2,
-          color: `hsl(${h}, ${s}%, ${l}%)`,
-        }
-      : undefined,
-  };
-}
-
-// Get template name based on mood and variant
-function getTemplateName(moods: string[], variant: "light" | "balanced" | "dark"): string {
-  const primaryMood = moods[0] || "default";
-  const moodStyle = moodTemplateStyles[primaryMood] || moodTemplateStyles.default;
-  
-  if (variant === "light") {
-    return moodStyle.name;
-  } else if (variant === "balanced") {
-    // Use secondary mood if available
-    const secondaryMood = moods[1] || primaryMood;
-    const secondaryStyle = moodTemplateStyles[secondaryMood] || moodStyle;
-    return secondaryStyle.name;
-  } else {
-    // Dark variant - evening/night version
-    const darkMoods: Record<string, string> = {
-      festive: "Evening Celebration",
-      joyful: "Midnight Joy",
-      warm: "Twilight Warmth",
-      romantic: "Starlit Romance",
-      serene: "Night Serenity",
-      reflective: "Moonlit Reflection",
-      solemn: "Reverent Night",
-      luminous: "Lantern Light",
-      contemplative: "Deep Contemplation",
-      cozy: "Fireside Evening",
-      default: "Evening Elegance",
-    };
-    return darkMoods[primaryMood] || darkMoods.default;
-  }
-}
-
 // Atmosphere-specific templates generator (basic version without visual identity)
 function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
   const parts = colorAccent.split(" ");
@@ -316,59 +180,104 @@ function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfT
   ];
 }
 
-// Enhanced atmosphere templates with visual identity - derives styling from mood, season, texture, pattern
+// Position mapping for symbols
+const positionMap: Record<string, { x: string; y: string }> = {
+  header: { x: "50%", y: "5%" },
+  footer: { x: "50%", y: "95%" },
+  "corner-tl": { x: "5%", y: "5%" },
+  "corner-tr": { x: "95%", y: "5%" },
+  "corner-bl": { x: "5%", y: "95%" },
+  "corner-br": { x: "95%", y: "95%" },
+  watermark: { x: "50%", y: "50%" },
+  "margin-left": { x: "3%", y: "50%" },
+  "margin-right": { x: "97%", y: "50%" },
+};
+
+// Size mapping for symbols
+const sizeMap: Record<string, number> = {
+  small: 30,
+  medium: 50,
+  large: 80,
+};
+
+// Enhanced atmosphere templates with visual identity
 function getEnhancedAtmosphereTemplates(
   atmosphereId: string,
   colorAccent: string,
   visualIdentity: VisualIdentityData,
 ): PdfTemplate[] {
   const parts = colorAccent.split(" ");
-  const baseH = parseFloat(parts[0]) || 40;
-  const baseS = parseFloat(parts[1]) || 50;
-  const baseL = parseFloat(parts[2]) || 50;
+  const h = parseFloat(parts[0]) || 40;
+  const s = parseFloat(parts[1]) || 50;
+  const l = parseFloat(parts[2]) || 50;
 
-  // Apply season-based adjustments
-  const seasonAdj = seasonColorAdjustments[visualIdentity.season] || { hueShift: 0, satBoost: 0, lightBoost: 0 };
-  const h = (baseH + seasonAdj.hueShift + 360) % 360;
-  const s = Math.min(100, Math.max(0, baseS + seasonAdj.satBoost));
-  const l = Math.min(100, Math.max(0, baseL + seasonAdj.lightBoost));
+  // Generate pattern if configured
+  let backgroundPattern: { svg: string; opacity: number } | undefined;
+  if (visualIdentity.pattern) {
+    const patternSvg = getPatternByType(
+      visualIdentity.pattern.type,
+      h,
+      s,
+      l,
+      visualIdentity.pattern.density as "sparse" | "medium" | "dense",
+    );
+    backgroundPattern = {
+      svg: patternSvg,
+      opacity: 0.05,
+    };
+  }
 
-  // Get mood-based styling
-  const moods = visualIdentity.mood || ["default"];
-  const primaryMoodStyle = moodTemplateStyles[moods[0]] || moodTemplateStyles.default;
+  // Generate texture
+  const texture = generateTexture(visualIdentity.texture);
 
-  // Build the atmosphere decoration config
-  const atmosphereConfig = buildAtmosphereConfig(visualIdentity, h, s, l);
+  // Generate symbols
+  const symbols = visualIdentity.symbols.map((sym) => {
+    const symbolColor = `hsl(${h}, ${s}%, ${l}%)`;
+    return {
+      svg: getSymbolSvg(sym.element, sym.style as "outline" | "filled" | "brushstroke" | "stamp", symbolColor),
+      position: positionMap[sym.position] || { x: "50%", y: "50%" },
+      size: sizeMap[sym.size] || 50,
+      opacity: sym.opacity,
+      rotation: sym.rotation || 0,
+    };
+  });
 
-  // Texture intensity affects background opacity
-  const textureIntensity = visualIdentity.texture.intensity || 0.3;
-  
-  // Determine if this is a "warm" or "cool" palette based on hue
-  const isWarmPalette = (h >= 0 && h <= 60) || (h >= 300 && h <= 360);
-  
+  const atmosphereConfig = {
+    texture,
+    backgroundPattern,
+    symbols,
+    border: visualIdentity.border
+      ? {
+          svg: "",
+          width: 2,
+          color: `hsl(${h}, ${s}%, ${l}%)`,
+        }
+      : undefined,
+  };
+
   return [
     {
       id: `${atmosphereId}-light`,
-      name: getTemplateName(moods, "light"),
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 25)}%, ${primaryMoodStyle.bgLightness}%) 0%, hsl(${h}, ${Math.min(s, 30)}%, ${primaryMoodStyle.bgLightness - 4}%) 100%)`,
-      textColor: `hsl(${h}, ${primaryMoodStyle.textSaturation}%, 18%)`,
+      name: "Light Harmony",
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
       accentColor: `hsl(${h}, ${s}%, ${l}%)`,
       atmosphere: atmosphereConfig,
     },
     {
       id: `${atmosphereId}-balanced`,
-      name: getTemplateName(moods, "balanced"),
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 20)}%, 97%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 92%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(primaryMoodStyle.textSaturation + 5, 35)}%, 22%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 8, 35)}%)`,
+      name: "Balanced Elegance",
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
       atmosphere: atmosphereConfig,
     },
     {
       id: `${atmosphereId}-dark`,
-      name: getTemplateName(moods, "dark"),
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 35)}%, ${isWarmPalette ? 12 : 10}%) 0%, hsl(${h}, ${Math.min(s, 30)}%, ${isWarmPalette ? 8 : 6}%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 15)}%, 92%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 12, 65)}%)`,
+      name: "Deep Reverie",
+      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
+      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
+      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
       atmosphere: atmosphereConfig,
     },
   ];
@@ -421,13 +330,11 @@ function MenuContent({
           style={{
             position: "absolute",
             inset: 0,
-            backgroundImage: `url("${template.atmosphere.texture.pattern}")`,
+            backgroundImage: template.atmosphere.texture.pattern,
             backgroundSize: "100px 100px",
-            backgroundRepeat: "repeat",
             opacity: template.atmosphere.texture.opacity,
             mixBlendMode: template.atmosphere.texture.blendMode as React.CSSProperties["mixBlendMode"],
             pointerEvents: "none",
-            zIndex: 1,
           }}
         />
       )}
@@ -440,7 +347,6 @@ function MenuContent({
             inset: 0,
             opacity: template.atmosphere.backgroundPattern.opacity,
             pointerEvents: "none",
-            zIndex: 2,
           }}
           dangerouslySetInnerHTML={{ __html: template.atmosphere.backgroundPattern.svg }}
         />
@@ -459,7 +365,6 @@ function MenuContent({
             width: `${symbol.size}px`,
             height: `${symbol.size}px`,
             pointerEvents: "none",
-            zIndex: 3,
           }}
           dangerouslySetInnerHTML={{ __html: symbol.svg }}
         />
@@ -654,35 +559,22 @@ export function ExportPdfDialog({
   const hasVisualIdentity = !isStandard && !!input.atmosphereData?.visualIdentity;
   const hasWebMotion = hasVisualIdentity && !!input.atmosphereData?.visualIdentity?.webMotion;
 
-  // Template selection with visual identity fallback
+  // Template selection with backward compatibility
   const templates = useMemo(() => {
-    // Standard atmosphere: use original 7 templates
-    if (isStandard) {
-      return STANDARD_TEMPLATES;
+    // Standard atmosphere or no visual identity: use original 7 templates
+    if (isStandard || !input.atmosphereData?.visualIdentity) {
+      if (isStandard) {
+        return STANDARD_TEMPLATES;
+      }
+      // Non-standard but no visual identity: use basic atmosphere templates
+      return getAtmosphereTemplates(input.atmosphere || "standard", input.atmosphereData?.colorAccent || "40 50% 50%");
     }
-
-    // Non-standard atmosphere (festival/solar term)
-    const atmosphereId = input.atmosphere || "standard";
-    const colorAccent = input.atmosphereData?.colorAccent || "40 50% 50%";
-
-    // Try to get visual identity from three sources:
-    // 1. Directly from input.atmosphereData (passed from InputForm)
-    // 2. From VISUAL_IDENTITY_MAP using the atmosphereId
-    // 3. Fall back to basic templates without visual identity
-    let visualIdentity = input.atmosphereData?.visualIdentity;
-
-    // If not in input, try to load from VISUAL_IDENTITY_MAP
-    if (!visualIdentity && atmosphereId !== "standard") {
-      visualIdentity = VISUAL_IDENTITY_MAP[atmosphereId as keyof typeof VISUAL_IDENTITY_MAP];
-    }
-
-    // If we have visual identity, use enhanced templates
-    if (visualIdentity) {
-      return getEnhancedAtmosphereTemplates(atmosphereId, colorAccent, visualIdentity);
-    }
-
-    // No visual identity available: use basic atmosphere templates
-    return getAtmosphereTemplates(atmosphereId, colorAccent);
+    // Enhanced atmosphere with visual identity: use enhanced templates
+    return getEnhancedAtmosphereTemplates(
+      input.atmosphere || "standard",
+      input.atmosphereData.colorAccent || "40 50% 50%",
+      input.atmosphereData.visualIdentity,
+    );
   }, [isStandard, input.atmosphere, input.atmosphereData]);
 
   // Reset selection when dialog opens

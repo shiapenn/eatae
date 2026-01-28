@@ -112,7 +112,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             nameCn: option.nameCn,
             motif: option.motif,
             colorAccent: option.colorAccent,
-            visualIdentity: option.visualIdentity,
           }
         : undefined,
     }));
