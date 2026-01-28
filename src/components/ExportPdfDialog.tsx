@@ -20,7 +20,7 @@ import { WebMotionLayer } from "@/components/atmosphere/WebMotionLayer";
 import { getSymbolSvg } from "@/components/atmosphere/MotifLibrary";
 import { getPatternByType, svgToDataUrl, generateTexture } from "@/lib/atmospherePatterns";
 import type { VisualIdentityData } from "@/types/menu";
-import type { VisualIdentity } from "@/data/lunisolarCalendar";
+import { VISUAL_IDENTITY_MAP, type VisualIdentity } from "@/data/lunisolarCalendar";
 
 // Sanitize text content to prevent XSS from AI-generated content
 const sanitizeText = (text: string | undefined | null): string => {
