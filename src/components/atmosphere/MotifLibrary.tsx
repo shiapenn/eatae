@@ -254,12 +254,16 @@ export function getSymbolSvg(
   style: 'outline' | 'filled' | 'brushstroke' | 'stamp' = 'filled',
   color: string = '#000000'
 ): string {
+  // Wrap SVG with proper xmlns and dimensions for inline rendering
+  const wrapSvg = (content: string): string => 
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" fill="none">${content}</svg>`;
+
   const svgMap: Record<string, (s: typeof style, c: string) => string> = {
     lantern: (s, c) => {
       if (s === 'outline' || s === 'brushstroke') {
-        return `<svg viewBox="0 0 100 100" fill="none"><ellipse cx="50" cy="50" rx="25" ry="35" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/><path d="M35 50 Q50 30 65 50" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><path d="M35 50 Q50 70 65 50" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><rect x="40" y="12" width="20" height="8" rx="2" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><path d="M45 88 L45 95 M50 88 L50 98 M55 88 L55 95" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}" stroke-linecap="round"/></svg>`;
+        return wrapSvg(`<ellipse cx="50" cy="50" rx="25" ry="35" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/><path d="M35 50 Q50 30 65 50" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><path d="M35 50 Q50 70 65 50" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><rect x="40" y="12" width="20" height="8" rx="2" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}"/><path d="M45 88 L45 95 M50 88 L50 98 M55 88 L55 95" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2 : 1.5}" stroke-linecap="round"/>`);
       }
-      return `<svg viewBox="0 0 100 100" fill="none"><ellipse cx="50" cy="50" rx="25" ry="35" fill="${c}" opacity="${s === 'stamp' ? 0.9 : 1}"/><path d="M35 50 Q50 30 65 50" stroke="#fff" stroke-width="2" opacity="0.3"/><path d="M35 50 Q50 70 65 50" stroke="#fff" stroke-width="2" opacity="0.3"/><rect x="40" y="12" width="20" height="8" rx="2" fill="${c}"/><path d="M45 88 L45 95 M50 88 L50 98 M55 88 L55 95" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return wrapSvg(`<ellipse cx="50" cy="50" rx="25" ry="35" fill="${c}" opacity="${s === 'stamp' ? 0.9 : 1}"/><path d="M35 50 Q50 30 65 50" stroke="#fff" stroke-width="2" opacity="0.3"/><path d="M35 50 Q50 70 65 50" stroke="#fff" stroke-width="2" opacity="0.3"/><rect x="40" y="12" width="20" height="8" rx="2" fill="${c}"/><path d="M45 88 L45 95 M50 88 L50 98 M55 88 L55 95" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`);
     },
     'plum-blossom': (s, c) => {
       const petalPath = (angle: number) => {
@@ -273,79 +277,79 @@ export function getSymbolSvg(
           ? `<path d="${petalPath(a)}" stroke="${c}" stroke-width="${s === 'brushstroke' ? 2.5 : 1.5}" fill="none"/>`
           : `<path d="${petalPath(a)}" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/>`
       ).join('');
-      return `<svg viewBox="0 0 100 100" fill="none">${petals}<circle cx="50" cy="50" r="8" fill="${s === 'outline' ? 'none' : c}" stroke="${c}" stroke-width="2"/></svg>`;
+      return wrapSvg(`${petals}<circle cx="50" cy="50" r="8" fill="${s === 'outline' ? 'none' : c}" stroke="${c}" stroke-width="2"/>`);
     },
     moon: (s, c) => {
       if (s === 'outline' || s === 'brushstroke') {
-        return `<svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="40" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/></svg>`;
+        return wrapSvg(`<circle cx="50" cy="50" r="40" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/>`);
       }
-      return `<svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="40" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/><circle cx="35" cy="40" r="8" fill="${c}" opacity="0.3"/><circle cx="60" cy="55" r="6" fill="${c}" opacity="0.25"/></svg>`;
+      return wrapSvg(`<circle cx="50" cy="50" r="40" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/><circle cx="35" cy="40" r="8" fill="${c}" opacity="0.3"/><circle cx="60" cy="55" r="6" fill="${c}" opacity="0.25"/>`);
     },
     cloud: (s, c) => {
       const path = `M20 60 Q10 50 20 40 Q25 30 40 35 Q50 25 65 35 Q80 30 85 45 Q95 55 85 65 Q75 75 60 70 Q45 80 30 70 Q15 75 20 60`;
       if (s === 'outline' || s === 'brushstroke') {
-        return `<svg viewBox="0 0 100 100" fill="none"><path d="${path}" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/></svg>`;
+        return wrapSvg(`<path d="${path}" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/>`);
       }
-      return `<svg viewBox="0 0 100 100" fill="none"><path d="${path}" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/></svg>`;
+      return wrapSvg(`<path d="${path}" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/>`);
     },
     lotus: (s, c) => {
       const isOutline = s === 'outline' || s === 'brushstroke';
       const sw = s === 'brushstroke' ? 2 : 1.5;
-      return `<svg viewBox="0 0 100 100" fill="none">
+      return wrapSvg(`
         <path d="M50 20 Q60 35 50 55 Q40 35 50 20" stroke="${isOutline ? c : 'none'}" stroke-width="${sw}" fill="${isOutline ? 'none' : c}"/>
         <path d="M25 30 Q17.5 45 37.5 58 Q30 45 25 30" stroke="${isOutline ? c : 'none'}" stroke-width="${sw}" fill="${isOutline ? 'none' : c}" opacity="0.8"/>
         <path d="M75 30 Q82.5 45 62.5 58 Q70 45 75 30" stroke="${isOutline ? c : 'none'}" stroke-width="${sw}" fill="${isOutline ? 'none' : c}" opacity="0.8"/>
         <ellipse cx="35" cy="70" rx="20" ry="8" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1" opacity="0.5"/>
         <ellipse cx="65" cy="70" rx="20" ry="8" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1" opacity="0.5"/>
-      </svg>`;
+      `);
     },
     bamboo: (s, c) => {
       const isOutline = s === 'outline';
       const sw = s === 'brushstroke' ? 2 : 1.5;
-      return `<svg viewBox="0 0 100 100" fill="none">
+      return wrapSvg(`
         <rect x="45" y="10" width="10" height="80" rx="2" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="${sw}"/>
         <rect x="43" y="25" width="14" height="4" rx="1" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1"/>
         <rect x="43" y="45" width="14" height="4" rx="1" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1"/>
         <rect x="43" y="65" width="14" height="4" rx="1" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1"/>
         <path d="M55 30 Q70 25 80 35 Q65 35 55 30" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1"/>
         <path d="M55 50 Q75 45 85 55 Q70 55 55 50" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1"/>
-      </svg>`;
+      `);
     },
     wave: (s, c) => {
       const sw = s === 'brushstroke' ? 3 : 2;
-      return `<svg viewBox="0 0 100 100" fill="none">
+      return wrapSvg(`
         <path d="M0 30 Q15 15 30 30 Q45 45 60 30 Q75 15 90 30 Q100 35 100 30" stroke="${c}" stroke-width="${sw}" fill="none"/>
         <path d="M0 50 Q15 35 30 50 Q45 65 60 50 Q75 35 90 50 Q100 55 100 50" stroke="${c}" stroke-width="${sw}" fill="none" opacity="0.8"/>
         <path d="M0 70 Q15 55 30 70 Q45 85 60 70 Q75 55 90 70 Q100 75 100 70" stroke="${c}" stroke-width="${sw}" fill="none" opacity="0.6"/>
-      </svg>`;
+      `);
     },
     willow: (s, c) => {
       const sw = s === 'brushstroke' ? 3 : 2;
-      return `<svg viewBox="0 0 100 100" fill="none">
+      return wrapSvg(`
         <path d="M50 10 Q45 30 40 50 Q35 70 30 90" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>
         <path d="M50 20 Q60 35 55 45" stroke="${c}" stroke-width="${sw - 0.5}" stroke-linecap="round" fill="none"/>
         <path d="M47.5 35 Q62.5 50 52.5 60" stroke="${c}" stroke-width="${sw - 0.5}" stroke-linecap="round" fill="none"/>
         <path d="M45 50 Q65 65 50 75" stroke="${c}" stroke-width="${sw - 0.5}" stroke-linecap="round" fill="none"/>
-      </svg>`;
+      `);
     },
     dragon: (s, c) => {
       const path = `M15 50 Q25 35 40 40 Q55 45 60 35 Q70 25 85 30 Q95 35 90 50 Q85 65 70 60 Q55 55 45 65 Q35 75 20 70 Q10 65 15 50`;
       if (s === 'outline' || s === 'brushstroke') {
-        return `<svg viewBox="0 0 100 100" fill="none"><path d="${path}" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/><circle cx="82" cy="35" r="3" stroke="${c}" stroke-width="1.5" fill="none"/><path d="M88 28 L92 22 M90 30 L96 26" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
+        return wrapSvg(`<path d="${path}" stroke="${c}" stroke-width="${s === 'brushstroke' ? 3 : 2}"/><circle cx="82" cy="35" r="3" stroke="${c}" stroke-width="1.5" fill="none"/><path d="M88 28 L92 22 M90 30 L96 26" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`);
       }
-      return `<svg viewBox="0 0 100 100" fill="none"><path d="${path}" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/><circle cx="82" cy="35" r="3" fill="${c}"/><path d="M88 28 L92 22 M90 30 L96 26" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return wrapSvg(`<path d="${path}" fill="${c}" opacity="${s === 'stamp' ? 0.85 : 1}"/><circle cx="82" cy="35" r="3" fill="${c}"/><path d="M88 28 L92 22 M90 30 L96 26" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`);
     },
     firecracker: (s, c) => {
       const isOutline = s === 'outline';
       const sw = s === 'brushstroke' ? 2.5 : 2;
-      return `<svg viewBox="0 0 100 100" fill="none">
+      return wrapSvg(`
         <rect x="40" y="25" width="20" height="50" rx="3" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="${sw}"/>
         <rect x="40" y="35" width="20" height="4" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1" opacity="0.7"/>
         <rect x="40" y="55" width="20" height="4" fill="${isOutline ? 'none' : c}" stroke="${c}" stroke-width="1" opacity="0.7"/>
         <path d="M50 25 Q55 15 50 10 Q45 5 50 0" stroke="${c}" stroke-width="${sw - 0.5}" fill="none"/>
         <path d="M45 5 L40 0 M55 5 L60 0 M50 0 L50 -5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
         <path d="M45 75 L45 85 M50 75 L50 90 M55 75 L55 85" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
-      </svg>`;
+      `);
     },
   };
 
