@@ -1,43 +1,9 @@
-// Visual identity for enhanced atmosphere templates
-export interface VisualIdentityData {
-  symbols: Array<{
-    element: string;
-    position: string;
-    style: string;
-    size: string;
-    opacity: number;
-    rotation?: number;
-  }>;
-  texture: {
-    type: string;
-    intensity: number;
-  };
-  pattern?: {
-    type: string;
-    density: string;
-    placement: string;
-  };
-  border?: {
-    style: string;
-    motif?: string;
-  };
-  webMotion?: {
-    type: string;
-    speed: string;
-    density: number;
-    element: string;
-  };
-  mood: string[];
-  season: string;
-}
-
 export interface AtmosphereData {
   id: string;
   name: string;
   nameCn: string;
   motif: string;
   colorAccent: string;
-  visualIdentity?: VisualIdentityData;
 }
 
 export interface MenuInput {
