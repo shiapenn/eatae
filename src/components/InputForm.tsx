@@ -121,7 +121,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         : undefined,
     }));
 
-    console.log('🔍 ATMOSPHERE DATA CREATED:', option ? {...} : undefined);
+    console.log('🔍 ATMOSPHERE DATA SET IN INPUT');
     
   };
 
