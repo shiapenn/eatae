@@ -230,6 +230,13 @@ function getEnhancedAtmosphereTemplates(
   // Generate texture
   const texture = generateTexture(visualIdentity.texture);
 
+  // Convert texture SVG to data URL for CSS background-image
+  const textureWithDataUrl = {
+    pattern: svgToDataUrl(texture.pattern),
+    opacity: texture.opacity,
+    blendMode: texture.blendMode,
+  };
+
   // Generate symbols
   const symbols = visualIdentity.symbols.map((sym) => {
     const symbolColor = `hsl(${h}, ${s}%, ${l}%)`;
@@ -243,7 +250,7 @@ function getEnhancedAtmosphereTemplates(
   });
 
   const atmosphereConfig = {
-    texture,
+    texture: textureWithDataUrl,
     backgroundPattern,
     symbols,
     border: visualIdentity.border
