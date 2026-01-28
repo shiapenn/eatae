@@ -159,7 +159,7 @@ function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfT
     {
       id: `${atmosphereId}-light`,
       name: "Light Harmony",
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
+      background: `hsla(${h}, ${Math.min(s, 30)}%, 95%, 0)`,
       textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
       accentColor: `hsl(${h}, ${s}%, ${l}%)`,
     },
