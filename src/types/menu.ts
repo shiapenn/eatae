@@ -1,9 +1,13 @@
+import type { VisualIdentity } from '@/data/cultural-events/visualIdentity';
+
 export interface AtmosphereData {
   id: string;
   name: string;
   nameCn: string;
   motif: string;
   colorAccent: string;
+  // Enhanced visual identity for PDF/web styling
+  visualIdentity?: VisualIdentity;
 }
 
 export interface MenuInput {

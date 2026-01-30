@@ -1,6 +1,8 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Download, Loader2 } from 'lucide-react';
 import DOMPurify from 'dompurify';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,8 +14,12 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { loadExternalScript } from '@/lib/loadExternalScript';
 import { useLanguage } from '@/i18n/LanguageContext';
+import {
+  PdfTemplate,
+  getTemplatesForAtmosphere,
+  generateSafeFilename,
+} from '@/lib/pdfTemplates';
 
 // Sanitize text content to prevent XSS from AI-generated content
 const sanitizeText = (text: string | undefined | null): string => {
@@ -21,21 +27,6 @@ const sanitizeText = (text: string | undefined | null): string => {
   // Use DOMPurify with ALLOWED_TAGS as empty to strip all HTML, keeping only text
   return DOMPurify.sanitize(text, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
 };
-
-declare global {
-  interface Window {
-    html2canvas?: (element: HTMLElement, options?: any) => Promise<HTMLCanvasElement>;
-    jspdf?: { jsPDF: new (options: any) => any };
-  }
-}
-
-interface PdfTemplate {
-  id: string;
-  name: string;
-  background: string;
-  textColor: string;
-  accentColor: string;
-}
 
 interface MenuData {
   carteBlanche: {
@@ -62,6 +53,7 @@ interface InputData {
   atmosphereData?: {
     colorAccent?: string;
     name?: string;
+    visualIdentity?: import('@/data/cultural-events/visualIdentity').VisualIdentity;
   };
 }
 
@@ -74,89 +66,33 @@ interface ExportPdfDialogProps {
   onExportSuccess?: () => void;
 }
 
-// Standard templates (7 options) - Cohesive warm/neutral palette
-const STANDARD_TEMPLATES: PdfTemplate[] = [
-  {
-    id: 'classic-ivory',
-    name: 'Classic Ivory',
-    background: 'linear-gradient(180deg, #faf8f5 0%, #f5f0e8 100%)',
-    textColor: '#2b2b2b',
-    accentColor: '#b8975b',
-  },
-  {
-    id: 'warm-parchment',
-    name: 'Warm Parchment',
-    background: 'linear-gradient(180deg, #f9f6f0 0%, #efe8dc 100%)',
-    textColor: '#3d3429',
-    accentColor: '#9a7b4f',
-  },
-  {
-    id: 'soft-stone',
-    name: 'Soft Stone',
-    background: 'linear-gradient(180deg, #f5f4f2 0%, #e8e6e2 100%)',
-    textColor: '#3a3836',
-    accentColor: '#7d7368',
-  },
-  {
-    id: 'evening-charcoal',
-    name: 'Evening Charcoal',
-    background: 'linear-gradient(180deg, #2d2d2d 0%, #1f1f1f 100%)',
-    textColor: '#f0ebe6',
-    accentColor: '#c9a87c',
-  },
-  {
-    id: 'midnight-ink',
-    name: 'Midnight Ink',
-    background: 'linear-gradient(180deg, #1a1a1f 0%, #12121a 100%)',
-    textColor: '#e8e6e2',
-    accentColor: '#a89070',
-  },
-  {
-    id: 'dusty-sage',
-    name: 'Dusty Sage',
-    background: 'linear-gradient(180deg, #f4f6f3 0%, #e5ebe2 100%)',
-    textColor: '#3a3d38',
-    accentColor: '#6b7c5e',
-  },
-  {
-    id: 'warm-blush',
-    name: 'Warm Blush',
-    background: 'linear-gradient(180deg, #faf7f5 0%, #f2ebe6 100%)',
-    textColor: '#3d3835',
-    accentColor: '#a67c6d',
-  },
-];
+// A4 dimensions at 96 DPI
+const A4_WIDTH = 794;
+const A4_HEIGHT = 1123;
 
-// Atmosphere-specific templates generator
-function getAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
-  const parts = colorAccent.split(' ');
-  const h = parseFloat(parts[0]) || 40;
-  const s = parseFloat(parts[1]) || 50;
-  const l = parseFloat(parts[2]) || 50;
+// Calculate dynamic preview scale based on container
+function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>) {
+  const [scale, setScale] = useState(0.38);
 
-  return [
-    {
-      id: `${atmosphereId}-light`,
-      name: 'Light Harmony',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
-      accentColor: `hsl(${h}, ${s}%, ${l}%)`,
-    },
-    {
-      id: `${atmosphereId}-balanced`,
-      name: 'Balanced Elegance',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
-    },
-    {
-      id: `${atmosphereId}-dark`,
-      name: 'Deep Reverie',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
-    },
-  ];
+  useEffect(() => {
+    const updateScale = () => {
+      if (!containerRef.current) return;
+      const containerWidth = containerRef.current.clientWidth - 48; // Padding
+      const containerHeight = containerRef.current.clientHeight - 80; // Header + padding
+      
+      const widthScale = containerWidth / A4_WIDTH;
+      const heightScale = containerHeight / A4_HEIGHT;
+      const newScale = Math.min(widthScale, heightScale, 0.5);
+      
+      setScale(Math.max(0.25, newScale));
+    };
+
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, [containerRef]);
+
+  return scale;
 }
 
 // Menu content component for both preview and export
@@ -177,8 +113,8 @@ function MenuContent({
   
   // Use pixel values for export (A4 at 96 DPI: 794 x 1123 px)
   const containerStyle = forExport ? {
-    width: '794px',
-    height: '1123px',
+    width: `${A4_WIDTH}px`,
+    height: `${A4_HEIGHT}px`,
     background: template.background,
     color: template.textColor,
     padding: '60px',
@@ -319,34 +255,41 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
   const { t } = useLanguage();
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
-  const exportContainerRef = useRef<HTMLDivElement>(null);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
+  const previewScale = usePreviewScale(previewContainerRef);
 
   const isStandard = !input.atmosphere || input.atmosphere === 'standard';
 
-  const templates = isStandard
-    ? STANDARD_TEMPLATES
-    : getAtmosphereTemplates(
-        input.atmosphere || 'standard',
-        input.atmosphereData?.colorAccent || '40 50% 50%'
-      );
+  const templates = getTemplatesForAtmosphere(
+    input.atmosphere,
+    input.atmosphereData
+  );
 
   // Reset selection when dialog opens
   useEffect(() => {
     if (open && templates.length > 0) {
       setSelectedTemplate(templates[0].id);
     }
-  }, [open]);
+  }, [open, templates.length]);
 
   const currentTemplate = templates.find(t => t.id === selectedTemplate) || templates[0];
+
+  // Cleanup helper for temp container - prevents memory leaks
+  const cleanupTempContainer = useCallback((container: HTMLElement | null) => {
+    if (container && container.parentNode) {
+      container.parentNode.removeChild(container);
+    }
+  }, []);
 
   const handleExport = async () => {
     if (!currentTemplate) return;
     
     setIsExporting(true);
+    let tempContainer: HTMLDivElement | null = null;
 
     try {
       // Create a temporary container for full-size rendering
-      const tempContainer = document.createElement('div');
+      tempContainer = document.createElement('div');
       tempContainer.style.position = 'absolute';
       tempContainer.style.left = '-9999px';
       tempContainer.style.top = '0';
@@ -407,7 +350,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const sanitizedInputLocation = sanitizeText(input.location);
       
       root.innerHTML = `
-        <div style="width: 794px; height: 1123px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
+        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
           <div style="height: 100%; display: flex; flex-direction: column;">
             <header style="text-align: center; margin-bottom: 32px;">
               <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
@@ -487,16 +430,6 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       // Small delay to ensure rendering is complete
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      // Load libraries on-demand (avoids heavy TS typechecking of their packages)
-      await Promise.all([
-        loadExternalScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
-        loadExternalScript('https://cdn.jsdelivr.net/npm/jspdf@3.0.4/dist/jspdf.umd.min.js'),
-      ]);
-
-      if (!window.html2canvas || !window.jspdf?.jsPDF) {
-        throw new Error('PDF export libraries failed to load');
-      }
-
       // First, render without fixed height to measure actual content height
       const contentElement = root.firstElementChild as HTMLElement;
       const innerContent = contentElement.firstElementChild as HTMLElement;
@@ -507,43 +440,41 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       
       // Measure the actual content height
       const naturalHeight = contentElement.scrollHeight;
-      const targetHeight = 1123; // A4 height at 96 DPI
-      const targetWidth = 794;   // A4 width at 96 DPI
       
       // Calculate scale factor if content overflows
-      const scaleFactor = naturalHeight > targetHeight ? targetHeight / naturalHeight : 1;
+      const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
       
       // Apply scaling to fit content on single page
       if (scaleFactor < 1) {
         contentElement.style.transform = `scale(${scaleFactor})`;
         contentElement.style.transformOrigin = 'top left';
-        contentElement.style.width = `${targetWidth / scaleFactor}px`;
+        contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
         contentElement.style.height = 'auto';
       } else {
-        contentElement.style.height = `${targetHeight}px`;
+        contentElement.style.height = `${A4_HEIGHT}px`;
       }
       
-      const canvas = await window.html2canvas(root.firstElementChild as HTMLElement, {
+      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
         // Scale 2 = 300 DPI for crisp, sharp text suitable for professional printing
         scale: 2,
         useCORS: true,
         logging: false,
         backgroundColor: null,
-        width: targetWidth,
-        height: targetHeight,
+        width: A4_WIDTH,
+        height: A4_HEIGHT,
       });
 
-      // Clean up temp container
-      document.body.removeChild(tempContainer);
+      // Clean up temp container immediately after canvas is created
+      cleanupTempContainer(tempContainer);
+      tempContainer = null;
 
       // Use JPEG with 95% quality for crisp text and sharp edges while reducing file size
-      // High quality JPEG preserves text clarity better than lower settings
       const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      const pdf = new window.jspdf.jsPDF({
+      const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
-        compress: true, // Enable PDF compression
+        compress: true,
       });
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -552,12 +483,8 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       // Use JPEG format with MEDIUM compression (better quality than FAST)
       pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
       
-      // Generate filename: What Eat-Menu-at-{location}-for-{date}-{language}
-      const sanitizedLocation = input.location.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-').substring(0, 30);
-      const formattedDate = input.date; // Already in YYYY-MM-DD format
-      const languageMap: Record<string, string> = { en: 'English', cn: 'Chinese', bilingual: 'Bilingual' };
-      const languageLabel = languageMap[input.language] || 'English';
-      const filename = `What Eat-Menu-at-${sanitizedLocation}-for-${formattedDate}-${languageLabel}.pdf`;
+      // Generate safe filename
+      const filename = generateSafeFilename(input.location, input.date, input.language);
       pdf.save(filename);
 
       // Notify parent of successful export for usage tracking
@@ -567,11 +494,16 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
     } catch (error) {
       console.error('PDF export failed:', error);
     } finally {
+      // Ensure cleanup happens even on error
+      cleanupTempContainer(tempContainer);
       setIsExporting(false);
     }
   };
 
   if (!currentTemplate) return null;
+
+  // Calculate negative margin to compensate for scaled preview
+  const previewMarginBottom = -(A4_HEIGHT * (1 - previewScale));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -618,14 +550,14 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
           </div>
 
           {/* Right: Preview */}
-          <div className="flex-1 p-6 overflow-auto bg-muted/20">
+          <div ref={previewContainerRef} className="flex-1 p-6 overflow-auto bg-muted/20">
             <p className="text-sm text-muted-foreground mb-4">{t.exportPdf?.preview || 'Preview'} (A4)</p>
             <div className="flex justify-center">
               <div
                 className="origin-top shadow-2xl" 
                 style={{ 
-                  transform: 'scale(0.38)',
-                  marginBottom: '-400px',
+                  transform: `scale(${previewScale})`,
+                  marginBottom: `${previewMarginBottom}px`,
                 }}
               >
                 <MenuContent
@@ -640,7 +572,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t flex justify-end gap-2">
+        <DialogFooter className="px-6 py-4 border-t flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t.common.cancel}
           </Button>
@@ -652,7 +584,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
             )}
             {t.common.confirm}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
