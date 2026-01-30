@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Label } from '@/components/ui/label';
-import { getAtmosphereOptions, getAtmosphereName, AtmosphereOption } from '@/data/lunisolarCalendar';
+import { getAtmosphereOptions, AtmosphereOption } from '@/data/cultural-events';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
@@ -123,3 +123,6 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
     </div>
   );
 }
+
+// Re-export AtmosphereOption type for backwards compatibility
+export type { AtmosphereOption };

@@ -10,7 +10,7 @@ import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccor
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { AuthModal } from "@/components/AuthModal";
 import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from "@/types/menu";
-import { AtmosphereOption } from "@/data/lunisolarCalendar";
+import { AtmosphereOption } from "@/data/cultural-events";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
