@@ -33,13 +33,6 @@ export interface VisualIdentity {
 
   // Season association
   seasonId: SeasonId;
-
-  // Web-only motion effects (not in PDF)
-  webMotion?: {
-    type: "particles" | "floating" | "falling" | "none";
-    element?: string; // e.g., 'snowflake', 'petal', 'lantern'
-    density?: "light" | "medium" | "heavy";
-  };
 }
 
 /**
@@ -54,7 +47,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "ruyi",
     moodId: "celebration",
     seasonId: "winter",
-    webMotion: { type: "floating", element: "lantern", density: "medium" },
   },
   "lantern-festival": {
     colorPaletteId: "lantern-gold",
@@ -64,7 +56,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "cloud",
     moodId: "celebration",
     seasonId: "spring",
-    webMotion: { type: "floating", element: "lantern", density: "heavy" },
   },
   "qingming-festival": {
     colorPaletteId: "spring-green",
@@ -74,7 +65,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "remembrance",
     seasonId: "spring",
-    webMotion: { type: "falling", element: "rain", density: "light" },
   },
   "dragon-boat-festival": {
     colorPaletteId: "dragon-green",
@@ -84,7 +74,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "wave",
     moodId: "celebration",
     seasonId: "summer",
-    webMotion: { type: "particles", element: "wave", density: "medium" },
   },
   "qixi-festival": {
     colorPaletteId: "qixi-purple",
@@ -94,7 +83,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "cloud",
     moodId: "romance",
     seasonId: "summer",
-    webMotion: { type: "particles", element: "star", density: "medium" },
   },
   "ghost-festival": {
     colorPaletteId: "autumn-gold",
@@ -104,7 +92,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "mystery",
     seasonId: "summer",
-    webMotion: { type: "floating", element: "lotus", density: "light" },
   },
   "mid-autumn-festival": {
     colorPaletteId: "mid-autumn-gold",
@@ -114,7 +101,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "cloud",
     moodId: "reunion",
     seasonId: "autumn",
-    webMotion: { type: "floating", element: "lantern", density: "light" },
   },
   "double-ninth-festival": {
     colorPaletteId: "autumn-gold",
@@ -124,7 +110,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "double",
     moodId: "serenity",
     seasonId: "autumn",
-    webMotion: { type: "falling", element: "leaf", density: "light" },
   },
   "winter-solstice-festival": {
     colorPaletteId: "winter-solstice-white",
@@ -134,7 +119,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "warmth",
     seasonId: "winter",
-    webMotion: { type: "falling", element: "snowflake", density: "medium" },
   },
   "laba-festival": {
     colorPaletteId: "plum-red",
@@ -144,7 +128,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "double",
     moodId: "warmth",
     seasonId: "winter",
-    webMotion: { type: "falling", element: "snowflake", density: "light" },
   },
   "little-new-year": {
     colorPaletteId: "spring-festival-red",
@@ -154,7 +137,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "ruyi",
     moodId: "warmth",
     seasonId: "winter",
-    webMotion: { type: "particles", element: "spark", density: "light" },
   },
   "new-years-eve": {
     colorPaletteId: "spring-festival-red",
@@ -164,7 +146,6 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "ruyi",
     moodId: "reunion",
     seasonId: "winter",
-    webMotion: { type: "particles", element: "firework", density: "heavy" },
   },
   "dragon-head-raising": {
     colorPaletteId: "spring-green",
@@ -217,7 +198,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "awakening",
     seasonId: "spring",
-    webMotion: { type: "particles", element: "bud", density: "light" },
   },
   yushui: {
     colorPaletteId: "rain-blue",
@@ -227,7 +207,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "wave",
     moodId: "serenity",
     seasonId: "spring",
-    webMotion: { type: "falling", element: "rain", density: "medium" },
   },
   jingzhe: {
     colorPaletteId: "spring-green",
@@ -246,7 +225,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "cloud",
     moodId: "awakening",
     seasonId: "spring",
-    webMotion: { type: "falling", element: "petal", density: "medium" },
   },
   qingming: {
     colorPaletteId: "spring-green",
@@ -256,7 +234,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "remembrance",
     seasonId: "spring",
-    webMotion: { type: "falling", element: "rain", density: "light" },
   },
   guyu: {
     colorPaletteId: "spring-green",
@@ -303,7 +280,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "wave",
     moodId: "celebration",
     seasonId: "summer",
-    webMotion: { type: "particles", element: "firefly", density: "light" },
   },
   xiaoshu: {
     colorPaletteId: "summer-heat",
@@ -332,7 +308,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "double",
     moodId: "abundance",
     seasonId: "autumn",
-    webMotion: { type: "falling", element: "leaf", density: "light" },
   },
   chushu: {
     colorPaletteId: "rain-blue",
@@ -378,7 +353,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "lattice",
     moodId: "serenity",
     seasonId: "autumn",
-    webMotion: { type: "particles", element: "frost", density: "light" },
   },
   // Winter
   lidong: {
@@ -398,7 +372,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "serenity",
     seasonId: "winter",
-    webMotion: { type: "falling", element: "snowflake", density: "light" },
   },
   daxue: {
     colorPaletteId: "snow-white",
@@ -408,7 +381,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "serenity",
     seasonId: "winter",
-    webMotion: { type: "falling", element: "snowflake", density: "heavy" },
   },
   dongzhi: {
     colorPaletteId: "winter-solstice-white",
@@ -418,7 +390,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "warmth",
     seasonId: "winter",
-    webMotion: { type: "falling", element: "snowflake", density: "medium" },
   },
   xiaohan: {
     colorPaletteId: "plum-red",
@@ -437,7 +408,6 @@ export const SOLAR_TERM_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
     borderId: "simple",
     moodId: "serenity",
     seasonId: "winter",
-    webMotion: { type: "particles", element: "ice", density: "medium" },
   },
 };
 
@@ -467,6 +437,5 @@ export function resolveVisualIdentity(identity: VisualIdentity) {
     border: BORDER_TOKENS[identity.borderId],
     mood: MOOD_TOKENS[identity.moodId],
     seasonId: identity.seasonId,
-    webMotion: identity.webMotion,
   };
 }
