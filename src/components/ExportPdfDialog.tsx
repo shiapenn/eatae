@@ -120,10 +120,17 @@ function MenuContent({
     template.variant,
   );
 
-  // Build background with pattern overlay
+  // Build background with pattern and texture overlays
   const patternBg = getPatternSvg(template.patternId as PatternId, template.accentColor, template.variant);
-
-  const backgroundStyle = patternBg ? `${template.background}, ${patternBg}` : template.background;
+  const textureStyles = visualStyles.textureOverlay;
+  
+  // Layer backgrounds: base gradient + pattern + texture
+  const backgroundLayers = [template.background];
+  if (patternBg) backgroundLayers.push(patternBg);
+  if (textureStyles.backgroundImage && textureStyles.backgroundImage !== "none") {
+    backgroundLayers.push(textureStyles.backgroundImage);
+  }
+  const backgroundStyle = backgroundLayers.join(", ");
 
   // Use pixel values for export (A4 at 96 DPI: 794 x 1123 px)
   const containerStyle = forExport
@@ -419,14 +426,21 @@ export function ExportPdfDialog({
         currentTemplate.variant,
       );
 
-      // Build background with pattern overlay
+      // Build background with pattern and texture overlays
       const patternBg = getPatternSvg(
         currentTemplate.patternId as PatternId,
         currentTemplate.accentColor,
         currentTemplate.variant,
       );
+      const textureStyles = visualStyles.textureOverlay;
 
-      const backgroundStyle = patternBg ? `${currentTemplate.background}, ${patternBg}` : currentTemplate.background;
+      // Layer backgrounds: base gradient + pattern + texture
+      const backgroundLayers = [currentTemplate.background];
+      if (patternBg) backgroundLayers.push(patternBg);
+      if (textureStyles.backgroundImage && textureStyles.backgroundImage !== "none") {
+        backgroundLayers.push(textureStyles.backgroundImage);
+      }
+      const backgroundStyle = backgroundLayers.join(", ");
 
       // Border colors
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
