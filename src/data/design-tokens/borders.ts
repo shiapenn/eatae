@@ -53,6 +53,12 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     nameCn: "\u6CE2\u7EB9",
     cssClass: "border-wave",
     description: "Undulating wave pattern border",
+    decorativeCorners: {
+      topLeft: "wave-corner",
+      topRight: "wave-corner",
+      bottomLeft: "wave-corner",
+      bottomRight: "wave-corner",
+    },
   },
   bamboo: {
     id: "bamboo",
@@ -62,6 +68,8 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     description: "Bamboo-style frame border",
     decorativeCorners: {
       topLeft: "bamboo-node",
+      bottomRight: "bamboo-node",
+      bottomLeft: "bamboo-node",
       bottomRight: "bamboo-node",
     },
   },
