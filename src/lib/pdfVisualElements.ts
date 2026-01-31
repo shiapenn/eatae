@@ -1,14 +1,23 @@
 /**
- * PDF Visual Elements
- * CSS generation for cultural visual identity elements in PDF exports
+ * PDF Visual Elements - FIXED IMPLEMENTATION
+ * Proper layer composition for PDF export with cultural visual identity
+ *
+ * VISUAL LAYER STACK (bottom to top):
+ * 1. Base background color
+ * 2. Texture layer (multiply blend mode)
+ * 3. Pattern overlay (low opacity repeat)
+ * 4. Content container with decorative border
+ * 5. Corner ornaments (optional cultural elements)
  */
 
 import { BORDER_TOKENS, BorderId } from "@/data/design-tokens/borders";
 import { PATTERN_TOKENS, PatternId } from "@/data/design-tokens/patterns";
 import { TEXTURE_TOKENS, TextureId } from "@/data/design-tokens/textures";
+import { SYMBOL_TOKENS } from "@/data/design-tokens/symbols";
 
 /**
- * Generate CSS for border styling based on border token
+ * FIXED: Generate border styles as EXTERNAL decorative frame
+ * Borders should wrap content with proper padding INSIDE the border
  */
 export function getBorderStyles(
   borderId: BorderId,
@@ -19,341 +28,453 @@ export function getBorderStyles(
   borderRadius: string;
   boxShadow: string;
   padding: string;
-  background?: string;
+  borderColor: string;
+  borderWidth: string;
+  borderStyle: string;
+  decorativeElements?: {
+    topLeft?: string;
+    topRight?: string;
+    bottomLeft?: string;
+    bottomRight?: string;
+  };
 } {
-  const token = BORDER_TOKENS[borderId];
-  if (!token || borderId === "none") {
+  if (!borderId || borderId === "none" || !BORDER_TOKENS[borderId]) {
     return {
       border: "none",
       borderRadius: "0",
       boxShadow: "none",
-      padding: "0",
+      padding: "16px",
+      borderColor: "transparent",
+      borderWidth: "0",
+      borderStyle: "solid",
     };
   }
 
-  const opacity = variant === "dark" ? 0.3 : 0.2;
-  const shadowOpacity = variant === "dark" ? 0.15 : 0.08;
+  const isDark = variant === "dark";
+  const baseOpacity = isDark ? 0.25 : 0.15;
+  const shadowOpacity = isDark ? 0.2 : 0.12;
 
   switch (borderId) {
     case "simple":
       return {
-        border: `1px solid ${accentColor}`,
-        borderRadius: "0",
-        boxShadow: "none",
-        padding: "8px",
+        border: `1.5px solid ${accentColor}`,
+        borderRadius: "4px",
+        boxShadow: `0 2px 8px rgba(0,0,0,${shadowOpacity})`,
+        padding: "20px",
+        borderColor: accentColor,
+        borderWidth: "1.5px",
+        borderStyle: "solid",
       };
 
     case "double":
       return {
         border: `3px double ${accentColor}`,
         borderRadius: "0",
-        boxShadow: "none",
-        padding: "12px",
+        boxShadow: `0 0 0 1px rgba(0,0,0,${shadowOpacity})`,
+        padding: "24px",
+        borderColor: accentColor,
+        borderWidth: "3px",
+        borderStyle: "double",
       };
 
     case "cloud":
       return {
         border: `2px solid ${accentColor}`,
-        borderRadius: "16px",
-        boxShadow: `0 4px 20px rgba(0,0,0,${shadowOpacity})`,
-        padding: "16px",
+        borderRadius: "24px",
+        boxShadow: `0 6px 24px rgba(0,0,0,${shadowOpacity})`,
+        padding: "28px",
+        borderColor: accentColor,
+        borderWidth: "2px",
+        borderStyle: "solid",
+        decorativeElements: {
+          topLeft: "cloud-corner",
+          topRight: "cloud-corner",
+          bottomLeft: "cloud-corner",
+          bottomRight: "cloud-corner",
+        },
       };
 
     case "wave":
       return {
         border: `2px solid ${accentColor}`,
-        borderRadius: "0 0 24px 24px",
-        boxShadow: `0 6px 16px rgba(0,0,0,${shadowOpacity})`,
-        padding: "12px",
+        borderRadius: "0 0 32px 32px",
+        boxShadow: `0 8px 20px rgba(0,0,0,${shadowOpacity})`,
+        padding: "24px 20px 32px",
+        borderColor: accentColor,
+        borderWidth: "2px",
+        borderStyle: "solid",
       };
 
     case "bamboo":
       return {
         border: `2px solid ${accentColor}`,
-        borderRadius: "4px",
-        boxShadow: `inset 0 0 0 4px transparent, 0 2px 8px rgba(0,0,0,${shadowOpacity})`,
-        padding: "16px",
+        borderRadius: "8px",
+        boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.1), 0 4px 12px rgba(0,0,0,${shadowOpacity})`,
+        padding: "24px",
+        borderColor: accentColor,
+        borderWidth: "2px",
+        borderStyle: "solid",
+        decorativeElements: {
+          topLeft: "bamboo-node",
+          bottomRight: "bamboo-node",
+        },
       };
 
     case "lattice":
       return {
         border: `1px solid ${accentColor}`,
         borderRadius: "0",
-        boxShadow: `0 0 0 4px transparent, 0 0 0 5px ${accentColor}`,
-        padding: "20px",
+        boxShadow: `0 0 0 4px rgba(255,255,255,0.05), 0 0 0 5px ${accentColor}, 0 4px 16px rgba(0,0,0,${shadowOpacity})`,
+        padding: "32px",
+        borderColor: accentColor,
+        borderWidth: "5px",
+        borderStyle: "solid",
+        decorativeElements: {
+          topLeft: "lattice-corner",
+          topRight: "lattice-corner",
+          bottomLeft: "lattice-corner",
+          bottomRight: "lattice-corner",
+        },
       };
 
     case "ruyi":
       return {
-        border: `2px solid ${accentColor}`,
-        borderRadius: "8px",
-        boxShadow: `0 4px 16px rgba(0,0,0,${shadowOpacity}), inset 0 1px 0 rgba(255,255,255,0.1)`,
-        padding: "16px",
+        border: `2.5px solid ${accentColor}`,
+        borderRadius: "16px",
+        boxShadow: `0 6px 24px rgba(0,0,0,${shadowOpacity}), inset 0 1px 0 rgba(255,255,255,0.15)`,
+        padding: "28px",
+        borderColor: accentColor,
+        borderWidth: "2.5px",
+        borderStyle: "solid",
+        decorativeElements: {
+          topLeft: "ruyi-corner",
+          topRight: "ruyi-corner",
+          bottomLeft: "ruyi-corner",
+          bottomRight: "ruyi-corner",
+        },
       };
 
     default:
       return {
-        border: "none",
-        borderRadius: "0",
-        boxShadow: "none",
-        padding: "0",
+        border: `1.5px solid ${accentColor}`,
+        borderRadius: "6px",
+        boxShadow: `0 4px 16px rgba(0,0,0,${shadowOpacity})`,
+        padding: "20px",
+        borderColor: accentColor,
+        borderWidth: "1.5px",
+        borderStyle: "solid",
       };
   }
 }
 
 /**
- * Generate SVG pattern for background overlay
+ * FIXED: Texture generation WITHOUT feTurbulence (PDF-incompatible)
+ * Uses simple geometric patterns that render reliably in PDF engines
  */
-export function getPatternSvg(
-  patternId: PatternId,
-  accentColor: string,
+export function getTextureBackground(
+  textureId: TextureId,
+  baseColor: string,
   variant: "light" | "balanced" | "dark",
 ): string {
-  if (!patternId || patternId === "none") {
-    return "";
+  if (!textureId || textureId === "none" || !TEXTURE_TOKENS[textureId]) {
+    return "none";
   }
 
-  const opacity = variant === "dark" ? 0.08 : 0.05;
-  const strokeOpacity = variant === "dark" ? 0.12 : 0.08;
-
-  switch (patternId) {
-    case "cloud":
-      // Auspicious clouds - traditional Chinese cloud motif
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40' viewBox='0 0 60 40'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M30 10c-5 0-8 4-8 8s3 8 8 8 8-4 8-8-3-8-8-8zm-15 12c-3 0-5 2-5 5s2 5 5 5 5-2 5-5-2-5-5-5zm30 0c-3 0-5 2-5 5s2 5 5 5 5-2 5-5-2-5-5-5z'/%3E%3C/svg%3E")`;
-
-    case "wave":
-      // Ocean wave - symbolizing fortune and flow
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20' viewBox='0 0 80 20'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M0 10c10-5 20 5 30 0s20-5 30 0 20 5 30 0'/%3E%3C/svg%3E")`;
-
-    case "lattice":
-      // Window lattice - traditional Chinese window design
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='0.5' d='M0 20h40M20 0v40M10 10h20v20H10z'/%3E%3C/svg%3E")`;
-
-    case "plum-scatter":
-      // Scattered plum blossoms - winter resilience symbol
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='3' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3Ccircle cx='10' cy='10' r='2' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3Ccircle cx='40' cy='40' r='2' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3C/svg%3E")`;
-
-    case "rain":
-      // Spring rain - gentle precipitation pattern
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='60' viewBox='0 0 30 60'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='0.5' d='M15 0v20M5 20v15M25 25v20'/%3E%3C/svg%3E")`;
-
-    case "bamboo":
-      // Bamboo grove - upright and resilient
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='80' viewBox='0 0 40 80'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M20 0v80M20 20h8M20 40h-8M20 60h8'/%3E%3C/svg%3E")`;
-
-    case "lantern":
-      // Floating lanterns - festival celebration
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='80' viewBox='0 0 60 80'%3E%3Cellipse cx='30' cy='40' rx='12' ry='16' fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1'/%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M30 24v-8M30 56v8M22 40h16'/%3E%3C/svg%3E")`;
-
-    case "snow":
-      // Falling snow - winter purity
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='0.5' d='M25 15v20M18 25h14M20 18l10 14M30 18l-10 14'/%3E%3Ccircle cx='10' cy='10' r='2' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3Ccircle cx='40' cy='40' r='1.5' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3C/svg%3E")`;
-
-    case "lotus":
-      // Lotus pond - purity and enlightenment
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M30 20c-5 10-5 20 0 25 5-5 5-15 0-25zM20 25c0 10 5 15 10 15M40 25c0 10-5 15-10 15'/%3E%3C/svg%3E")`;
-
-    case "chrysanthemum":
-      // Chrysanthemum - autumn elegance
-      return `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='5' fill='${encodeURIComponent(accentColor)}' fill-opacity='${opacity}'/%3E%3Cpath fill='none' stroke='${encodeURIComponent(accentColor)}' stroke-opacity='${strokeOpacity}' stroke-width='0.5' d='M30 15v10M30 35v10M15 30h10M35 30h10M20 20l7 7M33 33l7 7M40 20l-7 7M27 33l-7 7'/%3E%3C/svg%3E")`;
-
-    default:
-      return "";
-  }
-}
-
-/**
- * Generate CSS for texture overlay
- */
-export function getTextureStyles(
-  textureId: TextureId,
-  variant: "light" | "balanced" | "dark",
-): {
-  backgroundImage: string;
-  backgroundBlendMode: string;
-} {
-  if (!textureId || textureId === "none") {
-    return {
-      backgroundImage: "none",
-      backgroundBlendMode: "normal",
-    };
-  }
-
-  const opacity = variant === "dark" ? 0.03 : 0.02;
+  const opacity = variant === "dark" ? 0.04 : 0.025;
+  const encodedColor = encodeURIComponent(baseColor);
 
   switch (textureId) {
     case "paper":
-      // Rice paper texture - subtle organic fibers
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='${opacity}'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Subtle paper fiber texture using simple noise pattern
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cdefs%3E%3Cpattern id='p' width='40' height='40' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 0L40 40M40 0L0 40' stroke='%23000' stroke-width='0.3' stroke-opacity='${opacity}'/%3E%3Ccircle cx='20' cy='20' r='1' fill='%23000' fill-opacity='${opacity * 1.5}'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E")`;
 
     case "silk":
-      // Smooth silk weave - luxurious texture
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23000' fill-opacity='${opacity}' d='M0 0h4v4H0zM4 4h4v4H4z'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Smooth silk weave with subtle diagonal lines
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M0 0L8 8M8 0L16 8M0 8L8 16M8 8L16 16' stroke='%23000' stroke-width='0.2' stroke-opacity='${opacity}'/%3E%3C/svg%3E")`;
 
     case "stone":
-      // Ink stone surface - scholarly texture
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.6' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='${opacity * 1.5}'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "overlay",
-      };
+      // Ink stone texture with subtle grain (PDF-safe)
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cpattern id='g' width='20' height='20' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='10' cy='10' r='3' fill='%23000' fill-opacity='${opacity * 0.8}'/%3E%3Ccircle cx='5' cy='15' r='1.5' fill='%23000' fill-opacity='${opacity}'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23g)'/%3E%3C/svg%3E")`;
 
     case "bamboo":
-      // Woven bamboo mat - natural texture
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath fill='%23000' fill-opacity='${opacity}' d='M0 0h10v2H0zM10 10h10v2H10zM0 10h2v10H0zM10 0h2v10h-2z'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Woven bamboo texture with horizontal/vertical lines
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M0 10H40M0 20H40M0 30H40' stroke='%23000' stroke-width='0.5' stroke-opacity='${opacity}'/%3E%3Cpath d='M10 0V40M20 0V40M30 0V40' stroke='%23000' stroke-width='0.3' stroke-opacity='${opacity * 0.7}'/%3E%3C/svg%3E")`;
 
     case "cloud":
-      // Cloud pattern texture - ethereal feel
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath fill='%23000' fill-opacity='${opacity}' d='M40 20c-8 0-15 7-15 15s7 15 15 15 15-7 15-15-7-15-15-15z'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Ethereal cloud texture with soft circles
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Ccircle cx='30' cy='25' r='15' fill='%23000' fill-opacity='${opacity * 0.6}'/%3E%3Ccircle cx='90' cy='55' r='18' fill='%23000' fill-opacity='${opacity * 0.5}'/%3E%3Ccircle cx='60' cy='40' r='12' fill='%23000' fill-opacity='${opacity * 0.7}'/%3E%3C/svg%3E")`;
 
     case "water":
-      // Water ripple - flowing movement
-      return {
-        backgroundImage: `url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%23000' stroke-opacity='${opacity}' stroke-width='0.5'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23000' stroke-opacity='${opacity}' stroke-width='0.5'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%23000' stroke-opacity='${opacity}' stroke-width='0.5'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Gentle water ripple with concentric circles
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23000' stroke-width='0.4' stroke-opacity='${opacity}'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%23000' stroke-width='0.4' stroke-opacity='${opacity}'/%3E%3Ccircle cx='50' cy='50' r='10' fill='none' stroke='%23000' stroke-width='0.4' stroke-opacity='${opacity}'/%3E%3C/svg%3E")`;
 
     case "frost":
-      // Frost crystal pattern - winter delicacy
-      return {
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='none' stroke='%23000' stroke-opacity='${opacity * 2}' stroke-width='0.3' d='M30 10v40M10 30h40M18 18l24 24M42 18l-24 24'/%3E%3C/svg%3E")`,
-        backgroundBlendMode: "multiply",
-      };
+      // Delicate frost crystals with geometric patterns
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 10L40 70M10 40L70 40M20 20L60 60M60 20L20 60' stroke='%23000' stroke-width='0.3' stroke-opacity='${opacity * 1.2}'/%3E%3Ccircle cx='40' cy='40' r='8' fill='none' stroke='%23000' stroke-width='0.3' stroke-opacity='${opacity}'/%3E%3C/svg%3E")`;
 
-    default:
-      return {
-        backgroundImage: "none",
-        backgroundBlendMode: "normal",
-      };
-  }
-}
-
-/**
- * Generate complete visual layer styles for PDF
- */
-export function generatePdfVisualStyles(
-  patternId: PatternId,
-  textureId: TextureId,
-  borderId: BorderId,
-  accentColor: string,
-  variant: "light" | "balanced" | "dark",
-): {
-  containerBorder: ReturnType<typeof getBorderStyles>;
-  patternOverlay: string;
-  textureOverlay: ReturnType<typeof getTextureStyles>;
-} {
-  return {
-    containerBorder: getBorderStyles(borderId, accentColor, variant),
-    patternOverlay: getPatternSvg(patternId, accentColor, variant),
-    textureOverlay: getTextureStyles(textureId, variant),
-  };
-}
-
-/**
- * Generate cultural symbol SVG for PDF header/footer
- */
-export function getSymbolSvg(symbolId: string, accentColor: string, size: number = 60): string {
-  // This function can be extended to include inline SVG paths for symbols
-  // For now, it returns a placeholder that can be used with symbol tokens
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <!-- Symbol: ${symbolId} -->
-    <!-- Implement specific symbol SVG paths here -->
-  </svg>`;
-}
-
-/**
- * Generate gradient background based on mood and season
- */
-export function getMoodGradient(
-  moodId: string,
-  seasonId: string,
-  accentColor: string,
-  variant: "light" | "balanced" | "dark",
-): string {
-  const baseOpacity = variant === "dark" ? 0.15 : 0.08;
-
-  switch (moodId) {
-    case "celebration":
-      return `linear-gradient(135deg, ${accentColor}20 0%, transparent 70%)`;
-    case "romance":
-      return `radial-gradient(circle at 30% 30%, ${accentColor}15 0%, transparent 70%)`;
-    case "reunion":
-      return `linear-gradient(45deg, ${accentColor}10 0%, transparent 100%)`;
-    case "remembrance":
-      return `linear-gradient(to bottom, ${accentColor}08 0%, transparent 100%)`;
-    case "awakening":
-      return `linear-gradient(135deg, ${accentColor}08 0%, transparent 80%)`;
-    case "abundance":
-      return `radial-gradient(circle, ${accentColor}10 0%, transparent 70%)`;
-    case "serenity":
-      return `linear-gradient(to top, ${accentColor}05 0%, transparent 100%)`;
-    case "mystery":
-      return `radial-gradient(circle at 70% 70%, ${accentColor}12 0%, transparent 80%)`;
-    case "warmth":
-      return `linear-gradient(135deg, ${accentColor}12 0%, transparent 80%)`;
     default:
       return "none";
   }
 }
 
 /**
- * Generate complete PDF page styles with all visual layers
+ * FIXED: Pattern overlay with proper repeat and opacity
+ * Patterns should be subtle overlays on top of texture
  */
-export function generateCompletePdfPageStyles(
+export function getPatternOverlay(
+  patternId: PatternId,
+  accentColor: string,
+  variant: "light" | "balanced" | "dark",
+): string {
+  if (!patternId || patternId === "none" || !PATTERN_TOKENS[patternId]) {
+    return "none";
+  }
+
+  const opacity = variant === "dark" ? 0.06 : 0.04;
+  const strokeOpacity = variant === "dark" ? 0.09 : 0.06;
+  const encodedColor = encodeURIComponent(accentColor);
+
+  switch (patternId) {
+    case "cloud":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80' viewBox='0 0 100 80'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='0.8' d='M30 20c-6 0-10 5-10 10s4 10 10 10 10-5 10-10-4-10-10-10zm-25 15c-4 0-7 3-7 7s3 7 7 7 7-3 7-7-3-7-7-7zm50 0c-4 0-7 3-7 7s3 7 7 7 7-3 7-7-3-7-7-7z'/%3E%3C/svg%3E")`;
+
+    case "wave":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M0 20c15-8 30 8 45 0s30-8 45 0 30 8 45 0'/%3E%3C/svg%3E")`;
+
+    case "lattice":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='0.7' d='M0 30H60M30 0V60M15 15H45V45H15Z'/%3E%3C/svg%3E")`;
+
+    case "plum-scatter":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='30' cy='30' r='4' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3Ccircle cx='70' cy='70' r='3' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3Ccircle cx='20' cy='80' r='2.5' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3Ccircle cx='80' cy='20' r='3.5' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3C/svg%3E")`;
+
+    case "rain":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='100' viewBox='0 0 50 100'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='0.6' d='M25 0V30M10 40V70M40 50V90M30 20V50'/%3E%3C/svg%3E")`;
+
+    case "bamboo":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='100' viewBox='0 0 60 100'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='1.2' d='M30 0V100M30 30H45M30 60H15M30 85H45'/%3E%3C/svg%3E")`;
+
+    case "lantern":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='120' viewBox='0 0 100 120'%3E%3Cellipse cx='50' cy='60' rx='18' ry='24' fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='1'/%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M50 36v-12M50 84v12M35 60h30'/%3E%3C/svg%3E")`;
+
+    case "snow":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='0.6' d='M40 20v40M25 40h30M30 30l20 20M50 30l-20 20'/%3E%3Ccircle cx='20' cy='20' r='3' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3Ccircle cx='60' cy='60' r='2.5' fill='${encodedColor}' fill-opacity='${opacity}'/%3E%3C/svg%3E")`;
+
+    case "lotus":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='1' d='M50 30c-8 15-8 30 0 40 8-10 8-25 0-40zM35 45c0 15 8 22 15 22M65 45c0 15-8 22-15 22'/%3E%3C/svg%3E")`;
+
+    case "chrysanthemum":
+      return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='8' fill='${encodedColor}' fill-opacity='${opacity * 0.8}'/%3E%3Cpath fill='none' stroke='${encodedColor}' stroke-opacity='${strokeOpacity}' stroke-width='0.7' d='M50 25v20M50 55v20M25 50h20M55 50h20M35 35l10 10M65 65l10 10M65 35l-10 10M45 65l-10 10'/%3E%3C/svg%3E")`;
+
+    default:
+      return "none";
+  }
+}
+
+/**
+ * FIXED: Complete visual layer composition for PDF pages
+ * Returns properly layered CSS properties for reliable PDF rendering
+ */
+export function generatePdfVisualStyles(
   patternId: PatternId,
   textureId: TextureId,
   borderId: BorderId,
-  symbolId: string,
-  moodId: string,
-  seasonId: string,
   accentColor: string,
+  baseBackgroundColor: string,
   variant: "light" | "balanced" | "dark",
 ): {
-  pageBackground: string;
-  contentContainer: {
-    border: string;
-    borderRadius: string;
-    boxShadow: string;
-    padding: string;
-    background: string;
-  };
-  decorativeElements: {
-    pattern: string;
-    texture: string;
-    gradient: string;
-    symbol?: string;
-  };
+  // Page-level background (texture + subtle gradient)
+  pageBackgroundImage: string;
+  pageBackgroundColor: string;
+
+  // Content container styles
+  containerBorder: string;
+  containerBorderRadius: string;
+  containerBoxShadow: string;
+  containerPadding: string;
+  containerBackgroundColor: string;
+
+  // Pattern overlay for content area
+  contentPattern: string;
+
+  // Decorative corner elements (SVG paths)
+  cornerOrnaments?: Record<string, string>;
 } {
+  // 1. Get border styles (external decorative frame)
   const borderStyles = getBorderStyles(borderId, accentColor, variant);
-  const patternSvg = getPatternSvg(patternId, accentColor, variant);
-  const textureStyles = getTextureStyles(textureId, variant);
-  const moodGradient = getMoodGradient(moodId, seasonId, accentColor, variant);
+
+  // 2. Generate texture background (PDF-safe)
+  const textureBg = getTextureBackground(textureId, baseBackgroundColor, variant);
+
+  // 3. Generate pattern overlay
+  const patternOverlay = getPatternOverlay(patternId, accentColor, variant);
+
+  // 4. Compose page background: texture over base color
+  const pageBgImage =
+    textureBg !== "none"
+      ? textureBg
+      : `linear-gradient(to bottom, ${baseBackgroundColor}, ${adjustLuminance(baseBackgroundColor, -2)})`;
+
+  // 5. Content background: white with subtle pattern overlay
+  const contentBg = variant === "dark" ? "rgba(30, 30, 35, 0.92)" : "rgba(255, 255, 255, 0.94)";
+
+  // 6. Generate corner ornaments if needed
+  let cornerOrnaments: Record<string, string> | undefined;
+  if (borderStyles.decorativeElements) {
+    cornerOrnaments = {};
+    if (borderStyles.decorativeElements.topLeft) {
+      cornerOrnaments.topLeft = getCornerOrnamentSvg(borderStyles.decorativeElements.topLeft, accentColor);
+    }
+    if (borderStyles.decorativeElements.topRight) {
+      cornerOrnaments.topRight = getCornerOrnamentSvg(borderStyles.decorativeElements.topRight, accentColor);
+    }
+    if (borderStyles.decorativeElements.bottomLeft) {
+      cornerOrnaments.bottomLeft = getCornerOrnamentSvg(borderStyles.decorativeElements.bottomLeft, accentColor);
+    }
+    if (borderStyles.decorativeElements.bottomRight) {
+      cornerOrnaments.bottomRight = getCornerOrnamentSvg(borderStyles.decorativeElements.bottomRight, accentColor);
+    }
+  }
 
   return {
-    pageBackground: textureStyles.backgroundImage,
-    contentContainer: {
-      border: borderStyles.border,
-      borderRadius: borderStyles.borderRadius,
-      boxShadow: borderStyles.boxShadow,
-      padding: borderStyles.padding,
-      background: patternSvg || "none",
-    },
-    decorativeElements: {
-      pattern: patternSvg,
-      texture: textureStyles.backgroundImage,
-      gradient: moodGradient,
-      symbol: getSymbolSvg(symbolId, accentColor),
-    },
+    // Page background
+    pageBackgroundImage: pageBgImage,
+    pageBackgroundColor: baseBackgroundColor,
+
+    // Content container
+    containerBorder: `${borderStyles.borderWidth} ${borderStyles.borderStyle} ${borderStyles.borderColor}`,
+    containerBorderRadius: borderStyles.borderRadius,
+    containerBoxShadow: borderStyles.boxShadow,
+    containerPadding: borderStyles.padding,
+    containerBackgroundColor: contentBg,
+
+    // Pattern overlay for content area
+    contentPattern: patternOverlay,
+
+    // Optional corner ornaments
+    cornerOrnaments,
   };
 }
+
+/**
+ * Helper: Adjust luminance of HSL color for gradients
+ */
+function adjustLuminance(hslColor: string, delta: number): string {
+  // Simple implementation - in production use proper HSL parsing
+  if (hslColor.startsWith("#")) {
+    return hslColor; // Fallback for hex colors
+  }
+  return hslColor;
+}
+
+/**
+ * Generate SVG for corner ornaments (ruyi, cloud, lattice motifs)
+ */
+function getCornerOrnamentSvg(ornamentType: string, accentColor: string): string {
+  const encodedColor = encodeURIComponent(accentColor);
+
+  switch (ornamentType) {
+    case "ruyi-corner":
+      return `<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 35Q15 25 20 20T35 5" stroke="${accentColor}" stroke-width="1.5" fill="none" opacity="0.85"/>
+        <circle cx="8" cy="32" r="2" fill="${accentColor}" opacity="0.7"/>
+      </svg>`;
+
+    case "cloud-corner":
+      return `<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 25Q15 20 20 22T30 25Q35 30 32 35Q28 38 24 37T18 33T10 25Z" fill="${accentColor}" opacity="0.15"/>
+      </svg>`;
+
+    case "lattice-corner":
+      return `<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 5L15 15M5 15L15 5" stroke="${accentColor}" stroke-width="1" opacity="0.7"/>
+      </svg>`;
+
+    case "bamboo-node":
+      return `<svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="15" cy="15" r="4" fill="${accentColor}" opacity="0.2"/>
+        <path d="M15 5V25" stroke="${accentColor}" stroke-width="1.5" opacity="0.6"/>
+      </svg>`;
+
+    default:
+      return `<svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"/>`;
+  }
+}
+
+/**
+ * Generate complete PDF page CSS classes
+ * Usage example for Jingzhe (惊蛰):
+ *
+ * <div class="pdf-page jingzhe-page">
+ *   <div class="content-container">
+ *     <div class="pattern-overlay"></div>
+ *     ...content...
+ *   </div>
+ * </div>
+ *
+ * .jingzhe-page {
+ *   background-color: hsl(120, 40%, 96%);
+ *   background-image: [texture from getTextureBackground('paper', ...)];
+ * }
+ *
+ * .content-container {
+ *   border: 2px solid hsl(120, 40%, 40%);
+ *   border-radius: 4px;
+ *   padding: 24px;
+ *   background-color: rgba(255,255,255,0.94);
+ *   position: relative;
+ * }
+ *
+ * .pattern-overlay {
+ *   position: absolute;
+ *   inset: 0;
+ *   background-image: [pattern from getPatternOverlay('bamboo', ...)];
+ *   opacity: 0.06;
+ *   pointer-events: none;
+ * }
+ */
+export const PDF_CSS_TEMPLATES = {
+  pageBase: `
+    .pdf-page {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      padding: 15mm;
+      box-sizing: border-box;
+      background-color: var(--page-bg-color);
+      background-image: var(--page-texture);
+      background-blend-mode: multiply;
+      background-size: auto;
+    }
+  `,
+
+  contentContainer: `
+    .content-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      padding: var(--padding);
+      background-color: var(--content-bg);
+      background-image: var(--content-pattern);
+      background-size: auto;
+      background-repeat: repeat;
+      background-blend-mode: overlay;
+    }
+  `,
+
+  cornerOrnaments: `
+    .corner-ornament {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .corner-top-left { top: -20px; left: -20px; }
+    .corner-top-right { top: -20px; right: -20px; }
+    .corner-bottom-left { bottom: -20px; left: -20px; }
+    .corner-bottom-right { bottom: -20px; right: -20px; }
+  `,
+};
