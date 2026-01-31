@@ -20,6 +20,13 @@ import {
   getTemplatesForAtmosphere,
   generateSafeFilename,
 } from '@/lib/pdfTemplates';
+import {
+  generatePdfVisualStyles,
+  getPatternSvg,
+} from '@/lib/pdfVisualElements';
+import type { PatternId } from '@/data/design-tokens/patterns';
+import type { TextureId } from '@/data/design-tokens/textures';
+import type { BorderId } from '@/data/design-tokens/borders';
 
 // Sanitize text content to prevent XSS from AI-generated content
 const sanitizeText = (text: string | undefined | null): string => {
@@ -111,37 +118,64 @@ function MenuContent({
 }) {
   const isChinese = input.language === 'cn' || input.language === 'bilingual';
   
+  // Get visual styles from template
+  const visualStyles = generatePdfVisualStyles(
+    template.patternId as PatternId,
+    template.textureId as TextureId,
+    template.borderStyle as BorderId,
+    template.accentColor,
+    template.variant
+  );
+
+  // Build background with pattern overlay
+  const patternBg = getPatternSvg(
+    template.patternId as PatternId,
+    template.accentColor,
+    template.variant
+  );
+  
+  const backgroundStyle = patternBg 
+    ? `${template.background}, ${patternBg}`
+    : template.background;
+  
   // Use pixel values for export (A4 at 96 DPI: 794 x 1123 px)
   const containerStyle = forExport ? {
     width: `${A4_WIDTH}px`,
     height: `${A4_HEIGHT}px`,
-    background: template.background,
+    background: backgroundStyle,
     color: template.textColor,
     padding: '60px',
     boxSizing: 'border-box' as const,
     fontFamily: isChinese 
       ? "'Noto Serif SC', 'Songti SC', serif" 
       : "'Cormorant Garamond', Georgia, serif",
+    position: 'relative' as const,
   } : {
     width: '210mm',
     height: '297mm',
-    background: template.background,
+    background: backgroundStyle,
     color: template.textColor,
     padding: '15mm',
+    position: 'relative' as const,
+  };
+
+  // Inner content wrapper with border styling
+  const innerWrapperStyle = {
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column' as const,
+    fontFamily: isChinese 
+      ? "'Noto Serif SC', 'Songti SC', serif" 
+      : "'Cormorant Garamond', Georgia, serif",
+    border: visualStyles.containerBorder.border,
+    borderRadius: visualStyles.containerBorder.borderRadius,
+    boxShadow: visualStyles.containerBorder.boxShadow,
+    padding: visualStyles.containerBorder.padding,
   };
 
   return (
     <div style={containerStyle}>
-      <div 
-        style={{ 
-          height: '100%', 
-          display: 'flex', 
-          flexDirection: 'column' as const,
-          fontFamily: isChinese 
-            ? "'Noto Serif SC', 'Songti SC', serif" 
-            : "'Cormorant Garamond', Georgia, serif",
-        }}
-      >
+      <div style={innerWrapperStyle}>
         {/* Header */}
         <header style={{ textAlign: 'center', marginBottom: forExport ? '32px' : '2rem' }}>
           <p
@@ -173,6 +207,18 @@ function MenuContent({
           <p style={{ fontSize: forExport ? '20px' : '1.125rem', color: template.accentColor }}>
             {menu.carteBlanche.symbol}
           </p>
+          {/* Season/Mood badge for cultural templates */}
+          {template.moodName && template.seasonName && template.seasonName !== 'Standard' && (
+            <p style={{ 
+              fontSize: forExport ? '10px' : '0.625rem', 
+              opacity: 0.5, 
+              marginTop: forExport ? '8px' : '0.5rem',
+              letterSpacing: '0.15em',
+              textTransform: 'uppercase',
+            }}>
+              {template.seasonName} · {template.moodName}
+            </p>
+          )}
         </header>
 
         {/* Manifesto */}
@@ -333,6 +379,26 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
         return `${hex}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`;
       };
       
+      // Get visual styles
+      const visualStyles = generatePdfVisualStyles(
+        currentTemplate.patternId as PatternId,
+        currentTemplate.textureId as TextureId,
+        currentTemplate.borderStyle as BorderId,
+        currentTemplate.accentColor,
+        currentTemplate.variant
+      );
+      
+      // Build background with pattern overlay
+      const patternBg = getPatternSvg(
+        currentTemplate.patternId as PatternId,
+        currentTemplate.accentColor,
+        currentTemplate.variant
+      );
+      
+      const backgroundStyle = patternBg 
+        ? `${currentTemplate.background}, ${patternBg}`
+        : currentTemplate.background;
+      
       // Border colors
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
       const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
@@ -349,9 +415,17 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
       const sanitizedManifesto = menu.manifesto.map(line => sanitizeText(line));
       const sanitizedInputLocation = sanitizeText(input.location);
       
+      // Season/mood badge for cultural templates
+      const showCulturalBadge = currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== 'Standard';
+      const culturalBadgeHtml = showCulturalBadge 
+        ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">
+            ${currentTemplate.seasonName} \u00B7 ${currentTemplate.moodName}
+          </p>`
+        : '';
+      
       root.innerHTML = `
-        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif};">
-          <div style="height: 100%; display: flex; flex-direction: column;">
+        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${backgroundStyle}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif}; position: relative;">
+          <div style="height: 100%; display: flex; flex-direction: column; border: ${visualStyles.containerBorder.border}; border-radius: ${visualStyles.containerBorder.borderRadius}; box-shadow: ${visualStyles.containerBorder.boxShadow}; padding: ${visualStyles.containerBorder.padding};">
             <header style="text-align: center; margin-bottom: 32px;">
               <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
                 Carte Blanche
@@ -365,6 +439,7 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
               <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
                 ${sanitizedSymbol}
               </p>
+              ${culturalBadgeHtml}
             </header>
 
             <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
@@ -542,6 +617,11 @@ export function ExportPdfDialog({ open, onOpenChange, menu, input, currencySymbo
                         style={{ background: template.background }}
                       />
                       <p className="text-sm font-medium">{template.name}</p>
+                      {template.seasonName !== 'Standard' && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {template.seasonName} · {template.moodName}
+                        </p>
+                      )}
                     </button>
                   ))}
                 </div>

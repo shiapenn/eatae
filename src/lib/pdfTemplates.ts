@@ -4,9 +4,8 @@
  */
 
 import { VisualIdentity, resolveVisualIdentity } from '@/data/cultural-events/visualIdentity';
-import { ColorPalette } from '@/data/design-tokens/colors';
 import { MoodToken } from '@/data/design-tokens/moods';
-import { SeasonId, SEASON_TOKENS } from '@/data/design-tokens/seasons';
+import { SEASON_TOKENS } from '@/data/design-tokens/seasons';
 
 export interface PdfTemplate {
   id: string;
@@ -15,14 +14,17 @@ export interface PdfTemplate {
   textColor: string;
   accentColor: string;
   // Enhanced properties from visual identity
-  moodName?: string;
-  seasonName?: string;
-  borderStyle?: string;
-  patternId?: string;
-  textureId?: string;
+  moodName: string;
+  seasonName: string;
+  borderStyle: string;
+  patternId: string;
+  textureId: string;
+  // Variant type for styling decisions
+  variant: 'light' | 'balanced' | 'dark';
 }
 
 // Standard templates (7 options) - Cohesive warm/neutral palette
+// These are used when no atmosphere is selected
 export const STANDARD_TEMPLATES: PdfTemplate[] = [
   {
     id: 'classic-ivory',
@@ -30,6 +32,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(40, 20%, 97%) 0%, hsl(40, 15%, 94%) 100%)',
     textColor: 'hsl(0, 0%, 17%)',
     accentColor: 'hsl(37, 40%, 54%)',
+    moodName: 'Classic',
+    seasonName: 'Standard',
+    borderStyle: 'simple',
+    patternId: 'none',
+    textureId: 'paper',
+    variant: 'light',
   },
   {
     id: 'warm-parchment',
@@ -37,6 +45,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(42, 25%, 96%) 0%, hsl(40, 20%, 92%) 100%)',
     textColor: 'hsl(35, 20%, 18%)',
     accentColor: 'hsl(35, 35%, 46%)',
+    moodName: 'Warm',
+    seasonName: 'Standard',
+    borderStyle: 'simple',
+    patternId: 'none',
+    textureId: 'paper',
+    variant: 'light',
   },
   {
     id: 'soft-stone',
@@ -44,6 +58,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(30, 5%, 96%) 0%, hsl(30, 5%, 91%) 100%)',
     textColor: 'hsl(20, 5%, 22%)',
     accentColor: 'hsl(30, 10%, 45%)',
+    moodName: 'Neutral',
+    seasonName: 'Standard',
+    borderStyle: 'simple',
+    patternId: 'none',
+    textureId: 'stone',
+    variant: 'balanced',
   },
   {
     id: 'evening-charcoal',
@@ -51,6 +71,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(0, 0%, 18%) 0%, hsl(0, 0%, 12%) 100%)',
     textColor: 'hsl(40, 15%, 92%)',
     accentColor: 'hsl(37, 35%, 63%)',
+    moodName: 'Elegant',
+    seasonName: 'Standard',
+    borderStyle: 'double',
+    patternId: 'none',
+    textureId: 'none',
+    variant: 'dark',
   },
   {
     id: 'midnight-ink',
@@ -58,6 +84,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(240, 10%, 12%) 0%, hsl(240, 15%, 7%) 100%)',
     textColor: 'hsl(30, 5%, 90%)',
     accentColor: 'hsl(30, 25%, 55%)',
+    moodName: 'Mysterious',
+    seasonName: 'Standard',
+    borderStyle: 'simple',
+    patternId: 'none',
+    textureId: 'none',
+    variant: 'dark',
   },
   {
     id: 'dusty-sage',
@@ -65,6 +97,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(100, 10%, 96%) 0%, hsl(100, 12%, 91%) 100%)',
     textColor: 'hsl(100, 8%, 23%)',
     accentColor: 'hsl(100, 20%, 40%)',
+    moodName: 'Natural',
+    seasonName: 'Standard',
+    borderStyle: 'bamboo',
+    patternId: 'bamboo',
+    textureId: 'paper',
+    variant: 'light',
   },
   {
     id: 'warm-blush',
@@ -72,6 +110,12 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: 'linear-gradient(180deg, hsl(20, 20%, 97%) 0%, hsl(20, 15%, 93%) 100%)',
     textColor: 'hsl(15, 10%, 22%)',
     accentColor: 'hsl(15, 30%, 55%)',
+    moodName: 'Warm',
+    seasonName: 'Standard',
+    borderStyle: 'simple',
+    patternId: 'none',
+    textureId: 'silk',
+    variant: 'light',
   },
 ];
 
@@ -107,6 +151,7 @@ function getMoodTemplateName(mood: MoodToken, variant: 'light' | 'balanced' | 'd
 
 /**
  * Generate enhanced atmosphere templates from visual identity
+ * This is the ONLY way to generate cultural atmosphere templates
  */
 export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): PdfTemplate[] {
   const resolved = resolveVisualIdentity(visualIdentity);
@@ -130,6 +175,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       borderStyle: visualIdentity.borderId,
       patternId: visualIdentity.patternId,
       textureId: visualIdentity.textureId,
+      variant: 'light',
     },
     // Balanced variant - subtle background with stronger accents
     {
@@ -143,6 +189,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       borderStyle: visualIdentity.borderId,
       patternId: visualIdentity.patternId,
       textureId: visualIdentity.textureId,
+      variant: 'balanced',
     },
     // Dark variant - uses background.dark colors
     {
@@ -156,43 +203,37 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       borderStyle: visualIdentity.borderId,
       patternId: visualIdentity.patternId,
       textureId: visualIdentity.textureId,
+      variant: 'dark',
     },
   ];
 }
 
 /**
- * Legacy atmosphere templates generator (fallback for old atmosphereData format)
+ * Validate that a VisualIdentity has all required properties
  */
-export function getLegacyAtmosphereTemplates(atmosphereId: string, colorAccent: string): PdfTemplate[] {
-  const { h, s, l } = parseHSL(colorAccent);
-
-  return [
-    {
-      id: `${atmosphereId}-light`,
-      name: 'Light Harmony',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 30)}%, 95%) 0%, hsl(${h}, ${Math.min(s, 25)}%, 90%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 20%)`,
-      accentColor: `hsl(${h}, ${s}%, ${l}%)`,
-    },
-    {
-      id: `${atmosphereId}-balanced`,
-      name: 'Balanced Elegance',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 15)}%, 98%) 0%, hsl(${h}, ${Math.min(s, 20)}%, 94%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 25)}%, 25%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 10, 100)}%, ${Math.max(l - 10, 30)}%)`,
-    },
-    {
-      id: `${atmosphereId}-dark`,
-      name: 'Deep Reverie',
-      background: `linear-gradient(180deg, hsl(${h}, ${Math.min(s, 40)}%, 15%) 0%, hsl(${h}, ${Math.min(s, 35)}%, 10%) 100%)`,
-      textColor: `hsl(${h}, ${Math.min(s, 20)}%, 90%)`,
-      accentColor: `hsl(${h}, ${Math.min(s + 15, 100)}%, ${Math.min(l + 15, 70)}%)`,
-    },
+export function validateVisualIdentity(identity: VisualIdentity): { valid: boolean; missing: string[] } {
+  const requiredFields: (keyof VisualIdentity)[] = [
+    'colorPaletteId',
+    'symbolId',
+    'textureId',
+    'patternId',
+    'borderId',
+    'moodId',
+    'seasonId',
   ];
+  
+  const missing = requiredFields.filter(field => !identity[field]);
+  return {
+    valid: missing.length === 0,
+    missing,
+  };
 }
 
 /**
  * Get templates based on input atmosphere data
+ * 
+ * If atmosphere is set but visualIdentity is missing, this is a configuration error.
+ * We log a warning and fall back to standard templates.
  */
 export function getTemplatesForAtmosphere(
   atmosphere?: string,
@@ -204,16 +245,26 @@ export function getTemplatesForAtmosphere(
     return STANDARD_TEMPLATES;
   }
   
-  // Use enhanced templates if visualIdentity is available
-  if (atmosphereData?.visualIdentity) {
-    return getEnhancedAtmosphereTemplates(atmosphereData.visualIdentity);
+  // For non-standard atmospheres, visualIdentity is REQUIRED
+  if (!atmosphereData?.visualIdentity) {
+    console.warn(
+      `[pdfTemplates] Atmosphere "${atmosphere}" is set but visualIdentity is missing. ` +
+      `Falling back to standard templates. Ensure all atmospheres have complete VisualIdentity configurations.`
+    );
+    return STANDARD_TEMPLATES;
   }
   
-  // Fallback to legacy templates
-  return getLegacyAtmosphereTemplates(
-    atmosphere || 'standard',
-    atmosphereData?.colorAccent || '40 50% 50%'
-  );
+  // Validate visual identity completeness
+  const validation = validateVisualIdentity(atmosphereData.visualIdentity);
+  if (!validation.valid) {
+    console.warn(
+      `[pdfTemplates] VisualIdentity for "${atmosphere}" is incomplete. ` +
+      `Missing fields: ${validation.missing.join(', ')}. Using standard templates.`
+    );
+    return STANDARD_TEMPLATES;
+  }
+  
+  return getEnhancedAtmosphereTemplates(atmosphereData.visualIdentity);
 }
 
 /**
