@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PdfTemplate, getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
-import { generatePdfVisualStyles, getPatternSvg } from "@/lib/pdfVisualElements";
+import { generatePdfVisualStyles, getPatternSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
@@ -111,17 +111,20 @@ function MenuContent({
 }) {
   const isChinese = input.language === "cn" || input.language === "bilingual";
 
-  // Get visual styles from template
+  // Use primaryColor for borders and patterns (from colorPaletteId)
+  const borderColor = template.primaryColor || template.accentColor;
+
+  // Get visual styles from template using primaryColor
   const visualStyles = generatePdfVisualStyles(
     template.patternId as PatternId,
     template.textureId as TextureId,
     template.borderStyle as BorderId,
-    template.accentColor,
+    borderColor,
     template.variant,
   );
 
   // Build background with pattern and texture overlays
-  const patternBg = getPatternSvg(template.patternId as PatternId, template.accentColor, template.variant);
+  const patternBg = getPatternSvg(template.patternId as PatternId, borderColor, template.variant);
   const textureStyles = visualStyles.textureOverlay;
 
   // Layer backgrounds: base gradient + pattern + texture
@@ -132,14 +135,18 @@ function MenuContent({
   }
   const backgroundStyle = backgroundLayers.join(", ");
 
-  // Use pixel values for export (A4 at 96 DPI: 794 x 1123 px)
+  // Border positioning: at page edge with margin
+  const borderMargin = forExport ? `${PAGE_BORDER_MARGIN}px` : "6mm";
+  const contentPadding = forExport ? "48px" : "12mm";
+
+  // Page container style - border goes here (at page edge)
   const containerStyle = forExport
     ? {
         width: `${A4_WIDTH}px`,
         height: `${A4_HEIGHT}px`,
         background: backgroundStyle,
         color: template.textColor,
-        padding: "200px",
+        padding: borderMargin,
         boxSizing: "border-box" as const,
         fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
         position: "relative" as const,
@@ -149,181 +156,251 @@ function MenuContent({
         height: "297mm",
         background: backgroundStyle,
         color: template.textColor,
-        padding: "15mm",
+        padding: borderMargin,
         position: "relative" as const,
       };
 
-  // Inner content wrapper with border styling
+  // Border frame wrapper - positioned at page margin
+  const borderFrameStyle = {
+    width: "100%",
+    height: "100%",
+    border: visualStyles.containerBorder.border,
+    borderRadius: visualStyles.containerBorder.borderRadius,
+    boxShadow: visualStyles.containerBorder.boxShadow,
+    position: "relative" as const,
+  };
+
+  // Inner content wrapper - padding for text content
   const innerWrapperStyle = {
     height: "100%",
     display: "flex",
     flexDirection: "column" as const,
     fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
-    border: visualStyles.containerBorder.border,
-    borderRadius: visualStyles.containerBorder.borderRadius,
-    boxShadow: visualStyles.containerBorder.boxShadow,
-    padding: visualStyles.containerBorder.padding,
+    padding: contentPadding,
+    boxSizing: "border-box" as const,
   };
+
+  // Corner decoration styles
+  const cornerSize = forExport ? 60 : 50;
+  const cornerDecorations = visualStyles.cornerDecorations;
 
   return (
     <div style={containerStyle}>
-      <div style={innerWrapperStyle}>
-        {/* Header */}
-        <header style={{ textAlign: "center", marginBottom: forExport ? "32px" : "2rem" }}>
-          <p
-            style={{
-              color: template.accentColor,
-              fontSize: forExport ? "12px" : "0.75rem",
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              marginBottom: forExport ? "12px" : "0.75rem",
-            }}
-          >
-            Carte Blanche
-          </p>
-          <h1
-            style={{
-              fontSize: forExport ? "32px" : "1.875rem",
-              marginBottom: forExport ? "8px" : "0.5rem",
-              fontWeight: 500,
-              lineHeight: 1.3,
-            }}
-          >
-            {input.language === "cn" ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
-          </h1>
-          {input.language === "bilingual" && menu.carteBlanche.phraseCn && (
-            <p
-              style={{
-                fontSize: forExport ? "20px" : "1.125rem",
-                opacity: 0.7,
-                marginBottom: forExport ? "8px" : "0.5rem",
-              }}
-            >
-              {menu.carteBlanche.phraseCn}
-            </p>
-          )}
-          <p style={{ fontSize: forExport ? "20px" : "1.125rem", color: template.accentColor }}>
-            {menu.carteBlanche.symbol}
-          </p>
-          {/* Season/Mood badge for cultural templates */}
-          {template.moodName && template.seasonName && template.seasonName !== "Standard" && (
-            <p
-              style={{
-                fontSize: forExport ? "10px" : "0.625rem",
-                opacity: 0.5,
-                marginTop: forExport ? "8px" : "0.5rem",
-                letterSpacing: "0.15em",
-                textTransform: "uppercase",
-              }}
-            >
-              {template.seasonName} · {template.moodName}
-            </p>
-          )}
-        </header>
-
-        {/* Manifesto */}
-        <div
-          style={{
-            textAlign: "center",
-            padding: forExport ? "24px 0" : "1.5rem 0",
-            marginBottom: forExport ? "24px" : "1.5rem",
-            borderTop: `1px solid ${template.textColor}20`,
-            borderBottom: `1px solid ${template.textColor}20`,
-          }}
-        >
-          {menu.manifesto.map((line, i) => (
-            <p
-              key={i}
-              style={{
-                fontStyle: "italic",
-                fontSize: forExport ? "14px" : "0.875rem",
-                opacity: 0.8,
-                marginBottom: i < menu.manifesto.length - 1 ? (forExport ? "4px" : "0.25rem") : 0,
-              }}
-            >
-              {line}
-            </p>
-          ))}
-        </div>
-
-        {/* Dishes */}
-        <div style={{ flex: 1 }}>
-          {menu.dishes.map((dish, index) => (
+      {/* Border frame at page edge */}
+      <div style={borderFrameStyle}>
+        {/* Corner decorations for cultural borders */}
+        {cornerDecorations && (
+          <>
             <div
-              key={index}
               style={{
-                paddingBottom: forExport ? "12px" : "0.75rem",
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: `${cornerSize}px`,
+                height: `${cornerSize}px`,
+                backgroundImage: cornerDecorations.topLeft,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                width: `${cornerSize}px`,
+                height: `${cornerSize}px`,
+                backgroundImage: cornerDecorations.topRight,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                width: `${cornerSize}px`,
+                height: `${cornerSize}px`,
+                backgroundImage: cornerDecorations.bottomLeft,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                bottom: 0,
+                right: 0,
+                width: `${cornerSize}px`,
+                height: `${cornerSize}px`,
+                backgroundImage: cornerDecorations.bottomRight,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+          </>
+        )}
+
+        {/* Content wrapper */}
+        <div style={innerWrapperStyle}>
+          {/* Header */}
+          <header style={{ textAlign: "center", marginBottom: forExport ? "32px" : "2rem" }}>
+            <p
+              style={{
+                color: template.accentColor,
+                fontSize: forExport ? "12px" : "0.75rem",
+                letterSpacing: "0.3em",
+                textTransform: "uppercase",
                 marginBottom: forExport ? "12px" : "0.75rem",
-                borderBottom: `1px dotted ${template.textColor}15`,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  marginBottom: forExport ? "4px" : "0.25rem",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "flex-start", gap: forExport ? "12px" : "0.75rem" }}>
-                  <span style={{ fontSize: forExport ? "28px" : "1.5rem", opacity: 0.2, fontWeight: 300 }}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 style={{ fontSize: forExport ? "18px" : "1.125rem", fontWeight: 500 }}>
-                      {input.language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
-                    </h3>
-                    {input.language === "bilingual" && dish.nameCn && (
-                      <p style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.6 }}>{dish.nameCn}</p>
-                    )}
-                  </div>
-                </div>
-                <span style={{ fontSize: forExport ? "16px" : "1rem", color: template.accentColor }}>
-                  {currencySymbol}
-                  {dish.cost}
-                </span>
-              </div>
+              Carte Blanche
+            </p>
+            <h1
+              style={{
+                fontSize: forExport ? "32px" : "1.875rem",
+                marginBottom: forExport ? "8px" : "0.5rem",
+                fontWeight: 500,
+                lineHeight: 1.3,
+              }}
+            >
+              {input.language === "cn" ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
+            </h1>
+            {input.language === "bilingual" && menu.carteBlanche.phraseCn && (
               <p
                 style={{
-                  fontSize: forExport ? "12px" : "0.75rem",
+                  fontSize: forExport ? "20px" : "1.125rem",
                   opacity: 0.7,
-                  marginLeft: forExport ? "40px" : "2.5rem",
-                  lineHeight: 1.5,
+                  marginBottom: forExport ? "8px" : "0.5rem",
                 }}
               >
-                {dish.intro}
+                {menu.carteBlanche.phraseCn}
               </p>
-            </div>
-          ))}
-        </div>
+            )}
+            <p style={{ fontSize: forExport ? "20px" : "1.125rem", color: template.accentColor }}>
+              {menu.carteBlanche.symbol}
+            </p>
+            {/* Season/Mood badge for cultural templates */}
+            {template.moodName && template.seasonName && template.seasonName !== "Standard" && (
+              <p
+                style={{
+                  fontSize: forExport ? "10px" : "0.625rem",
+                  opacity: 0.5,
+                  marginTop: forExport ? "8px" : "0.5rem",
+                  letterSpacing: "0.15em",
+                  textTransform: "uppercase",
+                }}
+              >
+                {template.seasonName} · {template.moodName}
+              </p>
+            )}
+          </header>
 
-        {/* Footer */}
-        <footer
-          style={{
-            marginTop: "auto",
-            paddingTop: forExport ? "24px" : "1.5rem",
-            borderTop: `1px solid ${template.textColor}20`,
-          }}
-        >
+          {/* Manifesto */}
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: forExport ? "16px" : "1rem",
+              textAlign: "center",
+              padding: forExport ? "24px 0" : "1.5rem 0",
+              marginBottom: forExport ? "24px" : "1.5rem",
+              borderTop: `1px solid ${template.textColor}20`,
+              borderBottom: `1px solid ${template.textColor}20`,
             }}
           >
-            <span style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.7 }}>Total per person</span>
-            <span style={{ fontSize: forExport ? "24px" : "1.25rem", fontWeight: 500 }}>
-              {currencySymbol}
-              {menu.totalCost}
-            </span>
+            {menu.manifesto.map((line, i) => (
+              <p
+                key={i}
+                style={{
+                  fontStyle: "italic",
+                  fontSize: forExport ? "14px" : "0.875rem",
+                  opacity: 0.8,
+                  marginBottom: i < menu.manifesto.length - 1 ? (forExport ? "4px" : "0.25rem") : 0,
+                }}
+              >
+                {line}
+              </p>
+            ))}
           </div>
-          <p style={{ textAlign: "center", fontSize: forExport ? "12px" : "0.75rem", opacity: 0.5 }}>
-            Generated by WhatEat {"\u2022"} {input.location} {"\u2022"}{" "}
-            {new Date(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-          </p>
-        </footer>
+
+          {/* Dishes */}
+          <div style={{ flex: 1 }}>
+            {menu.dishes.map((dish, index) => (
+              <div
+                key={index}
+                style={{
+                  paddingBottom: forExport ? "12px" : "0.75rem",
+                  marginBottom: forExport ? "12px" : "0.75rem",
+                  borderBottom: `1px dotted ${template.textColor}15`,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: forExport ? "4px" : "0.25rem",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: forExport ? "12px" : "0.75rem" }}>
+                    <span style={{ fontSize: forExport ? "28px" : "1.5rem", opacity: 0.2, fontWeight: 300 }}>
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <h3 style={{ fontSize: forExport ? "18px" : "1.125rem", fontWeight: 500 }}>
+                        {input.language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
+                      </h3>
+                      {input.language === "bilingual" && dish.nameCn && (
+                        <p style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.6 }}>{dish.nameCn}</p>
+                      )}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: forExport ? "16px" : "1rem", color: template.accentColor }}>
+                    {currencySymbol}
+                    {dish.cost}
+                  </span>
+                </div>
+                <p
+                  style={{
+                    fontSize: forExport ? "12px" : "0.75rem",
+                    opacity: 0.7,
+                    marginLeft: forExport ? "40px" : "2.5rem",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {dish.intro}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Footer */}
+          <footer
+            style={{
+              marginTop: "auto",
+              paddingTop: forExport ? "24px" : "1.5rem",
+              borderTop: `1px solid ${template.textColor}20`,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: forExport ? "16px" : "1rem",
+              }}
+            >
+              <span style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.7 }}>Total per person</span>
+              <span style={{ fontSize: forExport ? "24px" : "1.25rem", fontWeight: 500 }}>
+                {currencySymbol}
+                {menu.totalCost}
+              </span>
+            </div>
+            <p style={{ textAlign: "center", fontSize: forExport ? "12px" : "0.75rem", opacity: 0.5 }}>
+              Generated by WhatEat {"\u2022"} {input.location} {"\u2022"}{" "}
+              {new Date(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+            </p>
+          </footer>
+        </div>
       </div>
     </div>
   );
@@ -417,19 +494,22 @@ export function ExportPdfDialog({
           .padStart(2, "0")}`;
       };
 
-      // Get visual styles
+      // Use primaryColor for borders and patterns (from colorPaletteId)
+      const primaryColorForBorder = currentTemplate.primaryColor || currentTemplate.accentColor;
+
+      // Get visual styles using primaryColor
       const visualStyles = generatePdfVisualStyles(
         currentTemplate.patternId as PatternId,
         currentTemplate.textureId as TextureId,
         currentTemplate.borderStyle as BorderId,
-        currentTemplate.accentColor,
+        primaryColorForBorder,
         currentTemplate.variant,
       );
 
       // Build background with pattern and texture overlays
       const patternBg = getPatternSvg(
         currentTemplate.patternId as PatternId,
-        currentTemplate.accentColor,
+        primaryColorForBorder,
         currentTemplate.variant,
       );
       const textureStyles = visualStyles.textureOverlay;
@@ -442,7 +522,7 @@ export function ExportPdfDialog({
       }
       const backgroundStyle = backgroundLayers.join(", ");
 
-      // Border colors
+      // Border colors for content dividers
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
       const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
 
@@ -467,93 +547,112 @@ export function ExportPdfDialog({
           </p>`
         : "";
 
+      // Corner decorations
+      const cornerDecorations = visualStyles.cornerDecorations;
+      const cornerSize = 60;
+
+      // Generate corner decoration HTML
+      const cornerDecorationsHtml = cornerDecorations
+        ? `
+          <div style="position: absolute; top: 0; left: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.topLeft}; background-size: contain; background-repeat: no-repeat;"></div>
+          <div style="position: absolute; top: 0; right: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.topRight}; background-size: contain; background-repeat: no-repeat;"></div>
+          <div style="position: absolute; bottom: 0; left: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.bottomLeft}; background-size: contain; background-repeat: no-repeat;"></div>
+          <div style="position: absolute; bottom: 0; right: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.bottomRight}; background-size: contain; background-repeat: no-repeat;"></div>
+        `
+        : "";
+
       root.innerHTML = `
-        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${backgroundStyle}; color: ${currentTemplate.textColor}; padding: 60px; box-sizing: border-box; font-family: ${fontSerif}; position: relative;">
-          <div style="height: 100%; display: flex; flex-direction: column; border: ${visualStyles.containerBorder.border}; border-radius: ${visualStyles.containerBorder.borderRadius}; box-shadow: ${visualStyles.containerBorder.boxShadow}; padding: ${visualStyles.containerBorder.padding};">
-            <header style="text-align: center; margin-bottom: 32px;">
-              <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
-                Carte Blanche
-              </p>
-              <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
-                ${titleText}
-              </h1>
-              ${
-                isBilingual && sanitizedPhraseCn
-                  ? `
-                <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${sanitizedPhraseCn}</p>
-              `
-                  : ""
-              }
-              <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
-                ${sanitizedSymbol}
-              </p>
-              ${culturalBadgeHtml}
-            </header>
-
-            <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-              ${sanitizedManifesto
-                .map(
-                  (line, i) => `
-                <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
-                  ${line}
+        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${backgroundStyle}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative;">
+          <!-- Border frame at page edge -->
+          <div style="width: 100%; height: 100%; border: ${visualStyles.containerBorder.border}; border-radius: ${visualStyles.containerBorder.borderRadius}; box-shadow: ${visualStyles.containerBorder.boxShadow}; position: relative;">
+            ${cornerDecorationsHtml}
+            <!-- Content wrapper -->
+            <div style="height: 100%; display: flex; flex-direction: column; padding: 48px; box-sizing: border-box;">
+              <header style="text-align: center; margin-bottom: 32px;">
+                <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
+                  Carte Blanche
                 </p>
-              `,
-                )
-                .join("")}
-            </div>
+                <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
+                  ${titleText}
+                </h1>
+                ${
+                  isBilingual && sanitizedPhraseCn
+                    ? `
+                  <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${sanitizedPhraseCn}</p>
+                `
+                    : ""
+                }
+                <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
+                  ${sanitizedSymbol}
+                </p>
+                ${culturalBadgeHtml}
+              </header>
 
-            <div style="flex: 1;">
-              ${menu.dishes
-                .map((dish, index) => {
-                  const sanitizedDishName = sanitizeText(dish.name);
-                  const sanitizedDishNameCn = sanitizeText(dish.nameCn);
-                  const sanitizedDishIntro = sanitizeText(dish.intro);
-                  const dishNameText = isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
-                  const dishNameFont = getFont(dishNameText, isChinese);
-                  return `
-                <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
-                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
-                    <div style="display: flex; align-items: flex-start; gap: 12px;">
-                      <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
-                        ${String(index + 1).padStart(2, "0")}
-                      </span>
-                      <div>
-                        <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
-                          ${dishNameText}
-                        </h3>
-                        ${
-                          isBilingual && sanitizedDishNameCn
-                            ? `
-                          <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${sanitizedDishNameCn}</p>
-                        `
-                            : ""
-                        }
-                      </div>
-                    </div>
-                    <span style="font-size: 16px; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
-                      ${currencySymbol}${dish.cost}
-                    </span>
-                  </div>
-                  <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
-                    ${sanitizedDishIntro}
+              <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
+                ${sanitizedManifesto
+                  .map(
+                    (line, i) => `
+                  <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
+                    ${line}
                   </p>
-                </div>
-              `;
-                })
-                .join("")}
-            </div>
-
-            <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${borderColor};">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <span style="font-size: 14px; opacity: 0.7; font-family: ${fontSerif};">Total per person</span>
-                <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
-                  ${currencySymbol}${menu.totalCost}
-                </span>
+                `,
+                  )
+                  .join("")}
               </div>
-              <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${fontSerif};">
-                Generated by WhatEat \u2022 ${sanitizedInputLocation} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-              </p>
-            </footer>
+
+              <div style="flex: 1;">
+                ${menu.dishes
+                  .map((dish, index) => {
+                    const sanitizedDishName = sanitizeText(dish.name);
+                    const sanitizedDishNameCn = sanitizeText(dish.nameCn);
+                    const sanitizedDishIntro = sanitizeText(dish.intro);
+                    const dishNameText = isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
+                    const dishNameFont = getFont(dishNameText, isChinese);
+                    return `
+                  <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
+                      <div style="display: flex; align-items: flex-start; gap: 12px;">
+                        <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
+                          ${String(index + 1).padStart(2, "0")}
+                        </span>
+                        <div>
+                          <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
+                            ${dishNameText}
+                          </h3>
+                          ${
+                            isBilingual && sanitizedDishNameCn
+                              ? `
+                            <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${sanitizedDishNameCn}</p>
+                          `
+                              : ""
+                          }
+                        </div>
+                      </div>
+                      <span style="font-size: 16px; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
+                        ${currencySymbol}${dish.cost}
+                      </span>
+                    </div>
+                    <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
+                      ${sanitizedDishIntro}
+                    </p>
+                  </div>
+                `;
+                  })
+                  .join("")}
+              </div>
+
+              <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${borderColor};">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                  <span style="font-size: 14px; opacity: 0.7; font-family: ${fontSerif};">Total per person</span>
+                  <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
+                    ${currencySymbol}${menu.totalCost}
+                  </span>
+                </div>
+                <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${fontSerif};">
+                  Generated by WhatEat \u2022 ${sanitizedInputLocation} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                </p>
+              </footer>
+            </div>
           </div>
         </div>
       `;
