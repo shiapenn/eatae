@@ -123,7 +123,7 @@ function MenuContent({
   // Build background with pattern and texture overlays
   const patternBg = getPatternSvg(template.patternId as PatternId, template.accentColor, template.variant);
   const textureStyles = visualStyles.textureOverlay;
-  
+
   // Layer backgrounds: base gradient + pattern + texture
   const backgroundLayers = [template.background];
   if (patternBg) backgroundLayers.push(patternBg);
@@ -139,7 +139,7 @@ function MenuContent({
         height: `${A4_HEIGHT}px`,
         background: backgroundStyle,
         color: template.textColor,
-        padding: "20px",
+        padding: "200px",
         boxSizing: "border-box" as const,
         fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
         position: "relative" as const,
