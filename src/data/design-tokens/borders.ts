@@ -3,6 +3,8 @@
  * Decorative border definitions for visual identity
  */
 
+type CornerOrnamentType = "none" | "cloud-corner" | "bamboo-node" | "lattice-corner" | "ruyi-corner";
+
 export interface BorderToken {
   id: string;
   name: string;
@@ -17,9 +19,6 @@ export interface BorderToken {
   };
 }
 
-// NEW: Corner ornament types
-export type CornerOrnamentType = "none" | "cloud-corner" | "bamboo-node" | "lattice-corner" | "ruyi-corner";
-
 export const BORDER_TOKENS: Record<string, BorderToken> = {
   simple: {
     id: "simple",
@@ -27,7 +26,6 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     nameCn: "\u7EBF\u6846",
     cssClass: "border-simple",
     description: "Clean single-line border",
-    decorativeCorners: undefined,
   },
   double: {
     id: "double",
@@ -35,7 +33,6 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     nameCn: "\u53CC\u7EBF",
     cssClass: "border-double",
     description: "Traditional double-line border",
-    decorativeCorners: undefined,
   },
   cloud: {
     id: "cloud",
@@ -56,7 +53,6 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     nameCn: "\u6CE2\u7EB9",
     cssClass: "border-wave",
     description: "Undulating wave pattern border",
-    decorativeCorners: undefined,
   },
   bamboo: {
     id: "bamboo",
@@ -101,9 +97,7 @@ export const BORDER_TOKENS: Record<string, BorderToken> = {
     nameCn: "\u65E0\u8FB9",
     cssClass: "",
     description: "No decorative border",
-    decorativeCorners: undefined,
   },
 };
 
 export type BorderId = keyof typeof BORDER_TOKENS;
-export type { CornerOrnamentType };
