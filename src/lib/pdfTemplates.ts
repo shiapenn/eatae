@@ -160,7 +160,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
   const season = SEASON_TOKENS[visualIdentity.seasonId];
 
   const primary = parseHSL(palette.primary);
-  const accent = `hsl(${primaryHSL.h}, ${primaryHSL.s}%, ${primaryHSL.l}%)`;
+  const accent = parseHSL(palette.accent);
 
   return [
     // Light variant - uses background.light colors
