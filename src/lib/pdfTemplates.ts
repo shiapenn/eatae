@@ -13,6 +13,8 @@ export interface PdfTemplate {
   background: string;
   textColor: string;
   accentColor: string;
+  // Primary color from colorPalette - used for borders
+  primaryColor: string;
   // Enhanced properties from visual identity
   moodName: string;
   seasonName: string;
@@ -32,6 +34,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(40, 20%, 97%) 0%, hsl(40, 15%, 94%) 100%)",
     textColor: "hsl(0, 0%, 17%)",
     accentColor: "hsl(37, 40%, 54%)",
+    primaryColor: "hsl(37, 40%, 54%)",
     moodName: "Classic",
     seasonName: "Standard",
     borderStyle: "none",
@@ -45,6 +48,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(42, 25%, 96%) 0%, hsl(40, 20%, 92%) 100%)",
     textColor: "hsl(35, 20%, 18%)",
     accentColor: "hsl(35, 35%, 46%)",
+    primaryColor: "hsl(35, 35%, 46%)",
     moodName: "Warm",
     seasonName: "Standard",
     borderStyle: "none",
@@ -58,6 +62,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(30, 5%, 96%) 0%, hsl(30, 5%, 91%) 100%)",
     textColor: "hsl(20, 5%, 22%)",
     accentColor: "hsl(30, 10%, 45%)",
+    primaryColor: "hsl(30, 10%, 45%)",
     moodName: "Neutral",
     seasonName: "Standard",
     borderStyle: "none",
@@ -71,6 +76,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(0, 0%, 18%) 0%, hsl(0, 0%, 12%) 100%)",
     textColor: "hsl(40, 15%, 92%)",
     accentColor: "hsl(37, 35%, 63%)",
+    primaryColor: "hsl(37, 35%, 63%)",
     moodName: "Elegant",
     seasonName: "Standard",
     borderStyle: "none",
@@ -84,6 +90,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(240, 10%, 12%) 0%, hsl(240, 15%, 7%) 100%)",
     textColor: "hsl(30, 5%, 90%)",
     accentColor: "hsl(30, 25%, 55%)",
+    primaryColor: "hsl(30, 25%, 55%)",
     moodName: "Mysterious",
     seasonName: "Standard",
     borderStyle: "none",
@@ -97,6 +104,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(100, 10%, 96%) 0%, hsl(100, 12%, 91%) 100%)",
     textColor: "hsl(100, 8%, 23%)",
     accentColor: "hsl(100, 20%, 40%)",
+    primaryColor: "hsl(100, 20%, 40%)",
     moodName: "Natural",
     seasonName: "Standard",
     borderStyle: "none",
@@ -110,6 +118,7 @@ export const STANDARD_TEMPLATES: PdfTemplate[] = [
     background: "linear-gradient(180deg, hsl(20, 20%, 97%) 0%, hsl(20, 15%, 93%) 100%)",
     textColor: "hsl(15, 10%, 22%)",
     accentColor: "hsl(15, 30%, 55%)",
+    primaryColor: "hsl(15, 30%, 55%)",
     moodName: "Warm",
     seasonName: "Standard",
     borderStyle: "none",
@@ -162,6 +171,9 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
   const primary = parseHSL(palette.primary);
   const accent = parseHSL(palette.accent);
 
+  // Primary color in HSL format for borders and patterns
+  const primaryColorHsl = `hsl(${primary.h}, ${primary.s}%, ${primary.l}%)`;
+
   return [
     // Light variant - uses background.light colors
     {
@@ -170,6 +182,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       background: `linear-gradient(180deg, hsl(${primary.h}, ${Math.min(primary.s, 25)}%, 96%) 0%, hsl(${primary.h}, ${Math.min(primary.s, 20)}%, 92%) 100%)`,
       textColor: `hsl(${primary.h}, ${Math.min(primary.s, 20)}%, 18%)`,
       accentColor: `hsl(${accent.h}, ${accent.s}%, ${accent.l}%)`,
+      primaryColor: primaryColorHsl,
       moodName: mood.name,
       seasonName: season.name,
       borderStyle: visualIdentity.borderId,
@@ -184,6 +197,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       background: `linear-gradient(180deg, hsl(${primary.h}, ${Math.min(primary.s, 15)}%, 98%) 0%, hsl(${primary.h}, ${Math.min(primary.s, 18)}%, 95%) 100%)`,
       textColor: `hsl(${primary.h}, ${Math.min(primary.s, 25)}%, 22%)`,
       accentColor: `hsl(${accent.h}, ${Math.min(accent.s + 10, 100)}%, ${Math.max(accent.l - 8, 35)}%)`,
+      primaryColor: primaryColorHsl,
       moodName: mood.name,
       seasonName: season.name,
       borderStyle: visualIdentity.borderId,
@@ -198,6 +212,7 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
       background: `linear-gradient(180deg, hsl(${primary.h}, ${Math.min(primary.s, 35)}%, 14%) 0%, hsl(${primary.h}, ${Math.min(primary.s, 30)}%, 9%) 100%)`,
       textColor: `hsl(${primary.h}, ${Math.min(primary.s, 15)}%, 92%)`,
       accentColor: `hsl(${accent.h}, ${Math.min(accent.s + 12, 100)}%, ${Math.min(accent.l + 12, 70)}%)`,
+      primaryColor: primaryColorHsl,
       moodName: mood.name,
       seasonName: season.name,
       borderStyle: visualIdentity.borderId,
