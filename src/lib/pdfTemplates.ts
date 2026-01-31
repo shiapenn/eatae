@@ -156,15 +156,11 @@ function getMoodTemplateName(mood: MoodToken, variant: "light" | "balanced" | "d
 export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): PdfTemplate[] {
   const resolved = resolveVisualIdentity(visualIdentity);
   const palette = resolved.colorPalette;
-
   const mood = resolved.mood;
   const season = SEASON_TOKENS[visualIdentity.seasonId];
 
   const primary = parseHSL(palette.primary);
-  const accent = parseHSL(palette.accent);
-
-  const primaryHSL = parseHSL(palette.primary);
-  const primaryColor = `hsl(${primaryHSL.h}, ${primaryHSL.s}%, ${primaryHSL.l}%)`;
+  const accent = `hsl(${primaryHSL.h}, ${primaryHSL.s}%, ${primaryHSL.l}%)`;
 
   return [
     // Light variant - uses background.light colors
