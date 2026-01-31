@@ -3,7 +3,7 @@
  * Decorative border definitions for visual identity
  */
 
-type CornerOrnamentType = "none" | "cloud-corner" | "bamboo-node" | "lattice-corner" | "ruyi-corner";
+type CornerOrnamentType = "none" | "cloud-corner" | "wave-corner" | "bamboo-node" | "lattice-corner" | "ruyi-corner";
 
 export interface BorderToken {
   id: string;
