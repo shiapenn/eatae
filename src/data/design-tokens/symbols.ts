@@ -7,183 +7,272 @@ export interface SymbolToken {
   id: string;
   name: string;
   nameCn: string;
-  category: 'festival' | 'nature' | 'celestial' | 'food' | 'object';
+  category: "festival" | "nature" | "celestial" | "food" | "object";
   svgPath?: string; // Optional inline SVG path data
 }
 
+// src_data_design-tokens_symbols.ts - UPDATED
 export const SYMBOL_TOKENS: Record<string, SymbolToken> = {
-  // Festival symbols
-  'red-lantern': {
-    id: 'red-lantern',
-    name: 'Red Lantern',
-    nameCn: '\u7EA2\u706F\u7B3C',
-    category: 'festival',
+  // ===== FESTIVAL SYMBOLS (16 unique) =====
+
+  // Spring Festival family
+  "red-lantern": {
+    id: "red-lantern",
+    name: "Red Lantern",
+    nameCn: "红灯笼",
+    category: "festival",
   },
-  'paper-lantern': {
-    id: 'paper-lantern',
-    name: 'Paper Lantern',
-    nameCn: '\u7EB8\u706F\u7B3C',
-    category: 'festival',
+  "paper-lantern": {
+    id: "paper-lantern",
+    name: "Paper Lantern",
+    nameCn: "纸灯笼",
+    category: "festival",
   },
-  'dragon': {
-    id: 'dragon',
-    name: 'Dragon',
-    nameCn: '\u9F99',
-    category: 'festival',
+  "kitchen-god": {
+    id: "kitchen-god",
+    name: "Kitchen God",
+    nameCn: "灶王爷",
+    category: "festival",
   },
-  'dragon-boat': {
-    id: 'dragon-boat',
-    name: 'Dragon Boat',
-    nameCn: '\u9F99\u8239',
-    category: 'festival',
-  },
-  'moon': {
-    id: 'moon',
-    name: 'Full Moon',
-    nameCn: '\u6EE1\u6708',
-    category: 'celestial',
-  },
-  'magpie': {
-    id: 'magpie',
-    name: 'Magpie',
-    nameCn: '\u559C\u9E4A',
-    category: 'nature',
-  },
-  'lotus-lamp': {
-    id: 'lotus-lamp',
-    name: 'Lotus Lamp',
-    nameCn: '\u8377\u82B1\u706F',
-    category: 'festival',
-  },
-  'chrysanthemum': {
-    id: 'chrysanthemum',
-    name: 'Chrysanthemum',
-    nameCn: '\u83CA\u82B1',
-    category: 'nature',
-  },
-  'kitchen-god': {
-    id: 'kitchen-god',
-    name: 'Kitchen God',
-    nameCn: '\u7076\u738B\u7237',
-    category: 'festival',
-  },
-  'reunion-dinner': {
-    id: 'reunion-dinner',
-    name: 'Reunion Dinner',
-    nameCn: '\u5E74\u591C\u996D',
-    category: 'food',
+  "reunion-dinner": {
+    id: "reunion-dinner",
+    name: "Reunion Dinner",
+    nameCn: "年夜饭",
+    category: "food",
   },
 
-  // Nature/Season symbols
-  'spring-bud': {
-    id: 'spring-bud',
-    name: 'Spring Bud',
-    nameCn: '\u6625\u82BD',
-    category: 'nature',
+  // Spring festivals
+  "willow-branch": {
+    id: "willow-branch",
+    name: "Willow Branch",
+    nameCn: "柳枝",
+    category: "nature",
   },
-  'rain-droplet': {
-    id: 'rain-droplet',
-    name: 'Rain Droplet',
-    nameCn: '\u96E8\u6EF4',
-    category: 'nature',
+  "dragon-head": {
+    id: "dragon-head",
+    name: "Dragon Head",
+    nameCn: "龙抬头",
+    category: "festival",
   },
-  'cherry-blossom': {
-    id: 'cherry-blossom',
-    name: 'Cherry Blossom',
-    nameCn: '\u6A31\u82B1',
-    category: 'nature',
+  "peach-blossom": {
+    id: "peach-blossom",
+    name: "Peach Blossom",
+    nameCn: "桃花",
+    category: "nature",
   },
-  'willow': {
-    id: 'willow',
-    name: 'Willow Branch',
-    nameCn: '\u67F3\u679D',
-    category: 'nature',
-  },
-  'wheat-ear': {
-    id: 'wheat-ear',
-    name: 'Wheat Ear',
-    nameCn: '\u9EA6\u7A57',
-    category: 'nature',
-  },
-  'lotus': {
-    id: 'lotus',
-    name: 'Lotus',
-    nameCn: '\u8377\u82B1',
-    category: 'nature',
-  },
-  'cicada': {
-    id: 'cicada',
-    name: 'Cicada',
-    nameCn: '\u8749',
-    category: 'nature',
-  },
-  'autumn-leaf': {
-    id: 'autumn-leaf',
-    name: 'Autumn Leaf',
-    nameCn: '\u79CB\u53F6',
-    category: 'nature',
-  },
-  'osmanthus': {
-    id: 'osmanthus',
-    name: 'Osmanthus',
-    nameCn: '\u6842\u82B1',
-    category: 'nature',
-  },
-  'frost-crystal': {
-    id: 'frost-crystal',
-    name: 'Frost Crystal',
-    nameCn: '\u971C\u6676',
-    category: 'nature',
-  },
-  'snowflake': {
-    id: 'snowflake',
-    name: 'Snowflake',
-    nameCn: '\u96EA\u82B1',
-    category: 'nature',
-  },
-  'plum-blossom': {
-    id: 'plum-blossom',
-    name: 'Plum Blossom',
-    nameCn: '\u6885\u82B1',
-    category: 'nature',
-  },
-  'dew': {
-    id: 'dew',
-    name: 'Morning Dew',
-    nameCn: '\u9732\u73E0',
-    category: 'nature',
+  qingtuan: {
+    id: "qingtuan",
+    name: "Qingtuan",
+    nameCn: "青团",
+    category: "food",
   },
 
-  // Food symbols
-  'tangyuan': {
-    id: 'tangyuan',
-    name: 'Tangyuan',
-    nameCn: '\u6C64\u5706',
-    category: 'food',
+  // Summer festivals
+  "dragon-boat": {
+    id: "dragon-boat",
+    name: "Dragon Boat",
+    nameCn: "龙舟",
+    category: "festival",
   },
-  'zongzi': {
-    id: 'zongzi',
-    name: 'Zongzi',
-    nameCn: '\u7CBD\u5B50',
-    category: 'food',
+  "magpie-bridge": {
+    id: "magpie-bridge",
+    name: "Magpie Bridge",
+    nameCn: "鹊桥",
+    category: "festival",
   },
-  'mooncake': {
-    id: 'mooncake',
-    name: 'Mooncake',
-    nameCn: '\u6708\u997C',
-    category: 'food',
+  "lotus-lamp": {
+    id: "lotus-lamp",
+    name: "Lotus Lamp",
+    nameCn: "荷花灯",
+    category: "festival",
   },
-  'laba-porridge': {
-    id: 'laba-porridge',
-    name: 'Laba Porridge',
-    nameCn: '\u814A\u516B\u7CA5',
-    category: 'food',
+
+  // Autumn festivals
+  "full-moon": {
+    id: "full-moon",
+    name: "Full Moon",
+    nameCn: "满月",
+    category: "celestial",
   },
-  'qingtuan': {
-    id: 'qingtuan',
-    name: 'Qingtuan',
-    nameCn: '\u9752\u56E2',
-    category: 'food',
+  "chrysanthemum-flower": {
+    id: "chrysanthemum-flower",
+    name: "Chrysanthemum",
+    nameCn: "菊花",
+    category: "nature",
+  },
+  "autumn-leaf-maple": {
+    id: "autumn-leaf-maple",
+    name: "Maple Leaf",
+    nameCn: "枫叶",
+    category: "nature",
+  },
+
+  // Winter festivals
+  "tangyuan-bowl": {
+    id: "tangyuan-bowl",
+    name: "Tangyuan Bowl",
+    nameCn: "汤圆碗",
+    category: "food",
+  },
+  "laba-porridge-bowl": {
+    id: "laba-porridge-bowl",
+    name: "Laba Porridge Bowl",
+    nameCn: "腊八粥碗",
+    category: "food",
+  },
+
+  // ===== SOLAR TERM SYMBOLS (24 unique) =====
+
+  // Spring solar terms
+  "spring-sprout": {
+    id: "spring-sprout",
+    name: "Spring Sprout",
+    nameCn: "春芽",
+    category: "nature",
+  },
+  "rain-droplets": {
+    id: "rain-droplets",
+    name: "Rain Droplets",
+    nameCn: "雨滴",
+    category: "nature",
+  },
+  "thunder-bolt": {
+    id: "thunder-bolt",
+    name: "Thunder Bolt",
+    nameCn: "惊雷",
+    category: "nature",
+  },
+  swallow: {
+    id: "swallow",
+    name: "Swallow",
+    nameCn: "燕子",
+    category: "nature",
+  },
+  "willow-catkin": {
+    id: "willow-catkin",
+    name: "Willow Catkin",
+    nameCn: "柳絮",
+    category: "nature",
+  },
+  "rice-seedling": {
+    id: "rice-seedling",
+    name: "Rice Seedling",
+    nameCn: "稻苗",
+    category: "nature",
+  },
+
+  // Summer solar terms
+  "lotus-bud": {
+    id: "lotus-bud",
+    name: "Lotus Bud",
+    nameCn: "荷苞",
+    category: "nature",
+  },
+  "wheat-ear-golden": {
+    id: "wheat-ear-golden",
+    name: "Golden Wheat Ear",
+    nameCn: "金麦穗",
+    category: "nature",
+  },
+  "barley-field": {
+    id: "barley-field",
+    name: "Barley Field",
+    nameCn: "麦田",
+    category: "nature",
+  },
+  "lotus-flower": {
+    id: "lotus-flower",
+    name: "Lotus Flower",
+    nameCn: "荷花",
+    category: "nature",
+  },
+  "cicada-shell": {
+    id: "cicada-shell",
+    name: "Cicada Shell",
+    nameCn: "蝉蜕",
+    category: "nature",
+  },
+  firefly: {
+    id: "firefly",
+    name: "Firefly",
+    nameCn: "萤火虫",
+    category: "nature",
+  },
+
+  // Autumn solar terms
+  "ginkgo-leaf": {
+    id: "ginkgo-leaf",
+    name: "Ginkgo Leaf",
+    nameCn: "银杏叶",
+    category: "nature",
+  },
+  "grape-cluster": {
+    id: "grape-cluster",
+    name: "Grape Cluster",
+    nameCn: "葡萄串",
+    category: "nature",
+  },
+  "morning-dew": {
+    id: "morning-dew",
+    name: "Morning Dew",
+    nameCn: "晨露",
+    category: "nature",
+  },
+  "osmanthus-blossom": {
+    id: "osmanthus-blossom",
+    name: "Osmanthus Blossom",
+    nameCn: "桂花",
+    category: "nature",
+  },
+  "frost-pattern": {
+    id: "frost-pattern",
+    name: "Frost Pattern",
+    nameCn: "霜纹",
+    category: "nature",
+  },
+  "ice-crystal": {
+    id: "ice-crystal",
+    name: "Ice Crystal",
+    nameCn: "冰晶",
+    category: "nature",
+  },
+
+  // Winter solar terms
+  "plum-blossom-branch": {
+    id: "plum-blossom-branch",
+    name: "Plum Blossom Branch",
+    nameCn: "梅枝",
+    category: "nature",
+  },
+  "snowflake-crystal": {
+    id: "snowflake-crystal",
+    name: "Snowflake Crystal",
+    nameCn: "雪花晶",
+    category: "nature",
+  },
+  "snow-covered-pine": {
+    id: "snow-covered-pine",
+    name: "Snow-Covered Pine",
+    nameCn: "雪松",
+    category: "nature",
+  },
+  "winter-solstice-yin": {
+    id: "winter-solstice-yin",
+    name: "Yin Yang Symbol",
+    nameCn: "阴阳",
+    category: "celestial",
+  },
+  "winter-plum": {
+    id: "winter-plum",
+    name: "Winter Plum",
+    nameCn: "冬梅",
+    category: "nature",
+  },
+  "frozen-lake": {
+    id: "frozen-lake",
+    name: "Frozen Lake",
+    nameCn: "冰湖",
+    category: "nature",
   },
 };
 
