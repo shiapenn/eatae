@@ -259,7 +259,7 @@ export function getTextureStyles(
   }
 
   // Significantly increased opacity for clearly visible textures (4-5x previous values)
-  const opacity = variant === "dark" ? 0.12 : 0.08;
+  const opacity = variant === "dark" ? 0.16 : 0.12;
 
   switch (textureId) {
     case "paper":
