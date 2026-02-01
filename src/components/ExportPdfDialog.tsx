@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PdfTemplate, getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
-import { generatePdfVisualStyles, getPatternSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
+import { generatePdfVisualStyles, getPatternSvg, getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
@@ -127,7 +127,8 @@ function MenuContent({
   const patternBg = getPatternSvg(template.patternId as PatternId, borderColor, template.variant);
   const textureStyles = visualStyles.textureOverlay;
 
-  // Layer backgrounds: base gradient + pattern + texture
+  // For preview only, we can use CSS backgrounds
+  // For export, we'll use inline SVG elements (handled separately)
   const backgroundLayers = [template.background];
   if (patternBg) backgroundLayers.push(patternBg);
   if (textureStyles.backgroundImage && textureStyles.backgroundImage !== "none") {
@@ -135,29 +136,32 @@ function MenuContent({
   }
   const backgroundStyle = backgroundLayers.join(", ");
 
-  // Border positioning: at page edge with margin
-  const borderMargin = forExport ? `${PAGE_BORDER_MARGIN}px` : "6mm";
-  const contentPadding = forExport ? "48px" : "12mm";
+  // Border positioning: consistent margin for both preview and export
+  // Using 24px (PAGE_BORDER_MARGIN) converted to mm for preview: 24px ≈ 6.35mm at 96 DPI
+  const borderMargin = forExport ? `${PAGE_BORDER_MARGIN}px` : `${PAGE_BORDER_MARGIN}px`;
+  const contentPadding = forExport ? "48px" : "48px";
 
   // Page container style - border goes here (at page edge)
   const containerStyle = forExport
     ? {
         width: `${A4_WIDTH}px`,
         height: `${A4_HEIGHT}px`,
-        background: backgroundStyle,
+        background: template.background, // Only base gradient for export - patterns added as SVG
         color: template.textColor,
         padding: borderMargin,
         boxSizing: "border-box" as const,
         fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
         position: "relative" as const,
+        overflow: "hidden" as const,
       }
     : {
-        width: "210mm",
-        height: "297mm",
-        background: backgroundStyle,
+        width: `${A4_WIDTH}px`,
+        height: `${A4_HEIGHT}px`,
+        background: backgroundStyle, // Full background with patterns for preview
         color: template.textColor,
         padding: borderMargin,
         position: "relative" as const,
+        overflow: "hidden" as const,
       };
 
   // Border frame wrapper - positioned at page margin
@@ -506,21 +510,21 @@ export function ExportPdfDialog({
         currentTemplate.variant,
       );
 
-      // Build background with pattern and texture overlays
-      const patternBg = getPatternSvg(
+      // For PDF export, we use inline SVG elements instead of CSS background-image
+      // because html2canvas doesn't properly render SVG data URIs in CSS
+      const inlinePatternSvg = getInlinePatternSvg(
         currentTemplate.patternId as PatternId,
         primaryColorForBorder,
         currentTemplate.variant,
+        A4_WIDTH,
+        A4_HEIGHT,
       );
-      const textureStyles = visualStyles.textureOverlay;
-
-      // Layer backgrounds: base gradient + pattern + texture
-      const backgroundLayers = [currentTemplate.background];
-      if (patternBg) backgroundLayers.push(patternBg);
-      if (textureStyles.backgroundImage && textureStyles.backgroundImage !== "none") {
-        backgroundLayers.push(textureStyles.backgroundImage);
-      }
-      const backgroundStyle = backgroundLayers.join(", ");
+      const inlineTextureSvg = getInlineTextureSvg(
+        currentTemplate.textureId as TextureId,
+        currentTemplate.variant,
+        A4_WIDTH,
+        A4_HEIGHT,
+      );
 
       // Border colors for content dividers
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
@@ -562,7 +566,10 @@ export function ExportPdfDialog({
         : "";
 
       root.innerHTML = `
-        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${backgroundStyle}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative;">
+        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
+          <!-- Inline SVG pattern overlay for html2canvas compatibility -->
+          ${inlinePatternSvg}
+          ${inlineTextureSvg}
           <!-- Border frame at page edge -->
           <div style="width: 100%; height: 100%; border: ${visualStyles.containerBorder.border}; border-radius: ${visualStyles.containerBorder.borderRadius}; box-shadow: ${visualStyles.containerBorder.boxShadow}; position: relative;">
             ${cornerDecorationsHtml}
