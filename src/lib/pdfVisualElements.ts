@@ -190,8 +190,8 @@ export function getPatternSvg(
   }
 
   // Significantly increased opacity for clearly visible patterns (3-4x previous values)
-  const opacity = variant === "dark" ? 0.45 : 0.35;
-  const strokeOpacity = variant === "dark" ? 0.55 : 0.45;
+  const opacity = variant === "dark" ? 0.15 : 0.12;
+  const strokeOpacity = variant === "dark" ? 0.15 : 0.12;
   const encodedColor = encodeURIComponent(primaryColor);
 
   switch (patternId) {
@@ -259,7 +259,7 @@ export function getTextureStyles(
   }
 
   // Significantly increased opacity for clearly visible textures (4-5x previous values)
-  const opacity = variant === "dark" ? 0.25 : 0.18;
+  const opacity = variant === "dark" ? 0.08 : 0.04;
 
   switch (textureId) {
     case "paper":
@@ -335,8 +335,8 @@ export function getInlinePatternSvg(
   }
 
   // Strong opacity for visible patterns
-  const opacity = variant === "dark" ? 0.45 : 0.35;
-  const strokeOpacity = variant === "dark" ? 0.55 : 0.45;
+  const opacity = variant === "dark" ? 0.15 : 0.12;
+  const strokeOpacity = variant === "dark" ? 0.15 : 0.12;
 
   // Generate repeating pattern elements based on pattern type
   const patternDefs: Record<string, { patternSvg: string; patternWidth: number; patternHeight: number }> = {
