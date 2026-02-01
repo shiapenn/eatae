@@ -41,57 +41,57 @@ export function getBorderStyles(
   switch (borderId) {
     case "simple":
       return {
-        border: `2px solid ${primaryColor}`,
-        borderRadius: "0",
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
         boxShadow: "none",
         padding: "0",
       };
 
     case "double":
       return {
-        border: `4px double ${primaryColor}`,
-        borderRadius: "0",
+        border: `1px double ${primaryColor}`,
+        borderRadius: "2px",
         boxShadow: "none",
         padding: "0",
       };
 
     case "cloud":
       return {
-        border: `3px solid ${primaryColor}`,
-        borderRadius: "20px",
-        boxShadow: `0 6px 24px rgba(0,0,0,${shadowOpacity})`,
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
+        boxShadow: `0 8px 24px rgba(0,0,0,${shadowOpacity})`,
         padding: "0",
       };
 
     case "wave":
       return {
-        border: `3px solid ${primaryColor}`,
-        borderRadius: "0 0 28px 28px",
-        boxShadow: `0 8px 20px rgba(0,0,0,${shadowOpacity})`,
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
+        boxShadow: `0 8px 24px rgba(0,0,0,${shadowOpacity})`,
         padding: "0",
       };
 
     case "bamboo":
       return {
-        border: `3px solid ${primaryColor}`,
-        borderRadius: "4px",
-        boxShadow: `inset 0 0 0 6px transparent, 0 4px 12px rgba(0,0,0,${shadowOpacity})`,
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
+        boxShadow: `0 8px 24px rgba(0,0,0,${shadowOpacity})`,
         padding: "0",
       };
 
     case "lattice":
       return {
-        border: `2px solid ${primaryColor}`,
-        borderRadius: "0",
-        boxShadow: `0 0 0 6px transparent, 0 0 0 8px ${primaryColor}`,
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
+        boxShadow: `0 8px 24px rgba(0,0,0,${shadowOpacity})`,
         padding: "0",
       };
 
     case "ruyi":
       return {
-        border: `3px solid ${primaryColor}`,
-        borderRadius: "12px",
-        boxShadow: `0 6px 20px rgba(0,0,0,${shadowOpacity}), inset 0 2px 0 rgba(255,255,255,0.1)`,
+        border: `1px solid ${primaryColor}`,
+        borderRadius: "2px",
+        boxShadow: `0 8px 24px rgba(0,0,0,${shadowOpacity})`,
         padding: "0",
       };
 
