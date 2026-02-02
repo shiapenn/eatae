@@ -66,8 +66,8 @@ export function getPatternSvg(
     return "";
   }
 
-  // Consistent opacity - avoid overlapping transparency which causes darkening
-  const baseOpacity = variant === "dark" ? 0.18 : 0.15;
+  // Subtle opacity for text readability - avoid overlapping transparency which causes darkening
+  const baseOpacity = variant === "dark" ? 0.10 : 0.08;
   const encodedColor = encodeURIComponent(primaryColor);
 
   switch (patternId) {
@@ -134,8 +134,8 @@ export function getTextureStyles(
     };
   }
 
-  // Base opacity - balanced for visibility without affecting text readability
-  const baseOpacity = variant === "dark" ? 0.12 : 0.08;
+  // Subtle opacity for text readability
+  const baseOpacity = variant === "dark" ? 0.06 : 0.04;
 
   switch (textureId) {
     case "paper":
@@ -211,8 +211,8 @@ export function getInlinePatternSvg(
     return "";
   }
 
-  // Consistent opacity - no overlapping to prevent darkening
-  const baseOpacity = variant === "dark" ? 0.18 : 0.15;
+  // Subtle opacity for text readability - no overlapping to prevent darkening
+  const baseOpacity = variant === "dark" ? 0.10 : 0.08;
 
   // Generate repeating pattern elements based on pattern type
   const patternDefs: Record<string, { patternSvg: string; patternWidth: number; patternHeight: number }> = {
@@ -299,8 +299,8 @@ export function getInlineTextureSvg(
     return "";
   }
 
-  // Balanced opacity for visibility without affecting text readability
-  const baseOpacity = variant === "dark" ? 0.12 : 0.08;
+  // Subtle opacity for text readability
+  const baseOpacity = variant === "dark" ? 0.06 : 0.04;
 
   const textureDefs: Record<string, { textureSvg: string; textureWidth: number; textureHeight: number }> = {
     silk: {
