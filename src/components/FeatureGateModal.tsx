@@ -25,6 +25,7 @@ const FEATURE_ICONS: Record<GatedFeature, React.ReactNode> = {
   view_recipe: <Sparkles className="w-6 h-6" />,
   save_menu: <Lock className="w-6 h-6" />,
   export_pdf: <Lock className="w-6 h-6" />,
+  regenerate_menu: <Sparkles className="w-6 h-6" />,
 };
 
 export function FeatureGateModal({
@@ -88,6 +89,7 @@ export function FeatureGateModal({
             {feature === "view_recipe" && (t.authGate?.ctaViewRecipe || "Create account to view full recipes")}
             {feature === "save_menu" && (t.authGate?.ctaSaveMenu || "Create account to save this menu")}
             {feature === "export_pdf" && (t.authGate?.ctaExportPdf || "Create account to export clean PDFs")}
+            {feature === "regenerate_menu" && (t.authGate?.ctaRegenerate || "Create account to refresh menus")}
           </Button>
 
           {onContinueAsGuest && (
