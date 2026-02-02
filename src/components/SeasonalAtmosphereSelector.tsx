@@ -5,6 +5,7 @@ import { getAtmosphereOptions, AtmosphereOption } from "@/data/cultural-events";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { SYMBOL_TOKENS } from "@/data/design-tokens/symbols";
 
 interface SeasonalAtmosphereSelectorProps {
   date: string;
@@ -38,6 +39,13 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
 
   const getLocalizedName = (option: AtmosphereOption) => {
     return language === "zh" ? option.nameCn : option.name;
+  };
+
+  // Get localized motif name from symbol tokens
+  const getLocalizedMotif = (motifId: string) => {
+    const symbol = SYMBOL_TOKENS[motifId];
+    if (!symbol) return motifId;
+    return language === "zh" ? symbol.nameCn : symbol.name;
   };
 
   return (
@@ -92,8 +100,9 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
                 <p>
-                  {t.atmosphere.inspiredBy} <span className="font-medium">{option.name}</span> ({option.nameCn}),
-                  {t.atmosphere.featuring} <span className="font-medium">{option.motif}</span> {t.atmosphere.motifsAnd}{" "}
+                  {t.atmosphere.inspiredBy} <span className="font-medium">{getLocalizedName(option)}</span>
+                  {t.atmosphere.comma}
+                  {t.atmosphere.featuring} <span className="font-medium">{getLocalizedMotif(option.motif)}</span> {t.atmosphere.motifsAnd}{" "}
                   <span
                     className="inline-block w-3 h-3 rounded-full align-middle mx-1"
                     style={{ backgroundColor: `hsl(${option.colorAccent})` }}
