@@ -21,6 +21,7 @@ export interface AtmosphereOption {
   id: string;
   name: string;
   nameCn: string;
+  description: string;
   type: 'festival' | 'term';
   motif: string;
   colorAccent: string; // HSL format for backwards compatibility
@@ -73,6 +74,7 @@ export function getAtmosphereOptions(
       id: `festival-${occurrence.festival.id}`,
       name: occurrence.festival.name,
       nameCn: occurrence.festival.nameCn,
+      description: occurrence.festival.description,
       type: 'festival',
       motif: visualIdentity?.symbolId || 'celebration',
       colorAccent: colorPalette?.primary || '0 70% 50%',
@@ -90,6 +92,7 @@ export function getAtmosphereOptions(
       id: `term-${occurrence.term.id}`,
       name: occurrence.term.name,
       nameCn: occurrence.term.nameCn,
+      description: occurrence.term.description,
       type: 'term',
       motif: occurrence.term.motif,
       colorAccent: colorPalette?.primary || '120 40% 50%',

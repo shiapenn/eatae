@@ -5,7 +5,6 @@ import { getAtmosphereOptions, AtmosphereOption } from "@/data/cultural-events";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { SYMBOL_TOKENS } from "@/data/design-tokens/symbols";
 
 interface SeasonalAtmosphereSelectorProps {
   date: string;
@@ -41,11 +40,17 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
     return language === "zh" ? option.nameCn : option.name;
   };
 
-  // Get localized motif name from symbol tokens
-  const getLocalizedMotif = (motifId: string) => {
-    const symbol = SYMBOL_TOKENS[motifId];
-    if (!symbol) return motifId;
-    return language === "zh" ? symbol.nameCn : symbol.name;
+  // Get localized description from i18n translations
+  const getLocalizedDescription = (option: AtmosphereOption) => {
+    // Extract the event ID from the full ID (e.g., "festival-spring-festival" -> "spring-festival")
+    const eventId = option.id.replace(/^(festival-|term-)/, "");
+    const translationKey = eventId.replace(/-/g, "_");
+    
+    if (language === "zh") {
+      const zhDesc = t.atmosphereDescriptions?.[translationKey as keyof typeof t.atmosphereDescriptions];
+      return zhDesc || option.description;
+    }
+    return option.description;
   };
 
   return (
@@ -99,16 +104,8 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
                 </button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
-                <p>
-                  {t.atmosphere.inspiredBy} <span className="font-medium">{getLocalizedName(option)}</span>
-                  {t.atmosphere.comma}
-                  {t.atmosphere.featuring} <span className="font-medium">{getLocalizedMotif(option.motif)}</span> {t.atmosphere.motifsAnd}{" "}
-                  <span
-                    className="inline-block w-3 h-3 rounded-full align-middle mx-1"
-                    style={{ backgroundColor: `hsl(${option.colorAccent})` }}
-                  />
-                  {t.atmosphere.accents}
-                </p>
+                <p className="font-medium">{getLocalizedName(option)}</p>
+                <p className="text-muted-foreground">{getLocalizedDescription(option)}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {option.daysAway === 0 ? t.atmosphere.today : `${option.daysAway} ${t.atmosphere.daysAway}`}
                 </p>
