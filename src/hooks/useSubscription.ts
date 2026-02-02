@@ -197,18 +197,21 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           });
         }
       } else {
-        // Create usage counters if none exist
+        // Create usage counters using secure RPC function (bypasses RLS)
+        await supabase.rpc('ensure_usage_counters_exist');
+        
+        // Fetch the newly created record
         const { data: newUsage } = await supabase
           .from('usage_counters')
-          .insert({ user_id: user.id })
-          .select()
+          .select('*')
+          .eq('user_id', user.id)
           .single();
 
         if (newUsage) {
           setUsage({
-            weeklyMenus: 0,
-            weeklyPdfs: 0,
-            totalSavedMenus: 0,
+            weeklyMenus: newUsage.weekly_menus,
+            weeklyPdfs: newUsage.weekly_pdfs,
+            totalSavedMenus: newUsage.total_saved_menus,
             weekStartDate: newUsage.week_start_date,
           });
         }
