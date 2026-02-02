@@ -773,8 +773,7 @@ export const translations = {
       tipsProHostToFree:
         "You'll lose all premium features. Pro Host access remains active through your paid term ending **{date}**.",
       // Tips - Pro Host Monthly transitions
-      tipsProHostMonthlyToAnnual:
-        "Keep all Pro Host features at **$14.08/month**\u2014**save 20%** with annual billing.",
+      tipsProHostMonthlyToAnnual: "Keep all Pro Host features at **$14.08/month**, **save 20%** with annual billing.",
     },
 
     // Common
