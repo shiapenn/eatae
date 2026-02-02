@@ -165,7 +165,7 @@ export const COLOR_PALETTES: Record<string, ColorPalette> = {
     primary: "0 0% 95%",
     secondary: "220 20% 85%",
     accent: "200 25% 80%",
-    background: { light: "0 0% 98%", dark: "220 20% 10%" },
+    background: { light: "20 0% 98%", dark: "220 20% 10%" },
     text: { light: "220 15% 20%", dark: "0 0% 95%" },
   },
   "laba-festival-cinnabar": {
