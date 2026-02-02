@@ -31,7 +31,7 @@ export const COLOR_PALETTES: Record<string, ColorPalette> = {
     primary: "0 75% 50%",
     secondary: "40 80% 55%",
     accent: "45 90% 60%",
-    background: { light: "0 30% 95%", dark: "0 40% 15%" },
+    background: { light: "40 30% 95%", dark: "40 30% 15%" },
     text: { light: "0 20% 20%", dark: "0 20% 90%" },
   },
   "lantern-festival-gold": {
@@ -40,7 +40,7 @@ export const COLOR_PALETTES: Record<string, ColorPalette> = {
     primary: "40 80% 55%",
     secondary: "30 70% 60%",
     accent: "45 85% 65%",
-    background: { light: "40 30% 96%", dark: "40 35% 12%" },
+    background: { light: "40 30% 95%", dark: "40 30% 15%" },
     text: { light: "40 25% 20%", dark: "40 20% 90%" },
   },
   "little-new-year-amber": {
@@ -165,7 +165,7 @@ export const COLOR_PALETTES: Record<string, ColorPalette> = {
     primary: "0 0% 95%",
     secondary: "220 20% 85%",
     accent: "200 25% 80%",
-    background: { light: "20 0% 98%", dark: "220 20% 10%" },
+    background: { light: "20 20% 98%", dark: "220 20% 10%" },
     text: { light: "220 15% 20%", dark: "0 0% 95%" },
   },
   "laba-festival-cinnabar": {
