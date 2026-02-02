@@ -132,16 +132,27 @@ serve(async (req) => {
       });
     }
 
-    const priceData = activeSubscription.items.data[0].price;
+    const subscriptionItem = activeSubscription.items.data[0];
+    const priceData = subscriptionItem.price;
     const productId = priceData.product as string;
     const priceInterval = priceData.recurring?.interval || 'month';
     
     const tier = PRODUCT_TO_TIER[productId] || 'home_chef';
     const billingCycle = getBillingCycleFromInterval(priceInterval);
     
-    const subscriptionEnd = activeSubscription.current_period_end 
-      ? new Date(activeSubscription.current_period_end * 1000).toISOString() 
+    // Get current_period_end from the subscription object or fall back to subscription item
+    // Stripe API includes this at the subscription level for active subscriptions
+    const periodEnd = activeSubscription.current_period_end || subscriptionItem.current_period_end;
+    const subscriptionEnd = periodEnd
+      ? new Date(periodEnd * 1000).toISOString() 
       : null;
+    
+    // Also get current_period_start
+    const periodStart = activeSubscription.current_period_start || subscriptionItem.current_period_start;
+    const subscriptionStart = periodStart
+      ? new Date(periodStart * 1000).toISOString()
+      : null;
+    
     logStep("Active subscription found", {
       subscriptionId: activeSubscription.id,
       productId,
@@ -150,6 +161,7 @@ serve(async (req) => {
       billingCycle,
       status: activeSubscription.status,
       cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+      subscriptionEnd,
     });
 
     // Sync subscription to database
@@ -165,9 +177,7 @@ serve(async (req) => {
         status: dbStatus,
         stripe_subscription_id: activeSubscription.id,
         stripe_customer_id: customerId,
-        current_period_start: activeSubscription.current_period_start 
-          ? new Date(activeSubscription.current_period_start * 1000).toISOString() 
-          : null,
+        current_period_start: subscriptionStart,
         current_period_end: subscriptionEnd,
         cancel_at_period_end: activeSubscription.cancel_at_period_end,
         canceled_at: activeSubscription.canceled_at 
