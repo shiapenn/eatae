@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PdfTemplate, getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
-import { generatePdfVisualStyles, getPatternSvg, getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
+import { generatePdfVisualStyles, getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
@@ -111,7 +111,7 @@ function MenuContent({
 }) {
   const isChinese = input.language === "cn" || input.language === "bilingual";
 
-  // Use primaryColor for borders and patterns (from colorPaletteId)
+  // Use primaryColor for patterns (from colorPaletteId)
   const borderColor = template.primaryColor || template.accentColor;
 
   // Get visual styles from template using primaryColor
@@ -123,54 +123,45 @@ function MenuContent({
     template.variant,
   );
 
-  // Build background with pattern and texture overlays
-  const patternBg = getPatternSvg(template.patternId as PatternId, borderColor, template.variant);
-  const textureStyles = visualStyles.textureOverlay;
-
-  // For preview only, we can use CSS backgrounds
-  // For export, we'll use inline SVG elements (handled separately)
-  const backgroundLayers = [template.background];
-  if (patternBg) backgroundLayers.push(patternBg);
-  if (textureStyles.backgroundImage && textureStyles.backgroundImage !== "none") {
-    backgroundLayers.push(textureStyles.backgroundImage);
-  }
-  const backgroundStyle = backgroundLayers.join(", ");
+  // Generate inline SVGs for both preview and export (ensures consistency)
+  const inlinePatternSvg = getInlinePatternSvg(
+    template.patternId as PatternId,
+    borderColor,
+    template.variant,
+    A4_WIDTH,
+    A4_HEIGHT,
+  );
+  const inlineTextureSvg = getInlineTextureSvg(
+    template.textureId as TextureId,
+    template.variant,
+    A4_WIDTH,
+    A4_HEIGHT,
+  );
 
   // Border positioning: consistent margin for both preview and export
-  // Using 24px (PAGE_BORDER_MARGIN) converted to mm for preview: 24px ≈ 6.35mm at 96 DPI
-  const borderMargin = forExport ? `${PAGE_BORDER_MARGIN}px` : `${PAGE_BORDER_MARGIN}px`;
-  const contentPadding = forExport ? "48px" : "48px";
+  const borderMargin = `${PAGE_BORDER_MARGIN}px`;
+  const contentPadding = "48px";
 
-  // Page container style - border goes here (at page edge)
-  const containerStyle = forExport
-    ? {
-        width: `${A4_WIDTH}px`,
-        height: `${A4_HEIGHT}px`,
-        background: template.background, // Only base gradient for export - patterns added as SVG
-        color: template.textColor,
-        padding: borderMargin,
-        boxSizing: "border-box" as const,
-        fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
-        position: "relative" as const,
-        overflow: "hidden" as const,
-      }
-    : {
-        width: `${A4_WIDTH}px`,
-        height: `${A4_HEIGHT}px`,
-        background: backgroundStyle, // Full background with patterns for preview
-        color: template.textColor,
-        padding: borderMargin,
-        position: "relative" as const,
-        overflow: "hidden" as const,
-      };
+  // Page container style - no border, just background
+  const containerStyle = {
+    width: `${A4_WIDTH}px`,
+    height: `${A4_HEIGHT}px`,
+    background: template.background, // Base gradient only - patterns added as SVG overlays
+    color: template.textColor,
+    padding: borderMargin,
+    boxSizing: "border-box" as const,
+    fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
+    position: "relative" as const,
+    overflow: "hidden" as const,
+  };
 
-  // Border frame wrapper - positioned at page margin
+  // No border frame - all borders disabled
   const borderFrameStyle = {
     width: "100%",
     height: "100%",
-    border: visualStyles.containerBorder.border,
-    borderRadius: visualStyles.containerBorder.borderRadius,
-    boxShadow: visualStyles.containerBorder.boxShadow,
+    border: "none",
+    borderRadius: "0",
+    boxShadow: "none",
     position: "relative" as const,
   };
 
@@ -184,67 +175,14 @@ function MenuContent({
     boxSizing: "border-box" as const,
   };
 
-  // Corner decoration styles
-  const cornerSize = forExport ? 60 : 50;
-  const cornerDecorations = visualStyles.cornerDecorations;
-
   return (
     <div style={containerStyle}>
-      {/* Border frame at page edge */}
+      {/* Inline SVG pattern and texture overlays - same for preview and export */}
+      <div dangerouslySetInnerHTML={{ __html: inlinePatternSvg }} />
+      <div dangerouslySetInnerHTML={{ __html: inlineTextureSvg }} />
+      {/* Content frame - no border */}
       <div style={borderFrameStyle}>
-        {/* Corner decorations for cultural borders */}
-        {cornerDecorations && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: `${cornerSize}px`,
-                height: `${cornerSize}px`,
-                backgroundImage: cornerDecorations.topLeft,
-                backgroundSize: "contain",
-                backgroundRepeat: "no-repeat",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                width: `${cornerSize}px`,
-                height: `${cornerSize}px`,
-                backgroundImage: cornerDecorations.topRight,
-                backgroundSize: "contain",
-                backgroundRepeat: "no-repeat",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                width: `${cornerSize}px`,
-                height: `${cornerSize}px`,
-                backgroundImage: cornerDecorations.bottomLeft,
-                backgroundSize: "contain",
-                backgroundRepeat: "no-repeat",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                bottom: 0,
-                right: 0,
-                width: `${cornerSize}px`,
-                height: `${cornerSize}px`,
-                backgroundImage: cornerDecorations.bottomRight,
-                backgroundSize: "contain",
-                backgroundRepeat: "no-repeat",
-              }}
-            />
-          </>
-        )}
+        {/* No corner decorations - feature disabled */}
 
         {/* Content wrapper */}
         <div style={innerWrapperStyle}>
@@ -551,28 +489,16 @@ export function ExportPdfDialog({
           </p>`
         : "";
 
-      // Corner decorations
-      const cornerDecorations = visualStyles.cornerDecorations;
-      const cornerSize = 60;
-
-      // Generate corner decoration HTML
-      const cornerDecorationsHtml = cornerDecorations
-        ? `
-          <div style="position: absolute; top: 0; left: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.topLeft}; background-size: contain; background-repeat: no-repeat;"></div>
-          <div style="position: absolute; top: 0; right: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.topRight}; background-size: contain; background-repeat: no-repeat;"></div>
-          <div style="position: absolute; bottom: 0; left: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.bottomLeft}; background-size: contain; background-repeat: no-repeat;"></div>
-          <div style="position: absolute; bottom: 0; right: 0; width: ${cornerSize}px; height: ${cornerSize}px; background-image: ${cornerDecorations.bottomRight}; background-size: contain; background-repeat: no-repeat;"></div>
-        `
-        : "";
+      // No corner decorations - feature disabled
 
       root.innerHTML = `
         <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
           <!-- Inline SVG pattern overlay for html2canvas compatibility -->
           ${inlinePatternSvg}
           ${inlineTextureSvg}
-          <!-- Border frame at page edge -->
-          <div style="width: 100%; height: 100%; border: ${visualStyles.containerBorder.border}; border-radius: ${visualStyles.containerBorder.borderRadius}; box-shadow: ${visualStyles.containerBorder.boxShadow}; position: relative;">
-            ${cornerDecorationsHtml}
+          <!-- Content frame - no border -->
+          <div style="width: 100%; height: 100%; border: none; position: relative;">
+            <!-- No corner decorations - feature disabled -->
             <!-- Content wrapper -->
             <div style="height: 100%; display: flex; flex-direction: column; padding: 48px; box-sizing: border-box;">
               <header style="text-align: center; margin-bottom: 32px;">
