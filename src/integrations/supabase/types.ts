@@ -272,6 +272,7 @@ export type Database = {
     Functions: {
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       decrement_saved_menus: { Args: never; Returns: undefined }
+      ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {
