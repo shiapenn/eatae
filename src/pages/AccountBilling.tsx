@@ -327,7 +327,7 @@ export default function AccountBilling() {
         onOpenChange={setShowChangePlanModal}
         subscription={subscription}
         onConfirmChange={handleChangePlan}
-        periodEndDate={subscription?.currentPeriodEnd || undefined}
+        periodEndDate={stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined}
       />
 
       {/* Cancellation Modal */}
