@@ -71,26 +71,28 @@ const A4_WIDTH = 794;
 const A4_HEIGHT = 1123;
 
 // Calculate dynamic preview scale based on container
-function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>) {
+function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>, isMobile: boolean) {
   const [scale, setScale] = useState(0.38);
 
   useEffect(() => {
     const updateScale = () => {
       if (!containerRef.current) return;
-      const containerWidth = containerRef.current.clientWidth - 48; // Padding
-      const containerHeight = containerRef.current.clientHeight - 80; // Header + padding
+      const containerWidth = containerRef.current.clientWidth - (isMobile ? 32 : 48); // Less padding on mobile
+      const containerHeight = containerRef.current.clientHeight - (isMobile ? 40 : 80); // Less header space on mobile
 
       const widthScale = containerWidth / A4_WIDTH;
       const heightScale = containerHeight / A4_HEIGHT;
-      const newScale = Math.min(widthScale, heightScale, 0.5);
+      // Allow smaller scale on mobile
+      const maxScale = isMobile ? 0.35 : 0.5;
+      const newScale = Math.min(widthScale, heightScale, maxScale);
 
-      setScale(Math.max(0.25, newScale));
+      setScale(Math.max(isMobile ? 0.18 : 0.25, newScale));
     };
 
     updateScale();
     window.addEventListener("resize", updateScale);
     return () => window.removeEventListener("resize", updateScale);
-  }, [containerRef]);
+  }, [containerRef, isMobile]);
 
   return scale;
 }
@@ -362,7 +364,17 @@ export function ExportPdfDialog({
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [isExporting, setIsExporting] = useState(false);
   const previewContainerRef = useRef<HTMLDivElement>(null);
-  const previewScale = usePreviewScale(previewContainerRef);
+  
+  // Check if mobile viewport
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+  
+  const previewScale = usePreviewScale(previewContainerRef, isMobile);
 
   const isStandard = !input.atmosphere || input.atmosphere === "standard";
 
@@ -675,24 +687,66 @@ export function ExportPdfDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl h-[85vh] flex flex-col p-0 gap-0" aria-describedby="export-pdf-description">
-        <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle>{t.exportPdf?.title || "Export PDF"}</DialogTitle>
-          <DialogDescription id="export-pdf-description">
+      <DialogContent 
+        className={cn(
+          "flex flex-col p-0 gap-0",
+          // Responsive sizing
+          "w-[95vw] max-w-5xl",
+          "h-[90vh] md:h-[85vh]",
+        )} 
+        aria-describedby="export-pdf-description"
+      >
+        <DialogHeader className="px-4 md:px-6 py-3 md:py-4 border-b flex-shrink-0">
+          <DialogTitle className="text-base md:text-lg">{t.exportPdf?.title || "Export PDF"}</DialogTitle>
+          <DialogDescription id="export-pdf-description" className="text-xs md:text-sm">
             {t.exportPdf?.description || "Select a template and preview your menu before exporting as PDF."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-1 min-h-0">
-          {/* Left: Template Selection */}
-          <div className="w-64 border-r bg-muted/30 flex-shrink-0">
-            <div className="p-4">
-              <p className="text-sm font-medium mb-3">
+        {/* Main content area - stacked on mobile, side-by-side on desktop */}
+        <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
+          {/* Template Selection - horizontal scroll on mobile, vertical sidebar on desktop */}
+          <div className={cn(
+            "border-b md:border-b-0 md:border-r bg-muted/30 flex-shrink-0",
+            "md:w-64"
+          )}>
+            <div className="p-3 md:p-4">
+              <p className="text-xs md:text-sm font-medium mb-2 md:mb-3">
                 {isStandard
                   ? t.exportPdf?.chooseTemplate || "Choose a Template"
                   : `${input.atmosphereData?.name || "Seasonal"} ${t.exportPdf?.templates || "Templates"}`}
               </p>
-              <ScrollArea className="h-[calc(85vh-220px)]">
+              
+              {/* Mobile: Horizontal scroll */}
+              <div className="md:hidden">
+                <ScrollArea className="w-full">
+                  <div className="flex gap-2 pb-2">
+                    {templates.map((template) => (
+                      <button
+                        key={template.id}
+                        onClick={() => setSelectedTemplate(template.id)}
+                        className={cn(
+                          "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
+                          selectedTemplate === template.id
+                            ? "border-gold ring-2 ring-gold/20 bg-gold/5"
+                            : "border-border hover:border-gold/50 hover:bg-muted/50",
+                        )}
+                      >
+                        <div className="h-8 rounded-md mb-1.5 border" style={{ background: template.background }} />
+                        <p className="text-xs font-medium truncate">{template.name}</p>
+                        {template.seasonName !== "Standard" && (
+                          <p className="text-[10px] text-muted-foreground truncate">
+                            {template.seasonName} · {template.moodName}
+                          </p>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+              
+              {/* Desktop: Vertical scroll */}
+              <ScrollArea className="hidden md:block h-[calc(85vh-220px)]">
                 <div className="space-y-2 pr-2">
                   {templates.map((template) => (
                     <button
@@ -719,9 +773,14 @@ export function ExportPdfDialog({
             </div>
           </div>
 
-          {/* Right: Preview */}
-          <div ref={previewContainerRef} className="flex-1 p-6 overflow-auto bg-muted/20">
-            <p className="text-sm text-muted-foreground mb-4">{t.exportPdf?.preview || "Preview"} (A4)</p>
+          {/* Preview Area */}
+          <div 
+            ref={previewContainerRef} 
+            className="flex-1 p-3 md:p-6 overflow-auto bg-muted/20 min-h-0"
+          >
+            <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-4">
+              {t.exportPdf?.preview || "Preview"} (A4)
+            </p>
             <div className="flex justify-center">
               <div
                 className="origin-top shadow-2xl"
@@ -742,11 +801,11 @@ export function ExportPdfDialog({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t flex justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="px-4 md:px-6 py-3 md:py-4 border-t flex-shrink-0 flex flex-row justify-end gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} size={isMobile ? "sm" : "default"}>
             {t.common.cancel}
           </Button>
-          <Button onClick={handleExport} disabled={isExporting}>
+          <Button onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
             {isExporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
             {isExporting ? (t.exportPdf?.exporting || "Exporting...") : (t.exportPdf?.export || "Export")}
           </Button>
