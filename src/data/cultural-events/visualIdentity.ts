@@ -177,7 +177,7 @@ export const FESTIVAL_VISUAL_IDENTITIES: Record<string, VisualIdentity> = {
   "winter-clothes-festival": {
     colorPaletteId: "winter-clothes-festival-slate",
     symbolId: "autumn-leaf-maple",
-    textureId: "silk",
+    textureId: "paper",
     patternId: "cloud",
     borderId: "simple",
     moodId: "remembrance",
