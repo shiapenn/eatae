@@ -62,6 +62,8 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const [showWatermarkedPreview, setShowWatermarkedPreview] = useState(false);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  const [showProHostLimitDialog, setShowProHostLimitDialog] = useState(false);
+  const [showRefreshAuthGate, setShowRefreshAuthGate] = useState(false);
   
   // Track intended action after authentication
   const [pendingAction, setPendingAction] = useState<GatedFeature | null>(null);
@@ -138,6 +140,11 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
     if (subscription.usage && subscription.limits) {
       const currentTier = subscription.subscription?.tier || 'free';
       if (upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)) {
+        // Pro Host users see a different dialog (no upgrade suggestion)
+        if (currentTier === 'pro_host') {
+          setShowProHostLimitDialog(true);
+          return;
+        }
         const targetTier = upgradeTriggers.getTargetTier('pdf_export_limit', currentTier);
         upgradeTriggers.triggerUpgrade(
           currentTier === 'home_chef' ? 'pdf_capacity_reached' : 'pdf_export_limit',
@@ -151,10 +158,27 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   };
 
   const handleRegenerate = () => {
+    // Unauthenticated users: Show auth gate
+    if (!user) {
+      setShowRefreshAuthGate(true);
+      setPendingAction('regenerate_menu');
+      return;
+    }
+
+    // Authenticated users: Check if menu is already saved (gray out)
+    if (menuSavedThisSession) {
+      return; // Button should be disabled, but double-check
+    }
+
     setIsRegenerating(true);
     setHasUnsavedChanges(true);
     setMenuSavedThisSession(false);
     onRegenerate();
+  };
+
+  const handleAuthFromRefreshGate = () => {
+    setShowRefreshAuthGate(false);
+    setShowAuthModal(true);
   };
 
   const handleSaveMenu = async () => {
@@ -465,15 +489,21 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+                  className={cn(
+                    "w-10 h-10",
+                    // For authenticated users: gray out when saved, otherwise normal styling
+                    user && menuSavedThisSession 
+                      ? "text-stone/40 cursor-not-allowed" 
+                      : "text-stone hover:text-gold hover:bg-gold/5"
+                  )}
                   onClick={handleRegenerate}
-                  disabled={isRegenerating}
+                  disabled={isRegenerating || (user && menuSavedThisSession)}
                 >
                   {isRegenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{t.menuOutput.regenerateHint}</p>
+                <p>{user && menuSavedThisSession ? t.menuOutput.alreadySaved : t.menuOutput.regenerateHint}</p>
               </TooltipContent>
             </Tooltip>
           </div>
@@ -590,6 +620,42 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           }}
         />
       )}
+
+      {/* Refresh Auth Gate - For unauthenticated users */}
+      <FeatureGateModal
+        open={showRefreshAuthGate}
+        onOpenChange={setShowRefreshAuthGate}
+        feature="regenerate_menu"
+        featureMessage={authGate.getFeatureMessage('regenerate_menu')}
+        onSignUp={handleAuthFromRefreshGate}
+        onContinueAsGuest={() => {
+          setShowRefreshAuthGate(false);
+          // Allow guest to regenerate
+          setIsRegenerating(true);
+          setHasUnsavedChanges(true);
+          setMenuSavedThisSession(false);
+          onRegenerate();
+        }}
+      />
+
+      {/* Pro Host PDF Limit Dialog - Shows when Pro Host reaches 30 PDF limit */}
+      <AlertDialog open={showProHostLimitDialog} onOpenChange={setShowProHostLimitDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif text-2xl text-charcoal">
+              {t.upgradeTriggers?.proHostPdfLimit?.title || "Oops! You've used all your credits for this week."}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-stone">
+              {t.upgradeTriggers?.proHostPdfLimit?.description || "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowProHostLimitDialog(false)}>
+              {t.upgradeTriggers?.proHostPdfLimit?.cta || "Got it!"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Unsaved changes alert */}
       <AlertDialog open={showUnsavedAlert} onOpenChange={setShowUnsavedAlert}>

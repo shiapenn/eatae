@@ -5,7 +5,7 @@ import { useState, useCallback } from 'react';
 import { User } from '@supabase/supabase-js';
 import { useLanguage } from '@/i18n/LanguageContext';
 
-export type GatedFeature = 'view_recipe' | 'save_menu' | 'export_pdf';
+export type GatedFeature = 'view_recipe' | 'save_menu' | 'export_pdf' | 'regenerate_menu';
 
 export interface IntendedAction {
   feature: GatedFeature;
@@ -87,6 +87,16 @@ export function useAuthGate(): UseAuthGateReturn {
           t.upgradeTriggers?.authPdf?.prop2 || 'Elegant A4 template designs',
           t.upgradeTriggers?.authPdf?.prop3 || 'Print-ready formatting',
           t.upgradeTriggers?.authPdf?.prop4 || 'Share as digital menu cards',
+        ],
+      },
+      regenerate_menu: {
+        title: t.upgradeTriggers?.authRegenerate?.title || 'Refresh Your Menu',
+        description: t.upgradeTriggers?.authRegenerate?.description || 'Create a free account to generate new menu variations and track your usage.',
+        valueProp: [
+          t.upgradeTriggers?.authRegenerate?.prop1 || 'Generate unlimited menu variations',
+          t.upgradeTriggers?.authRegenerate?.prop2 || 'Track your weekly usage',
+          t.upgradeTriggers?.authRegenerate?.prop3 || 'Save your favorite menus',
+          t.upgradeTriggers?.authRegenerate?.prop4 || 'Access full recipes with techniques',
         ],
       },
     };
