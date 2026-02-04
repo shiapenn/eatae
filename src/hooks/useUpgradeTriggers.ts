@@ -435,9 +435,9 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
 
   const checkComplexPreferences = useCallback(
     (allergenCount: number, restrictionCount: number, tier: SubscriptionTier): boolean => {
-      // Trigger when user configures 4+ dietary restrictions/allergens on Free tier
+      // Trigger when user configures 3+ dietary restrictions/allergens on Free tier
       if (tier !== "free") return false;
-      return allergenCount + restrictionCount >= 4;
+      return allergenCount + restrictionCount >= 3;
     },
     [],
   );
