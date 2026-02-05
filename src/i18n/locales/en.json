@@ -157,7 +157,21 @@
     "account": "Account",
     "accountSettings": "Account Settings",
     "billing": "Billing & Subscription",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "giveFeedback": "Give Feedback"
+  },
+  "feedback": {
+    "helpUsImprove": "Help us improve",
+    "bug": "🪲 Bug",
+    "suggestion": "✨ Suggestion",
+    "other": "💬 Other",
+    "placeholder": "What's on your mind?",
+    "sendFeedback": "Send Feedback",
+    "sending": "Sending...",
+    "messageSent": "Message Sent!",
+    "thankYou": "Thanks for helping us improve! Our team reviews every message.",
+    "close": "Close",
+    "pleaseEnterMessage": "Please enter a message"
   },
   "messages": {
     "menuSaved": "Menu saved! View it in your Menu library.",

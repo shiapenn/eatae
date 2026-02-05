@@ -157,7 +157,21 @@
     "account": "\u8D26\u6237",
     "accountSettings": "\u8D26\u6237\u8BBE\u7F6E",
     "billing": "\u8BA2\u9605\u4E0E\u8D26\u5355",
-    "signOut": "\u9000\u51FA\u767B\u5F55"
+    "signOut": "\u9000\u51FA\u767B\u5F55",
+    "giveFeedback": "\u63D0\u4F9B\u53CD\u9988"
+  },
+  "feedback": {
+    "helpUsImprove": "\u5E2E\u52A9\u6211\u4EEC\u6539\u8FDB",
+    "bug": "\uD83E\uDEB2 \u95EE\u9898",
+    "suggestion": "\u2728 \u5EFA\u8BAE",
+    "other": "\uD83D\uDCAC \u5176\u4ED6",
+    "placeholder": "\u60A8\u5728\u60F3\u4EC0\u4E48\uFF1F",
+    "sendFeedback": "\u53D1\u9001\u53CD\u9988",
+    "sending": "\u53D1\u9001\u4E2D...",
+    "messageSent": "\u6D88\u606F\u5DF2\u53D1\u9001\uFF01",
+    "thankYou": "\u611F\u8C22\u60A8\u5E2E\u52A9\u6211\u4EEC\u6539\u8FDB\uFF01\u6211\u4EEC\u7684\u56E2\u961F\u4F1A\u5BA1\u9605\u6BCF\u6761\u6D88\u606F\u3002",
+    "close": "\u5173\u95ED",
+    "pleaseEnterMessage": "\u8BF7\u8F93\u5165\u6D88\u606F"
   },
   "messages": {
     "menuSaved": "\u83DC\u5355\u5DF2\u4FDD\u5B58\uFF01\u5728\u83DC\u5355\u5E93\u4E2D\u67E5\u770B\u3002",
