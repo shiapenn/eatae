@@ -162,9 +162,9 @@
   },
   "feedback": {
     "helpUsImprove": "Help us improve",
-    "bug": "🪲 Bug",
-    "suggestion": "✨ Suggestion",
-    "other": "💬 Other",
+    "bug": "Bug",
+    "suggestion": "Suggestion",
+    "other": "Other",
     "placeholder": "What's on your mind?",
     "sendFeedback": "Send Feedback",
     "sending": "Sending...",
