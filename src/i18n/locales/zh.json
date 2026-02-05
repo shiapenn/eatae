@@ -162,9 +162,9 @@
   },
   "feedback": {
     "helpUsImprove": "\u5E2E\u52A9\u6211\u4EEC\u6539\u8FDB",
-    "bug": "\uD83E\uDEB2 \u95EE\u9898",
-    "suggestion": "\u2728 \u5EFA\u8BAE",
-    "other": "\uD83D\uDCAC \u5176\u4ED6",
+    "bug": "\u95EE\u9898",
+    "suggestion": "\u5EFA\u8BAE",
+    "other": "\u5176\u4ED6",
     "placeholder": "\u60A8\u5728\u60F3\u4EC0\u4E48\uFF1F",
     "sendFeedback": "\u53D1\u9001\u53CD\u9988",
     "sending": "\u53D1\u9001\u4E2D...",
