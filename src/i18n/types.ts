@@ -165,6 +165,20 @@ export interface TranslationSchema {
     accountSettings: string;
     billing: string;
     signOut: string;
+    giveFeedback: string;
+  };
+  feedback: {
+    helpUsImprove: string;
+    bug: string;
+    suggestion: string;
+    other: string;
+    placeholder: string;
+    sendFeedback: string;
+    sending: string;
+    messageSent: string;
+    thankYou: string;
+    close: string;
+    pleaseEnterMessage: string;
   };
   messages: {
     menuSaved: string;

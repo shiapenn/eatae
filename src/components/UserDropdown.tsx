@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { User as UserIcon, LogOut, ChevronDown, Settings, CreditCard } from 'lucide-react';
+import { User as UserIcon, LogOut, ChevronDown, Settings, CreditCard, MessageSquareHeart } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { FeedbackModal } from '@/components/FeedbackModal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +22,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [displayName, setDisplayName] = useState<string>('');
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   useEffect(() => {
     fetchDisplayName();
@@ -74,6 +76,14 @@ export function UserDropdown({ user }: UserDropdownProps) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem 
+          onClick={() => setFeedbackOpen(true)}
+          className="cursor-pointer text-primary focus:text-primary"
+        >
+          <MessageSquareHeart className="w-4 h-4 mr-2" />
+          {t.userMenu.giveFeedback}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem 
           onClick={handleSignOut}
           className="cursor-pointer text-red-500 focus:text-red-500"
         >
@@ -81,6 +91,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
           {t.userMenu.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
+      <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </DropdownMenu>
   );
 }

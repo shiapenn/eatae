@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      feedback: {
+        Row: {
+          browser_info: string | null
+          category: string
+          created_at: string
+          current_url: string | null
+          device_info: string | null
+          id: string
+          location_city: string | null
+          location_country: string | null
+          message: string
+          user_email: string
+          user_id: string
+        }
+        Insert: {
+          browser_info?: string | null
+          category: string
+          created_at?: string
+          current_url?: string | null
+          device_info?: string | null
+          id?: string
+          location_city?: string | null
+          location_country?: string | null
+          message: string
+          user_email: string
+          user_id: string
+        }
+        Update: {
+          browser_info?: string | null
+          category?: string
+          created_at?: string
+          current_url?: string | null
+          device_info?: string | null
+          id?: string
+          location_city?: string | null
+          location_country?: string | null
+          message?: string
+          user_email?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_contexts: {
         Row: {
           billing_cycle: string | null
