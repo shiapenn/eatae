@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import { MessageSquare, Bug, Sparkles, CheckCircle } from "lucide-react";
+import { MessageSquare, Bug, Lightbulb, CheckCircle } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
   const categories: { value: FeedbackCategory; label: string; icon: React.ReactNode }[] = [
     { value: "bug", label: t.feedback.bug, icon: <Bug className="w-4 h-4" /> },
-    { value: "suggestion", label: t.feedback.suggestion, icon: <Sparkles className="w-4 h-4" /> },
+    { value: "suggestion", label: t.feedback.suggestion, icon: <Lightbulb className="w-4 h-4" /> },
     { value: "other", label: t.feedback.other, icon: <MessageSquare className="w-4 h-4" /> },
   ];
 
@@ -115,7 +115,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
               <CheckCircle className="w-8 h-8 text-primary" />
             </div>
             <h3 className="text-xl font-serif font-semibold text-charcoal mb-2">{t.feedback.messageSent}</h3>
-            <p className="text-stone text-sm max-w-xs">{t.feedback.thankYou}</p>
+            <p className="text-stone text-sm max-w-xs whitespace-pre-line">{t.feedback.thankYou}</p>
             <Button variant="outline" onClick={handleClose} className="mt-6">
               {t.feedback.close}
             </Button>
@@ -128,20 +128,20 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
             <div className="space-y-4 mt-2">
               {/* Category Selector */}
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 {categories.map((cat) => (
                   <button
                     key={cat.value}
                     onClick={() => setCategory(cat.value)}
                     className={cn(
-                      "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                      "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border",
                       category === cat.value
-                        ? "bg-gold/10 text-gold border-2 border-gold"
-                        : "bg-muted text-stone border-2 border-transparent hover:border-stone/20",
+                        ? "bg-gold/15 text-charcoal border-gold shadow-sm"
+                        : "bg-background text-foreground border-input hover:bg-accent hover:border-accent-foreground/20",
                     )}
                   >
                     {cat.icon}
-                    <span className="hidden sm:inline">{cat.label}</span>
+                    <span>{cat.label}</span>
                   </button>
                 ))}
               </div>
@@ -159,7 +159,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
               <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !message.trim()}
-                className="w-full bg-charcoal hover:bg-charcoal/90 text-base"
+                className="w-full bg-charcoal hover:bg-charcoal/90 text-ivory text-base"
               >
                 {isSubmitting ? t.feedback.sending : t.feedback.sendFeedback}
               </Button>
