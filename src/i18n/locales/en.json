@@ -1034,5 +1034,20 @@
     "confirmButton": "Confirm Deletion",
     "deleting": "Deleting...",
     "successMessage": "Your account has been permanently deleted. Thank you for being part of WhatEat."
+  },
+  "menuFeedback": {
+    "thumbsUp": "Like this menu",
+    "thumbsDown": "Could be better",
+    "title": "What could be improved?",
+    "subtitle": "Your feedback helps us craft better menus",
+    "ingredientAuthenticity": "Ingredient Authenticity: Some ingredients don't reflect authentic location cuisine or seasonal availability.",
+    "techniqueJustification": "Technique Justification: The cooking techniques feel forced or lack clear terroir justification.",
+    "budgetAlignment": "Budget Alignment: The cost doesn't match my budget constraints or value expectations.",
+    "culturalSensitivity": "Cultural Sensitivity: Missing cultural context or inappropriate fusion elements for this atmosphere.",
+    "narrativeCohesion": "Narrative Cohesion: The dish descriptions lack poetic storytelling or emotional resonance.",
+    "other": "Other",
+    "otherPlaceholder": "Provide additional feedback",
+    "submit": "Submit",
+    "close": "Close"
   }
 }
