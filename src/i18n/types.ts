@@ -917,6 +917,21 @@ export interface TranslationSchema {
     deleting: string;
     successMessage: string;
   };
+  menuFeedback: {
+    thumbsUp: string;
+    thumbsDown: string;
+    title: string;
+    subtitle: string;
+    ingredientAuthenticity: string;
+    techniqueJustification: string;
+    budgetAlignment: string;
+    culturalSensitivity: string;
+    narrativeCohesion: string;
+    other: string;
+    otherPlaceholder: string;
+    submit: string;
+    close: string;
+  };
 }
 
 // Type alias for backward compatibility

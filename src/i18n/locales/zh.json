@@ -950,7 +950,22 @@
     "confirmTitle": "\u6C38\u4E45\u5220\u9664\u60A8\u7684\u8D26\u6237\uFF1F",
     "confirmDescription": "\u6B64\u64CD\u4F5C\u4E0D\u53EF\u64A4\u9500\u3002\u60A8\u7684\u6240\u6709\u83DC\u5355\u3001\u504F\u597D\u548C\u6570\u636E\u5C06\u88AB\u6C38\u4E45\u5220\u9664\u3002",
     "confirmButton": "\u786E\u8BA4\u5220\u9664",
-    "deleting": "\u5220\u9664\u4E2D...",
-    "successMessage": "\u60A8\u7684\u8D26\u6237\u5DF2\u88AB\u6C38\u4E45\u5220\u9664\u3002\u611F\u8C22\u60A8\u6210\u4E3AWhatEat\u7684\u4E00\u90E8\u5206\u3002"
+    "deleting": "删除中...",
+    "successMessage": "您的账户已被永久删除。感谢您成为WhatEat的一部分。"
+  },
+  "menuFeedback": {
+    "thumbsUp": "喜欢这个菜单",
+    "thumbsDown": "可以更好",
+    "title": "哪里可以改进？",
+    "subtitle": "您的反馈帮助我们创作更好的菜单",
+    "ingredientAuthenticity": "食材真实性：某些食材未能反映当地正宗菜系或时令供应。",
+    "techniqueJustification": "技法合理性：烹饪技法显得牵强或缺乏明确的风土依据。",
+    "budgetAlignment": "预算匹配度：成本与我的预算限制或价值预期不符。",
+    "culturalSensitivity": "文化敏感性：缺少文化背景或不适当的融合元素。",
+    "narrativeCohesion": "叙事连贯性：菜品描述缺乏诗意叙事或情感共鸣。",
+    "other": "其他",
+    "otherPlaceholder": "提供更多反馈",
+    "submit": "提交",
+    "close": "关闭"
   }
 }

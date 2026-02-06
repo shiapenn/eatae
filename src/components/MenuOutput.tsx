@@ -9,6 +9,7 @@ import { RecipeAuthGate } from '@/components/RecipeAuthGate';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
+import { MenuFeedback } from '@/components/MenuFeedback';
 import { WatermarkedPdfPreview } from '@/components/WatermarkedPdfPreview';
 import { FeatureGateModal } from '@/components/FeatureGateModal';
 import { UpgradeTriggerModal } from '@/components/UpgradeTriggerModal';
@@ -482,30 +483,40 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
             </Button>
           </div>
 
-          <div className="flex items-center justify-center gap-2">
-            <ShareMenuPopover menu={menu} input={input} />
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "w-10 h-10",
-                    // For authenticated users: gray out when saved, otherwise normal styling
-                    user && menuSavedThisSession 
-                      ? "text-stone/40 cursor-not-allowed" 
-                      : "text-stone hover:text-gold hover:bg-gold/5"
-                  )}
-                  onClick={handleRegenerate}
-                  disabled={isRegenerating || (user && menuSavedThisSession)}
-                >
-                  {isRegenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{user && menuSavedThisSession ? t.menuOutput.alreadySaved : t.menuOutput.regenerateHint}</p>
-              </TooltipContent>
-            </Tooltip>
+          <div className="flex flex-col items-center gap-4">
+            {/* Icon actions row */}
+            <div className="flex items-center justify-center gap-2">
+              {/* Menu Feedback - only for authenticated users */}
+              {user && (
+                <MenuFeedback 
+                  menuId={menuSavedThisSession ? sessionMenuId : `unsaved-${sessionMenuId}`}
+                  isSaved={menuSavedThisSession}
+                />
+              )}
+              <ShareMenuPopover menu={menu} input={input} />
+              {/* Refresh button - hidden when saved for authenticated users */}
+              {!(user && menuSavedThisSession) && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "w-10 h-10",
+                        "text-stone hover:text-gold hover:bg-gold/5"
+                      )}
+                      onClick={handleRegenerate}
+                      disabled={isRegenerating}
+                    >
+                      {isRegenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{t.menuOutput.regenerateHint}</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
           </div>
         </div>
 
