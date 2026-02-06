@@ -24,11 +24,6 @@ type FeedbackReason =
   | "narrative_cohesion"
   | "other";
 
-interface MenuFeedbackProps {
-  menuId: string;
-  isSaved: boolean;
-}
-
 const STORAGE_KEY_PREFIX = "menu_feedback_";
 
 interface StoredFeedback {
@@ -37,8 +32,10 @@ interface StoredFeedback {
   otherText?: string;
 }
 
-export function MenuFeedback({ menuId, isSaved }: MenuFeedbackProps) {
-  const { t } = useLanguage();
+/**
+ * Hook to manage menu feedback state
+ */
+export function useMenuFeedback(menuId: string, isSaved: boolean) {
   const [rating, setRating] = useState<FeedbackRating>(null);
   const [showFeedbackModule, setShowFeedbackModule] = useState(false);
   const [selectedReason, setSelectedReason] = useState<FeedbackReason | null>(null);
@@ -54,7 +51,6 @@ export function MenuFeedback({ menuId, isSaved }: MenuFeedbackProps) {
           setRating(parsed.rating);
           if (parsed.reason) setSelectedReason(parsed.reason);
           if (parsed.otherText) setOtherText(parsed.otherText);
-          // Don't auto-open the module on load
         } catch (e) {
           console.warn("Failed to parse stored feedback:", e);
         }
@@ -111,6 +107,82 @@ export function MenuFeedback({ menuId, isSaved }: MenuFeedbackProps) {
     setShowFeedbackModule(false);
   };
 
+  return {
+    rating,
+    showFeedbackModule,
+    selectedReason,
+    otherText,
+    handleRatingClick,
+    handleSubmitFeedback,
+    handleCloseFeedbackModule,
+    setSelectedReason,
+    setOtherText,
+  };
+}
+
+interface MenuFeedbackIconsProps {
+  rating: FeedbackRating;
+  onRatingClick: (rating: FeedbackRating) => void;
+}
+
+/**
+ * Thumbs Up/Down icons component - renders inline with other action icons
+ */
+export function MenuFeedbackIcons({ rating, onRatingClick }: MenuFeedbackIconsProps) {
+  const { t } = useLanguage();
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => onRatingClick("up")}
+        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+        aria-label={t.menuFeedback.thumbsUp}
+      >
+        <ThumbsUp
+          className={cn("w-5 h-5", rating === "up" && "fill-gold text-gold")}
+        />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => onRatingClick("down")}
+        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+        aria-label={t.menuFeedback.thumbsDown}
+      >
+        <ThumbsDown
+          className={cn("w-5 h-5", rating === "down" && "fill-gold text-gold")}
+        />
+      </Button>
+    </>
+  );
+}
+
+interface FeedbackModuleProps {
+  show: boolean;
+  onClose: () => void;
+  selectedReason: FeedbackReason | null;
+  onReasonChange: (reason: FeedbackReason) => void;
+  otherText: string;
+  onOtherTextChange: (text: string) => void;
+  onSubmit: () => void;
+}
+
+/**
+ * Contextual feedback module - renders below the action icons row
+ */
+export function FeedbackModule({
+  show,
+  onClose,
+  selectedReason,
+  onReasonChange,
+  otherText,
+  onOtherTextChange,
+  onSubmit,
+}: FeedbackModuleProps) {
+  const { t } = useLanguage();
+
   const feedbackReasons: { value: FeedbackReason; labelKey: keyof typeof t.menuFeedback }[] = [
     { value: "ingredient_authenticity", labelKey: "ingredientAuthenticity" },
     { value: "technique_justification", labelKey: "techniqueJustification" },
@@ -120,105 +192,70 @@ export function MenuFeedback({ menuId, isSaved }: MenuFeedbackProps) {
     { value: "other", labelKey: "other" },
   ];
 
+  if (!show) return null;
+
   return (
-    <div className="flex flex-col items-center">
-      {/* Thumbs Icons */}
-      <div className="flex items-center gap-3">
+    <div className="w-full max-w-md mx-auto bg-card border border-border rounded-lg p-4 sm:p-5 animate-fade-up">
+      {/* Header with close button */}
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <h4 className="font-serif text-base text-charcoal">{t.menuFeedback.title}</h4>
+          <p className="text-xs text-muted-foreground mt-0.5">{t.menuFeedback.subtitle}</p>
+        </div>
         <button
-          onClick={() => handleRatingClick("up")}
-          className={cn(
-            "p-2 rounded-full transition-all duration-200",
-            rating === "up"
-              ? "bg-primary/10 text-primary"
-              : "text-stone hover:text-primary hover:bg-primary/5"
-          )}
-          aria-label={t.menuFeedback.thumbsUp}
+          onClick={onClose}
+          className="p-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
+          aria-label={t.menuFeedback.close}
         >
-          <ThumbsUp
-            className={cn("w-5 h-5", rating === "up" && "fill-current")}
-          />
-        </button>
-        <button
-          onClick={() => handleRatingClick("down")}
-          className={cn(
-            "p-2 rounded-full transition-all duration-200",
-            rating === "down"
-              ? "bg-destructive/10 text-destructive"
-              : "text-stone hover:text-destructive hover:bg-destructive/5"
-          )}
-          aria-label={t.menuFeedback.thumbsDown}
-        >
-          <ThumbsDown
-            className={cn("w-5 h-5", rating === "down" && "fill-current")}
-          />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Contextual Feedback Module */}
-      {showFeedbackModule && (
-        <div className="mt-4 w-full max-w-md bg-card border border-border rounded-lg p-4 sm:p-5 animate-fade-up">
-          {/* Header with close button */}
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <h4 className="font-serif text-base text-charcoal">{t.menuFeedback.title}</h4>
-              <p className="text-xs text-muted-foreground mt-0.5">{t.menuFeedback.subtitle}</p>
-            </div>
-            <button
-              onClick={handleCloseFeedbackModule}
-              className="p-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
-              aria-label={t.menuFeedback.close}
+      {/* Radio Options */}
+      <RadioGroup
+        value={selectedReason || ""}
+        onValueChange={(value) => onReasonChange(value as FeedbackReason)}
+        className="space-y-2"
+      >
+        {feedbackReasons.map((reason) => (
+          <div key={reason.value} className="flex items-start space-x-3">
+            <RadioGroupItem
+              value={reason.value}
+              id={`reason-${reason.value}`}
+              className="mt-0.5"
+            />
+            <Label
+              htmlFor={`reason-${reason.value}`}
+              className="text-sm text-foreground leading-snug cursor-pointer"
             >
-              <X className="w-4 h-4" />
-            </button>
+              {t.menuFeedback[reason.labelKey]}
+            </Label>
           </div>
+        ))}
+      </RadioGroup>
 
-          {/* Radio Options */}
-          <RadioGroup
-            value={selectedReason || ""}
-            onValueChange={(value) => setSelectedReason(value as FeedbackReason)}
-            className="space-y-2"
-          >
-            {feedbackReasons.map((reason) => (
-              <div key={reason.value} className="flex items-start space-x-3">
-                <RadioGroupItem
-                  value={reason.value}
-                  id={`reason-${reason.value}`}
-                  className="mt-0.5"
-                />
-                <Label
-                  htmlFor={`reason-${reason.value}`}
-                  className="text-sm text-foreground leading-snug cursor-pointer"
-                >
-                  {t.menuFeedback[reason.labelKey]}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-
-          {/* Other Text Input */}
-          {selectedReason === "other" && (
-            <div className="mt-3 animate-fade-up">
-              <Textarea
-                value={otherText}
-                onChange={(e) => setOtherText(e.target.value)}
-                placeholder={t.menuFeedback.otherPlaceholder}
-                className="min-h-[80px] resize-none text-sm"
-                maxLength={500}
-              />
-            </div>
-          )}
-
-          {/* Submit Button */}
-          <Button
-            onClick={handleSubmitFeedback}
-            disabled={!selectedReason || (selectedReason === "other" && !otherText.trim())}
-            className="w-full mt-4 bg-charcoal hover:bg-charcoal/90 text-ivory"
-            size="sm"
-          >
-            {t.menuFeedback.submit}
-          </Button>
+      {/* Other Text Input */}
+      {selectedReason === "other" && (
+        <div className="mt-3 animate-fade-up">
+          <Textarea
+            value={otherText}
+            onChange={(e) => onOtherTextChange(e.target.value)}
+            placeholder={t.menuFeedback.otherPlaceholder}
+            className="min-h-[80px] resize-none text-sm"
+            maxLength={500}
+          />
         </div>
       )}
+
+      {/* Submit Button */}
+      <Button
+        onClick={onSubmit}
+        disabled={!selectedReason || (selectedReason === "other" && !otherText.trim())}
+        className="w-full mt-4 bg-charcoal hover:bg-charcoal/90 text-ivory"
+        size="sm"
+      >
+        {t.menuFeedback.submit}
+      </Button>
     </div>
   );
 }

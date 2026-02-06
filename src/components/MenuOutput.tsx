@@ -9,7 +9,7 @@ import { RecipeAuthGate } from '@/components/RecipeAuthGate';
 import { ShareMenuPopover } from '@/components/ShareMenuPopover';
 import { AuthModal } from '@/components/AuthModal';
 import { ExportPdfDialog } from '@/components/ExportPdfDialog';
-import { MenuFeedback } from '@/components/MenuFeedback';
+import { useMenuFeedback, MenuFeedbackIcons, FeedbackModule } from '@/components/MenuFeedback';
 import { WatermarkedPdfPreview } from '@/components/WatermarkedPdfPreview';
 import { FeatureGateModal } from '@/components/FeatureGateModal';
 import { UpgradeTriggerModal } from '@/components/UpgradeTriggerModal';
@@ -75,6 +75,10 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   
   // Generate a stable session-based menu ID for tracking interest before save
   const sessionMenuId = useMemo(() => crypto.randomUUID(), []);
+  
+  // Menu feedback state - uses hook to manage thumbs up/down and feedback module
+  const feedbackMenuId = menuSavedThisSession ? sessionMenuId : `unsaved-${sessionMenuId}`;
+  const feedbackState = useMenuFeedback(feedbackMenuId, menuSavedThisSession);
 
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -484,13 +488,13 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           </div>
 
           <div className="flex flex-col items-center gap-4">
-            {/* Icon actions row */}
+            {/* Icon actions row - all icons on same line */}
             <div className="flex items-center justify-center gap-2">
-              {/* Menu Feedback - only for authenticated users */}
-              {user && (
-                <MenuFeedback 
-                  menuId={menuSavedThisSession ? sessionMenuId : `unsaved-${sessionMenuId}`}
-                  isSaved={menuSavedThisSession}
+              {/* Menu Feedback Icons - only for authenticated users */}
+              {user && feedbackState && (
+                <MenuFeedbackIcons 
+                  rating={feedbackState.rating}
+                  onRatingClick={feedbackState.handleRatingClick}
                 />
               )}
               <ShareMenuPopover menu={menu} input={input} />
@@ -517,6 +521,19 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                 </Tooltip>
               )}
             </div>
+            
+            {/* Feedback Module - positioned below the icons row */}
+            {user && feedbackState && (
+              <FeedbackModule
+                show={feedbackState.showFeedbackModule}
+                onClose={feedbackState.handleCloseFeedbackModule}
+                selectedReason={feedbackState.selectedReason}
+                onReasonChange={feedbackState.setSelectedReason}
+                otherText={feedbackState.otherText}
+                onOtherTextChange={feedbackState.setOtherText}
+                onSubmit={feedbackState.handleSubmitFeedback}
+              />
+            )}
           </div>
         </div>
 
