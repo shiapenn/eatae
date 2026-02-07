@@ -1,0 +1,167 @@
+/**
+ * Admin Portal Layout
+ * 
+ * ## Modification Guide
+ * - **Add New Toolkit**: Add item to TOOLKIT_ITEMS array
+ * - **Change Branding**: Update the header section
+ * - **Add Sidebar Sections**: Create new nav sections with headers
+ */
+
+import { ReactNode } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { 
+  LayoutDashboard, 
+  FileText, 
+  Calendar,
+  ChevronLeft,
+  LogOut,
+  Menu,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import logo from '@/assets/logo.png';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
+
+// Toolkit navigation items - add new tools here
+const TOOLKIT_ITEMS = [
+  {
+    id: 'menu-dish-review',
+    label: 'Menu & Dish Review',
+    path: '/admin/toolkits/menu-dish-review',
+    icon: FileText,
+  },
+  // Future tools can be added here:
+  // { id: 'events', label: 'Events Manager', path: '/admin/toolkits/events', icon: Calendar },
+];
+
+interface AdminLayoutProps {
+  children: ReactNode;
+  title: string;
+}
+
+export function AdminLayout({ children, title }: AdminLayoutProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success('Signed out');
+    navigate('/');
+  };
+
+  const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <div className="flex flex-col h-full">
+      {/* Logo */}
+      <div className="p-4 border-b border-border">
+        <div className="flex items-center gap-2">
+          <img src={logo} alt="WhatEat" className="h-6 w-auto" />
+          <span className="font-serif text-lg text-foreground">Admin</span>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 p-4 space-y-1">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
+          Toolkits
+        </p>
+        {TOOLKIT_ITEMS.map((item) => (
+          <NavLink
+            key={item.id}
+            to={item.path}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn(
+                'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
+                isActive
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              )
+            }
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-border space-y-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start text-muted-foreground"
+          onClick={() => {
+            navigate('/');
+            onNavigate?.();
+          }}
+        >
+          <ChevronLeft className="h-4 w-4 mr-2" />
+          Back to WhatEat
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start text-muted-foreground"
+          onClick={handleSignOut}
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          Sign Out
+        </Button>
+        <p className="text-xs text-muted-foreground truncate px-3">
+          {user?.email}
+        </p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <aside className="fixed left-0 top-0 bottom-0 w-64 border-r border-border bg-card">
+          <Sidebar />
+        </aside>
+      )}
+
+      {/* Main Content */}
+      <div className={cn('min-h-screen', !isMobile && 'ml-64')}>
+        {/* Header */}
+        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
+          <div className="flex items-center justify-between h-14 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              {isMobile && (
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9">
+                      <Menu className="h-5 w-5" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-64 p-0">
+                    <Sidebar onNavigate={() => {}} />
+                  </SheetContent>
+                </Sheet>
+              )}
+              <h1 className="text-lg font-serif text-foreground">{title}</h1>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="p-4 sm:p-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

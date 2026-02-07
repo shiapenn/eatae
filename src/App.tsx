@@ -18,6 +18,10 @@ import Support from "./pages/Support";
 import NotFound from "./pages/NotFound";
 import { Navigate } from "react-router-dom";
 
+// Admin Pages
+import { AdminAuthGuard } from "@/components/admin";
+import MenuDishReview from "./pages/admin/toolkits/MenuDishReview";
+
 // QueryClient instance for react-query
 const queryClient = new QueryClient();
 
@@ -39,6 +43,19 @@ const App = () => (
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/legal/:type" element={<LegalPage />} />
               <Route path="/support" element={<Support />} />
+              
+              {/* Admin Routes - Protected */}
+              <Route
+                path="/admin/toolkits/menu-dish-review"
+                element={
+                  <AdminAuthGuard>
+                    <MenuDishReview />
+                  </AdminAuthGuard>
+                }
+              />
+              <Route path="/admin" element={<Navigate to="/admin/toolkits/menu-dish-review" replace />} />
+              <Route path="/admin/toolkits" element={<Navigate to="/admin/toolkits/menu-dish-review" replace />} />
+              
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
