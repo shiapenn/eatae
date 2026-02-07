@@ -1,19 +1,19 @@
 /**
  * Admin Authentication Guard
- * 
+ *
  * ## Modification Guide
  * - **Add Admin Emails**: Update ADMIN_EMAILS array
  * - **Change Redirect**: Modify the Navigate component's `to` prop
  * - **Add Role System**: Replace email check with role-based access
  */
 
-import { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { Loader2 } from 'lucide-react';
+import { ReactNode } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { Loader2 } from "lucide-react";
 
 // Authorized admin email addresses
-const ADMIN_EMAILS = ['info@whateat.xyz'];
+const ADMIN_EMAILS = ["info@eatae.xyz"];
 
 interface AdminAuthGuardProps {
   children: ReactNode;
