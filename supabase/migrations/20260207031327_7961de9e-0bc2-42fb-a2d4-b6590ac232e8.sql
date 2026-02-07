@@ -4,5 +4,5 @@ ON public.saved_menus
 FOR SELECT
 TO authenticated
 USING (
-  (SELECT email FROM auth.users WHERE id = auth.uid()) = 'info@whateat.xyz'
+  (SELECT email FROM auth.users WHERE id = auth.uid()) = 'info@eatae.xyz'
 );
