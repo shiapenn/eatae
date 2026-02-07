@@ -94,7 +94,7 @@ export default function MenuLibrary() {
   };
 
   const handleView = (menu: SavedMenu) => {
-    navigate('/', { state: { viewMenu: menu } });
+    navigate(`/menu/${menu.id}`);
   };
 
   const getCurrencySymbol = (code: string) => {
