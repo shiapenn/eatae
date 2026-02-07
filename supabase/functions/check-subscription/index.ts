@@ -44,14 +44,39 @@ serve(async (req) => {
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
+    if (!authHeader) {
+      // No auth header - return free tier (guest user)
+      return new Response(JSON.stringify({
+        subscribed: false,
+        tier: 'free',
+        billingCycle: null,
+        subscriptionEnd: null,
+        cancelAtPeriodEnd: false,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
+    
+    if (userError || !userData.user?.email) {
+      // Invalid/expired token - return free tier gracefully
+      logStep("Auth failed, returning free tier", { error: userError?.message });
+      return new Response(JSON.stringify({
+        subscribed: false,
+        tier: 'free',
+        billingCycle: null,
+        subscriptionEnd: null,
+        cancelAtPeriodEnd: false,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
     
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
