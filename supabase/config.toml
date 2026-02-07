@@ -1,1 +1,4 @@
 project_id = "yityvtolpcpbmxqnddan"
+
+[functions.cleanup-draft-menus]
+verify_jwt = false

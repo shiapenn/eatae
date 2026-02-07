@@ -150,8 +150,9 @@ export type Database = {
           location: string
           menu_data: Json
           menu_name: string
+          status: Database["public"]["Enums"]["menu_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           budget: number
@@ -166,8 +167,9 @@ export type Database = {
           location: string
           menu_data: Json
           menu_name: string
+          status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           budget?: number
@@ -182,8 +184,9 @@ export type Database = {
           location?: string
           menu_data?: Json
           menu_name?: string
+          status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -332,6 +335,7 @@ export type Database = {
     }
     Enums: {
       billing_cycle: "monthly" | "annual"
+      menu_status: "draft" | "saved"
       subscription_status: "active" | "past_due" | "canceled" | "trialing"
       subscription_tier: "free" | "home_chef" | "pro_host"
     }
@@ -462,6 +466,7 @@ export const Constants = {
   public: {
     Enums: {
       billing_cycle: ["monthly", "annual"],
+      menu_status: ["draft", "saved"],
       subscription_status: ["active", "past_due", "canceled", "trialing"],
       subscription_tier: ["free", "home_chef", "pro_host"],
     },

@@ -33,6 +33,7 @@ const Index = () => {
   const [appState, setAppState] = useState<AppState>("hero");
   const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
   const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
   const [isFromLibrary, setIsFromLibrary] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
@@ -105,8 +106,36 @@ const Index = () => {
         if (data?.error) throw new Error(data.error);
 
         if (data?.menu) {
-          setGeneratedMenu(data.menu);
-          setAppState("output");
+          // Create draft menu in database and get ID for permanent URL
+          const { data: savedMenu, error: saveError } = await supabase
+            .from('saved_menus')
+            .insert({
+              user_id: user?.id || null,
+              menu_name: data.menu.carteBlanche.phrase,
+              carte_blanche_phrase: data.menu.carteBlanche.phrase,
+              carte_blanche_symbol: data.menu.carteBlanche.symbol,
+              dining_date: input.date,
+              diners: input.persons,
+              location: input.location,
+              budget: input.budget,
+              currency: input.currency,
+              menu_data: data.menu as any,
+              input_data: input as any,
+              status: 'draft' as const,
+            } as any)
+            .select('id')
+            .single();
+
+          if (saveError) {
+            console.warn('Failed to create draft menu:', saveError);
+            // Continue without redirect - show menu inline
+            setGeneratedMenu(data.menu);
+            setMenuId(null);
+            setAppState("output");
+          } else {
+            // Navigate to the permanent menu URL
+            navigate(`/menu/${savedMenu.id}`, { replace: true });
+          }
 
           // Track usage (subscription logic)
           try {
@@ -127,7 +156,7 @@ const Index = () => {
         setAppState(isRegenerate ? "output" : "input");
       }
     },
-    [incrementMenuGeneration],
+    [incrementMenuGeneration, user, navigate],
   );
 
   // Handlers
@@ -145,6 +174,7 @@ const Index = () => {
   const handleCreateNew = () => {
     setMenuInput(null);
     setGeneratedMenu(null);
+    setMenuId(null);
     setIsFromLibrary(false);
     setAppState("input");
   };
@@ -187,6 +217,9 @@ const Index = () => {
             user={user}
             isFromLibrary={isFromLibrary}
             onMenuSaved={() => setIsFromLibrary(true)}
+            menuId={menuId || undefined}
+            menuStatus={menuId ? 'draft' : undefined}
+            menuOwnerId={user?.id || null}
           />
         )}
       </div>

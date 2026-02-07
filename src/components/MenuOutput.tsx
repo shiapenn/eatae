@@ -36,6 +36,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+type MenuStatus = 'draft' | 'saved';
+
 interface MenuOutputProps {
   menu: GeneratedMenu;
   input: MenuInput;
@@ -43,9 +45,13 @@ interface MenuOutputProps {
   user: User | null;
   isFromLibrary?: boolean;
   onMenuSaved?: () => void;
+  // New props for shared menu support
+  menuId?: string;
+  menuStatus?: MenuStatus;
+  menuOwnerId?: string | null;
 }
 
-export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved }: MenuOutputProps) {
+export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved, menuId, menuStatus, menuOwnerId }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const authGate = useAuthGate();
@@ -214,23 +220,38 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const performSave = async (userId: string) => {
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from('saved_menus')
-        .insert({
-          user_id: userId,
-          menu_name: menu.carteBlanche.phrase,
-          carte_blanche_phrase: menu.carteBlanche.phrase,
-          carte_blanche_symbol: menu.carteBlanche.symbol,
-          dining_date: input.date,
-          diners: input.persons,
-          location: input.location,
-          budget: input.budget,
-          currency: input.currency,
-          menu_data: menu as any,
-          input_data: input as any,
-        } as any);
+      // If we have a menuId and menuStatus is 'draft', update instead of insert (claim the menu)
+      if (menuId && menuStatus === 'draft') {
+        const { error } = await supabase
+          .from('saved_menus')
+          .update({
+            user_id: userId,
+            status: 'saved' as const,
+          })
+          .eq('id', menuId);
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        // Normal insert for new menus
+        const { error } = await supabase
+          .from('saved_menus')
+          .insert({
+            user_id: userId,
+            menu_name: menu.carteBlanche.phrase,
+            carte_blanche_phrase: menu.carteBlanche.phrase,
+            carte_blanche_symbol: menu.carteBlanche.symbol,
+            dining_date: input.date,
+            diners: input.persons,
+            location: input.location,
+            budget: input.budget,
+            currency: input.currency,
+            menu_data: menu as any,
+            input_data: input as any,
+            status: 'saved' as const,
+          } as any);
+
+        if (error) throw error;
+      }
 
       // Track saved menus usage
       await subscription.incrementSavedMenus();
@@ -497,7 +518,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
                   onRatingClick={feedbackState.handleRatingClick}
                 />
               )}
-              <ShareMenuPopover menu={menu} input={input} />
+              <ShareMenuPopover menu={menu} input={input} menuId={menuId} />
               {/* Refresh button - hidden when saved for authenticated users */}
               {!(user && menuSavedThisSession) && (
                 <Tooltip>

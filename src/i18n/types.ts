@@ -932,6 +932,15 @@ export interface TranslationSchema {
     submit: string;
     close: string;
   };
+  menuView: {
+    notFound: string;
+    notFoundDescription: string;
+    createNew: string;
+    draftMenu: string;
+    saveToKeep: string;
+    claimMenu: string;
+    claimDescription: string;
+  };
 }
 
 // Type alias for backward compatibility
