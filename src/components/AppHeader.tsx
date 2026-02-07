@@ -44,12 +44,12 @@ export function AppHeader({
   const { t } = useLanguage();
   const isMobile = useIsMobile();
 
-  const isMenuLibrary = location.pathname === '/menu-library';
+  const isMenuLibrary = location.pathname === '/menu';
   const isPricing = location.pathname === '/pricing';
 
   const handleMenuClick = () => {
     if (user) {
-      navigate('/menu-library');
+      navigate('/menu');
     } else {
       toast.info(t.navigation.createAccountToViewMenus, {
         action: onMenuClick ? {
