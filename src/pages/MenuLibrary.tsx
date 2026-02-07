@@ -53,10 +53,14 @@ export default function MenuLibrary() {
   }, [user]);
 
   const fetchMenus = async () => {
+    if (!user) return;
+    
     try {
       const { data, error } = await supabase
         .from('saved_menus')
         .select('*')
+        .eq('user_id', user.id) // Only fetch user's own menus
+        .eq('status', 'saved')  // Only show saved menus, not drafts
         .order('created_at', { ascending: false });
 
       if (error) throw error;
