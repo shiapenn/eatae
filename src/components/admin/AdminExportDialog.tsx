@@ -61,8 +61,8 @@ const FORMAT_OPTIONS = [
 const A4_WIDTH = 794;
 const A4_HEIGHT = 1123;
 
-// Noto Sans SC font for Chinese support (Base64 subset would be too large, using web fonts)
-const CHINESE_FONT_FAMILY = "'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif";
+// Noto Serif SC font for Chinese support (serif to match English aesthetic)
+const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
 const ENGLISH_FONT_FAMILY = "'Cormorant Garamond', Georgia, serif";
 
 /**
@@ -409,11 +409,11 @@ export function AdminExportDialog({
         // Build steps HTML
         const stepsHtml = dish.recipe?.steps 
           ? dish.recipe.steps.map((step, idx) => `
-              <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-                <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 500;">
+              <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+                <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; line-height: 1;">
                   ${idx + 1}
                 </span>
-                <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; padding-top: 3px; font-family: ${getFontFamily(step, isChinese)};">
+                <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; padding-top: 4px; font-family: ${getFontFamily(step, isChinese)};">
                   ${step}
                 </p>
               </div>
@@ -424,11 +424,11 @@ export function AdminExportDialog({
         const tipsHtml = dish.recipe?.tips 
           ? `
             <div style="background: rgba(184, 134, 11, 0.05); border-radius: 8px; padding: 16px; margin-top: 16px;">
-              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2">
+              <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; line-height: 1;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
                   <path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
                 </svg>
-                <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
+                <span style="font-size: 12px; font-weight: 500; color: #B8860B; line-height: 16px; font-family: ${englishFontFamily};">Chef's Tips</span>
               </div>
               <p style="font-size: 12px; color: rgba(44, 44, 44, 0.7); margin: 0; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
                 ${dish.recipe.tips}
@@ -487,24 +487,24 @@ export function AdminExportDialog({
             </div>
 
             <!-- Meta info -->
-            <div style="display: flex; gap: 24px; margin-bottom: 20px; font-size: 13px; color: #78716C;">
+            <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 20px; font-size: 13px; color: #78716C;">
               ${dish.recipe?.cookingTime ? `
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2">
+                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
                     <circle cx="12" cy="12" r="10"/>
                     <polyline points="12,6 12,12 16,14"/>
                   </svg>
-                  <span>${dish.recipe.cookingTime}</span>
+                  <span style="line-height: 16px;">${dish.recipe.cookingTime}</span>
                 </div>
               ` : ''}
               ${dish.recipe?.servings ? `
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2">
+                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                     <circle cx="9" cy="7" r="4"/>
                     <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
                   </svg>
-                  <span>${dish.recipe.servings}</span>
+                  <span style="line-height: 16px;">${dish.recipe.servings}</span>
                 </div>
               ` : ''}
             </div>
@@ -517,12 +517,12 @@ export function AdminExportDialog({
             <!-- Ingredients -->
             ${dish.recipe?.ingredients ? `
               <div style="margin-bottom: 24px;">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2">
+                <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; line-height: 1;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
                     <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
                     <line x1="6" x2="18" y1="17" y2="17"/>
                   </svg>
-                  <h3 style="font-size: 16px; font-weight: 500; margin: 0; font-family: ${englishFontFamily};">Ingredients</h3>
+                  <h3 style="font-size: 16px; font-weight: 500; margin: 0; line-height: 20px; font-family: ${englishFontFamily};">Ingredients</h3>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 12px; color: rgba(44, 44, 44, 0.8);">
                   ${ingredientsHtml}
