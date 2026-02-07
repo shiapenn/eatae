@@ -1049,5 +1049,14 @@
     "otherPlaceholder": "Provide additional feedback",
     "submit": "Submit",
     "close": "Close"
+  },
+  "menuView": {
+    "notFound": "Menu Not Found",
+    "notFoundDescription": "This menu may have been deleted or the link is invalid.",
+    "createNew": "Create a New Menu",
+    "draftMenu": "Draft Menu",
+    "saveToKeep": "Save this menu to keep it permanently",
+    "claimMenu": "Claim This Menu",
+    "claimDescription": "Sign in to save this menu to your collection"
   }
 }

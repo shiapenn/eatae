@@ -967,5 +967,14 @@
     "otherPlaceholder": "提供更多反馈",
     "submit": "提交",
     "close": "关闭"
+  },
+  "menuView": {
+    "notFound": "菜单未找到",
+    "notFoundDescription": "此菜单可能已被删除或链接无效。",
+    "createNew": "创建新菜单",
+    "draftMenu": "草稿菜单",
+    "saveToKeep": "保存此菜单以永久保留",
+    "claimMenu": "认领此菜单",
+    "claimDescription": "登录以将此菜单保存到您的收藏中"
   }
 }

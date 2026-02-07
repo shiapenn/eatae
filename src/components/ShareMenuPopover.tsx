@@ -10,9 +10,10 @@ import { useLanguage } from '@/i18n/LanguageContext';
 interface ShareMenuPopoverProps {
   menu: GeneratedMenu;
   input: MenuInput;
+  menuId?: string;
 }
 
-export function ShareMenuPopover({ menu, input }: ShareMenuPopoverProps) {
+export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [copyingLink, setCopyingLink] = useState(false);
@@ -24,8 +25,13 @@ export function ShareMenuPopover({ menu, input }: ShareMenuPopoverProps) {
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
+      // Use permanent menu URL if available, otherwise use current URL
+      const menuUrl = menuId 
+        ? `${window.location.origin}/menu/${menuId}`
+        : window.location.href;
+      
       const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-${window.location.href}`;
+${menuUrl}`;
       
       await navigator.clipboard.writeText(linkText);
       toast.success(t.messages.linkCopied);
