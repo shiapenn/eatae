@@ -32,7 +32,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/menu/:menuId" element={<MenuView />} />
-              <Route path="/menu-library" element={<MenuLibrary />} />
+              <Route path="/menu" element={<MenuLibrary />} />
               <Route path="/account" element={<Navigate to="/account/settings" replace />} />
               <Route path="/account/settings" element={<AccountSettings />} />
               <Route path="/account/billing" element={<AccountBilling />} />

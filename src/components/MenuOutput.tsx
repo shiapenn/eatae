@@ -264,7 +264,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
       toast.success(t.messages.menuSaved, {
         action: {
           label: t.messages.viewMenu,
-          onClick: () => navigate('/menu-library'),
+          onClick: () => navigate('/menu'),
         },
       });
     } catch (error) {
