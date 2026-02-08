@@ -7,7 +7,7 @@ export interface LegalVersion {
   label?: string; // e.g., "Latest"
 }
 
-export const termsVersions: LegalVersion[] = [
+export const termsVersions: LegalVersion[] = [info@eatae.xyz
   { version: "2026-01-16", date: "January 16, 2026", label: "Latest" },
   { version: "2026-01-10", date: "January 10, 2026" },
 ];
@@ -130,13 +130,13 @@ Full details are available in our Privacy Policy.`
       },
       {
         heading: "13. Contact Information",
-        content: `For legal inquiries: info@whateat.xyz
+        content: `For legal inquiries: info@eatae.xyz
 
-For general support: info@whateat.xyz
+For general support: info@eatae.xyz
 
 NOTICE TO CHINESE USERS:
 
-As required by Chinese regulations, we inform you that WhatEat is currently operated under Singapore law during our pre-entity formation phase. We are committed to complying with all applicable Chinese laws regarding data protection and content when serving users in mainland China. If you have specific concerns related to Chinese regulations, please contact info@whateat.xyz`
+As required by Chinese regulations, we inform you that WhatEat is currently operated under Singapore law during our pre-entity formation phase. We are committed to complying with all applicable Chinese laws regarding data protection and content when serving users in mainland China. If you have specific concerns related to Chinese regulations, please contact info@eatae.xyz`
       }
     ]
   },
@@ -256,13 +256,13 @@ WhatEat 提供分层订阅计划（"家庭厨师"和"专业主厨"），可选�
       },
       {
         heading: "13. 联系信息",
-        content: `法律咨询：info@whateat.xyz
+        content: `法律咨询：info@eatae.xyz
 
-一般支持：info@whateat.xyz
+一般支持：info@eatae.xyz
 
 中国用户须知：
 
-根据中国法规要求，我们告知您，WhatEat 目前在实体成立前阶段根据新加坡法律运营。我们致力于在为中国大陆用户提供服务时遵守所有适用的中国数据保护和内容相关法律。如果您对中国法规有特定问题，请联系 info@whateat.xyz`
+根据中国法规要求，我们告知您，WhatEat 目前在实体成立前阶段根据新加坡法律运营。我们致力于在为中国大陆用户提供服务时遵守所有适用的中国数据保护和内容相关法律。如果您对中国法规有特定问题，请联系 info@eatae.xyz`
       }
     ]
   }
@@ -360,13 +360,13 @@ Full details are available in our Privacy Policy.`
       },
       {
         heading: "12. Contact Information",
-        content: `For legal inquiries: info@whateat.xyz
+        content: `For legal inquiries: info@eatae.xyz
 
-For general support: info@whateat.xyz
+For general support: info@eatae.xyz
 
 NOTICE TO CHINESE USERS:
 
-As required by Chinese regulations, we inform you that WhatEat is currently operated under Singapore law during our pre-entity formation phase. We are committed to complying with all applicable Chinese laws regarding data protection and content when serving users in mainland China. If you have specific concerns related to Chinese regulations, please contact info@whateat.xyz`
+As required by Chinese regulations, we inform you that WhatEat is currently operated under Singapore law during our pre-entity formation phase. We are committed to complying with all applicable Chinese laws regarding data protection and content when serving users in mainland China. If you have specific concerns related to Chinese regulations, please contact info@eatae.xyz`
       }
     ]
   },
@@ -460,13 +460,13 @@ As required by Chinese regulations, we inform you that WhatEat is currently oper
       },
       {
         heading: "12. 联系信息",
-        content: `法律咨询：info@whateat.xyz
+        content: `法律咨询：info@eatae.xyz
 
-一般支持：info@whateat.xyz
+一般支持：info@eatae.xyz
 
 中国用户须知：
 
-根据中国法规要求，我们告知您，WhatEat 目前在实体成立前阶段根据新加坡法律运营。我们致力于在为中国大陆用户提供服务时遵守所有适用的中国数据保护和内容相关法律。如果您对中国法规有特定问题，请联系 info@whateat.xyz`
+根据中国法规要求，我们告知您，WhatEat 目前在实体成立前阶段根据新加坡法律运营。我们致力于在为中国大陆用户提供服务时遵守所有适用的中国数据保护和内容相关法律。如果您对中国法规有特定问题，请联系 info@eatae.xyz`
       }
     ]
   }
