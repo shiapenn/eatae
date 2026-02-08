@@ -120,7 +120,8 @@ export default function MenuFeedbackReview() {
         ...f,
         rating: f.rating as "up" | "down",
         menu_name: menuMap.get(f.menu_id) || "Unknown Menu",
-        user_email: userMap.get(f.user_id) || "Unknown User",
+        // Profiles are not globally readable; fall back to user_id so the table still has useful identity.
+        user_email: userMap.get(f.user_id) || f.user_id,
       }));
 
       setFeedbackData(enrichedData);

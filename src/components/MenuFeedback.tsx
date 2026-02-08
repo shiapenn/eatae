@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 
 type FeedbackRating = "up" | "down" | null;
@@ -30,9 +31,11 @@ type FeedbackReason =
  * Hook to manage menu feedback state with Supabase persistence
  */
 export function useMenuFeedback(menuId: string) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [rating, setRating] = useState<FeedbackRating>(null);
   const [showFeedbackModule, setShowFeedbackModule] = useState(false);
+
   const [selectedReason, setSelectedReason] = useState<FeedbackReason | null>(null);
   const [otherText, setOtherText] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -70,25 +73,29 @@ export function useMenuFeedback(menuId: string) {
     loadFeedback();
   }, [menuId, user]);
 
-  // Persist feedback to Supabase
+  // Persist feedback to backend
   const persistFeedback = async (
     newRating: FeedbackRating,
     reason?: FeedbackReason | null,
     text?: string
-  ) => {
-    if (!user || !menuId) return;
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!user || !menuId) {
+      return { ok: false, error: "missing_context" };
+    }
 
     try {
       if (newRating === null) {
         // Delete feedback if rating is cleared
-        await supabase
+        const { error } = await supabase
           .from("menu_feedback")
           .delete()
           .eq("menu_id", menuId)
           .eq("user_id", user.id);
+
+        if (error) throw error;
       } else {
         // Upsert feedback
-        await supabase.from("menu_feedback").upsert(
+        const { error } = await supabase.from("menu_feedback").upsert(
           {
             menu_id: menuId,
             user_id: user.id,
@@ -100,9 +107,15 @@ export function useMenuFeedback(menuId: string) {
             onConflict: "menu_id,user_id",
           }
         );
+
+        if (error) throw error;
       }
+
+      return { ok: true };
     } catch (e) {
-      console.error("Error persisting feedback:", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error("Error persisting menu feedback:", e);
+      return { ok: false, error: msg };
     }
   };
 
@@ -115,7 +128,7 @@ export function useMenuFeedback(menuId: string) {
       setShowFeedbackModule(false);
       setSelectedReason(null);
       setOtherText("");
-      persistFeedback(null);
+      void persistFeedback(null);
     } else {
       // Select new rating
       setRating(clickedRating);
@@ -125,18 +138,28 @@ export function useMenuFeedback(menuId: string) {
         setShowFeedbackModule(false);
         setSelectedReason(null);
         setOtherText("");
-        persistFeedback(clickedRating);
+
+        // Persist immediately for thumbs up (and surface any error)
+        void persistFeedback(clickedRating).then((res) => {
+          if (!res.ok) toast.error(t.messages.somethingWentWrong);
+        });
       }
     }
   };
 
-  const handleSubmitFeedback = () => {
-    persistFeedback(
+  const handleSubmitFeedback = async () => {
+    const res = await persistFeedback(
       rating,
       selectedReason,
       selectedReason === "other" ? otherText : undefined
     );
-    setShowFeedbackModule(false);
+
+    if (res.ok) {
+      toast.success(t.feedback.thankYou);
+      setShowFeedbackModule(false);
+    } else {
+      toast.error(t.messages.somethingWentWrong);
+    }
   };
 
   const handleCloseFeedbackModule = () => {
