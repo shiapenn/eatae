@@ -84,7 +84,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   
   // Menu feedback state - uses hook to manage thumbs up/down and feedback module
   const feedbackMenuId = menuSavedThisSession ? sessionMenuId : `unsaved-${sessionMenuId}`;
-  const feedbackState = useMenuFeedback(feedbackMenuId, menuSavedThisSession);
+  const feedbackState = useMenuFeedback(feedbackMenuId);
 
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
