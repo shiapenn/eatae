@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -79,12 +79,11 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(!isFromLibrary);
   const [menuSavedThisSession, setMenuSavedThisSession] = useState(isFromLibrary);
   
-  // Generate a stable session-based menu ID for tracking interest before save
-  const sessionMenuId = useMemo(() => crypto.randomUUID(), []);
-  
-  // Menu feedback state - uses hook to manage thumbs up/down and feedback module
-  const feedbackMenuId = menuSavedThisSession ? sessionMenuId : `unsaved-${sessionMenuId}`;
-  const feedbackState = useMenuFeedback(feedbackMenuId);
+  // Menu feedback requires a real persisted menu UUID (FK to saved_menus)
+  // If menuId isn't available yet, we hide the module to avoid silent write failures.
+  const feedbackState = useMenuFeedback(menuId ?? "");
+  const canCollectMenuFeedback = Boolean(user && menuId);
+
 
   const currency = CURRENCIES.find(c => c.code === input.currency);
   const symbol = currency?.symbol || '$';
@@ -511,8 +510,8 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           <div className="flex flex-col items-center gap-4">
             {/* Icon actions row - all icons on same line */}
             <div className="flex items-center justify-center gap-2">
-              {/* Menu Feedback Icons - only for authenticated users */}
-              {user && feedbackState && (
+              {/* Menu Feedback Icons - requires auth + persisted menu */}
+              {canCollectMenuFeedback && (
                 <MenuFeedbackIcons 
                   rating={feedbackState.rating}
                   onRatingClick={feedbackState.handleRatingClick}
@@ -544,7 +543,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
             </div>
             
             {/* Feedback Module - positioned below the icons row */}
-            {user && feedbackState && (
+            {canCollectMenuFeedback && (
               <FeedbackModule
                 show={feedbackState.showFeedbackModule}
                 onClose={feedbackState.handleCloseFeedbackModule}
