@@ -433,28 +433,44 @@ export function AdminExportDialog({
             `).join('')
           : '';
 
-        // Build steps HTML - using CSS circles for step numbers (html2canvas compatible)
+        // Build steps HTML - table layout to avoid html2canvas flexbox alignment bugs
         const stepsHtml = dish.recipe?.steps 
           ? dish.recipe.steps.map((step, idx) => `
-              <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
-                <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 500;">
-                  ${idx + 1}
-                </div>
-                <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; padding-top: 3px; font-family: ${getFontFamily(step, isChinese)};">
-                  ${step}
-                </p>
-              </div>
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
+                <tbody>
+                  <tr>
+                    <td style="width: 24px; vertical-align: top; padding-right: 12px;">
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; font-weight: 500; line-height: 24px; text-align: center; font-family: ${englishFontFamily};">
+                        ${idx + 1}
+                      </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                      <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; font-family: ${getFontFamily(step, isChinese)};">
+                        ${step}
+                      </p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             `).join('')
           : '';
 
-        // Build tips HTML - using img tag with data URI for html2canvas compatibility
+        // Build tips HTML - table header to avoid html2canvas flexbox alignment bugs
         const tipsHtml = dish.recipe?.tips 
           ? `
             <div style="background: rgba(184, 134, 11, 0.05); border-radius: 8px; padding: 16px; margin-top: 16px;">
-              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                <img src="${ICON_DATA_URIS.lightbulb}" width="16" height="16" style="display: block; flex-shrink: 0;" />
-                <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
-              </div>
+              <table style="border-collapse: collapse; margin-bottom: 8px;">
+                <tbody>
+                  <tr>
+                    <td style="width: 16px; vertical-align: middle; padding-right: 8px;">
+                      <img src="${ICON_DATA_URIS.lightbulb}" width="16" height="16" style="display: block;" />
+                    </td>
+                    <td style="vertical-align: middle;">
+                      <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
               <p style="font-size: 12px; color: rgba(44, 44, 44, 0.7); margin: 0; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
                 ${dish.recipe.tips}
               </p>
@@ -508,21 +524,47 @@ export function AdminExportDialog({
               </div>
             </div>
 
-            <!-- Meta info - using img tags with data URIs for html2canvas -->
-            <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 20px; font-size: 13px; color: #78716C;">
-              ${dish.recipe?.cookingTime ? `
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <img src="${ICON_DATA_URIS.clock}" width="16" height="16" style="display: block; flex-shrink: 0;" />
-                  <span>${dish.recipe.cookingTime}</span>
-                </div>
-              ` : ''}
-              ${dish.recipe?.servings ? `
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <img src="${ICON_DATA_URIS.users}" width="16" height="16" style="display: block; flex-shrink: 0;" />
-                  <span>${dish.recipe.servings}</span>
-                </div>
-              ` : ''}
-            </div>
+             <!-- Meta info - table layout to avoid html2canvas flexbox alignment bugs -->
+             ${(dish.recipe?.cookingTime || dish.recipe?.servings) ? `
+               <table style="margin-bottom: 20px; font-size: 13px; color: #78716C; border-collapse: collapse;">
+                 <tbody>
+                   <tr>
+                     ${dish.recipe?.cookingTime ? `
+                       <td style="vertical-align: middle; padding-right: ${dish.recipe?.servings ? '24px' : '0'};">
+                         <table style="border-collapse: collapse;">
+                           <tbody>
+                             <tr>
+                               <td style="width: 16px; vertical-align: middle; padding-right: 6px;">
+                                 <img src="${ICON_DATA_URIS.clock}" width="16" height="16" style="display: block;" />
+                               </td>
+                               <td style="vertical-align: middle; white-space: nowrap; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">
+                                 ${dish.recipe.cookingTime}
+                               </td>
+                             </tr>
+                           </tbody>
+                         </table>
+                       </td>
+                     ` : ''}
+                     ${dish.recipe?.servings ? `
+                       <td style="vertical-align: middle;">
+                         <table style="border-collapse: collapse;">
+                           <tbody>
+                             <tr>
+                               <td style="width: 16px; vertical-align: middle; padding-right: 6px;">
+                                 <img src="${ICON_DATA_URIS.users}" width="16" height="16" style="display: block;" />
+                               </td>
+                               <td style="vertical-align: middle; white-space: nowrap; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">
+                                 ${dish.recipe.servings}
+                               </td>
+                             </tr>
+                           </tbody>
+                         </table>
+                       </td>
+                     ` : ''}
+                   </tr>
+                 </tbody>
+               </table>
+             ` : ''}
 
             <!-- Intro quote -->
             <p style="font-style: italic; color: #6B7280; border-left: 2px solid #B8860B; padding-left: 16px; margin: 0 0 24px 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
@@ -532,10 +574,18 @@ export function AdminExportDialog({
             <!-- Ingredients - using img tag with data URI for html2canvas -->
             ${dish.recipe?.ingredients ? `
               <div style="margin-bottom: 24px;">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                  <img src="${ICON_DATA_URIS.chefHat}" width="20" height="20" style="display: block; flex-shrink: 0;" />
-                  <h3 style="font-size: 16px; font-weight: 500; margin: 0; font-family: ${englishFontFamily};">Ingredients</h3>
-                </div>
+                 <table style="border-collapse: collapse; margin-bottom: 12px;">
+                   <tbody>
+                     <tr>
+                       <td style="width: 20px; vertical-align: middle; padding-right: 8px;">
+                         <img src="${ICON_DATA_URIS.chefHat}" width="20" height="20" style="display: block;" />
+                       </td>
+                       <td style="vertical-align: middle;">
+                         <h3 style="font-size: 16px; font-weight: 500; margin: 0; font-family: ${englishFontFamily};">Ingredients</h3>
+                       </td>
+                     </tr>
+                   </tbody>
+                 </table>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 12px; color: rgba(44, 44, 44, 0.8);">
                   ${ingredientsHtml}
                 </div>
