@@ -1,7 +1,7 @@
 // Refund Policy content - sourced from legal documentation package
 // Last Updated: January 16, 2026
 
-import type { LegalVersion } from './terms';
+import type { LegalVersion } from "./terms";
 
 export const refundVersions: LegalVersion[] = [
   { version: "2026-01-16", date: "January 16, 2026", label: "Latest" },
@@ -35,7 +35,7 @@ When you downgrade or cancel, you'll retain access to your current plan's featur
         heading: "4. How to Request a Refund",
         content: `To request a refund under our 30-day money-back guarantee:
 
-• Email us at info@whateat.xyz with the subject line "Refund Request"
+• Email us at info@eatae.xyz with the subject line "Refund Request"
 • Include your account email address and reason for your request
 • We process refund requests within 5–7 business days`,
       },
@@ -76,7 +76,7 @@ When you downgrade or cancel, you'll retain access to your current plan's featur
         heading: "10. Contact Information",
         content: `For refund-related inquiries:
 
-Email: info@whateat.xyz
+Email: info@eatae.xyz
 
 Response Time: Within 48 business hours`,
       },
@@ -107,7 +107,7 @@ Response Time: Within 48 business hours`,
         heading: "4. 如何申请退款",
         content: `要在我们的 30 天退款保证下申请退款：
 
-• 发送电子邮件至 info@whateat.xyz，主题行为"退款请求"
+• 发送电子邮件至 info@eatae.xyz，主题行为"退款请求"
 • 包含您的账户电子邮件地址和请求原因
 • 我们将在 5-7 个工作日内处理退款请求`,
       },
@@ -148,7 +148,7 @@ Response Time: Within 48 business hours`,
         heading: "10. 联系信息",
         content: `退款相关咨询：
 
-电子邮件：info@whateat.xyz
+电子邮件：info@eatae.xyz
 
 响应时间：48 个工作小时内`,
       },
@@ -177,7 +177,7 @@ const refundContent_2026_01_10 = {
         heading: "3. How to Request a Refund",
         content: `To request a refund under our 30-day money-back guarantee:
 
-• Email us at info@whateat.xyz with the subject line "Refund Request"
+• Email us at info@eatae.xyz with the subject line "Refund Request"
 • Include your account email address and the reason for your request
 • We process refund requests within 5–7 business days`,
       },
@@ -196,7 +196,7 @@ const refundContent_2026_01_10 = {
 
 • Your access continues until the end of your current billing period
 • No refunds will be issued for the remaining portion of your billing cycle unless covered by our 30-day money-back guarantee
-• To cancel, visit your Account page or email info@whateat.xyz`,
+• To cancel, visit your Account page or email info@eatae.xyz`,
       },
       {
         heading: "6. Billing Errors",
@@ -218,7 +218,7 @@ const refundContent_2026_01_10 = {
         heading: "9. Contact Information",
         content: `For refund-related inquiries:
 
-Email: info@whateat.xyz
+Email: info@eatae.xyz
 
 Response Time: Within 48 business hours`,
       },
@@ -243,7 +243,7 @@ Response Time: Within 48 business hours`,
         heading: "3. 如何申请退款",
         content: `要在我们的 30 天退款保证下申请退款：
 
-• 发送电子邮件至 info@whateat.xyz，主题行为"退款请求"
+• 发送电子邮件至 info@eatae.xyz，主题行为"退款请求"
 • 包含您的账户电子邮件地址和请求原因
 • 我们将在 5-7 个工作日内处理退款请求`,
       },
@@ -262,7 +262,7 @@ Response Time: Within 48 business hours`,
 
 • 您的访问权限将持续到当前计费期结束
 • 除非在我们的 30 天退款保证范围内，否则不会退还计费周期剩余部分的款项
-• 要取消，请访问您的账户页面或发送电子邮件至 info@whateat.xyz`,
+• 要取消，请访问您的账户页面或发送电子邮件至 info@eatae.xyz`,
       },
       {
         heading: "6. 账单错误",
@@ -284,7 +284,7 @@ Response Time: Within 48 business hours`,
         heading: "9. 联系信息",
         content: `退款相关咨询：
 
-电子邮件：info@whateat.xyz
+电子邮件：info@eatae.xyz
 
 响应时间：48 个工作小时内`,
       },
