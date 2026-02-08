@@ -1,7 +1,7 @@
 // Privacy Policy content - sourced from legal documentation package
 // Last Updated: January 16, 2026
 
-import type { LegalVersion } from './terms';
+import type { LegalVersion } from "./terms";
 
 export const privacyVersions: LegalVersion[] = [
   { version: "2026-01-16", date: "January 16, 2026", label: "Latest" },
@@ -24,7 +24,7 @@ const privacyContent_2026_01_16 = {
 Non-Personal Information:
 • Device information (browser type, OS)
 • Usage data (features used, time spent)
-• Generated menu content (not linked to identity unless saved)`
+• Generated menu content (not linked to identity unless saved)`,
       },
       {
         heading: "2. How We Use Your Information",
@@ -32,20 +32,20 @@ Non-Personal Information:
 • To provide account functionality and save your menus
 • To notify you about feature updates (if you join the waitlist)
 • To improve our AI models and service quality
-• To ensure compliance with applicable laws`
+• To ensure compliance with applicable laws`,
       },
       {
         heading: "3. Location Data Handling",
         content: `• We access your browser's geolocation only with explicit permission
 • Location data is stored temporarily during your session
 • We do not maintain persistent location histories
-• Location data is never sold to third parties`
+• Location data is never sold to third parties`,
       },
       {
         heading: "4. AI-Generated Content",
         content: `• Menu content is generated based on your inputs but is not considered personal data
 • Saved menus are associated with your account only if you choose to save them
-• We may anonymize and aggregate menu data to improve our AI models`
+• We may anonymize and aggregate menu data to improve our AI models`,
       },
       {
         heading: "5. Data Sharing",
@@ -53,7 +53,7 @@ Non-Personal Information:
 
 • Required by law (valid subpoena, court order)
 • With trusted service providers who process data on our behalf under strict confidentiality agreements (e.g., Google for authentication)
-• In connection with a business transfer (merger, acquisition) with prior notice`
+• In connection with a business transfer (merger, acquisition) with prior notice`,
       },
       {
         heading: "6. Data Retention",
@@ -63,7 +63,7 @@ Session data: Automatically deleted after 30 days of inactivity
 
 Generated menus (unsaved): Deleted when you close your browser session
 
-Saved menus: Retained until you delete your account, delete the specific menu, or downgrade to a plan with lower storage limits (e.g., Pro Host → Home Chef). In downgrade cases, excess menus remain viewable but cannot be edited or added beyond the new tier's limit.`
+Saved menus: Retained until you delete your account, delete the specific menu, or downgrade to a plan with lower storage limits (e.g., Pro Host → Home Chef). In downgrade cases, excess menus remain viewable but cannot be edited or added beyond the new tier's limit.`,
       },
       {
         heading: "7. Your Rights",
@@ -75,7 +75,7 @@ Saved menus: Retained until you delete your account, delete the specific menu, o
 • Object to processing
 • Withdraw consent (where applicable)
 
-To exercise these rights, contact info@whateat.xyz`
+To exercise these rights, contact info@eatae.xyz`,
       },
       {
         heading: "8. Security Measures",
@@ -84,26 +84,26 @@ To exercise these rights, contact info@whateat.xyz`
 • Encryption of data in transit (TLS 1.3)
 • Regular security assessments
 • Access controls limiting employee access to personal data
-• Data minimization practices`
+• Data minimization practices`,
       },
       {
         heading: "9. Children's Privacy",
-        content: `The Service is not intended for users under 16 years of age. We do not knowingly collect personal information from children.`
+        content: `The Service is not intended for users under 16 years of age. We do not knowingly collect personal information from children.`,
       },
       {
         heading: "10. International Data Transfers",
-        content: `Your data may be processed in countries other than your residence. By using our Service, you consent to such transfers under appropriate safeguards.`
+        content: `Your data may be processed in countries other than your residence. By using our Service, you consent to such transfers under appropriate safeguards.`,
       },
       {
         heading: "11. Policy Updates",
-        content: `We will notify users of material changes via email or in-app notification. Continued use after changes constitutes acceptance.`
+        content: `We will notify users of material changes via email or in-app notification. Continued use after changes constitutes acceptance.`,
       },
       {
         heading: "12. Contact Information",
-        content: `Privacy inquiries: info@whateat.xyz
-Data protection officer: info@whateat.xyz`
-      }
-    ]
+        content: `Privacy inquiries: info@eatae.xyz
+Data protection officer: info@eatae.xyz`,
+      },
+    ],
   },
   zh: {
     title: "隐私政策",
@@ -119,7 +119,7 @@ Data protection officer: info@whateat.xyz`
 非个人信息：
 • 设备信息（浏览器类型、操作系统）
 • 使用数据（使用的功能、花费的时间）
-• 生成的菜单内容（除非保存，否则不与身份关联）`
+• 生成的菜单内容（除非保存，否则不与身份关联）`,
       },
       {
         heading: "2. 我们如何使用您的信息",
@@ -127,20 +127,20 @@ Data protection officer: info@whateat.xyz`
 • 提供账户功能并保存您的菜单
 • 通知您功能更新（如果您加入等候名单）
 • 改进我们的 AI 模型和服务质量
-• 确保遵守适用法律`
+• 确保遵守适用法律`,
       },
       {
         heading: "3. 位置数据处理",
         content: `• 我们仅在获得明确许可后才访问您浏览器的地理位置
 • 位置数据在您的会话期间临时存储
 • 我们不维护持久的位置历史记录
-• 位置数据绝不会出售给第三方`
+• 位置数据绝不会出售给第三方`,
       },
       {
         heading: "4. AI 生成内容",
         content: `• 菜单内容根据您的输入生成，但不被视为个人数据
 • 保存的菜单仅在您选择保存时与您的账户关联
-• 我们可能会匿名化和汇总菜单数据以改进我们的 AI 模型`
+• 我们可能会匿名化和汇总菜单数据以改进我们的 AI 模型`,
       },
       {
         heading: "5. 数据共享",
@@ -148,7 +148,7 @@ Data protection officer: info@whateat.xyz`
 
 • 法律要求（有效传票、法院命令）
 • 与在严格保密协议下代表我们处理数据的受信任服务提供商（例如用于身份验证的 Google）
-• 与业务转让（合并、收购）相关，并事先通知`
+• 与业务转让（合并、收购）相关，并事先通知`,
       },
       {
         heading: "6. 数据保留",
@@ -158,7 +158,7 @@ Data protection officer: info@whateat.xyz`
 
 生成的菜单（未保存）：关闭浏览器会话时删除
 
-已保存的菜单：保留直到您删除账户、删除特定菜单，或降级到存储限制较低的计划（例如，专业主厨 → 家庭厨师）。在降级情况下，超出的菜单仍可查看，但无法编辑或添加超出新层级限制的内容。`
+已保存的菜单：保留直到您删除账户、删除特定菜单，或降级到存储限制较低的计划（例如，专业主厨 → 家庭厨师）。在降级情况下，超出的菜单仍可查看，但无法编辑或添加超出新层级限制的内容。`,
       },
       {
         heading: "7. 您的权利",
@@ -170,7 +170,7 @@ Data protection officer: info@whateat.xyz`
 • 反对处理
 • 撤回同意（如适用）
 
-要行使这些权利，请联系 info@whateat.xyz`
+要行使这些权利，请联系 info@eatae.xyz`,
       },
       {
         heading: "8. 安全措施",
@@ -179,27 +179,27 @@ Data protection officer: info@whateat.xyz`
 • 传输中数据加密（TLS 1.3）
 • 定期安全评估
 • 限制员工访问个人数据的访问控制
-• 数据最小化实践`
+• 数据最小化实践`,
       },
       {
         heading: "9. 儿童隐私",
-        content: `本服务不适用于16岁以下的用户。我们不会故意收集儿童的个人信息。`
+        content: `本服务不适用于16岁以下的用户。我们不会故意收集儿童的个人信息。`,
       },
       {
         heading: "10. 国际数据传输",
-        content: `您的数据可能在您居住国以外的国家/地区处理。使用我们的服务即表示您同意在适当保障下进行此类传输。`
+        content: `您的数据可能在您居住国以外的国家/地区处理。使用我们的服务即表示您同意在适当保障下进行此类传输。`,
       },
       {
         heading: "11. 政策更新",
-        content: `我们将通过电子邮件或应用内通知用户重大变更。变更后继续使用即表示接受。`
+        content: `我们将通过电子邮件或应用内通知用户重大变更。变更后继续使用即表示接受。`,
       },
       {
         heading: "12. 联系信息",
-        content: `隐私咨询：info@whateat.xyz
-数据保护官：info@whateat.xyz`
-      }
-    ]
-  }
+        content: `隐私咨询：info@eatae.xyz
+数据保护官：info@eatae.xyz`,
+      },
+    ],
+  },
 };
 
 // Previous version content (January 9, 2026)
@@ -217,7 +217,7 @@ const privacyContent_2026_01_09 = {
 
 Non-Personal Information:
 • Device information (browser type, OS)
-• Usage data (features used, time spent)`
+• Usage data (features used, time spent)`,
       },
       {
         heading: "2. How We Use Your Information",
@@ -225,20 +225,20 @@ Non-Personal Information:
 • To provide account functionality and save your menus
 • To notify you about feature updates (if you join the waitlist)
 • To improve our AI models and service quality
-• To ensure compliance with applicable laws`
+• To ensure compliance with applicable laws`,
       },
       {
         heading: "3. Location Data Handling",
         content: `• We access your browser's geolocation only with explicit permission
 • Location data is stored temporarily during your session
 • We do not maintain persistent location histories
-• Location data is never sold to third parties`
+• Location data is never sold to third parties`,
       },
       {
         heading: "4. AI-Generated Content",
         content: `• Menu content is generated based on your inputs but is not considered personal data
 • Saved menus are associated with your account only if you choose to save them
-• We may anonymize and aggregate menu data to improve our AI models`
+• We may anonymize and aggregate menu data to improve our AI models`,
       },
       {
         heading: "5. Data Sharing",
@@ -246,11 +246,11 @@ Non-Personal Information:
 
 • Required by law (valid subpoena, court order)
 • With trusted service providers who process data on our behalf under strict confidentiality agreements (e.g., Google for authentication)
-• In connection with a business transfer (merger, acquisition) with prior notice`
+• In connection with a business transfer (merger, acquisition) with prior notice`,
       },
       {
         heading: "6. Data Retention",
-        content: `Account information: Retained until you request deletion`
+        content: `Account information: Retained until you request deletion`,
       },
       {
         heading: "7. Your Rights",
@@ -262,7 +262,7 @@ Non-Personal Information:
 • Object to processing
 • Withdraw consent (where applicable)
 
-To exercise these rights, contact info@whateat.xyz`
+To exercise these rights, contact info@eatae.xyz`,
       },
       {
         heading: "8. Security Measures",
@@ -271,26 +271,26 @@ To exercise these rights, contact info@whateat.xyz`
 • Encryption of data in transit (TLS 1.3)
 • Regular security assessments
 • Access controls limiting employee access to personal data
-• Data minimization practices`
+• Data minimization practices`,
       },
       {
         heading: "9. Children's Privacy",
-        content: `The Service is not intended for users under 16 years of age. We do not knowingly collect personal information from children.`
+        content: `The Service is not intended for users under 16 years of age. We do not knowingly collect personal information from children.`,
       },
       {
         heading: "10. International Data Transfers",
-        content: `Your data may be processed in countries other than your residence. By using our Service, you consent to such transfers under appropriate safeguards.`
+        content: `Your data may be processed in countries other than your residence. By using our Service, you consent to such transfers under appropriate safeguards.`,
       },
       {
         heading: "11. Policy Updates",
-        content: `We will notify users of material changes via email or in-app notification. Continued use after changes constitutes acceptance.`
+        content: `We will notify users of material changes via email or in-app notification. Continued use after changes constitutes acceptance.`,
       },
       {
         heading: "12. Contact Information",
-        content: `Privacy inquiries: info@whateat.xyz
-Data protection officer: info@whateat.xyz`
-      }
-    ]
+        content: `Privacy inquiries: info@eatae.xyz
+Data protection officer: info@eatae.xyz`,
+      },
+    ],
   },
   zh: {
     title: "隐私政策",
@@ -305,7 +305,7 @@ Data protection officer: info@whateat.xyz`
 
 非个人信息：
 • 设备信息（浏览器类型、操作系统）
-• 使用数据（使用的功能、花费的时间）`
+• 使用数据（使用的功能、花费的时间）`,
       },
       {
         heading: "2. 我们如何使用您的信息",
@@ -313,20 +313,20 @@ Data protection officer: info@whateat.xyz`
 • 提供账户功能并保存您的菜单
 • 通知您功能更新（如果您加入等候名单）
 • 改进我们的 AI 模型和服务质量
-• 确保遵守适用法律`
+• 确保遵守适用法律`,
       },
       {
         heading: "3. 位置数据处理",
         content: `• 我们仅在获得明确许可后才访问您浏览器的地理位置
 • 位置数据在您的会话期间临时存储
 • 我们不维护持久的位置历史记录
-• 位置数据绝不会出售给第三方`
+• 位置数据绝不会出售给第三方`,
       },
       {
         heading: "4. AI 生成内容",
         content: `• 菜单内容根据您的输入生成，但不被视为个人数据
 • 保存的菜单仅在您选择保存时与您的账户关联
-• 我们可能会匿名化和汇总菜单数据以改进我们的 AI 模型`
+• 我们可能会匿名化和汇总菜单数据以改进我们的 AI 模型`,
       },
       {
         heading: "5. 数据共享",
@@ -334,11 +334,11 @@ Data protection officer: info@whateat.xyz`
 
 • 法律要求（有效传票、法院命令）
 • 与在严格保密协议下代表我们处理数据的受信任服务提供商（例如用于身份验证的 Google）
-• 与业务转让（合并、收购）相关，并事先通知`
+• 与业务转让（合并、收购）相关，并事先通知`,
       },
       {
         heading: "6. 数据保留",
-        content: `账户信息：保留直到您请求删除`
+        content: `账户信息：保留直到您请求删除`,
       },
       {
         heading: "7. 您的权利",
@@ -350,7 +350,7 @@ Data protection officer: info@whateat.xyz`
 • 反对处理
 • 撤回同意（如适用）
 
-要行使这些权利，请联系 info@whateat.xyz`
+要行使这些权利，请联系 info@eatae.xyz`,
       },
       {
         heading: "8. 安全措施",
@@ -359,27 +359,27 @@ Data protection officer: info@whateat.xyz`
 • 传输中数据加密（TLS 1.3）
 • 定期安全评估
 • 限制员工访问个人数据的访问控制
-• 数据最小化实践`
+• 数据最小化实践`,
       },
       {
         heading: "9. 儿童隐私",
-        content: `本服务不适用于16岁以下的用户。我们不会故意收集儿童的个人信息。`
+        content: `本服务不适用于16岁以下的用户。我们不会故意收集儿童的个人信息。`,
       },
       {
         heading: "10. 国际数据传输",
-        content: `您的数据可能在您居住国以外的国家/地区处理。使用我们的服务即表示您同意在适当保障下进行此类传输。`
+        content: `您的数据可能在您居住国以外的国家/地区处理。使用我们的服务即表示您同意在适当保障下进行此类传输。`,
       },
       {
         heading: "11. 政策更新",
-        content: `我们将通过电子邮件或应用内通知用户重大变更。变更后继续使用即表示接受。`
+        content: `我们将通过电子邮件或应用内通知用户重大变更。变更后继续使用即表示接受。`,
       },
       {
         heading: "12. 联系信息",
-        content: `隐私咨询：info@whateat.xyz
-数据保护官：info@whateat.xyz`
-      }
-    ]
-  }
+        content: `隐私咨询：info@eatae.xyz
+数据保护官：info@eatae.xyz`,
+      },
+    ],
+  },
 };
 
 // Version map for easy lookup
