@@ -43,7 +43,7 @@ CREATE POLICY "Admin can view all feedback"
 ON public.menu_feedback
 FOR SELECT
 USING (
-  (SELECT email FROM auth.users WHERE id = auth.uid()) = 'info@whateat.xyz'
+  (SELECT email FROM auth.users WHERE id = auth.uid()) = 'info@eatae.xyz'
 );
 
 -- Create trigger for updated_at
