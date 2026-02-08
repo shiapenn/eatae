@@ -7,7 +7,7 @@ export interface LegalVersion {
   label?: string; // e.g., "Latest"
 }
 
-export const termsVersions: LegalVersion[] = [info@eatae.xyz
+export const termsVersions: LegalVersion[] = [
   { version: "2026-01-16", date: "January 16, 2026", label: "Latest" },
   { version: "2026-01-10", date: "January 10, 2026" },
 ];
