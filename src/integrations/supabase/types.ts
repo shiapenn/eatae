@@ -106,6 +106,7 @@ export type Database = {
           intended_action: string
           menu_id: string | null
           tier_selection: string | null
+          used_at: string | null
           user_id: string
         }
         Insert: {
@@ -116,6 +117,7 @@ export type Database = {
           intended_action: string
           menu_id?: string | null
           tier_selection?: string | null
+          used_at?: string | null
           user_id: string
         }
         Update: {
@@ -126,6 +128,7 @@ export type Database = {
           intended_action?: string
           menu_id?: string | null
           tier_selection?: string | null
+          used_at?: string | null
           user_id?: string
         }
         Relationships: [

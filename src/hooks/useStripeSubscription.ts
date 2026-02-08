@@ -247,25 +247,37 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     }
   }, [user]);
 
-  // Restore payment context after payment
+  // Restore payment context after payment (with replay attack prevention)
+  // Uses atomic update to mark context as used before returning data
   const restorePaymentContext = useCallback(async (
     contextId: string
   ): Promise<{ menuId?: string; intendedAction?: string } | null> => {
     if (!user) return null;
 
     try {
-      const { data, error: selectError } = await supabase
+      // Atomically mark the context as used and retrieve data in one operation
+      // This prevents replay attacks by ensuring a context can only be consumed once
+      const { data, error: updateError } = await supabase
         .from('payment_contexts')
-        .select('menu_id, intended_action')
+        .update({ used_at: new Date().toISOString() })
         .eq('id', contextId)
         .eq('user_id', user.id)
+        .is('used_at', null) // Only update if not already used
+        .select('menu_id, intended_action')
         .maybeSingle();
 
-      if (selectError || !data) {
+      if (updateError) {
+        console.error('Error marking payment context as used:', updateError);
         return null;
       }
 
-      // Delete the context after retrieval
+      // If no data returned, the context was already used or doesn't exist
+      if (!data) {
+        console.warn('Payment context not found or already used:', contextId);
+        return null;
+      }
+
+      // Clean up: delete the used context
       await supabase
         .from('payment_contexts')
         .delete()
