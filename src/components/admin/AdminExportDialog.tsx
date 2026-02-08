@@ -82,6 +82,33 @@ function getFontFamily(text: string, preferChinese = false): string {
   return ENGLISH_FONT_FAMILY;
 }
 
+/**
+ * SVG Icons as data URIs for html2canvas compatibility
+ * html2canvas has bugs with inline SVG rendering - using <img> with data URIs fixes alignment
+ */
+const ICON_DATA_URIS = {
+  warning: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>')}`,
+  clock: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>')}`,
+  users: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>')}`,
+  chefHat: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" x2="18" y1="17" y2="17"/></svg>')}`,
+  lightbulb: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>')}`,
+};
+
+/**
+ * Wait for all images in a container to load
+ */
+async function waitForImages(container: HTMLElement): Promise<void> {
+  const images = container.querySelectorAll('img');
+  const promises = Array.from(images).map(img => {
+    if (img.complete) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      img.onload = () => resolve();
+      img.onerror = () => resolve(); // Don't block on errors
+    });
+  });
+  await Promise.all(promises);
+}
+
 export function AdminExportDialog({
   open,
   onOpenChange,
@@ -393,42 +420,40 @@ export function AdminExportDialog({
         const chineseFontFamily = CHINESE_FONT_FAMILY;
         const englishFontFamily = ENGLISH_FONT_FAMILY;
 
-        // Build ingredients HTML
+        // Build ingredients HTML - using CSS-drawn circles instead of character bullets for html2canvas
         const ingredientsHtml = dish.recipe?.ingredients 
           ? (Array.isArray(dish.recipe.ingredients) 
               ? dish.recipe.ingredients 
               : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`)
             ).map(ing => `
               <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-                <span style="color: #B8860B; margin-top: 2px;">•</span>
+                <div style="flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: #B8860B; margin-top: 6px;"></div>
                 <span style="font-family: ${getFontFamily(String(ing), isChinese)};">${String(ing)}</span>
               </div>
             `).join('')
           : '';
 
-        // Build steps HTML
+        // Build steps HTML - using CSS circles for step numbers (html2canvas compatible)
         const stepsHtml = dish.recipe?.steps 
           ? dish.recipe.steps.map((step, idx) => `
               <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
-                <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; line-height: 1;">
+                <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 500;">
                   ${idx + 1}
-                </span>
-                <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; padding-top: 4px; font-family: ${getFontFamily(step, isChinese)};">
+                </div>
+                <p style="font-size: 12px; color: rgba(44, 44, 44, 0.8); line-height: 1.6; margin: 0; padding-top: 3px; font-family: ${getFontFamily(step, isChinese)};">
                   ${step}
                 </p>
               </div>
             `).join('')
           : '';
 
-        // Build tips HTML
+        // Build tips HTML - using img tag with data URI for html2canvas compatibility
         const tipsHtml = dish.recipe?.tips 
           ? `
             <div style="background: rgba(184, 134, 11, 0.05); border-radius: 8px; padding: 16px; margin-top: 16px;">
-              <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; line-height: 1;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
-                  <path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
-                </svg>
-                <span style="font-size: 12px; font-weight: 500; color: #B8860B; line-height: 16px; font-family: ${englishFontFamily};">Chef's Tips</span>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <img src="${ICON_DATA_URIS.lightbulb}" width="16" height="16" style="display: block; flex-shrink: 0;" />
+                <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
               </div>
               <p style="font-size: 12px; color: rgba(44, 44, 44, 0.7); margin: 0; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
                 ${dish.recipe.tips}
@@ -472,12 +497,9 @@ export function AdminExportDialog({
               ` : '')}
             </div>
 
-            <!-- Safety Banner -->
+            <!-- Safety Banner - using img tag with data URI for html2canvas -->
             <div style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;">
-                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                <path d="M12 9v4M12 17h.01"/>
-              </svg>
+              <img src="${ICON_DATA_URIS.warning}" width="20" height="20" style="display: block; flex-shrink: 0; margin-top: 2px;" />
               <div>
                 <p style="font-size: 12px; font-weight: 600; color: #D97706; margin: 0 0 4px 0; font-family: ${englishFontFamily};">⚠ Safety First</p>
                 <p style="font-size: 11px; color: #92400E; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
@@ -486,25 +508,18 @@ export function AdminExportDialog({
               </div>
             </div>
 
-            <!-- Meta info -->
+            <!-- Meta info - using img tags with data URIs for html2canvas -->
             <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 20px; font-size: 13px; color: #78716C;">
               ${dish.recipe?.cookingTime ? `
-                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12,6 12,12 16,14"/>
-                  </svg>
-                  <span style="line-height: 16px;">${dish.recipe.cookingTime}</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <img src="${ICON_DATA_URIS.clock}" width="16" height="16" style="display: block; flex-shrink: 0;" />
+                  <span>${dish.recipe.cookingTime}</span>
                 </div>
               ` : ''}
               ${dish.recipe?.servings ? `
-                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                  </svg>
-                  <span style="line-height: 16px;">${dish.recipe.servings}</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <img src="${ICON_DATA_URIS.users}" width="16" height="16" style="display: block; flex-shrink: 0;" />
+                  <span>${dish.recipe.servings}</span>
                 </div>
               ` : ''}
             </div>
@@ -514,15 +529,12 @@ export function AdminExportDialog({
               ${dish.intro}
             </p>
 
-            <!-- Ingredients -->
+            <!-- Ingredients - using img tag with data URI for html2canvas -->
             ${dish.recipe?.ingredients ? `
               <div style="margin-bottom: 24px;">
-                <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; line-height: 1;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
-                    <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
-                    <line x1="6" x2="18" y1="17" y2="17"/>
-                  </svg>
-                  <h3 style="font-size: 16px; font-weight: 500; margin: 0; line-height: 20px; font-family: ${englishFontFamily};">Ingredients</h3>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                  <img src="${ICON_DATA_URIS.chefHat}" width="20" height="20" style="display: block; flex-shrink: 0;" />
+                  <h3 style="font-size: 16px; font-weight: 500; margin: 0; font-family: ${englishFontFamily};">Ingredients</h3>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 12px; color: rgba(44, 44, 44, 0.8);">
                   ${ingredientsHtml}
@@ -552,7 +564,8 @@ export function AdminExportDialog({
         `;
 
         await document.fonts.ready;
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await waitForImages(root); // Wait for all img tags to load
+        await new Promise(resolve => setTimeout(resolve, 50));
 
         const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
           scale: 2,
