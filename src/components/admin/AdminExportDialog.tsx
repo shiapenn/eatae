@@ -457,7 +457,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           ? `
             <div style="background: rgba(184, 134, 11, 0.05); border-radius: 8px; padding: 16px; margin-top: 16px;">
               <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="display: block; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="flex-shrink: 0;">
                   <path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
                 </svg>
                 <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
@@ -533,7 +533,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               ${
                 dish.recipe?.cookingTime
                   ? `
-                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
+                <div style="display: inline-flex; align-items: center; gap: 6px;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="flex-shrink: 0;">
                     <circle cx="12" cy="12" r="10"/>
                     <polyline points="12,6 12,12 16,14"/>
@@ -546,13 +546,13 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               ${
                 dish.recipe?.servings
                   ? `
-                <div style="display: inline-flex; align-items: center; gap: 6px; line-height: 1;">
+                <div style="display: inline-flex; align-items: center; gap: 6px;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" style="flex-shrink: 0;">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                     <circle cx="9" cy="7" r="4"/>
                     <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
                   </svg>
-                  <span style="line-height: 16px;">${dish.recipe.servings}</span>
+                  <span>${dish.recipe.servings}</span>
                 </div>
               `
                   : ""
