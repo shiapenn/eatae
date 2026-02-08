@@ -35,6 +35,7 @@ import {
   ThumbsDown,
   Loader2,
   ExternalLink,
+  AlertCircle,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -63,6 +64,7 @@ const REASON_LABELS: Record<string, string> = {
 export default function MenuFeedbackReview() {
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [ratingFilter, setRatingFilter] = useState<"all" | "up" | "down">("all");
   const [reasonFilter, setReasonFilter] = useState<string>("all");
@@ -73,9 +75,10 @@ export default function MenuFeedbackReview() {
 
   async function loadFeedback() {
     setIsLoading(true);
+    setError(null);
     try {
       // Fetch feedback with menu names
-      const { data: feedback, error } = await supabase
+      const { data: feedback, error: feedbackError } = await supabase
         .from("menu_feedback")
         .select(`
           id,
@@ -89,37 +92,41 @@ export default function MenuFeedbackReview() {
         `)
         .order("updated_at", { ascending: false });
 
-      if (error) throw error;
+      if (feedbackError) throw feedbackError;
+      if (!feedback || feedback.length === 0) {
+        setFeedbackData([]);
+        return;
+      }
 
-      // Fetch menu names for each feedback
-      const menuIds = [...new Set(feedback?.map((f) => f.menu_id) || [])];
-      const { data: menus } = await supabase
-        .from("saved_menus")
-        .select("id, menu_name")
-        .in("id", menuIds);
+      // Batch fetch related data in parallel
+      const menuIds = [...new Set(feedback.map((f) => f.menu_id))];
+      const userIds = [...new Set(feedback.map((f) => f.user_id))];
 
-      const menuMap = new Map(menus?.map((m) => [m.id, m.menu_name]) || []);
+      const [menusResult, profilesResult] = await Promise.all([
+        supabase.from("saved_menus").select("id, menu_name").in("id", menuIds),
+        supabase.from("profiles").select("user_id, email").in("user_id", userIds),
+      ]);
 
-      // Fetch user emails from profiles
-      const userIds = [...new Set(feedback?.map((f) => f.user_id) || [])];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, email")
-        .in("user_id", userIds);
+      // Build lookup maps for O(1) access
+      const menuMap = new Map(
+        menusResult.data?.map((m) => [m.id, m.menu_name]) || []
+      );
+      const userMap = new Map(
+        profilesResult.data?.map((p) => [p.user_id, p.email]) || []
+      );
 
-      const userMap = new Map(profiles?.map((p) => [p.user_id, p.email]) || []);
-
-      const enrichedData: FeedbackRow[] =
-        feedback?.map((f) => ({
-          ...f,
-          rating: f.rating as "up" | "down",
-          menu_name: menuMap.get(f.menu_id) || "Unknown Menu",
-          user_email: userMap.get(f.user_id) || "Unknown User",
-        })) || [];
+      // Single pass enrichment
+      const enrichedData: FeedbackRow[] = feedback.map((f) => ({
+        ...f,
+        rating: f.rating as "up" | "down",
+        menu_name: menuMap.get(f.menu_id) || "Unknown Menu",
+        user_email: userMap.get(f.user_id) || "Unknown User",
+      }));
 
       setFeedbackData(enrichedData);
     } catch (e) {
       console.error("Failed to load feedback:", e);
+      setError("Failed to load feedback data. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -189,6 +196,14 @@ export default function MenuFeedbackReview() {
 
   return (
     <AdminLayout title="Menu Feedback Review">
+      {/* Error State */}
+      {error && (
+        <div className="mb-6 flex items-start gap-2 p-4 rounded-lg bg-destructive/10 text-destructive text-sm">
+          <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Stats Cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-card border border-border rounded-lg p-4">
@@ -197,9 +212,9 @@ export default function MenuFeedbackReview() {
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm text-muted-foreground flex items-center gap-1">
-            <ThumbsUp className="w-4 h-4 text-emerald-600" /> Positive
+            <ThumbsUp className="w-4 h-4 text-success" /> Positive
           </p>
-          <p className="text-2xl font-semibold text-emerald-600">
+          <p className="text-2xl font-semibold text-success">
             {stats.thumbsUp}
           </p>
         </div>
@@ -308,7 +323,7 @@ export default function MenuFeedbackReview() {
                       {row.rating === "up" ? (
                         <Badge
                           variant="outline"
-                          className="border-emerald-600 text-emerald-600"
+                          className="border-success text-success"
                         >
                           <ThumbsUp className="w-3 h-3 mr-1" />
                           Up

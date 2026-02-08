@@ -12,9 +12,8 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { 
-  LayoutDashboard, 
   FileText, 
-  Calendar,
+  MessageSquare,
   ChevronLeft,
   LogOut,
   Menu,
@@ -40,8 +39,12 @@ const TOOLKIT_ITEMS = [
     path: '/admin/toolkits/menu-dish-review',
     icon: FileText,
   },
-  // Future tools can be added here:
-  // { id: 'events', label: 'Events Manager', path: '/admin/toolkits/events', icon: Calendar },
+  {
+    id: 'menu-feedback',
+    label: 'Menu Feedback',
+    path: '/admin/toolkits/menu-feedback',
+    icon: MessageSquare,
+  },
 ];
 
 interface AdminLayoutProps {
