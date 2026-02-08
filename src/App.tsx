@@ -21,6 +21,7 @@ import { Navigate } from "react-router-dom";
 // Admin Pages
 import { AdminAuthGuard } from "@/components/admin";
 import MenuDishReview from "./pages/admin/toolkits/MenuDishReview";
+import MenuFeedbackReview from "./pages/admin/toolkits/MenuFeedbackReview";
 
 // QueryClient instance for react-query
 const queryClient = new QueryClient();
@@ -50,6 +51,14 @@ const App = () => (
                 element={
                   <AdminAuthGuard>
                     <MenuDishReview />
+                  </AdminAuthGuard>
+                }
+              />
+              <Route
+                path="/admin/toolkits/menu-feedback"
+                element={
+                  <AdminAuthGuard>
+                    <MenuFeedbackReview />
                   </AdminAuthGuard>
                 }
               />

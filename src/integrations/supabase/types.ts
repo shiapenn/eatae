@@ -56,6 +56,47 @@ export type Database = {
         }
         Relationships: []
       }
+      menu_feedback: {
+        Row: {
+          created_at: string
+          id: string
+          menu_id: string
+          other_text: string | null
+          rating: string
+          reason: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          menu_id: string
+          other_text?: string | null
+          rating: string
+          reason?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          menu_id?: string
+          other_text?: string | null
+          rating?: string
+          reason?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_feedback_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_contexts: {
         Row: {
           billing_cycle: string | null

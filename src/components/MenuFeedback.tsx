@@ -1,8 +1,8 @@
 /**
  * ## Modification Guide
  * 1. Design Tweak: Update styles via Tailwind classes, colors from design tokens
- * 2. Logic Swap: Modify the feedback submission logic or add API integration
- * 3. Data Source: localStorage for persistence (saved menus), console.log for submission
+ * 2. Logic Swap: Modify the feedback submission logic in useMenuFeedback hook
+ * 3. Data Source: Supabase menu_feedback table with upsert on (menu_id, user_id)
  * 4. i18n: All strings from src/i18n/locales/{en,zh}.json under "menuFeedback" key
  */
 
@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 type FeedbackRating = "up" | "down" | null;
 type FeedbackReason =
@@ -24,51 +26,89 @@ type FeedbackReason =
   | "narrative_cohesion"
   | "other";
 
-const STORAGE_KEY_PREFIX = "menu_feedback_";
-
-interface StoredFeedback {
-  rating: FeedbackRating;
-  reason?: FeedbackReason;
-  otherText?: string;
-}
-
 /**
- * Hook to manage menu feedback state
+ * Hook to manage menu feedback state with Supabase persistence
  */
-export function useMenuFeedback(menuId: string, isSaved: boolean) {
+export function useMenuFeedback(menuId: string) {
+  const { user } = useAuth();
   const [rating, setRating] = useState<FeedbackRating>(null);
   const [showFeedbackModule, setShowFeedbackModule] = useState(false);
   const [selectedReason, setSelectedReason] = useState<FeedbackReason | null>(null);
   const [otherText, setOtherText] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load persisted feedback for saved menus
+  // Load existing feedback from Supabase on mount
   useEffect(() => {
-    if (isSaved) {
-      const stored = localStorage.getItem(`${STORAGE_KEY_PREFIX}${menuId}`);
-      if (stored) {
-        try {
-          const parsed: StoredFeedback = JSON.parse(stored);
-          setRating(parsed.rating);
-          if (parsed.reason) setSelectedReason(parsed.reason);
-          if (parsed.otherText) setOtherText(parsed.otherText);
-        } catch (e) {
-          console.warn("Failed to parse stored feedback:", e);
+    async function loadFeedback() {
+      if (!user || !menuId) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from("menu_feedback")
+          .select("rating, reason, other_text")
+          .eq("menu_id", menuId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.error("Failed to load feedback:", error);
+        } else if (data) {
+          setRating(data.rating as FeedbackRating);
+          if (data.reason) setSelectedReason(data.reason as FeedbackReason);
+          if (data.other_text) setOtherText(data.other_text);
         }
+      } catch (e) {
+        console.error("Error loading feedback:", e);
+      } finally {
+        setIsLoading(false);
       }
     }
-  }, [menuId, isSaved]);
 
-  // Persist feedback when saved
-  const persistFeedback = (newRating: FeedbackRating, reason?: FeedbackReason, text?: string) => {
-    if (isSaved) {
-      const data: StoredFeedback = { rating: newRating };
-      if (reason) data.reason = reason;
-      if (text) data.otherText = text;
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${menuId}`, JSON.stringify(data));
+    loadFeedback();
+  }, [menuId, user]);
+
+  // Persist feedback to Supabase
+  const persistFeedback = async (
+    newRating: FeedbackRating,
+    reason?: FeedbackReason | null,
+    text?: string
+  ) => {
+    if (!user || !menuId) return;
+
+    try {
+      if (newRating === null) {
+        // Delete feedback if rating is cleared
+        await supabase
+          .from("menu_feedback")
+          .delete()
+          .eq("menu_id", menuId)
+          .eq("user_id", user.id);
+      } else {
+        // Upsert feedback
+        await supabase.from("menu_feedback").upsert(
+          {
+            menu_id: menuId,
+            user_id: user.id,
+            rating: newRating,
+            reason: reason || null,
+            other_text: reason === "other" ? text || null : null,
+          },
+          {
+            onConflict: "menu_id,user_id",
+          }
+        );
+      }
+    } catch (e) {
+      console.error("Error persisting feedback:", e);
     }
   };
 
   const handleRatingClick = (clickedRating: FeedbackRating) => {
+    if (!user) return; // Require auth
+
     if (rating === clickedRating) {
       // Deselect
       setRating(null);
@@ -85,21 +125,17 @@ export function useMenuFeedback(menuId: string, isSaved: boolean) {
         setShowFeedbackModule(false);
         setSelectedReason(null);
         setOtherText("");
+        persistFeedback(clickedRating);
       }
-      persistFeedback(clickedRating);
     }
   };
 
   const handleSubmitFeedback = () => {
-    const feedbackData = {
-      menuId,
+    persistFeedback(
       rating,
-      reason: selectedReason,
-      otherText: selectedReason === "other" ? otherText : undefined,
-      timestamp: new Date().toISOString(),
-    };
-    console.log("Menu Feedback Submitted:", feedbackData);
-    persistFeedback(rating, selectedReason || undefined, selectedReason === "other" ? otherText : undefined);
+      selectedReason,
+      selectedReason === "other" ? otherText : undefined
+    );
     setShowFeedbackModule(false);
   };
 
@@ -112,6 +148,8 @@ export function useMenuFeedback(menuId: string, isSaved: boolean) {
     showFeedbackModule,
     selectedReason,
     otherText,
+    isLoading,
+    isAuthenticated: !!user,
     handleRatingClick,
     handleSubmitFeedback,
     handleCloseFeedbackModule,
@@ -123,12 +161,17 @@ export function useMenuFeedback(menuId: string, isSaved: boolean) {
 interface MenuFeedbackIconsProps {
   rating: FeedbackRating;
   onRatingClick: (rating: FeedbackRating) => void;
+  disabled?: boolean;
 }
 
 /**
  * Thumbs Up/Down icons component - renders inline with other action icons
  */
-export function MenuFeedbackIcons({ rating, onRatingClick }: MenuFeedbackIconsProps) {
+export function MenuFeedbackIcons({
+  rating,
+  onRatingClick,
+  disabled,
+}: MenuFeedbackIconsProps) {
   const { t } = useLanguage();
 
   return (
@@ -137,7 +180,8 @@ export function MenuFeedbackIcons({ rating, onRatingClick }: MenuFeedbackIconsPr
         variant="ghost"
         size="icon"
         onClick={() => onRatingClick("up")}
-        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+        disabled={disabled}
+        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5 disabled:opacity-50"
         aria-label={t.menuFeedback.thumbsUp}
       >
         <ThumbsUp
@@ -148,7 +192,8 @@ export function MenuFeedbackIcons({ rating, onRatingClick }: MenuFeedbackIconsPr
         variant="ghost"
         size="icon"
         onClick={() => onRatingClick("down")}
-        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
+        disabled={disabled}
+        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5 disabled:opacity-50"
         aria-label={t.menuFeedback.thumbsDown}
       >
         <ThumbsDown
@@ -183,7 +228,10 @@ export function FeedbackModule({
 }: FeedbackModuleProps) {
   const { t } = useLanguage();
 
-  const feedbackReasons: { value: FeedbackReason; labelKey: keyof typeof t.menuFeedback }[] = [
+  const feedbackReasons: {
+    value: FeedbackReason;
+    labelKey: keyof typeof t.menuFeedback;
+  }[] = [
     { value: "ingredient_authenticity", labelKey: "ingredientAuthenticity" },
     { value: "technique_justification", labelKey: "techniqueJustification" },
     { value: "budget_alignment", labelKey: "budgetAlignment" },
@@ -199,8 +247,12 @@ export function FeedbackModule({
       {/* Header with close button */}
       <div className="flex items-start justify-between mb-3">
         <div>
-          <h4 className="font-serif text-base text-charcoal">{t.menuFeedback.title}</h4>
-          <p className="text-xs text-muted-foreground mt-0.5">{t.menuFeedback.subtitle}</p>
+          <h4 className="font-serif text-base text-charcoal">
+            {t.menuFeedback.title}
+          </h4>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t.menuFeedback.subtitle}
+          </p>
         </div>
         <button
           onClick={onClose}
@@ -250,7 +302,9 @@ export function FeedbackModule({
       {/* Submit Button */}
       <Button
         onClick={onSubmit}
-        disabled={!selectedReason || (selectedReason === "other" && !otherText.trim())}
+        disabled={
+          !selectedReason || (selectedReason === "other" && !otherText.trim())
+        }
         className="w-full mt-4 bg-charcoal hover:bg-charcoal/90 text-ivory"
         size="sm"
       >
