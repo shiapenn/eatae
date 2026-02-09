@@ -297,62 +297,6 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
   return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
 }
 
-// ============= Pricing Normalization =============
-// The generator may sometimes emit dish costs as per-person totals.
-// Our UI contract expects dish.cost and menu.totalCost to be totals for the *entire party*.
-function roundMoney(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-function sumDishCosts(dishes: unknown): number {
-  if (!Array.isArray(dishes)) return 0;
-  return dishes.reduce((acc, dish) => {
-    const cost = (dish as Record<string, unknown>)?.cost;
-    return acc + (typeof cost === "number" && Number.isFinite(cost) ? cost : 0);
-  }, 0);
-}
-
-function relDist(a: number, b: number): number {
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return Number.POSITIVE_INFINITY;
-  return Math.abs(a - b) / b;
-}
-
-function normalizeMenuPricing(menu: unknown, input: MenuInput): unknown {
-  if (!menu || typeof menu !== "object") return menu;
-
-  const diners = typeof input.persons === "number" && input.persons > 0 ? input.persons : 1;
-  const budgetPerPerson = typeof input.budget === "number" && input.budget > 0 ? input.budget : 0;
-  const totalBudget = budgetPerPerson * diners;
-
-  const m = menu as Record<string, unknown>;
-  const dishes = m.dishes;
-  if (!Array.isArray(dishes)) return menu;
-
-  const dishSum = sumDishCosts(dishes);
-  if (!Number.isFinite(dishSum) || dishSum <= 0) {
-    return { ...m, totalCost: 0 };
-  }
-
-  // If the sum is much closer to budget-per-person than total-budget, treat it as per-person totals.
-  const looksPerPerson =
-    diners > 1 &&
-    budgetPerPerson > 0 &&
-    relDist(dishSum, budgetPerPerson) <= 0.35 &&
-    relDist(dishSum, totalBudget) > 0.35;
-
-  const scaledDishes = looksPerPerson
-    ? dishes.map((dish) => {
-        const d = dish as Record<string, unknown>;
-        const cost = d.cost;
-        const scaledCost = typeof cost === "number" && Number.isFinite(cost) ? roundMoney(cost * diners) : cost;
-        return { ...d, cost: scaledCost };
-      })
-    : dishes;
-
-  const normalizedTotal = sumDishCosts(scaledDishes);
-  return { ...m, dishes: scaledDishes, totalCost: normalizedTotal };
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -844,10 +788,6 @@ CRITICAL REQUIREMENT for carteBlanche.phrase:
         });
       }
     }
-
-    // Normalize pricing so dish costs reflect whole-party totals (not per-person totals).
-    menu = normalizeMenuPricing(menu, input);
-
     console.log("Menu generated successfully");
 
     return new Response(JSON.stringify({ menu }), {
