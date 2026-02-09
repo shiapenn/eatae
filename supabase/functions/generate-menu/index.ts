@@ -538,7 +538,7 @@ ${
 }
 
 # Guidelines
-- Create (Number of guests + 1, even) dishes that build a cohesive dining narrative
+- Create 4-6 dishes that build a cohesive dining narrative
 - Consider the location's local ingredients and seasonality for the date
 - Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly
