@@ -1,16 +1,3 @@
-/**
- * Admin Menu Export Dialog
- *
- * ## Modification Guide
- * - **Add Export Formats**: Extend FORMAT_OPTIONS array
- * - **Add Scopes**: Extend SCOPE_OPTIONS array
- * - **Change PDF Styling**: Modify generateDishPdf or use pdfTemplates
- *
- * ## Data Source
- * - Uses templates from @/lib/pdfTemplates for Full Menu export
- * - Matches user-facing export experience for template consistency
- */
-
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,17 +11,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Loader2,
-  Download,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-  Clock,
-  Users,
-  ChefHat,
-  Lightbulb,
-} from "lucide-react";
+import { Loader2, Download, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -479,6 +456,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
   /**
    * Export Individual Dishes PDF with full recipe content
    * Matches the RecipeModal view: safety banner, cook time, servings, intro, ingredients, steps, tips, provenance
+   *
+   * CHANGELOG:
+   * - Replaced all Flexbox and Grid layouts with Tables and Inline-Block
+   * - html2canvas has poor support for flex-gap, causing elements to float/misalign
+   * - Tables ensure rigid structure for icons, bullets, and side-by-side content
    */
   const exportDishesPdf = async () => {
     let tempContainer: HTMLDivElement | null = null;
@@ -515,7 +497,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         const chineseFontFamily = CHINESE_FONT_FAMILY;
         const englishFontFamily = ENGLISH_FONT_FAMILY;
 
-        // Build ingredients HTML - using CSS-drawn circles instead of character bullets for html2canvas
+        // Build ingredients HTML
+        // FIX: Replaced Flexbox with Table for individual items + Inline-Block for the list (replaces Grid)
         const ingredientsHtml = dish.recipe?.ingredients
           ? (Array.isArray(dish.recipe.ingredients)
               ? dish.recipe.ingredients
@@ -523,9 +506,19 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             )
               .map(
                 (ing) => `
-              <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-                <div style="flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: #B8860B; margin-top: 6px;"></div>
-                <span style="font-family: ${getFontFamily(String(ing), isChinese)};">${String(ing)}</span>
+              <div style="display: inline-block; width: 48%; vertical-align: top; margin-bottom: 8px;">
+                 <table style="width: 100%; border-collapse: collapse;">
+                   <tbody>
+                     <tr>
+                       <td style="width: 12px; vertical-align: top; padding-top: 6px;">
+                         <div style="width: 6px; height: 6px; border-radius: 50%; background: #B8860B;"></div>
+                       </td>
+                       <td style="vertical-align: top;">
+                         <span style="font-family: ${getFontFamily(String(ing), isChinese)}; line-height: 1.4; display: block;">${String(ing)}</span>
+                       </td>
+                     </tr>
+                   </tbody>
+                 </table>
               </div>
             `,
               )
@@ -541,7 +534,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 <tbody>
                   <tr>
                     <td style="width: 24px; vertical-align: top; padding-right: 12px;">
-                      <div style="width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; font-weight: 500; line-height: 24px; text-align: center; font-family: ${englishFontFamily};">
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: rgba(184, 134, 11, 0.1); color: #B8860B; font-size: 12px; font-weight: 500; line-height: 24px; text-align: center; font-family: ${englishFontFamily}; display: block;">
                         ${idx + 1}
                       </div>
                     </td>
@@ -584,11 +577,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         // Build provenance HTML
         const provenanceItems = [
           dish.harvestCoords &&
-            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Origin: ${dish.harvestCoords}</span>`,
+            `<span style="display: inline-block; margin-right: 16px; white-space: nowrap;"><span style="color: #B8860B;">◉</span> Origin: ${dish.harvestCoords}</span>`,
           dish.harvestTime &&
-            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Season: ${dish.harvestTime}</span>`,
+            `<span style="display: inline-block; margin-right: 16px; white-space: nowrap;"><span style="color: #B8860B;">◉</span> Season: ${dish.harvestTime}</span>`,
           dish.flavorMolecule &&
-            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Key: ${dish.flavorMolecule}</span>`,
+            `<span style="display: inline-block; margin-right: 16px; white-space: nowrap;"><span style="color: #B8860B;">◉</span> Key: ${dish.flavorMolecule}</span>`,
         ].filter(Boolean);
 
         const provenanceHtml =
@@ -596,7 +589,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             ? `
             <div style="border-top: 1px solid rgba(120, 113, 108, 0.1); padding-top: 16px; margin-top: 16px;">
               <p style="font-size: 10px; font-weight: 500; color: #B8860B; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 12px; font-family: ${englishFontFamily};">Provenance</p>
-              <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: #78716C;">
+              <div style="font-size: 11px; color: #78716C;">
                 ${provenanceItems.join("")}
               </div>
             </div>
@@ -605,7 +598,6 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
         root.innerHTML = `
           <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(40, 20%, 97%) 0%, hsl(40, 15%, 94%) 100%); color: #2C2C2C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
-            <!-- Header -->
             <div style="text-align: center; margin-bottom: 24px;">
               <p style="font-size: 10px; color: #A0A0A0; margin-bottom: 8px;">
                 Dish ${i + 1} of ${menuData.dishes.length}
@@ -626,18 +618,24 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               }
             </div>
 
-            <!-- Safety Banner - using img tag with data URI for html2canvas -->
-            <div style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
-              <img src="${ICON_DATA_URIS.warning}" width="20" height="20" style="display: block; flex-shrink: 0; margin-top: 2px;" />
-              <div>
-                <p style="font-size: 12px; font-weight: 600; color: #D97706; margin: 0 0 4px 0; font-family: ${englishFontFamily};">⚠ Safety First</p>
-                <p style="font-size: 11px; color: #92400E; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
-                  AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.
-                </p>
-              </div>
+            <div style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 8px; padding: 12px 16px; margin-bottom: 24px;">
+              <table style="width: 100%; border-collapse: collapse;">
+                <tbody>
+                  <tr>
+                    <td style="width: 24px; vertical-align: top; padding-right: 8px;">
+                      <img src="${ICON_DATA_URIS.warning}" width="20" height="20" style="display: block; margin-top: 2px;" />
+                    </td>
+                    <td style="vertical-align: top;">
+                      <p style="font-size: 12px; font-weight: 600; color: #D97706; margin: 0 0 4px 0; font-family: ${englishFontFamily};">⚠ Safety First</p>
+                      <p style="font-size: 11px; color: #92400E; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
+                        AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.
+                      </p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-             <!-- Meta info - table layout to avoid html2canvas flexbox alignment bugs -->
              ${
                dish.recipe?.cookingTime || dish.recipe?.servings
                  ? `
@@ -691,12 +689,19 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                  : ""
              }
 
-            <!-- Intro quote -->
-            <p style="font-style: italic; color: #6B7280; border-left: 2px solid #B8860B; padding-left: 16px; margin: 0 0 24px 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
-              ${dish.intro}
-            </p>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
+                <tr>
+                  <td style="width: 4px; padding-right: 16px; vertical-align: top;">
+                    <div style="width: 2px; height: 100%; min-height: 40px; background-color: #B8860B;"></div>
+                  </td>
+                  <td style="vertical-align: top;">
+                    <p style="font-style: italic; color: #6B7280; margin: 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
+                      ${dish.intro}
+                    </p>
+                  </td>
+                </tr>
+              </table>
 
-            <!-- Ingredients - using img tag with data URI for html2canvas -->
             ${
               dish.recipe?.ingredients
                 ? `
@@ -713,7 +718,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                      </tr>
                    </tbody>
                  </table>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 12px; color: rgba(44, 44, 44, 0.8);">
+                <div style="width: 100%; font-size: 12px; color: rgba(44, 44, 44, 0.8);">
                   ${ingredientsHtml}
                 </div>
               </div>
@@ -721,7 +726,6 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 : ""
             }
 
-            <!-- Instructions -->
             ${
               dish.recipe?.steps
                 ? `
@@ -733,13 +737,10 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 : ""
             }
 
-            <!-- Chef's Tips -->
             ${tipsHtml}
 
-            <!-- Provenance -->
             ${provenanceHtml}
 
-            <!-- Footer -->
             <div style="margin-top: auto; padding-top: 24px; text-align: center;">
               <p style="font-size: 10px; color: #B0B0B0; font-family: ${englishFontFamily};">Generated by Chef Yin</p>
             </div>
