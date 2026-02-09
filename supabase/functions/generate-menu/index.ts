@@ -542,7 +542,7 @@ ${
       "harvestCoords": "Origin location of key ingredient",
       "harvestTime": "Optimal harvest/sourcing window",
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
-      "unitCost": "Cost breakdown per serving",
+      "unitCost": "Cost breakdown per dish",
       "recipe": {
         "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? " (note substitutions)" : ""}", "ingredient 2 with quantity"],
         "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? " (include cross-contamination prevention if relevant)" : ""}", "Step 2 detailed instruction"],
