@@ -297,6 +297,38 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
   return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
 }
 
+/**
+ * Classify budget tier based on per-person amount and currency
+ * This helps the AI select appropriate ingredient quality levels
+ */
+function getBudgetTier(budgetPerPerson: number, currency: string): string {
+  // Normalize to USD for comparison (approximate conversion rates as of 2024)
+  const conversionToUSD: Record<string, number> = {
+    USD: 1,
+    EUR: 1.1,
+    GBP: 1.25,
+    CNY: 0.14,
+    JPY: 0.0067,
+    AUD: 0.65,
+    CAD: 0.73,
+    INR: 0.012,
+    KRW: 0.00075,
+    SGD: 0.74,
+    HKD: 0.13,
+    NZD: 0.6,
+    MXN: 0.058,
+    BRL: 0.2,
+  };
+
+  const rate = conversionToUSD[currency] || 1;
+  const budgetUSD = budgetPerPerson * rate;
+
+  if (budgetUSD < 15) return "budget (focus on local, seasonal ingredients at market prices)";
+  if (budgetUSD < 40) return "moderate (balance of quality and value, some premium ingredients)";
+  if (budgetUSD < 80) return "premium (high-quality ingredients, artisanal products)";
+  return "luxury (finest available ingredients, rare and exotic items welcomed)";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -461,14 +493,16 @@ You are the Executive Chef of ${sanitizeForPrompt(input.location)}, a native of 
 
 You draw global culinary inspiration through travel but root all creations in terroir, seasonality, and scientific precision.
 
-Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
+Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian · Market economist
 
 # Menu Context
 
 - Date: ${input.date}
+- Location: ${safeLocation}
 - Diners: ${input.persons}
 - Total Budget (All ${input.persons} Guests): ${input.budget * input.persons} ${input.currency}
 - Budget per Person: ${input.budget} ${input.currency}
+- Budget Tier: ${getBudgetTier(input.budget, input.currency)}
 - **CRITICAL**: Design the menu to use 90-100% of the TOTAL budget (${input.budget * input.persons} ${input.currency}), not per-person budget
 - Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
@@ -478,11 +512,65 @@ ${atmosphereContext}
 
 # Four Ironclad Rules (Non-Negotiable)
 
-## Rule 1: Time-Terrain-Budget
-- Ingredients: Only from ±12h harvest window
-- Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
-- Budget Bar: Sum of all dish costs must be within 90-100% of TOTAL budget (${input.budget * input.persons} ${input.currency})
+## Rule 1: Time-Terrain-Budget-Location
+
+**Budget Intelligence**:
+- Total Budget: ${input.budget * input.persons} ${input.currency}
+- Budget Tier: ${getBudgetTier(input.budget, input.currency)}
+- Sum of all dish costs must be within 90-100% of TOTAL budget (${input.budget * input.persons} ${input.currency})
 - Per-person cost should be approximately ${input.budget} ${input.currency}
+
+**Ingredient Selection Strategy by Budget Tier**:
+${
+  getBudgetTier(input.budget, input.currency).includes("budget")
+    ? `
+- Focus on abundant local ingredients at market prices
+- Whole chickens > premium cuts; bulk grains; seasonal vegetables
+- Simple fermented/preserved ingredients over imported
+- Maximize flavor through technique rather than exotic ingredients
+`
+    : ""
+}${
+      getBudgetTier(input.budget, input.currency).includes("moderate")
+        ? `
+- Balance quality and value - mix everyday and special ingredients
+- One "star ingredient" per dish, supported by local staples
+- Some artisanal products (cheeses, cured meats) in moderation
+- Heritage varieties and small-batch items when cost-effective
+`
+        : ""
+    }${
+      getBudgetTier(input.budget, input.currency).includes("premium")
+        ? `
+- High-quality ingredients across the board
+- Artisanal and small-batch products welcomed
+- Premium cuts, aged products, specialty imports justified
+- Focus on provenance and producer relationships
+`
+        : ""
+    }${
+      getBudgetTier(input.budget, input.currency).includes("luxury")
+        ? `
+- Finest available ingredients without constraint
+- Rare, exotic, and hard-to-source items embraced
+- Age, rarity, and exceptional provenance valued
+- Truffles, caviar, rare fish, heritage breeds all appropriate
+`
+        : ""
+    }
+
+**Location-Based Pricing Intelligence**:
+- All costs MUST reflect LOCAL market prices in ${safeLocation}
+- Coastal/port cities: Seafood 30-50% cheaper than inland
+- Agricultural regions: Produce and grains at base prices
+- Metropolitan areas: Expect 20-40% urban premium on all ingredients
+- Imported items: Add 50-200% markup vs local equivalents
+- Seasonal abundance: Ingredients in peak harvest = 30-50% cheaper
+- Out-of-season items: Add 100-300% cost premium
+
+**Harvest & Terroir**:
+- Ingredients: Only from ±12h harvest window from ${safeLocation}
+- Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
 
 ## Rule 2: Technique-Logic-Budget
 Every technique must answer:
@@ -542,7 +630,7 @@ ${
       "harvestCoords": "Origin location of key ingredient",
       "harvestTime": "Optimal harvest/sourcing window",
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
-      "unitCost": "Cost breakdown per dish",
+      "unitCost": "Itemized cost breakdown in format: 'Ingredient1 quantity ${input.currency}XX (quality note) • Ingredient2 quantity ${input.currency}XX (quality note) • ... = Total ${input.currency}XX'. Example: 'Lamb shoulder 400g ${input.currency}45 (premium Tibetan plateau) • Sichuan peppercorns 20g ${input.currency}8 (local Hanyuan grade) • Doubanjiang 50g ${input.currency}12 (artisanal 3-year aged) • Spring vegetables ${input.currency}15 (market fresh) • Labor/technique ${input.currency}5 = ${input.currency}85'. Prices MUST reflect ${safeLocation} local market rates and ${getBudgetTier(input.budget, input.currency)} budget tier. Verify sum matches 'cost' field.",
       "recipe": {
         "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? " (note substitutions)" : ""}", "ingredient 2 with quantity"],
         "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? " (include cross-contamination prevention if relevant)" : ""}", "Step 2 detailed instruction"],
@@ -558,11 +646,15 @@ ${
 
 # Guidelines
 - ${dishCountInstruction}
-- Consider the location's local ingredients and seasonality for the date
-- Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
+- Consider ${safeLocation}'s local ingredients and seasonality for ${input.date}
+- Adjust ingredient quality and selection based on ${getBudgetTier(input.budget, input.currency)} budget tier
+- ALL prices in unitCost must reflect ${safeLocation} local market pricing
+- Dietary Compliance is a must if preferences are set. Follow Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly
 - If a special ingredient is mentioned, make it shine in at least one dish
 - Recipes should be detailed enough for a skilled home cook to follow
+- Verify that sum of all dish 'cost' fields = 90-100% of total budget (${input.budget * input.persons} ${input.currency})
+- Verify each dish's unitCost breakdown sums to match its 'cost' field
 ${hasDietaryPreferences ? "- CRITICAL: Every dish must comply with specified dietary preferences. Never include restricted ingredients." : ""}`;
 
     const atmospherePrompt = hasAtmosphere
