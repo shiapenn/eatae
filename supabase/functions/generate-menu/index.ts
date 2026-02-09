@@ -439,6 +439,22 @@ The menu should subtly incorporate the essence of this traditional Chinese festi
       ? `Allergens: ${allergensText}; Religious: ${religiousText}; Ethical: ${ethicalText}; Fasting: ${fastingText}`
       : "None specified";
 
+    // Calculate dish count based on atmosphere selection
+    // Standard: 4-6 dishes
+    // Festival/Solar term: (guests + 1) rounded up to even, max 12
+    const dishCountInstruction = hasAtmosphere
+      ? (() => {
+          const guestCount = input.persons;
+          if (guestCount > 10) {
+            return "Create exactly 12 dishes that build a cohesive dining narrative";
+          }
+          // (guests + 1) rounded up to even
+          const baseCount = guestCount + 1;
+          const evenCount = baseCount % 2 === 0 ? baseCount : baseCount + 1;
+          return `Create exactly ${evenCount} dishes that build a cohesive dining narrative`;
+        })()
+      : "Create 4-6 dishes that build a cohesive dining narrative";
+
     const systemPrompt = `# Role & Identity
 
 You are the Executive Chef of ${sanitizeForPrompt(input.location)}, a native of ${sanitizeForPrompt(input.location)} and a two-time winner of The World's 50 Best Restaurants award.
@@ -538,7 +554,7 @@ ${
 }
 
 # Guidelines
-- Create 4-6 dishes that build a cohesive dining narrative
+- ${dishCountInstruction}
 - Consider the location's local ingredients and seasonality for the date
 - Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly

@@ -70,6 +70,88 @@ interface ExportPdfDialogProps {
 const A4_WIDTH = 794;
 const A4_HEIGHT = 1123;
 
+// Dynamic sizing based on dish count for A4 single-page fit
+interface DynamicSizing {
+  dishPadding: string;
+  dishMargin: string;
+  dishNumberSize: string;
+  dishNameSize: string;
+  dishNameCnSize: string;
+  dishCostSize: string;
+  dishIntroSize: string;
+  dishIntroMargin: string;
+  manifestoPadding: string;
+  manifestoMargin: string;
+  manifestoFontSize: string;
+  headerMargin: string;
+  titleSize: string;
+  subtitleSize: string;
+  footerPadding: string;
+}
+
+function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing {
+  // Standard sizing for 4-6 dishes
+  if (dishCount <= 6) {
+    return {
+      dishPadding: forExport ? "12px" : "0.75rem",
+      dishMargin: forExport ? "12px" : "0.75rem",
+      dishNumberSize: forExport ? "28px" : "1.5rem",
+      dishNameSize: forExport ? "18px" : "1.125rem",
+      dishNameCnSize: forExport ? "14px" : "0.875rem",
+      dishCostSize: forExport ? "16px" : "1rem",
+      dishIntroSize: forExport ? "12px" : "0.75rem",
+      dishIntroMargin: forExport ? "40px" : "2.5rem",
+      manifestoPadding: forExport ? "24px" : "1.5rem",
+      manifestoMargin: forExport ? "24px" : "1.5rem",
+      manifestoFontSize: forExport ? "14px" : "0.875rem",
+      headerMargin: forExport ? "32px" : "2rem",
+      titleSize: forExport ? "32px" : "1.875rem",
+      subtitleSize: forExport ? "20px" : "1.125rem",
+      footerPadding: forExport ? "24px" : "1.5rem",
+    };
+  }
+  
+  // Compact sizing for 7-9 dishes
+  if (dishCount <= 9) {
+    return {
+      dishPadding: forExport ? "8px" : "0.5rem",
+      dishMargin: forExport ? "8px" : "0.5rem",
+      dishNumberSize: forExport ? "22px" : "1.25rem",
+      dishNameSize: forExport ? "15px" : "0.9375rem",
+      dishNameCnSize: forExport ? "12px" : "0.75rem",
+      dishCostSize: forExport ? "14px" : "0.875rem",
+      dishIntroSize: forExport ? "10px" : "0.625rem",
+      dishIntroMargin: forExport ? "32px" : "2rem",
+      manifestoPadding: forExport ? "16px" : "1rem",
+      manifestoMargin: forExport ? "16px" : "1rem",
+      manifestoFontSize: forExport ? "12px" : "0.75rem",
+      headerMargin: forExport ? "24px" : "1.5rem",
+      titleSize: forExport ? "28px" : "1.625rem",
+      subtitleSize: forExport ? "16px" : "1rem",
+      footerPadding: forExport ? "16px" : "1rem",
+    };
+  }
+  
+  // Ultra-compact sizing for 10-12 dishes
+  return {
+    dishPadding: forExport ? "6px" : "0.375rem",
+    dishMargin: forExport ? "6px" : "0.375rem",
+    dishNumberSize: forExport ? "18px" : "1rem",
+    dishNameSize: forExport ? "13px" : "0.8125rem",
+    dishNameCnSize: forExport ? "11px" : "0.6875rem",
+    dishCostSize: forExport ? "12px" : "0.75rem",
+    dishIntroSize: forExport ? "9px" : "0.5625rem",
+    dishIntroMargin: forExport ? "26px" : "1.625rem",
+    manifestoPadding: forExport ? "12px" : "0.75rem",
+    manifestoMargin: forExport ? "12px" : "0.75rem",
+    manifestoFontSize: forExport ? "11px" : "0.6875rem",
+    headerMargin: forExport ? "16px" : "1rem",
+    titleSize: forExport ? "24px" : "1.375rem",
+    subtitleSize: forExport ? "14px" : "0.875rem",
+    footerPadding: forExport ? "12px" : "0.75rem",
+  };
+}
+
 // Calculate dynamic preview scale based on container
 function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>, isMobile: boolean) {
   const [scale, setScale] = useState(0.38);
@@ -113,6 +195,9 @@ function MenuContent({
 }) {
   const { t } = useLanguage();
   const isChinese = input.language === "cn" || input.language === "bilingual";
+  
+  // Get dynamic sizing based on dish count
+  const sizing = getDynamicSizing(menu.dishes.length, forExport);
 
   // Use primaryColor for patterns (from colorPaletteId)
   const borderColor = template.primaryColor || template.accentColor;
@@ -190,7 +275,7 @@ function MenuContent({
         {/* Content wrapper */}
         <div style={innerWrapperStyle}>
           {/* Header */}
-          <header style={{ textAlign: "center", marginBottom: forExport ? "32px" : "2rem" }}>
+          <header style={{ textAlign: "center", marginBottom: sizing.headerMargin }}>
             <p
               style={{
                 color: template.accentColor,
@@ -204,7 +289,7 @@ function MenuContent({
             </p>
             <h1
               style={{
-                fontSize: forExport ? "32px" : "1.875rem",
+                fontSize: sizing.titleSize,
                 marginBottom: forExport ? "8px" : "0.5rem",
                 fontWeight: 500,
                 lineHeight: 1.3,
@@ -215,7 +300,7 @@ function MenuContent({
             {input.language === "bilingual" && menu.carteBlanche.phraseCn && (
               <p
                 style={{
-                  fontSize: forExport ? "20px" : "1.125rem",
+                  fontSize: sizing.subtitleSize,
                   opacity: 0.7,
                   marginBottom: forExport ? "8px" : "0.5rem",
                 }}
@@ -223,7 +308,7 @@ function MenuContent({
                 {menu.carteBlanche.phraseCn}
               </p>
             )}
-            <p style={{ fontSize: forExport ? "20px" : "1.125rem", color: template.accentColor }}>
+            <p style={{ fontSize: sizing.subtitleSize, color: template.accentColor }}>
               {menu.carteBlanche.symbol}
             </p>
             {/* Season/Mood badge for cultural templates */}
@@ -246,8 +331,8 @@ function MenuContent({
           <div
             style={{
               textAlign: "center",
-              padding: forExport ? "24px 0" : "1.5rem 0",
-              marginBottom: forExport ? "24px" : "1.5rem",
+              padding: `${sizing.manifestoPadding} 0`,
+              marginBottom: sizing.manifestoMargin,
               borderTop: `1px solid ${template.textColor}20`,
               borderBottom: `1px solid ${template.textColor}20`,
             }}
@@ -257,7 +342,7 @@ function MenuContent({
                 key={i}
                 style={{
                   fontStyle: "italic",
-                  fontSize: forExport ? "14px" : "0.875rem",
+                  fontSize: sizing.manifestoFontSize,
                   opacity: 0.8,
                   marginBottom: i < menu.manifesto.length - 1 ? (forExport ? "4px" : "0.25rem") : 0,
                 }}
@@ -273,8 +358,8 @@ function MenuContent({
               <div
                 key={index}
                 style={{
-                  paddingBottom: forExport ? "12px" : "0.75rem",
-                  marginBottom: forExport ? "12px" : "0.75rem",
+                  paddingBottom: sizing.dishPadding,
+                  marginBottom: sizing.dishMargin,
                   borderBottom: `1px dotted ${template.textColor}15`,
                 }}
               >
@@ -283,33 +368,33 @@ function MenuContent({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "flex-start",
-                    marginBottom: forExport ? "4px" : "0.25rem",
+                    marginBottom: forExport ? "2px" : "0.125rem",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "flex-start", gap: forExport ? "12px" : "0.75rem" }}>
-                    <span style={{ fontSize: forExport ? "28px" : "1.5rem", opacity: 0.2, fontWeight: 300 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: forExport ? "8px" : "0.5rem" }}>
+                    <span style={{ fontSize: sizing.dishNumberSize, opacity: 0.2, fontWeight: 300 }}>
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <div>
-                      <h3 style={{ fontSize: forExport ? "18px" : "1.125rem", fontWeight: 500 }}>
+                      <h3 style={{ fontSize: sizing.dishNameSize, fontWeight: 500 }}>
                         {input.language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
                       </h3>
                       {input.language === "bilingual" && dish.nameCn && (
-                        <p style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.6 }}>{dish.nameCn}</p>
+                        <p style={{ fontSize: sizing.dishNameCnSize, opacity: 0.6 }}>{dish.nameCn}</p>
                       )}
                     </div>
                   </div>
-                  <span style={{ fontSize: forExport ? "16px" : "1rem", color: template.accentColor }}>
+                  <span style={{ fontSize: sizing.dishCostSize, color: template.accentColor }}>
                     {currencySymbol}
                     {dish.cost}
                   </span>
                 </div>
                 <p
                   style={{
-                    fontSize: forExport ? "12px" : "0.75rem",
+                    fontSize: sizing.dishIntroSize,
                     opacity: 0.7,
-                    marginLeft: forExport ? "40px" : "2.5rem",
-                    lineHeight: 1.5,
+                    marginLeft: sizing.dishIntroMargin,
+                    lineHeight: 1.4,
                   }}
                 >
                   {dish.intro}
@@ -322,7 +407,7 @@ function MenuContent({
           <footer
             style={{
               marginTop: "auto",
-              paddingTop: forExport ? "24px" : "1.5rem",
+              paddingTop: sizing.footerPadding,
               borderTop: `1px solid ${template.textColor}20`,
             }}
           >
@@ -331,18 +416,18 @@ function MenuContent({
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: forExport ? "16px" : "1rem",
+                marginBottom: forExport ? "8px" : "0.5rem",
               }}
             >
-              <span style={{ fontSize: forExport ? "14px" : "0.875rem", opacity: 0.7 }}>
+              <span style={{ fontSize: sizing.manifestoFontSize, opacity: 0.7 }}>
                 {isChinese ? t.exportPdf.totalPerPerson : t.menuOutput.totalPerPerson}
               </span>
-              <span style={{ fontSize: forExport ? "24px" : "1.25rem", fontWeight: 500 }}>
+              <span style={{ fontSize: sizing.titleSize, fontWeight: 500 }}>
                 {currencySymbol}
                 {menu.totalCost}
               </span>
             </div>
-            <p style={{ textAlign: "center", fontSize: forExport ? "12px" : "0.75rem", opacity: 0.5 }}>
+            <p style={{ textAlign: "center", fontSize: sizing.dishIntroSize, opacity: 0.5 }}>
               {isChinese ? t.menuOutput.footerGenerated : t.menuOutput.footerGenerated} {"\u2022"} {input.location} {"\u2022"}{" "}
               {new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
             </p>
@@ -505,6 +590,9 @@ export function ExportPdfDialog({
         : "";
 
       // No corner decorations - feature disabled
+      
+      // Get dynamic sizing for the PDF template based on dish count
+      const pdfSizing = getDynamicSizing(menu.dishes.length, true);
 
       root.innerHTML = `
         <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
@@ -516,31 +604,31 @@ export function ExportPdfDialog({
             <!-- No corner decorations - feature disabled -->
             <!-- Content wrapper -->
             <div style="height: 100%; display: flex; flex-direction: column; padding: 48px; box-sizing: border-box;">
-              <header style="text-align: center; margin-bottom: 32px;">
+              <header style="text-align: center; margin-bottom: ${pdfSizing.headerMargin};">
                 <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
                   ${isChinese ? "全权委托" : "Carte Blanche"}
                 </p>
-                <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
+                <h1 style="font-size: ${pdfSizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
                   ${titleText}
                 </h1>
                 ${
                   isBilingual && sanitizedPhraseCn
                     ? `
-                  <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${sanitizedPhraseCn}</p>
+                  <p style="font-size: ${pdfSizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${sanitizedPhraseCn}</p>
                 `
                     : ""
                 }
-                <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
+                <p style="font-size: ${pdfSizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">
                   ${sanitizedSymbol}
                 </p>
                 ${culturalBadgeHtml}
               </header>
 
-              <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
+              <div style="text-align: center; padding: ${pdfSizing.manifestoPadding} 0; margin-bottom: ${pdfSizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
                 ${sanitizedManifesto
                   .map(
                     (line, i) => `
-                  <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
+                  <p style="font-style: italic; font-size: ${pdfSizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
                     ${line}
                   </p>
                 `,
@@ -557,30 +645,30 @@ export function ExportPdfDialog({
                     const dishNameText = isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
                     const dishNameFont = getFont(dishNameText, isChinese);
                     return `
-                  <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
-                      <div style="display: flex; align-items: flex-start; gap: 12px;">
-                        <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
+                  <div style="padding-bottom: ${pdfSizing.dishPadding}; margin-bottom: ${pdfSizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px;">
+                      <div style="display: flex; align-items: flex-start; gap: 8px;">
+                        <span style="font-size: ${pdfSizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
                           ${String(index + 1).padStart(2, "0")}
                         </span>
                         <div>
-                          <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
+                          <h3 style="font-size: ${pdfSizing.dishNameSize}; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
                             ${dishNameText}
                           </h3>
                           ${
                             isBilingual && sanitizedDishNameCn
                               ? `
-                            <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${sanitizedDishNameCn}</p>
+                            <p style="font-size: ${pdfSizing.dishNameCnSize}; opacity: 0.6; margin: 2px 0 0 0; font-family: ${fontSerifCn};">${sanitizedDishNameCn}</p>
                           `
                               : ""
                           }
                         </div>
                       </div>
-                      <span style="font-size: 16px; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
+                      <span style="font-size: ${pdfSizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
                         ${currencySymbol}${dish.cost}
                       </span>
                     </div>
-                    <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
+                    <p style="font-size: ${pdfSizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${pdfSizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
                       ${sanitizedDishIntro}
                     </p>
                   </div>
@@ -589,14 +677,14 @@ export function ExportPdfDialog({
                   .join("")}
               </div>
 
-              <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${borderColor};">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                  <span style="font-size: 14px; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">${t.menuOutput.totalPerPerson}</span>
-                  <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
+              <footer style="margin-top: auto; padding-top: ${pdfSizing.footerPadding}; border-top: 1px solid ${borderColor};">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span style="font-size: ${pdfSizing.manifestoFontSize}; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">${t.menuOutput.totalPerPerson}</span>
+                  <span style="font-size: ${pdfSizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">
                     ${currencySymbol}${menu.totalCost}
                   </span>
                 </div>
-                <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
+                <p style="text-align: center; font-size: ${pdfSizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
                   ${t.menuOutput.footerGenerated} \u2022 ${sanitizedInputLocation} \u2022 ${new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
                 </p>
               </footer>
