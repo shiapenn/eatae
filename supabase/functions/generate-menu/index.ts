@@ -46,7 +46,7 @@ function cleanupRateLimitMap(map: Map<string, RateLimitEntry>) {
 function checkRateLimit(
   key: string,
   map: Map<string, RateLimitEntry>,
-  maxRequests: number
+  maxRequests: number,
 ): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now();
   const entry = map.get(key);
@@ -101,18 +101,18 @@ function getClientIP(req: Request): string {
 // Validate JWT and extract user ID (returns null if anonymous)
 async function validateAuth(req: Request): Promise<{ userId: string | null; error?: string }> {
   const authHeader = req.headers.get("Authorization");
-  
+
   // No auth header = anonymous user (allowed for guest access)
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return { userId: null };
   }
 
   const token = authHeader.replace("Bearer ", "");
-  
+
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    
+
     if (!supabaseUrl || !supabaseAnonKey) {
       console.error("Missing Supabase configuration");
       return { userId: null }; // Fall back to anonymous
@@ -123,7 +123,7 @@ async function validateAuth(req: Request): Promise<{ userId: string | null; erro
     });
 
     const { data, error } = await supabase.auth.getClaims(token);
-    
+
     if (error || !data?.claims?.sub) {
       console.warn("Invalid JWT token:", error?.message || "No claims");
       return { userId: null }; // Invalid token = treat as anonymous
@@ -538,7 +538,7 @@ ${
 }
 
 # Guidelines
-- Create 4-6 dishes that build a cohesive dining narrative
+- Create (Number of guests + 1, even) dishes that build a cohesive dining narrative
 - Consider the location's local ingredients and seasonality for the date
 - Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly
