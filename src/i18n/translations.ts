@@ -20,7 +20,7 @@ export const translations = {
 
     // Hero Section
     hero: {
-      tagline: "Fine Dining, Anywhere You Are",
+      tagline: "Balanced Dining, Anywhere You Are",
       description:
         "Tailored menus and fusion recipes built for your location, your time, and the people at your table.",
       cta: "Craft A Seasonal Fusion Menu",
@@ -995,7 +995,8 @@ export const translations = {
       },
       proHostPdfLimit: {
         title: "Oops! You've used all your credits for this week.",
-        description: "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!",
+        description:
+          "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!",
         cta: "Got it!",
       },
       maybeLater: "Maybe later",
