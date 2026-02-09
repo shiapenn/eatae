@@ -38,7 +38,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       date: "",
       budget: 100,
       currency: "USD",
-      persons: 4,
+      persons: 3,
       devices: [],
       specialIngredient: "",
       language: "en",
