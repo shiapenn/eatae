@@ -297,153 +297,6 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
   return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
 }
 
-/**
- * Currency data with exchange rates and PPP (Purchasing Power Parity) adjustments
- * PPP accounts for cost-of-living differences: ¥100 in Shanghai ≠ $14 in NYC purchasing power
- *
- * toUSD: Conversion rate to USD (approximate, update quarterly)
- * pppAdjustment: World Bank PPP multiplier (lower = more expensive, higher = cheaper)
- * region: Geographic region for context
- *
- * Update schedule: Exchange rates quarterly, PPP annually
- * Last updated: February 2025
- */
-interface CurrencyData {
-  toUSD: number;
-  pppAdjustment: number;
-  region: string;
-}
-
-const CURRENCY_DATA: Record<string, CurrencyData> = {
-  // Americas
-  USD: { toUSD: 1, pppAdjustment: 1.0, region: "North America" },
-  CAD: { toUSD: 0.73, pppAdjustment: 0.85, region: "North America" },
-  MXN: { toUSD: 0.058, pppAdjustment: 0.55, region: "Latin America" },
-  BRL: { toUSD: 0.2, pppAdjustment: 0.48, region: "Latin America" },
-  ARS: { toUSD: 0.0011, pppAdjustment: 0.42, region: "Latin America" },
-  CLP: { toUSD: 0.001, pppAdjustment: 0.52, region: "Latin America" },
-  COP: { toUSD: 0.00025, pppAdjustment: 0.46, region: "Latin America" },
-
-  // Europe
-  EUR: { toUSD: 1.09, pppAdjustment: 0.95, region: "Western Europe" },
-  GBP: { toUSD: 1.27, pppAdjustment: 0.92, region: "Western Europe" },
-  CHF: { toUSD: 1.13, pppAdjustment: 0.75, region: "Western Europe" }, // High cost of living
-  NOK: { toUSD: 0.095, pppAdjustment: 0.73, region: "Northern Europe" },
-  SEK: { toUSD: 0.096, pppAdjustment: 0.88, region: "Northern Europe" },
-  DKK: { toUSD: 0.15, pppAdjustment: 0.82, region: "Northern Europe" },
-  PLN: { toUSD: 0.25, pppAdjustment: 0.58, region: "Eastern Europe" },
-  CZK: { toUSD: 0.044, pppAdjustment: 0.64, region: "Eastern Europe" },
-  HUF: { toUSD: 0.0028, pppAdjustment: 0.54, region: "Eastern Europe" },
-  RON: { toUSD: 0.22, pppAdjustment: 0.56, region: "Eastern Europe" },
-
-  // Asia-Pacific
-  CNY: { toUSD: 0.14, pppAdjustment: 0.62, region: "East Asia" },
-  JPY: { toUSD: 0.0067, pppAdjustment: 0.88, region: "East Asia" },
-  KRW: { toUSD: 0.00076, pppAdjustment: 0.78, region: "East Asia" },
-  HKD: { toUSD: 0.13, pppAdjustment: 0.73, region: "East Asia" },
-  TWD: { toUSD: 0.032, pppAdjustment: 0.68, region: "East Asia" },
-  SGD: { toUSD: 0.75, pppAdjustment: 0.82, region: "Southeast Asia" },
-  MYR: { toUSD: 0.22, pppAdjustment: 0.48, region: "Southeast Asia" },
-  THB: { toUSD: 0.029, pppAdjustment: 0.52, region: "Southeast Asia" },
-  PHP: { toUSD: 0.018, pppAdjustment: 0.44, region: "Southeast Asia" },
-  IDR: { toUSD: 0.000063, pppAdjustment: 0.42, region: "Southeast Asia" },
-  VND: { toUSD: 0.00004, pppAdjustment: 0.45, region: "Southeast Asia" },
-  INR: { toUSD: 0.012, pppAdjustment: 0.35, region: "South Asia" },
-  PKR: { toUSD: 0.0036, pppAdjustment: 0.32, region: "South Asia" },
-  BDT: { toUSD: 0.0091, pppAdjustment: 0.38, region: "South Asia" },
-  AUD: { toUSD: 0.66, pppAdjustment: 0.89, region: "Oceania" },
-  NZD: { toUSD: 0.61, pppAdjustment: 0.87, region: "Oceania" },
-
-  // Middle East & Africa
-  AED: { toUSD: 0.27, pppAdjustment: 0.65, region: "Middle East" },
-  SAR: { toUSD: 0.27, pppAdjustment: 0.62, region: "Middle East" },
-  ILS: { toUSD: 0.28, pppAdjustment: 0.78, region: "Middle East" },
-  TRY: { toUSD: 0.031, pppAdjustment: 0.45, region: "Middle East" },
-  EGP: { toUSD: 0.02, pppAdjustment: 0.38, region: "Middle East" },
-  ZAR: { toUSD: 0.054, pppAdjustment: 0.46, region: "Africa" },
-  NGN: { toUSD: 0.0013, pppAdjustment: 0.4, region: "Africa" },
-  KES: { toUSD: 0.0078, pppAdjustment: 0.42, region: "Africa" },
-};
-
-/**
- * Classify budget tier with PPP-adjusted thresholds
- * Accounts for regional cost-of-living differences
- */
-function getBudgetTier(budgetPerPerson: number, currency: string): string {
-  const currencyData = CURRENCY_DATA[currency];
-
-  if (!currencyData) {
-    console.warn(`Unknown currency: ${currency}, using basic USD conversion`);
-    // Fallback: treat as 1:1 USD, average PPP
-    return getBudgetTierFromUSD(budgetPerPerson * 1.0, 0.7);
-  }
-
-  // Convert to USD
-  const budgetUSD = budgetPerPerson * currencyData.toUSD;
-
-  // Apply PPP adjustment
-  // Lower PPP = expensive region = higher effective purchasing power from same USD amount
-  const adjustedBudgetUSD = budgetUSD / currencyData.pppAdjustment;
-
-  return getBudgetTierFromUSD(adjustedBudgetUSD, currencyData.pppAdjustment);
-}
-
-/**
- * Helper function to determine tier from PPP-adjusted USD amount
- */
-function getBudgetTierFromUSD(adjustedBudgetUSD: number, pppFactor: number): string {
-  // Base thresholds (USD, US purchasing power baseline)
-  const BASE_BUDGET = 15;
-  const BASE_MODERATE = 40;
-  const BASE_PREMIUM = 80;
-
-  // Adjust thresholds based on PPP
-  // Example: Switzerland (PPP 0.75) needs higher budget for same tier
-  //          India (PPP 0.35) needs lower budget for same tier
-  const budgetThreshold = BASE_BUDGET * pppFactor;
-  const moderateThreshold = BASE_MODERATE * pppFactor;
-  const premiumThreshold = BASE_PREMIUM * pppFactor;
-
-  if (adjustedBudgetUSD < budgetThreshold) {
-    return "budget (focus on local, seasonal ingredients at market prices)";
-  }
-  if (adjustedBudgetUSD < moderateThreshold) {
-    return "moderate (balance of quality and value, some premium ingredients)";
-  }
-  if (adjustedBudgetUSD < premiumThreshold) {
-    return "premium (high-quality ingredients, artisanal products)";
-  }
-  return "luxury (finest available ingredients, rare and exotic items welcomed)";
-}
-
-/**
- * Get currency symbol for display
- */
-function getCurrencySymbol(currency: string): string {
-  const symbols: Record<string, string> = {
-    USD: "$",
-    EUR: "€",
-    GBP: "£",
-    CNY: "¥",
-    JPY: "¥",
-    AUD: "A$",
-    CAD: "C$",
-    INR: "₹",
-    KRW: "₩",
-    SGD: "S$",
-    HKD: "HK$",
-    NZD: "NZ$",
-    MXN: "Mex$",
-    BRL: "R$",
-    CHF: "CHF",
-    THB: "฿",
-    VND: "₫",
-    AED: "د.إ",
-    SAR: "﷼",
-  };
-  return symbols[currency] || currency;
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -608,16 +461,14 @@ You are the Executive Chef of ${sanitizeForPrompt(input.location)}, a native of 
 
 You draw global culinary inspiration through travel but root all creations in terroir, seasonality, and scientific precision.
 
-Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian · Market economist
+Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 
 # Menu Context
 
 - Date: ${input.date}
-- Location: ${safeLocation}
 - Diners: ${input.persons}
 - Total Budget (All ${input.persons} Guests): ${input.budget * input.persons} ${input.currency}
 - Budget per Person: ${input.budget} ${input.currency}
-- Budget Tier: ${getBudgetTier(input.budget, input.currency)}
 - **CRITICAL**: Design the menu to use 90-100% of the TOTAL budget (${input.budget * input.persons} ${input.currency}), not per-person budget
 - Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
@@ -627,65 +478,11 @@ ${atmosphereContext}
 
 # Four Ironclad Rules (Non-Negotiable)
 
-## Rule 1: Time-Terrain-Budget-Location
-
-**Budget Intelligence**:
-- Total Budget: ${input.budget * input.persons} ${input.currency}
-- Budget Tier: ${getBudgetTier(input.budget, input.currency)}
-- Sum of all dish costs must be within 90-100% of TOTAL budget (${input.budget * input.persons} ${input.currency})
-- Per-person cost should be approximately ${input.budget} ${input.currency}
-
-**Ingredient Selection Strategy by Budget Tier**:
-${
-  getBudgetTier(input.budget, input.currency).includes("budget")
-    ? `
-- Focus on abundant local ingredients at market prices
-- Whole chickens > premium cuts; bulk grains; seasonal vegetables
-- Simple fermented/preserved ingredients over imported
-- Maximize flavor through technique rather than exotic ingredients
-`
-    : ""
-}${
-      getBudgetTier(input.budget, input.currency).includes("moderate")
-        ? `
-- Balance quality and value - mix everyday and special ingredients
-- One "star ingredient" per dish, supported by local staples
-- Some artisanal products (cheeses, cured meats) in moderation
-- Heritage varieties and small-batch items when cost-effective
-`
-        : ""
-    }${
-      getBudgetTier(input.budget, input.currency).includes("premium")
-        ? `
-- High-quality ingredients across the board
-- Artisanal and small-batch products welcomed
-- Premium cuts, aged products, specialty imports justified
-- Focus on provenance and producer relationships
-`
-        : ""
-    }${
-      getBudgetTier(input.budget, input.currency).includes("luxury")
-        ? `
-- Finest available ingredients without constraint
-- Rare, exotic, and hard-to-source items embraced
-- Age, rarity, and exceptional provenance valued
-- Truffles, caviar, rare fish, heritage breeds all appropriate
-`
-        : ""
-    }
-
-**Location-Based Pricing Intelligence**:
-- All costs MUST reflect LOCAL market prices in ${safeLocation}
-- Coastal/port cities: Seafood 30-50% cheaper than inland
-- Agricultural regions: Produce and grains at base prices
-- Metropolitan areas: Expect 20-40% urban premium on all ingredients
-- Imported items: Add 50-200% markup vs local equivalents
-- Seasonal abundance: Ingredients in peak harvest = 30-50% cheaper
-- Out-of-season items: Add 100-300% cost premium
-
-**Harvest & Terroir**:
-- Ingredients: Only from ±12h harvest window from ${safeLocation}
+## Rule 1: Time-Terrain-Budget
+- Ingredients: Only from ±12h harvest window
 - Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
+- Budget Bar: Sum of all dish costs must be within 90-100% of TOTAL budget (${input.budget * input.persons} ${input.currency})
+- Per-person cost should be approximately ${input.budget} ${input.currency}
 
 ## Rule 2: Technique-Logic-Budget
 Every technique must answer:
@@ -745,41 +542,7 @@ ${
       "harvestCoords": "Origin location of key ingredient",
       "harvestTime": "Optimal harvest/sourcing window",
       "flavorMolecule": "Key flavor compound (e.g., Maillard compounds, capsaicin)",
-      "unitCost": "**CRITICAL FORMAT REQUIREMENT - DO NOT DEVIATE**
-
-MANDATORY FORMAT: '[Ingredient name] [quantity with unit] [currency symbol][price number] ([quality/source note in parentheses]) • [Next ingredient] ... = [currency symbol][TOTAL]'
-
-REQUIRED COMPONENTS FOR EACH INGREDIENT:
-✓ Ingredient name (in menu language: ${input.language === "cn" ? "Chinese" : input.language === "bilingual" ? "English with Chinese OK" : "English"})
-✓ Quantity + unit (750g, 100ml, 20g, 2 pieces, etc.)
-✓ Currency symbol + price (${getCurrencySymbol(input.currency)}70, ${getCurrencySymbol(input.currency)}25, etc.)
-✓ Quality note in parentheses explaining: source/origin, quality grade, special characteristics
-✓ Bullet separator • between all ingredients
-✓ Equals sign = before final total
-✓ Total must match 'cost' field exactly
-
-QUALITY NOTES MUST INCLUDE:
-- Source: (local farm-direct, imported from X, regional specialty from Y)
-- Grade: (premium, artisanal, market-grade, bulk, heritage, organic, wild-caught)
-- Characteristics: (aged 3 years, small-batch, free-range, sustainable, seasonal fresh)
-- Budget context for ${getBudgetTier(input.budget, input.currency)} tier
-
-EXAMPLES:
-${input.language === "cn" ? `Chinese example: '五花肉 750g ¥70 (本地农场直供优质品) • 生姜 50g ¥8 (市场新鲜有机) • 酱油 100ml ¥12 (老字号3年陈酿) • 大蒜 30g ¥5 (云南紫皮蒜) = ¥95'` : ""}
-${input.language === "en" ? `English example: 'Pork belly 750g $70 (premium local farm-direct heritage breed) • Ginger 50g $8 (organic market fresh) • Soy sauce 100ml $12 (artisanal 3-year aged small-batch) • Garlic 30g $5 (Yunnan purple variety) = $95'` : ""}
-${input.language === "bilingual" ? `Bilingual example: 'Lamb shoulder 羊肩肉 400g ${getCurrencySymbol(input.currency)}45 (premium Tibetan plateau grass-fed) • Sichuan peppercorns 花椒 20g ${getCurrencySymbol(input.currency)}8 (local Hanyuan top-grade) • Doubanjiang 豆瓣酱 50g ${getCurrencySymbol(input.currency)}12 (artisanal 3-year fermented) • Scallions 30g ${getCurrencySymbol(input.currency)}3 (market fresh) = ${getCurrencySymbol(input.currency)}68'` : ""}
-
-Another example: 'Fresh tuna loin 鲔鱼 200g ¥85 (Tsukiji auction morning catch sashimi-grade) • Wasabi root 山葵 15g ¥20 (hand-grated Shizuoka farm) • Soy sauce 20ml ¥6 (premium aged 2-year) • Nori sheets 2 pieces ¥4 (Ariake Sea premium) = ¥115'
-
-LOCATION PRICING: Prices MUST reflect ${safeLocation} local market rates
-BUDGET TIER: Ingredient quality MUST align with ${getBudgetTier(input.budget, input.currency)} tier expectations
-VERIFICATION: Sum of individual prices MUST equal 'cost' field value
-
-WRONG EXAMPLES (DO NOT DO THIS):
-❌ '五花肉: 70 CNY' (missing quantity, unit, quality note, format)
-❌ '本地五花肉750g (300 CNY)' (missing currency symbol placement, no bullet separator, no total)
-❌ 'Pork 70' (missing everything - quantity, unit, currency, quality, format)
-❌ 'Lamb shoulder 400g, Peppercorns 20g = 53' (missing prices per item, currency, quality notes)",
+      "unitCost": "Cost breakdown per dish",
       "recipe": {
         "ingredients": ["ingredient 1 with quantity${hasDietaryPreferences ? " (note substitutions)" : ""}", "ingredient 2 with quantity"],
         "steps": ["Step 1 detailed instruction${hasDietaryPreferences ? " (include cross-contamination prevention if relevant)" : ""}", "Step 2 detailed instruction"],
@@ -795,15 +558,11 @@ WRONG EXAMPLES (DO NOT DO THIS):
 
 # Guidelines
 - ${dishCountInstruction}
-- Consider ${safeLocation}'s local ingredients and seasonality for ${input.date}
-- Adjust ingredient quality and selection based on ${getBudgetTier(input.budget, input.currency)} budget tier
-- ALL prices in unitCost must reflect ${safeLocation} local market pricing
-- Dietary Compliance is a must if preferences are set. Follow Allergen Safety, Religious Adherence, and Ethical Alignment.
+- Consider the location's local ingredients and seasonality for the date
+- Dietary Compliance is a must if the preferences are set. Follows Allergen Safety, Religious Adherence, and Ethical Alignment.
 - If equipment is limited, adapt techniques accordingly
 - If a special ingredient is mentioned, make it shine in at least one dish
 - Recipes should be detailed enough for a skilled home cook to follow
-- Verify that sum of all dish 'cost' fields = 90-100% of total budget (${input.budget * input.persons} ${input.currency})
-- Verify each dish's unitCost breakdown sums to match its 'cost' field
 ${hasDietaryPreferences ? "- CRITICAL: Every dish must comply with specified dietary preferences. Never include restricted ingredients." : ""}`;
 
     const atmospherePrompt = hasAtmosphere
