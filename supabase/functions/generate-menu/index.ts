@@ -584,7 +584,7 @@ ${hasDietaryPreferences ? "- CRITICAL: Every dish must comply with specified die
     const userPrompt = `Create a menu for:
 - Location: ${safeLocation}
 - Date: ${input.date}
-- Budget: ${input.budget} times ${input.persons} ${input.currency} in total
+- Budget: ${input.budget} ${input.currency} per person
 - Number of guests: ${input.persons}
 - Available equipment: ${safeDevices.length > 0 ? safeDevices : "Full professional kitchen"}
 - Special ingredient request: ${safeSpecialIngredient || "Chef's choice"}
