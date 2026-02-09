@@ -467,7 +467,7 @@ Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 
 - Date: ${input.date}
 - Diners: ${input.persons}
-- Budget: ${input.budget} ${input.currency} (strict ceiling)
+- Total Budget: ${input.budget * input.persons} ${input.currency} (strict ceiling — this is budget per person × number of diners)
 - Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
 - Available Devices: ${input.devices.map((d) => sanitizeForPrompt(d)).join(", ") || "Full professional kitchen"}
