@@ -1,18 +1,18 @@
 /**
  * Admin Menu Export Dialog
- * 
+ *
  * ## Modification Guide
  * - **Add Export Formats**: Extend FORMAT_OPTIONS array
- * - **Add Scopes**: Extend SCOPE_OPTIONS array  
+ * - **Add Scopes**: Extend SCOPE_OPTIONS array
  * - **Change PDF Styling**: Modify generateDishPdf or use pdfTemplates
- * 
+ *
  * ## Data Source
  * - Uses templates from @/lib/pdfTemplates for Full Menu export
  * - Matches user-facing export experience for template consistency
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -20,24 +20,39 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Download, ChevronDown, ChevronUp, AlertTriangle, Clock, Users, ChefHat, Lightbulb } from 'lucide-react';
-import { toast } from 'sonner';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-import type { GeneratedMenu, MenuInput, Dish } from '@/types/menu';
-import { STANDARD_TEMPLATES, getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from '@/lib/pdfTemplates';
-import { generatePdfVisualStyles, getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from '@/lib/pdfVisualElements';
-import type { PatternId } from '@/data/design-tokens/patterns';
-import type { TextureId } from '@/data/design-tokens/textures';
-import type { BorderId } from '@/data/design-tokens/borders';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Loader2,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
+  Clock,
+  Users,
+  ChefHat,
+  Lightbulb,
+} from "lucide-react";
+import { toast } from "sonner";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+import type { GeneratedMenu, MenuInput, Dish } from "@/types/menu";
+import { STANDARD_TEMPLATES, getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
+import {
+  generatePdfVisualStyles,
+  getInlinePatternSvg,
+  getInlineTextureSvg,
+  PAGE_BORDER_MARGIN,
+} from "@/lib/pdfVisualElements";
+import type { PatternId } from "@/data/design-tokens/patterns";
+import type { TextureId } from "@/data/design-tokens/textures";
+import type { BorderId } from "@/data/design-tokens/borders";
+import { cn } from "@/lib/utils";
 
-type ExportScope = 'dishes' | 'menu';
-type ExportFormat = 'pdf' | 'json';
+type ExportScope = "dishes" | "menu";
+type ExportFormat = "pdf" | "json";
 
 interface AdminExportDialogProps {
   open: boolean;
@@ -48,13 +63,13 @@ interface AdminExportDialogProps {
 }
 
 const SCOPE_OPTIONS = [
-  { value: 'dishes' as const, label: 'Individual Dishes', description: 'One dish per page with full recipe content' },
-  { value: 'menu' as const, label: 'Full Menu', description: 'Mirror the user-facing menu style', hasTemplates: true },
+  { value: "dishes" as const, label: "Individual Dishes", description: "One dish per page with full recipe content" },
+  { value: "menu" as const, label: "Full Menu", description: "Mirror the user-facing menu style", hasTemplates: true },
 ];
 
 const FORMAT_OPTIONS = [
-  { value: 'pdf' as const, label: 'PDF', description: 'A4 document format' },
-  { value: 'json' as const, label: 'JSON', description: 'Raw data export' },
+  { value: "pdf" as const, label: "PDF", description: "A4 document format" },
+  { value: "json" as const, label: "JSON", description: "Raw data export" },
 ];
 
 // A4 dimensions at 96 DPI
@@ -105,7 +120,7 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
       footerPadding: "24px",
     };
   }
-  
+
   // Compact sizing for 7-9 dishes
   if (dishCount <= 9) {
     return {
@@ -126,7 +141,7 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
       footerPadding: "16px",
     };
   }
-  
+
   // Ultra-compact sizing for 10-12 dishes
   return {
     dishPadding: "6px",
@@ -182,8 +197,8 @@ const ICON_DATA_URIS = {
  * Wait for all images in a container to load
  */
 async function waitForImages(container: HTMLElement): Promise<void> {
-  const images = container.querySelectorAll('img');
-  const promises = Array.from(images).map(img => {
+  const images = container.querySelectorAll("img");
+  const promises = Array.from(images).map((img) => {
     if (img.complete) return Promise.resolve();
     return new Promise<void>((resolve) => {
       img.onload = () => resolve();
@@ -193,22 +208,16 @@ async function waitForImages(container: HTMLElement): Promise<void> {
   await Promise.all(promises);
 }
 
-export function AdminExportDialog({
-  open,
-  onOpenChange,
-  menuData,
-  inputData,
-  menuId,
-}: AdminExportDialogProps) {
-  const [scope, setScope] = useState<ExportScope>('dishes');
-  const [format, setFormat] = useState<ExportFormat>('pdf');
+export function AdminExportDialog({ open, onOpenChange, menuData, inputData, menuId }: AdminExportDialogProps) {
+  const [scope, setScope] = useState<ExportScope>("dishes");
+  const [format, setFormat] = useState<ExportFormat>("pdf");
   const [isExporting, setIsExporting] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
 
   // Get available templates for Full Menu
   const templates = getTemplatesForAtmosphere(inputData.atmosphere, inputData.atmosphereData);
-  
+
   // Set default template when templates change
   useEffect(() => {
     if (templates.length > 0 && !selectedTemplate) {
@@ -216,7 +225,7 @@ export function AdminExportDialog({
     }
   }, [templates, selectedTemplate]);
 
-  const currentTemplate = templates.find(t => t.id === selectedTemplate) || templates[0];
+  const currentTemplate = templates.find((t) => t.id === selectedTemplate) || templates[0];
 
   // Cleanup helper
   const cleanupTempContainer = useCallback((container: HTMLElement | null) => {
@@ -227,20 +236,20 @@ export function AdminExportDialog({
 
   const handleExport = async () => {
     setIsExporting(true);
-    
+
     try {
-      if (format === 'json') {
+      if (format === "json") {
         exportAsJson();
-      } else if (scope === 'menu') {
+      } else if (scope === "menu") {
         await exportMenuPdf();
       } else {
         await exportDishesPdf();
       }
-      toast.success('Export completed!');
+      toast.success("Export completed!");
       onOpenChange(false);
     } catch (error) {
-      console.error('Export failed:', error);
-      toast.error('Export failed. Please try again.');
+      console.error("Export failed:", error);
+      toast.error("Export failed. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -254,10 +263,10 @@ export function AdminExportDialog({
       input: inputData,
       menu: menuData,
     };
-    
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = `whateat-${scope}-${menuId.slice(0, 8)}.json`;
     link.click();
@@ -271,19 +280,19 @@ export function AdminExportDialog({
     if (!currentTemplate) return;
 
     let tempContainer: HTMLDivElement | null = null;
-    const isChinese = inputData.language === 'cn';
-    const isBilingual = inputData.language === 'bilingual';
+    const isChinese = inputData.language === "cn";
+    const isBilingual = inputData.language === "bilingual";
     const fontSerif = ENGLISH_FONT_FAMILY;
     const fontSerifCn = CHINESE_FONT_FAMILY;
 
     try {
-      tempContainer = document.createElement('div');
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.top = '0';
+      tempContainer = document.createElement("div");
+      tempContainer.style.position = "absolute";
+      tempContainer.style.left = "-9999px";
+      tempContainer.style.top = "0";
       document.body.appendChild(tempContainer);
 
-      const root = document.createElement('div');
+      const root = document.createElement("div");
       tempContainer.appendChild(root);
 
       const getFont = (text: string, preferChinese = false) => {
@@ -292,8 +301,8 @@ export function AdminExportDialog({
       };
 
       const hexToRgba = (hex: string, opacity: number) => {
-        if (hex.startsWith('hsl')) {
-          return hex.replace('hsl(', 'hsla(').replace(')', `, ${opacity})`);
+        if (hex.startsWith("hsl")) {
+          return hex.replace("hsl(", "hsla(").replace(")", `, ${opacity})`);
         }
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
         if (result) {
@@ -302,7 +311,9 @@ export function AdminExportDialog({
           const b = parseInt(result[3], 16);
           return `rgba(${r}, ${g}, ${b}, ${opacity})`;
         }
-        return `${hex}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`;
+        return `${hex}${Math.round(opacity * 255)
+          .toString(16)
+          .padStart(2, "0")}`;
       };
 
       const primaryColorForBorder = currentTemplate.primaryColor || currentTemplate.accentColor;
@@ -322,19 +333,19 @@ export function AdminExportDialog({
 
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
       const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
-      const titleText = isChinese && menuData.carteBlanche.phraseCn 
-        ? menuData.carteBlanche.phraseCn 
-        : menuData.carteBlanche.phrase;
+      const titleText =
+        isChinese && menuData.carteBlanche.phraseCn ? menuData.carteBlanche.phraseCn : menuData.carteBlanche.phrase;
       const titleFont = getFont(titleText, isChinese);
 
-      const showCulturalBadge = currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== 'Standard';
+      const showCulturalBadge =
+        currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== "Standard";
       const culturalBadgeHtml = showCulturalBadge
         ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">
             ${currentTemplate.seasonName} · ${currentTemplate.moodName}
           </p>`
-        : '';
+        : "";
 
-      const currencySymbol = inputData.currency || '$';
+      const currencySymbol = inputData.currency || "$";
 
       // Get dynamic sizing based on dish count
       const sizing = getDynamicSizing(menuData.dishes.length);
@@ -347,14 +358,18 @@ export function AdminExportDialog({
             <div style="height: 100%; display: flex; flex-direction: column; padding: 48px; box-sizing: border-box;">
               <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
                 <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
-                  ${isChinese ? '全权委托' : 'Carte Blanche'}
+                  ${isChinese ? "全权委托" : "Carte Blanche"}
                 </p>
                 <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
                   ${titleText}
                 </h1>
-                ${isBilingual && menuData.carteBlanche.phraseCn ? `
+                ${
+                  isBilingual && menuData.carteBlanche.phraseCn
+                    ? `
                   <p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menuData.carteBlanche.phraseCn}</p>
-                ` : ''}
+                `
+                    : ""
+                }
                 <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">
                   ${menuData.carteBlanche.symbol}
                 </p>
@@ -362,31 +377,40 @@ export function AdminExportDialog({
               </header>
 
               <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-                ${menuData.manifesto.map((line, i) => `
-                  <p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
+                ${menuData.manifesto
+                  .map(
+                    (line, i) => `
+                  <p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
                     ${line}
                   </p>
-                `).join('')}
+                `,
+                  )
+                  .join("")}
               </div>
 
               <div style="flex: 1;">
-                ${menuData.dishes.map((dish, index) => {
-                  const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
-                  const dishNameFont = getFont(dishNameText, isChinese);
-                  return `
+                ${menuData.dishes
+                  .map((dish, index) => {
+                    const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+                    const dishNameFont = getFont(dishNameText, isChinese);
+                    return `
                   <div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px;">
                       <div style="display: flex; align-items: flex-start; gap: 8px;">
                         <span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
-                          ${String(index + 1).padStart(2, '0')}
+                          ${String(index + 1).padStart(2, "0")}
                         </span>
                         <div>
                           <h3 style="font-size: ${sizing.dishNameSize}; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
                             ${dishNameText}
                           </h3>
-                          ${isBilingual && dish.nameCn ? `
+                          ${
+                            isBilingual && dish.nameCn
+                              ? `
                             <p style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${dish.nameCn}</p>
-                          ` : ''}
+                          `
+                              : ""
+                          }
                         </div>
                       </div>
                       <span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
@@ -398,7 +422,8 @@ export function AdminExportDialog({
                     </p>
                   </div>
                 `;
-                }).join('')}
+                  })
+                  .join("")}
               </div>
 
               <footer style="margin-top: auto; padding-top: ${sizing.footerPadding}; border-top: 1px solid ${borderColor};">
@@ -409,7 +434,7 @@ export function AdminExportDialog({
                   </span>
                 </div>
                 <p style="text-align: center; font-size: ${sizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
-                  Generated by WhatEat • ${inputData.location} • ${new Date(inputData.date).toLocaleDateString(isChinese ? 'zh-CN' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                  Generated by Chef Yin • ${inputData.location} • ${new Date(inputData.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
                 </p>
               </footer>
             </div>
@@ -418,7 +443,7 @@ export function AdminExportDialog({
       `;
 
       await document.fonts.ready;
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
         scale: 2,
@@ -432,21 +457,20 @@ export function AdminExportDialog({
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
       const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
         compress: true,
       });
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
+      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "MEDIUM");
 
       const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
       pdf.save(filename);
-
     } finally {
       cleanupTempContainer(tempContainer);
     }
@@ -458,20 +482,20 @@ export function AdminExportDialog({
    */
   const exportDishesPdf = async () => {
     let tempContainer: HTMLDivElement | null = null;
-    const isChinese = inputData.language === 'cn';
-    const isBilingual = inputData.language === 'bilingual';
+    const isChinese = inputData.language === "cn";
+    const isBilingual = inputData.language === "bilingual";
 
     try {
-      tempContainer = document.createElement('div');
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.top = '0';
+      tempContainer = document.createElement("div");
+      tempContainer.style.position = "absolute";
+      tempContainer.style.left = "-9999px";
+      tempContainer.style.top = "0";
       document.body.appendChild(tempContainer);
 
       const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
         compress: true,
       });
 
@@ -480,10 +504,10 @@ export function AdminExportDialog({
 
       for (let i = 0; i < menuData.dishes.length; i++) {
         if (i > 0) pdf.addPage();
-        
+
         const dish = menuData.dishes[i];
-        const root = document.createElement('div');
-        tempContainer.innerHTML = '';
+        const root = document.createElement("div");
+        tempContainer.innerHTML = "";
         tempContainer.appendChild(root);
 
         const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
@@ -492,21 +516,27 @@ export function AdminExportDialog({
         const englishFontFamily = ENGLISH_FONT_FAMILY;
 
         // Build ingredients HTML - using CSS-drawn circles instead of character bullets for html2canvas
-        const ingredientsHtml = dish.recipe?.ingredients 
-          ? (Array.isArray(dish.recipe.ingredients) 
-              ? dish.recipe.ingredients 
+        const ingredientsHtml = dish.recipe?.ingredients
+          ? (Array.isArray(dish.recipe.ingredients)
+              ? dish.recipe.ingredients
               : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`)
-            ).map(ing => `
+            )
+              .map(
+                (ing) => `
               <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
                 <div style="flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: #B8860B; margin-top: 6px;"></div>
                 <span style="font-family: ${getFontFamily(String(ing), isChinese)};">${String(ing)}</span>
               </div>
-            `).join('')
-          : '';
+            `,
+              )
+              .join("")
+          : "";
 
         // Build steps HTML - table layout to avoid html2canvas flexbox alignment bugs
-        const stepsHtml = dish.recipe?.steps 
-          ? dish.recipe.steps.map((step, idx) => `
+        const stepsHtml = dish.recipe?.steps
+          ? dish.recipe.steps
+              .map(
+                (step, idx) => `
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
                 <tbody>
                   <tr>
@@ -523,11 +553,13 @@ export function AdminExportDialog({
                   </tr>
                 </tbody>
               </table>
-            `).join('')
-          : '';
+            `,
+              )
+              .join("")
+          : "";
 
         // Build tips HTML - table header to avoid html2canvas flexbox alignment bugs
-        const tipsHtml = dish.recipe?.tips 
+        const tipsHtml = dish.recipe?.tips
           ? `
             <div style="background: rgba(184, 134, 11, 0.05); border-radius: 8px; padding: 16px; margin-top: 16px;">
               <table style="border-collapse: collapse; margin-bottom: 8px;">
@@ -547,25 +579,29 @@ export function AdminExportDialog({
               </p>
             </div>
           `
-          : '';
+          : "";
 
         // Build provenance HTML
         const provenanceItems = [
-          dish.harvestCoords && `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Origin: ${dish.harvestCoords}</span>`,
-          dish.harvestTime && `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Season: ${dish.harvestTime}</span>`,
-          dish.flavorMolecule && `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Key: ${dish.flavorMolecule}</span>`,
+          dish.harvestCoords &&
+            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Origin: ${dish.harvestCoords}</span>`,
+          dish.harvestTime &&
+            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Season: ${dish.harvestTime}</span>`,
+          dish.flavorMolecule &&
+            `<span style="display: flex; align-items: center; gap: 4px;"><span style="color: #B8860B;">◉</span> Key: ${dish.flavorMolecule}</span>`,
         ].filter(Boolean);
 
-        const provenanceHtml = provenanceItems.length > 0 
-          ? `
+        const provenanceHtml =
+          provenanceItems.length > 0
+            ? `
             <div style="border-top: 1px solid rgba(120, 113, 108, 0.1); padding-top: 16px; margin-top: 16px;">
               <p style="font-size: 10px; font-weight: 500; color: #B8860B; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 12px; font-family: ${englishFontFamily};">Provenance</p>
               <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: #78716C;">
-                ${provenanceItems.join('')}
+                ${provenanceItems.join("")}
               </div>
             </div>
           `
-          : '';
+            : "";
 
         root.innerHTML = `
           <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(40, 20%, 97%) 0%, hsl(40, 15%, 94%) 100%); color: #2C2C2C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
@@ -575,13 +611,19 @@ export function AdminExportDialog({
                 Dish ${i + 1} of ${menuData.dishes.length}
               </p>
               <h1 style="font-size: 28px; font-weight: 500; margin: 0 0 8px 0; font-family: ${fontFamily};">
-                ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ''}
+                ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ""}
               </h1>
-              ${!isBilingual && dish.nameCn && isChinese ? '' : (dish.nameCn && !isBilingual ? `
+              ${
+                !isBilingual && dish.nameCn && isChinese
+                  ? ""
+                  : dish.nameCn && !isBilingual
+                    ? `
                 <p style="font-size: 18px; color: #78716C; margin: 0; font-family: ${chineseFontFamily};">
                   ${dish.nameCn}
                 </p>
-              ` : '')}
+              `
+                    : ""
+              }
             </div>
 
             <!-- Safety Banner - using img tag with data URI for html2canvas -->
@@ -596,12 +638,16 @@ export function AdminExportDialog({
             </div>
 
              <!-- Meta info - table layout to avoid html2canvas flexbox alignment bugs -->
-             ${(dish.recipe?.cookingTime || dish.recipe?.servings) ? `
+             ${
+               dish.recipe?.cookingTime || dish.recipe?.servings
+                 ? `
                <table style="margin-bottom: 20px; font-size: 13px; color: #78716C; border-collapse: collapse;">
                  <tbody>
                    <tr>
-                     ${dish.recipe?.cookingTime ? `
-                       <td style="vertical-align: middle; padding-right: ${dish.recipe?.servings ? '24px' : '0'};">
+                     ${
+                       dish.recipe?.cookingTime
+                         ? `
+                       <td style="vertical-align: middle; padding-right: ${dish.recipe?.servings ? "24px" : "0"};">
                          <table style="border-collapse: collapse;">
                            <tbody>
                              <tr>
@@ -615,8 +661,12 @@ export function AdminExportDialog({
                            </tbody>
                          </table>
                        </td>
-                     ` : ''}
-                     ${dish.recipe?.servings ? `
+                     `
+                         : ""
+                     }
+                     ${
+                       dish.recipe?.servings
+                         ? `
                        <td style="vertical-align: middle;">
                          <table style="border-collapse: collapse;">
                            <tbody>
@@ -631,11 +681,15 @@ export function AdminExportDialog({
                            </tbody>
                          </table>
                        </td>
-                     ` : ''}
+                     `
+                         : ""
+                     }
                    </tr>
                  </tbody>
                </table>
-             ` : ''}
+             `
+                 : ""
+             }
 
             <!-- Intro quote -->
             <p style="font-style: italic; color: #6B7280; border-left: 2px solid #B8860B; padding-left: 16px; margin: 0 0 24px 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
@@ -643,7 +697,9 @@ export function AdminExportDialog({
             </p>
 
             <!-- Ingredients - using img tag with data URI for html2canvas -->
-            ${dish.recipe?.ingredients ? `
+            ${
+              dish.recipe?.ingredients
+                ? `
               <div style="margin-bottom: 24px;">
                  <table style="border-collapse: collapse; margin-bottom: 12px;">
                    <tbody>
@@ -661,15 +717,21 @@ export function AdminExportDialog({
                   ${ingredientsHtml}
                 </div>
               </div>
-            ` : ''}
+            `
+                : ""
+            }
 
             <!-- Instructions -->
-            ${dish.recipe?.steps ? `
+            ${
+              dish.recipe?.steps
+                ? `
               <div style="margin-bottom: 16px;">
                 <h3 style="font-size: 16px; font-weight: 500; margin: 0 0 12px 0; font-family: ${englishFontFamily};">Instructions</h3>
                 ${stepsHtml}
               </div>
-            ` : ''}
+            `
+                : ""
+            }
 
             <!-- Chef's Tips -->
             ${tipsHtml}
@@ -686,7 +748,7 @@ export function AdminExportDialog({
 
         await document.fonts.ready;
         await waitForImages(root); // Wait for all img tags to load
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 50));
 
         const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
           scale: 2,
@@ -695,15 +757,14 @@ export function AdminExportDialog({
           backgroundColor: null,
         });
 
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
+        const imgData = canvas.toDataURL("image/jpeg", 0.95);
+        pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "MEDIUM");
       }
 
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
       pdf.save(`whateat-dishes-${menuId.slice(0, 8)}.pdf`);
-
     } finally {
       cleanupTempContainer(tempContainer);
     }
@@ -714,9 +775,7 @@ export function AdminExportDialog({
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Export Menu</DialogTitle>
-          <DialogDescription>
-            Choose export scope and format
-          </DialogDescription>
+          <DialogDescription>Choose export scope and format</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4 overflow-y-auto flex-1">
@@ -728,7 +787,7 @@ export function AdminExportDialog({
               onValueChange={(v) => {
                 setScope(v as ExportScope);
                 // Show templates automatically when Full Menu is selected
-                if (v === 'menu') {
+                if (v === "menu") {
                   setShowTemplates(true);
                 } else {
                   setShowTemplates(false);
@@ -741,16 +800,16 @@ export function AdminExportDialog({
                   <div
                     className={cn(
                       "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
-                      scope === option.value 
-                        ? "border-gold ring-1 ring-gold/20 bg-gold/5" 
-                        : "border-border hover:bg-muted/50"
+                      scope === option.value
+                        ? "border-gold ring-1 ring-gold/20 bg-gold/5"
+                        : "border-border hover:bg-muted/50",
                     )}
                   >
                     <RadioGroupItem value={option.value} id={`scope-${option.value}`} className="mt-0.5" />
                     <Label htmlFor={`scope-${option.value}`} className="flex-1 cursor-pointer">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{option.label}</span>
-                        {option.hasTemplates && scope === 'menu' && (
+                        {option.hasTemplates && scope === "menu" && (
                           <Button
                             type="button"
                             variant="ghost"
@@ -768,9 +827,9 @@ export function AdminExportDialog({
                       <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
                     </Label>
                   </div>
-                  
+
                   {/* Template selector for Full Menu - horizontal scroll */}
-                  {option.value === 'menu' && scope === 'menu' && showTemplates && format === 'pdf' && (
+                  {option.value === "menu" && scope === "menu" && showTemplates && format === "pdf" && (
                     <div className="mt-2 pl-8">
                       <ScrollArea className="w-full">
                         <div className="flex gap-2 pb-2">
@@ -783,15 +842,15 @@ export function AdminExportDialog({
                                 "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
                                 selectedTemplate === template.id
                                   ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                                  : "border-border hover:border-gold/50 hover:bg-muted/50"
+                                  : "border-border hover:border-gold/50 hover:bg-muted/50",
                               )}
                             >
-                              <div 
-                                className="h-8 rounded-md mb-1.5 border" 
-                                style={{ background: template.background }} 
+                              <div
+                                className="h-8 rounded-md mb-1.5 border"
+                                style={{ background: template.background }}
                               />
                               <p className="text-xs font-medium truncate">{template.name}</p>
-                              {template.seasonName !== 'Standard' && (
+                              {template.seasonName !== "Standard" && (
                                 <p className="text-[10px] text-muted-foreground truncate">
                                   {template.seasonName} · {template.moodName}
                                 </p>
@@ -801,7 +860,7 @@ export function AdminExportDialog({
                         </div>
                       </ScrollArea>
                       <p className="text-[10px] text-muted-foreground mt-1">
-                        {templates.length} template{templates.length !== 1 ? 's' : ''} available
+                        {templates.length} template{templates.length !== 1 ? "s" : ""} available
                       </p>
                     </div>
                   )}
@@ -813,19 +872,15 @@ export function AdminExportDialog({
           {/* Format Selection */}
           <div className="space-y-3">
             <Label className="text-sm font-medium">Format</Label>
-            <RadioGroup
-              value={format}
-              onValueChange={(v) => setFormat(v as ExportFormat)}
-              className="space-y-2"
-            >
+            <RadioGroup value={format} onValueChange={(v) => setFormat(v as ExportFormat)} className="space-y-2">
               {FORMAT_OPTIONS.map((option) => (
                 <div
                   key={option.value}
                   className={cn(
                     "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
-                    format === option.value 
-                      ? "border-gold ring-1 ring-gold/20 bg-gold/5" 
-                      : "border-border hover:bg-muted/50"
+                    format === option.value
+                      ? "border-gold ring-1 ring-gold/20 bg-gold/5"
+                      : "border-border hover:bg-muted/50",
                   )}
                 >
                   <RadioGroupItem value={option.value} id={`format-${option.value}`} className="mt-0.5" />
