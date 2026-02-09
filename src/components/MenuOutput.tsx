@@ -18,6 +18,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useUpgradeTriggers } from '@/hooks/useUpgradeTriggers';
 import { useStripeSubscription } from '@/hooks/useStripeSubscription';
 import { cn } from '@/lib/utils';
+import { normalizeGeneratedMenuPricing } from '@/lib/menuPricing';
 import { clearPendingMenuSave, setPendingMenuSave } from '@/lib/pendingMenuSave';
 import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
@@ -51,13 +52,16 @@ interface MenuOutputProps {
   menuOwnerId?: string | null;
 }
 
-export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved, menuId, menuStatus, menuOwnerId }: MenuOutputProps) {
+export function MenuOutput({ menu: rawMenu, input, onRegenerate, user, isFromLibrary = false, onMenuSaved, menuId, menuStatus, menuOwnerId }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const authGate = useAuthGate();
   const subscription = useSubscription(user);
   const upgradeTriggers = useUpgradeTriggers();
   const { createCheckout } = useStripeSubscription(user);
+
+  // Normalize pricing so dish costs align with {budget per person × guests}.
+  const menu = normalizeGeneratedMenuPricing(rawMenu, input);
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
