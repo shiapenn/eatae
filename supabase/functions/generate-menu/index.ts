@@ -467,7 +467,9 @@ Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 
 - Date: ${input.date}
 - Diners: ${input.persons}
-- Total Budget: ${input.budget * input.persons} ${input.currency} (strict ceiling — this is budget per person × number of diners)
+- Total Budget (All ${input.persons} Guests): ${input.budget * input.persons} ${input.currency}
+- Budget per Person: ${input.budget} ${input.currency}
+- **CRITICAL**: Design the menu to use 90-100% of the TOTAL budget (${input.budget * input.persons} ${input.currency}), not per-person budget
 - Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
 - Available Devices: ${input.devices.map((d) => sanitizeForPrompt(d)).join(", ") || "Full professional kitchen"}
@@ -479,7 +481,8 @@ ${atmosphereContext}
 ## Rule 1: Time-Terrain-Budget
 - Ingredients: Only from ±12h harvest window
 - Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
-- Budget Bar: Total cost per person must be within 90-100% of the budget
+- Budget Bar: Sum of all dish costs must be within 90-100% of TOTAL budget (${input.budget * input.persons} ${input.currency})
+- Per-person cost should be approximately ${input.budget} ${input.currency}
 
 ## Rule 2: Technique-Logic-Budget
 Every technique must answer:
@@ -584,7 +587,8 @@ ${hasDietaryPreferences ? "- CRITICAL: Every dish must comply with specified die
     const userPrompt = `Create a menu for:
 - Location: ${safeLocation}
 - Date: ${input.date}
-- Budget: ${input.budget} ${input.currency} per person
+- Total Budget for All Guests: ${input.budget * input.persons} ${input.currency}
+- Budget per Person: ${input.budget} ${input.currency}
 - Number of guests: ${input.persons}
 - Available equipment: ${safeDevices.length > 0 ? safeDevices : "Full professional kitchen"}
 - Special ingredient request: ${safeSpecialIngredient || "Chef's choice"}
