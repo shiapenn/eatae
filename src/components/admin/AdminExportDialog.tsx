@@ -61,7 +61,91 @@ const FORMAT_OPTIONS = [
 const A4_WIDTH = 794;
 const A4_HEIGHT = 1123;
 
-// Noto Serif SC font for Chinese support (serif to match English aesthetic)
+// Dynamic sizing interface for adaptive layouts
+interface DynamicSizing {
+  dishPadding: string;
+  dishMargin: string;
+  dishNumberSize: string;
+  dishNameSize: string;
+  dishNameCnSize: string;
+  dishCostSize: string;
+  dishIntroSize: string;
+  dishIntroMargin: string;
+  manifestoPadding: string;
+  manifestoMargin: string;
+  manifestoFontSize: string;
+  headerMargin: string;
+  titleSize: string;
+  subtitleSize: string;
+  footerPadding: string;
+}
+
+/**
+ * Get dynamic sizing based on dish count for PDF layouts
+ * Matches ExportPdfDialog sizing to ensure consistency
+ */
+function getDynamicSizing(dishCount: number): DynamicSizing {
+  // Standard sizing for 4-6 dishes
+  if (dishCount <= 6) {
+    return {
+      dishPadding: "12px",
+      dishMargin: "12px",
+      dishNumberSize: "28px",
+      dishNameSize: "18px",
+      dishNameCnSize: "14px",
+      dishCostSize: "16px",
+      dishIntroSize: "12px",
+      dishIntroMargin: "40px",
+      manifestoPadding: "24px",
+      manifestoMargin: "24px",
+      manifestoFontSize: "14px",
+      headerMargin: "32px",
+      titleSize: "32px",
+      subtitleSize: "20px",
+      footerPadding: "24px",
+    };
+  }
+  
+  // Compact sizing for 7-9 dishes
+  if (dishCount <= 9) {
+    return {
+      dishPadding: "8px",
+      dishMargin: "8px",
+      dishNumberSize: "22px",
+      dishNameSize: "15px",
+      dishNameCnSize: "12px",
+      dishCostSize: "14px",
+      dishIntroSize: "10px",
+      dishIntroMargin: "32px",
+      manifestoPadding: "16px",
+      manifestoMargin: "16px",
+      manifestoFontSize: "12px",
+      headerMargin: "24px",
+      titleSize: "28px",
+      subtitleSize: "16px",
+      footerPadding: "16px",
+    };
+  }
+  
+  // Ultra-compact sizing for 10-12 dishes
+  return {
+    dishPadding: "6px",
+    dishMargin: "6px",
+    dishNumberSize: "18px",
+    dishNameSize: "13px",
+    dishNameCnSize: "11px",
+    dishCostSize: "12px",
+    dishIntroSize: "9px",
+    dishIntroMargin: "26px",
+    manifestoPadding: "12px",
+    manifestoMargin: "12px",
+    manifestoFontSize: "11px",
+    headerMargin: "16px",
+    titleSize: "24px",
+    subtitleSize: "14px",
+    footerPadding: "12px",
+  };
+}
 const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
 const ENGLISH_FONT_FAMILY = "'Cormorant Garamond', Georgia, serif";
 
@@ -252,31 +336,34 @@ export function AdminExportDialog({
 
       const currencySymbol = inputData.currency || '$';
 
+      // Get dynamic sizing based on dish count
+      const sizing = getDynamicSizing(menuData.dishes.length);
+
       root.innerHTML = `
         <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
           ${inlinePatternSvg}
           ${inlineTextureSvg}
           <div style="width: 100%; height: 100%; border: none; position: relative;">
             <div style="height: 100%; display: flex; flex-direction: column; padding: 48px; box-sizing: border-box;">
-              <header style="text-align: center; margin-bottom: 32px;">
+              <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
                 <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
                   ${isChinese ? '全权委托' : 'Carte Blanche'}
                 </p>
-                <h1 style="font-size: 32px; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
+                <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
                   ${titleText}
                 </h1>
                 ${isBilingual && menuData.carteBlanche.phraseCn ? `
-                  <p style="font-size: 20px; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menuData.carteBlanche.phraseCn}</p>
+                  <p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menuData.carteBlanche.phraseCn}</p>
                 ` : ''}
-                <p style="font-size: 20px; color: ${currentTemplate.accentColor}; margin: 0;">
+                <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">
                   ${menuData.carteBlanche.symbol}
                 </p>
                 ${culturalBadgeHtml}
               </header>
 
-              <div style="text-align: center; padding: 24px 0; margin-bottom: 24px; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
+              <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
                 ${menuData.manifesto.map((line, i) => `
-                  <p style="font-style: italic; font-size: 14px; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
+                  <p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? '4px' : '0'} 0; font-family: ${getFont(line, isChinese)};">
                     ${line}
                   </p>
                 `).join('')}
@@ -287,26 +374,26 @@ export function AdminExportDialog({
                   const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
                   const dishNameFont = getFont(dishNameText, isChinese);
                   return `
-                  <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dotted ${borderColorLight};">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
-                      <div style="display: flex; align-items: flex-start; gap: 12px;">
-                        <span style="font-size: 28px; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
+                  <div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px;">
+                      <div style="display: flex; align-items: flex-start; gap: 8px;">
+                        <span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
                           ${String(index + 1).padStart(2, '0')}
                         </span>
                         <div>
-                          <h3 style="font-size: 18px; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
+                          <h3 style="font-size: ${sizing.dishNameSize}; font-weight: 500; margin: 0; font-family: ${dishNameFont};">
                             ${dishNameText}
                           </h3>
                           ${isBilingual && dish.nameCn ? `
-                            <p style="font-size: 14px; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${dish.nameCn}</p>
+                            <p style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; margin: 4px 0 0 0; font-family: ${fontSerifCn};">${dish.nameCn}</p>
                           ` : ''}
                         </div>
                       </div>
-                      <span style="font-size: 16px; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
+                      <span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
                         ${currencySymbol}${dish.cost}
                       </span>
                     </div>
-                    <p style="font-size: 12px; opacity: 0.7; margin: 0 0 0 40px; line-height: 1.5; font-family: ${getFont(dish.intro, isChinese)};">
+                    <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)};">
                       ${dish.intro}
                     </p>
                   </div>
@@ -314,14 +401,14 @@ export function AdminExportDialog({
                 }).join('')}
               </div>
 
-              <footer style="margin-top: auto; padding-top: 24px; border-top: 1px solid ${borderColor};">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                  <span style="font-size: 14px; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">Total per person</span>
-                  <span style="font-size: 24px; font-weight: 500; font-family: ${fontSerif};">
+              <footer style="margin-top: auto; padding-top: ${sizing.footerPadding}; border-top: 1px solid ${borderColor};">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <span style="font-size: ${sizing.manifestoFontSize}; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">Total per person</span>
+                  <span style="font-size: ${sizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">
                     ${currencySymbol}${menuData.totalCost}
                   </span>
                 </div>
-                <p style="text-align: center; font-size: 12px; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
+                <p style="text-align: center; font-size: ${sizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
                   Generated by WhatEat • ${inputData.location} • ${new Date(inputData.date).toLocaleDateString(isChinese ? 'zh-CN' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                 </p>
               </footer>
@@ -332,22 +419,6 @@ export function AdminExportDialog({
 
       await document.fonts.ready;
       await new Promise(resolve => setTimeout(resolve, 100));
-
-      const contentElement = root.firstElementChild as HTMLElement;
-      const innerContent = contentElement.firstElementChild as HTMLElement;
-      contentElement.style.height = 'auto';
-      innerContent.style.height = 'auto';
-      const naturalHeight = contentElement.scrollHeight;
-      const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
-
-      if (scaleFactor < 1) {
-        contentElement.style.transform = `scale(${scaleFactor})`;
-        contentElement.style.transformOrigin = 'top left';
-        contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
-        contentElement.style.height = 'auto';
-      } else {
-        contentElement.style.height = `${A4_HEIGHT}px`;
-      }
 
       const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
         scale: 2,

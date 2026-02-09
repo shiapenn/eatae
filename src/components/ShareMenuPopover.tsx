@@ -108,15 +108,25 @@ ${menuUrl}`;
 }
 
 function generateMenuSummary(menu: GeneratedMenu, input: MenuInput, symbol: string, t: any): string {
-  const dateStr = new Date(input.date).toLocaleDateString('en-US', { 
+  const isChinese = input.language === 'cn';
+  const dateStr = new Date(input.date).toLocaleDateString(isChinese ? 'zh-CN' : 'en-US', { 
     month: 'short', 
     day: 'numeric', 
     year: 'numeric' 
   });
 
-  const dishes = menu.dishes.map((dish) => `\u2022 ${dish.name}`).join('\n');
+  // Use Chinese dish names when menu language is set to Chinese
+  const dishes = menu.dishes.map((dish) => {
+    const dishName = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+    return `\u2022 ${dishName}`;
+  }).join('\n');
 
-  return `${menu.carteBlanche.phrase}
+  // Use Chinese phrase if available when in Chinese mode
+  const titlePhrase = isChinese && menu.carteBlanche.phraseCn 
+    ? menu.carteBlanche.phraseCn 
+    : menu.carteBlanche.phrase;
+
+  return `${titlePhrase}
 
 ${menu.manifesto.join('\n')}
 
