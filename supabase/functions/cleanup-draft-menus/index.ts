@@ -1,10 +1,14 @@
 /**
- * Cleanup Draft Menus Edge Function
+ * Cleanup Edge Function
+ * 
+ * Handles periodic cleanup of:
+ * - Abandoned draft menus (older than 7 days with no user)
+ * - Expired payment contexts (past expires_at timestamp)
  * 
  * ## Modification Guide
- * - **Retention Period**: Adjust DRAFT_RETENTION_HOURS constant
+ * - **Draft Retention**: Adjust DRAFT_RETENTION_HOURS constant
  * - **Schedule**: Configure via Supabase cron job (see below)
- * - **Data Source**: Queries saved_menus table for draft status
+ * - **Data Source**: Queries saved_menus and payment_contexts tables
  * 
  * ## Cron Setup
  * Run this SQL in Supabase to schedule daily cleanup at 3 AM UTC:
@@ -49,6 +53,28 @@ serve(async (req) => {
     // Use service role key to bypass RLS
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // ========================================
+    // 1. Cleanup expired payment contexts
+    // ========================================
+    console.log("Cleaning up expired payment contexts...");
+    
+    const { data: expiredContexts, error: contextError } = await supabase
+      .from("payment_contexts")
+      .delete()
+      .lt("expires_at", new Date().toISOString())
+      .select("id");
+
+    if (contextError) {
+      console.error("Payment context cleanup error:", contextError);
+      // Continue with draft cleanup even if this fails
+    }
+    
+    const expiredContextCount = expiredContexts?.length || 0;
+    console.log(`Deleted ${expiredContextCount} expired payment contexts`);
+
+    // ========================================
+    // 2. Cleanup abandoned draft menus
+    // ========================================
     // Calculate cutoff timestamp
     const cutoffDate = new Date();
     cutoffDate.setHours(cutoffDate.getHours() - DRAFT_RETENTION_HOURS);
@@ -66,17 +92,18 @@ serve(async (req) => {
       .select("id");
 
     if (error) {
-      console.error("Cleanup error:", error);
+      console.error("Draft menu cleanup error:", error);
       throw error;
     }
 
-    const deletedCount = data?.length || 0;
-    console.log(`Deleted ${deletedCount} abandoned draft menus`);
+    const deletedDraftCount = data?.length || 0;
+    console.log(`Deleted ${deletedDraftCount} abandoned draft menus`);
 
     return new Response(
       JSON.stringify({
         success: true,
-        deleted: deletedCount,
+        deletedDraftMenus: deletedDraftCount,
+        deletedPaymentContexts: expiredContextCount,
         cutoff: cutoffTimestamp,
       }),
       {
