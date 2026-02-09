@@ -467,7 +467,7 @@ Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 
 - Date: ${input.date}
 - Diners: ${input.persons}
-- Budget: ${input.budget} ${input.currency} per person (strict ceiling). Total budget for all diners: ${input.budget * input.persons} ${input.currency}
+- Total Budget: ${input.budget * input.persons} ${input.currency} (strict ceiling — this is budget per person × number of diners)
 - Menu Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Specified Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
 - Available Devices: ${input.devices.map((d) => sanitizeForPrompt(d)).join(", ") || "Full professional kitchen"}
@@ -479,7 +479,7 @@ ${atmosphereContext}
 ## Rule 1: Time-Terrain-Budget
 - Ingredients: Only from ±12h harvest window
 - Backbone: ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67
-- Budget Bar: Total cost per person must be within 90-100% of the per-person budget
+- Budget Bar: Total cost per person must be within 90-100% of the budget
 
 ## Rule 2: Technique-Logic-Budget
 Every technique must answer:

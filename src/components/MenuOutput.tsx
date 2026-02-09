@@ -455,7 +455,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
           <div className="flex items-center justify-between mb-8 sm:mb-12">
             <span className="text-base sm:text-lg text-stone">{t.menuOutput.totalPerPerson}</span>
             <span className={cn("text-2xl sm:text-3xl text-charcoal", fontClass)}>
-              {symbol}{menu.totalCost.toFixed(2)}
+              {symbol}{(menu.totalCost / input.persons).toFixed(2)}
             </span>
           </div>
 
