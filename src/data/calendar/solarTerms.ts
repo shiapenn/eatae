@@ -1,6 +1,14 @@
 /**
  * Solar Terms Data Module
  * Complete 24 solar terms with visual identity configuration
+ *
+ * ## Modification Guide
+ * - **Design Tweak**: Change `colorPaletteId`, `symbolId`, or `motif` in
+ *   the `SOLAR_TERMS` array to update a term's visual appearance.
+ * - **Logic Swap**: Date calculations delegate to `calendarCore.getSolarTermsForYear`.
+ *   Swap that import to change the underlying astronomical library.
+ * - **Data Source**: `SOLAR_TERMS` is the single source of truth for the 24
+ *   solar term definitions. `SOLAR_TERM_DEF_MAP` provides O(1) lookups.
  */
 
 import { getSolarTermsForYear, daysBetween, toUTC8, SolarTermInfo, getSolarTermEnglishName } from './calendarCore';
@@ -308,6 +316,13 @@ export interface SolarTermOccurrence {
 }
 
 /**
+ * Pre-built Map for O(1) solar term definition lookups
+ */
+const SOLAR_TERM_DEF_MAP = new Map<string, SolarTermDefinition>(
+  SOLAR_TERMS.map(t => [t.id, t])
+);
+
+/**
  * Get solar terms near a given date
  */
 export function getSolarTermsNearDate(
@@ -327,7 +342,7 @@ export function getSolarTermsNearDate(
   ];
   
   for (const termInfo of allTermInfo) {
-    const termDef = SOLAR_TERMS.find(t => t.id === termInfo.id);
+    const termDef = SOLAR_TERM_DEF_MAP.get(termInfo.id);
     if (!termDef) continue;
     
     const daysAway = daysBetween(utc8Date, termInfo.date);
@@ -354,10 +369,10 @@ export function getSolarTermsNearDate(
 }
 
 /**
- * Get a solar term definition by ID
+ * Get a solar term definition by ID (O(1) Map lookup)
  */
 export function getSolarTermById(id: string): SolarTermDefinition | undefined {
-  return SOLAR_TERMS.find(t => t.id === id);
+  return SOLAR_TERM_DEF_MAP.get(id);
 }
 
 /**

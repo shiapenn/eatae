@@ -1,6 +1,14 @@
 /**
  * Cultural Events Module
  * Unified interface for atmosphere selection combining festivals and solar terms
+ *
+ * ## Modification Guide
+ * - **Design Tweak**: Visual tokens are resolved via `visualIdentity.ts`.
+ *   Change color accents by editing `COLOR_PALETTES` in design-tokens.
+ * - **Logic Swap**: `getAtmosphereOptions` orchestrates festivals + solar terms.
+ *   Modify thresholds or sorting here; underlying data lives in `calendar/`.
+ * - **Data Source**: Combines `festivals.ts` and `solarTerms.ts` outputs.
+ *   The deduplication logic prefers festivals over solar terms for shared names.
  */
 
 import { toUTC8, daysBetween, getSolarTermsForYear, SolarTermInfo } from '../calendar/calendarCore';

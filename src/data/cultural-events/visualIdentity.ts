@@ -1,6 +1,15 @@
 /**
  * Visual Identity Configuration
  * Maps festivals and solar terms to their visual design tokens
+ *
+ * ## Modification Guide
+ * - **Design Tweak**: Edit `FESTIVAL_VISUAL_IDENTITIES` or
+ *   `SOLAR_TERM_VISUAL_IDENTITIES` to change an event's color palette,
+ *   symbol, texture, pattern, border, or mood.
+ * - **Logic Swap**: `resolveVisualIdentity` maps ID references to actual
+ *   token objects. Extend it if new token categories are added.
+ * - **Data Source**: Token definitions live in `../design-tokens/`. This
+ *   file only maps event IDs → token IDs.
  */
 
 import { ColorPaletteId, COLOR_PALETTES } from "../design-tokens/colors";
