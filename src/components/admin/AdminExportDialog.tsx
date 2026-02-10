@@ -524,11 +524,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           const right = rawIngredients[r + 1];
           ingredientsTableRows += `
             <tr>
-              <td style="width: 20px; vertical-align: top; padding: 4px 0; font-size: 13px; line-height: 1.4;">🔸</td>
-              <td style="vertical-align: top; padding: 4px 16px 4px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
+              <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
+              <td style="vertical-align: middle; padding: 4px 16px 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
               ${right != null ? `
-                <td style="width: 20px; vertical-align: top; padding: 4px 0; font-size: 13px; line-height: 1.4;">🔸</td>
-                <td style="vertical-align: top; padding: 4px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
+                <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
+                <td style="vertical-align: middle; padding: 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
               ` : `<td></td><td></td>`}
             </tr>`;
         }
@@ -547,10 +547,10 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                   const numIcon = idx < numEmojis.length ? numEmojis[idx] : `${idx + 1}.`;
                   return `
                   <tr>
-                    <td style="width: 28px; vertical-align: top; padding: 2px 10px 10px 0; font-size: 14px;">
+                    <td style="width: 26px; vertical-align: middle; padding: 2px 8px 10px 0; font-size: 13px; line-height: 1.6;">
                       ${numIcon}
                     </td>
-                    <td style="vertical-align: top; padding: 2px 0 10px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
+                    <td style="vertical-align: middle; padding: 2px 0 10px 0; font-size: 12px; color: #57534E; line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
                       ${step}
                     </td>
                   </tr>`;
@@ -562,18 +562,18 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         // --- Tips: Unicode icon, no <img>, no nested table ---
         const tipsHtml = dish.recipe?.tips
           ? `
-            <div style="background: rgba(184,134,11,0.05); padding: 16px; margin-top: 16px;">
-              <table style="border-collapse: collapse; margin-bottom: 8px;">
+            <div style="background: rgba(184,134,11,0.04); padding: 14px 16px; margin-top: 20px;">
+              <table style="border-collapse: collapse; margin-bottom: 6px;">
                 <tbody>
                   <tr>
-                    <td style="width: 20px; vertical-align: middle; padding-right: 8px; font-size: 16px;">${UNICODE_ICONS.lightbulb}</td>
+                    <td style="width: 20px; vertical-align: middle; padding-right: 6px; font-size: 13px;">${UNICODE_ICONS.lightbulb}</td>
                     <td style="vertical-align: middle;">
-                      <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
+                      <span style="font-size: 11px; font-weight: 600; color: #92400E; letter-spacing: 0.05em; text-transform: uppercase; font-family: ${englishFontFamily};">Chef's Tips</span>
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <p style="font-size: 12px; color: rgba(44,44,44,0.7); margin: 0; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
+              <p style="font-size: 11px; color: #57534E; margin: 0; line-height: 1.6; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
                 ${dish.recipe.tips}
               </p>
             </div>`
@@ -581,14 +581,14 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
         // --- Provenance: flat table rows ---
         const provRows = [
-          dish.harvestCoords && `<tr><td style="width: 20px; color: #B8860B; vertical-align: top; padding: 2px 8px 2px 0; font-size: 12px;">◉</td><td style="vertical-align: top; padding: 2px 0; font-size: 11px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
-          dish.harvestTime && `<tr><td style="width: 20px; color: #B8860B; vertical-align: top; padding: 2px 8px 2px 0; font-size: 12px;">◉</td><td style="vertical-align: top; padding: 2px 0; font-size: 11px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
-          dish.flavorMolecule && `<tr><td style="width: 20px; color: #B8860B; vertical-align: top; padding: 2px 8px 2px 0; font-size: 12px;">◉</td><td style="vertical-align: top; padding: 2px 0; font-size: 11px; color: #78716C;">Key: ${dish.flavorMolecule}</td></tr>`,
+          dish.harvestCoords && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
+          dish.harvestTime && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
+          dish.flavorMolecule && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Key: ${dish.flavorMolecule}</td></tr>`,
         ].filter(Boolean);
 
         const provenanceHtml = provRows.length > 0
           ? `<div style="border-top: 1px solid rgba(120,113,108,0.1); padding-top: 16px; margin-top: 16px;">
-              <p style="font-size: 10px; font-weight: 500; color: #B8860B; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 12px; font-family: ${englishFontFamily};">Provenance</p>
+              <p style="font-size: 10px; font-weight: 600; color: #92400E; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; font-family: ${englishFontFamily};">Provenance</p>
               <table style="border-collapse: collapse;"><tbody>${provRows.join("")}</tbody></table>
             </div>`
           : "";
@@ -596,10 +596,10 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         // --- Cook time + servings: FLAT single-row table, Unicode icons, NO nested tables ---
         const metaItems: string[] = [];
         if (dish.recipe?.cookingTime) {
-          metaItems.push(`<td style="vertical-align: middle; padding-right: 6px; font-size: 14px; color: #B8860B;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 13px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`);
+          metaItems.push(`<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`);
         }
         if (dish.recipe?.servings) {
-          metaItems.push(`<td style="vertical-align: middle; padding-right: 6px; font-size: 14px; color: #B8860B;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 13px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`);
+          metaItems.push(`<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`);
         }
 
         const metaHtml = metaItems.length > 0
@@ -607,12 +607,12 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           : "";
 
         root.innerHTML = `
-          <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(40, 20%, 97%) 0%, hsl(40, 15%, 94%) 100%); color: #2C2C2C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
+          <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(42, 20%, 97%) 0%, hsl(40, 16%, 95%) 100%); color: #44403C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
             <div style="text-align: center; margin-bottom: 24px;">
-              <p style="font-size: 10px; color: #A0A0A0; margin-bottom: 8px;">
+              <p style="font-size: 10px; color: #A8A29E; margin-bottom: 8px; letter-spacing: 0.05em;">
                 Dish ${i + 1} of ${menuData.dishes.length}
               </p>
-              <h1 style="font-size: 28px; font-weight: 500; margin: 0 0 8px 0; font-family: ${fontFamily};">
+              <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: #292524; font-family: ${fontFamily};">
                 ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ""}
               </h1>
               ${
@@ -625,14 +625,14 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             </div>
 
             <!-- Safety Banner: Unicode icon, flat table -->
-            <div style="background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); padding: 12px 16px; margin-bottom: 24px;">
+            <div style="background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); padding: 14px 16px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse;">
                 <tbody>
                   <tr>
-                    <td style="width: 24px; vertical-align: top; padding-right: 8px; padding-top: 2px; font-size: 18px; color: #D97706;">${UNICODE_ICONS.warning}</td>
-                    <td style="vertical-align: top;">
-                      <p style="font-size: 12px; font-weight: 600; color: #D97706; margin: 0 0 4px 0; font-family: ${englishFontFamily};">Safety First</p>
-                      <p style="font-size: 11px; color: #92400E; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
+                    <td style="width: 22px; vertical-align: middle; padding-right: 8px; font-size: 14px; color: #D97706;">${UNICODE_ICONS.warning}</td>
+                    <td style="vertical-align: middle;">
+                      <p style="font-size: 11px; font-weight: 600; color: #92400E; margin: 0 0 4px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">Safety First</p>
+                      <p style="font-size: 10px; color: #78716C; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
                         AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.
                       </p>
                     </td>
@@ -647,9 +647,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
               <tbody>
                 <tr>
-                  <td style="width: 24px; vertical-align: top; padding-right: 8px; font-size: 16px;">📝</td>
-                  <td style="vertical-align: top;">
-                    <p style="font-style: italic; color: #6B7280; margin: 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
+                  <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 13px;">📝</td>
+                  <td style="vertical-align: middle;">
+                    <p style="font-style: italic; color: #78716C; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
                       ${dish.intro}
                     </p>
                   </td>
@@ -664,9 +664,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 <table style="border-collapse: collapse; margin-bottom: 12px;">
                   <tbody>
                     <tr>
-                      <td style="width: 24px; vertical-align: middle; padding-right: 8px; font-size: 18px; color: #B8860B;">${UNICODE_ICONS.chefHat}</td>
+                      <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 14px; color: #92400E;">${UNICODE_ICONS.chefHat}</td>
                       <td style="vertical-align: middle;">
-                        <span style="font-size: 16px; font-weight: 500; font-family: ${englishFontFamily};">Ingredients</span>
+                        <span style="font-size: 15px; font-weight: 500; color: #44403C; font-family: ${englishFontFamily};">Ingredients</span>
                       </td>
                     </tr>
                   </tbody>
@@ -680,7 +680,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               dish.recipe?.steps
                 ? `
               <div style="margin-bottom: 16px;">
-                <p style="font-size: 16px; font-weight: 500; margin: 0 0 12px 0; font-family: ${englishFontFamily};">Instructions</p>
+                <p style="font-size: 15px; font-weight: 500; color: #44403C; margin: 0 0 12px 0; font-family: ${englishFontFamily};">Instructions</p>
                 ${stepsHtml}
               </div>`
                 : ""
