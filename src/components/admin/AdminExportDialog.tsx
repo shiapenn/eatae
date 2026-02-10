@@ -524,10 +524,10 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           const right = rawIngredients[r + 1];
           ingredientsTableRows += `
             <tr>
-              <td style="width: 16px; vertical-align: top; padding: 4px 0; color: #B8860B; font-size: 14px; line-height: 1.4;">&#8226;</td>
+              <td style="width: 20px; vertical-align: top; padding: 4px 0; font-size: 13px; line-height: 1.4;">🔸</td>
               <td style="vertical-align: top; padding: 4px 16px 4px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
               ${right != null ? `
-                <td style="width: 16px; vertical-align: top; padding: 4px 0; color: #B8860B; font-size: 14px; line-height: 1.4;">&#8226;</td>
+                <td style="width: 20px; vertical-align: top; padding: 4px 0; font-size: 13px; line-height: 1.4;">🔸</td>
                 <td style="vertical-align: top; padding: 4px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
               ` : `<td></td><td></td>`}
             </tr>`;
@@ -542,15 +542,19 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         const stepsHtml = dish.recipe?.steps
           ? `<table style="width: 100%; border-collapse: collapse;">
               <tbody>
-                ${dish.recipe.steps.map((step, idx) => `
+                ${dish.recipe.steps.map((step, idx) => {
+                  const numEmojis = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+                  const numIcon = idx < numEmojis.length ? numEmojis[idx] : `${idx + 1}.`;
+                  return `
                   <tr>
-                    <td style="width: 24px; height: 24px; vertical-align: top; padding: 2px 10px 10px 0; text-align: center; color: #B8860B; font-size: 12px; font-weight: 600; background: rgba(184,134,11,0.1); font-family: ${englishFontFamily};">
-                      ${idx + 1}
+                    <td style="width: 28px; vertical-align: top; padding: 2px 10px 10px 0; font-size: 14px;">
+                      ${numIcon}
                     </td>
-                    <td style="vertical-align: top; padding: 2px 0 10px 10px; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
+                    <td style="vertical-align: top; padding: 2px 0 10px 0; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
                       ${step}
                     </td>
-                  </tr>`).join("")}
+                  </tr>`;
+                }).join("")}
               </tbody>
             </table>`
           : "";
@@ -639,11 +643,12 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
             ${metaHtml}
 
-            <!-- Intro: table with left-border cell -->
+            <!-- Intro -->
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
               <tbody>
                 <tr>
-                  <td style="border-left: 2px solid #B8860B; padding-left: 16px; vertical-align: top;">
+                  <td style="width: 24px; vertical-align: top; padding-right: 8px; font-size: 16px;">📝</td>
+                  <td style="vertical-align: top;">
                     <p style="font-style: italic; color: #6B7280; margin: 0; font-size: 13px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
                       ${dish.intro}
                     </p>
