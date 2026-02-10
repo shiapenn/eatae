@@ -562,8 +562,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         // --- Tips: Unicode icon, no <img>, no nested table ---
         const tipsHtml = dish.recipe?.tips
           ? `
-            <div style="background: rgba(184,134,11,0.04); padding: 14px 16px; margin-top: 20px;">
-              <table style="border-collapse: collapse; margin-bottom: 6px;">
+            <div style="background: rgba(184,134,11,0.04); padding: 10px 14px; margin-top: 20px;">
+              <table style="border-collapse: collapse; margin-bottom: 4px;">
                 <tbody>
                   <tr>
                     <td style="width: 20px; vertical-align: middle; padding-right: 6px; font-size: 13px;">${UNICODE_ICONS.lightbulb}</td>
@@ -625,13 +625,13 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             </div>
 
             <!-- Safety Banner: Unicode icon, flat table -->
-            <div style="background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); padding: 14px 16px; margin-bottom: 24px;">
+            <div style="background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); padding: 10px 14px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse;">
                 <tbody>
                   <tr>
                     <td style="width: 22px; vertical-align: middle; padding-right: 8px; font-size: 14px; color: #D97706;">${UNICODE_ICONS.warning}</td>
                     <td style="vertical-align: middle;">
-                      <p style="font-size: 11px; font-weight: 600; color: #92400E; margin: 0 0 4px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">Safety First</p>
+                      <p style="font-size: 11px; font-weight: 600; color: #92400E; margin: 0 0 3px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">Safety First</p>
                       <p style="font-size: 10px; color: #78716C; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
                         AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.
                       </p>
