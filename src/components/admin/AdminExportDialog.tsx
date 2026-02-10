@@ -159,31 +159,19 @@ function getFontFamily(text: string, preferChinese = false): string {
 }
 
 /**
- * SVG Icons as data URIs for html2canvas compatibility
- * html2canvas has bugs with inline SVG rendering - using <img> with data URIs fixes alignment
+ * Unicode icon replacements for html2canvas compatibility.
+ * html2canvas cannot reliably position <img> tags or SVG data-URIs inside
+ * table cells — they "float" to incorrect coordinates.
+ * Plain Unicode text is rendered as part of the normal text flow, so it
+ * always stays in the correct position.
  */
-const ICON_DATA_URIS = {
-  warning: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>')}`,
-  clock: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>')}`,
-  users: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>')}`,
-  chefHat: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" x2="18" y1="17" y2="17"/></svg>')}`,
-  lightbulb: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>')}`,
+const UNICODE_ICONS = {
+  warning: "⚠",
+  clock: "⏱",
+  users: "👤",
+  chefHat: "🍽",
+  lightbulb: "💡",
 };
-
-/**
- * Wait for all images in a container to load
- */
-async function waitForImages(container: HTMLElement): Promise<void> {
-  const images = container.querySelectorAll("img");
-  const promises = Array.from(images).map((img) => {
-    if (img.complete) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      img.onload = () => resolve();
-      img.onerror = () => resolve(); // Don't block on errors
-    });
-  });
-  await Promise.all(promises);
-}
 
 export function AdminExportDialog({ open, onOpenChange, menuData, inputData, menuId }: AdminExportDialogProps) {
   const [scope, setScope] = useState<ExportScope>("dishes");
@@ -264,9 +252,12 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
     try {
       tempContainer = document.createElement("div");
-      tempContainer.style.position = "absolute";
-      tempContainer.style.left = "-9999px";
+      tempContainer.style.position = "fixed";
+      tempContainer.style.left = "0";
       tempContainer.style.top = "0";
+      tempContainer.style.opacity = "0";
+      tempContainer.style.pointerEvents = "none";
+      tempContainer.style.zIndex = "-9999";
       document.body.appendChild(tempContainer);
 
       const root = document.createElement("div");
@@ -486,9 +477,15 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
     try {
       tempContainer = document.createElement("div");
-      tempContainer.style.position = "absolute";
-      tempContainer.style.left = "-9999px";
+      // CRITICAL: Use fixed positioning at origin with opacity 0 instead of left: -9999px.
+      // html2canvas computes element coordinates relative to the viewport.
+      // Offscreen elements (left: -9999px) get miscalculated positions causing icons/elements to "float".
+      tempContainer.style.position = "fixed";
+      tempContainer.style.left = "0";
       tempContainer.style.top = "0";
+      tempContainer.style.opacity = "0";
+      tempContainer.style.pointerEvents = "none";
+      tempContainer.style.zIndex = "-9999";
       document.body.appendChild(tempContainer);
 
       const pdf = new jsPDF({
@@ -514,7 +511,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         const chineseFontFamily = CHINESE_FONT_FAMILY;
         const englishFontFamily = ENGLISH_FONT_FAMILY;
 
-        // --- Ingredients: two-column table, text bullet "•" ---
+        // --- Ingredients: flat two-column table, text bullet "•" ---
         const rawIngredients = dish.recipe?.ingredients
           ? (Array.isArray(dish.recipe.ingredients)
               ? dish.recipe.ingredients
@@ -541,47 +538,31 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             <tbody>${ingredientsTableRows}</tbody>
           </table>` : "";
 
-        // --- Steps: table per step, number as plain text in colored cell ---
+        // --- Steps: FLAT single table for ALL steps (no nested tables) ---
         const stepsHtml = dish.recipe?.steps
-          ? dish.recipe.steps
-              .map(
-                (step, idx) => `
-              <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
-                <tbody>
+          ? `<table style="width: 100%; border-collapse: collapse;">
+              <tbody>
+                ${dish.recipe.steps.map((step, idx) => `
                   <tr>
-                    <td style="width: 28px; vertical-align: top; padding-right: 10px; padding-top: 2px;">
-                      <table style="border-collapse: collapse;">
-                        <tbody>
-                          <tr>
-                            <td style="width: 24px; height: 24px; text-align: center; vertical-align: middle; background: rgba(184,134,11,0.1); color: #B8860B; font-size: 12px; font-weight: 600; font-family: ${englishFontFamily};">
-                              ${idx + 1}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+                    <td style="width: 24px; height: 24px; vertical-align: top; padding: 2px 10px 10px 0; text-align: center; color: #B8860B; font-size: 12px; font-weight: 600; background: rgba(184,134,11,0.1); font-family: ${englishFontFamily};">
+                      ${idx + 1}
                     </td>
-                    <td style="vertical-align: top; padding-top: 3px;">
-                      <p style="font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.6; margin: 0; font-family: ${getFontFamily(step, isChinese)};">
-                        ${step}
-                      </p>
+                    <td style="vertical-align: top; padding: 2px 0 10px 10px; font-size: 12px; color: rgba(44,44,44,0.8); line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
+                      ${step}
                     </td>
-                  </tr>
-                </tbody>
-              </table>`,
-              )
-              .join("")
+                  </tr>`).join("")}
+              </tbody>
+            </table>`
           : "";
 
-        // --- Tips: table-based icon+label header ---
+        // --- Tips: Unicode icon, no <img>, no nested table ---
         const tipsHtml = dish.recipe?.tips
           ? `
             <div style="background: rgba(184,134,11,0.05); padding: 16px; margin-top: 16px;">
               <table style="border-collapse: collapse; margin-bottom: 8px;">
                 <tbody>
                   <tr>
-                    <td style="width: 20px; vertical-align: middle; padding-right: 8px;">
-                      <img src="${ICON_DATA_URIS.lightbulb}" width="16" height="16" style="display: block;" />
-                    </td>
+                    <td style="width: 20px; vertical-align: middle; padding-right: 8px; font-size: 16px;">${UNICODE_ICONS.lightbulb}</td>
                     <td style="vertical-align: middle;">
                       <span style="font-size: 12px; font-weight: 500; color: #B8860B; font-family: ${englishFontFamily};">Chef's Tips</span>
                     </td>
@@ -594,7 +575,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             </div>`
           : "";
 
-        // --- Provenance: table rows ---
+        // --- Provenance: flat table rows ---
         const provRows = [
           dish.harvestCoords && `<tr><td style="width: 20px; color: #B8860B; vertical-align: top; padding: 2px 8px 2px 0; font-size: 12px;">◉</td><td style="vertical-align: top; padding: 2px 0; font-size: 11px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
           dish.harvestTime && `<tr><td style="width: 20px; color: #B8860B; vertical-align: top; padding: 2px 8px 2px 0; font-size: 12px;">◉</td><td style="vertical-align: top; padding: 2px 0; font-size: 11px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
@@ -608,34 +589,17 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             </div>`
           : "";
 
-        // --- Cook time + servings: single table row ---
-        const metaCells = [
-          dish.recipe?.cookingTime ? `
-            <td style="vertical-align: middle; padding-right: 24px;">
-              <table style="border-collapse: collapse;"><tbody><tr>
-                <td style="width: 20px; vertical-align: middle; padding-right: 6px;">
-                  <img src="${ICON_DATA_URIS.clock}" width="16" height="16" style="display: block;" />
-                </td>
-                <td style="vertical-align: middle; font-size: 13px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">
-                  ${dish.recipe.cookingTime}
-                </td>
-              </tr></tbody></table>
-            </td>` : null,
-          dish.recipe?.servings ? `
-            <td style="vertical-align: middle;">
-              <table style="border-collapse: collapse;"><tbody><tr>
-                <td style="width: 20px; vertical-align: middle; padding-right: 6px;">
-                  <img src="${ICON_DATA_URIS.users}" width="16" height="16" style="display: block;" />
-                </td>
-                <td style="vertical-align: middle; font-size: 13px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">
-                  ${dish.recipe.servings}
-                </td>
-              </tr></tbody></table>
-            </td>` : null,
-        ].filter(Boolean);
+        // --- Cook time + servings: FLAT single-row table, Unicode icons, NO nested tables ---
+        const metaItems: string[] = [];
+        if (dish.recipe?.cookingTime) {
+          metaItems.push(`<td style="vertical-align: middle; padding-right: 6px; font-size: 14px; color: #B8860B;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 13px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`);
+        }
+        if (dish.recipe?.servings) {
+          metaItems.push(`<td style="vertical-align: middle; padding-right: 6px; font-size: 14px; color: #B8860B;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 13px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`);
+        }
 
-        const metaHtml = metaCells.length > 0
-          ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaCells.join("")}</tr></tbody></table>`
+        const metaHtml = metaItems.length > 0
+          ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaItems.join("")}</tr></tbody></table>`
           : "";
 
         root.innerHTML = `
@@ -656,14 +620,12 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               }
             </div>
 
-            <!-- Safety Banner: table layout -->
+            <!-- Safety Banner: Unicode icon, flat table -->
             <div style="background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); padding: 12px 16px; margin-bottom: 24px;">
               <table style="width: 100%; border-collapse: collapse;">
                 <tbody>
                   <tr>
-                    <td style="width: 24px; vertical-align: top; padding-right: 8px; padding-top: 2px;">
-                      <img src="${ICON_DATA_URIS.warning}" width="20" height="20" style="display: block;" />
-                    </td>
+                    <td style="width: 24px; vertical-align: top; padding-right: 8px; padding-top: 2px; font-size: 18px; color: #D97706;">${UNICODE_ICONS.warning}</td>
                     <td style="vertical-align: top;">
                       <p style="font-size: 12px; font-weight: 600; color: #D97706; margin: 0 0 4px 0; font-family: ${englishFontFamily};">Safety First</p>
                       <p style="font-size: 11px; color: #92400E; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
@@ -677,7 +639,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
             ${metaHtml}
 
-            <!-- Intro: table with left-border cell instead of separate bar div -->
+            <!-- Intro: table with left-border cell -->
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
               <tbody>
                 <tr>
@@ -697,9 +659,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 <table style="border-collapse: collapse; margin-bottom: 12px;">
                   <tbody>
                     <tr>
-                      <td style="width: 24px; vertical-align: middle; padding-right: 8px;">
-                        <img src="${ICON_DATA_URIS.chefHat}" width="20" height="20" style="display: block;" />
-                      </td>
+                      <td style="width: 24px; vertical-align: middle; padding-right: 8px; font-size: 18px; color: #B8860B;">${UNICODE_ICONS.chefHat}</td>
                       <td style="vertical-align: middle;">
                         <span style="font-size: 16px; font-weight: 500; font-family: ${englishFontFamily};">Ingredients</span>
                       </td>
@@ -732,8 +692,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         `;
 
         await document.fonts.ready;
-        await waitForImages(root);
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 100));
 
         const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
           scale: 2,
