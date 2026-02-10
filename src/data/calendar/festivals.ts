@@ -1,6 +1,14 @@
 /**
  * Festival Data Module
  * Complete list of Chinese traditional festivals with lunar-typescript integration
+ *
+ * ## Modification Guide
+ * - **Design Tweak**: Visual identity is in `visualIdentity.ts`, not here.
+ *   To change a festival's appearance, edit `FESTIVAL_VISUAL_IDENTITIES`.
+ * - **Logic Swap**: Date resolution uses `calendarCore.lunarToGregorian`.
+ *   Swap the import if changing the lunar library.
+ * - **Data Source**: `FESTIVALS` array is the single source of truth for
+ *   festival definitions. Add/remove entries here to change available festivals.
  */
 
 import { lunarToGregorian, daysBetween, toUTC8 } from './calendarCore';

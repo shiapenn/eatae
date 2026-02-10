@@ -2,6 +2,14 @@
  * Calendar Core Module
  * Pure calendar logic with lunar-typescript integration
  * Handles UTC+8 timezone, lunar/solar conversions, and solar term calculations
+ *
+ * ## Modification Guide
+ * - **Design Tweak**: No visual tokens here; this is pure logic.
+ * - **Logic Swap**: Replace `lunar-typescript` imports (Solar, Lunar) with
+ *   an alternative library. Update `gregorianToLunar`, `lunarToGregorian`,
+ *   and `getSolarTermsForYear` accordingly.
+ * - **Data Source**: All calculations are client-side via `lunar-typescript`.
+ *   To offload to an edge function, replace exported functions with fetch calls.
  */
 
 import { Solar, Lunar, JieQi } from 'lunar-typescript';
