@@ -601,10 +601,10 @@
     "tipsHomeChefAnnualToProAnnual": "\u4EE5 **$14.08/\u6708** \u83B7\u5F97\u6240\u6709\u4E13\u4E1A\u5927\u53A8\u529F\u80FD\uFF08**\u6BCF\u5E74\u8282\u7701$25**\uFF09\u3002\u5C06\u4E8E **{date}** \u8BA1\u8D39 **$169**\u3002",
     "tipsHomeChefAnnualToProMonthly": "\u4E13\u4E1A\u5927\u53A8\u529F\u80FD\u73B0\u5728\u5F00\u59CB\u3002\u4ECA\u5929\u652F\u4ED8\u6309\u6BD4\u4F8B\u8BA1\u7B97\u7684\u8D39\u7528\uFF0C\u7136\u540E **$16.99/\u6708**\u3002\u65E0\u957F\u671F\u627F\u8BFA\u3002",
     "tipsHomeChefAnnualToMonthly": "\u60A8\u76EE\u524D\u652F\u4ED8 **$6.58/\u6708**\u3002\u5207\u6362\u5230\u6708\u4ED8\u9700 **$7.99/\u6708\uFF08$95.88/\u5E74\uFF09**\u2014\u2014\u6BCF\u5E74\u66F4\u8D35\uFF0C\u4F46\u53EF\u968F\u65F6\u53D6\u6D88\u3002",
-    "tipsHomeChefToFree": "\u60A8\u5C06\u5931\u53BB\u65E0\u9650\u751F\u6210\u300150\u4E2A\u4FDD\u5B58\u83DC\u5355\u548C\u65E0\u6C34\u5370PDF\u5BFC\u51FA\u3002\u5F53\u524D\u6743\u76CA\u5C06\u6301\u7EED\u5230 **{date}**\u3002",
+    "tipsHomeChefToFree": "您将失去每周20次生成、40个保存菜单和无水印PDF导出。当前权益将持续到 **{date}**。",
     "tipsProHostAnnualToMonthly": "\u60A8\u6B63\u5728\u8282\u7701 **20%**\uFF08**$14.08/\u6708**\uFF09\u3002\u5207\u6362\u5230\u6708\u4ED8\u9700 **$16.99/\u6708\uFF08$203.88/\u5E74\uFF09**\u2014\u2014\u66F4\u8D35\uFF0C\u4F46\u66F4\u7075\u6D3B\u3002",
     "tipsProHostMonthlyToAnnual": "\u4FDD\u7559\u6240\u6709\u4E13\u4E1A\u5927\u53A8\u529F\u80FD **$14.08/\u6708**\u2014\u2014\u5E74\u4ED8\u8282\u7701 **20%**\u3002",
-    "tipsProHostToHomeChef": "\u60A8\u5C06\u5931\u53BB\u65E0\u9650\u4FDD\u5B58\u83DC\u5355\u3001\u6BCF\u5468 30 \u4E2A PDF \u548C 3\u00D7 \u901F\u5EA6\u3002\u66F4\u6539\u5C06\u4E8E **{date}** \u751F\u6548\uFF1B\u5728\u6B64\u4E4B\u524D\u4FDD\u7559\u4E13\u4E1A\u5927\u53A8\u6743\u76CA\u3002",
+    "tipsProHostToHomeChef": "您将失去100个保存菜单、每周 20 个 PDF 和 3× 速度。更改将于 **{date}** 生效；在此之前保留专业大厨权益。",
     "tipsProHostToFree": "\u60A8\u5C06\u5931\u53BB\u6240\u6709\u9AD8\u7EA7\u529F\u80FD\u3002\u4E13\u4E1A\u5927\u53A8\u8BBF\u95EE\u6743\u9650\u5C06\u4FDD\u7559\u5230\u60A8\u7684\u4ED8\u8D39\u671F\u7ED3\u675F **{date}**\u3002"
   },
   "cancellation": {
@@ -654,13 +654,13 @@
   },
   "upgradeTriggers": {
     "menuLimit": {
-      "title": "\u89E3\u9501\u65E0\u9650\u83DC\u5355",
-      "description": "\u60A8\u672C\u5468\u5DF2\u8FBE\u5230 8 \u4E2A\u83DC\u5355\u9650\u5236\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u65E0\u9650\u751F\u6210\u83DC\u5355\u3002",
-      "prop1": "\u6BCF\u5468\u65E0\u9650\u83DC\u5355\u751F\u6210",
-      "prop2": "\u5305\u542B\u6280\u5DE7\u548C\u5C0F\u8D34\u58EB\u7684\u5B8C\u6574\u98DF\u8C31",
-      "prop3": "\u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop4": "\u83DC\u5355\u5E93\u4E2D 50 \u4E2A\u4FDD\u5B58\u83DC\u5355",
-      "cta": "\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8"
+      "title": "解锁更多菜单",
+      "description": "您本周已达到 5 个菜单限制。升级到家庭小厨每周可生成 20 个菜单。",
+      "prop1": "每周 20 次菜单生成",
+      "prop2": "包含技巧和小贴士的完整食谱",
+      "prop3": "每周 10 个无水印 PDF 导出",
+      "prop4": "菜单库中 40 个保存菜单",
+      "cta": "升级到家庭小厨"
     },
     "recipeAccess": {
       "title": "\u89E3\u9501\u5B8C\u6574\u98DF\u8C31",
@@ -672,22 +672,22 @@
       "cta": "\u89E3\u9501\u5B8C\u6574\u98DF\u8C31"
     },
     "pdfLimit": {
-      "title": "\u5BFC\u51FA\u66F4\u591A PDF",
-      "description": "\u60A8\u5DF2\u4F7F\u7528\u672C\u5468\u7684 PDF \u5BFC\u51FA\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u6BCF\u5468\u53EF\u5BFC\u51FA 9 \u4E2A\u65E0\u6C34\u5370 PDF\u3002",
-      "prop1": "\u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop2": "\u4E13\u4E1A A4 \u6A21\u677F",
-      "prop3": "\u6253\u5370\u5C31\u7EEA\u7684\u683C\u5F0F",
-      "prop4": "\u5206\u4EAB\u7CBE\u7F8E\u7684\u6570\u5B57\u83DC\u5355\u5361",
-      "cta": "\u5347\u7EA7\u83B7\u53D6\u66F4\u591A PDF"
+      "title": "导出更多 PDF",
+      "description": "您已使用完本周的 2 个 PDF 导出。升级到家庭小厨每周可导出 10 个无水印 PDF。",
+      "prop1": "每周 10 个无水印 PDF 导出",
+      "prop2": "专业 A4 模板",
+      "prop3": "打印就绪的格式",
+      "prop4": "分享精美的数字菜单卡",
+      "cta": "升级获取更多 PDF"
     },
     "savedMenus": {
-      "title": "\u4FDD\u5B58\u66F4\u591A\u83DC\u5355",
-      "description": "\u60A8\u5DF2\u8FBE\u5230 3 \u4E2A\u4FDD\u5B58\u83DC\u5355\u9650\u5236\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u53EF\u4FDD\u5B58\u6700\u591A 50 \u4E2A\u83DC\u5355\u3002",
-      "prop1": "\u5728\u60A8\u7684\u83DC\u5355\u5E93\u4E2D\u4FDD\u5B58\u6700\u591A 50 \u4E2A\u83DC\u5355",
-      "prop2": "\u6574\u7406\u5E76\u4ECE\u4EFB\u4F55\u8BBE\u5907\u8BBF\u95EE",
-      "prop3": "\u5EFA\u7ACB\u60A8\u7684\u4E2A\u4EBA\u98DF\u8C31\u6536\u85CF",
-      "prop4": "\u6C38\u4E0D\u4E22\u5931\u60A8\u559C\u7231\u7684\u83DC\u5355",
-      "cta": "\u5347\u7EA7\u83B7\u53D6\u66F4\u591A\u5B58\u50A8"
+      "title": "保存更多菜单",
+      "description": "您已达到 10 个保存菜单限制。升级到家庭小厨可保存最多 40 个菜单。",
+      "prop1": "在您的菜单库中保存最多 40 个菜单",
+      "prop2": "整理并从任何设备访问",
+      "prop3": "建立您的个人食谱收藏",
+      "prop4": "永不丢失您喜爱的菜单",
+      "cta": "升级获取更多存储"
     },
     "complexPrefs": {
       "title": "\u9AD8\u7EA7\u996E\u98DF\u9700\u6C42",
@@ -717,22 +717,22 @@
       "cta": "\u89E3\u9501\u60A8\u7684\u6F5C\u529B"
     },
     "pdfCapacity": {
-      "title": "\u9700\u8981\u66F4\u591APDF\uFF1F",
-      "description": "\u60A8\u672C\u5468\u5DF2\u7528\u5B8C9\u4E2APDF\u5BFC\u51FA\u3002\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8\u6BCF\u5468\u53EF\u5BFC\u51FA30\u4E2A\u3002",
-      "prop1": "\u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop2": "\u4F18\u5148\u751F\u6210\uFF083\u00D7 \u901F\u5EA6\uFF09",
-      "prop3": "\u65E0\u9650\u4FDD\u5B58\u83DC\u5355",
-      "prop4": "\u975E\u5E38\u9002\u5408\u7ECF\u5E38\u5BA4\u5BA2\u7684\u7528\u6237",
-      "cta": "\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8"
+      "title": "需要更多PDF？",
+      "description": "您本周已用完 10 个 PDF 导出。升级到专业大厨每周可导出 20 个。",
+      "prop1": "每周 20 个无水印 PDF 导出",
+      "prop2": "优先生成（3× 速度）",
+      "prop3": "100 个保存菜单",
+      "prop4": "非常适合经常室客的用户",
+      "cta": "升级到专业大厨"
     },
     "savedCapacity": {
-      "title": "\u83DC\u5355\u5E93\u5DF2\u6EE1",
-      "description": "\u60A8\u5DF2\u4FDD\u5B5850\u4E2A\u83DC\u5355\uFF01\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8\u83B7\u53D6\u65E0\u9650\u5B58\u50A8\u3002",
-      "prop1": "\u65E0\u9650\u4FDD\u5B58\u83DC\u5355",
-      "prop2": "\u518D\u4E5F\u4E0D\u7528\u5220\u9664\u83DC\u5355",
-      "prop3": "\u5B8C\u6574\u83DC\u5355\u6574\u7406",
-      "prop4": "\u4ECE\u4EFB\u4F55\u8BBE\u5907\u8BBF\u95EE",
-      "cta": "\u5347\u7EA7\u83B7\u53D6\u65E0\u9650\u5B58\u50A8"
+      "title": "菜单库已满",
+      "description": "您已保存 40 个菜单！升级到专业大厨获取 100 个保存菜单。",
+      "prop1": "100 个保存菜单",
+      "prop2": "再也不用删除菜单",
+      "prop3": "完整菜单整理",
+      "prop4": "从任何设备访问",
+      "cta": "升级获取更多存储"
     },
     "proPattern": {
       "title": "\u60A8\u662F\u8D85\u7EA7\u7528\u6237\uFF01",
@@ -788,49 +788,49 @@
   },
   "upgrade": {
     "freePdfLimit": {
-      "title": "\u89E3\u9501\u65E0\u6C34\u5370PDF\u5BFC\u51FA",
-      "description": "\u60A8\u7684\u514D\u8D39\u6BCF\u5468PDF\u5E26\u6709\u6C34\u5370\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u6BCF\u5468\u53EF\u5BFC\u51FA9\u4E2A\u65E0\u6C34\u5370PDF\u3002",
-      "prop1": "\u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop2": "\u4E13\u4E1A A4 \u6A21\u677F",
-      "prop3": "\u6253\u5370\u5C31\u7EEA\u7684\u683C\u5F0F",
-      "prop4": "\u5206\u4EAB\u7CBE\u7F8E\u7684\u6570\u5B57\u83DC\u5355\u5361",
-      "cta": "\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8"
+      "title": "解锁无水印PDF导出",
+      "description": "您的免费每周PDF带有水印。升级到家庭小厨每周可导出10个无水印PDF。",
+      "prop1": "每周 10 个无水印 PDF 导出",
+      "prop2": "专业 A4 模板",
+      "prop3": "打印就绪的格式",
+      "prop4": "分享精美的数字菜单卡",
+      "cta": "升级到家庭小厨"
     },
     "freeMenuLimit": {
-      "title": "\u89E3\u9501\u65E0\u9650\u83DC\u5355",
-      "description": "\u60A8\u672C\u5468\u5DF2\u8FBE\u52308\u4E2A\u83DC\u5355\u9650\u5236\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u65E0\u9650\u751F\u6210\u83DC\u5355\u3002",
-      "prop1": "\u6BCF\u5468\u65E0\u9650\u83DC\u5355\u751F\u6210",
-      "prop2": "\u5305\u542B\u6280\u5DE7\u548C\u5C0F\u8D34\u58EB\u7684\u5B8C\u6574\u98DF\u8C31",
-      "prop3": "\u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop4": "\u83DC\u5355\u5E93\u4E2D 50 \u4E2A\u4FDD\u5B58\u83DC\u5355",
-      "cta": "\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8"
+      "title": "解锁更多菜单",
+      "description": "您本周已达到5个菜单限制。升级到家庭小厨每周可生成20个菜单。",
+      "prop1": "每周 20 次菜单生成",
+      "prop2": "包含技巧和小贴士的完整食谱",
+      "prop3": "每周 10 个无水印 PDF 导出",
+      "prop4": "菜单库中 40 个保存菜单",
+      "cta": "升级到家庭小厨"
     },
     "freeSaveLimit": {
-      "title": "\u4FDD\u5B58\u66F4\u591A\u83DC\u5355",
-      "description": "\u60A8\u5DF2\u8FBE\u52303\u4E2A\u4FDD\u5B58\u83DC\u5355\u9650\u5236\u3002\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8\u53EF\u4FDD\u5B58\u6700\u591A50\u4E2A\u83DC\u5355\u3002",
-      "prop1": "\u5728\u60A8\u7684\u83DC\u5355\u5E93\u4E2D\u4FDD\u5B58\u6700\u591A 50 \u4E2A\u83DC\u5355",
-      "prop2": "\u6574\u7406\u5E76\u4ECE\u4EFB\u4F55\u8BBE\u5907\u8BBF\u95EE",
-      "prop3": "\u5EFA\u7ACB\u60A8\u7684\u4E2A\u4EBA\u98DF\u8C31\u6536\u85CF",
-      "prop4": "\u6C38\u4E0D\u4E22\u5931\u60A8\u559C\u7231\u7684\u83DC\u5355",
-      "cta": "\u5347\u7EA7\u5230\u5BB6\u5EAD\u5C0F\u53A8"
+      "title": "保存更多菜单",
+      "description": "您已达到10个保存菜单限制。升级到家庭小厨可保存最多40个菜单。",
+      "prop1": "在您的菜单库中保存最多 40 个菜单",
+      "prop2": "整理并从任何设备访问",
+      "prop3": "建立您的个人食谱收藏",
+      "prop4": "永不丢失您喜爱的菜单",
+      "cta": "升级到家庭小厨"
     },
     "homeChefPdfLimit": {
-      "title": "\u9700\u8981\u66F4\u591APDF\uFF1F",
-      "description": "\u60A8\u672C\u5468\u5DF2\u7528\u5B8C9\u4E2APDF\u5BFC\u51FA\u3002\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8\u6BCF\u5468\u53EF\u5BFC\u51FA30\u4E2A\u3002",
-      "prop1": "\u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u5BFC\u51FA",
-      "prop2": "\u4F18\u5148\u751F\u6210\uFF083\u00D7 \u901F\u5EA6\uFF09",
-      "prop3": "\u65E0\u9650\u4FDD\u5B58\u83DC\u5355",
-      "prop4": "\u975E\u5E38\u9002\u5408\u7ECF\u5E38\u5BA4\u5BA2\u7684\u7528\u6237",
-      "cta": "\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8"
+      "title": "需要更多PDF？",
+      "description": "您本周已用完10个PDF导出。升级到专业大厨每周可导出20个。",
+      "prop1": "每周 20 个无水印 PDF 导出",
+      "prop2": "优先生成（3× 速度）",
+      "prop3": "100 个保存菜单",
+      "prop4": "非常适合经常室客的用户",
+      "cta": "升级到专业大厨"
     },
     "homeChefSaveLimit": {
-      "title": "\u83DC\u5355\u5E93\u5DF2\u6EE1",
-      "description": "\u60A8\u5DF2\u4FDD\u5B5850\u4E2A\u83DC\u5355\uFF01\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8\u83B7\u53D6\u65E0\u9650\u5B58\u50A8\u3002",
-      "prop1": "\u65E0\u9650\u4FDD\u5B58\u83DC\u5355",
-      "prop2": "\u518D\u4E5F\u4E0D\u7528\u5220\u9664\u83DC\u5355",
-      "prop3": "\u5B8C\u6574\u83DC\u5355\u6574\u7406",
-      "prop4": "\u4ECE\u4EFB\u4F55\u8BBE\u5907\u8BBF\u95EE",
-      "cta": "\u5347\u7EA7\u5230\u4E13\u4E1A\u5927\u53A8"
+      "title": "菜单库已满",
+      "description": "您已保存40个菜单！升级到专业大厨获取100个保存菜单。",
+      "prop1": "100 个保存菜单",
+      "prop2": "再也不用删除菜单",
+      "prop3": "完整菜单整理",
+      "prop4": "从任何设备访问",
+      "cta": "升级到专业大厨"
     },
     "complexPrefs": {
       "title": "\u9AD8\u7EA7\u996E\u98DF\u9700\u6C42",
