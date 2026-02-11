@@ -59,7 +59,7 @@ export default function Support() {
               <h2 className="text-lg font-serif text-foreground mb-2">{t.support.communitySupport}</h2>
               <p className="text-sm text-muted-foreground mb-4">{t.support.communityDescription}</p>
               <a
-                href="https://whatsapp.com/channel/0029VbBw4KDD8SDpSJwa8u2l"
+                href="https://chat.whatsapp.com/G6Q27DFF3ehD0lPtuJnLct"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-md transition-colors font-medium text-sm"
