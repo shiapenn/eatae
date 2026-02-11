@@ -683,10 +683,10 @@
     "tipsHomeChefAnnualToProAnnual": "Get all Pro Host features for **$14.08/month** (**save $25/year**). Billed **$169 on {date}**.",
     "tipsHomeChefAnnualToProMonthly": "Pro Host features start now. Pay a prorated fee today, then **$16.99/month**. No long-term commitment.",
     "tipsHomeChefAnnualToMonthly": "You're currently paying **$6.58/month**. Switching to monthly costs **$7.99/month ($95.88/year)**—more per year, but cancel anytime.",
-    "tipsHomeChefToFree": "You'll lose unlimited generations, 50 saved menus, and clean PDF exports. Current benefits continue until **{date}**.",
+    "tipsHomeChefToFree": "You'll lose 20 generations/week, 40 saved menus, and 10 clean PDF exports. Current benefits continue until **{date}**.",
     "tipsProHostAnnualToMonthly": "You're saving **20%** (**$14.08/month**). Switching to monthly costs **$16.99/month ($203.88/year)**—more expensive, but more flexible.",
     "tipsProHostMonthlyToAnnual": "Keep all Pro Host features at **$14.08/month**—**save 20%** with annual billing.",
-    "tipsProHostToHomeChef": "You'll lose unlimited saved menus, 30 PDFs/week, and 3× speed. Change effective **{date}**; keep Pro Host until then.",
+    "tipsProHostToHomeChef": "You'll lose 100 saved menus, 20 PDFs/week, and 3× speed. Change effective **{date}**; keep Pro Host until then.",
     "tipsProHostToFree": "You'll lose all premium features. Pro Host access remains active through your paid term ending **{date}**."
   },
   "cancellation": {

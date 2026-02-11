@@ -1143,11 +1143,11 @@ export const translations = {
       storageNote: "\u60A8\u8D26\u6237\u4E2D\u7684\u603B\u4FDD\u5B58\u83DC\u5355\uFF08\u4E0D\u4F1A\u91CD\u7F6E\uFF09",
       nextRenewal: "\u4E0B\u6B21\u7EED\u671F",
       freeFeatures:
-        "\u6BCF\u5468 8 \u6B21\u83DC\u5355\u751F\u6210 \u2022 3 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 1 \u4E2A\u5E26\u6C34\u5370 PDF",
+        "每周 5 次菜单生成 \u2022 10 个保存菜单 \u2022 每周 2 个带水印 PDF",
       homeChefFeatures:
-        "\u65E0\u9650\u751F\u6210 \u2022 50 \u4E2A\u4FDD\u5B58\u83DC\u5355 \u2022 \u6BCF\u5468 9 \u4E2A\u65E0\u6C34\u5370 PDF",
+        "每周 20 次生成 \u2022 40 个保存菜单 \u2022 每周 10 个无水印 PDF",
       proHostFeatures:
-        "\u65E0\u9650\u4E00\u5207 \u2022 \u6BCF\u5468 30 \u4E2A\u65E0\u6C34\u5370 PDF \u2022 3\u00D7 \u751F\u6210\u901F\u5EA6",
+        "每周 50 次生成 \u2022 100 个保存菜单 \u2022 每周 20 个无水印 PDF \u2022 3\u00D7 速度",
       menuGenerations: "\u83DC\u5355\u751F\u6210",
       pdfExports: "PDF \u5BFC\u51FA",
       savedMenus: "\u4FDD\u5B58\u83DC\u5355",
@@ -1794,17 +1794,14 @@ export const translations = {
         proHost: "专业大厨",
       },
       features: {
-        menusPerWeek: "每周 8 次菜单生成",
+        menusPerWeek: "每周 5 次菜单生成",
         teaserRecipes: "食谱预览（仅展示）",
-        watermarkedPdf: "每周 1 个带水印 PDF",
-        savedMenus: "3 个保存菜单",
-        unlimitedMenus: "无限菜单生成",
+        watermarkedPdf: "每周 2 个带水印 PDF",
+        savedMenus: "10 个保存菜单",
         fullRecipes: "完整食谱及技巧",
-        cleanPdfs9: "每周 9 个无水印 PDF",
-        savedMenus50: "50 个保存菜单",
-        everythingHomeChef: "包含家庭主厨所有功能",
-        cleanPdfs30: "每周 30 个无水印 PDF",
-        unlimitedSavedMenus: "无限保存菜单",
+        cleanPdfs: "每周 10 个无水印 PDF",
+        savedMenusCount: "40 个保存菜单",
+        everythingHomeChef: "包含家庭小厨所有功能",
         priorityGeneration: "优先生成（3倍速度）",
       },
       getStartedFree: "\u514D\u8D39\u5F00\u59CB",
@@ -1830,15 +1827,16 @@ export const translations = {
       directionDowngrade: "\u964D\u7EA7",
       directionSwitch: "\u5207\u6362",
       // Value props
-      valuePropUnlimitedMenus: "\u65E0\u9650\u83DC\u5355\u751F\u6210",
-      valueProp50Saved: "50\u4E2A\u4FDD\u5B58\u83DC\u5355",
-      valueProp9Pdfs: "\u6BCF\u5468\u0039\u4E2A\u65E0\u6C34\u5370PDF",
-      valuePropUnlimitedSaved: "\u65E0\u9650\u4FDD\u5B58\u83DC\u5355",
-      valueProp30Pdfs: "\u6BCF\u5468\u0033\u0030\u4E2A\u65E0\u6C34\u5370PDF",
-      valueProp3xSpeed: "\u0033\u500D\u751F\u6210\u901F\u5EA6",
-      valueProp8Menus: "\u6BCF\u5468\u0038\u6B21\u83DC\u5355\u751F\u6210",
-      valueProp3Saved: "\u0033\u4E2A\u4FDD\u5B58\u83DC\u5355",
-      valueProp1Pdf: "\u6BCF\u5468\u0031\u4E2A\u5E26\u6C34\u5370PDF",
+      valuePropHomeChefMenus: "每周 20 次菜单生成",
+      valuePropHomeChefSaved: "40 个保存菜单",
+      valuePropHomeChefPdfs: "每周 10 个无水印PDF",
+      valuePropProHostMenus: "每周 50 次菜单生成",
+      valuePropProHostSaved: "100 个保存菜单",
+      valuePropProHostPdfs: "每周 20 个无水印PDF",
+      valueProp3xSpeed: "3倍生成速度",
+      valuePropFreeMenus: "每周 5 次菜单生成",
+      valuePropFreeSaved: "10 个保存菜单",
+      valuePropFreePdfs: "每周 2 个带水印PDF",
       // Tips - Free to paid
       tipsFreeToHomeChefAnnual:
         "\u4EE5**$6.58/\u6708**\u83B7\u53D6\u5B8C\u6574\u5BB6\u5EAD\u5C0F\u53A8\u529F\u80FD\uFF08**\u6BD4\u6708\u4ED8\u8282\u7701$16**\uFF09\u3002",
@@ -1864,14 +1862,14 @@ export const translations = {
         "\u60A8\u76EE\u524D\u652F\u4ED8**$6.58/\u6708**\u3002\u5207\u6362\u5230\u6708\u4ED8\u9700**$7.99/\u6708\uFF08$95.88/\u5E74\uFF09**\u2014\u6BCF\u5E74\u8D39\u7528\u66F4\u9AD8\uFF0C\u4F46\u53EF\u968F\u65F6\u53D6\u6D88\u3002",
       // Tips - Downgrade to Free
       tipsHomeChefToFree:
-        "\u60A8\u5C06\u5931\u53BB\u65E0\u9650\u751F\u6210\u3001\u0035\u0030\u4E2A\u4FDD\u5B58\u83DC\u5355\u548C\u65E0\u6C34\u5370PDF\u5BFC\u51FA\u3002\u5F53\u524D\u6743\u76CA\u7EE7\u7EED\u5230**{date}**\u3002",
+        "您将失去每周20次生成、40个保存菜单和无水印PDF导出。当前权益继续到**{date}**。",
       // Tips - Pro Host Annual transitions
       tipsProHostAnnualToMonthly:
-        "\u60A8\u6B63\u5728\u8282\u7701**\u0032\u0030%**\uFF08**$14.08/\u6708**\uFF09\u3002\u5207\u6362\u5230\u6708\u4ED8\u9700**$16.99/\u6708\uFF08$203.88/\u5E74\uFF09**\u2014\u66F4\u8D35\uFF0C\u4F46\u66F4\u7075\u6D3B\u3002",
+        "您正在节省**20%**（**$14.08/月**）。切换到月付需**$16.99/月（$203.88/年）**—更贵，但更灵活。",
       tipsProHostToHomeChef:
-        "\u60A8\u5C06\u5931\u53BB\u65E0\u9650\u4FDD\u5B58\u83DC\u5355\u3001\u6BCF\u5468\u0033\u0030\u4E2APDF\u548C\u0033\u500D\u901F\u5EA6\u3002\u66F4\u6539\u4E8E**{date}**\u751F\u6548\uFF1B\u5728\u6B64\u4E4B\u524D\u4FDD\u7559\u4E13\u4E1A\u5927\u53A8\u3002",
+        "您将失去100个保存菜单、每周20个PDF和3倍速度。更改于**{date}**生效；在此之前保留专业大厨。",
       tipsProHostToHomeChefMonthly:
-        "**{date}**\u4E4B\u540E\uFF0C\u60A8\u5C06\u6709\u0035\u0030\u4E2A\u4FDD\u5B58\u83DC\u5355\u548C\u6BCF\u5468\u0039\u4E2APDF\u3002\u5728\u6B64\u4E4B\u524D\u4FDD\u7559\u5B8C\u6574\u4E13\u4E1A\u5927\u53A8\u8BBF\u95EE\u6743\u9650\u3002",
+        "**{date}**之后，您将有40个保存菜单和每周10个PDF。在此之前保留完整专业大厨访问权限。",
       tipsProHostToFree:
         "\u60A8\u5C06\u5931\u53BB\u6240\u6709\u9AD8\u7EA7\u529F\u80FD\u3002\u4E13\u4E1A\u5927\u53A8\u8BBF\u95EE\u6743\u9650\u4FDD\u7559\u5230\u60A8\u7684\u4ED8\u8D39\u671F\u7ED3\u675F**{date}**\u3002",
       // Tips - Pro Host Monthly transitions
@@ -1898,11 +1896,11 @@ export const translations = {
       cancelAnyway: "\u4ECD\u7136\u53D6\u6D88",
       viewRefundPolicy: "\u67E5\u770B\u5B8C\u6574\u9000\u6B3E\u653F\u7B56",
       homeChefBenefits:
-        "\u65E0\u9650\u751F\u6210\u300150\u4E2A\u4FDD\u5B58\u83DC\u5355\u548C\u6BCF\u5468\u0039\u4E2A\u65E0\u6C34\u5370PDF",
+        "每周20次生成、40个保存菜单和每周10个无水印PDF",
       proHostBenefits:
-        "\u65E0\u9650\u83DC\u5355\u3001\u4FDD\u5B58\u3001\u6BCF\u5468\u0033\u0030\u4E2A\u65E0\u6C34\u5370PDF\u3001\u5927\u53A8\u7B14\u8BB0\u548C\u0033\u500D\u901F\u5EA6",
+        "每周50次生成、100个保存菜单、每周20个无水印PDF和3倍速度",
       afterThatFreePlan:
-        "\u4E4B\u540E\uFF0C\u60A8\u7684\u8D26\u6237\u5C06\u5207\u6362\u5230\u514D\u8D39\u65B9\u6848\uFF08\u6BCF\u5468\u0038\u6B21\u751F\u6210\u3001\u0033\u4E2A\u4FDD\u5B58\u83DC\u5355\u3001\u5E26\u6C34\u5370PDF\uFF09\u3002",
+        "之后，您的账户将切换到免费方案（每周5次生成、10个保存菜单、带水印PDF）。",
       afterThatUnlessDifferent:
         "\u4E4B\u540E\uFF0C\u60A8\u5C06\u8F6C\u5230\u514D\u8D39\u65B9\u6848\uFF0C\u9664\u975E\u60A8\u9009\u62E9\u5176\u4ED6\u65B9\u6848\u3002",
       allDataRemains:
@@ -1915,12 +1913,12 @@ export const translations = {
     // Upgrade Triggers
     upgradeTriggers: {
       menuLimit: {
-        title: "解锁无限菜单",
-        description: "您本周已达到8个菜单限制。升级到家庭小厨即可无限生成菜单。",
-        prop1: "每周无限菜单生成",
+        title: "解锁更多菜单",
+        description: "您本周已达到5个菜单限制。升级到家庭小厨每周可生成20个菜单。",
+        prop1: "每周20次菜单生成",
         prop2: "完整食谱及技巧提示",
-        prop3: "每周9个无水印PDF导出",
-        prop4: "可保存50个菜单",
+        prop3: "每周10个无水印PDF导出",
+        prop4: "可保存40个菜单",
         cta: "升级到家庭小厨",
       },
       recipeAccess: {
@@ -1934,8 +1932,8 @@ export const translations = {
       },
       pdfLimit: {
         title: "导出更多PDF",
-        description: "您本周的PDF导出已用完。升级到家庭小厨每周可导出9个无水印PDF。",
-        prop1: "每周9个无水印PDF导出",
+        description: "您本周的2个PDF导出已用完。升级到家庭小厨每周可导出10个无水印PDF。",
+        prop1: "每周10个无水印PDF导出",
         prop2: "专业A4模板",
         prop3: "打印就绪格式",
         prop4: "分享精美数字菜单卡",
@@ -1943,8 +1941,8 @@ export const translations = {
       },
       savedMenus: {
         title: "保存更多菜单",
-        description: "您已达到3个保存菜单的限制。升级到家庭小厨可保存多达50个菜单。",
-        prop1: "保存多达50个菜单",
+        description: "您已达到10个保存菜单的限制。升级到家庭小厨可保存多达40个菜单。",
+        prop1: "保存多达40个菜单",
         prop2: "从任何设备整理和访问",
         prop3: "建立您的个人食谱收藏",
         prop4: "永不丢失心爱的菜单",
@@ -1979,21 +1977,21 @@ export const translations = {
       },
       pdfCapacity: {
         title: "需要更多PDF？",
-        description: "您本周已用完9个PDF导出。升级到专业大厨每周可导出30个。",
-        prop1: "每周30个无水印PDF导出",
+        description: "您本周已用完10个PDF导出。升级到专业大厨每周可导出20个。",
+        prop1: "每周20个无水印PDF导出",
         prop2: "优先生成（3倍速度）",
-        prop3: "无限保存菜单",
+        prop3: "100个保存菜单",
         prop4: "非常适合经常宴客的用户",
         cta: "升级到专业大厨",
       },
       savedCapacity: {
         title: "菜单库已满",
-        description: "您已保存50个菜单！升级到专业大厨获取无限存储。",
-        prop1: "无限保存菜单",
+        description: "您已保存40个菜单！升级到专业大厨获取100个保存菜单。",
+        prop1: "100个保存菜单",
         prop2: "再也不用删除菜单",
         prop3: "完整菜单整理",
         prop4: "从任何设备访问",
-        cta: "升级获取无限存储",
+        cta: "升级获取更多存储",
       },
       proPattern: {
         title: "您是超级用户！",
