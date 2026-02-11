@@ -518,15 +518,17 @@ export interface TranslationSchema {
       proHost: string;
     };
     features: {
-      menusPerWeek: string;
       teaserRecipes: string;
+      freeMenusPerWeek: string;
       watermarkedPdf: string;
-      savedMenus: string;
+      freeSavedMenus: string;
       fullRecipes: string;
-      cleanPdfs: string;
-      savedMenusCount: string;
-      everythingHomeChef: string;
-      priorityGeneration: string;
+      homeChefMenusPerWeek: string;
+      homeChefCleanPdfs: string;
+      homeChefSavedMenus: string;
+      proHostMenusPerWeek: string;
+      proHostCleanPdfs: string;
+      proHostSavedMenus: string;
     };
     getStartedFree: string;
     upgradeTo: string;

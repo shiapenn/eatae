@@ -554,15 +554,17 @@
       "proHost": "\u4E13\u4E1A\u5927\u53A8"
     },
     "features": {
-      "menusPerWeek": "\u6bcf\u5468 5 \u6b21\u83dc\u5355\u751f\u6210",
-      "teaserRecipes": "\u98df\u8c31\u9884\u89c8\uff08\u4ec5\u9884\u89c8\uff09",
+      "teaserRecipes": "\u98df\u8c31\u9884\u89c8\uff08\u4ec5\u5c55\u793a\uff09",
+      "freeMenusPerWeek": "\u6bcf\u5468 5 \u6b21\u83dc\u5355\u751f\u6210",
       "watermarkedPdf": "\u6bcf\u5468 2 \u4e2a\u5e26\u6c34\u5370 PDF",
-      "savedMenus": "10 \u4e2a\u4fdd\u5b58\u83dc\u5355",
+      "freeSavedMenus": "10 \u4e2a\u4fdd\u5b58\u83dc\u5355",
       "fullRecipes": "\u5305\u542b\u6280\u5de7\u7684\u5b8c\u6574\u98df\u8c31",
-      "cleanPdfs": "\u6bcf\u5468 10 \u4e2a\u65e0\u6c34\u5370 PDF \u5bfc\u51fa",
-      "savedMenusCount": "40 \u4e2a\u4fdd\u5b58\u83dc\u5355",
-      "everythingHomeChef": "\u5305\u542b\u5bb6\u5ead\u5c0f\u53a8\u7684\u6240\u6709\u529f\u80fd",
-      "priorityGeneration": "\u4f18\u5148\u751f\u6210\uff083\u00d7 \u901f\u5ea6\uff09"
+      "homeChefMenusPerWeek": "\u6bcf\u5468 20 \u6b21\u83dc\u5355\u751f\u6210",
+      "homeChefCleanPdfs": "\u6bcf\u5468 10 \u4e2a\u65e0\u6c34\u5370 PDF \u5bfc\u51fa",
+      "homeChefSavedMenus": "40 \u4e2a\u4fdd\u5b58\u83dc\u5355",
+      "proHostMenusPerWeek": "\u6bcf\u5468 50 \u6b21\u83dc\u5355\u751f\u6210",
+      "proHostCleanPdfs": "\u6bcf\u5468 20 \u4e2a\u65e0\u6c34\u5370 PDF \u5bfc\u51fa",
+      "proHostSavedMenus": "100 \u4e2a\u4fdd\u5b58\u83dc\u5355"
     },
     "getStartedFree": "\u514D\u8D39\u5F00\u59CB",
     "upgradeTo": "\u5347\u7EA7\u5230",

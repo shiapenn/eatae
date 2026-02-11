@@ -636,15 +636,17 @@
       "proHost": "Pro Host"
     },
     "features": {
-      "menusPerWeek": "5 menu generations/week",
       "teaserRecipes": "Teaser recipes (preview only)",
+      "freeMenusPerWeek": "5 menu generations/week",
       "watermarkedPdf": "2 watermarked PDFs/week",
-      "savedMenus": "10 saved menus",
+      "freeSavedMenus": "10 saved menus",
       "fullRecipes": "Full recipes with techniques",
-      "cleanPdfs": "10 clean PDF exports/week",
-      "savedMenusCount": "40 saved menus",
-      "everythingHomeChef": "Everything in Home Chef",
-      "priorityGeneration": "Priority generation (3× speed)"
+      "homeChefMenusPerWeek": "20 menu generations/week",
+      "homeChefCleanPdfs": "10 clean PDF exports/week",
+      "homeChefSavedMenus": "40 saved menus",
+      "proHostMenusPerWeek": "50 menu generations/week",
+      "proHostCleanPdfs": "20 clean PDF exports/week",
+      "proHostSavedMenus": "100 saved menus"
     },
     "getStartedFree": "Get Started Free",
     "upgradeTo": "Upgrade to",
