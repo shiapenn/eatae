@@ -724,8 +724,8 @@ export function ExportPdfDialog({
       }
 
       const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        // Scale 2 = 300 DPI for crisp, sharp text suitable for professional printing
-        scale: 2,
+        // Press Quality: 4x scale = ~384 DPI for professional print output
+        scale: 4,
         useCORS: true,
         logging: false,
         backgroundColor: null,
@@ -737,8 +737,8 @@ export function ExportPdfDialog({
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
-      // Use JPEG with 95% quality for crisp text and sharp edges while reducing file size
-      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      // Press Quality: JPEG at 98% quality for maximum sharpness
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -749,8 +749,8 @@ export function ExportPdfDialog({
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
-      // Use JPEG format with MEDIUM compression (better quality than FAST)
-      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "MEDIUM");
+      // Press Quality: SLOW compression for maximum fidelity
+      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
 
       // Generate safe filename
       const filename = generateSafeFilename(input.location, input.date, input.language);
