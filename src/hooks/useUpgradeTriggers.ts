@@ -5,6 +5,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { User } from "@supabase/supabase-js";
 import { SubscriptionTier, UsageCounters, TierLimits, getTierConfig } from "@/types/subscription";
+import { USAGE_LIMITS } from "@/config/usageLimits";
 
 // Types of upgrade triggers
 export type UpgradeTriggerType =
@@ -52,15 +53,15 @@ export interface UpgradeTriggerMessage {
 const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   // Free → Home Chef
   menu_generation_limit: {
-    title: "Unlock Unlimited Menus",
+    title: "Unlock More Menus",
     titleKey: "upgradeTriggers.menuLimit.title",
-    description: "You've reached your 8 menu limit this week. Upgrade to Home Chef for unlimited menu generations.",
+    description: `You've reached your ${USAGE_LIMITS.free.weeklyMenuLimit} menu limit this week. Upgrade to Home Chef for ${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations per week.`,
     descriptionKey: "upgradeTriggers.menuLimit.description",
     valueProps: [
-      "Unlimited menu generations every week",
+      `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations every week`,
       "Full recipes with techniques and tips",
-      "9 clean PDF exports per week",
-      "50 saved menus in your library",
+      `${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean PDF exports per week`,
+      `${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus in your library`,
     ],
     valuePropKeys: [
       "upgradeTriggers.menuLimit.prop1",
@@ -96,10 +97,10 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   pdf_export_limit: {
     title: "Export More PDFs",
     titleKey: "upgradeTriggers.pdfLimit.title",
-    description: "You've used your weekly PDF export. Upgrade to Home Chef for 9 clean exports per week.",
+    description: `You've used your ${USAGE_LIMITS.free.weeklyPdfLimit} weekly PDF exports. Upgrade to Home Chef for ${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean exports per week.`,
     descriptionKey: "upgradeTriggers.pdfLimit.description",
     valueProps: [
-      "9 watermark-free PDF exports per week",
+      `${USAGE_LIMITS.home_chef.weeklyPdfLimit} watermark-free PDF exports per week`,
       "Professional A4 templates",
       "Print-ready formatting",
       "Share elegant digital menu cards",
@@ -117,10 +118,10 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   saved_menus_limit: {
     title: "Save More Menus",
     titleKey: "upgradeTriggers.savedMenus.title",
-    description: "You've reached your 3 saved menu limit. Upgrade to Home Chef for up to 50 saved menus.",
+    description: `You've reached your ${USAGE_LIMITS.free.savedMenuLimit} saved menu limit. Upgrade to Home Chef for up to ${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus.`,
     descriptionKey: "upgradeTriggers.savedMenus.description",
     valueProps: [
-      "Save up to 50 menus in your library",
+      `Save up to ${USAGE_LIMITS.home_chef.savedMenuLimit} menus in your library`,
       "Organize and access from any device",
       "Build your personal recipe collection",
       "Never lose a menu you love",
@@ -204,12 +205,12 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   pdf_capacity_reached: {
     title: "Need More PDFs?",
     titleKey: "upgradeTriggers.pdfCapacity.title",
-    description: "You've used all 9 PDF exports this week. Upgrade to Pro Host for 30 exports per week.",
+    description: `You've used all ${USAGE_LIMITS.home_chef.weeklyPdfLimit} PDF exports this week. Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.weeklyPdfLimit} exports per week.`,
     descriptionKey: "upgradeTriggers.pdfCapacity.description",
     valueProps: [
-      "30 clean PDF exports per week",
+      `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports per week`,
       "Priority generation (3× speed)",
-      "Unlimited saved menus",
+      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
       "Perfect for frequent entertainers",
     ],
     valuePropKeys: [
@@ -225,10 +226,10 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   saved_menus_capacity: {
     title: "Menu Library Full",
     titleKey: "upgradeTriggers.savedCapacity.title",
-    description: "You've saved 50 menus! Upgrade to Pro Host for unlimited storage.",
+    description: `You've saved ${USAGE_LIMITS.home_chef.savedMenuLimit} menus! Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus.`,
     descriptionKey: "upgradeTriggers.savedCapacity.description",
     valueProps: [
-      "Unlimited saved menus",
+      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
       "Never delete a menu again",
       "Complete menu organization",
       "Access from any device",
@@ -239,7 +240,7 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
       "upgradeTriggers.savedCapacity.prop3",
       "upgradeTriggers.savedCapacity.prop4",
     ],
-    ctaText: "Upgrade for Unlimited Storage",
+    ctaText: "Upgrade for More Storage",
     ctaKey: "upgradeTriggers.savedCapacity.cta",
     refundNote: true,
   },
