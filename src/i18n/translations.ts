@@ -121,9 +121,9 @@ export const translations = {
       resetsMonday: "Resets every Monday at 12am UTC",
       storageNote: "Total saved menus across your account (does not reset)",
       nextRenewal: "Next renewal",
-      freeFeatures: "8 menu generations/week \u2022 3 saved menus \u2022 1 watermarked PDF/week",
-      homeChefFeatures: "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
-      proHostFeatures: "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
+      freeFeatures: "5 menu generations/week \u2022 10 saved menus \u2022 2 clean PDFs/week",
+      homeChefFeatures: "20 generations/week \u2022 40 saved menus \u2022 10 clean PDFs/week",
+      proHostFeatures: "50 generations/week \u2022 100 saved menus \u2022 20 clean PDFs/week \u2022 3\u00D7 speed",
       menuGenerations: "Menu generations",
       pdfExports: "PDF exports",
       savedMenus: "Saved menus",
@@ -743,17 +743,14 @@ export const translations = {
         proHost: "Pro Host",
       },
       features: {
-        menusPerWeek: "8 menu generations/week",
+        menusPerWeek: "5 menu generations/week",
         teaserRecipes: "Teaser recipes (preview only)",
-        watermarkedPdf: "1 watermarked PDF/week",
-        savedMenus: "3 saved menus",
-        unlimitedMenus: "Unlimited menu generations",
+        watermarkedPdf: "2 watermarked PDFs/week",
+        savedMenus: "10 saved menus",
         fullRecipes: "Full recipes with techniques",
-        cleanPdfs9: "9 clean PDF exports/week",
-        savedMenus50: "50 saved menus",
+        cleanPdfs: "10 clean PDF exports/week",
+        savedMenusCount: "40 saved menus",
         everythingHomeChef: "Everything in Home Chef",
-        cleanPdfs30: "30 clean PDF exports/week",
-        unlimitedSavedMenus: "Unlimited saved menus",
         priorityGeneration: "Priority generation (3× speed)",
       },
       // Dynamic button texts
@@ -779,15 +776,16 @@ export const translations = {
       directionDowngrade: "Downgrade",
       directionSwitch: "Switch",
       // Value props
-      valuePropUnlimitedMenus: "Unlimited menu generations",
-      valueProp50Saved: "50 saved menus",
-      valueProp9Pdfs: "9 clean PDFs/week",
-      valuePropUnlimitedSaved: "Unlimited saved menus",
-      valueProp30Pdfs: "30 clean PDFs/week",
+      valuePropHomeChefMenus: "20 menu generations/week",
+      valuePropHomeChefSaved: "40 saved menus",
+      valuePropHomeChefPdfs: "10 clean PDFs/week",
+      valuePropProHostMenus: "50 menu generations/week",
+      valuePropProHostSaved: "100 saved menus",
+      valuePropProHostPdfs: "20 clean PDFs/week",
       valueProp3xSpeed: "3\u00D7 generation speed",
-      valueProp8Menus: "8 menu generations/week",
-      valueProp3Saved: "3 saved menus",
-      valueProp1Pdf: "1 watermarked PDF/week",
+      valuePropFreeMenus: "5 menu generations/week",
+      valuePropFreeSaved: "10 saved menus",
+      valuePropFreePdfs: "2 watermarked PDFs/week",
       // Tips - Free to paid
       tipsFreeToHomeChefAnnual: "Get full Home Chef features for **$6.58/month** (**save $16 vs monthly**).",
       tipsFreeToHomeChefMonthly:
@@ -809,14 +807,14 @@ export const translations = {
         "You're currently paying **$6.58/month**. Switching to monthly costs **$7.99/month ($95.88/year)**\u2014more per year, but cancel anytime.",
       // Tips - Downgrade to Free
       tipsHomeChefToFree:
-        "You'll lose unlimited generations, 50 saved menus, and clean PDF exports. Current benefits continue until **{date}**.",
+        "You'll lose 20 generations/week, 40 saved menus, and 10 clean PDF exports. Current benefits continue until **{date}**.",
       // Tips - Pro Host Annual transitions
       tipsProHostAnnualToMonthly:
         "You're saving **20%** (**$14.08/month**). Switching to monthly costs **$16.99/month ($203.88/year)**\u2014more expensive, but more flexible.",
       tipsProHostToHomeChef:
-        "You'll lose unlimited saved menus, 30 PDFs/week, and 3\u00D7 speed. Change effective **{date}**; keep Pro Host until then.",
+        "You'll lose 100 saved menus, 20 PDFs/week, and 3\u00D7 speed. Change effective **{date}**; keep Pro Host until then.",
       tipsProHostToHomeChefMonthly:
-        "After **{date}**, you'll have 50 saved menus and 9 PDFs/week. Full Pro Host access continues until then.",
+        "After **{date}**, you'll have 40 saved menus and 10 PDFs/week. Full Pro Host access continues until then.",
       tipsProHostToFree:
         "You'll lose all premium features. Pro Host access remains active through your paid term ending **{date}**.",
       // Tips - Pro Host Monthly transitions
@@ -853,10 +851,10 @@ export const translations = {
       keepSubscription: "Keep My Plan",
       cancelAnyway: "Cancel Anyway",
       viewRefundPolicy: "View full Refund Policy",
-      homeChefBenefits: "unlimited generations, 50 saved menus, and 9 clean PDFs/week",
-      proHostBenefits: "unlimited menus, saves, 30 clean PDFs/week, chef notes, and 3× speed",
+      homeChefBenefits: "20 generations/week, 40 saved menus, and 10 clean PDFs/week",
+      proHostBenefits: "50 generations/week, 100 saved menus, 20 clean PDFs/week, and 3× speed",
       afterThatFreePlan:
-        "After that, your account will switch to the Free Plan (8 generations/week, 3 saved menus, watermarked PDFs).",
+        "After that, your account will switch to the Free Plan (5 generations/week, 10 saved menus, watermarked PDFs).",
       afterThatUnlessDifferent: "After that, you'll move to the Free Plan unless you choose a different tier.",
       allDataRemains: "All your saved menus and history will remain available.",
       annualSavingsNudge: "You're saving $25/year. Want to switch to monthly instead of canceling?",
@@ -866,12 +864,12 @@ export const translations = {
     // Upgrade Triggers
     upgradeTriggers: {
       menuLimit: {
-        title: "Unlock Unlimited Menus",
-        description: "You've reached your 8 menu limit this week. Upgrade to Home Chef for unlimited menu generations.",
-        prop1: "Unlimited menu generations every week",
+        title: "Unlock More Menus",
+        description: "You've reached your 5 menu limit this week. Upgrade to Home Chef for 20 menu generations per week.",
+        prop1: "20 menu generations every week",
         prop2: "Full recipes with techniques and tips",
-        prop3: "9 clean PDF exports per week",
-        prop4: "50 saved menus in your library",
+        prop3: "10 clean PDF exports per week",
+        prop4: "40 saved menus in your library",
         cta: "Upgrade to Home Chef",
       },
       recipeAccess: {
@@ -885,8 +883,8 @@ export const translations = {
       },
       pdfLimit: {
         title: "Export More PDFs",
-        description: "You've used your weekly PDF export. Upgrade to Home Chef for 9 clean exports per week.",
-        prop1: "9 watermark-free PDF exports per week",
+        description: "You've used your 2 weekly PDF exports. Upgrade to Home Chef for 10 clean exports per week.",
+        prop1: "10 watermark-free PDF exports per week",
         prop2: "Professional A4 templates",
         prop3: "Print-ready formatting",
         prop4: "Share elegant digital menu cards",
@@ -894,8 +892,8 @@ export const translations = {
       },
       savedMenus: {
         title: "Save More Menus",
-        description: "You've reached your 3 saved menu limit. Upgrade to Home Chef for up to 50 saved menus.",
-        prop1: "Save up to 50 menus in your library",
+        description: "You've reached your 10 saved menu limit. Upgrade to Home Chef for up to 40 saved menus.",
+        prop1: "Save up to 40 menus in your library",
         prop2: "Organize and access from any device",
         prop3: "Build your personal recipe collection",
         prop4: "Never lose a menu you love",
@@ -931,21 +929,21 @@ export const translations = {
       },
       pdfCapacity: {
         title: "Need More PDFs?",
-        description: "You've used all 9 PDF exports this week. Upgrade to Pro Host for 30 exports per week.",
-        prop1: "30 clean PDF exports per week",
+        description: "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
+        prop1: "20 clean PDF exports per week",
         prop2: "Priority generation (3× speed)",
-        prop3: "Unlimited saved menus",
+        prop3: "100 saved menus",
         prop4: "Perfect for frequent entertainers",
         cta: "Upgrade to Pro Host",
       },
       savedCapacity: {
         title: "Menu Library Full",
-        description: "You've saved 50 menus! Upgrade to Pro Host for unlimited storage.",
-        prop1: "Unlimited saved menus",
+        description: "You've saved 40 menus! Upgrade to Pro Host for 100 saved menus.",
+        prop1: "100 saved menus",
         prop2: "Never delete a menu again",
         prop3: "Complete menu organization",
         prop4: "Access from any device",
-        cta: "Upgrade for Unlimited Storage",
+        cta: "Upgrade for More Storage",
       },
       proPattern: {
         title: "You're a Power User!",

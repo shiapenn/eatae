@@ -58,9 +58,9 @@ export function CancellationModal({
   // Get tier-specific benefits text
   const getBenefitsText = () => {
     if (subscription.tier === 'home_chef') {
-      return t.cancellation?.homeChefBenefits || 'unlimited generations, 50 saved menus, and 9 clean PDFs/week';
+      return t.cancellation?.homeChefBenefits || '20 generations/week, 40 saved menus, and 10 clean PDFs/week';
     }
-    return t.cancellation?.proHostBenefits || 'unlimited menus, saves, 30 clean PDFs/week, chef notes, and 3× speed';
+    return t.cancellation?.proHostBenefits || '50 generations/week, 100 saved menus, 20 clean PDFs/week, and 3× speed';
   };
 
   // Get after-cancellation text
@@ -68,7 +68,7 @@ export function CancellationModal({
     if (subscription.tier === 'pro_host') {
       return t.cancellation?.afterThatUnlessDifferent || "After that, you'll move to the Free Plan unless you choose a different tier.";
     }
-    return t.cancellation?.afterThatFreePlan || 'After that, your account will switch to the Free Plan (8 generations/week, 3 saved menus, watermarked PDFs).';
+    return t.cancellation?.afterThatFreePlan || 'After that, your account will switch to the Free Plan (5 generations/week, 10 saved menus, watermarked PDFs).';
   };
 
   const handleCancel = async () => {
