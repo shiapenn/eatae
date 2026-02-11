@@ -114,7 +114,7 @@ export default function AccountBilling() {
       return {
         name: t.pricing?.tiers?.free || "Free Plan",
         price: t.pricing?.tasteTheMagic || "Forever free",
-        features: t.billing?.freeFeatures || "8 menu generations/week \u2022 3 saved menus \u2022 1 watermarked PDF/week",
+        features: t.billing?.freeFeatures || "5 menu generations/week \u2022 10 saved menus \u2022 2 clean PDFs/week",
       };
     }
 
@@ -134,7 +134,7 @@ export default function AccountBilling() {
         name: t.pricing?.tiers?.homeChef || "Home Chef Plan",
         price: billingText,
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features: t.billing?.homeChefFeatures || "Unlimited generations \u2022 50 saved menus \u2022 9 clean PDFs/week",
+        features: t.billing?.homeChefFeatures || "20 generations/week \u2022 40 saved menus \u2022 10 clean PDFs/week",
       };
     }
 
@@ -143,7 +143,7 @@ export default function AccountBilling() {
         name: t.pricing?.tiers?.proHost || "Pro Host Plan",
         price: billingText,
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features: t.billing?.proHostFeatures || "Unlimited everything \u2022 30 clean PDFs/week \u2022 3\u00D7 generation speed",
+        features: t.billing?.proHostFeatures || "50 generations/week \u2022 100 saved menus \u2022 20 clean PDFs/week \u2022 3\u00D7 speed",
       };
     }
 

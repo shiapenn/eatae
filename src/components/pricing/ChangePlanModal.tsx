@@ -109,9 +109,9 @@ export function ChangePlanModal({
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
         valueProps: [
-          getChangePlanText("valuePropUnlimitedMenus"),
-          getChangePlanText("valueProp50Saved"),
-          getChangePlanText("valueProp9Pdfs"),
+          getChangePlanText("valuePropHomeChefMenus"),
+          getChangePlanText("valuePropHomeChefSaved"),
+          getChangePlanText("valuePropHomeChefPdfs"),
         ],
         tips: getChangePlanText("tipsFreeToHomeChefAnnual"),
       });
@@ -126,9 +126,9 @@ export function ChangePlanModal({
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
         valueProps: [
-          getChangePlanText("valuePropUnlimitedMenus"),
-          getChangePlanText("valueProp50Saved"),
-          getChangePlanText("valueProp9Pdfs"),
+          getChangePlanText("valuePropHomeChefMenus"),
+          getChangePlanText("valuePropHomeChefSaved"),
+          getChangePlanText("valuePropHomeChefPdfs"),
         ],
         tips: getChangePlanText("tipsFreeToHomeChefMonthly"),
       });
@@ -143,9 +143,9 @@ export function ChangePlanModal({
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
         valueProps: [
-          getChangePlanText("valuePropUnlimitedSaved"),
-          getChangePlanText("valueProp30Pdfs"),
-          getChangePlanText("valueProp3xSpeed"),
+          getChangePlanText("valuePropProHostMenus"),
+          getChangePlanText("valuePropProHostSaved"),
+          getChangePlanText("valuePropProHostPdfs"),
         ],
         tips: getChangePlanText("tipsFreeToProHostAnnual"),
       });
@@ -160,9 +160,9 @@ export function ChangePlanModal({
         direction: "upgrade",
         directionLabel: getChangePlanText("directionUpgrade"),
         valueProps: [
-          getChangePlanText("valuePropUnlimitedSaved"),
-          getChangePlanText("valueProp30Pdfs"),
-          getChangePlanText("valueProp3xSpeed"),
+          getChangePlanText("valuePropProHostMenus"),
+          getChangePlanText("valuePropProHostSaved"),
+          getChangePlanText("valuePropProHostPdfs"),
         ],
         tips: getChangePlanText("tipsFreeToProHostMonthly"),
       });
@@ -179,9 +179,9 @@ export function ChangePlanModal({
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefAnnualToProAnnual").replace("{date}", formattedEndDate),
         });
@@ -196,9 +196,9 @@ export function ChangePlanModal({
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefAnnualToProMonthly"),
         });
@@ -214,9 +214,9 @@ export function ChangePlanModal({
           directionLabel: getChangePlanText("directionSwitch"),
           isIntervalDowngrade: true,
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefAnnualToMonthly"),
         });
@@ -231,9 +231,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valueProp8Menus"),
-            getChangePlanText("valueProp3Saved"),
-            getChangePlanText("valueProp1Pdf"),
+            getChangePlanText("valuePropFreeMenus"),
+            getChangePlanText("valuePropFreeSaved"),
+            getChangePlanText("valuePropFreePdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefToFree").replace("{date}", formattedEndDate),
         });
@@ -249,9 +249,9 @@ export function ChangePlanModal({
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefMonthlyToProAnnual"),
         });
@@ -266,9 +266,9 @@ export function ChangePlanModal({
           direction: "upgrade",
           directionLabel: getChangePlanText("directionUpgrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefMonthlyToProMonthly"),
         });
@@ -283,9 +283,9 @@ export function ChangePlanModal({
           direction: "switch",
           directionLabel: getChangePlanText("directionSwitch"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefMonthlyToAnnual"),
         });
@@ -300,9 +300,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valueProp8Menus"),
-            getChangePlanText("valueProp3Saved"),
-            getChangePlanText("valueProp1Pdf"),
+            getChangePlanText("valuePropFreeMenus"),
+            getChangePlanText("valuePropFreeSaved"),
+            getChangePlanText("valuePropFreePdfs"),
           ],
           tips: getChangePlanText("tipsHomeChefToFree").replace("{date}", formattedEndDate),
         });
@@ -321,9 +321,9 @@ export function ChangePlanModal({
           directionLabel: getChangePlanText("directionSwitch"),
           isIntervalDowngrade: true,
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsProHostAnnualToMonthly"),
         });
@@ -338,9 +338,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsProHostToHomeChef").replace("{date}", formattedEndDate),
         });
@@ -355,9 +355,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace("{date}", formattedEndDate),
         });
@@ -372,9 +372,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valueProp8Menus"),
-            getChangePlanText("valueProp3Saved"),
-            getChangePlanText("valueProp1Pdf"),
+            getChangePlanText("valuePropFreeMenus"),
+            getChangePlanText("valuePropFreeSaved"),
+            getChangePlanText("valuePropFreePdfs"),
           ],
           tips: getChangePlanText("tipsProHostToFree").replace("{date}", formattedEndDate),
         });
@@ -390,9 +390,9 @@ export function ChangePlanModal({
           direction: "switch",
           directionLabel: getChangePlanText("directionSwitch"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedSaved"),
-            getChangePlanText("valueProp30Pdfs"),
-            getChangePlanText("valueProp3xSpeed"),
+            getChangePlanText("valuePropProHostMenus"),
+            getChangePlanText("valuePropProHostSaved"),
+            getChangePlanText("valuePropProHostPdfs"),
           ],
           tips: getChangePlanText("tipsProHostMonthlyToAnnual"),
         });
@@ -407,9 +407,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsProHostToHomeChef").replace("{date}", formattedEndDate),
         });
@@ -424,9 +424,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valuePropUnlimitedMenus"),
-            getChangePlanText("valueProp50Saved"),
-            getChangePlanText("valueProp9Pdfs"),
+            getChangePlanText("valuePropHomeChefMenus"),
+            getChangePlanText("valuePropHomeChefSaved"),
+            getChangePlanText("valuePropHomeChefPdfs"),
           ],
           tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace("{date}", formattedEndDate),
         });
@@ -441,9 +441,9 @@ export function ChangePlanModal({
           direction: "downgrade",
           directionLabel: getChangePlanText("directionDowngrade"),
           valueProps: [
-            getChangePlanText("valueProp8Menus"),
-            getChangePlanText("valueProp3Saved"),
-            getChangePlanText("valueProp1Pdf"),
+            getChangePlanText("valuePropFreeMenus"),
+            getChangePlanText("valuePropFreeSaved"),
+            getChangePlanText("valuePropFreePdfs"),
           ],
           tips: getChangePlanText("tipsProHostToFree").replace("{date}", formattedEndDate),
         });

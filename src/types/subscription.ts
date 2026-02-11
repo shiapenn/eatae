@@ -59,7 +59,7 @@ export const TIER_CONFIGS: TierConfig[] = [
     features: [
       `${USAGE_LIMITS.free.weeklyMenuLimit} menu generations/week`,
       "Teaser recipes (preview only)",
-      `${USAGE_LIMITS.free.weeklyPdfLimit} watermarked PDF/week`,
+      `${USAGE_LIMITS.free.weeklyPdfLimit} watermarked PDFs/week`,
       `${USAGE_LIMITS.free.savedMenuLimit} saved menus`,
     ],
     featuresKeys: [
