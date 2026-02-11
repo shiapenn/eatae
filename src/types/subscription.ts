@@ -5,13 +5,9 @@ export type SubscriptionTier = "free" | "home_chef" | "pro_host";
 export type BillingCycle = "monthly" | "annual";
 export type SubscriptionStatus = "active" | "past_due" | "canceled" | "trialing";
 
-export interface TierLimits {
-  weeklyMenuLimit: number; // -1 for unlimited
-  weeklyPdfLimit: number;
-  savedMenuLimit: number; // -1 for unlimited
-  canViewFullRecipes: boolean;
-  pdfWatermarked: boolean;
-}
+// Re-export TierUsageLimits as TierLimits for backward compatibility
+export type { TierUsageLimits as TierLimits } from "@/config/usageLimits";
+
 
 export interface UsageCounters {
   weeklyMenus: number;
@@ -36,6 +32,8 @@ export interface Subscription {
 }
 
 // Tier configuration with pricing
+import { USAGE_LIMITS, type TierUsageLimits } from "@/config/usageLimits";
+
 export interface TierConfig {
   id: SubscriptionTier;
   name: string;
@@ -43,7 +41,7 @@ export interface TierConfig {
   monthlyPrice: number;
   annualPrice: number;
   annualSavingsPercent: number;
-  limits: TierLimits;
+  limits: TierUsageLimits;
   features: string[];
   featuresKeys: string[];
   popular?: boolean;
@@ -57,14 +55,13 @@ export const TIER_CONFIGS: TierConfig[] = [
     monthlyPrice: 0,
     annualPrice: 0,
     annualSavingsPercent: 0,
-    limits: {
-      weeklyMenuLimit: 8,
-      weeklyPdfLimit: 1,
-      savedMenuLimit: 3,
-      canViewFullRecipes: false,
-      pdfWatermarked: true,
-    },
-    features: ["8 menu generations/week", "Teaser recipes (preview only)", "1 watermarked PDF/week", "3 saved menus"],
+    limits: USAGE_LIMITS.free,
+    features: [
+      `${USAGE_LIMITS.free.weeklyMenuLimit} menu generations/week`,
+      "Teaser recipes (preview only)",
+      `${USAGE_LIMITS.free.weeklyPdfLimit} watermarked PDF/week`,
+      `${USAGE_LIMITS.free.savedMenuLimit} saved menus`,
+    ],
     featuresKeys: [
       "pricing.features.menusPerWeek",
       "pricing.features.teaserRecipes",
@@ -80,24 +77,18 @@ export const TIER_CONFIGS: TierConfig[] = [
     annualPrice: 79,
     annualSavingsPercent: 18,
     popular: true,
-    limits: {
-      weeklyMenuLimit: -1,
-      weeklyPdfLimit: 9,
-      savedMenuLimit: 50,
-      canViewFullRecipes: true,
-      pdfWatermarked: false,
-    },
+    limits: USAGE_LIMITS.home_chef,
     features: [
-      "Unlimited menu generations",
+      `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations/week`,
       "Full recipes with techniques",
-      "9 clean PDF exports/week",
-      "50 saved menus",
+      `${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean PDF exports/week`,
+      `${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus`,
     ],
     featuresKeys: [
-      "pricing.features.unlimitedMenus",
+      "pricing.features.menusPerWeek",
       "pricing.features.fullRecipes",
-      "pricing.features.cleanPdfs9",
-      "pricing.features.savedMenus50",
+      "pricing.features.cleanPdfs",
+      "pricing.features.savedMenusCount",
     ],
   },
   {
@@ -107,23 +98,17 @@ export const TIER_CONFIGS: TierConfig[] = [
     monthlyPrice: 16.99,
     annualPrice: 169,
     annualSavingsPercent: 20,
-    limits: {
-      weeklyMenuLimit: -1,
-      weeklyPdfLimit: 30,
-      savedMenuLimit: -1,
-      canViewFullRecipes: true,
-      pdfWatermarked: false,
-    },
+    limits: USAGE_LIMITS.pro_host,
     features: [
       "Everything in Home Chef",
-      "30 clean PDF exports/week",
-      "Unlimited saved menus",
+      `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports/week`,
+      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
       "Priority generation (3× speed)",
     ],
     featuresKeys: [
       "pricing.features.everythingHomeChef",
-      "pricing.features.cleanPdfs30",
-      "pricing.features.unlimitedSavedMenus",
+      "pricing.features.cleanPdfs",
+      "pricing.features.savedMenusCount",
       "pricing.features.priorityGeneration",
     ],
   },

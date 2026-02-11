@@ -11,6 +11,7 @@ import {
   TierLimits,
   getTierConfig 
 } from '@/types/subscription';
+import { GUEST_LIMITS } from '@/config/usageLimits';
 
 interface UseSubscriptionReturn {
   subscription: Subscription | null;
@@ -75,14 +76,7 @@ function getWeekStart(): string {
   return monday.toISOString().split('T')[0];
 }
 
-// Guest limits (unauthenticated users)
-const GUEST_LIMITS: TierLimits = {
-  weeklyMenuLimit: 8,
-  weeklyPdfLimit: 0, // No PDF for guests
-  savedMenuLimit: 0, // No save for guests
-  canViewFullRecipes: false,
-  pdfWatermarked: true,
-};
+// Guest limits imported from central config (@/config/usageLimits)
 
 export function useSubscription(user: User | null): UseSubscriptionReturn {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
