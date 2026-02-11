@@ -79,7 +79,7 @@ export default function MenuLibrary() {
     try {
       const { error } = await supabase
         .from('saved_menus')
-        .delete()
+        .update({ status: 'deleted' as any })
         .eq('id', id);
 
       if (error) throw error;

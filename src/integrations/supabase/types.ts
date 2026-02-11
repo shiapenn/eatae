@@ -379,7 +379,7 @@ export type Database = {
     }
     Enums: {
       billing_cycle: "monthly" | "annual"
-      menu_status: "draft" | "saved"
+      menu_status: "draft" | "saved" | "deleted"
       subscription_status: "active" | "past_due" | "canceled" | "trialing"
       subscription_tier: "free" | "home_chef" | "pro_host"
     }
@@ -510,7 +510,7 @@ export const Constants = {
   public: {
     Enums: {
       billing_cycle: ["monthly", "annual"],
-      menu_status: ["draft", "saved"],
+      menu_status: ["draft", "saved", "deleted"],
       subscription_status: ["active", "past_due", "canceled", "trialing"],
       subscription_tier: ["free", "home_chef", "pro_host"],
     },
