@@ -28,13 +28,13 @@ type MenuStatus = 'draft' | 'saved';
 
 interface SavedMenuRecord {
   id: string;
-  user_id: string | null;
   menu_data: GeneratedMenu;
   input_data: MenuInput;
   status: MenuStatus;
   carte_blanche_phrase: string;
   location: string;
   dining_date: string;
+  is_owner: boolean;
 }
 
 export default function MenuView() {
@@ -60,22 +60,15 @@ export default function MenuView() {
     const fetchMenu = async () => {
       try {
         const { data, error: fetchError } = await supabase
-          .from('saved_menus')
-          .select('id, user_id, menu_data, input_data, status, carte_blanche_phrase, location, dining_date')
-          .eq('id', menuId)
-          .single();
+          .rpc('get_shared_menu', { p_menu_id: menuId });
 
-        if (fetchError) {
-          if (fetchError.code === 'PGRST116') {
-            setError('Menu not found');
-          } else {
-            setError('Failed to load menu');
-          }
-          console.error('Fetch error:', fetchError);
+        if (fetchError || !data || data.length === 0) {
+          setError('Menu not found');
+          if (fetchError) console.error('Fetch error:', fetchError);
           return;
         }
 
-        setMenuRecord(data as unknown as SavedMenuRecord);
+        setMenuRecord(data[0] as unknown as SavedMenuRecord);
       } catch (err) {
         console.error('Error fetching menu:', err);
         setError('Failed to load menu');
@@ -98,13 +91,10 @@ export default function MenuView() {
     // Refresh the menu record to update status
     if (menuId) {
       supabase
-        .from('saved_menus')
-        .select('id, user_id, menu_data, input_data, status, carte_blanche_phrase, location, dining_date')
-        .eq('id', menuId)
-        .single()
+        .rpc('get_shared_menu', { p_menu_id: menuId })
         .then(({ data }) => {
-          if (data) {
-            setMenuRecord(data as unknown as SavedMenuRecord);
+          if (data && data.length > 0) {
+            setMenuRecord(data[0] as unknown as SavedMenuRecord);
           }
         });
     }
@@ -120,7 +110,7 @@ export default function MenuView() {
   };
 
   // Check if current user owns this menu
-  const isOwner = user && menuRecord?.user_id === user.id;
+  const isOwner = menuRecord?.is_owner ?? false;
   const isSaved = menuRecord?.status === 'saved';
 
   // OG meta data
@@ -217,7 +207,7 @@ export default function MenuView() {
           onMenuSaved={handleMenuSaved}
           menuId={menuId}
           menuStatus={menuRecord.status}
-          menuOwnerId={menuRecord.user_id}
+          menuOwnerId={isOwner ? user?.id : null}
         />
       </div>
 

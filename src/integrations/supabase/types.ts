@@ -362,6 +362,26 @@ export type Database = {
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       decrement_saved_menus: { Args: never; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      get_shared_menu: {
+        Args: { p_menu_id: string }
+        Returns: {
+          budget: number
+          carte_blanche_phrase: string
+          carte_blanche_symbol: string
+          created_at: string
+          currency: string
+          diners: number
+          dining_date: string
+          id: string
+          input_data: Json
+          is_owner: boolean
+          location: string
+          menu_data: Json
+          menu_name: string
+          status: string
+          updated_at: string
+        }[]
+      }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {
