@@ -59,7 +59,7 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // WhatEat custom colors
+        // Eatae custom colors
         ivory: "hsl(var(--ivory))",
         stone: {
           DEFAULT: "hsl(var(--stone))",
