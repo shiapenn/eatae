@@ -86,7 +86,7 @@ serve(async (req) => {
     logStep("Target price determined", { targetPriceId });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const origin = req.headers.get("origin") || "https://whateat.lovable.app";
+    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
 
     // Check if customer already exists
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });

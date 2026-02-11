@@ -1696,7 +1696,7 @@ export const translations = {
       safetyNotice: "安全提示",
       safetyBannerText: "AI 生成的食谱需要验证。请参考食品安全指南，并使用温度计检测蛋白质。过敏原警告可能不完整。",
       ageVerificationTitle: "需要安全验证",
-      ageVerificationSubtitle: "WhatEat 包含需要成人监督的烹饪说明",
+      ageVerificationSubtitle: "Eatae 包含需要成人监督的烹饪说明",
       birthYear: "出生年份",
       selectBirthYear: "选择您的出生年份",
       pleaseSelectYear: "请选择您的出生年份",
@@ -1752,7 +1752,7 @@ export const translations = {
       responseTime: "我们会在24-48小时内回复",
       communitySupport: "社区支持",
       communityDescription: "加入我们的社区进行讨论和获取帮助",
-      joinCommunity: "加入 WhatEat 之友",
+      joinCommunity: "加入 Eatae 之友",
       memberCount: "\u52A0\u5165\u5206\u4EAB\u98DF\u8C31\u548C\u6280\u5DE7",
       helpfulResources: "实用资源",
       gettingStarted: "入门指南",
@@ -1971,7 +1971,7 @@ export const translations = {
         cta: "升级获取专业技巧",
       },
       powerUser: {
-        title: "您正在像专业人士一样使用WhatEat！",
+        title: "您正在像专业人士一样使用Eatae！",
         description: "升级解锁您的全部创意潜力，享受无限功能。",
         prop1: "无缝整合所有高级功能",
         prop2: "创意无限制",
@@ -2054,7 +2054,7 @@ export const translations = {
     deleteAccount: {
       title: "\u5220\u9664\u8D26\u6237",
       button: "\u5220\u9664\u60A8\u7684\u8D26\u6237",
-      descriptionEnabled: "\u6C38\u4E45\u5220\u9664\u60A8\u5728WhatEat\u7684\u6240\u6709\u6570\u636E\u3002",
+      descriptionEnabled: "\u6C38\u4E45\u5220\u9664\u60A8\u5728Eatae\u7684\u6240\u6709\u6570\u636E\u3002",
       stateActiveMessage:
         "\u60A8\u53EF\u4EE5\u73B0\u5728\u53D6\u6D88\u8BA2\u9605\u3002\u60A8\u7684\u8D26\u6237\u5C06\u4FDD\u6301\u6D3B\u8DC3\u5230{endDate}\u3002\u60A8\u53EF\u4EE5\u5728\u8BE5\u65E5\u671F\u4E4B\u540E\u5220\u9664\u8D26\u6237\u3002",
       stateCanceledMessage:
@@ -2078,7 +2078,7 @@ export const translations = {
       confirmButton: "\u786E\u8BA4\u5220\u9664",
       deleting: "\u5220\u9664\u4E2D...",
       successMessage:
-        "\u60A8\u7684\u8D26\u6237\u5DF2\u88AB\u6C38\u4E45\u5220\u9664\u3002\u611F\u8C22\u60A8\u6210\u4E3AWhatEat\u7684\u4E00\u90E8\u5206\u3002",
+        "\u60A8\u7684\u8D26\u6237\u5DF2\u88AB\u6C38\u4E45\u5220\u9664\u3002\u611F\u8C22\u60A8\u6210\u4E3AEatae\u7684\u4E00\u90E8\u5206\u3002",
     },
   },
 };

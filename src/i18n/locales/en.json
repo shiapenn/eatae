@@ -547,7 +547,7 @@
     "safetyNotice": "Safety Notice",
     "safetyBannerText": "AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.",
     "ageVerificationTitle": "Safety Verification Required",
-    "ageVerificationSubtitle": "WhatEat contains cooking instructions that require adult supervision",
+    "ageVerificationSubtitle": "Eatae contains cooking instructions that require adult supervision",
     "birthYear": "Birth Year",
     "selectBirthYear": "Select your birth year",
     "pleaseSelectYear": "Please select your birth year",
@@ -595,7 +595,7 @@
     "responseTime": "We respond within 24-48 hours",
     "communitySupport": "Community Support",
     "communityDescription": "Join our community for discussions and support",
-    "joinCommunity": "Join Friends of WhatEat",
+    "joinCommunity": "Join Friends of Eatae",
     "memberCount": "Join to share recipes and tips",
     "helpfulResources": "Helpful Resources",
     "gettingStarted": "Getting Started Guide",
@@ -792,7 +792,7 @@
       "cta": "Upgrade for Pro Techniques"
     },
     "powerUser": {
-      "title": "You're Using WhatEat Like a Pro!",
+      "title": "You're Using Eatae Like a Pro!",
       "description": "Upgrade to unlock your full creative potential with unlimited features.",
       "prop1": "Seamless integration of all advanced features",
       "prop2": "No limitations on creativity",
@@ -935,7 +935,7 @@
       "cta": "Upgrade for Pro Techniques"
     },
     "powerUser": {
-      "title": "You're Using WhatEat Like a Pro!",
+      "title": "You're Using Eatae Like a Pro!",
       "description": "Upgrade to unlock your full creative potential with unlimited features.",
       "prop1": "Seamless integration of all advanced features",
       "prop2": "No limitations on creativity",
@@ -1016,7 +1016,7 @@
   "deleteAccount": {
     "title": "Delete Account",
     "button": "Delete your account",
-    "descriptionEnabled": "Permanently remove all your data from WhatEat.",
+    "descriptionEnabled": "Permanently remove all your data from Eatae.",
     "stateActiveMessage": "You can cancel your subscription now. Your account will remain active until {endDate}. You may delete your account after that date.",
     "stateCanceledMessage": "You've canceled your subscription. Your account will remain active until {endDate}. You may delete your account after that date.",
     "feedbackTitle": "We're sorry to see you go",
@@ -1033,7 +1033,7 @@
     "confirmDescription": "This cannot be undone. All your menus, preferences, and data will be permanently erased.",
     "confirmButton": "Confirm Deletion",
     "deleting": "Deleting...",
-    "successMessage": "Your account has been permanently deleted. Thank you for being part of WhatEat."
+    "successMessage": "Your account has been permanently deleted. Thank you for being part of Eatae."
   },
   "menuFeedback": {
     "thumbsUp": "Like this menu",

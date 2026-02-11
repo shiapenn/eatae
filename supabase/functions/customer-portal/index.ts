@@ -56,7 +56,7 @@ serve(async (req) => {
     const customerId = customers.data[0].id;
     logStep("Found Stripe customer", { customerId });
 
-    const origin = req.headers.get("origin") || "https://whateat.lovable.app";
+    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
     
     // Parse request for options
     let returnUrl = `${origin}/account/billing`;

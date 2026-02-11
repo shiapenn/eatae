@@ -70,7 +70,7 @@ async function sendEmailNotification(feedback: {
    // noreply@eatae.xyz -> info@eatae.xyz
    // 用户反馈的核心诉求是让内部团队知晓并处理，而非直接回复给用户或其他外部对象，赞不需要noreply邮箱
    await resend.emails.send({
-     from: "WhatEat Feedback <info@eatae.xyz>",
+     from: "Eatae Feedback <info@eatae.xyz>",
      to: ["info@eatae.xyz"],
      subject: `${categoryEmoji} New ${feedback.category} feedback from ${feedback.userEmail}`,
      html: `

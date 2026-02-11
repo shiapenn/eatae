@@ -179,7 +179,7 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
     refundNote: true,
   },
   power_user_detection: {
-    title: "You're Using WhatEat Like a Pro!",
+    title: "You're Using Eatae Like a Pro!",
     titleKey: "upgradeTriggers.powerUser.title",
     description: "Upgrade to unlock your full creative potential with unlimited features.",
     descriptionKey: "upgradeTriggers.powerUser.description",
@@ -357,7 +357,7 @@ export interface UseUpgradeTriggersReturn {
   isAuthRequired: (type: UpgradeTriggerType) => boolean;
 }
 
-// Premium devices from WhatEat_Cooking_Device.xlsx (Category=Premium)
+// Premium devices from Eatae_Cooking_Device.xlsx (Category=Premium)
 const PREMIUM_DEVICES = [
   "rice-sushi-prep",
   "tempura",

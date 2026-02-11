@@ -13,7 +13,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        // WhatEat custom variants
+        // Eatae custom variants
         hero: "bg-charcoal text-ivory font-serif text-base tracking-wide hover:bg-charcoal/90 hover:scale-[1.02] active:scale-[0.98]",
         gold: "border text-charcoal font-serif text-base tracking-wide hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
         minimal:
