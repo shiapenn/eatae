@@ -16,7 +16,7 @@ const refundContent_2026_01_16 = {
     sections: [
       {
         heading: "1. Money-Back Guarantee",
-        content: `WhatEat offers a 30-day money-back guarantee on all new subscriptions. If you're not satisfied with our service for any reason within the first 30 days of your initial subscription, we'll provide a full refund upon request.`,
+        content: `Eatae offers a 30-day money-back guarantee on all new subscriptions. If you're not satisfied with our service for any reason within the first 30 days of your initial subscription, we'll provide a full refund upon request.`,
       },
       {
         heading: "2. Plan Changes & Proration",
@@ -88,7 +88,7 @@ Response Time: Within 48 business hours`,
     sections: [
       {
         heading: "1. 退款保证",
-        content: `WhatEat 对所有新订阅提供 30 天退款保证。如果您在初次订阅的前 30 天内因任何原因对我们的服务不满意，我们将根据请求提供全额退款。`,
+        content: `Eatae 对所有新订阅提供 30 天退款保证。如果您在初次订阅的前 30 天内因任何原因对我们的服务不满意，我们将根据请求提供全额退款。`,
       },
       {
         heading: "2. 计划变更与按比例计费",
@@ -164,7 +164,7 @@ const refundContent_2026_01_10 = {
     sections: [
       {
         heading: "1. Money-Back Guarantee",
-        content: `WhatEat offers a 30-day money-back guarantee on all new subscriptions. If you're not satisfied with our service for any reason within the first 30 days of your initial subscription, we'll provide a full refund upon request.`,
+        content: `Eatae offers a 30-day money-back guarantee on all new subscriptions. If you're not satisfied with our service for any reason within the first 30 days of your initial subscription, we'll provide a full refund upon request.`,
       },
       {
         heading: "2. Standard Refund Policy",
@@ -230,7 +230,7 @@ Response Time: Within 48 business hours`,
     sections: [
       {
         heading: "1. 退款保证",
-        content: `WhatEat 对所有新订阅提供 30 天退款保证。如果您在初次订阅的前 30 天内因任何原因对我们的服务不满意，我们将根据请求提供全额退款。`,
+        content: `Eatae 对所有新订阅提供 30 天退款保证。如果您在初次订阅的前 30 天内因任何原因对我们的服务不满意，我们将根据请求提供全额退款。`,
       },
       {
         heading: "2. 标准退款政策",

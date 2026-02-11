@@ -129,7 +129,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   // Show permission dialog on first visit
   useEffect(() => {
-    const hasAskedLocation = sessionStorage.getItem("whateat-location-asked");
+    const hasAskedLocation = sessionStorage.getItem("eatae-location-asked");
     if (!hasAskedLocation && !value) {
       setShowPermissionDialog(true);
     }
@@ -219,7 +219,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   // Handle geolocation with language-aware reverse geocoding
   const handleGeolocation = async () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem("whateat-location-asked", "true");
+    sessionStorage.setItem("eatae-location-asked", "true");
     setIsLocating(true);
 
     if (!navigator.geolocation) {
@@ -278,7 +278,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   const handleDeclineGeolocation = () => {
     setShowPermissionDialog(false);
-    sessionStorage.setItem("whateat-location-asked", "true");
+    sessionStorage.setItem("eatae-location-asked", "true");
     inputRef.current?.focus();
   };
 

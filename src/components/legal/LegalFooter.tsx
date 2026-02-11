@@ -25,7 +25,7 @@ export function LegalFooter() {
         {/* Mobile: stacked centered layout */}
         <div className="flex flex-col items-center gap-3 sm:hidden">
           <p className="text-xs text-muted-foreground text-center">
-            © {new Date().getFullYear()} WhatEat. {t.legal.allRightsReserved}
+            © {new Date().getFullYear()} Eatae. {t.legal.allRightsReserved}
           </p>
           
           <nav 
@@ -75,7 +75,7 @@ export function LegalFooter() {
         {/* Desktop: horizontal layout */}
         <div className="hidden sm:flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} WhatEat. {t.legal.allRightsReserved}
+            © {new Date().getFullYear()} Eatae. {t.legal.allRightsReserved}
           </p>
           
           <nav 

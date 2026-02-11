@@ -20,7 +20,7 @@ export function Hero({ onStart }: HeroProps) {
         {/* Logo */}
         <div className="mb-4 xs:mb-6 sm:mb-10 opacity-0 animate-fade-up">
           <h1 className="text-4xl xs:text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">
-            WhatEat
+            Eatae
           </h1>
           <div className="w-10 sm:w-16 h-px bg-gold mx-auto mt-2 sm:mt-4" />
         </div>

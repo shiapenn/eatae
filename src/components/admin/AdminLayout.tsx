@@ -68,7 +68,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       {/* Logo */}
       <div className="p-4 border-b border-border">
         <div className="flex items-center gap-2">
-          <img src={logo} alt="WhatEat" className="h-6 w-auto" />
+          <img src={logo} alt="Eatae" className="h-6 w-auto" />
           <span className="font-serif text-lg text-foreground">Admin</span>
         </div>
       </div>
@@ -110,7 +110,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           }}
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          Back to WhatEat
+          Back to Eatae
         </Button>
         <Button
           variant="ghost"

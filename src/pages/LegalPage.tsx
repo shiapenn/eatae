@@ -132,7 +132,7 @@ export default function LegalPage() {
           >
             <Link to="/">
               <ArrowLeft className="w-4 h-4 mr-2" />
-              {t.account.backToWhatEat}
+              {t.account.backToEatae}
             </Link>
           </Button>
 

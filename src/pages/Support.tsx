@@ -23,7 +23,7 @@ export default function Support() {
           <Button variant="ghost" size="sm" asChild className="mb-6 text-muted-foreground hover:text-foreground">
             <Link to="/">
               <ArrowLeft className="w-4 h-4 mr-2" />
-              {t.account.backToWhatEat}
+              {t.account.backToEatae}
             </Link>
           </Button>
 

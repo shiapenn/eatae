@@ -156,7 +156,7 @@ export default function MenuView() {
     return (
       <main className="min-h-screen bg-background flex flex-col">
         <Helmet>
-          <title>Menu Not Found | WhatEat</title>
+          <title>Menu Not Found | Eatae</title>
         </Helmet>
         <AppHeader
           user={user}
@@ -187,7 +187,7 @@ export default function MenuView() {
   return (
     <main className="min-h-screen bg-background flex flex-col transition-colors duration-500">
       <Helmet>
-        <title>{ogTitle} | WhatEat</title>
+        <title>{ogTitle} | Eatae</title>
         <meta property="og:title" content={ogTitle} />
         <meta property="og:description" content={ogDescription} />
         <meta property="og:type" content="website" />

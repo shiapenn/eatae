@@ -55,7 +55,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
             so every table becomes a place to create, together.
           </p>
 
-          <p className="italic text-muted-foreground pt-2 xs:pt-3 sm:pt-4">— WhatEat</p>
+          <p className="italic text-muted-foreground pt-2 xs:pt-3 sm:pt-4">— Eatae</p>
         </div>
 
         {/* Close button - below content, centered */}

@@ -59,7 +59,7 @@
     "exportPdf": "\u5BFC\u51FA PDF",
     "regenerateHint": "\u4F7F\u7528\u76F8\u540C\u8F93\u5165\u91CD\u65B0\u751F\u6210",
     "alreadySaved": "\u5DF2\u4FDD\u5B58\u3002\u91CD\u65B0\u751F\u6210\u4EE5\u4FDD\u5B58\u65B0\u7248\u672C\u3002",
-    "footerGenerated": "\u7531 WhatEat \u751F\u6210"
+    "footerGenerated": "\u7531 Eatae \u751F\u6210"
   },
   "library": {
     "title": "\u6211\u7684\u83DC\u5355",
@@ -75,7 +75,7 @@
   },
   "account": {
     "title": "\u8D26\u6237",
-    "backToWhatEat": "\u8FD4\u56DE WhatEat",
+    "backToEatae": "\u8FD4\u56DE Eatae",
     "displayName": "\u663E\u793A\u540D\u79F0",
     "displayNamePlaceholder": "\u60A8\u7684\u663E\u793A\u540D\u79F0",
     "email": "\u90AE\u7BB1",
@@ -140,7 +140,7 @@
     "checkEmail": "\u8BF7\u68C0\u67E5\u60A8\u7684\u90AE\u7BB1",
     "didntReceive": "\u6CA1\u6709\u6536\u5230\u90AE\u4EF6\uFF1F\u8BF7\u68C0\u67E5\u5783\u573E\u90AE\u4EF6\u6216",
     "tryAgain": "\u91CD\u8BD5",
-    "signInTitle": "\u767B\u5F55 WhatEat",
+    "signInTitle": "\u767B\u5F55 Eatae",
     "signInSubtitle": "\u6211\u4EEC\u5C06\u53D1\u9001\u4E00\u4E2A\u9B54\u6CD5\u94FE\u63A5\u8BA9\u60A8\u5373\u65F6\u767B\u5F55",
     "orContinueWithEmail": "\u6216\u4F7F\u7528\u90AE\u7BB1\u7EE7\u7EED",
     "sendMagicLink": "\u53D1\u9001\u9B54\u6CD5\u94FE\u63A5",
@@ -245,7 +245,7 @@
     "export": "\u5BFC\u51FA",
     "carteBlanche": "\u5168\u6743\u59D4\u6258",
     "totalPerPerson": "\u6BCF\u4EBA\u603B\u8BA1",
-    "generatedBy": "\u7531 WhatEat \u751F\u6210"
+    "generatedBy": "\u7531 Eatae \u751F\u6210"
   },
   "samplePdf": {
     "title": "\u793A\u4F8B PDF \u9884\u89C8",
@@ -308,7 +308,7 @@
     "seasonalAtmosphere": "\u5B63\u8282\u6C1B\u56F4",
     "optional": "(\u53EF\u9009)",
     "standard": "\u6807\u51C6",
-    "standardDesc": "\u7ECF\u5178 WhatEat \u7F8E\u5B66 \u2014 \u4E2D\u6027\u3001\u6781\u7B80\u3001\u4F18\u96C5",
+    "standardDesc": "\u7ECF\u5178 Eatae \u7F8E\u5B66 \u2014 \u4E2D\u6027\u3001\u6781\u7B80\u3001\u4F18\u96C5",
     "nearFestival": "\u60A8\u7684\u65E5\u671F\u63A5\u8FD1\u4E2D\u56FD\u4F20\u7EDF\u8282\u65E5\u6216\u8282\u6C14",
     "today": "\u4ECA\u5929\uFF01",
     "daysAway": "\u5929\u540E",

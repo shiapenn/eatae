@@ -143,8 +143,8 @@ export function AppHeader({
           onClick={() => navigate('/')}
           className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
         >
-          <img src={logo} alt="WhatEat" className="h-6 sm:h-8 w-auto" />
-          <span className="hidden xs:inline">WhatEat</span>
+          <img src={logo} alt="Eatae" className="h-6 sm:h-8 w-auto" />
+          <span className="hidden xs:inline">Eatae</span>
         </button>
 
         {/* Desktop Navigation */}
@@ -170,8 +170,8 @@ export function AppHeader({
             <DrawerContent>
               <DrawerHeader className="border-b border-stone/10">
                 <DrawerTitle className="font-serif text-charcoal flex items-center gap-2">
-                  <img src={logo} alt="WhatEat" className="h-6 w-auto" />
-                  WhatEat
+                  <img src={logo} alt="Eatae" className="h-6 w-auto" />
+                  Eatae
                 </DrawerTitle>
               </DrawerHeader>
               <div className="p-4 flex flex-col gap-4">

@@ -14,7 +14,7 @@ const DEFAULT_PREFERENCES: DietaryPreferences = {
   accordionExpanded: false,
 };
 
-const STORAGE_KEY = 'whateat_dietary_prefs';
+const STORAGE_KEY = 'eatae_dietary_prefs';
 
 export function usePreferences() {
   const { user } = useAuth();

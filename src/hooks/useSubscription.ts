@@ -34,7 +34,7 @@ interface UseSubscriptionReturn {
 }
 
 // Guest usage tracking (stored in localStorage)
-const GUEST_USAGE_KEY = 'whateat_guest_usage';
+const GUEST_USAGE_KEY = 'eatae_guest_usage';
 
 interface GuestUsage {
   weeklyMenus: number;

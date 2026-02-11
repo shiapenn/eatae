@@ -233,7 +233,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `whateat-${scope}-${menuId.slice(0, 8)}.json`;
+    link.download = `eatae-${scope}-${menuId.slice(0, 8)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -713,7 +713,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
-      pdf.save(`whateat-dishes-${menuId.slice(0, 8)}.pdf`);
+      pdf.save(`eatae-dishes-${menuId.slice(0, 8)}.pdf`);
     } finally {
       cleanupTempContainer(tempContainer);
     }
