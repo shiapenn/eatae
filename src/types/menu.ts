@@ -57,7 +57,7 @@ export interface GeneratedMenu {
   chefsNotes?: string;
 }
 
-// Device IDs - ordered as per WhatEat_Cooking_Device.xlsx
+// Device IDs - ordered as per Eatae_Cooking_Device.xlsx
 export const DEVICES = [
   'stir-frying',
   'boiling',

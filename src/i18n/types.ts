@@ -82,7 +82,7 @@ export interface TranslationSchema {
   };
   account: {
     title: string;
-    backToWhatEat: string;
+    backToEatae: string;
     displayName: string;
     displayNamePlaceholder: string;
     email: string;

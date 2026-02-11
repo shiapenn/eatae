@@ -14,7 +14,7 @@ export interface IntendedAction {
   timestamp: number;
 }
 
-const INTENDED_ACTION_KEY = 'whateat_intended_action';
+const INTENDED_ACTION_KEY = 'eatae_intended_action';
 
 export interface UseAuthGateReturn {
   isGated: boolean;

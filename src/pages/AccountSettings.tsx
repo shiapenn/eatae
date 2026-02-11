@@ -172,7 +172,7 @@ export default function AccountSettings() {
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">{t.account?.backToWhatEat || "Back to WhatEat"}</span>
+            <span className="text-sm">{t.account?.backToEatae || "Back to Eatae"}</span>
           </button>
 
           <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">

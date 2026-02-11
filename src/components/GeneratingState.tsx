@@ -51,7 +51,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
         {/* Animated logo */}
         <div className="mb-12">
           <h2 className="text-5xl font-serif text-charcoal animate-pulse-soft">
-            WhatEat
+            Eatae
           </h2>
           <div className="w-16 h-px bg-gold mx-auto mt-4" />
         </div>

@@ -171,7 +171,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           </h2>
           <p className="text-xs text-stone mt-1">
             {deletionState.enabled
-              ? t.deleteAccount?.descriptionEnabled || "Permanently remove all your data from WhatEat."
+              ? t.deleteAccount?.descriptionEnabled || "Permanently remove all your data from Eatae."
               : displayMessage}
           </p>
         </div>

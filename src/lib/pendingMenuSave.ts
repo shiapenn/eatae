@@ -1,6 +1,6 @@
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 
-const KEY = "whateat_pending_menu_save_v1";
+const KEY = "eatae_pending_menu_save_v1";
 
 export type PendingMenuSavePayload = {
   menu: GeneratedMenu;

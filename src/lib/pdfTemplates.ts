@@ -312,5 +312,5 @@ export function generateSafeFilename(location: string, date: string, language: "
   };
   const languageLabel = languageMap[language] || "English";
 
-  return `WhatEat-Menu-${sanitizedLocation}-${safeDate}-${languageLabel}.pdf`;
+  return `Eatae-Menu-${sanitizedLocation}-${safeDate}-${languageLabel}.pdf`;
 }
