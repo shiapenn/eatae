@@ -57,16 +57,16 @@ export const TIER_CONFIGS: TierConfig[] = [
     annualSavingsPercent: 0,
     limits: USAGE_LIMITS.free,
     features: [
-      `${USAGE_LIMITS.free.weeklyMenuLimit} menu generations/week`,
       "Teaser recipes (preview only)",
+      `${USAGE_LIMITS.free.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.free.weeklyPdfLimit} watermarked PDFs/week`,
       `${USAGE_LIMITS.free.savedMenuLimit} saved menus`,
     ],
     featuresKeys: [
-      "pricing.features.menusPerWeek",
       "pricing.features.teaserRecipes",
+      "pricing.features.freeMenusPerWeek",
       "pricing.features.watermarkedPdf",
-      "pricing.features.savedMenus",
+      "pricing.features.freeSavedMenus",
     ],
   },
   {
@@ -79,16 +79,16 @@ export const TIER_CONFIGS: TierConfig[] = [
     popular: true,
     limits: USAGE_LIMITS.home_chef,
     features: [
-      `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations/week`,
       "Full recipes with techniques",
+      `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean PDF exports/week`,
       `${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus`,
     ],
     featuresKeys: [
-      "pricing.features.menusPerWeek",
       "pricing.features.fullRecipes",
-      "pricing.features.cleanPdfs",
-      "pricing.features.savedMenusCount",
+      "pricing.features.homeChefMenusPerWeek",
+      "pricing.features.homeChefCleanPdfs",
+      "pricing.features.homeChefSavedMenus",
     ],
   },
   {
@@ -100,16 +100,16 @@ export const TIER_CONFIGS: TierConfig[] = [
     annualSavingsPercent: 20,
     limits: USAGE_LIMITS.pro_host,
     features: [
-      "Everything in Home Chef",
+      "Full recipes with techniques",
+      `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports/week`,
       `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
-      "Priority generation (3× speed)",
     ],
     featuresKeys: [
-      "pricing.features.everythingHomeChef",
-      "pricing.features.cleanPdfs",
-      "pricing.features.savedMenusCount",
-      "pricing.features.priorityGeneration",
+      "pricing.features.fullRecipes",
+      "pricing.features.proHostMenusPerWeek",
+      "pricing.features.proHostCleanPdfs",
+      "pricing.features.proHostSavedMenus",
     ],
   },
 ];
