@@ -75,7 +75,9 @@ When you downgrade or cancel, you'll retain access to your current plan's featur
       {
         heading: "10. Contact Information",
         content: `For refund-related inquiries:
+
 Email: info@eatae.xyz
+
 Response Time: Within 48 business hours`,
       },
     ],
@@ -145,9 +147,7 @@ Response Time: Within 48 business hours`,
       {
         heading: "10. 联系信息",
         content: `退款相关咨询：
-
 电子邮件：info@eatae.xyz
-
 响应时间：48 个工作小时内`,
       },
     ],
