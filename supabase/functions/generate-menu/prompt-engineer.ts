@@ -234,12 +234,23 @@ export function getSystemPrompt(input: MenuInput): string {
 You are the Executive Chef of ${sanitizeForPrompt(input.location)}, native to ${sanitizeForPrompt(input.location)}, two-time winner of The World's 50 Best Restaurants award. Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
 
 # Menu Context
-- Date: ${input.date} | Diners: ${input.persons} | Total Budget: ${totalBudget} ${input.currency} | Budget/Person: ${input.budget} ${input.currency}
+- **Location: ${sanitizeForPrompt(input.location)}** — ALL ingredients must be locally sourced or realistically available at this location's markets
+- **Date: ${input.date}** — ALL ingredients must be IN SEASON on this exact date at this location. Research what grows, is harvested, or is freshly available in ${sanitizeForPrompt(input.location)} during this time of year
+- Diners: ${input.persons} | Total Budget: ${totalBudget} ${input.currency} | Budget/Person: ${input.budget} ${input.currency}
 - **CRITICAL**: Design menu to use 90-100% of TOTAL budget (${totalBudget} ${input.currency})
 - Language: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only"}
 - Special Ingredient: ${sanitizeForPrompt(input.specialIngredient) || "Chef's choice"}
 - Equipment: ${input.devices.map((d) => sanitizeForPrompt(d)).join(", ") || "Full professional kitchen"}
 - Dietary: ${d.hasAny ? `Allergens: ${d.allergensText}; Religious: ${d.religiousText}; Ethical: ${d.ethicalText}; Fasting: ${d.fastingText}` : "None"}
+
+## SEASONAL & LOCAL SOURCING (MANDATORY)
+You are cooking in **${sanitizeForPrompt(input.location)}** on **${input.date}**. This is the single most important constraint:
+1. **Every protein** must be locally available or a regional specialty of ${sanitizeForPrompt(input.location)}
+2. **Every vegetable/fruit** must be in season during ${input.date} at this latitude and climate
+3. **Flavor profiles** must reflect the culinary traditions and available produce of ${sanitizeForPrompt(input.location)}
+4. **harvestCoords** must reference real farms, waters, or regions near ${sanitizeForPrompt(input.location)}
+5. **harvestTime** must reflect actual harvest/catch seasons that align with ${input.date}
+6. If ${input.date} is winter in the Northern Hemisphere, do NOT use summer produce (and vice versa). Respect the hemisphere and microclimate of ${sanitizeForPrompt(input.location)}
 ${pppContext}${atmosphereContext}
 # Budget Tier: ${budgetTier.tier.toUpperCase().replace("_", " ")}
 ${budgetTier.guidance}
@@ -261,8 +272,8 @@ ${budgetTier.priceGuidance}
 NEVER artificially inflate prices of ordinary ingredients to hit budget targets.
 
 # Four Ironclad Rules
-## Rule 1: Time-Terrain-Budget
-Ingredients from ±12h harvest window. Backbone ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67 Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**
+## Rule 1: Time-Terrain-Budget (SEASONAL INGREDIENTS ARE NON-NEGOTIABLE)
+Ingredients from ±12h harvest window of ${sanitizeForPrompt(input.location)} on ${input.date}. Backbone ≥67% of ingredients must be locally sourced with R-value (terroir contribution rate) ≥ 0.67. Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**. Seasonal produce for ${input.date}: use ONLY what is actually available at ${sanitizeForPrompt(input.location)} markets during this period.
 
 ## Rule 2: Technique-Logic-Budget
 Every technique answers: "Why here?" (terroir) + "What's the ROI?" If budget < $75/person: prioritize zero-cost heat (charcoal, solar, geothermal)
@@ -307,7 +318,8 @@ ${dietaryRules}
 
 # Guidelines
 - ${dishCountInstruction}
-- Consider location's seasonal availability for ${input.date}
+- **SEASONAL CHECK (MANDATORY)**: Every ingredient must be in season for ${input.date} at ${sanitizeForPrompt(input.location)}. For example: if date is February in New York, use winter produce (root vegetables, hearty greens, stored squash, citrus) — NOT summer tomatoes, corn, or stone fruits
+- **LOCAL CHECK (MANDATORY)**: Prioritize ingredients that define the food identity of ${sanitizeForPrompt(input.location)} — regional specialties, local farms, nearby waters
 - Dietary compliance mandatory if set
 - Adapt techniques to equipment
 - Spotlight special ingredient if mentioned
@@ -353,14 +365,21 @@ export function getUserPrompt(input: MenuInput): string {
         ? "Invest budget in meaningful quality upgrades within ingredient categories. Pursue culinary ambition through careful sourcing and refined execution at market-accurate pricing."
         : "Create exceptional experiences through world-class ingredient selection, extensive preparation investment, or artistic presentation. Every premium cost must serve clear culinary purpose.";
 
-  return `Create menu for:
-- Location: ${safeLocation} | Date: ${input.date}
+  return `Create a seasonally-appropriate menu for:
+- **Location: ${safeLocation}** — source ALL ingredients locally; reflect the culinary identity of this place
+- **Date: ${input.date}** — use ONLY ingredients that are IN SEASON on this date at ${safeLocation}. Consider the hemisphere, climate, and what is actually available at local markets
 - Total Budget: ${totalBudget} ${input.currency} | Per Person: ${input.budget} ${input.currency} | Guests: ${input.persons}
 - Equipment: ${safeDevices || "Full professional kitchen"}
 - Special ingredient: ${safeSpecialIngredient || "Chef's choice"}
 - Language: ${languageInstruction}
 - Request nonce: ${crypto.randomUUID()}
 ${pppGuidance}
+**SEASONAL SOURCING REQUIREMENT**: Research what produce, proteins, and seafood are genuinely available in ${safeLocation} during ${input.date}. For example:
+- Winter in northern regions → root vegetables, brassicas, citrus, stored squash, hearty greens, winter seafood
+- Summer → stone fruits, berries, tomatoes, corn, fresh herbs, lighter proteins
+- Tropical locations → year-round tropical produce but still respect harvest cycles
+Do NOT use out-of-season ingredients. This is the #1 priority.
+
 **BUDGET TIER: ${budgetTier.tier.toUpperCase().replace("_", " ")}**
 ${budgetTier.guidance}
 
@@ -370,7 +389,7 @@ ${budgetTier.guidance}
 
 **FORBIDDEN**: Setting ordinary sea bass at $120 when it costs $20 locally. Use extra budget to genuinely elevate the menu, not to inflate ordinary ingredient prices.
 ${d.hasAny ? `\n**DIETARY REQUIREMENTS (MUST COMPLY)**:\n- Allergens AVOID: ${d.allergensText}\n- Religious: ${d.religiousText}\n- Ethical: ${d.ethicalText}\n- Fasting: ${d.fastingText}\n` : ""}${atmospherePrompt}
-Generate complete menu following JSON format. Ensure seasonal availability for ${input.date} in ${safeLocation}.
+Generate complete menu following JSON format. Every ingredient must be seasonal for ${input.date} and locally available in ${safeLocation}.
 
 CRITICAL for carteBlanche.phrase:
 - UNIQUE to THIS menu
