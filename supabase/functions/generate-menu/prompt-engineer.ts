@@ -262,7 +262,7 @@ NEVER artificially inflate prices of ordinary ingredients to hit budget targets.
 
 # Four Ironclad Rules
 ## Rule 1: Time-Terrain-Budget
-Ingredients from ±12h harvest window. ≥67% have R-value ≥ 0.67. Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**
+Ingredients from ±12h harvest window. Backbone ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67 Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**
 
 ## Rule 2: Technique-Logic-Budget
 Every technique answers: "Why here?" (terroir) + "What's the ROI?" If budget < $75/person: prioritize zero-cost heat (charcoal, solar, geothermal)
