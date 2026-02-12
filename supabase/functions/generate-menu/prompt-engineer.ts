@@ -75,7 +75,6 @@ function getPPPAdjustedBudget(budget: number, location: string): number {
 
 interface BudgetTier {
   tier: "economy" | "standard" | "premium" | "luxury" | "ultra_luxury";
-  guidance: string;
   priceGuidance: string;
 }
 
@@ -83,40 +82,30 @@ function getBudgetTier(adjustedBudgetPerPerson: number): BudgetTier {
   if (adjustedBudgetPerPerson < 30) {
     return {
       tier: "economy",
-      guidance:
-        "Focus on simple, honest preparations showcasing ingredient quality. Use affordable local produce with minimal waste. Techniques: pan-frying, steaming, simple roasting.",
       priceGuidance:
         "Use realistic market prices for everyday ingredients. A sea bass should cost $8-15, chicken breast $3-6, seasonal vegetables $2-4/lb. Build value through technique, not artificial price inflation.",
     };
   } else if (adjustedBudgetPerPerson < 75) {
     return {
       tier: "standard",
-      guidance:
-        "Elevate with refined techniques and better ingredient sourcing. Introduce 1-2 premium items (aged meats, wild-caught seafood). Balance accessibility with aspiration.",
       priceGuidance:
         "Use realistic prices with selective premium items. Sea bass: $12-25, premium cuts: $15-30, specialty produce: $4-8/lb. Quality improvements should reflect actual market differentials, not budget back-filling.",
     };
   } else if (adjustedBudgetPerPerson < 150) {
     return {
       tier: "premium",
-      guidance:
-        "Embrace fusion techniques: sous-vide, molecular elements, artisanal fermentation. Source 3-4 premium ingredients (dry-aged beef, A5 wagyu portions, wild mushrooms, rare spices). Showcase technical mastery.",
       priceGuidance:
         "Premium ingredients at real market rates. Dry-aged ribeye: $35-55, A5 wagyu (3oz): $45-75, wild-caught halibut: $28-40, fresh truffles (shaved): $15-25/dish. Avoid inflating basic ingredients.",
     };
   } else if (adjustedBudgetPerPerson < 300) {
     return {
       tier: "luxury",
-      guidance:
-        "Pursue cutting-edge fusion: Japanese-French technique marriages, modernist textures, rare ingredient pairings. Include luxury items (caviar, uni, premium wagyu). Every dish should demonstrate innovation.",
       priceGuidance:
         "Luxury ingredients justifiably used. Wagyu A5 (6oz): $80-120, fresh caviar (30g): $45-80, Santa Barbara uni: $35-60, Hokkaido scallops: $25-40. Prices reflect rarity and quality, not arbitrary budget utilization.",
     };
   } else {
     return {
       tier: "ultra_luxury",
-      guidance:
-        "Create once-in-a-lifetime experiences. Ultra-rare ingredients (white truffles, wild caught bluefin, century-old vinegars), museum-quality plating, multi-sensory presentations. Each dish is edible art.",
       priceGuidance:
         "Ultra-premium sourcing with complete transparency. White truffles: $80-150/dish, otoro bluefin: $60-100, beluga caviar (50g): $150-250, Alba truffles: $100-180. Every cost must be justified by genuine rarity and provenance.",
     };
