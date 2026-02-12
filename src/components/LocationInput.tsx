@@ -34,25 +34,39 @@ export interface SelectedLocation {
 
 // Default suggestions for fallback mode (bilingual)
 const DEFAULT_SUGGESTIONS_EN: LocationSuggestion[] = [
-  { label: "Sydney, Australia", countryCode: "AU" },
-  { label: "Melbourne, Australia", countryCode: "AU" },
+  { label: "New York City, USA", countryCode: "US" },
   { label: "Shanghai, China", countryCode: "CN" },
-  { label: "Beijing, China", countryCode: "CN" },
-  { label: "Hong Kong", countryCode: "HK" },
-  { label: "Singapore", countryCode: "SG" },
-  { label: "New York, USA", countryCode: "US" },
+  { label: "Osaka, Japan", countryCode: "JP" },
+  { label: "Berlin, Germany", countryCode: "DE" },
+  { label: "Mumbai, India", countryCode: "IN" },
   { label: "London, UK", countryCode: "GB" },
+  { label: "Paris, France", countryCode: "FR" },
+  { label: "Bologna, Italy", countryCode: "IT" },
+  { label: "Melbourne, Australia", countryCode: "AU" },
+  { label: "Seoul, South Korea", countryCode: "KR" },
+  { label: "Barcelona, Spain", countryCode: "ES" },
+  { label: "Mexico City, Mexico", countryCode: "MX" },
+  { label: "Bangkok, Thailand", countryCode: "TH" },
+  { label: "Ho Chi Minh City, Vietnam", countryCode: "VN" },
+  { label: "Lima, Peru", countryCode: "PE" },
 ];
 
 const DEFAULT_SUGGESTIONS_ZH: LocationSuggestion[] = [
-  { label: "悉尼, 澳大利亚", countryCode: "AU" },
-  { label: "墨尔本, 澳大利亚", countryCode: "AU" },
+  { label: "纽约市, 美国", countryCode: "US" },
   { label: "上海, 中国", countryCode: "CN" },
-  { label: "北京, 中国", countryCode: "CN" },
-  { label: "香港", countryCode: "HK" },
-  { label: "新加坡", countryCode: "SG" },
-  { label: "纽约, 美国", countryCode: "US" },
+  { label: "大阪, 日本", countryCode: "JP" },
+  { label: "柏林, 德国", countryCode: "DE" },
+  { label: "孟买, 印度", countryCode: "IN" },
   { label: "伦敦, 英国", countryCode: "GB" },
+  { label: "巴黎, 法国", countryCode: "FR" },
+  { label: "博洛尼亚, 意大利", countryCode: "IT" },
+  { label: "墨尔本, 澳大利亚", countryCode: "AU" },
+  { label: "首尔, 韩国", countryCode: "KR" },
+  { label: "巴塞罗那, 西班牙", countryCode: "ES" },
+  { label: "墨西哥城, 墨西哥", countryCode: "MX" },
+  { label: "曼谷, 泰国", countryCode: "TH" },
+  { label: "胡志明市, 越南", countryCode: "VN" },
+  { label: "利马, 秘鲁", countryCode: "PE" },
 ];
 
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
