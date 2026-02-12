@@ -14,18 +14,29 @@ import { PPP_ADJUSTMENTS, REGIONAL_PPP_FALLBACKS, COUNTRY_TO_REGION } from "./pp
 
 /** Cleans user-provided text before embedding in a prompt. */
 export function sanitizeForPrompt(text: string): string {
-  return text.replace(/\n{3,}/g, "\n\n").replace(/[<>]/g, "").trim().slice(0, 500);
+  return text
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[<>]/g, "")
+    .trim()
+    .slice(0, 500);
 }
 
 // ─── PPP Helpers ─────────────────────────────────────────────────
 
 function inferRegionFromLocation(location: string): string | null {
   const patterns: Record<string, string> = {
-    asia: "southeast_asia", asian: "southeast_asia", europe: "central_europe",
-    european: "central_europe", africa: "sub_saharan_africa", african: "sub_saharan_africa",
-    "latin america": "south_america", "south america": "south_america",
-    "central america": "central_america", caribbean: "caribbean",
-    "middle east": "middle_east", arab: "middle_east",
+    asia: "southeast_asia",
+    asian: "southeast_asia",
+    europe: "central_europe",
+    european: "central_europe",
+    africa: "sub_saharan_africa",
+    african: "sub_saharan_africa",
+    "latin america": "south_america",
+    "south america": "south_america",
+    "central america": "central_america",
+    caribbean: "caribbean",
+    "middle east": "middle_east",
+    arab: "middle_east",
   };
   for (const [pattern, region] of Object.entries(patterns)) {
     if (location.includes(pattern)) return region;
@@ -35,25 +46,25 @@ function inferRegionFromLocation(location: string): string | null {
 
 function getPPPAdjustment(location: string): number {
   const normalized = location.toLowerCase().trim();
-  
+
   if (PPP_ADJUSTMENTS[normalized]) return PPP_ADJUSTMENTS[normalized];
-  
+
   for (const [key, value] of Object.entries(PPP_ADJUSTMENTS)) {
     if (normalized.includes(key) || key.includes(normalized)) return value;
   }
-  
+
   for (const [country, region] of Object.entries(COUNTRY_TO_REGION)) {
     if (normalized.includes(country) || country.includes(normalized)) {
-      return REGIONAL_PPP_FALLBACKS[region] || 0.60;
+      return REGIONAL_PPP_FALLBACKS[region] || 0.6;
     }
   }
-  
+
   const regionInference = inferRegionFromLocation(normalized);
   if (regionInference && REGIONAL_PPP_FALLBACKS[regionInference]) {
     return REGIONAL_PPP_FALLBACKS[regionInference];
   }
-  
-  return 0.60; // Global developing economy average
+
+  return 0.6; // Global developing economy average
 }
 
 function getPPPAdjustedBudget(budget: number, location: string): number {
@@ -72,32 +83,42 @@ function getBudgetTier(adjustedBudgetPerPerson: number): BudgetTier {
   if (adjustedBudgetPerPerson < 30) {
     return {
       tier: "economy",
-      guidance: "Focus on simple, honest preparations showcasing ingredient quality. Use affordable local produce with minimal waste. Techniques: pan-frying, steaming, simple roasting.",
-      priceGuidance: "Use realistic market prices for everyday ingredients. A sea bass should cost $8-15, chicken breast $3-6, seasonal vegetables $2-4/lb. Build value through technique, not artificial price inflation."
+      guidance:
+        "Demonstrate excellence through technique and seasonality rather than ingredient cost. Prioritize local, in-season produce at peak freshness. Maximize value through careful preparation and minimal waste.",
+      priceGuidance:
+        "Everyday ingredients at honest local market rates. Typical range: proteins $8-20, vegetables $2-5/lb, pantry items at standard retail. Never inflate prices to meet budget—add courses or increase portions instead.",
     };
   } else if (adjustedBudgetPerPerson < 75) {
     return {
       tier: "standard",
-      guidance: "Elevate with refined techniques and better ingredient sourcing. Introduce 1-2 premium items (aged meats, wild-caught seafood). Balance accessibility with aspiration.",
-      priceGuidance: "Use realistic prices with selective premium items. Sea bass: $12-25, premium cuts: $15-30, specialty produce: $4-8/lb. Quality improvements should reflect actual market differentials, not budget back-filling."
+      guidance:
+        "Balance accessibility with elevated quality. Source better-grade ingredients within the same category (farm-fresh vs. standard, wild-caught vs. farmed) while maintaining realistic pricing.",
+      priceGuidance:
+        "Quality-tier upgrades at market-accurate prices. Typical range: proteins $12-35, specialty items $5-15/component. Price differences should reflect actual quality improvements, not budget targets.",
     };
   } else if (adjustedBudgetPerPerson < 150) {
     return {
       tier: "premium",
-      guidance: "Embrace fusion techniques: sous-vide, molecular elements, artisanal fermentation. Source 3-4 premium ingredients (dry-aged beef, A5 wagyu portions, wild mushrooms, rare spices). Showcase technical mastery.",
-      priceGuidance: "Premium ingredients at real market rates. Dry-aged ribeye: $35-55, A5 wagyu (3oz): $45-75, wild-caught halibut: $28-40, fresh truffles (shaved): $15-25/dish. Avoid inflating basic ingredients."
+      guidance:
+        "Pursue culinary ambition within this budget tier. Invest in ingredient quality, technical refinement, or preparation complexity as appropriate to your vision and available equipment.",
+      priceGuidance:
+        "Premium-tier sourcing at true market rates. Typical range: top-grade proteins $30-75, luxury accents $10-30/component. Budget surplus allows for quality upgrades, not price inflation.",
     };
   } else if (adjustedBudgetPerPerson < 300) {
     return {
       tier: "luxury",
-      guidance: "Pursue cutting-edge fusion: Japanese-French technique marriages, modernist textures, rare ingredient pairings. Include luxury items (caviar, uni, premium wagyu). Every dish should demonstrate innovation.",
-      priceGuidance: "Luxury ingredients justifiably used. Wagyu A5 (6oz): $80-120, fresh caviar (30g): $45-80, Santa Barbara uni: $35-60, Hokkaido scallops: $25-40. Prices reflect rarity and quality, not arbitrary budget utilization."
+      guidance:
+        "Create memorable dining experiences through exceptional ingredient selection, technical mastery, or artistic presentation. The budget permits rare and expensive ingredients when they serve your culinary vision.",
+      priceGuidance:
+        "Luxury-tier ingredients justified by genuine scarcity or quality. Typical range: rare proteins $60-150, ultra-premium accents $30-100/component. Every premium cost must have clear culinary justification.",
     };
   } else {
     return {
       tier: "ultra_luxury",
-      guidance: "Create once-in-a-lifetime experiences. Ultra-rare ingredients (white truffles, wild caught bluefin, century-old vinegars), museum-quality plating, multi-sensory presentations. Each dish is edible art.",
-      priceGuidance: "Ultra-premium sourcing with complete transparency. White truffles: $80-150/dish, otoro bluefin: $60-100, beluga caviar (50g): $150-250, Alba truffles: $100-180. Every cost must be justified by genuine rarity and provenance."
+      guidance:
+        "Design once-in-a-lifetime culinary experiences. The budget supports world-class ingredients, extensive preparation time, or museum-quality presentation when aligned with your creative vision.",
+      priceGuidance:
+        "Ultra-luxury sourcing with full transparency. Typical range: exceptional proteins $100-300, rare delicacies $50-200/component. Every cost must be justified by genuine rarity, provenance, or preparation investment.",
     };
   }
 }
@@ -105,13 +126,28 @@ function getBudgetTier(adjustedBudgetPerPerson: number): BudgetTier {
 // ─── Dietary Helpers ─────────────────────────────────────────────
 
 const allergenLabels: Record<string, string> = {
-  peanuts: "Peanuts", treeNuts: "Tree Nuts", dairy: "Dairy", eggs: "Eggs",
-  shellfish: "Shellfish", wheatGluten: "Wheat/Gluten", soy: "Soy", fish: "Fish", sesame: "Sesame",
+  peanuts: "Peanuts",
+  treeNuts: "Tree Nuts",
+  dairy: "Dairy",
+  eggs: "Eggs",
+  shellfish: "Shellfish",
+  wheatGluten: "Wheat/Gluten",
+  soy: "Soy",
+  fish: "Fish",
+  sesame: "Sesame",
 };
 
 const restrictionLabels: Record<string, string> = {
-  halal: "Halal", kosher: "Kosher", hindu: "Hindu", buddhist: "Buddhist", jain: "Jain",
-  vegetarian: "Vegetarian", vegan: "Vegan", pescatarian: "Pescatarian", ramadan: "Ramadan", lent: "Lent",
+  halal: "Halal",
+  kosher: "Kosher",
+  hindu: "Hindu",
+  buddhist: "Buddhist",
+  jain: "Jain",
+  vegetarian: "Vegetarian",
+  vegan: "Vegan",
+  pescatarian: "Pescatarian",
+  ramadan: "Ramadan",
+  lent: "Lent",
 };
 
 const formatWithLabels = (ids: string[], map: Record<string, string>) =>
@@ -158,10 +194,14 @@ function getDishCountInstruction(input: MenuInput, hasAtmosphere: boolean): stri
 // ─── Prompt Templates (Condensed) ────────────────────────────────
 
 const DIETARY_RULES = {
-  allergen: (text: string) => `**Allergen Safety**: Strictly avoid ALL: ${text}. Provide safe substitutions with clear labeling and cross-contamination warnings.`,
-  religious: (text: string) => `**Religious Adherence**: Honor ALL: ${text}. Halal: No pork/alcohol, proper slaughter. Kosher: No pork/shellfish, meat/dairy separation.`,
-  ethical: (text: string) => `**Ethical Alignment**: Follow ALL: ${text}. Vegetarian: No meat/seafood, allow dairy/eggs. Vegan: No animal products. Pescatarian: Seafood only, no other meats.`,
-  fasting: (text: string) => `**Fasting Observances**: Accommodate ${text}. Ramadan: Lighter meals, post-sunset timing. Lent: Meat restrictions on specific days.`,
+  allergen: (text: string) =>
+    `**Allergen Safety**: Strictly avoid ALL: ${text}. Provide safe substitutions with clear labeling and cross-contamination warnings.`,
+  religious: (text: string) =>
+    `**Religious Adherence**: Honor ALL: ${text}. Halal: No pork/alcohol, proper slaughter. Kosher: No pork/shellfish, meat/dairy separation.`,
+  ethical: (text: string) =>
+    `**Ethical Alignment**: Follow ALL: ${text}. Vegetarian: No meat/seafood, allow dairy/eggs. Vegan: No animal products. Pescatarian: Seafood only, no other meats.`,
+  fasting: (text: string) =>
+    `**Fasting Observances**: Accommodate ${text}. Ramadan: Lighter meals, post-sunset timing. Lent: Meat restrictions on specific days.`,
 };
 
 // ─── Public API ──────────────────────────────────────────────────
@@ -171,7 +211,7 @@ export function getSystemPrompt(input: MenuInput): string {
   const d = buildDietaryBlock(input);
   const dishCountInstruction = getDishCountInstruction(input, hasAtmosphere);
   const totalBudget = input.budget * input.persons;
-  
+
   const pppAdjustment = getPPPAdjustment(input.location);
   const adjustedBudgetPerPerson = getPPPAdjustedBudget(input.budget, input.location);
   const adjustedTotalBudget = adjustedBudgetPerPerson * input.persons;
@@ -181,11 +221,14 @@ export function getSystemPrompt(input: MenuInput): string {
     ? `\n## Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)})\nMotif: ${sanitizeForPrompt(input.atmosphereData!.motif)}. Integrate symbolic references naturally through ingredients and descriptions.\n`
     : "";
 
-  const pppContext = pppAdjustment !== 1.0 
-    ? `\n## Purchasing Power Context\n- PPP Factor: ${pppAdjustment.toFixed(2)} | Adjusted Budget/Person: ${adjustedBudgetPerPerson.toFixed(2)} ${input.currency} | Total: ${adjustedTotalBudget.toFixed(2)} ${input.currency}\n- **PRICE ALL INGREDIENTS AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**\n`
-    : "";
+  const pppContext =
+    pppAdjustment !== 1.0
+      ? `\n## Purchasing Power Context\n- PPP Factor: ${pppAdjustment.toFixed(2)} | Adjusted Budget/Person: ${adjustedBudgetPerPerson.toFixed(2)} ${input.currency} | Total: ${adjustedTotalBudget.toFixed(2)} ${input.currency}\n- **PRICE ALL INGREDIENTS AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**\n`
+      : "";
 
-  const dietaryRules = d.hasAny ? `\n## Rule 4: Dietary Compliance (CRITICAL)\n${DIETARY_RULES.allergen(d.allergensText)}\n${DIETARY_RULES.religious(d.religiousText)}\n${DIETARY_RULES.ethical(d.ethicalText)}\n${DIETARY_RULES.fasting(d.fastingText)}\n**Substitution Transparency**: Clearly label all ingredient replacements.\n` : "\n## Rule 4: Dietary Compliance\nNo specific dietary restrictions specified.\n";
+  const dietaryRules = d.hasAny
+    ? `\n## Rule 4: Dietary Compliance (CRITICAL)\n${DIETARY_RULES.allergen(d.allergensText)}\n${DIETARY_RULES.religious(d.religiousText)}\n${DIETARY_RULES.ethical(d.ethicalText)}\n${DIETARY_RULES.fasting(d.fastingText)}\n**Substitution Transparency**: Clearly label all ingredient replacements.\n`
+    : "\n## Rule 4: Dietary Compliance\nNo specific dietary restrictions specified.\n";
 
   return `# Role & Identity
 You are the Executive Chef of ${sanitizeForPrompt(input.location)}, native to ${sanitizeForPrompt(input.location)}, two-time winner of The World's 50 Best Restaurants award. Core Identity: Scientist · Poet · Steward of place · Budget disciplinarian
@@ -206,9 +249,16 @@ ${budgetTier.priceGuidance}
 
 **ANTI-INFLATION RULE**: Ingredient costs must reflect ACTUAL ${sanitizeForPrompt(input.location)} market prices.
 ❌ WRONG: Sea bass at $120 because budget is high
-✅ RIGHT: Sea bass at $18-25 locally; use budget for BETTER ingredients (wagyu, truffles) or MORE techniques (sous-vide, fermentation)
+✅ RIGHT: Sea bass at $18-25 locally; use budget surplus to elevate the menu appropriately for this tier
 
-**Budget Strategy**: Reach 90-100% through: (1) Premium upgrades (A5 vs regular beef), (2) Fusion innovation (24hr ferments, molecular garnishes), (3) Luxury accents (fresh truffles, caviar), (4) Generous portions, (5) Labor-intensive techniques.
+**Budget Utilization Strategy**: Reach 90-100% of total budget through quality-appropriate choices:
+- Upgrade ingredient quality within categories (better grade, better sourcing, fresher)
+- Increase preparation investment (time, complexity, refinement)
+- Add premium components that enhance the overall experience
+- Expand portion sizes or add supplementary courses
+- Invest in presentation and plating excellence
+
+NEVER artificially inflate prices of ordinary ingredients to hit budget targets.
 
 # Four Ironclad Rules
 ## Rule 1: Time-Terrain-Budget
@@ -270,7 +320,7 @@ export function getUserPrompt(input: MenuInput): string {
   const hasAtmosphere = !!(input.atmosphere && input.atmosphere !== "standard" && input.atmosphereData);
   const d = buildDietaryBlock(input);
   const totalBudget = input.budget * input.persons;
-  
+
   const pppAdjustment = getPPPAdjustment(input.location);
   const adjustedBudgetPerPerson = getPPPAdjustedBudget(input.budget, input.location);
   const adjustedTotalBudget = adjustedBudgetPerPerson * input.persons;
@@ -280,17 +330,28 @@ export function getUserPrompt(input: MenuInput): string {
   const safeSpecialIngredient = sanitizeForPrompt(input.specialIngredient || "");
   const safeDevices = input.devices.map((dv) => sanitizeForPrompt(dv)).join(", ");
 
-  const languageInstruction = input.language === "cn" ? "Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)" : input.language === "bilingual" ? "Bilingual (English primary with Chinese names)" : "English only";
+  const languageInstruction =
+    input.language === "cn"
+      ? "Chinese only (全部使用中文，包括菜名、描述、食谱步骤等所有内容)"
+      : input.language === "bilingual"
+        ? "Bilingual (English primary with Chinese names)"
+        : "English only";
 
-  const atmospherePrompt = hasAtmosphere ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) - subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs\n` : "";
+  const atmospherePrompt = hasAtmosphere
+    ? `- Seasonal Atmosphere: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)}) - subtly incorporate ${sanitizeForPrompt(input.atmosphereData!.motif)} motifs\n`
+    : "";
 
-  const pppGuidance = pppAdjustment !== 1.0 ? `\n**PURCHASING POWER ADJUSTMENT**: PPP Factor ${pppAdjustment.toFixed(2)} = Effective ${adjustedBudgetPerPerson.toFixed(2)} ${input.currency}/person (${adjustedTotalBudget.toFixed(2)} total). **PRICE AT ${safeLocation.toUpperCase()} LOCAL RATES**. Example: Sea bass 80 CNY in Shanghai = use 80 CNY, not inflated.\n` : "";
+  const pppGuidance =
+    pppAdjustment !== 1.0
+      ? `\n**PURCHASING POWER ADJUSTMENT**: PPP Factor ${pppAdjustment.toFixed(2)} = Effective ${adjustedBudgetPerPerson.toFixed(2)} ${input.currency}/person (${adjustedTotalBudget.toFixed(2)} total). **PRICE AT ${safeLocation.toUpperCase()} LOCAL RATES**. Example: Sea bass 80 CNY in Shanghai = use 80 CNY, not inflated.\n`
+      : "";
 
-  const budgetStrategy = budgetTier.tier === "economy" || budgetTier.tier === "standard" 
-    ? "Use honest market prices for quality local ingredients. Add value through technique and composition."
-    : budgetTier.tier === "premium"
-      ? "Upgrade to premium proteins (dry-aged meats, wild seafood at real prices). Add 2-3 luxury accents (truffle shavings, caviar). Use fusion techniques (sous-vide, fermentation, molecular)."
-      : "Feature genuine luxury ingredients at actual rates. Showcase rare items (white truffles, wild bluefin). Multi-technique prep (48hr aging, fermentation, sous-vide). Museum-quality plating.";
+  const budgetStrategy =
+    budgetTier.tier === "economy" || budgetTier.tier === "standard"
+      ? "Demonstrate quality through seasonality, freshness, and technique. Source honest local ingredients at fair market prices. Maximize value through skillful preparation."
+      : budgetTier.tier === "premium"
+        ? "Invest budget in meaningful quality upgrades within ingredient categories. Pursue culinary ambition through careful sourcing and refined execution at market-accurate pricing."
+        : "Create exceptional experiences through world-class ingredient selection, extensive preparation investment, or artistic presentation. Every premium cost must serve clear culinary purpose.";
 
   return `Create menu for:
 - Location: ${safeLocation} | Date: ${input.date}
@@ -307,7 +368,7 @@ ${budgetTier.guidance}
 
 **Budget Strategy**: ${budgetStrategy}
 
-**FORBIDDEN**: Setting ordinary sea bass at $120 when it costs $20 locally. Use extra budget for BETTER ingredients or MORE innovative techniques.
+**FORBIDDEN**: Setting ordinary sea bass at $120 when it costs $20 locally. Use extra budget to genuinely elevate the menu, not to inflate ordinary ingredient prices.
 ${d.hasAny ? `\n**DIETARY REQUIREMENTS (MUST COMPLY)**:\n- Allergens AVOID: ${d.allergensText}\n- Religious: ${d.religiousText}\n- Ethical: ${d.ethicalText}\n- Fasting: ${d.fastingText}\n` : ""}${atmospherePrompt}
 Generate complete menu following JSON format. Ensure seasonal availability for ${input.date} in ${safeLocation}.
 
@@ -322,6 +383,6 @@ CRITICAL for unitCost:
 - Format: "Main ($X local rate) + veg ($Y) + specialty ($Z) = $XX"
 - Verify accuracy for ${safeLocation} markets
 - NO inflating ordinary ingredients
-- USE budget for premium upgrades or fusion techniques
-- If high budget, use surplus for labor-intensive techniques or rare garnishes, NOT base protein price increases${input.language === "cn" ? "\n\nIMPORTANT: All content in Chinese (中文)." : ""}${d.hasAny ? "\n\nCRITICAL DIETARY: Every dish MUST comply. NO restricted ingredients. Label substitutions clearly." : ""}`;
+- USE budget surplus for genuine quality elevation appropriate to this tier
+- If high budget, invest in quality upgrades or preparation refinement, NOT artificial base price increases${input.language === "cn" ? "\n\nIMPORTANT: All content in Chinese (中文)." : ""}${d.hasAny ? "\n\nCRITICAL DIETARY: Every dish MUST comply. NO restricted ingredients. Label substitutions clearly." : ""}`;
 }
