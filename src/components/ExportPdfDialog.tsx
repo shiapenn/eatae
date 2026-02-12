@@ -48,6 +48,7 @@ interface InputData {
   location: string;
   date: string;
   currency: string;
+  persons: number;
   language: "en" | "cn" | "bilingual";
   atmosphere?: string;
   atmosphereData?: {
@@ -424,7 +425,7 @@ function MenuContent({
               </span>
               <span style={{ fontSize: sizing.titleSize, fontWeight: 500 }}>
                 {currencySymbol}
-                {menu.totalCost}
+                {(menu.totalCost / input.persons).toFixed(2)}
               </span>
             </div>
             <p style={{ textAlign: "center", fontSize: sizing.dishIntroSize, opacity: 0.5 }}>
@@ -681,7 +682,7 @@ export function ExportPdfDialog({
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                   <span style="font-size: ${pdfSizing.manifestoFontSize}; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">${t.menuOutput.totalPerPerson}</span>
                   <span style="font-size: ${pdfSizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">
-                    ${currencySymbol}${menu.totalCost}
+                    ${currencySymbol}${(menu.totalCost / input.persons).toFixed(2)}
                   </span>
                 </div>
                 <p style="text-align: center; font-size: ${pdfSizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
