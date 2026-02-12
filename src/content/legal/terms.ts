@@ -131,6 +131,7 @@ Full details are available in our Privacy Policy.`,
       {
         heading: "13. Contact Information",
         content: `For legal inquiries: info@eatae.xyz
+
 For general support: info@eatae.xyz
 
 NOTICE TO CHINESE USERS:
@@ -256,7 +257,6 @@ Eatae 提供分层订阅计划（"家庭厨师"和"专业主厨"），可选择�
       {
         heading: "13. 联系信息",
         content: `法律咨询：info@eatae.xyz
-
 一般支持：info@eatae.xyz
 
 中国用户须知：
