@@ -36,7 +36,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     initialInput || {
       location: "",
       date: "",
-      budget: 100,
+      budget: 20,
       currency: "USD",
       persons: 3,
       devices: [],
