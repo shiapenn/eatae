@@ -57,10 +57,13 @@ Non-Personal Information:
       },
       {
         heading: "6. Data Retention",
-        content: `• Account information: Retained until you request deletion
-• Session data: Automatically deleted after 30 days of inactivity
-• Generated menus (unsaved): Deleted when you close your browser session
-• Saved menus: Retained until you delete your account, delete the specific menu, or downgrade to a plan with lower storage limits (e.g., Pro Host → Home Chef). In downgrade cases, excess menus remain viewable but cannot be edited or added beyond the new tier's limit.`,
+        content: `Account information: Retained until you request deletion
+
+Session data: Automatically deleted after 30 days of inactivity
+
+Generated menus (unsaved): Deleted when you close your browser session
+
+Saved menus: Retained until you delete your account, delete the specific menu, or downgrade to a plan with lower storage limits (e.g., Pro Host → Home Chef). In downgrade cases, excess menus remain viewable but cannot be edited or added beyond the new tier's limit.`,
       },
       {
         heading: "7. Your Rights",
@@ -150,11 +153,8 @@ Data protection officer: info@eatae.xyz`,
       {
         heading: "6. 数据保留",
         content: `账户信息：保留直到您请求删除
-
 会话数据：30天不活动后自动删除
-
 生成的菜单（未保存）：关闭浏览器会话时删除
-
 已保存的菜单：保留直到您删除账户、删除特定菜单，或降级到存储限制较低的计划（例如，专业主厨 → 家庭厨师）。在降级情况下，超出的菜单仍可查看，但无法编辑或添加超出新层级限制的内容。`,
       },
       {
