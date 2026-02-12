@@ -251,11 +251,11 @@ ${budgetTier.priceGuidance}
 ❌ WRONG: Sea bass at $120 because budget is high
 ✅ RIGHT: Sea bass at $18-25 locally; use budget for BETTER ingredients (wagyu, truffles) or MORE techniques (sous-vide, fermentation)
 
-**Budget Strategy**: Reach 90-100% through: (1) Premium upgrades (A5 vs regular beef), (2) Fusion innovation (24hr ferments, molecular garnishes), (3) Luxury accents (fresh truffles, caviar), (4) Generous portions, (5) Labor-intensive techniques.
+**Budget Strategy**: Reach 90-100% through: (1) Premium ingredient upgrades (2) Fusion innovation (3) Luxury accents (4) Generous portions (5) Labor-intensive techniques.
 
 # Four Ironclad Rules
 ## Rule 1: Time-Terrain-Budget
-Ingredients from ±12h harvest window. Backbone ≥67% of ingredients must have R-value (terroir contribution rate) ≥ 0.67. Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**
+Ingredients from ±12h harvest window. ≥67% have R-value ≥ 0.67. Sum of dish costs within 90-100% of ${totalBudget} ${input.currency}. **ALL PRICES AT LOCAL ${sanitizeForPrompt(input.location).toUpperCase()} MARKET RATES**
 
 ## Rule 2: Technique-Logic-Budget
 Every technique answers: "Why here?" (terroir) + "What's the ROI?" If budget < $75/person: prioritize zero-cost heat (charcoal, solar, geothermal)
