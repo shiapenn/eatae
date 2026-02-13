@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import {
   detectSupportedCurrencyFromLocation,
   getCurrencyForCountry,
+  isSupportedCurrency,
   LocationSuggestion,
   searchLocationSuggestions,
 } from "@/lib/locationCurrency";
@@ -113,7 +114,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           countryCode: place.countryCode,
           countryName: place.country,
         });
-        if (currency) onCurrencyDetected(currency);
+        if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
       }
     },
     [onChange, onCurrencyDetected],
@@ -317,7 +318,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
         ? await getCurrencyForCountry({ countryCode: suggestion.countryCode, countryName: suggestion.country })
         : await detectSupportedCurrencyFromLocation(suggestion.label);
 
-    if (currency) onCurrencyDetected(currency);
+    if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
   };
 
   const handleInputBlur = () => {

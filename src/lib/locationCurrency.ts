@@ -304,6 +304,10 @@ export async function getCurrencyForCountry(input: {
   }
 }
 
+export function isSupportedCurrency(code: string): boolean {
+  return currencyCodes.has(code);
+}
+
 export async function detectSupportedCurrencyFromLocation(query: string): Promise<string | null> {
   const results = await searchLocationSuggestions(query, { limit: 1 });
   const first = results[0];
