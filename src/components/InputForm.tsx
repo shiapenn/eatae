@@ -150,8 +150,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     // Only check limits for authenticated users with usage data
     if (user && subscription.usage && subscription.limits) {
       if (upgradeTriggers.checkMenuGenerationLimit(subscription.usage, subscription.limits, currentTier)) {
+        const targetTier = upgradeTriggers.getTargetTier("menu_generation_limit", currentTier);
         upgradeTriggers.triggerUpgrade("menu_generation_limit", {
-          targetTier: "home_chef",
+          targetTier,
           currentUsage: subscription.usage,
           currentLimit: subscription.limits.weeklyMenuLimit,
         });

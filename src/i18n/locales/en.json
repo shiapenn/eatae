@@ -875,6 +875,11 @@
       "description": "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!",
       "cta": "Got it!"
     },
+    "proHostTotalLimit": {
+      "title": "You've reached your storage limit.",
+      "description": "Your menu library is full! To save new menus, try removing some older ones you no longer need.",
+      "cta": "Got it!"
+    },
     "maybeLater": "Maybe later"
   },
   "upgrade": {
@@ -1016,6 +1021,11 @@
     "proHostPdfLimit": {
       "title": "Oops! You've used all your credits for this week.",
       "description": "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!",
+      "cta": "Got it!"
+    },
+    "proHostTotalLimit": {
+      "title": "You've reached your storage limit.",
+      "description": "Your menu library is full! To save new menus, try removing some older ones you no longer need.",
       "cta": "Got it!"
     },
     "maybeLater": "Maybe later"

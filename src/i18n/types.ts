@@ -757,6 +757,11 @@ export interface TranslationSchema {
       description: string;
       cta: string;
     };
+    proHostTotalLimit: {
+      title: string;
+      description: string;
+      cta: string;
+    };
     maybeLater: string;
   };
   upgrade: {
@@ -896,6 +901,11 @@ export interface TranslationSchema {
       cta: string;
     };
     proHostPdfLimit: {
+      title: string;
+      description: string;
+      cta: string;
+    };
+    proHostTotalLimit: {
       title: string;
       description: string;
       cta: string;

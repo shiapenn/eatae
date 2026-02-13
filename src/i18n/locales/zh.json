@@ -789,11 +789,16 @@
       "cta": "\u521B\u5EFA\u514D\u8D39\u8D26\u6237"
     },
     "proHostPdfLimit": {
-      "title": "\u54CE\u5440\uFF01\u60A8\u672C\u5468\u7684\u989D\u5EA6\u5DF2\u7528\u5B8C\u3002",
-      "description": "\u522B\u62C5\u5FC3\uFF0C\u6162\u6162\u6765\uFF01\u60A8\u7684\u989D\u5EA6\u5C06\u4E8E\u6BCF\u5468\u4E00\u51CC\u666012\u70B9\uFF08UTC\uFF09\u91CD\u7F6E\u3002\u52A0\u6CB9\uFF0C\u4E0B\u5468\u518D\u6765\uFF01",
-      "cta": "\u77E5\u9053\u4E86\uFF01"
+      "title": "哎呀！您本周的额度已用完。",
+      "description": "别担心，慢慢来！您的额度将于每周一凌晨12点（UTC）重置。加油，下周再来！",
+      "cta": "知道了！"
     },
-    "maybeLater": "\u7A0D\u540E\u518D\u8BF4"
+    "proHostTotalLimit": {
+      "title": "您已达到存储上限。",
+      "description": "您的菜单库已满！要保存新菜单，请尝试删除一些不再需要的旧菜单。",
+      "cta": "知道了！"
+    },
+    "maybeLater": "稍后再说"
   },
   "upgrade": {
     "freePdfLimit": {
@@ -932,11 +937,16 @@
       "cta": "\u521B\u5EFA\u514D\u8D39\u8D26\u6237"
     },
     "proHostPdfLimit": {
-      "title": "\u54CE\u5440\uFF01\u60A8\u672C\u5468\u7684\u989D\u5EA6\u5DF2\u7528\u5B8C\u3002",
-      "description": "\u522B\u62C5\u5FC3\uFF0C\u6162\u6162\u6765\uFF01\u60A8\u7684\u989D\u5EA6\u5C06\u4E8E\u6BCF\u5468\u4E00\u51CC\u666012\u70B9\uFF08UTC\uFF09\u91CD\u7F6E\u3002\u52A0\u6CB9\uFF0C\u4E0B\u5468\u518D\u6765\uFF01",
-      "cta": "\u77E5\u9053\u4E86\uFF01"
+      "title": "哎呀！您本周的额度已用完。",
+      "description": "别担心，慢慢来！您的额度将于每周一凌晨12点（UTC）重置。加油，下周再来！",
+      "cta": "知道了！"
     },
-    "maybeLater": "\u7A0D\u540E\u518D\u8BF4"
+    "proHostTotalLimit": {
+      "title": "您已达到存储上限。",
+      "description": "您的菜单库已满！要保存新菜单，请尝试删除一些不再需要的旧菜单。",
+      "cta": "知道了！"
+    },
+    "maybeLater": "稍后再说"
   },
   "deleteAccount": {
     "title": "\u5220\u9664\u8D26\u6237",

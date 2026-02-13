@@ -1,10 +1,11 @@
 // Upgrade Trigger Modal
 // Contextual upgrade prompts based on trigger type
 // Supports both Free→Home Chef and Home Chef→Pro Host flows
+// Shows "limit reached" dialog when top-tier users hit their limits
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Check, Sparkles, Crown, Zap, Shield } from 'lucide-react';
+import { Check, Sparkles, Crown, Zap, Shield, Clock } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { UpgradeTriggerContext, UpgradeTriggerMessage, UpgradeTriggerType } from '@/hooks/useUpgradeTriggers';
 import { SubscriptionTier, getTierConfig, TIER_CONFIGS } from '@/types/subscription';
@@ -39,6 +40,18 @@ const TRIGGER_ICONS: Partial<Record<UpgradeTriggerType, React.ReactNode>> = {
   auth_required_pdf: <Crown className="w-6 h-6" />,
 };
 
+// Limit trigger types that should show "wait for reset" when at top tier
+const WEEKLY_LIMIT_TRIGGERS: UpgradeTriggerType[] = [
+  'menu_generation_limit',
+  'pdf_export_limit',
+  'pdf_capacity_reached',
+];
+
+const TOTAL_LIMIT_TRIGGERS: UpgradeTriggerType[] = [
+  'saved_menus_limit',
+  'saved_menus_capacity',
+];
+
 export function UpgradeTriggerModal({
   open,
   onOpenChange,
@@ -57,6 +70,54 @@ export function UpgradeTriggerModal({
   const targetTier = context.targetTier;
   const targetConfig = getTierConfig(targetTier);
   const isAuthTrigger = context.type.startsWith('auth_required_');
+
+  // Detect if user is already at max tier and hitting a limit
+  const isTopTierLimitReached = currentTier === 'pro_host' && (
+    WEEKLY_LIMIT_TRIGGERS.includes(context.type) ||
+    TOTAL_LIMIT_TRIGGERS.includes(context.type)
+  );
+  const isWeeklyLimit = WEEKLY_LIMIT_TRIGGERS.includes(context.type);
+
+  // If top-tier user hitting a limit, show the "wait for reset" UI
+  if (isTopTierLimitReached) {
+    const weeklyTitle = t.upgradeTriggers?.proHostPdfLimit?.title 
+      || "Oops! You've used all your credits for this week.";
+    const weeklyDescription = t.upgradeTriggers?.proHostPdfLimit?.description 
+      || "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!";
+    const totalTitle = t.upgradeTriggers?.proHostTotalLimit?.title 
+      || "You've reached your storage limit.";
+    const totalDescription = t.upgradeTriggers?.proHostTotalLimit?.description 
+      || "Your menu library is full! To save new menus, try removing some older ones you no longer need.";
+    const ctaLabel = t.upgradeTriggers?.proHostPdfLimit?.cta || "Got it!";
+
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center sm:text-left">
+            <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-gold mb-4">
+              <Clock className="w-6 h-6" />
+            </div>
+            <DialogTitle className="font-serif text-2xl text-charcoal">
+              {isWeeklyLimit ? weeklyTitle : totalTitle}
+            </DialogTitle>
+            <DialogDescription className="text-stone">
+              {isWeeklyLimit ? weeklyDescription : totalDescription}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="pt-2">
+            <Button
+              variant="hero"
+              size="lg"
+              className="w-full"
+              onClick={() => onOpenChange(false)}
+            >
+              {ctaLabel}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   // Get translated content with fallbacks
   const getTranslatedText = (key: string, fallback: string) => {
