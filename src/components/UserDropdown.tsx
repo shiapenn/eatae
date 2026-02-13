@@ -35,7 +35,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none">
-        <TierAvatarRing tier={tier} size={36} avatarUrl={avatarUrl} displayName={displayName} />
+        <TierAvatarRing tier={tier} size={32} avatarUrl={avatarUrl} displayName={displayName} />
         <ChevronDown className="w-3 h-3 text-stone" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

@@ -5,7 +5,7 @@ import { SubscriptionTier } from '@/types/subscription';
 
 interface TierAvatarRingProps {
   tier: SubscriptionTier;
-  size: 36 | 48;
+  size: 32 | 48;
   avatarUrl: string | null;
   displayName: string;
   className?: string;
@@ -17,8 +17,8 @@ const tierRingClass: Record<SubscriptionTier, string> = {
   pro_host: 'ring-tier-pro-host',
 };
 
-const sizeClass: Record<36 | 48, string> = {
-  36: 'h-9 w-9',
+const sizeClass: Record<32 | 48, string> = {
+  32: 'h-8 w-8',
   48: 'h-12 w-12',
 };
 

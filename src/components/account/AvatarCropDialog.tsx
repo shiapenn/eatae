@@ -108,10 +108,10 @@ export function AvatarCropDialog({ open, onOpenChange, imageSrc, onConfirm }: Av
           </ReactCrop>
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={saving}>
             {t.account?.cropCancel || 'Cancel'}
           </Button>
-          <Button variant="hero" onClick={handleConfirm} disabled={saving}>
+          <Button variant="hero" size="sm" onClick={handleConfirm} disabled={saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {t.account?.cropConfirm || 'Confirm'}
           </Button>
