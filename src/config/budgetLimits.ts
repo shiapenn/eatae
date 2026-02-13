@@ -53,6 +53,13 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   PYG: { min: 5_000, max: 50_000_000, default: 120_000 },
   BOB: { min: 5, max: 50_000, default: 120 },
   VES: { min: 10, max: 500_000, default: 600 },
+  BZD: { min: 1, max: 15_000, default: 35 },
+  BBD: { min: 1, max: 15_000, default: 35 },
+  BSD: { min: 1, max: 10_000, default: 20 },
+  CUP: { min: 10, max: 200_000, default: 500 },
+  HTG: { min: 100, max: 1_000_000, default: 2_500 },
+  GYD: { min: 100, max: 1_500_000, default: 4_000 },
+  SRD: { min: 10, max: 300_000, default: 600 },
 
   // ── Europe ────────────────────────────────────────────────
   EUR: { min: 1, max: 10_000, default: 20 },
@@ -74,6 +81,7 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   MDL: { min: 10, max: 150_000, default: 300 },
   BYN: { min: 1, max: 25_000, default: 50 },
   UAH: { min: 50, max: 300_000, default: 700 },
+  TRY: { min: 10, max: 250_000, default: 500 },
 
   // ── East Asia ─────────────────────────────────────────────
   CNY: { min: 5, max: 50_000, default: 100 },
@@ -83,6 +91,7 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   HKD: { min: 5, max: 60_000, default: 150 },
   MOP: { min: 5, max: 60_000, default: 150 },
   MNT: { min: 1_000, max: 25_000_000, default: 50_000 },
+  KPW: { min: 100, max: 5_000_000, default: 15_000 },
 
   // ── Southeast Asia ────────────────────────────────────────
   SGD: { min: 1, max: 12_000, default: 25 },
@@ -102,6 +111,9 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   BDT: { min: 100, max: 1_000_000, default: 2_000 },
   LKR: { min: 200, max: 2_000_000, default: 5_000 },
   NPR: { min: 100, max: 1_000_000, default: 2_500 },
+  BTN: { min: 50, max: 500_000, default: 1_500 },
+  MVR: { min: 10, max: 100_000, default: 250 },
+  AFN: { min: 50, max: 500_000, default: 1_500 },
 
   // ── Middle East ───────────────────────────────────────────
   AED: { min: 5, max: 30_000, default: 75 },
@@ -112,6 +124,11 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   BHD: { min: 1, max: 3_000, default: 6 },
   KWD: { min: 1, max: 2_500, default: 5 },
   OMR: { min: 1, max: 3_000, default: 6 },
+  LBP: { min: 100_000, max: 500_000_000, default: 1_500_000 },
+  YER: { min: 500, max: 2_000_000, default: 5_000 },
+  IQD: { min: 1_000, max: 10_000_000, default: 25_000 },
+  SYP: { min: 5_000, max: 50_000_000, default: 200_000 },
+  IRR: { min: 50_000, max: 500_000_000, default: 8_000_000 },
 
   // ── Africa ────────────────────────────────────────────────
   ZAR: { min: 20, max: 120_000, default: 350 },
@@ -129,17 +146,30 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   TND: { min: 5, max: 25_000, default: 50 },
   DZD: { min: 100, max: 1_000_000, default: 2_500 },
   ZMW: { min: 20, max: 200_000, default: 400 },
+  ZWL: { min: 500, max: 5_000_000, default: 10_000 },
+  LYD: { min: 5, max: 30_000, default: 80 },
+  SDG: { min: 100, max: 5_000_000, default: 10_000 },
+  BWP: { min: 10, max: 80_000, default: 200 },
+  NAD: { min: 20, max: 120_000, default: 350 },
+  MZN: { min: 100, max: 500_000, default: 1_000 },
+  AOA: { min: 500, max: 5_000_000, default: 10_000 },
+  CDF: { min: 5_000, max: 20_000_000, default: 40_000 },
 
   // ── Oceania ───────────────────────────────────────────────
   AUD: { min: 1, max: 12_000, default: 25 },
   NZD: { min: 1, max: 12_000, default: 25 },
   FJD: { min: 1, max: 15_000, default: 40 },
+  PGK: { min: 5, max: 25_000, default: 60 },
+  WST: { min: 5, max: 20_000, default: 50 },
+  TOP: { min: 5, max: 15_000, default: 40 },
+  VUV: { min: 500, max: 1_000_000, default: 2_000 },
 
   // ── Central Asia ──────────────────────────────────────────
   KZT: { min: 500, max: 3_000_000, default: 7_000 },
   UZS: { min: 10_000, max: 100_000_000, default: 200_000 },
   TJS: { min: 10, max: 80_000, default: 150 },
   KGS: { min: 50, max: 600_000, default: 1_200 },
+  TMT: { min: 5, max: 25_000, default: 60 },
 };
 
 /**

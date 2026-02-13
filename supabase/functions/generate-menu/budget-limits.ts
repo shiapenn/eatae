@@ -30,6 +30,13 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   PYG: 50_000_000,
   BOB: 50_000,
   VES: 500_000,
+  BZD: 15_000,
+  BBD: 15_000,
+  BSD: 10_000,
+  CUP: 200_000,
+  HTG: 1_000_000,
+  GYD: 1_500_000,
+  SRD: 300_000,
 
   // ── Europe ────────────────────────────────────────────────
   EUR: 10_000,
@@ -51,6 +58,7 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   MDL: 150_000,
   BYN: 25_000,
   UAH: 300_000,
+  TRY: 250_000,
 
   // ── East Asia ─────────────────────────────────────────────
   CNY: 50_000,
@@ -60,6 +68,7 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   HKD: 60_000,
   MOP: 60_000,
   MNT: 25_000_000,
+  KPW: 5_000_000,
 
   // ── Southeast Asia ────────────────────────────────────────
   SGD: 12_000,
@@ -79,6 +88,9 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   BDT: 1_000_000,
   LKR: 2_000_000,
   NPR: 1_000_000,
+  BTN: 500_000,
+  MVR: 100_000,
+  AFN: 500_000,
 
   // ── Middle East ───────────────────────────────────────────
   AED: 30_000,
@@ -89,6 +101,11 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   BHD: 3_000,
   KWD: 2_500,
   OMR: 3_000,
+  LBP: 500_000_000,
+  YER: 2_000_000,
+  IQD: 10_000_000,
+  SYP: 50_000_000,
+  IRR: 500_000_000,
 
   // ── Africa ────────────────────────────────────────────────
   ZAR: 120_000,
@@ -106,17 +123,30 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   TND: 25_000,
   DZD: 1_000_000,
   ZMW: 200_000,
+  ZWL: 5_000_000,
+  LYD: 30_000,
+  SDG: 5_000_000,
+  BWP: 80_000,
+  NAD: 120_000,
+  MZN: 500_000,
+  AOA: 5_000_000,
+  CDF: 20_000_000,
 
   // ── Oceania ───────────────────────────────────────────────
   AUD: 12_000,
   NZD: 12_000,
   FJD: 15_000,
+  PGK: 25_000,
+  WST: 20_000,
+  TOP: 15_000,
+  VUV: 1_000_000,
 
   // ── Central Asia ──────────────────────────────────────────
   KZT: 3_000_000,
   UZS: 100_000_000,
   TJS: 80_000,
   KGS: 600_000,
+  TMT: 25_000,
 };
 
 export const FALLBACK_MAX = 10_000_000;

@@ -158,6 +158,8 @@ export const COUNTRY_CURRENCY_MAP: Record<string, string> = {
   kazakhstan: "KZT", uzbekistan: "UZS", turkmenistan: "TMT",
   kyrgyzstan: "KGS", tajikistan: "TJS",
 
+  turkey: "TRY", istanbul: "TRY", ankara: "TRY",
+
   // ── Aliases / Meta ────────────────────────────────────────────────────────
   europe: "EUR",
 };
