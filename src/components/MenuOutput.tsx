@@ -69,7 +69,6 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
   const [showWatermarkedPreview, setShowWatermarkedPreview] = useState(false);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
-  const [showProHostLimitDialog, setShowProHostLimitDialog] = useState(false);
   const [showRefreshAuthGate, setShowRefreshAuthGate] = useState(false);
   
   // Track intended action after authentication
@@ -150,11 +149,6 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
     if (subscription.usage && subscription.limits) {
       const currentTier = subscription.subscription?.tier || 'free';
       if (upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)) {
-        // Pro Host users see a different dialog (no upgrade suggestion)
-        if (currentTier === 'pro_host') {
-          setShowProHostLimitDialog(true);
-          return;
-        }
         const targetTier = upgradeTriggers.getTargetTier('pdf_export_limit', currentTier);
         upgradeTriggers.triggerUpgrade(
           currentTier === 'home_chef' ? 'pdf_capacity_reached' : 'pdf_export_limit',
@@ -686,24 +680,7 @@ export function MenuOutput({ menu, input, onRegenerate, user, isFromLibrary = fa
         }}
       />
 
-      {/* Pro Host PDF Limit Dialog - Shows when Pro Host reaches 30 PDF limit */}
-      <AlertDialog open={showProHostLimitDialog} onOpenChange={setShowProHostLimitDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif text-2xl text-charcoal">
-              {t.upgradeTriggers?.proHostPdfLimit?.title || "Oops! You've used all your credits for this week."}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-stone">
-              {t.upgradeTriggers?.proHostPdfLimit?.description || "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!"}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowProHostLimitDialog(false)}>
-              {t.upgradeTriggers?.proHostPdfLimit?.cta || "Got it!"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
 
       {/* Unsaved changes alert */}
       <AlertDialog open={showUnsavedAlert} onOpenChange={setShowUnsavedAlert}>
