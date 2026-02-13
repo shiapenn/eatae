@@ -1,7 +1,7 @@
 // Support Page
 // Customer support with email and WhatsApp community links
 
-import { Mail, MessageCircle, ArrowLeft } from "lucide-react";
+import { Mail, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { LegalFooter } from "@/components/legal/LegalFooter";
@@ -33,8 +33,8 @@ export default function Support() {
             <div className="w-12 h-px bg-primary mx-auto" />
           </div>
 
-          {/* Support Options - Visual Cards */}
-          <div className="grid gap-6 md:grid-cols-2">
+          {/* Support Options */}
+          <div className="max-w-md mx-auto">
             {/* Email Support */}
             <div className="bg-card border border-border rounded-xl p-6 sm:p-8 text-center hover:border-primary/30 transition-colors">
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
@@ -49,25 +49,6 @@ export default function Support() {
                 info@eatae.xyz
               </a>
               <p className="text-xs text-muted-foreground mt-3">{t.support.responseTime}</p>
-            </div>
-
-            {/* WhatsApp Community */}
-            <div className="bg-card border border-border rounded-xl p-6 sm:p-8 text-center hover:border-primary/30 transition-colors">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <MessageCircle className="w-6 h-6 text-primary" />
-              </div>
-              <h2 className="text-lg font-serif text-foreground mb-2">{t.support.communitySupport}</h2>
-              <p className="text-sm text-muted-foreground mb-4">{t.support.communityDescription}</p>
-              <a
-                href="https://chat.whatsapp.com/G6Q27DFF3ehD0lPtuJnLct"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-md transition-colors font-medium text-sm"
-              >
-                <MessageCircle className="w-4 h-4" />
-                {t.support.joinCommunity}
-              </a>
-              <p className="text-xs text-muted-foreground mt-3">{t.support.memberCount}</p>
             </div>
           </div>
         </div>
