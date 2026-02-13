@@ -297,11 +297,12 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 <select
                   value={input.currency}
                   onChange={(e) => setInput((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 appearance-none"
+                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 appearance-none overflow-y-auto"
+                  size={1}
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.code}
+                      {c.code} – {c.symbol} {c.name}
                     </option>
                   ))}
                 </select>
