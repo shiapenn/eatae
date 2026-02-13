@@ -35,19 +35,19 @@ export function ProfileAvatarUpload({ userId, avatarUrl, tier, onAvatarUpdated }
     try {
       const fileName = `${userId}/avatar.webp`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, blob, { upsert: true, contentType: 'image/webp' });
+      const { error: uploadError } = await supabase.storage.
+      from('avatars').
+      upload(fileName, blob, { upsert: true, contentType: 'image/webp' });
 
       if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
       const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ avatar_url: publicUrl })
-        .eq('user_id', userId);
+      const { error: profileError } = await supabase.
+      from('profiles').
+      update({ avatar_url: publicUrl }).
+      eq('user_id', userId);
 
       if (profileError) throw profileError;
 
@@ -67,27 +67,27 @@ export function ProfileAvatarUpload({ userId, avatarUrl, tier, onAvatarUpdated }
           <Camera className="w-5 h-5 text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       </div>
-      <button
-        onClick={() => fileInputRef.current?.click()}
-        className="text-xs text-primary hover:text-primary/80 transition-colors"
-      >
-        {t.account?.changePhoto || 'Change photo'}
-      </button>
+      
+
+
+
+
+
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={handleFileSelect}
-      />
-      {cropSrc && (
-        <AvatarCropDialog
-          open={!!cropSrc}
-          onOpenChange={(open) => !open && setCropSrc(null)}
-          imageSrc={cropSrc}
-          onConfirm={handleCropConfirm}
-        />
-      )}
-    </div>
-  );
+        onChange={handleFileSelect} />
+
+      {cropSrc &&
+      <AvatarCropDialog
+        open={!!cropSrc}
+        onOpenChange={(open) => !open && setCropSrc(null)}
+        imageSrc={cropSrc}
+        onConfirm={handleCropConfirm} />
+
+      }
+    </div>);
+
 }
