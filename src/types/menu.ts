@@ -138,6 +138,10 @@ export const CURRENCIES = [
   { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit' },
   { code: 'PHP', symbol: '\u20B1', name: 'Philippine Peso' },
   { code: 'VND', symbol: '\u20AB', name: 'Vietnamese Dong' },
+  { code: 'PEN', symbol: 'S/', name: 'Peruvian Sol' },
+  { code: 'CLP', symbol: 'CL$', name: 'Chilean Peso' },
+  { code: 'COP', symbol: 'COL$', name: 'Colombian Peso' },
+  { code: 'ARS', symbol: 'AR$', name: 'Argentine Peso' },
   { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc' },
   { code: 'SEK', symbol: 'kr', name: 'Swedish Krona' },
   { code: 'NOK', symbol: 'kr', name: 'Norwegian Krone' },
@@ -214,6 +218,54 @@ export const LOCATION_CURRENCY_MAP: Record<string, string> = {
   'bangkok': 'THB',
   'taiwan': 'TWD',
   'taipei': 'TWD',
+
+  // Southeast Asia
+  'vietnam': 'VND',
+  'ho chi minh': 'VND',
+  'hanoi': 'VND',
+  'indonesia': 'IDR',
+  'jakarta': 'IDR',
+  'malaysia': 'MYR',
+  'kuala lumpur': 'MYR',
+  'philippines': 'PHP',
+  'manila': 'PHP',
+
+  // South America
+  'peru': 'PEN',
+  'lima': 'PEN',
+  'brazil': 'BRL',
+  'sao paulo': 'BRL',
+  'rio de janeiro': 'BRL',
+  'colombia': 'COP',
+  'bogota': 'COP',
+  'argentina': 'ARS',
+  'buenos aires': 'ARS',
+  'chile': 'CLP',
+  'santiago': 'CLP',
+  'mexico': 'MXN',
+  'mexico city': 'MXN',
+
+  // Middle East
+  'dubai': 'AED',
+  'uae': 'AED',
+  'saudi arabia': 'SAR',
+  'riyadh': 'SAR',
+
+  // Africa
+  'south africa': 'ZAR',
+  'johannesburg': 'ZAR',
+  'cape town': 'ZAR',
+
+  // Europe extras
+  'switzerland': 'CHF',
+  'zurich': 'CHF',
+  'geneva': 'CHF',
+  'sweden': 'SEK',
+  'stockholm': 'SEK',
+  'norway': 'NOK',
+  'oslo': 'NOK',
+  'denmark': 'DKK',
+  'copenhagen': 'DKK',
 };
 
 export function detectCurrencyFromLocation(location: string): string | null {
