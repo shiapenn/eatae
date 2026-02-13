@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Calendar, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { AuthModal } from "@/components/AuthModal";
 import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from "@/types/menu";
 import { AtmosphereOption } from "@/data/cultural-events";
+import { getBudgetConfigForCurrency } from "@/config/budgetLimits";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -62,6 +63,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }
   }, [initialInput]);
 
+  // Track whether the user has manually edited the budget
+  const budgetTouchedRef = useRef(!!initialInput);
+
   // Auto-detect currency when location changes
   const handleLocationChange = (location: string) => {
     setInput((prev) => ({ ...prev, location }));
@@ -69,12 +73,22 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     // Try to detect currency from typed location
     const detectedCurrency = detectCurrencyFromLocation(location);
     if (detectedCurrency) {
-      setInput((prev) => ({ ...prev, currency: detectedCurrency }));
+      const config = getBudgetConfigForCurrency(detectedCurrency);
+      setInput((prev) => ({
+        ...prev,
+        currency: detectedCurrency,
+        ...(!budgetTouchedRef.current ? { budget: config.default } : {}),
+      }));
     }
   };
 
   const handleCurrencyDetected = (currency: string) => {
-    setInput((prev) => ({ ...prev, currency }));
+    const config = getBudgetConfigForCurrency(currency);
+    setInput((prev) => ({
+      ...prev,
+      currency,
+      ...(!budgetTouchedRef.current ? { budget: config.default } : {}),
+    }));
   };
 
   const handleDevicesChange = (newDevices: string[]) => {
@@ -261,12 +275,15 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     inputMode="numeric"
                     value={input.budget}
                     onChange={(e) => {
+                      budgetTouchedRef.current = true;
                       const val = e.target.value.replace(/\D/g, "");
                       const num = parseInt(val) || 0;
                       setInput((prev) => ({ ...prev, budget: num }));
                     }}
                     onBlur={() => {
-                      if (input.budget < 1) setInput((prev) => ({ ...prev, budget: 1 }));
+                      const config = getBudgetConfigForCurrency(input.currency);
+                      if (input.budget < config.min) setInput((prev) => ({ ...prev, budget: config.min }));
+                      if (input.budget > config.max) setInput((prev) => ({ ...prev, budget: config.max }));
                     }}
                     className="h-12 pl-10 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   />
