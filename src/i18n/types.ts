@@ -94,6 +94,13 @@ export interface TranslationSchema {
     confirmPassword: string;
     setPasswordBtn: string;
     saveChanges: string;
+    profilePicture: string;
+    changePhoto: string;
+    cropTitle: string;
+    cropConfirm: string;
+    cropCancel: string;
+    uploadFailed: string;
+    pictureUpdated: string;
   };
   billing: {
     usageThisWeek: string;

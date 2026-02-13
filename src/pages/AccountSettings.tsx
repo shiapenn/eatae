@@ -11,8 +11,10 @@ import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { useAuth } from '@/hooks/useAuth';
+import { useAvatar } from '@/hooks/useAvatar';
 import { LegalFooter } from '@/components/legal';
 import { DeleteAccountSection } from '@/components/account';
+import { ProfileAvatarUpload } from '@/components/account/ProfileAvatarUpload';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -30,6 +32,7 @@ interface Profile {
 export default function AccountSettings() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { avatarUrl, tier, refetch: refetchAvatar } = useAvatar(user);
   const { t } = useLanguage();
   
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -180,6 +183,21 @@ export default function AccountSettings() {
           </h1>
 
           <div className="space-y-6">
+            {/* Profile Picture Section */}
+            {user && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  {t.account?.profilePicture || "Profile Picture"}
+                </Label>
+                <ProfileAvatarUpload
+                  userId={user.id}
+                  avatarUrl={avatarUrl}
+                  tier={tier}
+                  onAvatarUpdated={() => refetchAvatar()}
+                />
+              </div>
+            )}
+
             {/* Profile Section */}
             <div className="space-y-4">
               <div className="space-y-2">

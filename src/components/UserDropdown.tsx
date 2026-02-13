@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { User as UserIcon, LogOut, ChevronDown, Settings, CreditCard, MessageSquareHeart } from 'lucide-react';
+import { LogOut, ChevronDown, Settings, CreditCard, MessageSquareHeart } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { TierAvatarRing } from '@/components/TierAvatarRing';
+import { useAvatar } from '@/hooks/useAvatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,30 +23,8 @@ interface UserDropdownProps {
 export function UserDropdown({ user }: UserDropdownProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [displayName, setDisplayName] = useState<string>('');
+  const { avatarUrl, displayName, tier } = useAvatar(user);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-
-  useEffect(() => {
-    fetchDisplayName();
-  }, [user]);
-
-  const fetchDisplayName = async () => {
-    try {
-      const { data } = await supabase
-        .from('profiles')
-        .select('display_name')
-        .eq('user_id', user.id)
-        .single();
-
-      if (data?.display_name) {
-        setDisplayName(data.display_name);
-      } else {
-        setDisplayName(user.email?.split('@')[0] || 'User');
-      }
-    } catch (error) {
-      setDisplayName(user.email?.split('@')[0] || 'User');
-    }
-  };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -54,10 +34,9 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 text-sm text-stone hover:text-charcoal transition-colors outline-none">
-        <UserIcon className="w-4 h-4" />
-        <span className="hidden sm:inline max-w-[100px] truncate">{displayName}</span>
-        <ChevronDown className="w-3 h-3" />
+      <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none">
+        <TierAvatarRing tier={tier} size={36} avatarUrl={avatarUrl} displayName={displayName} />
+        <ChevronDown className="w-3 h-3 text-stone" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem 

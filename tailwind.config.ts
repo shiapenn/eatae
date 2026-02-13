@@ -71,6 +71,11 @@ export default {
           light: "hsl(var(--gold-light))",
         },
         ink: "hsl(var(--ink))",
+        tier: {
+          free: "hsl(var(--tier-free))",
+          "home-chef": "hsl(var(--tier-home-chef))",
+          "pro-host": "hsl(var(--tier-pro-host))",
+        },
       },
       fontFamily: {
         serif: [
