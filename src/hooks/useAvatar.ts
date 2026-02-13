@@ -11,13 +11,18 @@ interface UseAvatarReturn {
   refetch: () => Promise<void>;
 }
 
-export function useAvatar(user: User | null): UseAvatarReturn {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState('');
-  const [tier, setTier] = useState<SubscriptionTier>('free');
-  const [loading, setLoading] = useState(true);
+// Module-level cache to persist avatar data across component mounts/navigations
+const avatarCache = new Map<string, { avatarUrl: string | null; displayName: string; tier: SubscriptionTier }>();
 
-  const fetch = useCallback(async () => {
+export function useAvatar(user: User | null): UseAvatarReturn {
+  const cached = user ? avatarCache.get(user.id) : undefined;
+
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(cached?.avatarUrl ?? null);
+  const [displayName, setDisplayName] = useState(cached?.displayName ?? '');
+  const [tier, setTier] = useState<SubscriptionTier>(cached?.tier ?? 'free');
+  const [loading, setLoading] = useState(!cached);
+
+  const fetchData = useCallback(async () => {
     if (!user) {
       setAvatarUrl(null);
       setDisplayName('');
@@ -33,13 +38,16 @@ export function useAvatar(user: User | null): UseAvatarReturn {
       ]);
 
       const profile = profileRes.data;
-      setDisplayName(profile?.display_name || user.email?.split('@')[0] || 'User');
-
-      // Priority: uploaded avatar > Google avatar from profile > Google avatar from metadata
+      const name = profile?.display_name || user.email?.split('@')[0] || 'User';
       const googleAvatar = user.user_metadata?.avatar_url || user.user_metadata?.picture;
-      setAvatarUrl(profile?.avatar_url || googleAvatar || null);
+      const url = profile?.avatar_url || googleAvatar || null;
+      const t = (subRes.data?.tier as SubscriptionTier) || 'free';
 
-      setTier((subRes.data?.tier as SubscriptionTier) || 'free');
+      avatarCache.set(user.id, { avatarUrl: url, displayName: name, tier: t });
+
+      setDisplayName(name);
+      setAvatarUrl(url);
+      setTier(t);
     } catch {
       setDisplayName(user.email?.split('@')[0] || 'User');
     } finally {
@@ -48,8 +56,8 @@ export function useAvatar(user: User | null): UseAvatarReturn {
   }, [user]);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
+    fetchData();
+  }, [fetchData]);
 
-  return { avatarUrl, displayName, tier, loading, refetch: fetch };
+  return { avatarUrl, displayName, tier, loading, refetch: fetchData };
 }
