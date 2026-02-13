@@ -700,27 +700,19 @@ export function ExportPdfDialog({
       // Small delay to ensure rendering is complete
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      // First, render without fixed height to measure actual content height
+      // Check for content overflow and apply scaling if needed
       const contentElement = root.firstElementChild as HTMLElement;
-      const innerContent = contentElement.firstElementChild as HTMLElement;
-
-      // Temporarily remove fixed height to measure natural content height
       contentElement.style.height = "auto";
-      innerContent.style.height = "auto";
-
-      // Measure the actual content height
       const naturalHeight = contentElement.scrollHeight;
 
-      // Calculate scale factor if content overflows
-      const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
-
-      // Apply scaling to fit content on single page
-      if (scaleFactor < 1) {
+      if (naturalHeight > A4_HEIGHT) {
+        // Content overflows — scale down to fit single A4 page
+        const scaleFactor = A4_HEIGHT / naturalHeight;
         contentElement.style.transform = `scale(${scaleFactor})`;
         contentElement.style.transformOrigin = "top left";
         contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
-        contentElement.style.height = "auto";
       } else {
+        // Content fits — restore fixed A4 height so background covers full page
         contentElement.style.height = `${A4_HEIGHT}px`;
       }
 
