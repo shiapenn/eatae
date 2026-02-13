@@ -143,6 +143,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           dietary_preferences: Json | null
           display_name: string | null
@@ -155,6 +156,7 @@ export type Database = {
           waitlist_status: string | null
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           dietary_preferences?: Json | null
           display_name?: string | null
@@ -167,6 +169,7 @@ export type Database = {
           waitlist_status?: string | null
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           dietary_preferences?: Json | null
           display_name?: string | null

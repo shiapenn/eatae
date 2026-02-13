@@ -49,6 +49,11 @@
     --gold: 42 42% 59%;
     --gold-light: 45 45% 72%;
     --ink: 0 0% 8%;
+
+    /* Tier ring colors */
+    --tier-free: 38 14% 68%;
+    --tier-home-chef: 42 42% 59%;
+    --tier-pro-host: 28 60% 48%;
   }
 
   .dark {
@@ -82,6 +87,11 @@
     --border: 0 0% 20%;
     --input: 0 0% 20%;
     --ring: 42 42% 59%;
+
+    /* Tier ring colors - dark mode */
+    --tier-free: 38 14% 55%;
+    --tier-home-chef: 42 42% 65%;
+    --tier-pro-host: 28 60% 55%;
   }
 }
 

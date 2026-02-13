@@ -86,7 +86,14 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
     "setPasswordBtn": "Set password",
-    "saveChanges": "Save Changes"
+    "saveChanges": "Save Changes",
+    "profilePicture": "Profile Picture",
+    "changePhoto": "Change photo",
+    "cropTitle": "Adjust Profile Picture",
+    "cropConfirm": "Confirm",
+    "cropCancel": "Cancel",
+    "uploadFailed": "Failed to upload profile picture",
+    "pictureUpdated": "Profile picture updated"
   },
   "billing": {
     "usageThisWeek": "USAGE THIS WEEK",
