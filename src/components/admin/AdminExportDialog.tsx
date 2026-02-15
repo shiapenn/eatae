@@ -87,7 +87,7 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
       dishNameSize: "18px",
       dishNameCnSize: "14px",
       dishCostSize: "16px",
-      dishIntroSize: "12px",
+      dishIntroSize: "10px",
       dishIntroMargin: "40px",
       manifestoPadding: "24px",
       manifestoMargin: "24px",
@@ -108,7 +108,7 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
       dishNameSize: "15px",
       dishNameCnSize: "12px",
       dishCostSize: "14px",
-      dishIntroSize: "10px",
+      dishIntroSize: "9px",
       dishIntroMargin: "32px",
       manifestoPadding: "16px",
       manifestoMargin: "16px",
@@ -128,7 +128,7 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
     dishNameSize: "13px",
     dishNameCnSize: "11px",
     dishCostSize: "12px",
-    dishIntroSize: "9px",
+    dishIntroSize: "8px",
     dishIntroMargin: "26px",
     manifestoPadding: "12px",
     manifestoMargin: "12px",
@@ -340,7 +340,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                         <td style="vertical-align: top;"><span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${isBilingual && dish.nameCn ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${dish.nameCn}</span>` : ""}</td>
                         <td style="vertical-align: top; text-align: right; white-space: nowrap;"><span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">${currencySymbol}${dish.cost}</span></td>
                       </tr></tbody></table>
-                      <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${dish.intro}</p>
+                      <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)};">${dish.intro}</p>
                     </div>`;
                   }).join("")}
                 </div>
@@ -538,7 +538,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                         </tr>
                       </tbody>
                     </table>
-                    <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                    <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)};">
                       ${dish.intro}
                     </p>
                   </div>
