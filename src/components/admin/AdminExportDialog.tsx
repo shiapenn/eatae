@@ -99,44 +99,23 @@ function getDynamicSizing(dishCount: number): DynamicSizing {
     };
   }
 
-  // Compact sizing for 7-9 dishes
-  if (dishCount <= 9) {
-    return {
-      dishPadding: "8px",
-      dishMargin: "8px",
-      dishNumberSize: "22px",
-      dishNameSize: "15px",
-      dishNameCnSize: "12px",
-      dishCostSize: "14px",
-      dishIntroSize: "9px",
-      dishIntroMargin: "32px",
-      manifestoPadding: "16px",
-      manifestoMargin: "16px",
-      manifestoFontSize: "12px",
-      headerMargin: "24px",
-      titleSize: "28px",
-      subtitleSize: "16px",
-      footerPadding: "16px",
-    };
-  }
-
-  // Ultra-compact sizing for 10-12 dishes
+  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
   return {
     dishPadding: "6px",
     dishMargin: "6px",
-    dishNumberSize: "18px",
-    dishNameSize: "13px",
+    dishNumberSize: "20px",
+    dishNameSize: "14px",
     dishNameCnSize: "11px",
-    dishCostSize: "12px",
-    dishIntroSize: "8px",
-    dishIntroMargin: "26px",
+    dishCostSize: "13px",
+    dishIntroSize: "10px",
+    dishIntroMargin: "30px",
     manifestoPadding: "12px",
     manifestoMargin: "12px",
     manifestoFontSize: "11px",
-    headerMargin: "16px",
-    titleSize: "24px",
-    subtitleSize: "14px",
-    footerPadding: "12px",
+    headerMargin: "20px",
+    titleSize: "26px",
+    subtitleSize: "15px",
+    footerPadding: "14px",
   };
 }
 const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
