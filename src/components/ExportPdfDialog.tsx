@@ -112,44 +112,23 @@ function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing 
     };
   }
   
-  // Compact sizing for 7-9 dishes
-  if (dishCount <= 9) {
-    return {
-      dishPadding: forExport ? "8px" : "0.5rem",
-      dishMargin: forExport ? "8px" : "0.5rem",
-      dishNumberSize: forExport ? "22px" : "1.25rem",
-      dishNameSize: forExport ? "15px" : "0.9375rem",
-      dishNameCnSize: forExport ? "12px" : "0.75rem",
-      dishCostSize: forExport ? "14px" : "0.875rem",
-      dishIntroSize: forExport ? "9px" : "0.5625rem",
-      dishIntroMargin: forExport ? "32px" : "2rem",
-      manifestoPadding: forExport ? "16px" : "1rem",
-      manifestoMargin: forExport ? "16px" : "1rem",
-      manifestoFontSize: forExport ? "12px" : "0.75rem",
-      headerMargin: forExport ? "24px" : "1.5rem",
-      titleSize: forExport ? "28px" : "1.625rem",
-      subtitleSize: forExport ? "16px" : "1rem",
-      footerPadding: forExport ? "16px" : "1rem",
-    };
-  }
-  
-  // Ultra-compact sizing for 10-12 dishes
+  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
   return {
     dishPadding: forExport ? "6px" : "0.375rem",
     dishMargin: forExport ? "6px" : "0.375rem",
-    dishNumberSize: forExport ? "18px" : "1rem",
-    dishNameSize: forExport ? "13px" : "0.8125rem",
+    dishNumberSize: forExport ? "20px" : "1.25rem",
+    dishNameSize: forExport ? "14px" : "0.875rem",
     dishNameCnSize: forExport ? "11px" : "0.6875rem",
-    dishCostSize: forExport ? "12px" : "0.75rem",
-    dishIntroSize: forExport ? "8px" : "0.5rem",
-    dishIntroMargin: forExport ? "26px" : "1.625rem",
+    dishCostSize: forExport ? "13px" : "0.8125rem",
+    dishIntroSize: forExport ? "10px" : "0.625rem",
+    dishIntroMargin: forExport ? "30px" : "1.875rem",
     manifestoPadding: forExport ? "12px" : "0.75rem",
     manifestoMargin: forExport ? "12px" : "0.75rem",
     manifestoFontSize: forExport ? "11px" : "0.6875rem",
-    headerMargin: forExport ? "16px" : "1rem",
-    titleSize: forExport ? "24px" : "1.375rem",
-    subtitleSize: forExport ? "14px" : "0.875rem",
-    footerPadding: forExport ? "12px" : "0.75rem",
+    headerMargin: forExport ? "20px" : "1.25rem",
+    titleSize: forExport ? "26px" : "1.625rem",
+    subtitleSize: forExport ? "15px" : "0.9375rem",
+    footerPadding: forExport ? "14px" : "0.875rem",
   };
 }
 
