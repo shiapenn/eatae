@@ -347,7 +347,7 @@ ${dietaryRules}
   "manifesto": ["Line 1", "Line 2", "Line 3"],
   "dishes": [{
     "name": "Name", "nameCn": "中文", "cost": 0, 
-    "intro": "2 sentences • separated • Abstract Finish.",
+    "intro": "1–2 sentences, max 150 characters total. Concise poetic description.",
     "harvestCoords": "Location", "harvestTime": "Season", "flavorMolecule": "Compound",
     "unitCost": "Itemized breakdown: Main ($X local rate) + Support ($Y) = $Total",
     "recipe": { "ingredients": [], "steps": [], "cookingTime": "", "servings": "", "tips": "" }

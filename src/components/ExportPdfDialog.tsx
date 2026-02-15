@@ -396,6 +396,10 @@ function MenuContent({
                     opacity: 0.7,
                     marginLeft: sizing.dishIntroMargin,
                     lineHeight: 1.4,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical' as const,
+                    overflow: 'hidden',
                   }}
                 >
                   {dish.intro}
@@ -669,7 +673,7 @@ export function ExportPdfDialog({
                         ${currencySymbol}${dish.cost}
                       </span>
                     </div>
-                    <p style="font-size: ${pdfSizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${pdfSizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
+                    <p style="font-size: ${pdfSizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${pdfSizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(sanitizedDishIntro, isChinese)}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                       ${sanitizedDishIntro}
                     </p>
                   </div>
