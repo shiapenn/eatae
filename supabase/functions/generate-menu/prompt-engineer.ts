@@ -260,8 +260,7 @@ function getTableArrangement(totalGuests: number): TableArrangement {
   return { tables, dishCount, arrangementNote };
 }
 
-function getDishCountInstruction(input: MenuInput, hasAtmosphere: boolean): string {
-  const arrangement = getTableArrangement(input.persons);
+function getDishCountInstruction(arrangement: TableArrangement, hasAtmosphere: boolean): string {
 
   if (arrangement.tables.length === 1) {
     // Single table
@@ -291,15 +290,16 @@ const DIETARY_RULES = {
 export function getSystemPrompt(input: MenuInput): string {
   const hasAtmosphere = !!(input.atmosphere && input.atmosphere !== "standard" && input.atmosphereData);
   const d = buildDietaryBlock(input);
-  const dishCountInstruction = getDishCountInstruction(input, hasAtmosphere);
+  // Compute arrangement once, reuse everywhere
+  const arrangement = getTableArrangement(input.persons);
+  const dishCountInstruction = getDishCountInstruction(arrangement, hasAtmosphere);
   const totalBudget = input.budget * input.persons;
 
   // Validate budget reasonableness using PPP
   const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
 
-  // Get table arrangement details
-  const arrangement = getTableArrangement(input.persons);
+
 
   const atmosphereContext = hasAtmosphere
     ? `\n## Seasonal Atmosphere & Style\n- Theme: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)})\n- Motif: ${sanitizeForPrompt(input.atmosphereData!.motif)}\n- **STYLE: Apply a CHINESE FUSION lens to the entire menu.** Integrate symbolic references and the Chinese symbol naturally.\n`
