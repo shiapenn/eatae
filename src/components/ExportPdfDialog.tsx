@@ -100,7 +100,7 @@ function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing 
       dishNameSize: forExport ? "18px" : "1.125rem",
       dishNameCnSize: forExport ? "14px" : "0.875rem",
       dishCostSize: forExport ? "16px" : "1rem",
-      dishIntroSize: forExport ? "12px" : "0.75rem",
+      dishIntroSize: forExport ? "10px" : "0.625rem",
       dishIntroMargin: forExport ? "40px" : "2.5rem",
       manifestoPadding: forExport ? "24px" : "1.5rem",
       manifestoMargin: forExport ? "24px" : "1.5rem",
@@ -121,7 +121,7 @@ function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing 
       dishNameSize: forExport ? "15px" : "0.9375rem",
       dishNameCnSize: forExport ? "12px" : "0.75rem",
       dishCostSize: forExport ? "14px" : "0.875rem",
-      dishIntroSize: forExport ? "10px" : "0.625rem",
+      dishIntroSize: forExport ? "9px" : "0.5625rem",
       dishIntroMargin: forExport ? "32px" : "2rem",
       manifestoPadding: forExport ? "16px" : "1rem",
       manifestoMargin: forExport ? "16px" : "1rem",
@@ -141,7 +141,7 @@ function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing 
     dishNameSize: forExport ? "13px" : "0.8125rem",
     dishNameCnSize: forExport ? "11px" : "0.6875rem",
     dishCostSize: forExport ? "12px" : "0.75rem",
-    dishIntroSize: forExport ? "9px" : "0.5625rem",
+    dishIntroSize: forExport ? "8px" : "0.5rem",
     dishIntroMargin: forExport ? "26px" : "1.625rem",
     manifestoPadding: forExport ? "12px" : "0.75rem",
     manifestoMargin: forExport ? "12px" : "0.75rem",
@@ -396,10 +396,6 @@ function MenuContent({
                     opacity: 0.7,
                     marginLeft: sizing.dishIntroMargin,
                     lineHeight: 1.4,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical' as const,
-                    overflow: 'hidden',
                   }}
                 >
                   {dish.intro}
@@ -673,7 +669,7 @@ export function ExportPdfDialog({
                         ${currencySymbol}${dish.cost}
                       </span>
                     </div>
-                    <p style="font-size: ${pdfSizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${pdfSizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(sanitizedDishIntro, isChinese)}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                    <p style="font-size: ${pdfSizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${pdfSizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(sanitizedDishIntro, isChinese)};">
                       ${sanitizedDishIntro}
                     </p>
                   </div>
