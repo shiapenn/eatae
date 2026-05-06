@@ -114,8 +114,8 @@ serve(async (req) => {
 
   // 2. Rate limiting
   const rateLimit = isAuthenticated
-    ? checkAuthenticatedLimit(userId!)
-    : checkAnonymousLimit(clientIP);
+    ? await checkAuthenticatedLimit(userId!)
+    : await checkAnonymousLimit(clientIP);
 
   const logCtx = isAuthenticated ? `user:${userId}` : `ip:${clientIP}`;
   logEvent("info", "rate_limit_check", {
