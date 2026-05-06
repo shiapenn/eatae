@@ -7,8 +7,10 @@ import type { SiteLanguage, TranslationSchema } from './types';
 // Cache for loaded translations
 const translationCache: Partial<Record<SiteLanguage, TranslationSchema>> = {};
 
-// Dynamic import map for locale files
-const localeImports: Record<SiteLanguage, () => Promise<{ default: TranslationSchema }>> = {
+// Dynamic import map for locale files.
+// Non-English locales are typed loosely; missing keys are handled at runtime
+// by the fallback proxy in LanguageContext.
+const localeImports: Record<SiteLanguage, () => Promise<{ default: unknown }>> = {
   en: () => import('./locales/en.json'),
   zh: () => import('./locales/zh.json'),
 };
@@ -28,8 +30,9 @@ export async function loadTranslations(language: SiteLanguage): Promise<Translat
 
   try {
     const module = await localeImports[language]();
-    translationCache[language] = module.default;
-    return module.default;
+    const data = module.default as TranslationSchema;
+    translationCache[language] = data;
+    return data;
   } catch (error) {
     console.error(`[i18n] Failed to load translations for ${language}:`, error);
     

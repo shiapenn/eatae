@@ -4,7 +4,8 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import type { SiteLanguage, TranslationSchema } from './types';
-import { loadTranslations, preloadTranslations, getEnglishTranslations } from './loader';
+import { loadTranslations, preloadTranslations } from './loader';
+import enTranslations from './locales/en.json';
 
 // Re-export types for convenience
 export type { SiteLanguage, TranslationSchema as Translations };
