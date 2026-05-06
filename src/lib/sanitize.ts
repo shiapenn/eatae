@@ -12,11 +12,11 @@
  */
 import DOMPurify from "dompurify";
 
-const STRICT_CONFIG: DOMPurify.Config = {
-  ALLOWED_TAGS: [],
-  ALLOWED_ATTR: [],
+const STRICT_CONFIG = {
+  ALLOWED_TAGS: [] as string[],
+  ALLOWED_ATTR: [] as string[],
   KEEP_CONTENT: true,
-};
+} as const;
 
 export function sanitizeField(value: string | null | undefined): string {
   if (value === null || value === undefined || value === "") return "";
