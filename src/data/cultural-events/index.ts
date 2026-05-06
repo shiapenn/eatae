@@ -87,7 +87,7 @@ export function getAtmosphereOptions(
       motif: visualIdentity?.symbolId || 'celebration',
       colorAccent: colorPalette?.primary || '0 70% 50%',
       daysAway: Math.abs(occurrence.daysAway),
-      visualIdentity,
+      visualIdentity: visualIdentity ?? undefined,
     });
   }
   
@@ -105,7 +105,7 @@ export function getAtmosphereOptions(
       motif: occurrence.term.motif,
       colorAccent: colorPalette?.primary || '120 40% 50%',
       daysAway: Math.abs(occurrence.daysAway),
-      visualIdentity,
+      visualIdentity: visualIdentity ?? undefined,
     });
   }
   
