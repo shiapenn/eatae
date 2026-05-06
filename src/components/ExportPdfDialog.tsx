@@ -619,27 +619,15 @@ export function ExportPdfDialog({
         </div>
       `;
 
-      // Wait for fonts to load
-      await document.fonts.ready;
-
-      // Small delay to ensure rendering is complete
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      // First, render without fixed height to measure actual content height
+      // Pre-measure: drop fixed height to read natural content height,
+      // then scale down if it would overflow A4. This must happen before the
+      // canvas capture (which uses fixed A4 dimensions).
       const contentElement = root.firstElementChild as HTMLElement;
       const innerContent = contentElement.firstElementChild as HTMLElement;
-
-      // Temporarily remove fixed height to measure natural content height
       contentElement.style.height = "auto";
       innerContent.style.height = "auto";
-
-      // Measure the actual content height
       const naturalHeight = contentElement.scrollHeight;
-
-      // Calculate scale factor if content overflows
       const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
-
-      // Apply scaling to fit content on single page
       if (scaleFactor < 1) {
         contentElement.style.transform = `scale(${scaleFactor})`;
         contentElement.style.transformOrigin = "top left";
@@ -649,42 +637,13 @@ export function ExportPdfDialog({
         contentElement.style.height = `${A4_HEIGHT}px`;
       }
 
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        // Press Quality: 4x scale = ~384 DPI for professional print output
-        scale: 4,
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
+      const filename = generateSafeFilename(input.location, input.date, input.language);
+      await exportToPdf(contentElement, filename);
 
-      // Clean up temp container immediately after canvas is created
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
-      // Press Quality: JPEG at 98% quality for maximum sharpness
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true,
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      // Press Quality: SLOW compression for maximum fidelity
-      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-
-      // Generate safe filename
-      const filename = generateSafeFilename(input.location, input.date, input.language);
-      pdf.save(filename);
-
-      // Notify parent of successful export for usage tracking
       onExportSuccess?.();
-
       onOpenChange(false);
     } catch (error) {
       console.error("PDF export failed:", error);
