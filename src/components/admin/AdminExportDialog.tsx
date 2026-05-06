@@ -1,4 +1,13 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+// AdminExportDialog
+//
+// ## Modification Guide
+// - Layout sizing lives in `src/lib/pdf/renderSpec.ts` and is shared with the
+//   user-facing ExportPdfDialog so the two outputs stay visually identical.
+// - PDF/JPG capture and library loading live in `src/lib/pdf/pdfExporter.ts`;
+//   jspdf and html2canvas are dynamically imported there.
+// - This file owns the admin-only export UI (scope + format radios) and the
+//   HTML templates for Full Menu and per-dish recipe pages.
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,10 +22,8 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Download, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
-import type { GeneratedMenu, MenuInput, Dish } from "@/types/menu";
-import { STANDARD_TEMPLATES, getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
+import type { GeneratedMenu, MenuInput } from "@/types/menu";
+import { getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
 import {
   generatePdfVisualStyles,
   getInlinePatternSvg,
@@ -28,6 +35,9 @@ import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
 import { cn } from "@/lib/utils";
 import { sanitizeField as s } from "@/lib/sanitize";
+import { getDynamicSizing } from "@/lib/pdf/renderSpec";
+import { exportToPdf, exportToJpg, captureCanvas } from "@/lib/pdf/pdfExporter";
+import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "@/lib/pdf/types";
 
 type ExportScope = "dishes" | "menu";
 type ExportFormat = "pdf" | "json" | "jpg";
@@ -51,74 +61,7 @@ const FORMAT_OPTIONS = [
   { value: "json" as const, label: "JSON", description: "Raw data export" },
 ];
 
-// A4 dimensions at 96 DPI
-const A4_WIDTH = 794;
-const A4_HEIGHT = 1123;
-
-// Dynamic sizing interface for adaptive layouts
-interface DynamicSizing {
-  dishPadding: string;
-  dishMargin: string;
-  dishNumberSize: string;
-  dishNameSize: string;
-  dishNameCnSize: string;
-  dishCostSize: string;
-  dishIntroSize: string;
-  dishIntroMargin: string;
-  manifestoPadding: string;
-  manifestoMargin: string;
-  manifestoFontSize: string;
-  headerMargin: string;
-  titleSize: string;
-  subtitleSize: string;
-  footerPadding: string;
-}
-
-/**
- * Get dynamic sizing based on dish count for PDF layouts
- * Matches ExportPdfDialog sizing to ensure consistency
- */
-function getDynamicSizing(dishCount: number): DynamicSizing {
-  // Standard sizing for 4-6 dishes
-  if (dishCount <= 6) {
-    return {
-      dishPadding: "12px",
-      dishMargin: "12px",
-      dishNumberSize: "28px",
-      dishNameSize: "18px",
-      dishNameCnSize: "14px",
-      dishCostSize: "16px",
-      dishIntroSize: "10px",
-      dishIntroMargin: "40px",
-      manifestoPadding: "24px",
-      manifestoMargin: "24px",
-      manifestoFontSize: "14px",
-      headerMargin: "32px",
-      titleSize: "32px",
-      subtitleSize: "20px",
-      footerPadding: "24px",
-    };
-  }
-
-  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
-  return {
-    dishPadding: "6px",
-    dishMargin: "6px",
-    dishNumberSize: "20px",
-    dishNameSize: "14px",
-    dishNameCnSize: "11px",
-    dishCostSize: "13px",
-    dishIntroSize: "10px",
-    dishIntroMargin: "30px",
-    manifestoPadding: "12px",
-    manifestoMargin: "12px",
-    manifestoFontSize: "11px",
-    headerMargin: "20px",
-    titleSize: "26px",
-    subtitleSize: "15px",
-    footerPadding: "14px",
-  };
-}
+// A4 dimensions and dish-count sizing live in src/lib/pdf/* (single source of truth).
 const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
 const ENGLISH_FONT_FAMILY = "'Cormorant Garamond', Georgia, serif";
 
@@ -342,23 +285,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         `;
       }
 
-      await document.fonts.ready;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        scale: 3, // 3x for high-resolution output
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
-
-      const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.95);
-      const link = document.createElement("a");
-      link.href = jpgDataUrl;
-      link.download = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
-      link.click();
+      const jpgFilename = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
+      await exportToJpg(root.firstElementChild as HTMLElement, jpgFilename, { scale: 3 });
     } finally {
       cleanupTempContainer(tempContainer);
     }
@@ -560,34 +488,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
       await document.fonts.ready;
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        // Press Quality: 4x scale = ~384 DPI for professional print output
-        scale: 4,
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
+      const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
+      await exportToPdf(root.firstElementChild as HTMLElement, filename);
 
       cleanupTempContainer(tempContainer);
       tempContainer = null;
-
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true,
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      // Press Quality: SLOW compression for maximum fidelity
-      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-
-      const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
-      pdf.save(filename);
     } finally {
       cleanupTempContainer(tempContainer);
     }
@@ -623,6 +528,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
       tempContainer.style.zIndex = "-9999";
       document.body.appendChild(tempContainer);
 
+      const { default: jsPDF } = await import("jspdf");
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",

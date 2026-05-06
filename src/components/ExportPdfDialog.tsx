@@ -1,7 +1,15 @@
+// ExportPdfDialog
+//
+// ## Modification Guide
+// - Layout sizing: edit `src/lib/pdf/renderSpec.ts` (single source of truth
+//   shared with AdminExportDialog).
+// - PDF/JPG capture and library loading: `src/lib/pdf/pdfExporter.ts`.
+//   jspdf and html2canvas are dynamically imported there so they stay out
+//   of the initial bundle.
+// - This file owns the dialog UI, template selection, and the HTML template
+//   used for both on-screen preview and html2canvas capture.
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Download, Loader2 } from "lucide-react";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,9 +28,13 @@ import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
 import { sanitizeField } from "@/lib/sanitize";
+import { getDynamicSizing } from "@/lib/pdf/renderSpec";
+import { exportToPdf } from "@/lib/pdf/pdfExporter";
+import { A4_HEIGHT, A4_WIDTH, type DishGridConfig } from "@/lib/pdf/types";
 
 // Local alias preserves call sites; sanitize logic lives in src/lib/sanitize.ts
 const sanitizeText = sanitizeField;
+type DynamicSizing = DishGridConfig;
 
 
 interface MenuData {
@@ -64,70 +76,7 @@ interface ExportPdfDialogProps {
   onExportSuccess?: () => void;
 }
 
-// A4 dimensions at 96 DPI
-const A4_WIDTH = 794;
-const A4_HEIGHT = 1123;
-
-// Dynamic sizing based on dish count for A4 single-page fit
-interface DynamicSizing {
-  dishPadding: string;
-  dishMargin: string;
-  dishNumberSize: string;
-  dishNameSize: string;
-  dishNameCnSize: string;
-  dishCostSize: string;
-  dishIntroSize: string;
-  dishIntroMargin: string;
-  manifestoPadding: string;
-  manifestoMargin: string;
-  manifestoFontSize: string;
-  headerMargin: string;
-  titleSize: string;
-  subtitleSize: string;
-  footerPadding: string;
-}
-
-function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing {
-  // Standard sizing for 4-6 dishes
-  if (dishCount <= 6) {
-    return {
-      dishPadding: forExport ? "12px" : "0.75rem",
-      dishMargin: forExport ? "12px" : "0.75rem",
-      dishNumberSize: forExport ? "28px" : "1.5rem",
-      dishNameSize: forExport ? "18px" : "1.125rem",
-      dishNameCnSize: forExport ? "14px" : "0.875rem",
-      dishCostSize: forExport ? "16px" : "1rem",
-      dishIntroSize: forExport ? "10px" : "0.625rem",
-      dishIntroMargin: forExport ? "40px" : "2.5rem",
-      manifestoPadding: forExport ? "24px" : "1.5rem",
-      manifestoMargin: forExport ? "24px" : "1.5rem",
-      manifestoFontSize: forExport ? "14px" : "0.875rem",
-      headerMargin: forExport ? "32px" : "2rem",
-      titleSize: forExport ? "32px" : "1.875rem",
-      subtitleSize: forExport ? "20px" : "1.125rem",
-      footerPadding: forExport ? "24px" : "1.5rem",
-    };
-  }
-  
-  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
-  return {
-    dishPadding: forExport ? "6px" : "0.375rem",
-    dishMargin: forExport ? "6px" : "0.375rem",
-    dishNumberSize: forExport ? "20px" : "1.25rem",
-    dishNameSize: forExport ? "14px" : "0.875rem",
-    dishNameCnSize: forExport ? "11px" : "0.6875rem",
-    dishCostSize: forExport ? "13px" : "0.8125rem",
-    dishIntroSize: forExport ? "10px" : "0.625rem",
-    dishIntroMargin: forExport ? "30px" : "1.875rem",
-    manifestoPadding: forExport ? "12px" : "0.75rem",
-    manifestoMargin: forExport ? "12px" : "0.75rem",
-    manifestoFontSize: forExport ? "11px" : "0.6875rem",
-    headerMargin: forExport ? "20px" : "1.25rem",
-    titleSize: forExport ? "26px" : "1.625rem",
-    subtitleSize: forExport ? "15px" : "0.9375rem",
-    footerPadding: forExport ? "14px" : "0.875rem",
-  };
-}
+// A4 dimensions and sizing config now live in src/lib/pdf/* (single source of truth).
 
 // Calculate dynamic preview scale based on container
 function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>, isMobile: boolean) {
@@ -670,27 +619,15 @@ export function ExportPdfDialog({
         </div>
       `;
 
-      // Wait for fonts to load
-      await document.fonts.ready;
-
-      // Small delay to ensure rendering is complete
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      // First, render without fixed height to measure actual content height
+      // Pre-measure: drop fixed height to read natural content height,
+      // then scale down if it would overflow A4. This must happen before the
+      // canvas capture (which uses fixed A4 dimensions).
       const contentElement = root.firstElementChild as HTMLElement;
       const innerContent = contentElement.firstElementChild as HTMLElement;
-
-      // Temporarily remove fixed height to measure natural content height
       contentElement.style.height = "auto";
       innerContent.style.height = "auto";
-
-      // Measure the actual content height
       const naturalHeight = contentElement.scrollHeight;
-
-      // Calculate scale factor if content overflows
       const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
-
-      // Apply scaling to fit content on single page
       if (scaleFactor < 1) {
         contentElement.style.transform = `scale(${scaleFactor})`;
         contentElement.style.transformOrigin = "top left";
@@ -700,42 +637,13 @@ export function ExportPdfDialog({
         contentElement.style.height = `${A4_HEIGHT}px`;
       }
 
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        // Press Quality: 4x scale = ~384 DPI for professional print output
-        scale: 4,
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
+      const filename = generateSafeFilename(input.location, input.date, input.language);
+      await exportToPdf(contentElement, filename);
 
-      // Clean up temp container immediately after canvas is created
       cleanupTempContainer(tempContainer);
       tempContainer = null;
 
-      // Press Quality: JPEG at 98% quality for maximum sharpness
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true,
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      // Press Quality: SLOW compression for maximum fidelity
-      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-
-      // Generate safe filename
-      const filename = generateSafeFilename(input.location, input.date, input.language);
-      pdf.save(filename);
-
-      // Notify parent of successful export for usage tracking
       onExportSuccess?.();
-
       onOpenChange(false);
     } catch (error) {
       console.error("PDF export failed:", error);
