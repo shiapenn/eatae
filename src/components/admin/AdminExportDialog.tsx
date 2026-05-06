@@ -285,23 +285,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         `;
       }
 
-      await document.fonts.ready;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        scale: 3, // 3x for high-resolution output
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
-
-      const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.95);
-      const link = document.createElement("a");
-      link.href = jpgDataUrl;
-      link.download = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
-      link.click();
+      const jpgFilename = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
+      await exportToJpg(root.firstElementChild as HTMLElement, jpgFilename, { scale: 3 });
     } finally {
       cleanupTempContainer(tempContainer);
     }
@@ -503,34 +488,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
       await document.fonts.ready;
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-        // Press Quality: 4x scale = ~384 DPI for professional print output
-        scale: 4,
-        useCORS: true,
-        logging: false,
-        backgroundColor: null,
-        width: A4_WIDTH,
-        height: A4_HEIGHT,
-      });
+      const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
+      await exportToPdf(root.firstElementChild as HTMLElement, filename);
 
       cleanupTempContainer(tempContainer);
       tempContainer = null;
-
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true,
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      // Press Quality: SLOW compression for maximum fidelity
-      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-
-      const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
-      pdf.save(filename);
     } finally {
       cleanupTempContainer(tempContainer);
     }
