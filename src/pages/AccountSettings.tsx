@@ -111,7 +111,7 @@ export default function AccountSettings() {
       const { error } = await supabase
         .from('profiles')
         .update({ display_name: displayName })
-        .eq('user_id', user?.id);
+        .eq('user_id', user?.id ?? '');
 
       if (error) throw error;
       toast.success('Profile updated');
