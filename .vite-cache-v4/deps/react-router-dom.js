@@ -441,7 +441,7 @@ var require_set_cookie = __commonJS({
   }
 });
 
-// node_modules/react-router/dist/development/chunk-5KNZJZUH.mjs
+// node_modules/react-router/dist/development/chunk-EPOLDU6W.mjs
 var React = __toESM(require_react(), 1);
 var React2 = __toESM(require_react(), 1);
 var React3 = __toESM(require_react(), 1);
@@ -459,7 +459,6 @@ var __typeError = (msg) => {
 var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
 var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
 var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var Action = ((Action2) => {
   Action2["Pop"] = "POP";
   Action2["Push"] = "PUSH";
@@ -467,9 +466,6 @@ var Action = ((Action2) => {
   return Action2;
 })(Action || {});
 var PopStateEventType = "popstate";
-function isLocation(obj) {
-  return typeof obj === "object" && obj != null && "pathname" in obj && "search" in obj && "hash" in obj && "state" in obj && "key" in obj;
-}
 function createMemoryHistory(options = {}) {
   let { initialEntries = ["/"], initialIndex, v5Compat = false } = options;
   let entries;
@@ -477,8 +473,7 @@ function createMemoryHistory(options = {}) {
     (entry, index2) => createMemoryLocation(
       entry,
       typeof entry === "string" ? null : entry.state,
-      index2 === 0 ? "default" : void 0,
-      typeof entry === "string" ? void 0 : entry.mask
+      index2 === 0 ? "default" : void 0
     )
   );
   let index = clampIndex(
@@ -492,13 +487,12 @@ function createMemoryHistory(options = {}) {
   function getCurrentLocation() {
     return entries[index];
   }
-  function createMemoryLocation(to, state = null, key, mask) {
+  function createMemoryLocation(to, state = null, key) {
     let location2 = createLocation(
       entries ? getCurrentLocation().pathname : "/",
       to,
       state,
-      key,
-      mask
+      key
     );
     warning(
       location2.pathname.charAt(0) === "/",
@@ -535,7 +529,7 @@ function createMemoryHistory(options = {}) {
     },
     push(to, state) {
       action = "PUSH";
-      let nextLocation = isLocation(to) ? to : createMemoryLocation(to, state);
+      let nextLocation = createMemoryLocation(to, state);
       index += 1;
       entries.splice(index, entries.length, nextLocation);
       if (v5Compat && listener) {
@@ -544,7 +538,7 @@ function createMemoryHistory(options = {}) {
     },
     replace(to, state) {
       action = "REPLACE";
-      let nextLocation = isLocation(to) ? to : createMemoryLocation(to, state);
+      let nextLocation = createMemoryLocation(to, state);
       entries[index] = nextLocation;
       if (v5Compat && listener) {
         listener({ action, location: nextLocation, delta: 0 });
@@ -570,20 +564,13 @@ function createMemoryHistory(options = {}) {
 }
 function createBrowserHistory(options = {}) {
   function createBrowserLocation(window2, globalHistory) {
-    var _a;
-    let maskedLocation = (_a = globalHistory.state) == null ? void 0 : _a.masked;
-    let { pathname, search, hash } = maskedLocation || window2.location;
+    let { pathname, search, hash } = window2.location;
     return createLocation(
       "",
       { pathname, search, hash },
       // state defaults to `null` because `window.history.state` does
       globalHistory.state && globalHistory.state.usr || null,
-      globalHistory.state && globalHistory.state.key || "default",
-      maskedLocation ? {
-        pathname: window2.location.pathname,
-        search: window2.location.search,
-        hash: window2.location.hash
-      } : void 0
+      globalHistory.state && globalHistory.state.key || "default"
     );
   }
   function createBrowserHref(window2, to) {
@@ -660,15 +647,10 @@ function getHistoryState(location2, index) {
   return {
     usr: location2.state,
     key: location2.key,
-    idx: index,
-    masked: location2.mask ? {
-      pathname: location2.pathname,
-      search: location2.search,
-      hash: location2.hash
-    } : void 0
+    idx: index
   };
 }
-function createLocation(current, to, state = null, key, mask) {
+function createLocation(current, to, state = null, key) {
   let location2 = {
     pathname: typeof current === "string" ? current : current.pathname,
     search: "",
@@ -679,8 +661,7 @@ function createLocation(current, to, state = null, key, mask) {
     // full Locations now and avoid the need to run through this flow at all
     // But that's a pretty big refactor to the current test suite so going to
     // keep as is for the time being and just let any incoming keys take precedence
-    key: to && to.key || key || createKey(),
-    mask
+    key: to && to.key || key || createKey()
   };
   return location2;
 }
@@ -739,11 +720,11 @@ function getUrlBasedHistory(getLocation, createHref2, validateLocation, options 
   }
   function push(to, state) {
     action = "PUSH";
-    let location2 = isLocation(to) ? to : createLocation(history.location, to, state);
+    let location2 = createLocation(history.location, to, state);
     if (validateLocation) validateLocation(location2, to);
     index = getIndex() + 1;
     let historyState = getHistoryState(location2, index);
-    let url = history.createHref(location2.mask || location2);
+    let url = history.createHref(location2);
     try {
       globalHistory.pushState(historyState, "", url);
     } catch (error) {
@@ -758,11 +739,11 @@ function getUrlBasedHistory(getLocation, createHref2, validateLocation, options 
   }
   function replace2(to, state) {
     action = "REPLACE";
-    let location2 = isLocation(to) ? to : createLocation(history.location, to, state);
+    let location2 = createLocation(history.location, to, state);
     if (validateLocation) validateLocation(location2, to);
     index = getIndex();
     let historyState = getHistoryState(location2, index);
-    let url = history.createHref(location2.mask || location2);
+    let url = history.createHref(location2);
     globalHistory.replaceState(historyState, "", url);
     if (v5Compat && listener) {
       listener({ action, location: history.location, delta: 0 });
@@ -958,16 +939,17 @@ function mergeRouteUpdates(route, updates) {
 function matchRoutes(routes, locationArg, basename = "/") {
   return matchRoutesImpl(routes, locationArg, basename, false);
 }
-function matchRoutesImpl(routes, locationArg, basename, allowPartial, precomputedBranches) {
+function matchRoutesImpl(routes, locationArg, basename, allowPartial) {
   let location2 = typeof locationArg === "string" ? parsePath(locationArg) : locationArg;
   let pathname = stripBasename(location2.pathname || "/", basename);
   if (pathname == null) {
     return null;
   }
-  let branches = precomputedBranches ?? flattenAndRankRoutes(routes);
+  let branches = flattenRoutes(routes);
+  rankRouteBranches(branches);
   let matches = null;
-  let decoded = decodePath(pathname);
   for (let i = 0; matches == null && i < branches.length; ++i) {
+    let decoded = decodePath(pathname);
     matches = matchRouteBranch(
       branches[i],
       decoded,
@@ -986,11 +968,6 @@ function convertRouteMatchToUiMatch(match, loaderData) {
     loaderData: loaderData[route.id],
     handle: route.handle
   };
-}
-function flattenAndRankRoutes(routes) {
-  let branches = flattenRoutes(routes);
-  rankRouteBranches(branches);
-  return branches;
 }
 function flattenRoutes(routes, branches = [], parentsMeta = [], parentPath = "", _hasParentOptionalSegments = false) {
   let flattenRoute = (route, index, hasParentOptionalSegments = _hasParentOptionalSegments, relativePath) => {
@@ -1171,7 +1148,8 @@ function generatePath(originalPath, params = {}) {
   const segments = path.split(/\/+/).map((segment, index, array) => {
     const isLastSegment = index === array.length - 1;
     if (isLastSegment && segment === "*") {
-      return stringify2(params["*"]);
+      const star = "*";
+      return stringify2(params[star]);
     }
     const keyMatch = segment.match(/^:([\w-]+)(\??)(.*)/);
     if (keyMatch) {
@@ -1229,16 +1207,9 @@ function compilePath(path, caseSensitive = false, end = true) {
   let params = [];
   let regexpSource = "^" + path.replace(/\/*\*?$/, "").replace(/^\/*/, "/").replace(/[\\.*+^${}|()[\]]/g, "\\$&").replace(
     /\/:([\w-]+)(\?)?/g,
-    (match, paramName, isOptional, index, str) => {
+    (_, paramName, isOptional) => {
       params.push({ paramName, isOptional: isOptional != null });
-      if (isOptional) {
-        let nextChar = str.charAt(index + match.length);
-        if (nextChar && nextChar !== "/") {
-          return "/([^\\/]*)";
-        }
-        return "(?:/([^\\/]*))?";
-      }
-      return "/([^\\/]+)";
+      return isOptional ? "/?([^\\/]+)?" : "/([^\\/]+)";
     }
   ).replace(/\/([\w-]+)\?(\/|$)/g, "(/$1)?$2");
   if (path.endsWith("*")) {
@@ -1292,11 +1263,22 @@ function resolvePath(to, fromPathname = "/") {
   } = typeof to === "string" ? parsePath(to) : to;
   let pathname;
   if (toPathname) {
-    toPathname = removeDoubleSlashes(toPathname);
-    if (toPathname.startsWith("/")) {
-      pathname = resolvePathname(toPathname.substring(1), "/");
+    if (isAbsoluteUrl(toPathname)) {
+      pathname = toPathname;
     } else {
-      pathname = resolvePathname(toPathname, fromPathname);
+      if (toPathname.includes("//")) {
+        let oldPathname = toPathname;
+        toPathname = toPathname.replace(/\/\/+/g, "/");
+        warning(
+          false,
+          `Pathnames cannot have embedded double slashes - normalizing ${oldPathname} -> ${toPathname}`
+        );
+      }
+      if (toPathname.startsWith("/")) {
+        pathname = resolvePathname(toPathname.substring(1), "/");
+      } else {
+        pathname = resolvePathname(toPathname, fromPathname);
+      }
     }
   } else {
     pathname = fromPathname;
@@ -1308,7 +1290,7 @@ function resolvePath(to, fromPathname = "/") {
   };
 }
 function resolvePathname(relativePath, fromPathname) {
-  let segments = removeTrailingSlash(fromPathname).split("/");
+  let segments = fromPathname.replace(/\/+$/, "").split("/");
   let relativeSegments = relativePath.split("/");
   relativeSegments.forEach((segment) => {
     if (segment === "..") {
@@ -1379,10 +1361,8 @@ function resolveTo(toArg, routePathnames, locationPathname, isPathRelative = fal
   }
   return path;
 }
-var removeDoubleSlashes = (path) => path.replace(/\/\/+/g, "/");
-var joinPaths = (paths) => removeDoubleSlashes(paths.join("/"));
-var removeTrailingSlash = (path) => path.replace(/\/+$/, "");
-var normalizePathname = (pathname) => removeTrailingSlash(pathname).replace(/^\/*/, "/");
+var joinPaths = (paths) => paths.join("/").replace(/\/\/+/g, "/");
+var normalizePathname = (pathname) => pathname.replace(/\/+$/, "").replace(/^\/*/, "/");
 var normalizeSearch = (search) => !search || search === "?" ? "" : search.startsWith("?") ? search : "?" + search;
 var normalizeHash = (hash) => !hash || hash === "#" ? "" : hash.startsWith("#") ? hash : "#" + hash;
 var DataWithResponseInit = class {
@@ -1436,8 +1416,7 @@ function isRouteErrorResponse(error) {
   return error != null && typeof error.status === "number" && typeof error.statusText === "string" && typeof error.internal === "boolean" && "data" in error;
 }
 function getRoutePattern(matches) {
-  let parts = matches.map((m) => m.route.path).filter(Boolean);
-  return joinPaths(parts) || "/";
+  return matches.map((m) => m.route.path).filter(Boolean).join("/").replace(/\/\/*/g, "/") || "/";
 }
 var isBrowser = typeof window !== "undefined" && typeof window.document !== "undefined" && typeof window.document.createElement !== "undefined";
 function parseToInfo(_to, basename) {
@@ -1698,11 +1677,11 @@ async function recurseRight(impls, info, handler, index) {
   };
 }
 function getHandlerInfo(args) {
-  let { request, context, params, pattern } = args;
+  let { request, context, params, unstable_pattern } = args;
   return {
     request: getReadonlyRequest(request),
     params: { ...params },
-    pattern,
+    unstable_pattern,
     context: getReadonlyContext(context)
   };
 }
@@ -1790,58 +1769,6 @@ var defaultMapRouteProperties = (route) => ({
 });
 var TRANSITIONS_STORAGE_KEY = "remix-router-transitions";
 var ResetLoaderDataSymbol = Symbol("ResetLoaderData");
-var _routes;
-var _branches;
-var _hmrRoutes;
-var _hmrBranches;
-var DataRoutes = class {
-  constructor(routes) {
-    __privateAdd(this, _routes);
-    __privateAdd(this, _branches);
-    __privateAdd(this, _hmrRoutes);
-    __privateAdd(this, _hmrBranches);
-    __privateSet(this, _routes, routes);
-    __privateSet(this, _branches, flattenAndRankRoutes(routes));
-  }
-  /** The stable route tree */
-  get stableRoutes() {
-    return __privateGet(this, _routes);
-  }
-  /** The in-flight route tree if one is active, otherwise the stable tree */
-  get activeRoutes() {
-    return __privateGet(this, _hmrRoutes) ?? __privateGet(this, _routes);
-  }
-  /** Pre-computed branches */
-  get branches() {
-    return __privateGet(this, _hmrBranches) ?? __privateGet(this, _branches);
-  }
-  get hasHMRRoutes() {
-    return __privateGet(this, _hmrRoutes) != null;
-  }
-  /** Replace the stable route tree and recompute its branches */
-  setRoutes(routes) {
-    __privateSet(this, _routes, routes);
-    __privateSet(this, _branches, flattenAndRankRoutes(routes));
-  }
-  /** Set a new in-flight route tree and recompute its branches */
-  setHmrRoutes(routes) {
-    __privateSet(this, _hmrRoutes, routes);
-    __privateSet(this, _hmrBranches, flattenAndRankRoutes(routes));
-  }
-  /** Commit in-flight routes/branches to the stable slot and clear in-flight */
-  commitHmrRoutes() {
-    if (__privateGet(this, _hmrRoutes)) {
-      __privateSet(this, _routes, __privateGet(this, _hmrRoutes));
-      __privateSet(this, _branches, __privateGet(this, _hmrBranches));
-      __privateSet(this, _hmrRoutes, void 0);
-      __privateSet(this, _hmrBranches, void 0);
-    }
-  }
-};
-_routes = /* @__PURE__ */ new WeakMap();
-_branches = /* @__PURE__ */ new WeakMap();
-_hmrRoutes = /* @__PURE__ */ new WeakMap();
-_hmrBranches = /* @__PURE__ */ new WeakMap();
 function createRouter(init) {
   const routerWindow = init.window ? init.window : typeof window !== "undefined" ? window : void 0;
   const isBrowser3 = typeof routerWindow !== "undefined" && typeof routerWindow.document !== "undefined" && typeof routerWindow.document.createElement !== "undefined";
@@ -1852,8 +1779,8 @@ function createRouter(init) {
   let hydrationRouteProperties2 = init.hydrationRouteProperties || [];
   let _mapRouteProperties = init.mapRouteProperties || defaultMapRouteProperties;
   let mapRouteProperties2 = _mapRouteProperties;
-  if (init.instrumentations) {
-    let instrumentations = init.instrumentations;
+  if (init.unstable_instrumentations) {
+    let instrumentations = init.unstable_instrumentations;
     mapRouteProperties2 = (route) => {
       return {
         ..._mapRouteProperties(route),
@@ -1865,14 +1792,13 @@ function createRouter(init) {
     };
   }
   let manifest = {};
-  let dataRoutes = new DataRoutes(
-    convertRoutesToDataRoutes(
-      init.routes,
-      mapRouteProperties2,
-      void 0,
-      manifest
-    )
+  let dataRoutes = convertRoutesToDataRoutes(
+    init.routes,
+    mapRouteProperties2,
+    void 0,
+    manifest
   );
+  let inFlightDataRoutes;
   let basename = init.basename || "/";
   if (!basename.startsWith("/")) {
     basename = `/${basename}`;
@@ -1887,31 +1813,23 @@ function createRouter(init) {
   let getScrollRestorationKey2 = null;
   let getScrollPosition = null;
   let initialScrollRestored = init.hydrationData != null;
-  let initialMatches = matchRoutesImpl(
-    dataRoutes.activeRoutes,
-    init.history.location,
-    basename,
-    false,
-    dataRoutes.branches
-  );
+  let initialMatches = matchRoutes(dataRoutes, init.history.location, basename);
   let initialMatchesIsFOW = false;
   let initialErrors = null;
   let initialized;
-  let renderFallback;
   if (initialMatches == null && !init.patchRoutesOnNavigation) {
     let error = getInternalRouterError(404, {
       pathname: init.history.location.pathname
     });
-    let { matches, route } = getShortCircuitMatches(dataRoutes.activeRoutes);
+    let { matches, route } = getShortCircuitMatches(dataRoutes);
     initialized = true;
-    renderFallback = !initialized;
     initialMatches = matches;
     initialErrors = { [route.id]: error };
   } else {
     if (initialMatches && !init.hydrationData) {
       let fogOfWar = checkFogOfWar(
         initialMatches,
-        dataRoutes.activeRoutes,
+        dataRoutes,
         init.history.location.pathname
       );
       if (fogOfWar.active) {
@@ -1920,11 +1838,10 @@ function createRouter(init) {
     }
     if (!initialMatches) {
       initialized = false;
-      renderFallback = !initialized;
       initialMatches = [];
       let fogOfWar = checkFogOfWar(
         null,
-        dataRoutes.activeRoutes,
+        dataRoutes,
         init.history.location.pathname
       );
       if (fogOfWar.active && fogOfWar.matches) {
@@ -1933,27 +1850,23 @@ function createRouter(init) {
       }
     } else if (initialMatches.some((m) => m.route.lazy)) {
       initialized = false;
-      renderFallback = !initialized;
     } else if (!initialMatches.some((m) => routeHasLoaderOrMiddleware(m.route))) {
       initialized = true;
-      renderFallback = !initialized;
     } else {
       let loaderData = init.hydrationData ? init.hydrationData.loaderData : null;
       let errors = init.hydrationData ? init.hydrationData.errors : null;
-      let relevantMatches = initialMatches;
       if (errors) {
         let idx = initialMatches.findIndex(
           (m) => errors[m.route.id] !== void 0
         );
-        relevantMatches = relevantMatches.slice(0, idx + 1);
+        initialized = initialMatches.slice(0, idx + 1).every(
+          (m) => !shouldLoadRouteOnHydration(m.route, loaderData, errors)
+        );
+      } else {
+        initialized = initialMatches.every(
+          (m) => !shouldLoadRouteOnHydration(m.route, loaderData, errors)
+        );
       }
-      renderFallback = false;
-      initialized = true;
-      relevantMatches.forEach((m) => {
-        let status = getRouteHydrationStatus(m.route, loaderData, errors);
-        renderFallback = renderFallback || status.renderFallback;
-        initialized = initialized && !status.shouldLoad;
-      });
     }
   }
   let router2;
@@ -1962,7 +1875,6 @@ function createRouter(init) {
     location: init.history.location,
     matches: initialMatches,
     initialized,
-    renderFallback,
     navigation: IDLE_NAVIGATION,
     // Don't restore on initial updateState() if we were SSR'd
     restoreScrollPosition: init.hydrationData != null ? false : null,
@@ -2144,7 +2056,10 @@ function createRouter(init) {
     }
     let restoreScrollPosition = isUninterruptedRevalidation ? false : getSavedScrollPosition(location2, newState.matches || state.matches);
     let preventScrollReset = pendingPreventScrollReset === true || state.navigation.formMethod != null && isMutationMethod(state.navigation.formMethod) && ((_b = location2.state) == null ? void 0 : _b._isRedirect) !== true;
-    dataRoutes.commitHmrRoutes();
+    if (inFlightDataRoutes) {
+      dataRoutes = inFlightDataRoutes;
+      inFlightDataRoutes = void 0;
+    }
     if (isUninterruptedRevalidation) {
     } else if (pendingAction === "POP") {
     } else if (pendingAction === "PUSH") {
@@ -2188,7 +2103,6 @@ function createRouter(init) {
         historyAction: pendingAction,
         location: location2,
         initialized: true,
-        renderFallback: false,
         navigation: IDLE_NAVIGATION,
         revalidation: "idle",
         restoreScrollPosition,
@@ -2234,27 +2148,8 @@ function createRouter(init) {
       normalizedPath,
       opts
     );
-    let maskPath;
-    if (opts == null ? void 0 : opts.mask) {
-      let partialPath = typeof opts.mask === "string" ? parsePath(opts.mask) : {
-        ...state.location.mask,
-        ...opts.mask
-      };
-      maskPath = {
-        pathname: "",
-        search: "",
-        hash: "",
-        ...partialPath
-      };
-    }
     let currentLocation = state.location;
-    let nextLocation = createLocation(
-      currentLocation,
-      path,
-      opts && opts.state,
-      void 0,
-      maskPath
-    );
+    let nextLocation = createLocation(state.location, path, opts && opts.state);
     nextLocation = {
       ...nextLocation,
       ...init.history.encodeLocation(nextLocation)
@@ -2304,7 +2199,7 @@ function createRouter(init) {
       replace: opts && opts.replace,
       enableViewTransition: opts && opts.viewTransition,
       flushSync: flushSync3,
-      callSiteDefaultShouldRevalidate: opts && opts.defaultShouldRevalidate
+      callSiteDefaultShouldRevalidate: opts && opts.unstable_defaultShouldRevalidate
     });
   }
   function revalidate() {
@@ -2342,18 +2237,12 @@ function createRouter(init) {
     saveScrollPosition(state.location, state.matches);
     pendingPreventScrollReset = (opts && opts.preventScrollReset) === true;
     pendingViewTransitionEnabled = (opts && opts.enableViewTransition) === true;
-    let routesToUse = dataRoutes.activeRoutes;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
     let loadingNavigation = opts && opts.overrideNavigation;
     let matches = (opts == null ? void 0 : opts.initialHydration) && state.matches && state.matches.length > 0 && !initialMatchesIsFOW ? (
       // `matchRoutes()` has already been called if we're in here via `router.initialize()`
       state.matches
-    ) : matchRoutesImpl(
-      routesToUse,
-      location2,
-      basename,
-      false,
-      dataRoutes.branches
-    );
+    ) : matchRoutes(routesToUse, location2, basename);
     let flushSync3 = (opts && opts.flushSync) === true;
     if (matches && state.initialized && !isRevalidationRequired && isHashChangeOnly(state.location, location2) && !(opts && opts.submission && isMutationMethod(opts.submission.formMethod))) {
       completeNavigation(location2, { matches }, { flushSync: flushSync3 });
@@ -2478,9 +2367,7 @@ function createRouter(init) {
         return { shortCircuited: true };
       } else if (discoverResult.type === "error") {
         if (discoverResult.partialMatches.length === 0) {
-          let { matches: matches2, route } = getShortCircuitMatches(
-            dataRoutes.activeRoutes
-          );
+          let { matches: matches2, route } = getShortCircuitMatches(dataRoutes);
           return {
             matches: matches2,
             pendingActionResult: [
@@ -2537,7 +2424,6 @@ function createRouter(init) {
         mapRouteProperties2,
         manifest,
         request,
-        location2,
         matches,
         actionMatch,
         initialHydration ? [] : hydrationRouteProperties2,
@@ -2545,7 +2431,6 @@ function createRouter(init) {
       );
       let results = await callDataStrategy(
         request,
-        location2,
         dsMatches,
         scopedContext,
         null
@@ -2627,9 +2512,7 @@ function createRouter(init) {
         return { shortCircuited: true };
       } else if (discoverResult.type === "error") {
         if (discoverResult.partialMatches.length === 0) {
-          let { matches: matches2, route } = getShortCircuitMatches(
-            dataRoutes.activeRoutes
-          );
+          let { matches: matches2, route } = getShortCircuitMatches(dataRoutes);
           return {
             matches: matches2,
             loaderData: {},
@@ -2661,7 +2544,7 @@ function createRouter(init) {
         matches = discoverResult.matches;
       }
     }
-    let routesToUse = dataRoutes.activeRoutes;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
     let { dsMatches, revalidatingFetchers } = getMatchesToLoad(
       request,
       scopedContext,
@@ -2682,7 +2565,6 @@ function createRouter(init) {
       routesToUse,
       basename,
       init.patchRoutesOnNavigation != null,
-      dataRoutes.branches,
       pendingActionResult,
       callSiteDefaultShouldRevalidate
     );
@@ -2736,7 +2618,6 @@ function createRouter(init) {
       dsMatches,
       revalidatingFetchers,
       request,
-      location2,
       scopedContext
     );
     if (request.signal.aborted) {
@@ -2812,7 +2693,7 @@ function createRouter(init) {
   async function fetch2(key, routeId, href2, opts) {
     abortFetcher(key);
     let flushSync3 = (opts && opts.flushSync) === true;
-    let routesToUse = dataRoutes.activeRoutes;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
     let normalizedPath = normalizeTo(
       state.location,
       state.matches,
@@ -2821,13 +2702,7 @@ function createRouter(init) {
       routeId,
       opts == null ? void 0 : opts.relative
     );
-    let matches = matchRoutesImpl(
-      routesToUse,
-      normalizedPath,
-      basename,
-      false,
-      dataRoutes.branches
-    );
+    let matches = matchRoutes(routesToUse, normalizedPath, basename);
     let fogOfWar = checkFogOfWar(matches, routesToUse, normalizedPath);
     if (fogOfWar.active && fogOfWar.matches) {
       matches = fogOfWar.matches;
@@ -2863,7 +2738,7 @@ function createRouter(init) {
         flushSync3,
         preventScrollReset,
         submission,
-        opts && opts.defaultShouldRevalidate
+        opts && opts.unstable_defaultShouldRevalidate
       );
       return;
     }
@@ -2934,7 +2809,6 @@ function createRouter(init) {
       mapRouteProperties2,
       manifest,
       fetchRequest,
-      path,
       requestMatches,
       match,
       hydrationRouteProperties2,
@@ -2942,7 +2816,6 @@ function createRouter(init) {
     );
     let actionResults = await callDataStrategy(
       fetchRequest,
-      path,
       fetchMatches,
       scopedContext,
       key
@@ -2993,14 +2866,8 @@ function createRouter(init) {
       nextLocation,
       abortController.signal
     );
-    let routesToUse = dataRoutes.activeRoutes;
-    let matches = state.navigation.state !== "idle" ? matchRoutesImpl(
-      routesToUse,
-      state.navigation.location,
-      basename,
-      false,
-      dataRoutes.branches
-    ) : state.matches;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
+    let matches = state.navigation.state !== "idle" ? matchRoutes(routesToUse, state.navigation.location, basename) : state.matches;
     invariant(matches, "Didn't find any matches after fetcher action");
     let loadId = ++incrementingLoadId;
     fetchReloadIds.set(key, loadId);
@@ -3026,7 +2893,6 @@ function createRouter(init) {
       routesToUse,
       basename,
       init.patchRoutesOnNavigation != null,
-      dataRoutes.branches,
       [match.route.id, actionResult],
       callSiteDefaultShouldRevalidate
     );
@@ -3053,7 +2919,6 @@ function createRouter(init) {
       dsMatches,
       revalidatingFetchers,
       revalidationRequest,
-      nextLocation,
       scopedContext
     );
     if (abortController.signal.aborted) {
@@ -3168,7 +3033,6 @@ function createRouter(init) {
       mapRouteProperties2,
       manifest,
       fetchRequest,
-      path,
       matches,
       match,
       hydrationRouteProperties2,
@@ -3176,20 +3040,11 @@ function createRouter(init) {
     );
     let results = await callDataStrategy(
       fetchRequest,
-      path,
       dsMatches,
       scopedContext,
       key
     );
     let result = results[match.route.id];
-    if (!result) {
-      for (let match2 of matches) {
-        if (results[match2.route.id]) {
-          result = results[match2.route.id];
-          break;
-        }
-      }
-    }
     if (fetchControllers.get(key) === abortController) {
       fetchControllers.delete(key);
     }
@@ -3293,7 +3148,7 @@ function createRouter(init) {
       });
     }
   }
-  async function callDataStrategy(request, path, matches, scopedContext, fetcherKey) {
+  async function callDataStrategy(request, matches, scopedContext, fetcherKey) {
     var _a;
     let results;
     let dataResults = {};
@@ -3301,7 +3156,6 @@ function createRouter(init) {
       results = await callDataStrategyImpl(
         dataStrategyImpl,
         request,
-        path,
         matches,
         fetcherKey,
         scopedContext,
@@ -3353,10 +3207,9 @@ function createRouter(init) {
     }
     return dataResults;
   }
-  async function callLoadersAndMaybeResolveData(matches, fetchersToLoad, request, location2, scopedContext) {
+  async function callLoadersAndMaybeResolveData(matches, fetchersToLoad, request, scopedContext) {
     let loaderResultsPromise = callDataStrategy(
       request,
-      location2,
       matches,
       scopedContext,
       null
@@ -3366,7 +3219,6 @@ function createRouter(init) {
         if (f.matches && f.match && f.request && f.controller) {
           let results = await callDataStrategy(
             f.request,
-            f.path,
             f.matches,
             scopedContext,
             f.key
@@ -3546,7 +3398,7 @@ function createRouter(init) {
   }
   function handleNavigational404(pathname) {
     let error = getInternalRouterError(404, { pathname });
-    let routesToUse = dataRoutes.activeRoutes;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
     let { matches, route } = getShortCircuitMatches(routesToUse);
     return { notFoundMatches: matches, route, error };
   }
@@ -3595,14 +3447,12 @@ function createRouter(init) {
   }
   function checkFogOfWar(matches, routesToUse, pathname) {
     if (init.patchRoutesOnNavigation) {
-      let activeBranches = dataRoutes.branches;
       if (!matches) {
         let fogMatches = matchRoutesImpl(
           routesToUse,
           pathname,
           basename,
-          true,
-          activeBranches
+          true
         );
         return { active: true, matches: fogMatches || [] };
       } else {
@@ -3611,8 +3461,7 @@ function createRouter(init) {
             routesToUse,
             pathname,
             basename,
-            true,
-            activeBranches
+            true
           );
           return { active: true, matches: partialMatches };
         }
@@ -3626,6 +3475,8 @@ function createRouter(init) {
     }
     let partialMatches = matches;
     while (true) {
+      let isNonHMR = inFlightDataRoutes == null;
+      let routesToUse = inFlightDataRoutes || dataRoutes;
       let localManifest = manifest;
       try {
         await init.patchRoutesOnNavigation({
@@ -3638,7 +3489,7 @@ function createRouter(init) {
             patchRoutesImpl(
               routeId,
               children,
-              dataRoutes,
+              routesToUse,
               localManifest,
               mapRouteProperties2,
               false
@@ -3647,29 +3498,25 @@ function createRouter(init) {
         });
       } catch (e) {
         return { type: "error", error: e, partialMatches };
+      } finally {
+        if (isNonHMR && !signal.aborted) {
+          dataRoutes = [...dataRoutes];
+        }
       }
       if (signal.aborted) {
         return { type: "aborted" };
       }
-      let activeBranches = dataRoutes.branches;
-      let newMatches = matchRoutesImpl(
-        dataRoutes.activeRoutes,
-        pathname,
-        basename,
-        false,
-        activeBranches
-      );
+      let newMatches = matchRoutes(routesToUse, pathname, basename);
       let newPartialMatches = null;
       if (newMatches) {
         if (Object.keys(newMatches[0].params).length === 0) {
           return { type: "success", matches: newMatches };
         } else {
           newPartialMatches = matchRoutesImpl(
-            dataRoutes.activeRoutes,
+            routesToUse,
             pathname,
             basename,
-            true,
-            activeBranches
+            true
           );
           let matchedDeeper = newPartialMatches && partialMatches.length < newPartialMatches.length && compareMatches(
             partialMatches,
@@ -3682,11 +3529,10 @@ function createRouter(init) {
       }
       if (!newPartialMatches) {
         newPartialMatches = matchRoutesImpl(
-          dataRoutes.activeRoutes,
+          routesToUse,
           pathname,
           basename,
-          true,
-          activeBranches
+          true
         );
       }
       if (!newPartialMatches || compareMatches(partialMatches, newPartialMatches)) {
@@ -3700,25 +3546,26 @@ function createRouter(init) {
   }
   function _internalSetRoutes(newRoutes) {
     manifest = {};
-    dataRoutes.setHmrRoutes(
-      convertRoutesToDataRoutes(
-        newRoutes,
-        mapRouteProperties2,
-        void 0,
-        manifest
-      )
+    inFlightDataRoutes = convertRoutesToDataRoutes(
+      newRoutes,
+      mapRouteProperties2,
+      void 0,
+      manifest
     );
   }
   function patchRoutes(routeId, children, unstable_allowElementMutations = false) {
+    let isNonHMR = inFlightDataRoutes == null;
+    let routesToUse = inFlightDataRoutes || dataRoutes;
     patchRoutesImpl(
       routeId,
       children,
-      dataRoutes,
+      routesToUse,
       manifest,
       mapRouteProperties2,
       unstable_allowElementMutations
     );
-    if (!dataRoutes.hasHMRRoutes) {
+    if (isNonHMR) {
+      dataRoutes = [...dataRoutes];
       updateState({});
     }
   }
@@ -3733,13 +3580,7 @@ function createRouter(init) {
       return state;
     },
     get routes() {
-      return dataRoutes.stableRoutes;
-    },
-    get branches() {
-      return dataRoutes.branches;
-    },
-    get manifest() {
-      return manifest;
+      return dataRoutes;
     },
     get window() {
       return routerWindow;
@@ -3769,10 +3610,10 @@ function createRouter(init) {
       updateState(newState);
     }
   };
-  if (init.instrumentations) {
+  if (init.unstable_instrumentations) {
     router2 = instrumentClientSideRouter(
       router2,
-      init.instrumentations.map((i) => i.router).filter(Boolean)
+      init.unstable_instrumentations.map((i) => i.router).filter(Boolean)
     );
   }
   return router2;
@@ -3786,11 +3627,8 @@ function createStaticHandler(routes, opts) {
   let basename = (opts ? opts.basename : null) || "/";
   let _mapRouteProperties = (opts == null ? void 0 : opts.mapRouteProperties) || defaultMapRouteProperties;
   let mapRouteProperties2 = _mapRouteProperties;
-  let future = {
-    ...opts == null ? void 0 : opts.future
-  };
-  if (opts == null ? void 0 : opts.instrumentations) {
-    let instrumentations = opts.instrumentations;
+  if (opts == null ? void 0 : opts.unstable_instrumentations) {
+    let instrumentations = opts.unstable_instrumentations;
     mapRouteProperties2 = (route) => {
       return {
         ..._mapRouteProperties(route),
@@ -3807,31 +3645,18 @@ function createStaticHandler(routes, opts) {
     void 0,
     manifest
   );
-  let routeBranches = flattenAndRankRoutes(dataRoutes);
   async function query(request, {
     requestContext,
     filterMatchesToLoad,
     skipLoaderErrorBubbling,
     skipRevalidation,
     dataStrategy,
-    generateMiddlewareResponse,
-    normalizePath
+    generateMiddlewareResponse
   } = {}) {
-    let normalizePathImpl = normalizePath || defaultNormalizePath;
+    let url = new URL(request.url);
     let method = request.method;
-    let location2 = createLocation(
-      "",
-      normalizePathImpl(request),
-      null,
-      "default"
-    );
-    let matches = matchRoutesImpl(
-      dataRoutes,
-      location2,
-      basename,
-      false,
-      routeBranches
-    );
+    let location2 = createLocation("", createPath(url), null, "default");
+    let matches = matchRoutes(dataRoutes, location2, basename);
     requestContext = requestContext != null ? requestContext : new RouterContextProvider();
     if (!isValidMethod(method) && method !== "HEAD") {
       let error = getInternalRouterError(405, { method });
@@ -3883,8 +3708,7 @@ function createStaticHandler(routes, opts) {
         let response = await runServerMiddlewarePipeline(
           {
             request,
-            url: createDataFunctionUrl(request, location2),
-            pattern: getRoutePattern(matches),
+            unstable_pattern: getRoutePattern(matches),
             matches,
             params: matches[0].params,
             // If we're calling middleware then it must be enabled so we can cast
@@ -4001,24 +3825,12 @@ function createStaticHandler(routes, opts) {
     routeId,
     requestContext,
     dataStrategy,
-    generateMiddlewareResponse,
-    normalizePath
+    generateMiddlewareResponse
   } = {}) {
-    let normalizePathImpl = normalizePath || defaultNormalizePath;
+    let url = new URL(request.url);
     let method = request.method;
-    let location2 = createLocation(
-      "",
-      normalizePathImpl(request),
-      null,
-      "default"
-    );
-    let matches = matchRoutesImpl(
-      dataRoutes,
-      location2,
-      basename,
-      false,
-      routeBranches
-    );
+    let location2 = createLocation("", createPath(url), null, "default");
+    let matches = matchRoutes(dataRoutes, location2, basename);
     requestContext = requestContext != null ? requestContext : new RouterContextProvider();
     if (!isValidMethod(method) && method !== "HEAD" && method !== "OPTIONS") {
       throw getInternalRouterError(405, { method });
@@ -4043,8 +3855,7 @@ function createStaticHandler(routes, opts) {
       let response = await runServerMiddlewarePipeline(
         {
           request,
-          url: createDataFunctionUrl(request, location2),
-          pattern: getRoutePattern(matches),
+          unstable_pattern: getRoutePattern(matches),
           matches,
           params: matches[0].params,
           // If we're calling middleware then it must be enabled so we can cast
@@ -4121,7 +3932,6 @@ function createStaticHandler(routes, opts) {
       if (isMutationMethod(request.method)) {
         let result2 = await submit(
           request,
-          location2,
           matches,
           routeMatch || getTargetMatch(matches, location2),
           requestContext,
@@ -4135,7 +3945,6 @@ function createStaticHandler(routes, opts) {
       }
       let result = await loadRouteData(
         request,
-        location2,
         matches,
         requestContext,
         dataStrategy,
@@ -4161,7 +3970,7 @@ function createStaticHandler(routes, opts) {
       throw e;
     }
   }
-  async function submit(request, location2, matches, actionMatch, requestContext, dataStrategy, skipLoaderErrorBubbling, isRouteRequest, filterMatchesToLoad, skipRevalidation) {
+  async function submit(request, matches, actionMatch, requestContext, dataStrategy, skipLoaderErrorBubbling, isRouteRequest, filterMatchesToLoad, skipRevalidation) {
     let result;
     if (!actionMatch.route.action && !actionMatch.route.lazy) {
       let error = getInternalRouterError(405, {
@@ -4181,7 +3990,6 @@ function createStaticHandler(routes, opts) {
         mapRouteProperties2,
         manifest,
         request,
-        location2,
         matches,
         actionMatch,
         [],
@@ -4189,7 +3997,6 @@ function createStaticHandler(routes, opts) {
       );
       let results = await callDataStrategy(
         request,
-        location2,
         dsMatches,
         isRouteRequest,
         requestContext,
@@ -4263,7 +4070,6 @@ function createStaticHandler(routes, opts) {
       let boundaryMatch = skipLoaderErrorBubbling ? actionMatch : findNearestBoundary(matches, actionMatch.route.id);
       let handlerContext2 = await loadRouteData(
         loaderRequest,
-        location2,
         matches,
         requestContext,
         dataStrategy,
@@ -4283,7 +4089,6 @@ function createStaticHandler(routes, opts) {
     }
     let handlerContext = await loadRouteData(
       loaderRequest,
-      location2,
       matches,
       requestContext,
       dataStrategy,
@@ -4301,7 +4106,7 @@ function createStaticHandler(routes, opts) {
       actionHeaders: result.headers ? { [actionMatch.route.id]: result.headers } : {}
     };
   }
-  async function loadRouteData(request, location2, matches, requestContext, dataStrategy, skipLoaderErrorBubbling, routeMatch, filterMatchesToLoad, pendingActionResult) {
+  async function loadRouteData(request, matches, requestContext, dataStrategy, skipLoaderErrorBubbling, routeMatch, filterMatchesToLoad, pendingActionResult) {
     let isRouteRequest = routeMatch != null;
     if (isRouteRequest && !(routeMatch == null ? void 0 : routeMatch.route.loader) && !(routeMatch == null ? void 0 : routeMatch.route.lazy)) {
       throw getInternalRouterError(400, {
@@ -4316,7 +4121,6 @@ function createStaticHandler(routes, opts) {
         mapRouteProperties2,
         manifest,
         request,
-        location2,
         matches,
         routeMatch,
         [],
@@ -4334,7 +4138,6 @@ function createStaticHandler(routes, opts) {
             mapRouteProperties2,
             manifest,
             request,
-            location2,
             pattern,
             match,
             [],
@@ -4346,7 +4149,6 @@ function createStaticHandler(routes, opts) {
           mapRouteProperties2,
           manifest,
           request,
-          location2,
           pattern,
           match,
           [],
@@ -4368,7 +4170,6 @@ function createStaticHandler(routes, opts) {
     }
     let results = await callDataStrategy(
       request,
-      location2,
       dsMatches,
       isRouteRequest,
       requestContext,
@@ -4389,11 +4190,10 @@ function createStaticHandler(routes, opts) {
       matches
     };
   }
-  async function callDataStrategy(request, location2, matches, isRouteRequest, requestContext, dataStrategy) {
+  async function callDataStrategy(request, matches, isRouteRequest, requestContext, dataStrategy) {
     let results = await callDataStrategyImpl(
       dataStrategy || defaultDataStrategy,
       request,
-      location2,
       matches,
       null,
       requestContext,
@@ -4430,7 +4230,6 @@ function createStaticHandler(routes, opts) {
   }
   return {
     dataRoutes,
-    _internalRouteBranches: routeBranches,
     query,
     queryRoute
   };
@@ -4456,14 +4255,6 @@ function throwStaticHandlerAbortedError(request, isRouteRequest) {
 }
 function isSubmissionNavigation(opts) {
   return opts != null && ("formData" in opts && opts.formData != null || "body" in opts && opts.body !== void 0);
-}
-function defaultNormalizePath(request) {
-  let url = new URL(request.url);
-  return {
-    pathname: url.pathname,
-    search: url.search,
-    hash: url.hash
-  };
 }
 function normalizeTo(location2, matches, basename, to, fromRouteId, relative) {
   let contextualMatches;
@@ -4616,7 +4407,7 @@ function normalizeNavigateOptions(isFetcher, path, opts) {
   parsedPath.search = `?${searchParams}`;
   return { path: createPath(parsedPath), submission };
 }
-function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest, history, state, matches, submission, location2, lazyRoutePropertiesToSkip, initialHydration, isRevalidationRequired, cancelledFetcherLoads, fetchersQueuedForDeletion, fetchLoadMatches, fetchRedirectIds, routesToUse, basename, hasPatchRoutesOnNavigation, branches, pendingActionResult, callSiteDefaultShouldRevalidate) {
+function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest, history, state, matches, submission, location2, lazyRoutePropertiesToSkip, initialHydration, isRevalidationRequired, cancelledFetcherLoads, fetchersQueuedForDeletion, fetchLoadMatches, fetchRedirectIds, routesToUse, basename, hasPatchRoutesOnNavigation, pendingActionResult, callSiteDefaultShouldRevalidate) {
   var _a;
   let actionResult = pendingActionResult ? isErrorResult(pendingActionResult[1]) ? pendingActionResult[1].error : pendingActionResult[1].data : void 0;
   let currentUrl = history.createURL(state.location);
@@ -4651,12 +4442,11 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
     } else if (!routeHasLoaderOrMiddleware(route)) {
       forceShouldLoad = false;
     } else if (initialHydration) {
-      let { shouldLoad: shouldLoad2 } = getRouteHydrationStatus(
+      forceShouldLoad = shouldLoadRouteOnHydration(
         route,
         state.loaderData,
         state.errors
       );
-      forceShouldLoad = shouldLoad2;
     } else if (isNewLoader(state.loaderData, state.matches[index], match)) {
       forceShouldLoad = true;
     }
@@ -4665,7 +4455,6 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
         mapRouteProperties2,
         manifest,
         request,
-        location2,
         pattern,
         match,
         lazyRoutePropertiesToSkip,
@@ -4696,7 +4485,6 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
       mapRouteProperties2,
       manifest,
       request,
-      location2,
       pattern,
       match,
       lazyRoutePropertiesToSkip,
@@ -4713,13 +4501,7 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
     }
     let fetcher = state.fetchers.get(key);
     let isMidInitialLoad = fetcher && fetcher.state !== "idle" && fetcher.data === void 0;
-    let fetcherMatches = matchRoutesImpl(
-      routesToUse,
-      f.path,
-      basename ?? "/",
-      false,
-      branches
-    );
+    let fetcherMatches = matchRoutes(routesToUse, f.path, basename);
     if (!fetcherMatches) {
       if (hasPatchRoutesOnNavigation && isMidInitialLoad) {
         return;
@@ -4752,7 +4534,6 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
         mapRouteProperties2,
         manifest,
         fetchRequest,
-        f.path,
         fetcherMatches,
         fetcherMatch,
         lazyRoutePropertiesToSkip,
@@ -4764,7 +4545,6 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
           mapRouteProperties2,
           manifest,
           fetchRequest,
-          f.path,
           fetcherMatches,
           fetcherMatch,
           lazyRoutePropertiesToSkip,
@@ -4789,7 +4569,6 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
           mapRouteProperties2,
           manifest,
           fetchRequest,
-          f.path,
           fetcherMatches,
           fetcherMatch,
           lazyRoutePropertiesToSkip,
@@ -4815,23 +4594,22 @@ function getMatchesToLoad(request, scopedContext, mapRouteProperties2, manifest,
 function routeHasLoaderOrMiddleware(route) {
   return route.loader != null || route.middleware != null && route.middleware.length > 0;
 }
-function getRouteHydrationStatus(route, loaderData, errors) {
+function shouldLoadRouteOnHydration(route, loaderData, errors) {
   if (route.lazy) {
-    return { shouldLoad: true, renderFallback: true };
+    return true;
   }
   if (!routeHasLoaderOrMiddleware(route)) {
-    return { shouldLoad: false, renderFallback: false };
+    return false;
   }
   let hasData = loaderData != null && route.id in loaderData;
   let hasError = errors != null && errors[route.id] !== void 0;
   if (!hasData && hasError) {
-    return { shouldLoad: false, renderFallback: false };
+    return false;
   }
   if (typeof route.loader === "function" && route.loader.hydrate === true) {
-    return { shouldLoad: true, renderFallback: !hasData };
+    return true;
   }
-  let shouldLoad = !hasData && !hasError;
-  return { shouldLoad, renderFallback: shouldLoad };
+  return !hasData && !hasError;
 }
 function isNewLoader(currentLoaderData, currentMatch, match) {
   let isNew = (
@@ -4860,7 +4638,7 @@ function shouldRevalidateLoader(loaderMatch, arg) {
   }
   return arg.defaultShouldRevalidate;
 }
-function patchRoutesImpl(routeId, children, dataRoutes, manifest, mapRouteProperties2, allowElementMutations) {
+function patchRoutesImpl(routeId, children, routesToUse, manifest, mapRouteProperties2, allowElementMutations) {
   let childrenToPatch;
   if (routeId) {
     let route = manifest[routeId];
@@ -4873,7 +4651,7 @@ function patchRoutesImpl(routeId, children, dataRoutes, manifest, mapRouteProper
     }
     childrenToPatch = route.children;
   } else {
-    childrenToPatch = dataRoutes.activeRoutes;
+    childrenToPatch = routesToUse;
   }
   let uniqueChildren = [];
   let existingChildren = [];
@@ -4916,12 +4694,8 @@ function patchRoutesImpl(routeId, children, dataRoutes, manifest, mapRouteProper
       });
     }
   }
-  if (!dataRoutes.hasHMRRoutes) {
-    dataRoutes.setRoutes([...dataRoutes.activeRoutes]);
-  }
 }
 function isSameRoute(newRoute, existingRoute) {
-  var _a;
   if ("id" in newRoute && "id" in existingRoute && newRoute.id === existingRoute.id) {
     return true;
   }
@@ -4931,12 +4705,12 @@ function isSameRoute(newRoute, existingRoute) {
   if ((!newRoute.children || newRoute.children.length === 0) && (!existingRoute.children || existingRoute.children.length === 0)) {
     return true;
   }
-  return ((_a = newRoute.children) == null ? void 0 : _a.every(
+  return newRoute.children.every(
     (aChild, i) => {
-      var _a2;
-      return (_a2 = existingRoute.children) == null ? void 0 : _a2.some((bChild) => isSameRoute(aChild, bChild));
+      var _a;
+      return (_a = existingRoute.children) == null ? void 0 : _a.some((bChild) => isSameRoute(aChild, bChild));
     }
-  )) ?? false;
+  );
 }
 var lazyRoutePropertyCache = /* @__PURE__ */ new WeakMap();
 var loadLazyRouteProperty = ({
@@ -5181,12 +4955,17 @@ function runClientMiddlewarePipeline(args, handler) {
   }
 }
 async function runMiddlewarePipeline(args, handler, processResult, isResult, errorHandler) {
-  let { matches, ...dataFnArgs } = args;
+  let { matches, request, params, context, unstable_pattern } = args;
   let tuples = matches.flatMap(
     (m) => m.route.middleware ? m.route.middleware.map((fn) => [m.route.id, fn]) : []
   );
   let result = await callRouteMiddleware(
-    dataFnArgs,
+    {
+      request,
+      params,
+      context,
+      unstable_pattern
+    },
     tuples,
     handler,
     processResult,
@@ -5264,7 +5043,7 @@ function getDataStrategyMatchLazyPromises(mapRouteProperties2, manifest, request
     handler: lazyRoutePromises.lazyHandlerPromise
   };
 }
-function getDataStrategyMatch(mapRouteProperties2, manifest, request, path, pattern, match, lazyRoutePropertiesToSkip, scopedContext, shouldLoad, shouldRevalidateArgs = null, callSiteDefaultShouldRevalidate) {
+function getDataStrategyMatch(mapRouteProperties2, manifest, request, unstable_pattern, match, lazyRoutePropertiesToSkip, scopedContext, shouldLoad, shouldRevalidateArgs = null, callSiteDefaultShouldRevalidate) {
   let isUsingNewApi = false;
   let _lazyPromises = getDataStrategyMatchLazyPromises(
     mapRouteProperties2,
@@ -5304,8 +5083,7 @@ function getDataStrategyMatch(mapRouteProperties2, manifest, request, path, patt
       if (callHandler && (isMutationMethod(request.method) || !isMiddlewareOnlyRoute)) {
         return callLoaderOrAction({
           request,
-          path,
-          pattern,
+          unstable_pattern,
           match,
           lazyHandlerPromise: _lazyPromises == null ? void 0 : _lazyPromises.handler,
           lazyRoutePromise: _lazyPromises == null ? void 0 : _lazyPromises.route,
@@ -5317,7 +5095,7 @@ function getDataStrategyMatch(mapRouteProperties2, manifest, request, path, patt
     }
   };
 }
-function getTargetedDataStrategyMatches(mapRouteProperties2, manifest, request, path, matches, targetMatch, lazyRoutePropertiesToSkip, scopedContext, shouldRevalidateArgs = null) {
+function getTargetedDataStrategyMatches(mapRouteProperties2, manifest, request, matches, targetMatch, lazyRoutePropertiesToSkip, scopedContext, shouldRevalidateArgs = null) {
   return matches.map((match) => {
     if (match.route.id !== targetMatch.route.id) {
       return {
@@ -5339,7 +5117,6 @@ function getTargetedDataStrategyMatches(mapRouteProperties2, manifest, request, 
       mapRouteProperties2,
       manifest,
       request,
-      path,
       getRoutePattern(matches),
       match,
       lazyRoutePropertiesToSkip,
@@ -5349,7 +5126,7 @@ function getTargetedDataStrategyMatches(mapRouteProperties2, manifest, request, 
     );
   });
 }
-async function callDataStrategyImpl(dataStrategyImpl, request, path, matches, fetcherKey, scopedContext, isStaticHandler) {
+async function callDataStrategyImpl(dataStrategyImpl, request, matches, fetcherKey, scopedContext, isStaticHandler) {
   if (matches.some((m) => {
     var _a;
     return (_a = m._lazyPromises) == null ? void 0 : _a.middleware;
@@ -5361,8 +5138,7 @@ async function callDataStrategyImpl(dataStrategyImpl, request, path, matches, fe
   }
   let dataStrategyArgs = {
     request,
-    url: createDataFunctionUrl(request, path),
-    pattern: getRoutePattern(matches),
+    unstable_pattern: getRoutePattern(matches),
     params: matches[0].params,
     context: scopedContext,
     matches
@@ -5406,8 +5182,7 @@ async function callDataStrategyImpl(dataStrategyImpl, request, path, matches, fe
 }
 async function callLoaderOrAction({
   request,
-  path,
-  pattern,
+  unstable_pattern,
   match,
   lazyHandlerPromise,
   lazyRoutePromise,
@@ -5434,8 +5209,7 @@ async function callLoaderOrAction({
       return handler(
         {
           request,
-          url: createDataFunctionUrl(request, path),
-          pattern,
+          unstable_pattern,
           params: match.params,
           context: scopedContext
         },
@@ -5593,20 +5367,20 @@ function normalizeRelativeRoutingRedirectResponse(response, request, routeId, ma
   }
   return response;
 }
-var invalidProtocols = [
-  "about:",
-  "blob:",
-  "chrome:",
-  "chrome-untrusted:",
-  "content:",
-  "data:",
-  "devtools:",
-  "file:",
-  "filesystem:",
-  // eslint-disable-next-line no-script-url
-  "javascript:"
-];
 function normalizeRedirectLocation(location2, currentUrl, basename, historyInstance) {
+  let invalidProtocols = [
+    "about:",
+    "blob:",
+    "chrome:",
+    "chrome-untrusted:",
+    "content:",
+    "data:",
+    "devtools:",
+    "file:",
+    "filesystem:",
+    // eslint-disable-next-line no-script-url
+    "javascript:"
+  ];
   if (isAbsoluteUrl(location2)) {
     let normalizedLocation = location2;
     let url = normalizedLocation.startsWith("//") ? new URL(currentUrl.protocol + normalizedLocation) : new URL(normalizedLocation);
@@ -5615,7 +5389,7 @@ function normalizeRedirectLocation(location2, currentUrl, basename, historyInsta
     }
     let isSameBasename = stripBasename(url.pathname, basename) != null;
     if (url.origin === currentUrl.origin && isSameBasename) {
-      return removeDoubleSlashes(url.pathname) + url.search + url.hash;
+      return url.pathname + url.search + url.hash;
     }
   }
   try {
@@ -5645,24 +5419,6 @@ function createClientSideRequest(history, location2, signal, submission) {
     }
   }
   return new Request(url, init);
-}
-function createDataFunctionUrl(request, path) {
-  let url = new URL(request.url);
-  let parsed = typeof path === "string" ? parsePath(path) : path;
-  url.pathname = parsed.pathname || "/";
-  if (parsed.search) {
-    let searchParams = new URLSearchParams(parsed.search);
-    let indexValues = searchParams.getAll("index");
-    searchParams.delete("index");
-    for (let value of indexValues.filter(Boolean)) {
-      searchParams.append("index", value);
-    }
-    url.search = searchParams.size ? `?${searchParams.toString()}` : "";
-  } else {
-    url.search = "";
-  }
-  url.hash = parsed.hash || "";
-  return url;
 }
 function convertFormDataToSearchParams(formData) {
   let searchParams = new URLSearchParams();
@@ -6316,7 +6072,7 @@ function useOutlet(context) {
 function useParams() {
   let { matches } = React2.useContext(RouteContext);
   let routeMatch = matches[matches.length - 1];
-  return (routeMatch == null ? void 0 : routeMatch.params) ?? {};
+  return routeMatch ? routeMatch.params : {};
 }
 function useResolvedPath(to, { relative } = {}) {
   let { matches } = React2.useContext(RouteContext);
@@ -6335,7 +6091,7 @@ function useResolvedPath(to, { relative } = {}) {
 function useRoutes(routes, locationArg) {
   return useRoutesImpl(routes, locationArg);
 }
-function useRoutesImpl(routes, locationArg, dataRouterOpts) {
+function useRoutesImpl(routes, locationArg, dataRouterState, onError, future) {
   var _a;
   invariant(
     useInRouterContext(),
@@ -6379,15 +6135,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     let segments = pathname.replace(/^\//, "").split("/");
     remainingPathname = "/" + segments.slice(parentSegments.length).join("/");
   }
-  let matches = dataRouterOpts && dataRouterOpts.state.matches.length ? (
-    // If we're in a data router, use the matches we've already identified but ensure
-    // we have the latest route instances from the manifest in case elements have changed
-    dataRouterOpts.state.matches.map(
-      (m) => Object.assign(m, {
-        route: dataRouterOpts.manifest[m.route.id] || m.route
-      })
-    )
-  ) : matchRoutes(routes, { pathname: remainingPathname });
+  let matches = matchRoutes(routes, { pathname: remainingPathname });
   if (ENABLE_DEV_WARNINGS) {
     warning(
       parentRoute || matches != null,
@@ -6405,27 +6153,29 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         pathname: joinPaths([
           parentPathnameBase,
           // Re-encode pathnames that were decoded inside matchRoutes.
-          // Pre-encode `%`, `?` and `#` ahead of `encodeLocation` because it uses
+          // Pre-encode `?` and `#` ahead of `encodeLocation` because it uses
           // `new URL()` internally and we need to prevent it from treating
           // them as separators
           navigator.encodeLocation ? navigator.encodeLocation(
-            match.pathname.replace(/%/g, "%25").replace(/\?/g, "%3F").replace(/#/g, "%23")
+            match.pathname.replace(/\?/g, "%3F").replace(/#/g, "%23")
           ).pathname : match.pathname
         ]),
         pathnameBase: match.pathnameBase === "/" ? parentPathnameBase : joinPaths([
           parentPathnameBase,
           // Re-encode pathnames that were decoded inside matchRoutes
-          // Pre-encode `%`, `?` and `#` ahead of `encodeLocation` because it uses
+          // Pre-encode `?` and `#` ahead of `encodeLocation` because it uses
           // `new URL()` internally and we need to prevent it from treating
           // them as separators
           navigator.encodeLocation ? navigator.encodeLocation(
-            match.pathnameBase.replace(/%/g, "%25").replace(/\?/g, "%3F").replace(/#/g, "%23")
+            match.pathnameBase.replace(/\?/g, "%3F").replace(/#/g, "%23")
           ).pathname : match.pathnameBase
         ])
       })
     ),
     parentMatches,
-    dataRouterOpts
+    dataRouterState,
+    onError,
+    future
   );
   if (locationArg && renderedMatches) {
     return React2.createElement(
@@ -6438,7 +6188,6 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             hash: "",
             state: null,
             key: "default",
-            mask: void 0,
             ...location2
           },
           navigationType: "POP"
@@ -6567,8 +6316,7 @@ function RenderedRoute({ routeContext, match, children }) {
   }
   return React2.createElement(RouteContext.Provider, { value: routeContext }, children);
 }
-function _renderMatches(matches, parentMatches = [], dataRouterOpts) {
-  let dataRouterState = dataRouterOpts == null ? void 0 : dataRouterOpts.state;
+function _renderMatches(matches, parentMatches = [], dataRouterState = null, onErrorHandler = null, future = null) {
   if (matches == null) {
     if (!dataRouterState) {
       return null;
@@ -6600,8 +6348,7 @@ function _renderMatches(matches, parentMatches = [], dataRouterOpts) {
   }
   let renderFallback = false;
   let fallbackIndex = -1;
-  if (dataRouterOpts && dataRouterState) {
-    renderFallback = dataRouterState.renderFallback;
+  if (dataRouterState) {
     for (let i = 0; i < renderedMatches.length; i++) {
       let match = renderedMatches[i];
       if (match.route.HydrateFallback || match.route.hydrateFallbackElement) {
@@ -6611,9 +6358,7 @@ function _renderMatches(matches, parentMatches = [], dataRouterOpts) {
         let { loaderData, errors: errors2 } = dataRouterState;
         let needsToRunLoader = match.route.loader && !loaderData.hasOwnProperty(match.route.id) && (!errors2 || errors2[match.route.id] === void 0);
         if (match.route.lazy || needsToRunLoader) {
-          if (dataRouterOpts.isStatic) {
-            renderFallback = true;
-          }
+          renderFallback = true;
           if (fallbackIndex >= 0) {
             renderedMatches = renderedMatches.slice(0, fallbackIndex + 1);
           } else {
@@ -6624,13 +6369,12 @@ function _renderMatches(matches, parentMatches = [], dataRouterOpts) {
       }
     }
   }
-  let onErrorHandler = dataRouterOpts == null ? void 0 : dataRouterOpts.onError;
   let onError = dataRouterState && onErrorHandler ? (error, errorInfo) => {
     var _a, _b;
     onErrorHandler(error, {
       location: dataRouterState.location,
       params: ((_b = (_a = dataRouterState.matches) == null ? void 0 : _a[0]) == null ? void 0 : _b.params) ?? {},
-      pattern: getRoutePattern(dataRouterState.matches),
+      unstable_pattern: getRoutePattern(dataRouterState.matches),
       errorInfo
     });
   } : void 0;
@@ -7006,7 +6750,7 @@ function createMemoryRouter(routes, opts) {
     mapRouteProperties,
     dataStrategy: opts == null ? void 0 : opts.dataStrategy,
     patchRoutesOnNavigation: opts == null ? void 0 : opts.patchRoutesOnNavigation,
-    instrumentations: opts == null ? void 0 : opts.instrumentations
+    unstable_instrumentations: opts == null ? void 0 : opts.unstable_instrumentations
   }).initialize();
 }
 var Deferred = class {
@@ -7032,10 +6776,10 @@ function RouterProvider({
   router: router2,
   flushSync: reactDomFlushSyncImpl,
   onError,
-  useTransitions
+  unstable_useTransitions
 }) {
   let unstable_rsc = useIsRSCRouterContext();
-  useTransitions = unstable_rsc || useTransitions;
+  unstable_useTransitions = unstable_rsc || unstable_useTransitions;
   let [_state, setStateImpl] = React3.useState(router2.state);
   let [state, setOptimisticState] = useOptimisticSafe(_state);
   let [pendingState, setPendingState] = React3.useState();
@@ -7055,7 +6799,7 @@ function RouterProvider({
             return onError(error, {
               location: newState.location,
               params: ((_a = newState.matches[0]) == null ? void 0 : _a.params) ?? {},
-              pattern: getRoutePattern(newState.matches)
+              unstable_pattern: getRoutePattern(newState.matches)
             });
           }
         );
@@ -7078,11 +6822,11 @@ function RouterProvider({
       if (!viewTransitionOpts || !isViewTransitionAvailable) {
         if (reactDomFlushSyncImpl && flushSync3) {
           reactDomFlushSyncImpl(() => setStateImpl(newState));
-        } else if (useTransitions === false) {
+        } else if (unstable_useTransitions === false) {
           setStateImpl(newState);
         } else {
           React3.startTransition(() => {
-            if (useTransitions === true) {
+            if (unstable_useTransitions === true) {
               setOptimisticState((s) => getOptimisticRouterState(s, newState));
             }
             setStateImpl(newState);
@@ -7140,22 +6884,12 @@ function RouterProvider({
       reactDomFlushSyncImpl,
       transition,
       renderDfd,
-      useTransitions,
+      unstable_useTransitions,
       setOptimisticState,
       onError
     ]
   );
   React3.useLayoutEffect(() => router2.subscribe(setState), [router2, setState]);
-  let initialized = state.initialized;
-  React3.useLayoutEffect(() => {
-    if (!initialized && router2.state.initialized) {
-      setState(router2.state, {
-        deletedFetchers: [],
-        flushSync: false,
-        newErrors: null
-      });
-    }
-  }, [initialized, setState, router2.state]);
   React3.useEffect(() => {
     if (vtContext.isTransitioning && !vtContext.flushSync) {
       setRenderDfd(new Deferred());
@@ -7166,11 +6900,11 @@ function RouterProvider({
       let newState = pendingState;
       let renderPromise = renderDfd.promise;
       let transition2 = router2.window.document.startViewTransition(async () => {
-        if (useTransitions === false) {
+        if (unstable_useTransitions === false) {
           setStateImpl(newState);
         } else {
           React3.startTransition(() => {
-            if (useTransitions === true) {
+            if (unstable_useTransitions === true) {
               setOptimisticState((s) => getOptimisticRouterState(s, newState));
             }
             setStateImpl(newState);
@@ -7190,7 +6924,7 @@ function RouterProvider({
     pendingState,
     renderDfd,
     router2.window,
-    useTransitions,
+    unstable_useTransitions,
     setOptimisticState
   ]);
   React3.useEffect(() => {
@@ -7244,16 +6978,14 @@ function RouterProvider({
       location: state.location,
       navigationType: state.historyAction,
       navigator,
-      useTransitions
+      unstable_useTransitions
     },
     React3.createElement(
       MemoizedDataRoutes,
       {
         routes: router2.routes,
-        manifest: router2.manifest,
         future: router2.future,
         state,
-        isStatic: false,
         onError
       }
     )
@@ -7273,29 +7005,21 @@ function getOptimisticRouterState(currentState, newState) {
     fetchers: newState.fetchers
   };
 }
-var MemoizedDataRoutes = React3.memo(DataRoutes2);
-function DataRoutes2({
+var MemoizedDataRoutes = React3.memo(DataRoutes);
+function DataRoutes({
   routes,
-  manifest,
   future,
   state,
-  isStatic,
   onError
 }) {
-  return useRoutesImpl(routes, void 0, {
-    manifest,
-    state,
-    isStatic,
-    onError,
-    future
-  });
+  return useRoutesImpl(routes, void 0, state, onError, future);
 }
 function MemoryRouter({
   basename,
   children,
   initialEntries,
   initialIndex,
-  useTransitions
+  unstable_useTransitions
 }) {
   let historyRef = React3.useRef();
   if (historyRef.current == null) {
@@ -7312,13 +7036,13 @@ function MemoryRouter({
   });
   let setState = React3.useCallback(
     (newState) => {
-      if (useTransitions === false) {
+      if (unstable_useTransitions === false) {
         setStateImpl(newState);
       } else {
         React3.startTransition(() => setStateImpl(newState));
       }
     },
-    [useTransitions]
+    [unstable_useTransitions]
   );
   React3.useLayoutEffect(() => history.listen(setState), [history, setState]);
   return React3.createElement(
@@ -7329,7 +7053,7 @@ function MemoryRouter({
       location: state.location,
       navigationType: state.action,
       navigator: history,
-      useTransitions
+      unstable_useTransitions
     }
   );
 }
@@ -7381,7 +7105,7 @@ function Router({
   navigationType = "POP",
   navigator,
   static: staticProp = false,
-  useTransitions
+  unstable_useTransitions
 }) {
   invariant(
     !useInRouterContext(),
@@ -7393,10 +7117,10 @@ function Router({
       basename,
       navigator,
       static: staticProp,
-      useTransitions,
+      unstable_useTransitions,
       future: {}
     }),
-    [basename, navigator, staticProp, useTransitions]
+    [basename, navigator, staticProp, unstable_useTransitions]
   );
   if (typeof locationProp === "string") {
     locationProp = parsePath(locationProp);
@@ -7406,8 +7130,7 @@ function Router({
     search = "",
     hash = "",
     state = null,
-    key = "default",
-    mask
+    key = "default"
   } = locationProp;
   let locationContext = React3.useMemo(() => {
     let trailingPathname = stripBasename(pathname, basename);
@@ -7420,12 +7143,11 @@ function Router({
         search,
         hash,
         state,
-        key,
-        mask
+        key
       },
       navigationType
     };
-  }, [basename, pathname, search, hash, state, key, navigationType, mask]);
+  }, [basename, pathname, search, hash, state, key, navigationType]);
   warning(
     locationContext != null,
     `<Router basename="${basename}"> is not able to match the URL "${pathname}${search}${hash}" because it does not start with the basename, so the <Router> won't render anything.`
@@ -7455,7 +7177,7 @@ function Await({
         dataRouterContext.onError(error, {
           location: dataRouterStateContext.location,
           params: ((_a = dataRouterStateContext.matches[0]) == null ? void 0 : _a.params) || {},
-          pattern: getRoutePattern(dataRouterStateContext.matches),
+          unstable_pattern: getRoutePattern(dataRouterStateContext.matches),
           errorInfo
         });
       }
@@ -7799,14 +7521,6 @@ var TYPE_SET = "S";
 var TYPE_SYMBOL = "Y";
 var TYPE_URL = "U";
 var TYPE_PREVIOUS_RESOLVED = "Z";
-var SUPPORTED_ERROR_TYPES = [
-  "EvalError",
-  "RangeError",
-  "ReferenceError",
-  "SyntaxError",
-  "TypeError",
-  "URIError"
-];
 var Deferred2 = class {
   constructor() {
     this.promise = new Promise((resolve, reject) => {
@@ -7834,10 +7548,7 @@ function createLineSplittingTransform() {
     }
   });
 }
-var TIME_LIMIT_MS = 1;
-var getNow = () => Date.now();
-var yieldToMain = () => new Promise((resolve) => setTimeout(resolve, 0));
-async function flatten(input) {
+function flatten(input) {
   const { indices } = this;
   const existing = indices.get(input);
   if (existing) return [existing];
@@ -7849,76 +7560,55 @@ async function flatten(input) {
   if (input === 0 && 1 / input < 0) return NEGATIVE_ZERO;
   const index = this.index++;
   indices.set(input, index);
-  const stack = [[input, index]];
-  await stringify.call(this, stack);
+  stringify.call(this, input, index);
   return index;
 }
-async function stringify(stack) {
-  const { deferred, indices, plugins, postPlugins } = this;
+function stringify(input, index) {
+  const { deferred, plugins, postPlugins } = this;
   const str = this.stringified;
-  let lastYieldTime = getNow();
-  const flattenValue = (value) => {
-    const existing = indices.get(value);
-    if (existing) return [existing];
-    if (value === void 0) return UNDEFINED;
-    if (value === null) return NULL;
-    if (Number.isNaN(value)) return NAN;
-    if (value === Number.POSITIVE_INFINITY) return POSITIVE_INFINITY;
-    if (value === Number.NEGATIVE_INFINITY) return NEGATIVE_INFINITY;
-    if (value === 0 && 1 / value < 0) return NEGATIVE_ZERO;
-    const index = this.index++;
-    indices.set(value, index);
-    stack.push([value, index]);
-    return index;
-  };
-  let i = 0;
+  const stack = [[input, index]];
   while (stack.length > 0) {
-    const now = getNow();
-    if (++i % 6e3 === 0 && now - lastYieldTime >= TIME_LIMIT_MS) {
-      await yieldToMain();
-      lastYieldTime = getNow();
-    }
-    const [input, index] = stack.pop();
-    const partsForObj = (obj) => Object.keys(obj).map((k) => `"_${flattenValue(k)}":${flattenValue(obj[k])}`).join(",");
+    const [input2, index2] = stack.pop();
+    const partsForObj = (obj) => Object.keys(obj).map((k) => `"_${flatten.call(this, k)}":${flatten.call(this, obj[k])}`).join(",");
     let error = null;
-    switch (typeof input) {
+    switch (typeof input2) {
       case "boolean":
       case "number":
       case "string":
-        str[index] = JSON.stringify(input);
+        str[index2] = JSON.stringify(input2);
         break;
       case "bigint":
-        str[index] = `["${TYPE_BIGINT}","${input}"]`;
+        str[index2] = `["${TYPE_BIGINT}","${input2}"]`;
         break;
       case "symbol": {
-        const keyFor = Symbol.keyFor(input);
+        const keyFor = Symbol.keyFor(input2);
         if (!keyFor) {
           error = new Error(
             "Cannot encode symbol unless created with Symbol.for()"
           );
         } else {
-          str[index] = `["${TYPE_SYMBOL}",${JSON.stringify(keyFor)}]`;
+          str[index2] = `["${TYPE_SYMBOL}",${JSON.stringify(keyFor)}]`;
         }
         break;
       }
       case "object": {
-        if (!input) {
-          str[index] = `${NULL}`;
+        if (!input2) {
+          str[index2] = `${NULL}`;
           break;
         }
-        const isArray = Array.isArray(input);
+        const isArray = Array.isArray(input2);
         let pluginHandled = false;
         if (!isArray && plugins) {
           for (const plugin of plugins) {
-            const pluginResult = plugin(input);
+            const pluginResult = plugin(input2);
             if (Array.isArray(pluginResult)) {
               pluginHandled = true;
               const [pluginIdentifier, ...rest] = pluginResult;
-              str[index] = `[${JSON.stringify(pluginIdentifier)}`;
+              str[index2] = `[${JSON.stringify(pluginIdentifier)}`;
               if (rest.length > 0) {
-                str[index] += `,${rest.map((v) => flattenValue(v)).join(",")}`;
+                str[index2] += `,${rest.map((v) => flatten.call(this, v)).join(",")}`;
               }
-              str[index] += "]";
+              str[index2] += "]";
               break;
             }
           }
@@ -7926,43 +7616,46 @@ async function stringify(stack) {
         if (!pluginHandled) {
           let result = isArray ? "[" : "{";
           if (isArray) {
-            for (let i2 = 0; i2 < input.length; i2++)
-              result += (i2 ? "," : "") + (i2 in input ? flattenValue(input[i2]) : HOLE);
-            str[index] = `${result}]`;
-          } else if (input instanceof Date) {
-            const dateTime = input.getTime();
-            str[index] = `["${TYPE_DATE}",${Number.isNaN(dateTime) ? JSON.stringify("invalid") : dateTime}]`;
-          } else if (input instanceof URL) {
-            str[index] = `["${TYPE_URL}",${JSON.stringify(input.href)}]`;
-          } else if (input instanceof RegExp) {
-            str[index] = `["${TYPE_REGEXP}",${JSON.stringify(
-              input.source
-            )},${JSON.stringify(input.flags)}]`;
-          } else if (input instanceof Set) {
-            if (input.size > 0) {
-              str[index] = `["${TYPE_SET}",${[...input].map((val) => flattenValue(val)).join(",")}]`;
+            for (let i = 0; i < input2.length; i++)
+              result += (i ? "," : "") + (i in input2 ? flatten.call(this, input2[i]) : HOLE);
+            str[index2] = `${result}]`;
+          } else if (input2 instanceof Date) {
+            const dateTime = input2.getTime();
+            str[index2] = `["${TYPE_DATE}",${Number.isNaN(dateTime) ? JSON.stringify("invalid") : dateTime}]`;
+          } else if (input2 instanceof URL) {
+            str[index2] = `["${TYPE_URL}",${JSON.stringify(input2.href)}]`;
+          } else if (input2 instanceof RegExp) {
+            str[index2] = `["${TYPE_REGEXP}",${JSON.stringify(
+              input2.source
+            )},${JSON.stringify(input2.flags)}]`;
+          } else if (input2 instanceof Set) {
+            if (input2.size > 0) {
+              str[index2] = `["${TYPE_SET}",${[...input2].map((val) => flatten.call(this, val)).join(",")}]`;
             } else {
-              str[index] = `["${TYPE_SET}"]`;
+              str[index2] = `["${TYPE_SET}"]`;
             }
-          } else if (input instanceof Map) {
-            if (input.size > 0) {
-              str[index] = `["${TYPE_MAP}",${[...input].flatMap(([k, v]) => [flattenValue(k), flattenValue(v)]).join(",")}]`;
+          } else if (input2 instanceof Map) {
+            if (input2.size > 0) {
+              str[index2] = `["${TYPE_MAP}",${[...input2].flatMap(([k, v]) => [
+                flatten.call(this, k),
+                flatten.call(this, v)
+              ]).join(",")}]`;
             } else {
-              str[index] = `["${TYPE_MAP}"]`;
+              str[index2] = `["${TYPE_MAP}"]`;
             }
-          } else if (input instanceof Promise) {
-            str[index] = `["${TYPE_PROMISE}",${index}]`;
-            deferred[index] = input;
-          } else if (input instanceof Error) {
-            str[index] = `["${TYPE_ERROR}",${JSON.stringify(input.message)}`;
-            if (input.name !== "Error") {
-              str[index] += `,${JSON.stringify(input.name)}`;
+          } else if (input2 instanceof Promise) {
+            str[index2] = `["${TYPE_PROMISE}",${index2}]`;
+            deferred[index2] = input2;
+          } else if (input2 instanceof Error) {
+            str[index2] = `["${TYPE_ERROR}",${JSON.stringify(input2.message)}`;
+            if (input2.name !== "Error") {
+              str[index2] += `,${JSON.stringify(input2.name)}`;
             }
-            str[index] += "]";
-          } else if (Object.getPrototypeOf(input) === null) {
-            str[index] = `["${TYPE_NULL_OBJECT}",{${partsForObj(input)}}]`;
-          } else if (isPlainObject2(input)) {
-            str[index] = `{${partsForObj(input)}}`;
+            str[index2] += "]";
+          } else if (Object.getPrototypeOf(input2) === null) {
+            str[index2] = `["${TYPE_NULL_OBJECT}",{${partsForObj(input2)}}]`;
+          } else if (isPlainObject2(input2)) {
+            str[index2] = `{${partsForObj(input2)}}`;
           } else {
             error = new Error("Cannot encode object with prototype");
           }
@@ -7970,19 +7663,19 @@ async function stringify(stack) {
         break;
       }
       default: {
-        const isArray = Array.isArray(input);
+        const isArray = Array.isArray(input2);
         let pluginHandled = false;
         if (!isArray && plugins) {
           for (const plugin of plugins) {
-            const pluginResult = plugin(input);
+            const pluginResult = plugin(input2);
             if (Array.isArray(pluginResult)) {
               pluginHandled = true;
               const [pluginIdentifier, ...rest] = pluginResult;
-              str[index] = `[${JSON.stringify(pluginIdentifier)}`;
+              str[index2] = `[${JSON.stringify(pluginIdentifier)}`;
               if (rest.length > 0) {
-                str[index] += `,${rest.map((v) => flattenValue(v)).join(",")}`;
+                str[index2] += `,${rest.map((v) => flatten.call(this, v)).join(",")}`;
               }
-              str[index] += "]";
+              str[index2] += "]";
               break;
             }
           }
@@ -7996,15 +7689,15 @@ async function stringify(stack) {
       let pluginHandled = false;
       if (postPlugins) {
         for (const plugin of postPlugins) {
-          const pluginResult = plugin(input);
+          const pluginResult = plugin(input2);
           if (Array.isArray(pluginResult)) {
             pluginHandled = true;
             const [pluginIdentifier, ...rest] = pluginResult;
-            str[index] = `[${JSON.stringify(pluginIdentifier)}`;
+            str[index2] = `[${JSON.stringify(pluginIdentifier)}`;
             if (rest.length > 0) {
-              str[index] += `,${rest.map((v) => flattenValue(v)).join(",")}`;
+              str[index2] += `,${rest.map((v) => flatten.call(this, v)).join(",")}`;
             }
-            str[index] += "]";
+            str[index2] += "]";
             break;
           }
         }
@@ -8164,7 +7857,7 @@ function hydrate(index) {
             continue;
           case TYPE_ERROR:
             const [, message, errorType] = value;
-            let error = errorType && globalObj && SUPPORTED_ERROR_TYPES.includes(errorType) && errorType in globalObj && typeof globalObj[errorType] === "function" ? new globalObj[errorType](message) : new Error(message);
+            let error = errorType && globalObj && globalObj[errorType] ? new globalObj[errorType](message) : new Error(message);
             hydrated[index2] = error;
             set(error);
             continue;
@@ -8337,7 +8030,7 @@ async function decodeDeferred(reader) {
   }
 }
 function encode(input, options) {
-  const { onComplete, plugins, postPlugins, signal } = options ?? {};
+  const { plugins, postPlugins, signal } = options ?? {};
   const encoder3 = {
     deferred: {},
     index: 0,
@@ -8351,7 +8044,7 @@ function encode(input, options) {
   let lastSentIndex = 0;
   const readable = new ReadableStream({
     async start(controller) {
-      const id = await flatten.call(encoder3, input);
+      const id = flatten.call(encoder3, input);
       if (Array.isArray(id)) {
         throw new Error("This should never happen");
       }
@@ -8366,7 +8059,6 @@ function encode(input, options) {
         lastSentIndex = encoder3.stringified.length - 1;
       }
       const seenPromises = /* @__PURE__ */ new WeakSet();
-      let processingChain = Promise.resolve();
       if (Object.keys(encoder3.deferred).length) {
         let raceDone;
         const racePromise = new Promise((resolve, reject) => {
@@ -8394,71 +8086,65 @@ function encode(input, options) {
                 deferred
               ]).then(
                 (resolved) => {
-                  processingChain = processingChain.then(async () => {
-                    const id2 = await flatten.call(encoder3, resolved);
-                    if (Array.isArray(id2)) {
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_PROMISE}${deferredId}:[["${TYPE_PREVIOUS_RESOLVED}",${id2[0]}]]
+                  const id2 = flatten.call(encoder3, resolved);
+                  if (Array.isArray(id2)) {
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_PROMISE}${deferredId}:[["${TYPE_PREVIOUS_RESOLVED}",${id2[0]}]]
 `
-                        )
-                      );
-                      encoder3.index++;
-                      lastSentIndex++;
-                    } else if (id2 < 0) {
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_PROMISE}${deferredId}:${id2}
+                      )
+                    );
+                    encoder3.index++;
+                    lastSentIndex++;
+                  } else if (id2 < 0) {
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_PROMISE}${deferredId}:${id2}
 `
-                        )
-                      );
-                    } else {
-                      const values = encoder3.stringified.slice(lastSentIndex + 1).join(",");
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_PROMISE}${deferredId}:[${values}]
+                      )
+                    );
+                  } else {
+                    const values = encoder3.stringified.slice(lastSentIndex + 1).join(",");
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_PROMISE}${deferredId}:[${values}]
 `
-                        )
-                      );
-                      lastSentIndex = encoder3.stringified.length - 1;
-                    }
-                  });
-                  return processingChain;
+                      )
+                    );
+                    lastSentIndex = encoder3.stringified.length - 1;
+                  }
                 },
                 (reason) => {
-                  processingChain = processingChain.then(async () => {
-                    if (!reason || typeof reason !== "object" || !(reason instanceof Error)) {
-                      reason = new Error("An unknown error occurred");
-                    }
-                    const id2 = await flatten.call(encoder3, reason);
-                    if (Array.isArray(id2)) {
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_ERROR}${deferredId}:[["${TYPE_PREVIOUS_RESOLVED}",${id2[0]}]]
+                  if (!reason || typeof reason !== "object" || !(reason instanceof Error)) {
+                    reason = new Error("An unknown error occurred");
+                  }
+                  const id2 = flatten.call(encoder3, reason);
+                  if (Array.isArray(id2)) {
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_ERROR}${deferredId}:[["${TYPE_PREVIOUS_RESOLVED}",${id2[0]}]]
 `
-                        )
-                      );
-                      encoder3.index++;
-                      lastSentIndex++;
-                    } else if (id2 < 0) {
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_ERROR}${deferredId}:${id2}
+                      )
+                    );
+                    encoder3.index++;
+                    lastSentIndex++;
+                  } else if (id2 < 0) {
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_ERROR}${deferredId}:${id2}
 `
-                        )
-                      );
-                    } else {
-                      const values = encoder3.stringified.slice(lastSentIndex + 1).join(",");
-                      controller.enqueue(
-                        textEncoder.encode(
-                          `${TYPE_ERROR}${deferredId}:[${values}]
+                      )
+                    );
+                  } else {
+                    const values = encoder3.stringified.slice(lastSentIndex + 1).join(",");
+                    controller.enqueue(
+                      textEncoder.encode(
+                        `${TYPE_ERROR}${deferredId}:[${values}]
 `
-                        )
-                      );
-                      lastSentIndex = encoder3.stringified.length - 1;
-                    }
-                  });
-                  return processingChain;
+                      )
+                    );
+                    lastSentIndex = encoder3.stringified.length - 1;
+                  }
                 }
               ).finally(() => {
                 delete encoder3.deferred[Number(deferredId)];
@@ -8470,9 +8156,7 @@ function encode(input, options) {
         raceDone();
       }
       await Promise.all(Object.values(encoder3.deferred));
-      await processingChain;
       controller.close();
-      onComplete == null ? void 0 : onComplete();
     }
   });
   return readable;
@@ -8589,9 +8273,11 @@ function getTurboStreamSingleFetchDataStrategy(getRouter, manifest, routeModules
     (match) => {
       let manifestRoute = manifest.routes[match.route.id];
       invariant2(manifestRoute, "Route not found in manifest");
+      let routeModule = routeModules[match.route.id];
       return {
         hasLoader: manifestRoute.hasLoader,
-        hasClientLoader: manifestRoute.hasClientLoader
+        hasClientLoader: manifestRoute.hasClientLoader,
+        hasShouldRevalidate: Boolean(routeModule == null ? void 0 : routeModule.shouldRevalidate)
       };
     },
     fetchAndDecodeViaTurboStream,
@@ -8711,12 +8397,13 @@ async function singleFetchLoaderNavigationStrategy(args, router2, getRouteInfo, 
       async (m, i) => m.resolve(async (handler) => {
         routeDfds[i].resolve();
         let routeId = m.route.id;
-        let { hasLoader, hasClientLoader } = getRouteInfo(m);
+        let { hasLoader, hasClientLoader, hasShouldRevalidate } = getRouteInfo(m);
         let defaultShouldRevalidate = !m.shouldRevalidateArgs || m.shouldRevalidateArgs.actionStatus == null || m.shouldRevalidateArgs.actionStatus < 400;
         let shouldCall = m.shouldCallHandler(defaultShouldRevalidate);
         if (!shouldCall) {
           foundOptOutRoute || (foundOptOutRoute = m.shouldRevalidateArgs != null && // This is a revalidation,
-          hasLoader);
+          hasLoader && // for a route with a server loader,
+          hasShouldRevalidate === true);
           return;
         }
         if (shouldAllowOptOut(m) && hasClientLoader) {
@@ -8858,9 +8545,9 @@ function singleFetchUrl(reqUrl, basename, trailingSlashAware, extension) {
     if (url.pathname === "/") {
       url.pathname = `_root.${extension}`;
     } else if (basename && stripBasename(url.pathname, basename) === "/") {
-      url.pathname = `${removeTrailingSlash(basename)}/_root.${extension}`;
+      url.pathname = `${basename.replace(/\/$/, "")}/_root.${extension}`;
     } else {
-      url.pathname = `${removeTrailingSlash(url.pathname)}.${extension}`;
+      url.pathname = `${url.pathname.replace(/\/$/, "")}.${extension}`;
     }
   }
   return url;
@@ -8935,8 +8622,7 @@ function decodeViaTurboStream(body, global2) {
         if (type === "SanitizedError") {
           let [name, message, stack] = rest;
           let Constructor = Error;
-          if (name && SUPPORTED_ERROR_TYPES.includes(name) && name in global2 && // @ts-expect-error
-          typeof global2[name] === "function") {
+          if (name && name in global2 && typeof global2[name] === "function") {
             Constructor = global2[name];
           }
           let error = new Constructor(message);
@@ -9437,7 +9123,7 @@ function createClientRoutes(manifest, routeModulesCache, initialState, ssr, isSp
       let hasInitialError = initialState && initialState.errors && route.id in initialState.errors;
       let initialError = hasInitialError ? (_b = initialState == null ? void 0 : initialState.errors) == null ? void 0 : _b[route.id] : void 0;
       let isHydrationRequest = needsRevalidation == null && (((_c = routeModule.clientLoader) == null ? void 0 : _c.hydrate) === true || !route.hasLoader);
-      dataRoute.loader = async ({ request, params, context, pattern, url }, singleFetch) => {
+      dataRoute.loader = async ({ request, params, context, unstable_pattern }, singleFetch) => {
         try {
           let result = await prefetchStylesAndCallHandler(async () => {
             invariant2(
@@ -9451,8 +9137,7 @@ function createClientRoutes(manifest, routeModulesCache, initialState, ssr, isSp
               request,
               params,
               context,
-              pattern,
-              url,
+              unstable_pattern,
               async serverLoader() {
                 preventInvalidServerHandlerCall("loader", route);
                 if (isHydrationRequest) {
@@ -9478,7 +9163,7 @@ function createClientRoutes(manifest, routeModulesCache, initialState, ssr, isSp
         route.hasLoader,
         isSpaMode
       );
-      dataRoute.action = ({ request, params, context, pattern, url }, singleFetch) => {
+      dataRoute.action = ({ request, params, context, unstable_pattern }, singleFetch) => {
         return prefetchStylesAndCallHandler(async () => {
           invariant2(
             routeModule,
@@ -9494,8 +9179,7 @@ function createClientRoutes(manifest, routeModulesCache, initialState, ssr, isSp
             request,
             params,
             context,
-            pattern,
-            url,
+            unstable_pattern,
             async serverAction() {
               preventInvalidServerHandlerCall("action", route);
               return fetchServerAction(singleFetch);
@@ -9688,13 +9372,7 @@ function getPartialManifest({ sri, ...manifest }, router2) {
     segments.pop();
   }
   paths.forEach((path) => {
-    let matches = matchRoutesImpl(
-      router2.routes,
-      path,
-      router2.basename || "/",
-      false,
-      router2.branches
-    );
+    let matches = matchRoutes(router2.routes, path, router2.basename);
     if (matches) {
       matches.forEach((m) => routeIds.add(m.route.id));
     }
@@ -9709,7 +9387,7 @@ function getPartialManifest({ sri, ...manifest }, router2) {
     sri: sri ? true : void 0
   };
 }
-function getPatchRoutesOnNavigationFunction(getRouter, manifest, routeModules, ssr, routeDiscovery, isSpaMode, basename) {
+function getPatchRoutesOnNavigationFunction(manifest, routeModules, ssr, routeDiscovery, isSpaMode, basename) {
   if (!isFogOfWarEnabled(routeDiscovery, ssr)) {
     return void 0;
   }
@@ -9717,12 +9395,9 @@ function getPatchRoutesOnNavigationFunction(getRouter, manifest, routeModules, s
     if (discoveredPaths.has(path)) {
       return;
     }
-    let { state } = getRouter();
     await fetchAndApplyManifestPatches(
       [path],
-      // If we're patching for a fetcher call, reload the current location
-      // Otherwise prefer any ongoing navigation location
-      fetcherKey ? window.location.href : createPath(state.navigation.location || state.location),
+      fetcherKey ? window.location.href : path,
       manifest,
       routeModules,
       ssr,
@@ -9793,7 +9468,10 @@ function useFogOFWarDiscovery(router2, manifest, routeModules, ssr, routeDiscove
 }
 function getManifestPath(_manifestPath, basename) {
   let manifestPath = _manifestPath || "/__manifest";
-  return basename == null ? manifestPath : joinPaths([basename, manifestPath]);
+  if (basename == null) {
+    return manifestPath;
+  }
+  return `${basename}${manifestPath}`.replace(/\/+/g, "/");
 }
 var MANIFEST_VERSION_STORAGE_KEY = "react-router-manifest-version";
 async function fetchAndApplyManifestPatches(paths, errorReloadPath, manifest, routeModules, ssr, isSpaMode, basename, manifestPath, patchRoutes, signal) {
@@ -9986,7 +9664,7 @@ function getActiveMatches(matches, errors, isSpaMode) {
   return matches;
 }
 var CRITICAL_CSS_DATA_ATTRIBUTE = "data-react-router-critical-css";
-function Links({ nonce, crossOrigin }) {
+function Links({ nonce }) {
   let { isSpaMode, manifest, routeModules, criticalCss } = useFrameworkContext();
   let { errors, matches: routerMatches } = useDataRouterStateContext();
   let matches = getActiveMatches(routerMatches, errors, isSpaMode);
@@ -9998,7 +9676,6 @@ function Links({ nonce, crossOrigin }) {
     "style",
     {
       ...{ [CRITICAL_CSS_DATA_ATTRIBUTE]: "" },
-      nonce,
       dangerouslySetInnerHTML: { __html: criticalCss }
     }
   ) : null, typeof criticalCss === "object" ? React8.createElement(
@@ -10007,31 +9684,13 @@ function Links({ nonce, crossOrigin }) {
       ...{ [CRITICAL_CSS_DATA_ATTRIBUTE]: "" },
       rel: "stylesheet",
       href: criticalCss.href,
-      nonce,
-      crossOrigin
+      nonce
     }
   ) : null, keyedLinks.map(
-    ({ key, link }) => isPageLinkDescriptor(link) ? React8.createElement(
-      PrefetchPageLinks,
-      {
-        key,
-        nonce,
-        ...link,
-        crossOrigin: link.crossOrigin ?? crossOrigin
-      }
-    ) : React8.createElement(
-      "link",
-      {
-        key,
-        nonce,
-        ...link,
-        crossOrigin: link.crossOrigin ?? crossOrigin
-      }
-    )
+    ({ key, link }) => isPageLinkDescriptor(link) ? React8.createElement(PrefetchPageLinks, { key, nonce, ...link }) : React8.createElement("link", { key, nonce, ...link })
   ));
 }
 function PrefetchPageLinks({ page, ...linkProps }) {
-  let rsc = useIsRSCRouterContext();
   let { router: router2 } = useDataRouterContext2();
   let matches = React8.useMemo(
     () => matchRoutes(router2.routes, page, router2.basename),
@@ -10039,9 +9698,6 @@ function PrefetchPageLinks({ page, ...linkProps }) {
   );
   if (!matches) {
     return null;
-  }
-  if (rsc) {
-    return React8.createElement(RSCPrefetchPageLinksImpl, { page, matches, ...linkProps });
   }
   return React8.createElement(PrefetchPageLinksImpl, { page, matches, ...linkProps });
 }
@@ -10062,46 +9718,6 @@ function useKeyedPrefetchLinks(matches) {
     };
   }, [matches, manifest, routeModules]);
   return keyedPrefetchLinks;
-}
-function RSCPrefetchPageLinksImpl({
-  page,
-  matches: nextMatches,
-  ...linkProps
-}) {
-  let location2 = useLocation();
-  let { future } = useFrameworkContext();
-  let { basename } = useDataRouterContext2();
-  let dataHrefs = React8.useMemo(() => {
-    if (page === location2.pathname + location2.search + location2.hash) {
-      return [];
-    }
-    let url = singleFetchUrl(
-      page,
-      basename,
-      future.unstable_trailingSlashAwareDataRequests,
-      "rsc"
-    );
-    let hasSomeRoutesWithShouldRevalidate = false;
-    let targetRoutes = [];
-    for (let match of nextMatches) {
-      if (typeof match.route.shouldRevalidate === "function") {
-        hasSomeRoutesWithShouldRevalidate = true;
-      } else {
-        targetRoutes.push(match.route.id);
-      }
-    }
-    if (hasSomeRoutesWithShouldRevalidate && targetRoutes.length > 0) {
-      url.searchParams.set("_routes", targetRoutes.join(","));
-    }
-    return [url.pathname + url.search];
-  }, [
-    basename,
-    future.unstable_trailingSlashAwareDataRequests,
-    page,
-    location2,
-    nextMatches
-  ]);
-  return React8.createElement(React8.Fragment, null, dataHrefs.map((href2) => React8.createElement("link", { key: href2, rel: "prefetch", as: "fetch", href: href2, ...linkProps })));
 }
 function PrefetchPageLinksImpl({
   page,
@@ -10189,15 +9805,7 @@ function PrefetchPageLinksImpl({
   return React8.createElement(React8.Fragment, null, dataHrefs.map((href2) => React8.createElement("link", { key: href2, rel: "prefetch", as: "fetch", href: href2, ...linkProps })), moduleHrefs.map((href2) => React8.createElement("link", { key: href2, rel: "modulepreload", href: href2, ...linkProps })), keyedPrefetchLinks.map(({ key, link }) => (
     // these don't spread `linkProps` because they are full link descriptors
     // already with their own props
-    React8.createElement(
-      "link",
-      {
-        key,
-        nonce: linkProps.nonce,
-        ...link,
-        crossOrigin: link.crossOrigin ?? linkProps.crossOrigin
-      }
-    )
+    React8.createElement("link", { key, nonce: linkProps.nonce, ...link })
   )));
 }
 function Meta() {
@@ -10249,7 +9857,7 @@ function Meta() {
     routeMeta = routeMeta || [];
     if (!Array.isArray(routeMeta)) {
       throw new Error(
-        "The route at " + _match.route.path + " returns an invalid value. All route meta functions must return an array of meta objects.\n\nTo reference the meta function API, see https://reactrouter.com/start/framework/route-module#meta"
+        "The route at " + _match.route.path + " returns an invalid value. All route meta functions must return an array of meta objects.\n\nTo reference the meta function API, see https://remix.run/route/meta"
       );
     }
     match.meta = routeMeta;
@@ -10442,7 +10050,6 @@ import(${JSON.stringify(manifest.entry.module)});`;
       href: manifest.url,
       crossOrigin: scriptProps.crossOrigin,
       integrity: sri[manifest.url],
-      nonce: scriptProps.nonce,
       suppressHydrationWarning: true
     }
   ) : null, React8.createElement(
@@ -10452,7 +10059,6 @@ import(${JSON.stringify(manifest.entry.module)});`;
       href: manifest.entry.module,
       crossOrigin: scriptProps.crossOrigin,
       integrity: sri[manifest.entry.module],
-      nonce: scriptProps.nonce,
       suppressHydrationWarning: true
     }
   ), preloads.map((path) => React8.createElement(
@@ -10463,7 +10069,6 @@ import(${JSON.stringify(manifest.entry.module)});`;
       href: path,
       crossOrigin: scriptProps.crossOrigin,
       integrity: sri[path],
-      nonce: scriptProps.nonce,
       suppressHydrationWarning: true
     }
   )), initialScripts);
@@ -10582,7 +10187,7 @@ var isBrowser2 = typeof window !== "undefined" && typeof window.document !== "un
 try {
   if (isBrowser2) {
     window.__reactRouterVersion = // @ts-expect-error
-    "7.15.0";
+    "7.12.0";
   }
 } catch (e) {
 }
@@ -10599,7 +10204,7 @@ function createBrowserRouter(routes, opts) {
     dataStrategy: opts == null ? void 0 : opts.dataStrategy,
     patchRoutesOnNavigation: opts == null ? void 0 : opts.patchRoutesOnNavigation,
     window: opts == null ? void 0 : opts.window,
-    instrumentations: opts == null ? void 0 : opts.instrumentations
+    unstable_instrumentations: opts == null ? void 0 : opts.unstable_instrumentations
   }).initialize();
 }
 function createHashRouter(routes, opts) {
@@ -10615,7 +10220,7 @@ function createHashRouter(routes, opts) {
     dataStrategy: opts == null ? void 0 : opts.dataStrategy,
     patchRoutesOnNavigation: opts == null ? void 0 : opts.patchRoutesOnNavigation,
     window: opts == null ? void 0 : opts.window,
-    instrumentations: opts == null ? void 0 : opts.instrumentations
+    unstable_instrumentations: opts == null ? void 0 : opts.unstable_instrumentations
   }).initialize();
 }
 function parseHydrationData() {
@@ -10666,7 +10271,7 @@ function deserializeErrors(errors) {
 function BrowserRouter({
   basename,
   children,
-  useTransitions,
+  unstable_useTransitions,
   window: window2
 }) {
   let historyRef = React10.useRef();
@@ -10680,13 +10285,13 @@ function BrowserRouter({
   });
   let setState = React10.useCallback(
     (newState) => {
-      if (useTransitions === false) {
+      if (unstable_useTransitions === false) {
         setStateImpl(newState);
       } else {
         React10.startTransition(() => setStateImpl(newState));
       }
     },
-    [useTransitions]
+    [unstable_useTransitions]
   );
   React10.useLayoutEffect(() => history.listen(setState), [history, setState]);
   return React10.createElement(
@@ -10697,14 +10302,14 @@ function BrowserRouter({
       location: state.location,
       navigationType: state.action,
       navigator: history,
-      useTransitions
+      unstable_useTransitions
     }
   );
 }
 function HashRouter({
   basename,
   children,
-  useTransitions,
+  unstable_useTransitions,
   window: window2
 }) {
   let historyRef = React10.useRef();
@@ -10718,13 +10323,13 @@ function HashRouter({
   });
   let setState = React10.useCallback(
     (newState) => {
-      if (useTransitions === false) {
+      if (unstable_useTransitions === false) {
         setStateImpl(newState);
       } else {
         React10.startTransition(() => setStateImpl(newState));
       }
     },
-    [useTransitions]
+    [unstable_useTransitions]
   );
   React10.useLayoutEffect(() => history.listen(setState), [history, setState]);
   return React10.createElement(
@@ -10735,7 +10340,7 @@ function HashRouter({
       location: state.location,
       navigationType: state.action,
       navigator: history,
-      useTransitions
+      unstable_useTransitions
     }
   );
 }
@@ -10743,7 +10348,7 @@ function HistoryRouter({
   basename,
   children,
   history,
-  useTransitions
+  unstable_useTransitions
 }) {
   let [state, setStateImpl] = React10.useState({
     action: history.action,
@@ -10751,13 +10356,13 @@ function HistoryRouter({
   });
   let setState = React10.useCallback(
     (newState) => {
-      if (useTransitions === false) {
+      if (unstable_useTransitions === false) {
         setStateImpl(newState);
       } else {
         React10.startTransition(() => setStateImpl(newState));
       }
     },
-    [useTransitions]
+    [unstable_useTransitions]
   );
   React10.useLayoutEffect(() => history.listen(setState), [history, setState]);
   return React10.createElement(
@@ -10768,7 +10373,7 @@ function HistoryRouter({
       location: state.location,
       navigationType: state.action,
       navigator: history,
-      useTransitions
+      unstable_useTransitions
     }
   );
 }
@@ -10782,48 +10387,32 @@ var Link = React10.forwardRef(
     relative,
     reloadDocument,
     replace: replace2,
-    mask,
     state,
     target,
     to,
     preventScrollReset,
     viewTransition,
-    defaultShouldRevalidate,
+    unstable_defaultShouldRevalidate,
     ...rest
   }, forwardedRef) {
-    let { basename, navigator, useTransitions } = React10.useContext(NavigationContext);
+    let { basename, unstable_useTransitions } = React10.useContext(NavigationContext);
     let isAbsolute = typeof to === "string" && ABSOLUTE_URL_REGEX2.test(to);
     let parsed = parseToInfo(to, basename);
     to = parsed.to;
     let href2 = useHref(to, { relative });
-    let location2 = useLocation();
-    let maskedHref = null;
-    if (mask) {
-      let resolved = resolveTo(
-        mask,
-        [],
-        location2.mask ? location2.mask.pathname : "/",
-        true
-      );
-      if (basename !== "/") {
-        resolved.pathname = resolved.pathname === "/" ? basename : joinPaths([basename, resolved.pathname]);
-      }
-      maskedHref = navigator.createHref(resolved);
-    }
     let [shouldPrefetch, prefetchRef, prefetchHandlers] = usePrefetchBehavior(
       prefetch,
       rest
     );
     let internalOnClick = useLinkClickHandler(to, {
       replace: replace2,
-      mask,
       state,
       target,
       preventScrollReset,
       relative,
       viewTransition,
-      defaultShouldRevalidate,
-      useTransitions
+      unstable_defaultShouldRevalidate,
+      unstable_useTransitions
     });
     function handleClick(event) {
       if (onClick) onClick(event);
@@ -10831,7 +10420,6 @@ var Link = React10.forwardRef(
         internalOnClick(event);
       }
     }
-    let isSpaLink = !(parsed.isExternal || reloadDocument);
     let link = (
       // eslint-disable-next-line jsx-a11y/anchor-has-content
       React10.createElement(
@@ -10839,8 +10427,8 @@ var Link = React10.forwardRef(
         {
           ...rest,
           ...prefetchHandlers,
-          href: (isSpaLink ? maskedHref : void 0) || parsed.absoluteURL || href2,
-          onClick: isSpaLink ? handleClick : onClick,
+          href: parsed.absoluteURL || href2,
+          onClick: parsed.isExternal || reloadDocument ? onClick : handleClick,
           ref: mergeRefs(forwardedRef, prefetchRef),
           target,
           "data-discover": !isAbsolute && discover === "render" ? "true" : void 0
@@ -10932,10 +10520,10 @@ var Form = React10.forwardRef(
     relative,
     preventScrollReset,
     viewTransition,
-    defaultShouldRevalidate,
+    unstable_defaultShouldRevalidate,
     ...props
   }, forwardedRef) => {
-    let { useTransitions } = React10.useContext(NavigationContext);
+    let { unstable_useTransitions } = React10.useContext(NavigationContext);
     let submit = useSubmit();
     let formAction = useFormAction(action, { relative });
     let formMethod = method.toLowerCase() === "get" ? "get" : "post";
@@ -10955,9 +10543,9 @@ var Form = React10.forwardRef(
         relative,
         preventScrollReset,
         viewTransition,
-        defaultShouldRevalidate
+        unstable_defaultShouldRevalidate
       });
-      if (useTransitions && navigate !== false) {
+      if (unstable_useTransitions && navigate !== false) {
         React10.startTransition(() => doSubmit());
       } else {
         doSubmit();
@@ -11051,13 +10639,12 @@ function useDataRouterState2(hookName) {
 function useLinkClickHandler(to, {
   target,
   replace: replaceProp,
-  mask,
   state,
   preventScrollReset,
   relative,
   viewTransition,
-  defaultShouldRevalidate,
-  useTransitions
+  unstable_defaultShouldRevalidate,
+  unstable_useTransitions
 } = {}) {
   let navigate = useNavigate();
   let location2 = useLocation();
@@ -11069,14 +10656,13 @@ function useLinkClickHandler(to, {
         let replace2 = replaceProp !== void 0 ? replaceProp : createPath(location2) === createPath(path);
         let doNavigate = () => navigate(to, {
           replace: replace2,
-          mask,
           state,
           preventScrollReset,
           relative,
           viewTransition,
-          defaultShouldRevalidate
+          unstable_defaultShouldRevalidate
         });
-        if (useTransitions) {
+        if (unstable_useTransitions) {
           React10.startTransition(() => doNavigate());
         } else {
           doNavigate();
@@ -11088,15 +10674,14 @@ function useLinkClickHandler(to, {
       navigate,
       path,
       replaceProp,
-      mask,
       state,
       target,
       to,
       preventScrollReset,
       relative,
       viewTransition,
-      defaultShouldRevalidate,
-      useTransitions
+      unstable_defaultShouldRevalidate,
+      unstable_useTransitions
     ]
   );
 }
@@ -11153,7 +10738,7 @@ function useSubmit() {
       if (options.navigate === false) {
         let key = options.fetcherKey || getUniqueFetcherId();
         await routerFetch(key, currentRouteId, options.action || action, {
-          defaultShouldRevalidate: options.defaultShouldRevalidate,
+          unstable_defaultShouldRevalidate: options.unstable_defaultShouldRevalidate,
           preventScrollReset: options.preventScrollReset,
           formData,
           body,
@@ -11163,7 +10748,7 @@ function useSubmit() {
         });
       } else {
         await routerNavigate(options.action || action, {
-          defaultShouldRevalidate: options.defaultShouldRevalidate,
+          unstable_defaultShouldRevalidate: options.unstable_defaultShouldRevalidate,
           preventScrollReset: options.preventScrollReset,
           formData,
           body,
@@ -11484,8 +11069,7 @@ function StaticRouter({
     search: locationProp.search || "",
     hash: locationProp.hash || "",
     state: locationProp.state != null ? locationProp.state : null,
-    key: locationProp.key || "default",
-    mask: void 0
+    key: locationProp.key || "default"
   };
   let staticNavigator = getStatelessNavigator();
   return React11.createElement(
@@ -11497,7 +11081,7 @@ function StaticRouter({
       navigationType: action,
       navigator: staticNavigator,
       static: true,
-      useTransitions: false
+      unstable_useTransitions: false
     }
   );
 }
@@ -11538,16 +11122,14 @@ function StaticRouterProvider({
       navigationType: state.historyAction,
       navigator: dataRouterContext.navigator,
       static: dataRouterContext.static,
-      useTransitions: false
+      unstable_useTransitions: false
     },
     React11.createElement(
       DataRoutes2,
       {
-        manifest: router2.manifest,
         routes: router2.routes,
         future: router2.future,
-        state,
-        isStatic: true
+        state
       }
     )
   ))))), hydrateScript ? React11.createElement(
@@ -11558,6 +11140,13 @@ function StaticRouterProvider({
       dangerouslySetInnerHTML: { __html: hydrateScript }
     }
   ) : null);
+}
+function DataRoutes2({
+  routes,
+  future,
+  state
+}) {
+  return useRoutesImpl(routes, void 0, state, void 0, future);
 }
 function serializeErrors(errors) {
   if (!errors) return null;
@@ -11642,7 +11231,6 @@ function createStaticRouter(routes, context, opts = {}) {
     get future() {
       return {
         v8_middleware: false,
-        v8_passThroughRequests: false,
         ...opts == null ? void 0 : opts.future
       };
     },
@@ -11655,7 +11243,6 @@ function createStaticRouter(routes, context, opts = {}) {
         actionData: context.actionData,
         errors: context.errors,
         initialized: true,
-        renderFallback: false,
         navigation: IDLE_NAVIGATION,
         restoreScrollPosition: null,
         preventScrollReset: false,
@@ -11666,12 +11253,6 @@ function createStaticRouter(routes, context, opts = {}) {
     },
     get routes() {
       return dataRoutes;
-    },
-    get branches() {
-      return opts.branches;
-    },
-    get manifest() {
-      return manifest;
     },
     get window() {
       return void 0;
@@ -11741,7 +11322,7 @@ function encodeLocation(to) {
 }
 var ABSOLUTE_URL_REGEX3 = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
-// node_modules/react-router/dist/development/chunk-RMD3H4O3.mjs
+// node_modules/react-router/dist/development/chunk-FNSCYPCZ.mjs
 var React12 = __toESM(require_react(), 1);
 var React22 = __toESM(require_react(), 1);
 var import_cookie = __toESM(require_dist(), 1);
@@ -11779,9 +11360,7 @@ function ServerRouter({
       delete context.staticHandlerContext.loaderData[routeId];
     }
   }
-  let router2 = createStaticRouter(routes, context.staticHandlerContext, {
-    branches: context.branches
-  });
+  let router2 = createStaticRouter(routes, context.staticHandlerContext);
   return React12.createElement(React12.Fragment, null, React12.createElement(
     FrameworkContext.Provider,
     {
@@ -11829,7 +11408,7 @@ function createRoutesStub(routes, _context) {
     if (routerRef.current == null) {
       frameworkContextRef.current = {
         future: {
-          v8_passThroughRequests: (future == null ? void 0 : future.v8_passThroughRequests) === true,
+          unstable_subResourceIntegrity: (future == null ? void 0 : future.unstable_subResourceIntegrity) === true,
           v8_middleware: (future == null ? void 0 : future.v8_middleware) === true,
           unstable_trailingSlashAwareDataRequests: (future == null ? void 0 : future.unstable_trailingSlashAwareDataRequests) === true
         },
@@ -11846,7 +11425,7 @@ function createRoutesStub(routes, _context) {
       };
       let patched = processRoutes(
         // @ts-expect-error `StubRouteObject` is stricter about `loader`/`action`
-        // types compared to `RouteObject`
+        // types compared to `AgnosticRouteObject`
         convertRoutesToDataRoutes(routes, (r) => r),
         _context !== void 0 ? _context : (future == null ? void 0 : future.v8_middleware) ? new RouterContextProvider() : {},
         frameworkContextRef.current.manifest,
@@ -12167,43 +11746,25 @@ function serializeErrors2(errors, serverMode) {
   }
   return serialized;
 }
-function invariant3(value, message) {
-  if (value === false || value === null || typeof value === "undefined") {
-    console.error(
-      "The following error is a bug in React Router; please open an issue! https://github.com/remix-run/react-router/issues/new/choose"
-    );
-    throw new Error(message);
-  }
-}
-function matchServerRoutes(manifest, dataRoutes, branches, pathname, basename) {
-  let matches = matchRoutesImpl(
-    dataRoutes,
+function matchServerRoutes(routes, pathname, basename) {
+  let matches = matchRoutes(
+    routes,
     pathname,
-    basename ?? "/",
-    false,
-    branches
+    basename
   );
   if (!matches) return null;
-  return matches.map((match) => {
-    let route = manifest[match.route.id];
-    invariant3(
-      route,
-      `Route with id "${match.route.id}" not found in manifest.`
-    );
-    return {
-      params: match.params,
-      pathname: match.pathname,
-      route
-    };
-  });
+  return matches.map((match) => ({
+    params: match.params,
+    pathname: match.pathname,
+    route: match.route
+  }));
 }
-async function callRouteHandler(handler, args, future) {
+async function callRouteHandler(handler, args) {
   let result = await handler({
-    request: future.v8_passThroughRequests ? args.request : stripRoutesParam(stripIndexParam2(args.request)),
-    url: args.url,
+    request: stripRoutesParam(stripIndexParam2(args.request)),
     params: args.params,
     context: args.context,
-    pattern: args.pattern
+    unstable_pattern: args.unstable_pattern
   });
   if (isDataWithResponseInit(result) && result.init && result.init.status && isRedirectStatusCode(result.init.status)) {
     throw new Response(null, result.init);
@@ -12248,6 +11809,14 @@ function stripRoutesParam(request) {
   }
   return new Request(url.href, init);
 }
+function invariant3(value, message) {
+  if (value === false || value === null || typeof value === "undefined") {
+    console.error(
+      "The following error is a bug in React Router; please open an issue! https://github.com/remix-run/react-router/issues/new/choose"
+    );
+    throw new Error(message);
+  }
+}
 var globalDevServerHooksKey = "__reactRouterDevServerHooks";
 function setDevServerHooks(devServerHooks) {
   globalThis[globalDevServerHooksKey] = devServerHooks;
@@ -12256,9 +11825,10 @@ function getDevServerHooks() {
   return globalThis[globalDevServerHooksKey];
 }
 function getBuildTimeHeader(request, headerName) {
+  var _a;
   if (typeof process !== "undefined") {
     try {
-      if (process.env.hasOwnProperty("IS_RR_BUILD_REQUEST") && process.env.IS_RR_BUILD_REQUEST === "yes") {
+      if (((_a = process.env) == null ? void 0 : _a.IS_RR_BUILD_REQUEST) === "yes") {
         return request.headers.get(headerName);
       }
     } catch (e) {
@@ -12278,6 +11848,12 @@ function groupRoutesByParentId2(manifest) {
     }
   });
   return routes;
+}
+function createRoutes(manifest, parentId = "", routesByParentId = groupRoutesByParentId2(manifest)) {
+  return (routesByParentId[parentId] || []).map((route) => ({
+    ...route,
+    children: createRoutes(manifest, route.id, routesByParentId)
+  }));
 }
 function createStaticHandlerDataRoutes(manifest, future, parentId = "", routesByParentId = groupRoutesByParentId2(manifest)) {
   return (routesByParentId[parentId] || []).map((route) => {
@@ -12329,14 +11905,10 @@ function createStaticHandlerDataRoutes(manifest, future, parentId = "", routesBy
             return result.data;
           }
         }
-        let val = await callRouteHandler(
-          route.module.loader,
-          args,
-          future
-        );
+        let val = await callRouteHandler(route.module.loader, args);
         return val;
       } : void 0,
-      action: route.module.action ? (args) => callRouteHandler(route.module.action, args, future) : void 0,
+      action: route.module.action ? (args) => callRouteHandler(route.module.action, args) : void 0,
       handle: route.module.handle
     };
     return route.index ? {
@@ -12428,14 +12000,7 @@ function prependCookies(parentHeaders, childHeaders) {
 }
 function throwIfPotentialCSRFAttack(headers, allowedActionOrigins) {
   let originHeader = headers.get("origin");
-  let originDomain = null;
-  try {
-    originDomain = typeof originHeader === "string" && originHeader !== "null" ? new URL(originHeader).host : originHeader;
-  } catch {
-    throw new Error(
-      `\`origin\` header is not a valid URL. Aborting the action.`
-    );
-  }
+  let originDomain = typeof originHeader === "string" && originHeader !== "null" ? new URL(originHeader).host : originHeader;
   let host = parseHostHeader(headers);
   if (originDomain && (!host || originDomain !== host.value)) {
     if (!isAllowedOrigin(originDomain, allowedActionOrigins)) {
@@ -12458,6 +12023,9 @@ function matchWildcardDomain(domain, pattern) {
     return false;
   }
   if (domainParts.length < patternParts.length) {
+    return false;
+  }
+  if (patternParts.length === 1 && (patternParts[0] === "*" || patternParts[0] === "**")) {
     return false;
   }
   while (patternParts.length) {
@@ -12508,54 +12076,17 @@ function parseHostHeader(headers) {
     value: hostHeader
   } : void 0;
 }
-function getNormalizedPath(request, basename, future) {
-  basename = basename || "/";
-  let url = new URL(request.url);
-  let pathname = url.pathname;
-  if (future == null ? void 0 : future.unstable_trailingSlashAwareDataRequests) {
-    if (pathname.endsWith("/_.data")) {
-      pathname = pathname.replace(/_\.data$/, "");
-    } else {
-      pathname = pathname.replace(/\.data$/, "");
-    }
-  } else {
-    if (stripBasename(pathname, basename) === "/_root.data") {
-      pathname = basename;
-    } else if (pathname.endsWith(".data")) {
-      pathname = pathname.replace(/\.data$/, "");
-    }
-    if (stripBasename(pathname, basename) !== "/" && pathname.endsWith("/")) {
-      pathname = pathname.slice(0, -1);
-    }
-  }
-  let searchParams = new URLSearchParams(url.search);
-  searchParams.delete("_routes");
-  let search = searchParams.toString();
-  if (search) {
-    search = `?${search}`;
-  }
-  return {
-    pathname,
-    search,
-    // No hashes on the server
-    hash: ""
-  };
-}
 var SERVER_NO_BODY_STATUS_CODES = /* @__PURE__ */ new Set([
   ...NO_BODY_STATUS_CODES,
   304
 ]);
 async function singleFetchAction(build, serverMode, staticHandler, request, handlerUrl, loadContext, handleError) {
   try {
-    try {
-      throwIfPotentialCSRFAttack(
-        request.headers,
-        Array.isArray(build.allowedActionOrigins) ? build.allowedActionOrigins : []
-      );
-    } catch (e) {
-      return handleQueryError(new Error("Bad Request"), 400);
-    }
-    let handlerRequest = build.future.v8_passThroughRequests ? request : new Request(handlerUrl, {
+    throwIfPotentialCSRFAttack(
+      request.headers,
+      Array.isArray(build.allowedActionOrigins) ? build.allowedActionOrigins : []
+    );
+    let handlerRequest = new Request(handlerUrl, {
       method: request.method,
       body: request.body,
       headers: request.headers,
@@ -12573,8 +12104,7 @@ async function singleFetchAction(build, serverMode, staticHandler, request, hand
         } catch (error) {
           return handleQueryError(error);
         }
-      } : void 0,
-      normalizePath: (r) => getNormalizedPath(r, build.basename, build.future)
+      } : void 0
     });
     return handleQueryResult(result);
   } catch (error) {
@@ -12583,12 +12113,12 @@ async function singleFetchAction(build, serverMode, staticHandler, request, hand
   function handleQueryResult(result) {
     return isResponse(result) ? result : staticContextToResponse(result);
   }
-  function handleQueryError(error, status = 500) {
+  function handleQueryError(error) {
     handleError(error);
     return generateSingleFetchResponse(request, build, serverMode, {
       result: { error },
       headers: new Headers(),
-      status
+      status: 500
     });
   }
   function staticContextToResponse(context) {
@@ -12623,7 +12153,7 @@ async function singleFetchLoaders(build, serverMode, staticHandler, request, han
   let routesParam = new URL(request.url).searchParams.get("_routes");
   let loadRouteIds = routesParam ? new Set(routesParam.split(",")) : null;
   try {
-    let handlerRequest = build.future.v8_passThroughRequests ? request : new Request(handlerUrl, {
+    let handlerRequest = new Request(handlerUrl, {
       headers: request.headers,
       signal: request.signal
     });
@@ -12638,8 +12168,7 @@ async function singleFetchLoaders(build, serverMode, staticHandler, request, han
         } catch (error) {
           return handleQueryError(error);
         }
-      } : void 0,
-      normalizePath: (r) => getNormalizedPath(r, build.basename, build.future)
+      } : void 0
     });
     return handleQueryResult(result);
   } catch (error) {
@@ -12757,24 +12286,12 @@ function getSingleFetchRedirect(status, headers, basename) {
 function encodeViaTurboStream(data2, requestSignal, streamTimeout, serverMode) {
   let controller = new AbortController();
   let timeoutId = setTimeout(
-    () => {
-      controller.abort(new Error("Server Timeout"));
-      cleanupCallbacks();
-    },
+    () => controller.abort(new Error("Server Timeout")),
     typeof streamTimeout === "number" ? streamTimeout : 4950
   );
-  let abortControllerOnRequestAbort = () => {
-    controller.abort(requestSignal.reason);
-    cleanupCallbacks();
-  };
-  requestSignal.addEventListener("abort", abortControllerOnRequestAbort);
-  let cleanupCallbacks = () => {
-    clearTimeout(timeoutId);
-    requestSignal.removeEventListener("abort", abortControllerOnRequestAbort);
-  };
+  requestSignal.addEventListener("abort", () => clearTimeout(timeoutId));
   return encode(data2, {
     signal: controller.signal,
-    onComplete: cleanupCallbacks,
     plugins: [
       (value) => {
         if (value instanceof Error) {
@@ -12804,12 +12321,12 @@ function encodeViaTurboStream(data2, requestSignal, streamTimeout, serverMode) {
   });
 }
 function derive(build, mode) {
+  let routes = createRoutes(build.routes);
   let dataRoutes = createStaticHandlerDataRoutes(build.routes, build.future);
   let serverMode = isServerMode(mode) ? mode : "production";
   let staticHandler = createStaticHandler(dataRoutes, {
     basename: build.basename,
-    instrumentations: build.entry.module.instrumentations,
-    future: build.future
+    unstable_instrumentations: build.entry.module.unstable_instrumentations
   });
   let errorHandler = build.entry.module.handleError || ((error, { request }) => {
     if (serverMode !== "test" && !request.signal.aborted) {
@@ -12846,23 +12363,36 @@ function derive(build, mode) {
     } else {
       loadContext = initialContext || {};
     }
-    let requestUrl = new URL(request.url);
-    let normalizedPathname = getNormalizedPath(
-      request,
-      build.basename,
-      build.future
-    ).pathname;
+    let url = new URL(request.url);
+    let normalizedBasename = build.basename || "/";
+    let normalizedPath = url.pathname;
+    if (build.future.unstable_trailingSlashAwareDataRequests) {
+      if (normalizedPath.endsWith("/_.data")) {
+        normalizedPath = normalizedPath.replace(/_.data$/, "");
+      } else {
+        normalizedPath = normalizedPath.replace(/\.data$/, "");
+      }
+    } else {
+      if (stripBasename(normalizedPath, normalizedBasename) === "/_root.data") {
+        normalizedPath = normalizedBasename;
+      } else if (normalizedPath.endsWith(".data")) {
+        normalizedPath = normalizedPath.replace(/\.data$/, "");
+      }
+      if (stripBasename(normalizedPath, normalizedBasename) !== "/" && normalizedPath.endsWith("/")) {
+        normalizedPath = normalizedPath.slice(0, -1);
+      }
+    }
     let isSpaMode = getBuildTimeHeader(request, "X-React-Router-SPA-Mode") === "yes";
     if (!build.ssr) {
-      let decodedPath = decodeURI(normalizedPathname);
-      if (build.basename && build.basename !== "/") {
-        let strippedPath = stripBasename(decodedPath, build.basename);
+      let decodedPath = decodeURI(normalizedPath);
+      if (normalizedBasename !== "/") {
+        let strippedPath = stripBasename(decodedPath, normalizedBasename);
         if (strippedPath == null) {
           errorHandler(
             new ErrorResponseImpl(
               404,
               "Not Found",
-              `Refusing to prerender the \`${decodedPath}\` path because it does not start with the basename \`${build.basename}\``
+              `Refusing to prerender the \`${decodedPath}\` path because it does not start with the basename \`${normalizedBasename}\``
             ),
             {
               context: loadContext,
@@ -12880,7 +12410,7 @@ function derive(build, mode) {
       if (build.prerender.length === 0) {
         isSpaMode = true;
       } else if (!build.prerender.includes(decodedPath) && !build.prerender.includes(decodedPath + "/")) {
-        if (requestUrl.pathname.endsWith(".data")) {
+        if (url.pathname.endsWith(".data")) {
           errorHandler(
             new ErrorResponseImpl(
               404,
@@ -12904,40 +12434,36 @@ function derive(build, mode) {
     }
     let manifestUrl = getManifestPath(
       build.routeDiscovery.manifestPath,
-      build.basename
+      normalizedBasename
     );
-    if (requestUrl.pathname === manifestUrl) {
+    if (url.pathname === manifestUrl) {
       try {
-        let res = await handleManifestRequest(
-          build,
-          staticHandler.dataRoutes,
-          staticHandler._internalRouteBranches,
-          requestUrl
-        );
+        let res = await handleManifestRequest(build, routes, url);
         return res;
       } catch (e) {
         handleError(e);
         return new Response("Unknown Server Error", { status: 500 });
       }
     }
-    let matches = matchServerRoutes(
-      build.routes,
-      staticHandler.dataRoutes,
-      staticHandler._internalRouteBranches,
-      normalizedPathname,
-      build.basename
-    );
+    let matches = matchServerRoutes(routes, normalizedPath, build.basename);
     if (matches && matches.length > 0) {
       Object.assign(params, matches[0].params);
     }
     let response;
-    if (requestUrl.pathname.endsWith(".data")) {
+    if (url.pathname.endsWith(".data")) {
+      let handlerUrl = new URL(request.url);
+      handlerUrl.pathname = normalizedPath;
+      let singleFetchMatches = matchServerRoutes(
+        routes,
+        handlerUrl.pathname,
+        build.basename
+      );
       response = await handleSingleFetchRequest(
         serverMode,
         build,
         staticHandler,
         request,
-        normalizedPathname,
+        handlerUrl,
         loadContext,
         handleError
       );
@@ -12952,7 +12478,7 @@ function derive(build, mode) {
       if (build.entry.module.handleDataRequest) {
         response = await build.entry.module.handleDataRequest(response, {
           context: loadContext,
-          params: matches ? matches[0].params : {},
+          params: singleFetchMatches ? singleFetchMatches[0].params : {},
           request
         });
         if (isRedirectResponse(response)) {
@@ -12975,7 +12501,7 @@ function derive(build, mode) {
         handleError
       );
     } else {
-      let { pathname } = requestUrl;
+      let { pathname } = url;
       let criticalCss = void 0;
       if (build.unstable_getCriticalCss) {
         criticalCss = await build.unstable_getCriticalCss({ pathname });
@@ -13002,13 +12528,15 @@ function derive(build, mode) {
     }
     return response;
   };
-  if (build.entry.module.instrumentations) {
+  if (build.entry.module.unstable_instrumentations) {
     requestHandler = instrumentHandler(
       requestHandler,
-      build.entry.module.instrumentations.map((i) => i.handler).filter(Boolean)
+      build.entry.module.unstable_instrumentations.map((i) => i.handler).filter(Boolean)
     );
   }
   return {
+    routes,
+    dataRoutes,
     serverMode,
     staticHandler,
     errorHandler,
@@ -13017,6 +12545,7 @@ function derive(build, mode) {
 }
 var createRequestHandler = (build, mode) => {
   let _build;
+  let routes;
   let serverMode;
   let staticHandler;
   let errorHandler;
@@ -13025,12 +12554,14 @@ var createRequestHandler = (build, mode) => {
     _build = typeof build === "function" ? await build() : build;
     if (typeof build === "function") {
       let derived = derive(_build, mode);
+      routes = derived.routes;
       serverMode = derived.serverMode;
       staticHandler = derived.staticHandler;
       errorHandler = derived.errorHandler;
       _requestHandler = derived.requestHandler;
-    } else if (!serverMode || !staticHandler || !errorHandler || !_requestHandler) {
+    } else if (!routes || !serverMode || !staticHandler || !errorHandler || !_requestHandler) {
       let derived = derive(_build, mode);
+      routes = derived.routes;
       serverMode = derived.serverMode;
       staticHandler = derived.staticHandler;
       errorHandler = derived.errorHandler;
@@ -13039,19 +12570,13 @@ var createRequestHandler = (build, mode) => {
     return _requestHandler(request, initialContext);
   };
 };
-async function handleManifestRequest(build, dataRoutes, branches, url) {
+async function handleManifestRequest(build, routes, url) {
   if (build.assets.version !== url.searchParams.get("version")) {
     return new Response(null, {
       status: 204,
       headers: {
         "X-Remix-Reload-Document": "true"
       }
-    });
-  }
-  if (url.toString().length > URL_LIMIT) {
-    return new Response(null, {
-      statusText: "Bad Request",
-      status: 400
     });
   }
   let patches = {};
@@ -13070,13 +12595,7 @@ async function handleManifestRequest(build, dataRoutes, branches, url) {
       });
     });
     for (let path of paths) {
-      let matches = matchServerRoutes(
-        build.routes,
-        dataRoutes,
-        branches,
-        path,
-        build.basename
-      );
+      let matches = matchServerRoutes(routes, path, build.basename);
       if (matches) {
         for (let match of matches) {
           let routeId = match.route.id;
@@ -13095,9 +12614,7 @@ async function handleManifestRequest(build, dataRoutes, branches, url) {
   }
   return new Response("Invalid Request", { status: 400 });
 }
-async function handleSingleFetchRequest(serverMode, build, staticHandler, request, normalizedPath, loadContext, handleError) {
-  let handlerUrl = new URL(request.url);
-  handlerUrl.pathname = normalizedPath;
+async function handleSingleFetchRequest(serverMode, build, staticHandler, request, handlerUrl, loadContext, handleError) {
   let response = request.method !== "GET" ? await singleFetchAction(
     build,
     serverMode,
@@ -13120,15 +12637,10 @@ async function handleSingleFetchRequest(serverMode, build, staticHandler, reques
 async function handleDocumentRequest(serverMode, build, staticHandler, request, loadContext, handleError, isSpaMode, criticalCss) {
   try {
     if (request.method === "POST") {
-      try {
-        throwIfPotentialCSRFAttack(
-          request.headers,
-          Array.isArray(build.allowedActionOrigins) ? build.allowedActionOrigins : []
-        );
-      } catch (e) {
-        handleError(e);
-        return new Response("Bad Request", { status: 400 });
-      }
+      throwIfPotentialCSRFAttack(
+        request.headers,
+        Array.isArray(build.allowedActionOrigins) ? build.allowedActionOrigins : []
+      );
     }
     let result = await staticHandler.query(request, {
       requestContext: loadContext,
@@ -13143,8 +12655,7 @@ async function handleDocumentRequest(serverMode, build, staticHandler, request, 
           handleError(error);
           return new Response(null, { status: 500 });
         }
-      } : void 0,
-      normalizePath: (r) => getNormalizedPath(r, build.basename, build.future)
+      } : void 0
     });
     if (!isResponse(result)) {
       result = await renderHtml(result, isSpaMode);
@@ -13181,7 +12692,6 @@ async function handleDocumentRequest(serverMode, build, staticHandler, request, 
     };
     let entryContext = {
       manifest: build.assets,
-      branches: staticHandler._internalRouteBranches,
       routeModules: createEntryRouteModules(build.routes),
       staticHandlerContext: context,
       criticalCss,
@@ -13277,8 +12787,7 @@ async function handleResourceRequest(serverMode, build, staticHandler, routeId, 
         } catch (error) {
           return handleQueryRouteError(error);
         }
-      } : void 0,
-      normalizePath: (r) => getNormalizedPath(r, build.basename, build.future)
+      } : void 0
     });
     return handleQueryRouteResult(result);
   } catch (error) {
@@ -13722,7 +13231,6 @@ function populateRSCRouteModules(routeModules, matches) {
   }
 }
 var noopComponent = () => null;
-var defaultManifestPath = "/__manifest";
 var REACT_USE = "use";
 var useImpl = React42[REACT_USE];
 function useSafe(promise) {
@@ -14085,9 +13593,8 @@ function RSCStaticRouter({ getPayload }) {
       // These flags have no runtime impact so can always be false.  If we add
       // flags that drive runtime behavior they'll need to be proxied through.
       v8_middleware: false,
-      unstable_trailingSlashAwareDataRequests: true,
-      // always on for RSC
-      v8_passThroughRequests: true
+      unstable_subResourceIntegrity: false,
+      unstable_trailingSlashAwareDataRequests: true
       // always on for RSC
     },
     isSpaMode: false,
@@ -14102,10 +13609,7 @@ function RSCStaticRouter({ getPayload }) {
         imports: []
       }
     },
-    routeDiscovery: payload.routeDiscovery.mode === "initial" ? { mode: "initial", manifestPath: defaultManifestPath } : {
-      mode: "lazy",
-      manifestPath: payload.routeDiscovery.manifestPath || defaultManifestPath
-    },
+    routeDiscovery: { mode: "lazy", manifestPath: "/__manifest" },
     routeModules: createRSCRouteModules(payload)
   };
   return React42.createElement(RSCRouterContext.Provider, { value: true }, React42.createElement(RSCRouterGlobalErrorBoundary, { location: payload.location }, React42.createElement(FrameworkContext.Provider, { value: frameworkContext }, React42.createElement(
@@ -14228,7 +13732,7 @@ function initSsrInfo() {
 }
 function createHydratedRouter({
   getContext,
-  instrumentations
+  unstable_instrumentations
 }) {
   var _a, _b;
   initSsrInfo();
@@ -14292,12 +13796,6 @@ function createHydratedRouter({
       hydrationData.errors = deserializeErrors2(hydrationData.errors);
     }
   }
-  if (window.history.state && window.history.state.masked) {
-    window.history.replaceState(
-      { ...window.history.state, masked: void 0 },
-      ""
-    );
-  }
   let router2 = createRouter({
     routes,
     history: createBrowserHistory(),
@@ -14305,10 +13803,10 @@ function createHydratedRouter({
     getContext,
     hydrationData,
     hydrationRouteProperties,
-    instrumentations,
+    unstable_instrumentations,
     mapRouteProperties,
     future: {
-      v8_passThroughRequests: ssrInfo.context.future.v8_passThroughRequests
+      middleware: ssrInfo.context.future.v8_middleware
     },
     dataStrategy: getTurboStreamSingleFetchDataStrategy(
       () => router2,
@@ -14319,7 +13817,6 @@ function createHydratedRouter({
       ssrInfo.context.future.unstable_trailingSlashAwareDataRequests
     ),
     patchRoutesOnNavigation: getPatchRoutesOnNavigationFunction(
-      () => router2,
       ssrInfo.manifest,
       ssrInfo.routeModules,
       ssrInfo.context.ssr,
@@ -14342,7 +13839,7 @@ function HydratedRouter(props) {
   if (!router) {
     router = createHydratedRouter({
       getContext: props.getContext,
-      instrumentations: props.instrumentations
+      unstable_instrumentations: props.unstable_instrumentations
     });
   }
   let [criticalCss, setCriticalCss] = React23.useState(
@@ -14403,7 +13900,7 @@ function HydratedRouter(props) {
         RouterProvider2,
         {
           router,
-          useTransitions: props.useTransitions,
+          unstable_useTransitions: props.unstable_useTransitions,
           onError: props.onError
         }
       ))
@@ -14545,9 +14042,9 @@ export {
 };
 /*! Bundled license information:
 
-react-router/dist/development/chunk-5KNZJZUH.mjs:
+react-router/dist/development/chunk-EPOLDU6W.mjs:
   (**
-   * react-router v7.15.0
+   * react-router v7.12.0
    *
    * Copyright (c) Remix Software Inc.
    *
@@ -14557,9 +14054,9 @@ react-router/dist/development/chunk-5KNZJZUH.mjs:
    * @license MIT
    *)
 
-react-router/dist/development/chunk-RMD3H4O3.mjs:
+react-router/dist/development/chunk-FNSCYPCZ.mjs:
   (**
-   * react-router v7.15.0
+   * react-router v7.12.0
    *
    * Copyright (c) Remix Software Inc.
    *
@@ -14571,7 +14068,7 @@ react-router/dist/development/chunk-RMD3H4O3.mjs:
 
 react-router/dist/development/dom-export.mjs:
   (**
-   * react-router v7.15.0
+   * react-router v7.12.0
    *
    * Copyright (c) Remix Software Inc.
    *
@@ -14583,7 +14080,7 @@ react-router/dist/development/dom-export.mjs:
 
 react-router/dist/development/index.mjs:
   (**
-   * react-router v7.15.0
+   * react-router v7.12.0
    *
    * Copyright (c) Remix Software Inc.
    *
@@ -14595,7 +14092,7 @@ react-router/dist/development/index.mjs:
 
 react-router-dom/dist/index.mjs:
   (**
-   * react-router-dom v7.15.0
+   * react-router-dom v7.12.0
    *
    * Copyright (c) Remix Software Inc.
    *
