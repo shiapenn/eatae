@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
-import { Hero } from '@/components/Hero';
-import { Manifesto } from '@/components/Manifesto';
-import { PageFlipIndicator } from '@/components/PageFlipIndicator';
+import { useState, useCallback, useEffect } from "react";
+import { Hero } from "@/components/Hero";
+import { Manifesto } from "@/components/Manifesto";
+import { PageFlipIndicator } from "@/components/PageFlipIndicator";
 
 interface BookFlipContainerProps {
   onStart: () => void;
@@ -14,22 +14,22 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
 
   // Check for reduced motion preference
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(mediaQuery.matches);
-    
+
     const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
+    mediaQuery.addEventListener("change", handler);
+    return () => mediaQuery.removeEventListener("change", handler);
   }, []);
 
   const handleFlipToManifesto = useCallback(() => {
     if (isAnimating) return;
-    
+
     if (prefersReducedMotion) {
       setShowManifesto(true);
       return;
     }
-    
+
     setIsAnimating(true);
     // Start flip animation
     setTimeout(() => {
@@ -42,12 +42,12 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
 
   const handleFlipBack = useCallback(() => {
     if (isAnimating) return;
-    
+
     if (prefersReducedMotion) {
       setShowManifesto(false);
       return;
     }
-    
+
     setIsAnimating(true);
     setTimeout(() => {
       setShowManifesto(false);
@@ -58,72 +58,71 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
   }, [isAnimating, prefersReducedMotion]);
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ perspective: '2000px', height: '100dvh' }}>
+    <div
+      className="relative w-full overflow-hidden"
+      style={{ perspective: "2000px", height: "100dvh" }}
+    >
       {/* Hero Page (Screen 1) */}
       <div
         className={`w-full transition-all ${
-          prefersReducedMotion 
-            ? 'duration-200' 
-            : 'duration-700'
+          prefersReducedMotion ? "duration-200" : "duration-700"
         } ${
           prefersReducedMotion
-            ? (showManifesto ? 'opacity-0 pointer-events-none absolute inset-0' : 'opacity-100')
-            : ''
+            ? showManifesto
+              ? "opacity-0 pointer-events-none absolute inset-0"
+              : "opacity-100"
+            : ""
         }`}
         style={
           prefersReducedMotion
             ? {}
             : {
-                transformStyle: 'preserve-3d',
-                transform: showManifesto 
-                  ? 'rotateY(-180deg)' 
-                  : isAnimating 
-                    ? 'rotateY(-90deg)' 
-                    : 'rotateY(0deg)',
-                transformOrigin: 'left center',
-                backfaceVisibility: 'hidden',
-                transition: 'transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)',
-                position: showManifesto ? 'absolute' : 'relative',
+                transformStyle: "preserve-3d",
+                transform: showManifesto
+                  ? "rotateY(-180deg)"
+                  : isAnimating
+                    ? "rotateY(-90deg)"
+                    : "rotateY(0deg)",
+                transformOrigin: "left center",
+                backfaceVisibility: "hidden",
+                transition: "transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)",
+                position: showManifesto ? "absolute" : "relative",
                 inset: showManifesto ? 0 : undefined,
-                pointerEvents: showManifesto ? 'none' : 'auto',
+                pointerEvents: showManifesto ? "none" : "auto",
               }
         }
       >
         <Hero onStart={onStart} />
-        {!showManifesto && !isAnimating && (
-          <PageFlipIndicator onClick={handleFlipToManifesto} />
-        )}
+        {!showManifesto && !isAnimating && <PageFlipIndicator onClick={handleFlipToManifesto} />}
       </div>
 
       {/* Manifesto Page (Screen 2) */}
       <div
         className={`w-full ${
-          prefersReducedMotion 
-            ? `transition-opacity duration-200 ${showManifesto ? 'opacity-100' : 'opacity-0 pointer-events-none absolute inset-0'}`
-            : ''
+          prefersReducedMotion
+            ? `transition-opacity duration-200 ${showManifesto ? "opacity-100" : "opacity-0 pointer-events-none absolute inset-0"}`
+            : ""
         }`}
         style={
           prefersReducedMotion
             ? {}
             : {
-                transformStyle: 'preserve-3d',
-                transform: showManifesto 
-                  ? 'rotateY(0deg)' 
-                  : isAnimating 
-                    ? 'rotateY(90deg)' 
-                    : 'rotateY(180deg)',
-                transformOrigin: 'left center',
-                backfaceVisibility: 'hidden',
-                transition: 'transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)',
-                position: !showManifesto ? 'absolute' : 'relative',
+                transformStyle: "preserve-3d",
+                transform: showManifesto
+                  ? "rotateY(0deg)"
+                  : isAnimating
+                    ? "rotateY(90deg)"
+                    : "rotateY(180deg)",
+                transformOrigin: "left center",
+                backfaceVisibility: "hidden",
+                transition: "transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)",
+                position: !showManifesto ? "absolute" : "relative",
                 inset: !showManifesto ? 0 : undefined,
-                pointerEvents: !showManifesto ? 'none' : 'auto',
+                pointerEvents: !showManifesto ? "none" : "auto",
               }
         }
       >
-        {(showManifesto || isAnimating) && (
-          <Manifesto onClose={handleFlipBack} />
-        )}
+        {(showManifesto || isAnimating) && <Manifesto onClose={handleFlipBack} />}
       </div>
     </div>
   );

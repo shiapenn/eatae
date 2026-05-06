@@ -1,30 +1,30 @@
 /**
  * MenuView Page
- * 
+ *
  * ## Modification Guide
  * - **Design Tweak**: Update tokens in index.css or tailwind.config.ts
  * - **Logic Swap**: Modify the useMenuData hook for different data sources
  * - **Data Source**: Fetches from saved_menus table via Supabase client
- * 
+ *
  * This page displays a shared menu accessible via permanent URL.
  * Guest access is allowed for viewing; interactive actions require auth.
  */
 
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
-import { supabase } from '@/integrations/supabase/client';
-import { GeneratedMenu, MenuInput } from '@/types/menu';
-import { MenuOutput } from '@/components/MenuOutput';
-import { AppHeader } from '@/components/AppHeader';
-import { AuthModal } from '@/components/AuthModal';
-import { LegalFooter } from '@/components/legal';
-import { useAuth } from '@/hooks/useAuth';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { supabase } from "@/integrations/supabase/client";
+import { GeneratedMenu, MenuInput } from "@/types/menu";
+import { MenuOutput } from "@/components/MenuOutput";
+import { AppHeader } from "@/components/AppHeader";
+import { AuthModal } from "@/components/AuthModal";
+import { LegalFooter } from "@/components/legal";
+import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-type MenuStatus = 'draft' | 'saved';
+type MenuStatus = "draft" | "saved";
 
 interface SavedMenuRecord {
   id: string;
@@ -42,36 +42,37 @@ export default function MenuView() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t } = useLanguage();
-  
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signup');
+  const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
 
   // Fetch menu data
   useEffect(() => {
     if (!menuId) {
-      setError('Menu not found');
+      setError("Menu not found");
       setLoading(false);
       return;
     }
 
     const fetchMenu = async () => {
       try {
-        const { data, error: fetchError } = await supabase
-          .rpc('get_shared_menu', { p_menu_id: menuId });
+        const { data, error: fetchError } = await supabase.rpc("get_shared_menu", {
+          p_menu_id: menuId,
+        });
 
         if (fetchError || !data || data.length === 0) {
-          setError('Menu not found');
-          if (fetchError) console.error('Fetch error:', fetchError);
+          setError("Menu not found");
+          if (fetchError) console.error("Fetch error:", fetchError);
           return;
         }
 
         setMenuRecord(data[0] as unknown as SavedMenuRecord);
       } catch (err) {
-        console.error('Error fetching menu:', err);
-        setError('Failed to load menu');
+        console.error("Error fetching menu:", err);
+        setError("Failed to load menu");
       } finally {
         setLoading(false);
       }
@@ -83,53 +84,51 @@ export default function MenuView() {
   const handleRegenerate = () => {
     // Navigate to home with the input to regenerate
     if (menuRecord) {
-      navigate('/', { state: { startInput: true, prefillInput: menuRecord.input_data } });
+      navigate("/", { state: { startInput: true, prefillInput: menuRecord.input_data } });
     }
   };
 
   const handleMenuSaved = () => {
     // Refresh the menu record to update status
     if (menuId) {
-      supabase
-        .rpc('get_shared_menu', { p_menu_id: menuId })
-        .then(({ data }) => {
-          if (data && data.length > 0) {
-            setMenuRecord(data[0] as unknown as SavedMenuRecord);
-          }
-        });
+      supabase.rpc("get_shared_menu", { p_menu_id: menuId }).then(({ data }) => {
+        if (data && data.length > 0) {
+          setMenuRecord(data[0] as unknown as SavedMenuRecord);
+        }
+      });
     }
   };
 
-  const openAuthModal = (mode: 'signin' | 'signup') => {
+  const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);
     setShowAuthModal(true);
   };
 
   const handleCreateNew = () => {
-    navigate('/');
+    navigate("/");
   };
 
   // Check if current user owns this menu
   const isOwner = menuRecord?.is_owner ?? false;
-  const isSaved = menuRecord?.status === 'saved';
+  const isSaved = menuRecord?.status === "saved";
 
   // OG meta data
-  const ogTitle = menuRecord?.carte_blanche_phrase || 'Shared Menu';
-  const ogDescription = menuRecord 
+  const ogTitle = menuRecord?.carte_blanche_phrase || "Shared Menu";
+  const ogDescription = menuRecord
     ? `${t.shareMenu.date}: ${new Date(menuRecord.dining_date).toLocaleDateString()} • ${menuRecord.location}`
-    : 'A personalized menu crafted by AI';
+    : "A personalized menu crafted by AI";
 
   if (loading) {
     return (
       <main className="min-h-screen bg-background flex flex-col">
         <AppHeader
           user={user}
-          onSignIn={() => openAuthModal('signin')}
-          onSignUp={() => openAuthModal('signup')}
+          onSignIn={() => openAuthModal("signin")}
+          onSignUp={() => openAuthModal("signup")}
           onCreateNew={handleCreateNew}
           showCreateButton={false}
           showAuthButtons={true}
-          onMenuClick={() => openAuthModal('signup')}
+          onMenuClick={() => openAuthModal("signup")}
         />
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-4">
@@ -150,26 +149,33 @@ export default function MenuView() {
         </Helmet>
         <AppHeader
           user={user}
-          onSignIn={() => openAuthModal('signin')}
-          onSignUp={() => openAuthModal('signup')}
+          onSignIn={() => openAuthModal("signin")}
+          onSignUp={() => openAuthModal("signup")}
           onCreateNew={handleCreateNew}
           showCreateButton={false}
           showAuthButtons={true}
-          onMenuClick={() => openAuthModal('signup')}
+          onMenuClick={() => openAuthModal("signup")}
         />
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
-            <h1 className="text-2xl font-serif text-charcoal">{t.menuView?.notFound || 'Menu Not Found'}</h1>
+            <h1 className="text-2xl font-serif text-charcoal">
+              {t.menuView?.notFound || "Menu Not Found"}
+            </h1>
             <p className="text-stone max-w-md">
-              {t.menuView?.notFoundDescription || 'This menu may have been deleted or the link is invalid.'}
+              {t.menuView?.notFoundDescription ||
+                "This menu may have been deleted or the link is invalid."}
             </p>
-            <Button variant="hero" onClick={() => navigate('/')}>
-              {t.menuView?.createNew || 'Create a New Menu'}
+            <Button variant="hero" onClick={() => navigate("/")}>
+              {t.menuView?.createNew || "Create a New Menu"}
             </Button>
           </div>
         </div>
         <LegalFooter />
-        <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
+        <AuthModal
+          open={showAuthModal}
+          onOpenChange={setShowAuthModal}
+          defaultMode={authModalMode}
+        />
       </main>
     );
   }
@@ -189,12 +195,12 @@ export default function MenuView() {
 
       <AppHeader
         user={user}
-        onSignIn={() => openAuthModal('signin')}
-        onSignUp={() => openAuthModal('signup')}
+        onSignIn={() => openAuthModal("signin")}
+        onSignUp={() => openAuthModal("signup")}
         onCreateNew={handleCreateNew}
         showCreateButton={true}
         showAuthButtons={true}
-        onMenuClick={() => openAuthModal('signup')}
+        onMenuClick={() => openAuthModal("signup")}
       />
 
       <div className="flex-1 flex flex-col pt-16">

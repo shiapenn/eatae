@@ -1,10 +1,10 @@
 // Usage Display Component
 // Shows current usage progress bars - separates weekly vs total limits
 
-import { Progress } from '@/components/ui/progress';
-import { UsageCounters, TierLimits } from '@/types/subscription';
-import { cn } from '@/lib/utils';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { Progress } from "@/components/ui/progress";
+import { UsageCounters, TierLimits } from "@/types/subscription";
+import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface UsageDisplayProps {
   usage: UsageCounters;
@@ -22,7 +22,14 @@ interface UsageBarProps {
   compact?: boolean;
 }
 
-function UsageBar({ label, current, max, unit, unlimitedLabel = "unlimited", compact }: UsageBarProps) {
+function UsageBar({
+  label,
+  current,
+  max,
+  unit,
+  unlimitedLabel = "unlimited",
+  compact,
+}: UsageBarProps) {
   const isUnlimited = max === -1;
   const percentage = isUnlimited ? 0 : Math.min((current / max) * 100, 100);
   const isNearLimit = !isUnlimited && percentage >= 80;
@@ -32,17 +39,20 @@ function UsageBar({ label, current, max, unit, unlimitedLabel = "unlimited", com
     <div className={cn("space-y-1", compact ? "text-xs" : "text-sm")}>
       <div className="flex justify-between">
         <span className="text-stone">{label}</span>
-        <span className={cn(
-          "font-medium",
-          isAtLimit ? "text-destructive" : isNearLimit ? "text-gold" : "text-charcoal"
-        )}>
-          {current}{isUnlimited ? '' : ` / ${max}`} {unit}
+        <span
+          className={cn(
+            "font-medium",
+            isAtLimit ? "text-destructive" : isNearLimit ? "text-gold" : "text-charcoal"
+          )}
+        >
+          {current}
+          {isUnlimited ? "" : ` / ${max}`} {unit}
           {isUnlimited && <span className="text-stone ml-1">({unlimitedLabel})</span>}
         </span>
       </div>
       {!isUnlimited && (
-        <Progress 
-          value={percentage} 
+        <Progress
+          value={percentage}
           className={cn(
             "h-2",
             isAtLimit ? "[&>div]:bg-destructive" : isNearLimit ? "[&>div]:bg-gold" : ""
@@ -54,9 +64,14 @@ function UsageBar({ label, current, max, unit, unlimitedLabel = "unlimited", com
 }
 
 // Weekly usage display (resets every Monday)
-export function UsageDisplay({ usage, limits, compact = false, showWeeklyOnly = false }: UsageDisplayProps) {
+export function UsageDisplay({
+  usage,
+  limits,
+  compact = false,
+  showWeeklyOnly = false,
+}: UsageDisplayProps) {
   const { t } = useLanguage();
-  
+
   return (
     <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar
@@ -99,7 +114,7 @@ interface TotalLimitsDisplayProps {
 
 export function TotalLimitsDisplay({ usage, limits, compact = false }: TotalLimitsDisplayProps) {
   const { t } = useLanguage();
-  
+
   return (
     <div className={cn("space-y-4", compact && "space-y-2")}>
       <UsageBar

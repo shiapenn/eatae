@@ -12,7 +12,7 @@
  *   To offload to an edge function, replace exported functions with fetch calls.
  */
 
-import { Solar, Lunar, JieQi } from 'lunar-typescript';
+import { Solar, Lunar, JieQi } from "lunar-typescript";
 
 // UTC+8 offset in milliseconds
 const UTC8_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -66,14 +66,14 @@ export function gregorianToLunar(date: Date): LunarDate {
   const utc8Date = toUTC8(date);
   const solar = Solar.fromDate(utc8Date);
   const lunar = solar.getLunar();
-  
+
   return {
     year: lunar.getYear(),
     month: Math.abs(lunar.getMonth()),
     day: lunar.getDay(),
     isLeapMonth: lunar.getMonth() < 0, // Negative month indicates leap month
     monthName: getMonthName(Math.abs(lunar.getMonth())),
-    monthNameCn: lunar.getMonthInChinese() + '\u6708',
+    monthNameCn: lunar.getMonthInChinese() + "\u6708",
     dayName: getDayName(lunar.getDay()),
     dayNameCn: lunar.getDayInChinese(),
     yearGanZhi: lunar.getYearInGanZhi(),
@@ -100,7 +100,7 @@ export function lunarToGregorian(lunarYear: number, lunarMonth: number, lunarDay
 export function getSolarTermsForYear(year: number): SolarTermInfo[] {
   const terms: SolarTermInfo[] = [];
   const seenTerms = new Set<string>();
-  
+
   // Scan from January of year to February of next year to catch all terms
   // Solar terms span about 15 days each
   for (let month = 1; month <= 12; month++) {
@@ -110,7 +110,7 @@ export function getSolarTermsForYear(year: number): SolarTermInfo[] {
         const solar = Solar.fromYmd(year, month, day);
         const lunar = solar.getLunar();
         const jieQi = lunar.getJieQi(); // Current jieqi name if on that day
-        
+
         if (jieQi) {
           const termId = getSolarTermId(jieQi);
           const uniqueKey = `${termId}-${year}-${month}`;
@@ -129,10 +129,10 @@ export function getSolarTermsForYear(year: number): SolarTermInfo[] {
       }
     }
   }
-  
+
   // Sort by date
   terms.sort((a, b) => a.date.getTime() - b.date.getTime());
-  
+
   return terms;
 }
 
@@ -144,12 +144,12 @@ export function getSolarTermForDate(date: Date): SolarTermInfo | null {
   const solar = Solar.fromDate(utc8Date);
   const lunar = solar.getLunar();
   const jieQi = lunar.getJieQi();
-  
+
   if (!jieQi) return null;
-  
+
   const termId = getSolarTermId(jieQi);
   if (!termId) return null;
-  
+
   return {
     id: termId,
     name: getSolarTermEnglishName(termId),
@@ -164,17 +164,17 @@ export function getSolarTermForDate(date: Date): SolarTermInfo | null {
 export function getNearestSolarTerm(date: Date, thresholdDays: number = 14): SolarTermInfo | null {
   const utc8Date = toUTC8(date);
   const year = utc8Date.getFullYear();
-  
+
   // Get terms for current year and adjacent years
   const allTerms = [
     ...getSolarTermsForYear(year - 1),
     ...getSolarTermsForYear(year),
     ...getSolarTermsForYear(year + 1),
   ];
-  
+
   let nearest: SolarTermInfo | null = null;
   let minDaysAway = Infinity;
-  
+
   for (const term of allTerms) {
     const daysAway = Math.abs(daysBetween(utc8Date, term.date));
     if (daysAway <= thresholdDays && daysAway < minDaysAway) {
@@ -182,7 +182,7 @@ export function getNearestSolarTerm(date: Date, thresholdDays: number = 14): Sol
       nearest = term;
     }
   }
-  
+
   return nearest;
 }
 
@@ -197,8 +197,19 @@ export function daysBetween(from: Date, to: Date): number {
 // ============= Helper Functions =============
 
 const MONTH_NAMES = [
-  '', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth',
-  'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'
+  "",
+  "First",
+  "Second",
+  "Third",
+  "Fourth",
+  "Fifth",
+  "Sixth",
+  "Seventh",
+  "Eighth",
+  "Ninth",
+  "Tenth",
+  "Eleventh",
+  "Twelfth",
 ];
 
 function getMonthName(month: number): string {
@@ -206,23 +217,23 @@ function getMonthName(month: number): string {
 }
 
 function getDayName(day: number): string {
-  const ordinal = day === 1 ? '1st' : day === 2 ? '2nd' : day === 3 ? '3rd' : `${day}th`;
+  const ordinal = day === 1 ? "1st" : day === 2 ? "2nd" : day === 3 ? "3rd" : `${day}th`;
   return ordinal;
 }
 
 const ZODIAC_MAP: Record<string, string> = {
-  '\u9F20': 'Rat',
-  '\u725B': 'Ox',
-  '\u864E': 'Tiger',
-  '\u5154': 'Rabbit',
-  '\u9F99': 'Dragon',
-  '\u86C7': 'Snake',
-  '\u9A6C': 'Horse',
-  '\u7F8A': 'Goat',
-  '\u7334': 'Monkey',
-  '\u9E21': 'Rooster',
-  '\u72D7': 'Dog',
-  '\u732A': 'Pig',
+  "\u9F20": "Rat",
+  "\u725B": "Ox",
+  "\u864E": "Tiger",
+  "\u5154": "Rabbit",
+  "\u9F99": "Dragon",
+  "\u86C7": "Snake",
+  "\u9A6C": "Horse",
+  "\u7F8A": "Goat",
+  "\u7334": "Monkey",
+  "\u9E21": "Rooster",
+  "\u72D7": "Dog",
+  "\u732A": "Pig",
 };
 
 function getZodiacEnglish(chinese: string): string {
@@ -231,30 +242,30 @@ function getZodiacEnglish(chinese: string): string {
 
 // Solar term ID mapping from Chinese names
 const SOLAR_TERM_ID_MAP: Record<string, string> = {
-  '\u7ACB\u6625': 'lichun',
-  '\u96E8\u6C34': 'yushui',
-  '\u60CA\u86F0': 'jingzhe',
-  '\u6625\u5206': 'chunfen',
-  '\u6E05\u660E': 'qingming',
-  '\u8C37\u96E8': 'guyu',
-  '\u7ACB\u590F': 'lixia',
-  '\u5C0F\u6EE1': 'xiaoman',
-  '\u8292\u79CD': 'mangzhong',
-  '\u590F\u81F3': 'xiazhi',
-  '\u5C0F\u6691': 'xiaoshu',
-  '\u5927\u6691': 'dashu',
-  '\u7ACB\u79CB': 'liqiu',
-  '\u5904\u6691': 'chushu',
-  '\u767D\u9732': 'bailu',
-  '\u79CB\u5206': 'qiufen',
-  '\u5BD2\u9732': 'hanlu',
-  '\u971C\u964D': 'shuangjiang',
-  '\u7ACB\u51AC': 'lidong',
-  '\u5C0F\u96EA': 'xiaoxue',
-  '\u5927\u96EA': 'daxue',
-  '\u51AC\u81F3': 'dongzhi',
-  '\u5C0F\u5BD2': 'xiaohan',
-  '\u5927\u5BD2': 'dahan',
+  "\u7ACB\u6625": "lichun",
+  "\u96E8\u6C34": "yushui",
+  "\u60CA\u86F0": "jingzhe",
+  "\u6625\u5206": "chunfen",
+  "\u6E05\u660E": "qingming",
+  "\u8C37\u96E8": "guyu",
+  "\u7ACB\u590F": "lixia",
+  "\u5C0F\u6EE1": "xiaoman",
+  "\u8292\u79CD": "mangzhong",
+  "\u590F\u81F3": "xiazhi",
+  "\u5C0F\u6691": "xiaoshu",
+  "\u5927\u6691": "dashu",
+  "\u7ACB\u79CB": "liqiu",
+  "\u5904\u6691": "chushu",
+  "\u767D\u9732": "bailu",
+  "\u79CB\u5206": "qiufen",
+  "\u5BD2\u9732": "hanlu",
+  "\u971C\u964D": "shuangjiang",
+  "\u7ACB\u51AC": "lidong",
+  "\u5C0F\u96EA": "xiaoxue",
+  "\u5927\u96EA": "daxue",
+  "\u51AC\u81F3": "dongzhi",
+  "\u5C0F\u5BD2": "xiaohan",
+  "\u5927\u5BD2": "dahan",
 };
 
 function getSolarTermId(jieQi: string): string | null {
@@ -262,30 +273,30 @@ function getSolarTermId(jieQi: string): string | null {
 }
 
 const SOLAR_TERM_ENGLISH_NAMES: Record<string, string> = {
-  'lichun': 'Start of Spring',
-  'yushui': 'Rain Water',
-  'jingzhe': 'Awakening of Insects',
-  'chunfen': 'Spring Equinox',
-  'qingming': 'Clear and Bright',
-  'guyu': 'Grain Rain',
-  'lixia': 'Start of Summer',
-  'xiaoman': 'Grain Buds',
-  'mangzhong': 'Grain in Ear',
-  'xiazhi': 'Summer Solstice',
-  'xiaoshu': 'Minor Heat',
-  'dashu': 'Major Heat',
-  'liqiu': 'Start of Autumn',
-  'chushu': 'End of Heat',
-  'bailu': 'White Dew',
-  'qiufen': 'Autumn Equinox',
-  'hanlu': 'Cold Dew',
-  'shuangjiang': 'Frost Descent',
-  'lidong': 'Start of Winter',
-  'xiaoxue': 'Minor Snow',
-  'daxue': 'Major Snow',
-  'dongzhi': 'Winter Solstice',
-  'xiaohan': 'Minor Cold',
-  'dahan': 'Major Cold',
+  lichun: "Start of Spring",
+  yushui: "Rain Water",
+  jingzhe: "Awakening of Insects",
+  chunfen: "Spring Equinox",
+  qingming: "Clear and Bright",
+  guyu: "Grain Rain",
+  lixia: "Start of Summer",
+  xiaoman: "Grain Buds",
+  mangzhong: "Grain in Ear",
+  xiazhi: "Summer Solstice",
+  xiaoshu: "Minor Heat",
+  dashu: "Major Heat",
+  liqiu: "Start of Autumn",
+  chushu: "End of Heat",
+  bailu: "White Dew",
+  qiufen: "Autumn Equinox",
+  hanlu: "Cold Dew",
+  shuangjiang: "Frost Descent",
+  lidong: "Start of Winter",
+  xiaoxue: "Minor Snow",
+  daxue: "Major Snow",
+  dongzhi: "Winter Solstice",
+  xiaohan: "Minor Cold",
+  dahan: "Major Cold",
 };
 
 export function getSolarTermEnglishName(id: string): string {

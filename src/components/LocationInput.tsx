@@ -79,7 +79,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const [useFallback, setUseFallback] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>(
-    language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN,
+    language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN
   );
   const [isSearching, setIsSearching] = useState(false);
 
@@ -117,7 +117,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
         if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
       }
     },
-    [onChange, onCurrencyDetected],
+    [onChange, onCurrencyDetected]
   );
 
   // Initialize Google Places Autocomplete
@@ -184,14 +184,20 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           signal: controller.signal,
           language,
         });
-        setSuggestions(results.length ? results : language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+        setSuggestions(
+          results.length
+            ? results
+            : language === "zh"
+              ? DEFAULT_SUGGESTIONS_ZH
+              : DEFAULT_SUGGESTIONS_EN
+        );
       } catch {
         setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
       } finally {
         setIsSearching(false);
       }
     },
-    [language],
+    [language]
   );
 
   // Fallback search with Nominatim - MODIFIED to handle pending searches
@@ -256,15 +262,18 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`,
-        { headers: { "Accept-Language": acceptLang } },
+        { headers: { "Accept-Language": acceptLang } }
       );
 
       if (!response.ok) return;
 
       const data = await response.json();
-      const city = data.address?.city || data.address?.town || data.address?.village || data.address?.county;
+      const city =
+        data.address?.city || data.address?.town || data.address?.village || data.address?.county;
       const country = data.address?.country;
-      const countryCode = data.address?.country_code ? String(data.address.country_code).toUpperCase() : undefined;
+      const countryCode = data.address?.country_code
+        ? String(data.address.country_code).toUpperCase()
+        : undefined;
 
       if (!city) return;
 
@@ -315,7 +324,10 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
     const currency =
       suggestion.country || suggestion.countryCode
-        ? await getCurrencyForCountry({ countryCode: suggestion.countryCode, countryName: suggestion.country })
+        ? await getCurrencyForCountry({
+            countryCode: suggestion.countryCode,
+            countryName: suggestion.country,
+          })
         : await detectSupportedCurrencyFromLocation(suggestion.label);
 
     if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
@@ -387,14 +399,21 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   return (
     <div ref={containerRef} className="relative space-y-2">
       {/* Location Permission Dialog */}
-      <Dialog open={showPermissionDialog} onOpenChange={(open) => !open && handleDeclineGeolocation()}>
+      <Dialog
+        open={showPermissionDialog}
+        onOpenChange={(open) => !open && handleDeclineGeolocation()}
+      >
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm p-4 sm:p-6">
           <div className="text-center mb-4 sm:mb-6">
             <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
               <Navigation className="w-6 h-6 sm:w-8 sm:h-8 text-gold" />
             </div>
-            <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">{t.locationInput.allowLocationAccess}</h3>
-            <p className="text-xs sm:text-sm text-stone">{t.locationInput.locationAccessDescription}</p>
+            <h3 className="text-lg sm:text-xl font-serif text-charcoal mb-2">
+              {t.locationInput.allowLocationAccess}
+            </h3>
+            <p className="text-xs sm:text-sm text-stone">
+              {t.locationInput.locationAccessDescription}
+            </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             <Button
@@ -404,7 +423,11 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             >
               {t.locationInput.enterManually}
             </Button>
-            <Button variant="hero" onClick={handleGeolocation} className="flex-1 text-sm sm:text-base h-10 sm:h-11">
+            <Button
+              variant="hero"
+              onClick={handleGeolocation}
+              className="flex-1 text-sm sm:text-base h-10 sm:h-11"
+            >
               {t.locationInput.allow}
             </Button>
           </div>
@@ -450,11 +473,18 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             onClick={handleGeolocation}
             disabled={isLocating}
             type="button"
-            className={cn("p-1.5 rounded transition-colors", isLocating ? "text-gold" : "text-stone hover:text-gold")}
+            className={cn(
+              "p-1.5 rounded transition-colors",
+              isLocating ? "text-gold" : "text-stone hover:text-gold"
+            )}
             title={t.form.detectLocation}
             aria-label={t.form.detectLocation}
           >
-            {isLocating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+            {isLocating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Navigation className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>

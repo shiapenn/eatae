@@ -76,7 +76,8 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   recipe_access_limit: {
     title: "Unlock Full Recipes",
     titleKey: "upgradeTriggers.recipeAccess.title",
-    description: "Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.",
+    description:
+      "Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.",
     descriptionKey: "upgradeTriggers.recipeAccess.description",
     valueProps: [
       "Full ingredient lists with precise measurements",
@@ -161,7 +162,8 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   premium_equipment: {
     title: "Professional Equipment Detected",
     titleKey: "upgradeTriggers.premiumEquip.title",
-    description: "Professional equipment deserves professional recipes. Upgrade for technique-optimized menus.",
+    description:
+      "Professional equipment deserves professional recipes. Upgrade for technique-optimized menus.",
     descriptionKey: "upgradeTriggers.premiumEquip.description",
     valueProps: [
       "Full technique integration with precise parameters",
@@ -247,7 +249,8 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   professional_pattern: {
     title: "You're a Power User!",
     titleKey: "upgradeTriggers.proPatter.title",
-    description: "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
+    description:
+      "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
     descriptionKey: "upgradeTriggers.proPattern.description",
     valueProps: [
       "Unlimited everything",
@@ -270,7 +273,8 @@ const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
   auth_required_recipe: {
     title: "Unlock Full Recipes",
     titleKey: "upgradeTriggers.authRecipe.title",
-    description: "Create a free account to view complete recipes with ingredients and step-by-step instructions.",
+    description:
+      "Create a free account to view complete recipes with ingredients and step-by-step instructions.",
     descriptionKey: "upgradeTriggers.authRecipe.description",
     valueProps: [
       "Full ingredient lists with measurements",
@@ -339,13 +343,33 @@ export interface UseUpgradeTriggersReturn {
   triggerMessage: UpgradeTriggerMessage | null;
 
   // Actions
-  checkMenuGenerationLimit: (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier) => boolean;
+  checkMenuGenerationLimit: (
+    usage: UsageCounters,
+    limits: TierLimits,
+    tier: SubscriptionTier
+  ) => boolean;
   checkRecipeAccessLimit: (tier: SubscriptionTier) => boolean;
-  checkPdfExportLimit: (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier) => boolean;
-  checkSavedMenusLimit: (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier) => boolean;
-  checkComplexPreferences: (allergenCount: number, restrictionCount: number, tier: SubscriptionTier) => boolean;
+  checkPdfExportLimit: (
+    usage: UsageCounters,
+    limits: TierLimits,
+    tier: SubscriptionTier
+  ) => boolean;
+  checkSavedMenusLimit: (
+    usage: UsageCounters,
+    limits: TierLimits,
+    tier: SubscriptionTier
+  ) => boolean;
+  checkComplexPreferences: (
+    allergenCount: number,
+    restrictionCount: number,
+    tier: SubscriptionTier
+  ) => boolean;
   checkPremiumEquipment: (devices: string[], tier: SubscriptionTier) => boolean;
-  checkPowerUserPattern: (hasPreferences: boolean, hasEquipment: boolean, tier: SubscriptionTier) => boolean;
+  checkPowerUserPattern: (
+    hasPreferences: boolean,
+    hasEquipment: boolean,
+    tier: SubscriptionTier
+  ) => boolean;
 
   // Trigger modal
   triggerUpgrade: (type: UpgradeTriggerType, context?: Partial<UpgradeTriggerContext>) => void;
@@ -386,18 +410,25 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
   }, [triggerContext]);
 
   // Determine target tier based on trigger type and current tier
-  const getTargetTier = useCallback((type: UpgradeTriggerType, currentTier: SubscriptionTier): TargetTier => {
-    // Home Chef → Pro Host triggers
-    if (type === "pdf_capacity_reached" || type === "saved_menus_capacity" || type === "professional_pattern") {
-      return "pro_host";
-    }
-    // If already on Home Chef hitting limits, suggest Pro Host
-    if (currentTier === "home_chef") {
-      return "pro_host";
-    }
-    // Default: Free → Home Chef
-    return "home_chef";
-  }, []);
+  const getTargetTier = useCallback(
+    (type: UpgradeTriggerType, currentTier: SubscriptionTier): TargetTier => {
+      // Home Chef → Pro Host triggers
+      if (
+        type === "pdf_capacity_reached" ||
+        type === "saved_menus_capacity" ||
+        type === "professional_pattern"
+      ) {
+        return "pro_host";
+      }
+      // If already on Home Chef hitting limits, suggest Pro Host
+      if (currentTier === "home_chef") {
+        return "pro_host";
+      }
+      // Default: Free → Home Chef
+      return "home_chef";
+    },
+    []
+  );
 
   // Check if trigger requires auth (for guests)
   const isAuthRequired = useCallback((type: UpgradeTriggerType): boolean => {
@@ -410,7 +441,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
       if (limits.weeklyMenuLimit === -1) return false;
       return usage.weeklyMenus >= limits.weeklyMenuLimit;
     },
-    [],
+    []
   );
 
   const checkRecipeAccessLimit = useCallback((tier: SubscriptionTier): boolean => {
@@ -423,7 +454,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
       if (limits.weeklyPdfLimit === -1) return false;
       return usage.weeklyPdfs >= limits.weeklyPdfLimit;
     },
-    [],
+    []
   );
 
   const checkSavedMenusLimit = useCallback(
@@ -431,7 +462,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
       if (limits.savedMenuLimit === -1) return false;
       return usage.totalSavedMenus >= limits.savedMenuLimit;
     },
-    [],
+    []
   );
 
   const checkComplexPreferences = useCallback(
@@ -440,15 +471,18 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
       if (tier !== "free") return false;
       return allergenCount + restrictionCount >= 3;
     },
-    [],
+    []
   );
 
-  const checkPremiumEquipment = useCallback((devices: string[], tier: SubscriptionTier): boolean => {
-    // Trigger when user selects 1+ devices including premium ones on Free tier
-    if (tier !== "free") return false;
-    const hasPremium = devices.some((d) => PREMIUM_DEVICES.includes(d));
-    return devices.length >= 1 && hasPremium;
-  }, []);
+  const checkPremiumEquipment = useCallback(
+    (devices: string[], tier: SubscriptionTier): boolean => {
+      // Trigger when user selects 1+ devices including premium ones on Free tier
+      if (tier !== "free") return false;
+      const hasPremium = devices.some((d) => PREMIUM_DEVICES.includes(d));
+      return devices.length >= 1 && hasPremium;
+    },
+    []
+  );
 
   const checkPowerUserPattern = useCallback(
     (hasPreferences: boolean, hasEquipment: boolean, tier: SubscriptionTier): boolean => {
@@ -456,19 +490,22 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
       if (tier !== "free") return false;
       return hasPreferences && hasEquipment;
     },
-    [],
+    []
   );
 
   // Trigger the upgrade modal
-  const triggerUpgrade = useCallback((type: UpgradeTriggerType, context?: Partial<UpgradeTriggerContext>) => {
-    const targetTier = context?.targetTier || "home_chef";
-    setTriggerContext({
-      type,
-      targetTier,
-      ...context,
-    });
-    setShowUpgradeModal(true);
-  }, []);
+  const triggerUpgrade = useCallback(
+    (type: UpgradeTriggerType, context?: Partial<UpgradeTriggerContext>) => {
+      const targetTier = context?.targetTier || "home_chef";
+      setTriggerContext({
+        type,
+        targetTier,
+        ...context,
+      });
+      setShowUpgradeModal(true);
+    },
+    []
+  );
 
   const closeUpgradeModal = useCallback(() => {
     setShowUpgradeModal(false);

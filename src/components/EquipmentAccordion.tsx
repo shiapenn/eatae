@@ -3,12 +3,7 @@ import { ChefHat, ChevronDown, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Device data with order, category, and equipment
 export interface DeviceInfo {
@@ -32,16 +27,36 @@ export const DEVICE_DATA: DeviceInfo[] = [
   { id: "grilling", order: 11, category: "Basic", typicalEquipment: "Grill, Skewers" },
   { id: "gratin", order: 12, category: "Basic", typicalEquipment: "Baking Dish, Oven" },
   { id: "braising", order: 13, category: "Basic", typicalEquipment: "Dutch Oven, Braising Pan" },
-  { id: "pressure-cooking", order: 14, category: "Basic", typicalEquipment: "Pressure Cooker, Instant Pot" },
+  {
+    id: "pressure-cooking",
+    order: 14,
+    category: "Basic",
+    typicalEquipment: "Pressure Cooker, Instant Pot",
+  },
   { id: "slow-cooking", order: 15, category: "Basic", typicalEquipment: "Slow Cooker, Crockpot" },
   { id: "poaching", order: 16, category: "Basic", typicalEquipment: "Poaching Pan, Shallow Pan" },
   { id: "blanching", order: 17, category: "Basic", typicalEquipment: "Pot, Ice Bath" },
   { id: "microwaving", order: 18, category: "Basic", typicalEquipment: "Microwave Oven" },
   { id: "convection-cooking", order: 19, category: "Basic", typicalEquipment: "Convection Oven" },
-  { id: "induction-cooking", order: 20, category: "Basic", typicalEquipment: "Induction Cooktop, Magnetic Pans" },
-  { id: "en-papillote", order: 21, category: "Basic", typicalEquipment: "Parchment Paper, Baking Sheet" },
+  {
+    id: "induction-cooking",
+    order: 20,
+    category: "Basic",
+    typicalEquipment: "Induction Cooktop, Magnetic Pans",
+  },
+  {
+    id: "en-papillote",
+    order: 21,
+    category: "Basic",
+    typicalEquipment: "Parchment Paper, Baking Sheet",
+  },
   { id: "broiling", order: 22, category: "Basic", typicalEquipment: "Broiler, Oven" },
-  { id: "rice-sushi-prep", order: 23, category: "Premium", typicalEquipment: "Rice Cooker, Bamboo Mat" },
+  {
+    id: "rice-sushi-prep",
+    order: 23,
+    category: "Premium",
+    typicalEquipment: "Rice Cooker, Bamboo Mat",
+  },
   { id: "tempura", order: 24, category: "Premium", typicalEquipment: "Deep Fryer, Thermometer" },
   { id: "tostada", order: 25, category: "Basic", typicalEquipment: "Frying Pan, Baking Sheet" },
   { id: "coconut-milk-stew", order: 26, category: "Basic", typicalEquipment: "Pot, Stew Pot" },
@@ -50,23 +65,33 @@ export const DEVICE_DATA: DeviceInfo[] = [
   { id: "asado", order: 29, category: "Premium", typicalEquipment: "Grill, Asado Pit" },
   { id: "claypot-cooking", order: 30, category: "Premium", typicalEquipment: "Clay Pot" },
   { id: "fermentation", order: 31, category: "Premium", typicalEquipment: "Fermentation Jar" },
-  { id: "canning-pickling", order: 32, category: "Premium", typicalEquipment: "Canning Jars, Pressure Canner" },
+  {
+    id: "canning-pickling",
+    order: 32,
+    category: "Premium",
+    typicalEquipment: "Canning Jars, Pressure Canner",
+  },
   { id: "cold-brew", order: 33, category: "Basic", typicalEquipment: "Cold Brew Maker, Jar" },
   { id: "smoking-hot", order: 34, category: "Premium", typicalEquipment: "Smoker" },
   { id: "smoking-cold", order: 35, category: "Premium", typicalEquipment: "Cold Smoke Generator" },
   { id: "sous-vide", order: 36, category: "Premium", typicalEquipment: "Immersion Circulator" },
   { id: "flambe", order: 37, category: "Premium", typicalEquipment: "Flame-safe Pan, Lighter" },
-  { id: "rotisserie-cooking", order: 38, category: "Premium", typicalEquipment: "Rotisserie Grill" },
+  {
+    id: "rotisserie-cooking",
+    order: 38,
+    category: "Premium",
+    typicalEquipment: "Rotisserie Grill",
+  },
   { id: "shawarma", order: 39, category: "Premium", typicalEquipment: "Vertical Spit" },
   { id: "tandoori", order: 40, category: "Premium", typicalEquipment: "Tandoor Oven" },
   { id: "griddle-cooking", order: 41, category: "Basic", typicalEquipment: "Griddle" },
 ];
 
 // Get all device IDs in order
-export const DEVICES = DEVICE_DATA.sort((a, b) => a.order - b.order).map(d => d.id);
+export const DEVICES = DEVICE_DATA.sort((a, b) => a.order - b.order).map((d) => d.id);
 
 // Get premium device IDs
-export const PREMIUM_DEVICES = DEVICE_DATA.filter(d => d.category === "Premium").map(d => d.id);
+export const PREMIUM_DEVICES = DEVICE_DATA.filter((d) => d.category === "Premium").map((d) => d.id);
 
 interface EquipmentAccordionProps {
   selectedDevices: string[];
@@ -79,7 +104,7 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
 
   const toggleDevice = (deviceId: string) => {
     const newDevices = selectedDevices.includes(deviceId)
-      ? selectedDevices.filter(d => d !== deviceId)
+      ? selectedDevices.filter((d) => d !== deviceId)
       : [...selectedDevices, deviceId];
     onDevicesChange(newDevices);
   };
@@ -110,7 +135,10 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
           {activeCount > 0 && ` • ${activeCount} ${t.preferences?.selected || "selected"}`}
         </span>
         <ChevronDown
-          className={cn("w-4 h-4 text-stone ml-auto transition-transform duration-200", expanded && "rotate-180")}
+          className={cn(
+            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            expanded && "rotate-180"
+          )}
         />
       </button>
 
@@ -119,7 +147,8 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
         <div className="pt-3 pl-6 animate-fade-up">
           <div className="flex items-center justify-between h-6 mb-2">
             <span className="text-xs text-stone uppercase tracking-wider">
-              {(t.form as Record<string, string> | undefined)?.selectCookingMethods || "SELECT COOKING METHODS"}
+              {(t.form as Record<string, string> | undefined)?.selectCookingMethods ||
+                "SELECT COOKING METHODS"}
             </span>
             <Button
               type="button"
@@ -162,11 +191,15 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
                         {getDeviceLabel(device.id)}
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent side="top" className="max-w-xs p-3 bg-charcoal text-ivory border-charcoal">
+                    <TooltipContent
+                      side="top"
+                      className="max-w-xs p-3 bg-charcoal text-ivory border-charcoal"
+                    >
                       <div className="space-y-2">
                         <p className="text-sm">{introduction}</p>
                         <p className="text-xs text-stone-light">
-                          <span className="font-medium">{t.equipment?.typicalEquipment}:</span> {equipment}
+                          <span className="font-medium">{t.equipment?.typicalEquipment}:</span>{" "}
+                          {equipment}
                         </p>
                       </div>
                     </TooltipContent>

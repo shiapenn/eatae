@@ -1,19 +1,19 @@
 // Optimized from Version 1
 // Improve: Uses centralized useAuth hook and AppHeader component
 
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
-import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { Badge } from '@/components/ui/badge';
-import { CURRENCIES } from '@/types/menu';
-import { cn } from '@/lib/utils';
-import { AppHeader } from '@/components/AppHeader';
-import { useAuth } from '@/hooks/useAuth';
-import { LegalFooter } from '@/components/legal';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Badge } from "@/components/ui/badge";
+import { CURRENCIES } from "@/types/menu";
+import { cn } from "@/lib/utils";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
+import { LegalFooter } from "@/components/legal";
 
 interface SavedMenu {
   id: string;
@@ -42,7 +42,7 @@ export default function MenuLibrary() {
   // Redirect if not authenticated
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/');
+      navigate("/");
     }
   }, [user, authLoading, navigate]);
 
@@ -54,20 +54,20 @@ export default function MenuLibrary() {
 
   const fetchMenus = async () => {
     if (!user) return;
-    
+
     try {
       const { data, error } = await supabase
-        .from('saved_menus')
-        .select('*')
-        .eq('user_id', user.id) // Only fetch user's own menus
-        .eq('status', 'saved')  // Only show saved menus, not drafts
-        .order('created_at', { ascending: false });
+        .from("saved_menus")
+        .select("*")
+        .eq("user_id", user.id) // Only fetch user's own menus
+        .eq("status", "saved") // Only show saved menus, not drafts
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setMenus(data || []);
     } catch (error) {
-      console.error('Error fetching menus:', error);
-      toast.error('Failed to load menus');
+      console.error("Error fetching menus:", error);
+      toast.error("Failed to load menus");
     } finally {
       setLoading(false);
     }
@@ -78,20 +78,20 @@ export default function MenuLibrary() {
     setDeletingId(id);
     try {
       const { error } = await supabase
-        .from('saved_menus')
-        .update({ status: 'deleted' as any })
-        .eq('id', id);
+        .from("saved_menus")
+        .update({ status: "deleted" as any })
+        .eq("id", id);
 
       if (error) throw error;
-      
+
       // Decrement the usage counter to keep it in sync
-      await supabase.rpc('decrement_saved_menus');
-      
-      setMenus(menus.filter(m => m.id !== id));
-      toast.success('Menu deleted');
+      await supabase.rpc("decrement_saved_menus");
+
+      setMenus(menus.filter((m) => m.id !== id));
+      toast.success("Menu deleted");
     } catch (error) {
-      console.error('Error deleting menu:', error);
-      toast.error('Failed to delete menu');
+      console.error("Error deleting menu:", error);
+      toast.error("Failed to delete menu");
     } finally {
       setDeletingId(null);
     }
@@ -102,17 +102,17 @@ export default function MenuLibrary() {
   };
 
   const getCurrencySymbol = (code: string) => {
-    return CURRENCIES.find(c => c.code === code)?.symbol || '$';
+    return CURRENCIES.find((c) => c.code === code)?.symbol || "$";
   };
 
   const formatCreatedAt = (dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
+    return date.toLocaleDateString(language === "zh" ? "zh-CN" : "en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -128,7 +128,7 @@ export default function MenuLibrary() {
     <main className="min-h-screen bg-background flex flex-col">
       <AppHeader
         user={user}
-        onCreateNew={() => navigate('/', { state: { startInput: true } })}
+        onCreateNew={() => navigate("/", { state: { startInput: true } })}
         showCreateButton={false}
         showAuthButtons={false}
       />
@@ -137,13 +137,15 @@ export default function MenuLibrary() {
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">{t.library.title}</h1>
+              <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">
+                {t.library.title}
+              </h1>
               <p className="text-stone text-xs sm:text-sm">{t.library.subtitle}</p>
             </div>
-            <Button 
-              variant="hero" 
+            <Button
+              variant="hero"
               size="sm"
-              onClick={() => navigate('/', { state: { startInput: true } })}
+              onClick={() => navigate("/", { state: { startInput: true } })}
               className="gap-1.5 sm:gap-2 flex-shrink-0 h-9 sm:h-10 px-3 sm:px-4"
             >
               <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -164,10 +166,10 @@ export default function MenuLibrary() {
               <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
                 {t.library.emptyDescription}
               </p>
-              <Button 
-                variant="hero" 
+              <Button
+                variant="hero"
                 size="lg"
-                onClick={() => navigate('/', { state: { startInput: true } })}
+                onClick={() => navigate("/", { state: { startInput: true } })}
                 className="gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -177,7 +179,7 @@ export default function MenuLibrary() {
           ) : (
             <div className="grid gap-3 sm:gap-4">
               {menus.map((menu) => (
-                <div 
+                <div
                   key={menu.id}
                   className="bg-card rounded-lg border border-stone/10 p-3 sm:p-6 hover:border-gold/30 transition-colors relative"
                   onMouseEnter={() => setHoveredId(menu.id)}
@@ -186,27 +188,38 @@ export default function MenuLibrary() {
                   <div className="flex flex-col gap-2 sm:gap-4">
                     {/* Top: Title, Badge, and Delete */}
                     <div className="flex items-start justify-between gap-2 sm:gap-4">
-                        <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
                           {menu.carte_blanche_symbol && (
-                            <span className="text-base sm:text-xl flex-shrink-0">{menu.carte_blanche_symbol}</span>
+                            <span className="text-base sm:text-xl flex-shrink-0">
+                              {menu.carte_blanche_symbol}
+                            </span>
                           )}
-                          <h3 className={cn(
-                            "text-base sm:text-xl text-charcoal truncate",
-                            /[\u4e00-\u9fff]/.test(menu.menu_name) ? "font-serif-cn" : "font-serif"
-                          )}>
+                          <h3
+                            className={cn(
+                              "text-base sm:text-xl text-charcoal truncate",
+                              /[\u4e00-\u9fff]/.test(menu.menu_name)
+                                ? "font-serif-cn"
+                                : "font-serif"
+                            )}
+                          >
                             {menu.menu_name}
                           </h3>
                         </div>
                         {/* Show carte blanche phrase if different from menu_name */}
-                        {menu.carte_blanche_phrase && menu.carte_blanche_phrase !== menu.menu_name && (
-                          <p className={cn(
-                            "text-xs sm:text-sm text-stone/70 italic truncate",
-                            /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase) ? "font-serif-cn" : "font-serif"
-                          )}>
-                            "{menu.carte_blanche_phrase}"
-                          </p>
-                        )}
+                        {menu.carte_blanche_phrase &&
+                          menu.carte_blanche_phrase !== menu.menu_name && (
+                            <p
+                              className={cn(
+                                "text-xs sm:text-sm text-stone/70 italic truncate",
+                                /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase)
+                                  ? "font-serif-cn"
+                                  : "font-serif"
+                              )}
+                            >
+                              "{menu.carte_blanche_phrase}"
+                            </p>
+                          )}
                       </div>
                       {/* Delete button - always visible on mobile, hover on desktop */}
                       <Button
@@ -231,22 +244,29 @@ export default function MenuLibrary() {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-stone">
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate max-w-[120px] sm:max-w-none">{menu.location}</span>
+                        <span className="truncate max-w-[120px] sm:max-w-none">
+                          {menu.location}
+                        </span>
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        {new Date(menu.dining_date).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { 
-                          month: 'short', 
-                          day: 'numeric', 
-                          year: 'numeric' 
-                        })}
+                        {new Date(menu.dining_date).toLocaleDateString(
+                          language === "zh" ? "zh-CN" : "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          }
+                        )}
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
                         {menu.diners}
                       </span>
                       <span className="text-xs sm:text-sm">
-                        {getCurrencySymbol(menu.currency)}{menu.budget}{t.library.perPerson}
+                        {getCurrencySymbol(menu.currency)}
+                        {menu.budget}
+                        {t.library.perPerson}
                       </span>
                     </div>
 
@@ -263,7 +283,12 @@ export default function MenuLibrary() {
                       <span className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-stone">
                         <Clock className="w-3 h-3" />
                         <span className="hidden sm:inline">{formatCreatedAt(menu.created_at)}</span>
-                        <span className="sm:hidden">{new Date(menu.created_at).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric' })}</span>
+                        <span className="sm:hidden">
+                          {new Date(menu.created_at).toLocaleDateString(
+                            language === "zh" ? "zh-CN" : "en-US",
+                            { month: "short", day: "numeric" }
+                          )}
+                        </span>
                       </span>
                     </div>
                   </div>

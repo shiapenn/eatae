@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
-import { lovable } from '@/integrations/lovable';
-import { toast } from 'sonner';
-import { Loader2, Mail, ArrowLeft, Check, X, Eye, EyeOff } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { Link } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { toast } from "sonner";
+import { Loader2, Mail, ArrowLeft, Check, X, Eye, EyeOff } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
-type AuthMode = 'signin' | 'signup';
-type AuthStep = 'email' | 'password' | 'check-email';
+type AuthMode = "signin" | "signup";
+type AuthStep = "email" | "password" | "check-email";
 
 // Enhanced messaging context from silent triggers
 export interface EnhancedAuthContext {
@@ -31,18 +37,18 @@ interface AuthModalProps {
   enhancedContext?: EnhancedAuthContext;
 }
 
-export function AuthModal({ 
-  open, 
-  onOpenChange, 
-  defaultMode = 'signup', 
+export function AuthModal({
+  open,
+  onOpenChange,
+  defaultMode = "signup",
   onAuthenticated,
   enhancedContext,
 }: AuthModalProps) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(defaultMode);
-  const [step, setStep] = useState<AuthStep>('email');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [step, setStep] = useState<AuthStep>("email");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
@@ -55,9 +61,9 @@ export function AuthModal({
   useEffect(() => {
     if (!open) return;
     setMode(defaultMode);
-    setStep('email');
-    setEmail('');
-    setPassword('');
+    setStep("email");
+    setEmail("");
+    setPassword("");
   }, [open, defaultMode]);
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -74,9 +80,9 @@ export function AuthModal({
   };
 
   const getEnhancedSubtitle = () => {
-    if (mode === 'signin') return t.auth.logInSubtitle;
-    if (step === 'password') return t.auth.createFreeAccount;
-    
+    if (mode === "signin") return t.auth.logInSubtitle;
+    if (step === "password") return t.auth.createFreeAccount;
+
     if (enhancedContext?.hasPremiumEquipment) {
       return t.auth.enhancedEquipmentSubtitle || t.auth.signUpSubtitle;
     }
@@ -89,7 +95,7 @@ export function AuthModal({
   const handleGoogleAuth = async () => {
     setLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth('google', {
+      const { error } = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
       if (error) toast.error(error.message);
@@ -118,7 +124,7 @@ export function AuthModal({
     // Simply proceed to password step without checking if user exists
     // This avoids the rate limiting issue from dummy signUp calls
     // The actual signin/signup will determine if user exists
-    setStep('password');
+    setStep("password");
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -138,7 +144,7 @@ export function AuthModal({
 
       if (error) {
         // If password login fails, offer magic link
-        if (error.message.includes('Invalid login credentials')) {
+        if (error.message.includes("Invalid login credentials")) {
           toast.error(t.auth.invalidCredentials);
         } else {
           toast.error(error.message);
@@ -177,7 +183,7 @@ export function AuthModal({
         return;
       }
 
-      setStep('check-email');
+      setStep("check-email");
     } catch {
       toast.error(t.messages.somethingWentWrong);
     } finally {
@@ -211,29 +217,29 @@ export function AuthModal({
   };
 
   const handleEditEmail = () => {
-    setStep('email');
-    setPassword('');
+    setStep("email");
+    setPassword("");
   };
 
   const switchMode = () => {
-    setMode(mode === 'signin' ? 'signup' : 'signin');
-    setStep('email');
-    setPassword('');
+    setMode(mode === "signin" ? "signup" : "signin");
+    setStep("email");
+    setPassword("");
   };
 
   const TermsText = () => (
     <p className="text-xs text-muted-foreground leading-relaxed">
-      {t.auth.byContinuing}{' '}
-      <Link 
-        to="/legal/terms" 
+      {t.auth.byContinuing}{" "}
+      <Link
+        to="/legal/terms"
         target="_blank"
         className="text-primary hover:text-primary/80 underline underline-offset-2"
       >
         {t.legal.termsOfService}
-      </Link>{' '}
-      {t.auth.and}{' '}
-      <Link 
-        to="/legal/privacy" 
+      </Link>{" "}
+      {t.auth.and}{" "}
+      <Link
+        to="/legal/privacy"
         target="_blank"
         className="text-primary hover:text-primary/80 underline underline-offset-2"
       >
@@ -244,12 +250,14 @@ export function AuthModal({
   );
 
   // Check email confirmation view
-  if (step === 'check-email') {
+  if (step === "check-email") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-charcoal">{t.auth.checkEmail}</DialogTitle>
+            <DialogTitle className="font-serif text-2xl text-charcoal">
+              {t.auth.checkEmail}
+            </DialogTitle>
             <DialogDescription className="text-stone">
               {t.auth.verificationSent} <strong className="text-charcoal">{normalizedEmail}</strong>
             </DialogDescription>
@@ -258,17 +266,15 @@ export function AuthModal({
           <div className="space-y-4 pt-4">
             <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
               <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
-              <p className="text-charcoal text-sm">
-                {t.auth.clickLinkToVerify}
-              </p>
+              <p className="text-charcoal text-sm">{t.auth.clickLinkToVerify}</p>
             </div>
 
             <p className="text-center text-sm text-stone">
-              {t.auth.didntReceive}{' '}
+              {t.auth.didntReceive}{" "}
               <button
                 onClick={() => {
-                  setStep('email');
-                  setMode('signup');
+                  setStep("email");
+                  setMode("signup");
                 }}
                 className="text-gold hover:text-gold-dark font-medium transition-colors"
                 type="button"
@@ -289,9 +295,7 @@ export function AuthModal({
           <DialogTitle className="font-serif text-2xl text-charcoal">
             {getEnhancedTitle()}
           </DialogTitle>
-          <DialogDescription className="text-stone">
-            {getEnhancedSubtitle()}
-          </DialogDescription>
+          <DialogDescription className="text-stone">{getEnhancedSubtitle()}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
@@ -332,12 +336,10 @@ export function AuthModal({
             </div>
           </div>
 
-          {step === 'email' ? (
+          {step === "email" ? (
             <form onSubmit={handleEmailContinue} className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-charcoal text-sm">
-                  {t.auth.email}
-                </Label>
+                <Label className="text-charcoal text-sm">{t.auth.email}</Label>
                 <Input
                   type="email"
                   placeholder={t.auth.emailPlaceholder}
@@ -350,13 +352,13 @@ export function AuthModal({
                 />
               </div>
 
-              {mode === 'signup' && <TermsText />}
+              {mode === "signup" && <TermsText />}
 
-              <Button 
-                type="submit" 
-                variant="hero" 
-                size="lg" 
-                className="w-full" 
+              <Button
+                type="submit"
+                variant="hero"
+                size="lg"
+                className="w-full"
                 disabled={loading || checkingEmail}
               >
                 {checkingEmail ? (
@@ -370,23 +372,21 @@ export function AuthModal({
               </Button>
 
               <p className="text-center text-sm text-stone">
-                {mode === 'signin' ? t.auth.noAccount : t.auth.haveAccount}{' '}
+                {mode === "signin" ? t.auth.noAccount : t.auth.haveAccount}{" "}
                 <button
                   type="button"
                   onClick={switchMode}
                   className="text-gold hover:text-gold-dark font-medium transition-colors"
                 >
-                  {mode === 'signin' ? t.auth.createAccount : t.auth.logIn}
+                  {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
                 </button>
               </p>
             </form>
           ) : (
-            <form onSubmit={mode === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
+            <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-4">
               {/* Email display with edit */}
               <div className="space-y-2">
-                <Label className="text-charcoal text-sm">
-                  {t.auth.email}
-                </Label>
+                <Label className="text-charcoal text-sm">{t.auth.email}</Label>
                 <div className="flex items-center h-12 px-3 bg-muted/50 border border-stone/20 rounded-md">
                   <span className="flex-1 text-muted-foreground truncate">{normalizedEmail}</span>
                   <button
@@ -402,10 +402,8 @@ export function AuthModal({
               {/* Password field */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-charcoal text-sm">
-                    {t.auth.password}
-                  </Label>
-                  {mode === 'signin' && (
+                  <Label className="text-charcoal text-sm">{t.auth.password}</Label>
+                  {mode === "signin" && (
                     <button
                       type="button"
                       onClick={handleForgotPassword}
@@ -417,13 +415,15 @@ export function AuthModal({
                 </div>
                 <div className="relative">
                   <Input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder={mode === 'signin' ? t.auth.passwordPlaceholder : t.auth.createPassword}
+                    type={showPassword ? "text" : "password"}
+                    placeholder={
+                      mode === "signin" ? t.auth.passwordPlaceholder : t.auth.createPassword
+                    }
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-10"
                     disabled={loading}
-                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
                     autoFocus
                   />
                   <button
@@ -437,7 +437,7 @@ export function AuthModal({
               </div>
 
               {/* Password requirements for signup */}
-              {mode === 'signup' && (
+              {mode === "signup" && (
                 <div className="space-y-1.5 text-xs">
                   <p className="text-muted-foreground">{t.auth.passwordMustContain}</p>
                   <div className="flex items-center gap-2">
@@ -446,7 +446,7 @@ export function AuthModal({
                     ) : (
                       <X className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
-                    <span className={cn(hasMinLength ? 'text-green-600' : 'text-muted-foreground')}>
+                    <span className={cn(hasMinLength ? "text-green-600" : "text-muted-foreground")}>
                       {t.auth.atLeast8Chars}
                     </span>
                   </div>
@@ -456,28 +456,28 @@ export function AuthModal({
                     ) : (
                       <X className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
-                    <span className={cn(hasNumber ? 'text-green-600' : 'text-muted-foreground')}>
+                    <span className={cn(hasNumber ? "text-green-600" : "text-muted-foreground")}>
                       {t.auth.aNumber}
                     </span>
                   </div>
                 </div>
               )}
 
-              {mode === 'signup' && <TermsText />}
+              {mode === "signup" && <TermsText />}
 
-              <Button 
-                type="submit" 
-                variant="hero" 
-                size="lg" 
-                className="w-full" 
-                disabled={loading || (mode === 'signup' && !isPasswordValid)}
+              <Button
+                type="submit"
+                variant="hero"
+                size="lg"
+                className="w-full"
+                disabled={loading || (mode === "signup" && !isPasswordValid)}
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>{t.common.loading}</span>
                   </span>
-                ) : mode === 'signin' ? (
+                ) : mode === "signin" ? (
                   t.auth.logInBtn
                 ) : (
                   t.auth.createAccountBtn
@@ -485,13 +485,13 @@ export function AuthModal({
               </Button>
 
               <p className="text-center text-sm text-stone">
-                {mode === 'signin' ? t.auth.noAccount : t.auth.haveAccount}{' '}
+                {mode === "signin" ? t.auth.noAccount : t.auth.haveAccount}{" "}
                 <button
                   type="button"
                   onClick={switchMode}
                   className="text-gold hover:text-gold-dark font-medium transition-colors"
                 >
-                  {mode === 'signin' ? t.auth.createAccount : t.auth.logIn}
+                  {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
                 </button>
               </p>
             </form>

@@ -2,10 +2,18 @@
 // v2.0 - Lazy-loaded translations with async loading and fallback chain
 // Persists to localStorage, detects browser language on first visit
 
-import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
-import type { SiteLanguage, TranslationSchema } from './types';
-import { loadTranslations, preloadTranslations } from './loader';
-import enTranslations from './locales/en.json';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+  useMemo,
+  useCallback,
+} from "react";
+import type { SiteLanguage, TranslationSchema } from "./types";
+import { loadTranslations, preloadTranslations } from "./loader";
+import enTranslations from "./locales/en.json";
 
 // Re-export types for convenience
 export type { SiteLanguage, TranslationSchema as Translations };
@@ -19,30 +27,26 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-const STORAGE_KEY = 'siteLang';
+const STORAGE_KEY = "siteLang";
 
 function detectBrowserLanguage(): SiteLanguage {
   const browserLang = navigator.language || (navigator as any).userLanguage;
   // If browser language starts with 'zh', use Chinese
-  if (browserLang?.toLowerCase().startsWith('zh')) {
-    return 'zh';
+  if (browserLang?.toLowerCase().startsWith("zh")) {
+    return "zh";
   }
-  return 'en';
+  return "en";
 }
 
 /**
  * Creates a proxy that provides fallback for missing translation keys.
  * Fallback chain: current language → English → key path as placeholder
  */
-function createFallbackProxy<T extends object>(
-  target: T,
-  fallback: T,
-  path: string[] = []
-): T {
+function createFallbackProxy<T extends object>(target: T, fallback: T, path: string[] = []): T {
   return new Proxy(target, {
     get(obj, prop: string | symbol) {
       // Handle symbol properties (e.g., Symbol.toStringTag, Symbol.iterator)
-      if (typeof prop === 'symbol') {
+      if (typeof prop === "symbol") {
         return (obj as any)[prop];
       }
 
@@ -52,12 +56,8 @@ function createFallbackProxy<T extends object>(
       // If value exists in target
       if (value !== undefined && value !== null) {
         // If it's an object, wrap it with fallback proxy
-        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-          return createFallbackProxy(
-            value,
-            fallbackValue || {},
-            [...path, prop]
-          );
+        if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+          return createFallbackProxy(value, fallbackValue || {}, [...path, prop]);
         }
         return value;
       }
@@ -65,22 +65,22 @@ function createFallbackProxy<T extends object>(
       // If value doesn't exist, try fallback
       if (fallbackValue !== undefined && fallbackValue !== null) {
         // If fallback is an object, wrap it too
-        if (typeof fallbackValue === 'object' && fallbackValue !== null && !Array.isArray(fallbackValue)) {
-          return createFallbackProxy(
-            fallbackValue,
-            fallbackValue,
-            [...path, prop]
-          );
+        if (
+          typeof fallbackValue === "object" &&
+          fallbackValue !== null &&
+          !Array.isArray(fallbackValue)
+        ) {
+          return createFallbackProxy(fallbackValue, fallbackValue, [...path, prop]);
         }
         // Log in development for debugging missing translations
         if (import.meta.env.DEV) {
-          console.warn(`[i18n] Missing translation: ${[...path, prop].join('.')}`);
+          console.warn(`[i18n] Missing translation: ${[...path, prop].join(".")}`);
         }
         return fallbackValue;
       }
 
       // Last resort: return the key path as a placeholder
-      const keyPath = [...path, prop].join('.');
+      const keyPath = [...path, prop].join(".");
       if (import.meta.env.DEV) {
         console.warn(`[i18n] Missing translation key: ${keyPath}`);
       }
@@ -98,7 +98,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SiteLanguage>(() => {
     // Check localStorage first
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'en' || stored === 'zh') {
+    if (stored === "en" || stored === "zh") {
       return stored;
     }
     // Fallback to browser detection
@@ -119,7 +119,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       try {
         // Always ensure English is loaded first (for fallback)
         if (!englishTranslations) {
-          const en = await loadTranslations('en');
+          const en = await loadTranslations("en");
           if (!cancelled) {
             setEnglishTranslations(en);
           }
@@ -133,9 +133,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         }
 
         // Preload other languages in the background for faster switching
-        preloadTranslations(['en', 'zh'].filter(l => l !== language) as SiteLanguage[]);
+        preloadTranslations(["en", "zh"].filter((l) => l !== language) as SiteLanguage[]);
       } catch (error) {
-        console.error('[i18n] Failed to load translations:', error);
+        console.error("[i18n] Failed to load translations:", error);
         if (!cancelled) {
           setIsLoading(false);
         }
@@ -157,10 +157,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Keep <html lang="..."> in sync for SEO / accessibility / a11y tools
   useEffect(() => {
     const langMap: Record<SiteLanguage, string> = {
-      en: 'en',
-      zh: 'zh-CN',
+      en: "en",
+      zh: "zh-CN",
     };
-    document.documentElement.lang = langMap[language] ?? 'en';
+    document.documentElement.lang = langMap[language] ?? "en";
   }, [language]);
 
   const setLanguage = useCallback((lang: SiteLanguage) => {
@@ -175,7 +175,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
 
     // If already English or no English fallback available, return as-is
-    if (language === 'en' || !englishTranslations) {
+    if (language === "en" || !englishTranslations) {
       return translations;
     }
 
@@ -193,7 +193,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
+    throw new Error("useLanguage must be used within a LanguageProvider");
   }
   return context;
 }

@@ -23,9 +23,7 @@ describe("sanitizeField", () => {
   });
 
   it("returns plain text unchanged", () => {
-    expect(sanitizeField("Roasted heirloom tomatoes")).toBe(
-      "Roasted heirloom tomatoes"
-    );
+    expect(sanitizeField("Roasted heirloom tomatoes")).toBe("Roasted heirloom tomatoes");
   });
 
   it("handles special characters safely", () => {

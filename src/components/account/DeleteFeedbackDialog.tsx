@@ -55,9 +55,12 @@ export function DeleteFeedbackDialog({
   const getFeedbackLabel = (labelKey: string): string => {
     const labels: Record<string, string> = {
       culinaryChanged: t.deleteAccount?.feedbackCulinaryChanged || "My culinary needs have changed",
-      preferManually: t.deleteAccount?.feedbackPreferManually || "I prefer to plan menus manually now",
-      concernedAi: t.deleteAccount?.feedbackConcernedAi || "I’m concerned about AI-generated food advice",
-      forPrivacy: t.deleteAccount?.feedbackForPrivacy || "I’m closing my online accounts for privacy",
+      preferManually:
+        t.deleteAccount?.feedbackPreferManually || "I prefer to plan menus manually now",
+      concernedAi:
+        t.deleteAccount?.feedbackConcernedAi || "I’m concerned about AI-generated food advice",
+      forPrivacy:
+        t.deleteAccount?.feedbackForPrivacy || "I’m closing my online accounts for privacy",
     };
     return labels[labelKey] || labelKey;
   };
@@ -78,7 +81,8 @@ export function DeleteFeedbackDialog({
 
         <div className="space-y-4 py-4">
           <p className="text-sm text-charcoal font-medium">
-            {t.deleteAccount?.feedbackPrompt || "Help us improve by sharing why you're leaving (optional):"}
+            {t.deleteAccount?.feedbackPrompt ||
+              "Help us improve by sharing why you're leaving (optional):"}
           </p>
 
           <div className="space-y-3">

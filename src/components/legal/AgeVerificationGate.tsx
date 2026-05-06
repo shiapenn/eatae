@@ -1,10 +1,22 @@
-import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertCircle, ShieldCheck } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { AlertCircle, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface AgeVerificationGateProps {
   open: boolean;
@@ -25,13 +37,13 @@ const birthYears = Array.from(
 
 export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerificationGateProps) {
   const { t } = useLanguage();
-  const [selectedYear, setSelectedYear] = useState<string>('');
+  const [selectedYear, setSelectedYear] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setSelectedYear('');
+      setSelectedYear("");
       setError(null);
     }
   }, [open]);
@@ -51,10 +63,10 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
     }
 
     setIsVerifying(true);
-    
+
     // Store verification in localStorage
-    localStorage.setItem('age_verified', 'true');
-    localStorage.setItem('age_verified_at', new Date().toISOString());
+    localStorage.setItem("age_verified", "true");
+    localStorage.setItem("age_verified_at", new Date().toISOString());
 
     setTimeout(() => {
       setIsVerifying(false);
@@ -81,11 +93,14 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
             <Label htmlFor="birth-year" className="text-sm text-foreground">
               {t.legal.birthYear}
             </Label>
-            <Select value={selectedYear} onValueChange={(value) => {
-              setSelectedYear(value);
-              setError(null);
-            }}>
-              <SelectTrigger 
+            <Select
+              value={selectedYear}
+              onValueChange={(value) => {
+                setSelectedYear(value);
+                setError(null);
+              }}
+            >
+              <SelectTrigger
                 id="birth-year"
                 className="h-12 bg-background border-border focus:border-primary"
               >
@@ -118,9 +133,7 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
             {isVerifying ? t.common.loading : t.legal.verifyAge}
           </Button>
 
-          <p className="text-center text-xs text-muted-foreground">
-            {t.legal.ageVerificationNote}
-          </p>
+          <p className="text-center text-xs text-muted-foreground">{t.legal.ageVerificationNote}</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -130,7 +143,7 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
 // Hook to check if age verification is needed
 export function useAgeVerification() {
   const [isVerified, setIsVerified] = useState<boolean>(() => {
-    return localStorage.getItem('age_verified') === 'true';
+    return localStorage.getItem("age_verified") === "true";
   });
 
   const verify = () => {

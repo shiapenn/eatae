@@ -2,15 +2,15 @@
 // Fix: Eliminates duplicate header code across Index.tsx, MenuLibrary.tsx, Account.tsx
 // Improve: Single source of truth for header styling and behavior
 
-import { useNavigate, useLocation } from 'react-router-dom';
-import { User } from '@supabase/supabase-js';
-import { Menu } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { UserDropdown } from '@/components/UserDropdown';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { toast } from 'sonner';
-import logo from '@/assets/logo.png';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useNavigate, useLocation } from "react-router-dom";
+import { User } from "@supabase/supabase-js";
+import { Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { UserDropdown } from "@/components/UserDropdown";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { toast } from "sonner";
+import logo from "@/assets/logo.png";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Drawer,
   DrawerClose,
@@ -18,7 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
-} from '@/components/ui/drawer';
+} from "@/components/ui/drawer";
 
 interface AppHeaderProps {
   user: User | null;
@@ -44,18 +44,20 @@ export function AppHeader({
   const { t } = useLanguage();
   const isMobile = useIsMobile();
 
-  const isMenuLibrary = location.pathname === '/menu';
-  const isPricing = location.pathname === '/pricing';
+  const isMenuLibrary = location.pathname === "/menu";
+  const isPricing = location.pathname === "/pricing";
 
   const handleMenuClick = () => {
     if (user) {
-      navigate('/menu');
+      navigate("/menu");
     } else {
       toast.info(t.navigation.createAccountToViewMenus, {
-        action: onMenuClick ? {
-          label: t.header.createAccount,
-          onClick: onMenuClick,
-        } : undefined,
+        action: onMenuClick
+          ? {
+              label: t.header.createAccount,
+              onClick: onMenuClick,
+            }
+          : undefined,
       });
     }
   };
@@ -68,18 +70,18 @@ export function AppHeader({
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isMenuLibrary ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+          isMenuLibrary ? "text-gold font-medium" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.menu}
       </button>
       <button
         onClick={() => {
-          navigate('/pricing');
+          navigate("/pricing");
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isPricing ? 'text-gold font-medium' : 'text-stone hover:text-charcoal'
+          isPricing ? "text-gold font-medium" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.pricing}
@@ -87,7 +89,13 @@ export function AppHeader({
     </>
   );
 
-  const AuthButtons = ({ onNavigate, vertical = false }: { onNavigate?: () => void; vertical?: boolean }) => (
+  const AuthButtons = ({
+    onNavigate,
+    vertical = false,
+  }: {
+    onNavigate?: () => void;
+    vertical?: boolean;
+  }) => (
     <>
       {showCreateButton && onCreateNew && (
         <Button
@@ -97,7 +105,7 @@ export function AppHeader({
             onCreateNew();
             onNavigate?.();
           }}
-          className={`font-serif border-stone/20 hover:border-gold text-sm h-9 ${vertical ? 'w-full' : ''}`}
+          className={`font-serif border-stone/20 hover:border-gold text-sm h-9 ${vertical ? "w-full" : ""}`}
         >
           {t.header.create}
         </Button>
@@ -105,8 +113,10 @@ export function AppHeader({
       {user ? (
         <UserDropdown user={user} />
       ) : (
-        showAuthButtons && onSignIn && onSignUp && (
-          <div className={`flex ${vertical ? 'flex-col w-full' : 'items-center'} gap-2`}>
+        showAuthButtons &&
+        onSignIn &&
+        onSignUp && (
+          <div className={`flex ${vertical ? "flex-col w-full" : "items-center"} gap-2`}>
             <Button
               variant="ghost"
               size="sm"
@@ -114,7 +124,7 @@ export function AppHeader({
                 onSignIn();
                 onNavigate?.();
               }}
-              className={`font-serif text-stone hover:text-charcoal text-sm h-9 ${vertical ? 'w-full' : ''}`}
+              className={`font-serif text-stone hover:text-charcoal text-sm h-9 ${vertical ? "w-full" : ""}`}
             >
               {t.header.logIn}
             </Button>
@@ -125,7 +135,7 @@ export function AppHeader({
                 onSignUp();
                 onNavigate?.();
               }}
-              className={`text-sm h-9 ${vertical ? 'w-full' : ''}`}
+              className={`text-sm h-9 ${vertical ? "w-full" : ""}`}
             >
               {t.header.createAccount}
             </Button>
@@ -140,7 +150,7 @@ export function AppHeader({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
         {/* Logo and Brand */}
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate("/")}
           className="flex items-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-serif text-charcoal hover:text-gold transition-colors"
         >
           <img src={logo} alt="Eatae" className="h-6 sm:h-8 w-auto" />

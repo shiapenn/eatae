@@ -1,10 +1,16 @@
 // Upgrade Modal Component
 // Shows pricing options when user hits a limit
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { PricingSection } from './PricingSection';
-import { SubscriptionTier } from '@/types/subscription';
-import { AlertTriangle } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { PricingSection } from "./PricingSection";
+import { SubscriptionTier } from "@/types/subscription";
+import { AlertTriangle } from "lucide-react";
 
 interface UpgradeModalProps {
   open: boolean;
@@ -36,17 +42,11 @@ export function UpgradeModal({
             Upgrade Your Plan
           </DialogTitle>
           {reason && (
-            <DialogDescription className="text-base text-stone">
-              {reason}
-            </DialogDescription>
+            <DialogDescription className="text-base text-stone">{reason}</DialogDescription>
           )}
         </DialogHeader>
 
-        <PricingSection
-          currentTier={currentTier}
-          onSelectTier={handleSelectTier}
-          compact={false}
-        />
+        <PricingSection currentTier={currentTier} onSelectTier={handleSelectTier} compact={false} />
       </DialogContent>
     </Dialog>
   );

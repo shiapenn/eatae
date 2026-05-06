@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface GeneratingStateProps {
   onComplete: () => void;
@@ -21,14 +21,14 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
   useEffect(() => {
     const stepDuration = 1600; // ms per step
     const progressInterval = 50; // ms per progress update
-    const progressIncrement = (100 / STEPS.length) / (stepDuration / progressInterval);
+    const progressIncrement = 100 / STEPS.length / (stepDuration / progressInterval);
 
     const progressTimer = setInterval(() => {
-      setProgress(prev => Math.min(prev + progressIncrement, 100));
+      setProgress((prev) => Math.min(prev + progressIncrement, 100));
     }, progressInterval);
 
     const stepTimer = setInterval(() => {
-      setCurrentStep(prev => {
+      setCurrentStep((prev) => {
         if (prev >= STEPS.length - 1) {
           clearInterval(stepTimer);
           clearInterval(progressTimer);
@@ -50,15 +50,13 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
       <div className="w-full max-w-md text-center">
         {/* Animated logo */}
         <div className="mb-12">
-          <h2 className="text-5xl font-serif text-charcoal animate-pulse-soft">
-            Eatae
-          </h2>
+          <h2 className="text-5xl font-serif text-charcoal animate-pulse-soft">Eatae</h2>
           <div className="w-16 h-px bg-gold mx-auto mt-4" />
         </div>
 
         {/* Progress bar */}
         <div className="relative h-1 bg-stone-light rounded-full overflow-hidden mb-8">
-          <div 
+          <div
             className="absolute inset-y-0 left-0 bg-gold transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
@@ -77,7 +75,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
             <div
               key={i}
               className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                i <= currentStep ? 'bg-gold' : 'bg-stone-light'
+                i <= currentStep ? "bg-gold" : "bg-stone-light"
               }`}
             />
           ))}

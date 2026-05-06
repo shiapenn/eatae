@@ -1,48 +1,36 @@
 /**
  * Admin Portal Layout
- * 
+ *
  * ## Modification Guide
  * - **Add New Toolkit**: Add item to TOOLKIT_ITEMS array
  * - **Change Branding**: Update the header section
  * - **Add Sidebar Sections**: Create new nav sections with headers
  */
 
-import { ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { 
-  FileText, 
-  MessageSquare,
-  ChevronLeft,
-  LogOut,
-  Menu,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import logo from '@/assets/logo.png';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { ReactNode } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { FileText, MessageSquare, ChevronLeft, LogOut, Menu } from "lucide-react";
+import { cn } from "@/lib/utils";
+import logo from "@/assets/logo.png";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Toolkit navigation items - add new tools here
 const TOOLKIT_ITEMS = [
   {
-    id: 'menu-dish-review',
-    label: 'Menu & Dish Review',
-    path: '/admin/toolkits/menu-dish-review',
+    id: "menu-dish-review",
+    label: "Menu & Dish Review",
+    path: "/admin/toolkits/menu-dish-review",
     icon: FileText,
   },
   {
-    id: 'menu-feedback',
-    label: 'Menu Feedback',
-    path: '/admin/toolkits/menu-feedback',
+    id: "menu-feedback",
+    label: "Menu Feedback",
+    path: "/admin/toolkits/menu-feedback",
     icon: MessageSquare,
   },
 ];
@@ -59,8 +47,8 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    toast.success('Signed out');
-    navigate('/');
+    toast.success("Signed out");
+    navigate("/");
   };
 
   const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -85,10 +73,10 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
+                "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
                 isActive
-                  ? 'bg-primary/10 text-primary font-medium'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  ? "bg-primary/10 text-primary font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )
             }
           >
@@ -105,7 +93,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           size="sm"
           className="w-full justify-start text-muted-foreground"
           onClick={() => {
-            navigate('/');
+            navigate("/");
             onNavigate?.();
           }}
         >
@@ -121,9 +109,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           <LogOut className="h-4 w-4 mr-2" />
           Sign Out
         </Button>
-        <p className="text-xs text-muted-foreground truncate px-3">
-          {user?.email}
-        </p>
+        <p className="text-xs text-muted-foreground truncate px-3">{user?.email}</p>
       </div>
     </div>
   );
@@ -138,7 +124,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       )}
 
       {/* Main Content */}
-      <div className={cn('min-h-screen', !isMobile && 'ml-64')}>
+      <div className={cn("min-h-screen", !isMobile && "ml-64")}>
         {/* Header */}
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
           <div className="flex items-center justify-between h-14 px-4 sm:px-6">
@@ -161,9 +147,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="p-4 sm:p-6">
-          {children}
-        </main>
+        <main className="p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

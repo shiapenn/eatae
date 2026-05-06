@@ -58,8 +58,12 @@ function validateNominatimItem(item: unknown): {
   // Extract and sanitize fields
   const displayName = sanitizeString(obj.display_name, MAX_LABEL_LENGTH);
   const city = sanitizeString(
-    address?.city || address?.town || address?.village || 
-    address?.municipality || address?.county || address?.state
+    address?.city ||
+      address?.town ||
+      address?.village ||
+      address?.municipality ||
+      address?.county ||
+      address?.state
   );
   const country = sanitizeString(address?.country);
 
@@ -87,13 +91,16 @@ function validateNominatimItem(item: unknown): {
   } else if (country) {
     label = country;
   } else if (displayName) {
-    const parts = displayName.split(",").map((p) => p.trim()).filter(Boolean);
+    const parts = displayName
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
     label = parts.slice(0, 2).join(", ") || displayName;
   }
 
   // Validate the final label
   if (!label) return null;
-  
+
   // Apply safety check - if label contains unsafe characters, sanitize further
   if (!isValidLocationString(label)) {
     // Remove any characters that aren't in our safe pattern
@@ -127,10 +134,10 @@ function validateCurrencyResponse(data: unknown): string | null {
   if (currencyKeys.length === 0) return null;
 
   const currencyCode = currencyKeys[0];
-  
+
   // Validate currency code format
   if (typeof currencyCode !== "string") return null;
-  
+
   const normalized = currencyCode.toUpperCase();
   if (!CURRENCY_CODE_PATTERN.test(normalized)) {
     console.warn(`[locationCurrency] Invalid currency code format: ${currencyCode}`);
@@ -172,9 +179,9 @@ export async function searchLocationSuggestions(
   if (!q || q.length > 200) return [];
 
   const limit = Math.min(opts?.limit ?? 6, 10); // Cap at 10 results
-  
+
   // Map language code to Accept-Language header
-  const acceptLang = opts?.language === 'zh' ? 'zh-CN' : 'en';
+  const acceptLang = opts?.language === "zh" ? "zh-CN" : "en";
 
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("format", "json");
@@ -249,7 +256,9 @@ export async function getCurrencyForCountry(input: {
       );
 
       if (!res.ok) {
-        console.warn(`[locationCurrency] RestCountries API returned ${res.status} for code ${code}`);
+        console.warn(
+          `[locationCurrency] RestCountries API returned ${res.status} for code ${code}`
+        );
         countryCurrencyCache.set(code, null);
         return null;
       }

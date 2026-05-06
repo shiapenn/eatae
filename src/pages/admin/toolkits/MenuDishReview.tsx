@@ -1,28 +1,28 @@
 /**
  * Menu & Dish Review Admin Tool
- * 
+ *
  * ## Modification Guide
  * - **Smart Input Logic**: Modify extractMenuId regex patterns
  * - **Data Display**: Customize the menu preview section
  * - **Export Options**: Extend AdminExportDialog component
- * 
+ *
  * ## Data Source
  * - Fetches from: Supabase `saved_menus` table
  * - RLS: Requires admin email policy for full access
  */
 
-import { useState } from 'react';
-import { AdminLayout } from '@/components/admin/AdminLayout';
-import { AdminExportDialog } from '@/components/admin/AdminExportDialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { 
-  Search, 
-  Download, 
+import { useState } from "react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { AdminExportDialog } from "@/components/admin/AdminExportDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Search,
+  Download,
   Loader2,
   Calendar,
   MapPin,
@@ -30,11 +30,11 @@ import {
   DollarSign,
   ChefHat,
   AlertCircle,
-} from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import type { GeneratedMenu, MenuInput } from '@/types/menu';
-import { format } from 'date-fns';
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import type { GeneratedMenu, MenuInput } from "@/types/menu";
+import { format } from "date-fns";
 
 interface MenuRecord {
   id: string;
@@ -56,24 +56,28 @@ interface MenuRecord {
  */
 function extractMenuId(input: string): string {
   const trimmed = input.trim();
-  
+
   // Pattern 1: Full URL with /menu/:id
   const urlMatch = trimmed.match(/\/menu\/([a-f0-9-]{36})/i);
   if (urlMatch) return urlMatch[1];
-  
+
   // Pattern 2: Just the UUID
-  const uuidMatch = trimmed.match(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i);
+  const uuidMatch = trimmed.match(
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
+  );
   if (uuidMatch) return uuidMatch[0];
-  
+
   // Pattern 3: UUID anywhere in string
-  const uuidInString = trimmed.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i);
+  const uuidInString = trimmed.match(
+    /[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i
+  );
   if (uuidInString) return uuidInString[0];
-  
+
   return trimmed;
 }
 
 export default function MenuDishReview() {
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [menuRecord, setMenuRecord] = useState<MenuRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +85,7 @@ export default function MenuDishReview() {
 
   const handleSearch = async () => {
     if (!inputValue.trim()) {
-      toast.error('Please enter a menu ID or URL');
+      toast.error("Please enter a menu ID or URL");
       return;
     }
 
@@ -90,25 +94,27 @@ export default function MenuDishReview() {
     setMenuRecord(null);
 
     const menuId = extractMenuId(inputValue);
-    
+
     // Validate UUID format
-    const isValidUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(menuId);
+    const isValidUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+      menuId
+    );
     if (!isValidUuid) {
-      setError('Invalid menu ID format. Please enter a valid UUID or menu URL.');
+      setError("Invalid menu ID format. Please enter a valid UUID or menu URL.");
       setIsLoading(false);
       return;
     }
 
     try {
       const { data, error: fetchError } = await supabase
-        .from('saved_menus')
-        .select('*')
-        .eq('id', menuId)
+        .from("saved_menus")
+        .select("*")
+        .eq("id", menuId)
         .single();
 
       if (fetchError) {
-        if (fetchError.code === 'PGRST116') {
-          setError('Menu not found. Please check the ID and try again.');
+        if (fetchError.code === "PGRST116") {
+          setError("Menu not found. Please check the ID and try again.");
         } else {
           setError(`Database error: ${fetchError.message}`);
         }
@@ -121,15 +127,15 @@ export default function MenuDishReview() {
         input_data: data.input_data as unknown as MenuInput,
       });
     } catch (err) {
-      console.error('Search error:', err);
-      setError('An unexpected error occurred. Please try again.');
+      console.error("Search error:", err);
+      setError("An unexpected error occurred. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSearch();
     }
   };
@@ -151,7 +157,9 @@ export default function MenuDishReview() {
           <CardContent>
             <div className="flex gap-3">
               <div className="flex-1">
-                <Label htmlFor="menu-input" className="sr-only">Menu ID or URL</Label>
+                <Label htmlFor="menu-input" className="sr-only">
+                  Menu ID or URL
+                </Label>
                 <Input
                   id="menu-input"
                   placeholder="Paste URL or enter menu ID (e.g., abc123-def456-...)"
@@ -170,7 +178,7 @@ export default function MenuDishReview() {
                 <span className="ml-2 hidden sm:inline">Search</span>
               </Button>
             </div>
-            
+
             {error && (
               <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
                 <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
@@ -195,12 +203,10 @@ export default function MenuDishReview() {
                   </p>
                 )}
                 <div className="flex items-center gap-2 pt-2">
-                  <Badge variant={menuRecord.status === 'saved' ? 'default' : 'secondary'}>
+                  <Badge variant={menuRecord.status === "saved" ? "default" : "secondary"}>
                     {menuRecord.status}
                   </Badge>
-                  <span className="text-xs text-muted-foreground font-mono">
-                    {menuRecord.id}
-                  </span>
+                  <span className="text-xs text-muted-foreground font-mono">{menuRecord.id}</span>
                 </div>
               </div>
               <Button onClick={() => setExportDialogOpen(true)}>
@@ -208,7 +214,7 @@ export default function MenuDishReview() {
                 Export
               </Button>
             </CardHeader>
-            
+
             <CardContent className="space-y-6">
               {/* Meta Info */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -218,7 +224,7 @@ export default function MenuDishReview() {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>{format(new Date(menuRecord.dining_date), 'MMM d, yyyy')}</span>
+                  <span>{format(new Date(menuRecord.dining_date), "MMM d, yyyy")}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />
@@ -226,7 +232,9 @@ export default function MenuDishReview() {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
-                  <span>{menuRecord.currency} {menuRecord.budget}/person</span>
+                  <span>
+                    {menuRecord.currency} {menuRecord.budget}/person
+                  </span>
                 </div>
               </div>
 
@@ -253,10 +261,7 @@ export default function MenuDishReview() {
                 </h4>
                 <div className="space-y-3">
                   {menuRecord.menu_data.dishes.map((dish, index) => (
-                    <div
-                      key={index}
-                      className="p-4 rounded-lg border border-border bg-muted/30"
-                    >
+                    <div key={index} className="p-4 rounded-lg border border-border bg-muted/30">
                       <div className="flex justify-between items-start gap-4">
                         <div className="flex-1">
                           <h5 className="font-medium">{dish.name}</h5>

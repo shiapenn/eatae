@@ -114,7 +114,9 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <CheckCircle className="w-8 h-8 text-primary" />
             </div>
-            <h3 className="text-xl font-serif font-semibold text-charcoal mb-2">{t.feedback.messageSent}</h3>
+            <h3 className="text-xl font-serif font-semibold text-charcoal mb-2">
+              {t.feedback.messageSent}
+            </h3>
             <p className="text-stone text-sm max-w-xs whitespace-pre-line">{t.feedback.thankYou}</p>
             <Button variant="outline" onClick={handleClose} className="mt-6">
               {t.feedback.close}
@@ -123,7 +125,9 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif text-xl text-charcoal">{t.feedback.helpUsImprove}</DialogTitle>
+              <DialogTitle className="font-serif text-xl text-charcoal">
+                {t.feedback.helpUsImprove}
+              </DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4 mt-2">
@@ -137,7 +141,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                       "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border",
                       category === cat.value
                         ? "bg-gold/15 text-charcoal border-gold shadow-sm"
-                        : "bg-background text-foreground border-input hover:bg-accent hover:border-accent-foreground/20",
+                        : "bg-background text-foreground border-input hover:bg-accent hover:border-accent-foreground/20"
                     )}
                   >
                     {cat.icon}

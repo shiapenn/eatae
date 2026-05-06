@@ -1,7 +1,13 @@
 // Feature Gate Modal - Shows auth prompt with value proposition
 // Appears when unregistered users attempt restricted actions
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -57,7 +63,9 @@ export function FeatureGateModal({
           <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-gold mb-4">
             {FEATURE_ICONS[feature]}
           </div>
-          <DialogTitle className="font-serif text-2xl text-charcoal">{featureMessage.title}</DialogTitle>
+          <DialogTitle className="font-serif text-2xl text-charcoal">
+            {featureMessage.title}
+          </DialogTitle>
           <DialogDescription className="text-stone">{featureMessage.description}</DialogDescription>
         </DialogHeader>
 
@@ -86,10 +94,14 @@ export function FeatureGateModal({
 
         <div className="space-y-3">
           <Button variant="hero" size="lg" className="w-full" onClick={handleSignUp}>
-            {feature === "view_recipe" && (t.authGate?.ctaViewRecipe || "Create account to view full recipes")}
-            {feature === "save_menu" && (t.authGate?.ctaSaveMenu || "Create account to save this menu")}
-            {feature === "export_pdf" && (t.authGate?.ctaExportPdf || "Create account to export clean PDFs")}
-            {feature === "regenerate_menu" && (t.authGate?.ctaRegenerate || "Create account to refresh menus")}
+            {feature === "view_recipe" &&
+              (t.authGate?.ctaViewRecipe || "Create account to view full recipes")}
+            {feature === "save_menu" &&
+              (t.authGate?.ctaSaveMenu || "Create account to save this menu")}
+            {feature === "export_pdf" &&
+              (t.authGate?.ctaExportPdf || "Create account to export clean PDFs")}
+            {feature === "regenerate_menu" &&
+              (t.authGate?.ctaRegenerate || "Create account to refresh menus")}
           </Button>
 
           {onContinueAsGuest && (

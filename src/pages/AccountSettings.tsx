@@ -1,22 +1,22 @@
 // Account Settings Page
 // Display Name, Email, and Password management
 
-import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard } from 'lucide-react';
-import { AppHeader } from '@/components/AppHeader';
-import { useAuth } from '@/hooks/useAuth';
-import { useAvatar } from '@/hooks/useAvatar';
-import { LegalFooter } from '@/components/legal';
-import { DeleteAccountSection } from '@/components/account';
-import { ProfileAvatarUpload } from '@/components/account/ProfileAvatarUpload';
-import { cn } from '@/lib/utils';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard } from "lucide-react";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
+import { useAvatar } from "@/hooks/useAvatar";
+import { LegalFooter } from "@/components/legal";
+import { DeleteAccountSection } from "@/components/account";
+import { ProfileAvatarUpload } from "@/components/account/ProfileAvatarUpload";
+import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 // Constants
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -34,19 +34,19 @@ export default function AccountSettings() {
   const { user, loading: authLoading } = useAuth();
   const { avatarUrl, tier, refetch: refetchAvatar } = useAvatar(user);
   const { t } = useLanguage();
-  
+
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/');
+      navigate("/");
     }
   }, [user, authLoading, navigate]);
 
@@ -63,36 +63,36 @@ export default function AccountSettings() {
     }
     try {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', user.id)
+        .from("profiles")
+        .select("*")
+        .eq("user_id", user.id)
         .single();
 
       if (error) {
-        if (error.code === 'PGRST116') {
+        if (error.code === "PGRST116") {
           const { data: newProfile, error: createError } = await supabase
-            .from('profiles')
+            .from("profiles")
             .insert({
               user_id: user.id,
-              email: user.email || '',
-              display_name: user.email?.split('@')[0] || '',
+              email: user.email || "",
+              display_name: user.email?.split("@")[0] || "",
             } as never)
             .select()
             .single();
 
           if (createError) throw createError;
           setProfile(newProfile);
-          setDisplayName(newProfile?.display_name || '');
+          setDisplayName(newProfile?.display_name || "");
         } else {
           throw error;
         }
       } else {
         setProfile(data);
-        setDisplayName(data?.display_name || '');
+        setDisplayName(data?.display_name || "");
       }
     } catch (error) {
-      console.error('Error fetching profile:', error);
-      toast.error('Failed to load profile');
+      console.error("Error fetching profile:", error);
+      toast.error("Failed to load profile");
     } finally {
       setLoading(false);
     }
@@ -109,15 +109,15 @@ export default function AccountSettings() {
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ display_name: displayName })
-        .eq('user_id', user?.id ?? '');
+        .eq("user_id", user?.id ?? "");
 
       if (error) throw error;
-      toast.success('Profile updated');
+      toast.success("Profile updated");
     } catch (error) {
-      console.error('Error updating profile:', error);
-      toast.error('Failed to update profile');
+      console.error("Error updating profile:", error);
+      toast.error("Failed to update profile");
     } finally {
       setSaving(false);
     }
@@ -125,7 +125,7 @@ export default function AccountSettings() {
 
   const handleUpdatePassword = async () => {
     if (!newPassword || !confirmPassword) {
-      toast.error('Please enter and confirm your new password');
+      toast.error("Please enter and confirm your new password");
       return;
     }
 
@@ -135,7 +135,7 @@ export default function AccountSettings() {
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error("Passwords do not match");
       return;
     }
 
@@ -144,12 +144,12 @@ export default function AccountSettings() {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
 
-      setNewPassword('');
-      setConfirmPassword('');
-      toast.success('Password set. You can now sign in with email + password.');
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Password set. You can now sign in with email + password.");
     } catch (e) {
-      console.error('Error updating password:', e);
-      toast.error('Failed to set password');
+      console.error("Error updating password:", e);
+      toast.error("Failed to set password");
     } finally {
       setUpdatingPassword(false);
     }
@@ -167,7 +167,7 @@ export default function AccountSettings() {
     <main className="min-h-screen bg-background flex flex-col">
       <AppHeader
         user={user}
-        onCreateNew={() => navigate('/', { state: { startInput: true } })}
+        onCreateNew={() => navigate("/", { state: { startInput: true } })}
         showCreateButton={true}
         showAuthButtons={false}
       />
@@ -175,7 +175,7 @@ export default function AccountSettings() {
       <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-lg mx-auto">
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate("/")}
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -217,7 +217,10 @@ export default function AccountSettings() {
                   maxLength={DISPLAY_NAME_MAX_LENGTH}
                   className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                 />
-                <p className="text-xs text-stone">{displayName.length}/{DISPLAY_NAME_MAX_LENGTH} {t.account?.characters || "characters"}</p>
+                <p className="text-xs text-stone">
+                  {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
+                  {t.account?.characters || "characters"}
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -227,11 +230,13 @@ export default function AccountSettings() {
                 </Label>
                 <Input
                   type="email"
-                  value={profile?.email || user?.email || ''}
+                  value={profile?.email || user?.email || ""}
                   disabled
                   className="h-11 sm:h-12 bg-stone/5 border-stone/20 text-stone cursor-not-allowed"
                 />
-                <p className="text-xs text-stone">{t.account?.emailCantChange || "Email cannot be changed"}</p>
+                <p className="text-xs text-stone">
+                  {t.account?.emailCantChange || "Email cannot be changed"}
+                </p>
               </div>
 
               <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
@@ -241,29 +246,34 @@ export default function AccountSettings() {
                     {t.account?.setPassword || "Set password"}
                   </h2>
                   <p className="text-xs text-stone mt-1">
-                    {t.account?.setPasswordHint || "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
+                    {t.account?.setPasswordHint ||
+                      "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-stone">{t.account?.newPassword || "New password"}</Label>
+                  <Label className="text-xs text-stone">
+                    {t.account?.newPassword || "New password"}
+                  </Label>
                   <Input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                    placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                    placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-stone">{t.account?.confirmPassword || "Confirm password"}</Label>
+                  <Label className="text-xs text-stone">
+                    {t.account?.confirmPassword || "Confirm password"}
+                  </Label>
                   <Input
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                    placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                    placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
                   />
                 </div>
 
@@ -273,7 +283,11 @@ export default function AccountSettings() {
                   disabled={updatingPassword}
                   className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
                 >
-                  {updatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : (t.account?.setPasswordBtn || 'Set password')}
+                  {updatingPassword ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t.account?.setPasswordBtn || "Set password"
+                  )}
                 </Button>
               </div>
 

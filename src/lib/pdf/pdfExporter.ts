@@ -22,7 +22,7 @@ import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "./types";
  */
 async function captureCanvas(
   element: HTMLElement,
-  options: { scale?: number; width?: number; height?: number } = {},
+  options: { scale?: number; width?: number; height?: number } = {}
 ): Promise<HTMLCanvasElement> {
   const { default: html2canvas } = await import("html2canvas");
 
@@ -49,10 +49,7 @@ async function captureCanvas(
  * `types.ts` (A4_WIDTH × A4_HEIGHT in CSS px). Use `buildRenderSpec()` to
  * keep sizing in sync with the on-screen preview.
  */
-export async function exportToPdf(
-  element: HTMLElement,
-  filename: string,
-): Promise<void> {
+export async function exportToPdf(element: HTMLElement, filename: string): Promise<void> {
   const [{ default: jsPDF }, canvas] = await Promise.all([
     import("jspdf"),
     captureCanvas(element, { width: A4_WIDTH, height: A4_HEIGHT }),
@@ -68,7 +65,16 @@ export async function exportToPdf(
 
   const pdfWidth = pdf.internal.pageSize.getWidth();
   const pdfHeight = pdf.internal.pageSize.getHeight();
-  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, PDF_PRESS_QUALITY.jpegCompression);
+  pdf.addImage(
+    imgData,
+    "JPEG",
+    0,
+    0,
+    pdfWidth,
+    pdfHeight,
+    undefined,
+    PDF_PRESS_QUALITY.jpegCompression
+  );
   pdf.save(filename);
 }
 
@@ -78,7 +84,7 @@ export async function exportToPdf(
 export async function exportToJpg(
   element: HTMLElement,
   filename: string,
-  options: { scale?: number } = {},
+  options: { scale?: number } = {}
 ): Promise<void> {
   const canvas = await captureCanvas(element, {
     scale: options.scale ?? 3,
@@ -99,7 +105,7 @@ export async function exportToJpg(
  */
 export async function createMultiPagePdf(
   capture: (pageIndex: number, addPage: (canvas: HTMLCanvasElement) => void) => Promise<number>,
-  filename: string,
+  filename: string
 ): Promise<void> {
   const { default: jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
@@ -110,7 +116,16 @@ export async function createMultiPagePdf(
   const addPage = (canvas: HTMLCanvasElement) => {
     if (pageCount > 0) pdf.addPage();
     const imgData = canvas.toDataURL("image/jpeg", PDF_PRESS_QUALITY.jpegQuality);
-    pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, PDF_PRESS_QUALITY.jpegCompression);
+    pdf.addImage(
+      imgData,
+      "JPEG",
+      0,
+      0,
+      pdfWidth,
+      pdfHeight,
+      undefined,
+      PDF_PRESS_QUALITY.jpegCompression
+    );
     pageCount++;
   };
 

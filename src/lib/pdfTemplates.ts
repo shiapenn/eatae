@@ -145,7 +145,11 @@ function parseHSL(hslString: string): { h: number; s: number; l: number } {
  */
 function getMoodTemplateName(mood: MoodToken, variant: "light" | "balanced" | "dark"): string {
   const moodNames: Record<string, Record<string, string>> = {
-    celebration: { light: "Festival Dawn", balanced: "Celebration Glow", dark: "Evening Festivities" },
+    celebration: {
+      light: "Festival Dawn",
+      balanced: "Celebration Glow",
+      dark: "Evening Festivities",
+    },
     remembrance: { light: "Quiet Reflection", balanced: "Gentle Memory", dark: "Twilight Reverie" },
     reunion: { light: "Family Warmth", balanced: "Gathering Spirit", dark: "Homecoming" },
     romance: { light: "Blushing Petals", balanced: "Starlit Romance", dark: "Moonlit Tryst" },
@@ -153,7 +157,11 @@ function getMoodTemplateName(mood: MoodToken, variant: "light" | "balanced" | "d
     abundance: { light: "Golden Harvest", balanced: "Bountiful Plenty", dark: "Rich Earth" },
     warmth: { light: "Tender Glow", balanced: "Cozy Hearth", dark: "Ember Light" },
     mystery: { light: "Veiled Dawn", balanced: "Enigmatic Dusk", dark: "Mystic Night" },
-    awakening: { light: "Spring Whisper", balanced: "Nature\u2019s Stir", dark: "Verdant Awakening" },
+    awakening: {
+      light: "Spring Whisper",
+      balanced: "Nature\u2019s Stir",
+      dark: "Verdant Awakening",
+    },
   };
   return moodNames[mood.id]?.[variant] || `${mood.name} ${variant}`;
 }
@@ -226,7 +234,10 @@ export function getEnhancedAtmosphereTemplates(visualIdentity: VisualIdentity): 
 /**
  * Validate that a VisualIdentity has all required properties
  */
-export function validateVisualIdentity(identity: VisualIdentity): { valid: boolean; missing: string[] } {
+export function validateVisualIdentity(identity: VisualIdentity): {
+  valid: boolean;
+  missing: string[];
+} {
   const requiredFields: (keyof VisualIdentity)[] = [
     "colorPaletteId",
     "symbolId",
@@ -252,7 +263,7 @@ export function validateVisualIdentity(identity: VisualIdentity): { valid: boole
  */
 export function getTemplatesForAtmosphere(
   atmosphere?: string,
-  atmosphereData?: { colorAccent?: string; visualIdentity?: VisualIdentity },
+  atmosphereData?: { colorAccent?: string; visualIdentity?: VisualIdentity }
 ): PdfTemplate[] {
   const isStandard = !atmosphere || atmosphere === "standard";
 
@@ -264,7 +275,7 @@ export function getTemplatesForAtmosphere(
   if (!atmosphereData?.visualIdentity) {
     console.warn(
       `[pdfTemplates] Atmosphere "${atmosphere}" is set but visualIdentity is missing. ` +
-        `Falling back to standard templates. Ensure all atmospheres have complete VisualIdentity configurations.`,
+        `Falling back to standard templates. Ensure all atmospheres have complete VisualIdentity configurations.`
     );
     return STANDARD_TEMPLATES;
   }
@@ -274,7 +285,7 @@ export function getTemplatesForAtmosphere(
   if (!validation.valid) {
     console.warn(
       `[pdfTemplates] VisualIdentity for "${atmosphere}" is incomplete. ` +
-        `Missing fields: ${validation.missing.join(", ")}. Using standard templates.`,
+        `Missing fields: ${validation.missing.join(", ")}. Using standard templates.`
     );
     return STANDARD_TEMPLATES;
   }
@@ -285,7 +296,11 @@ export function getTemplatesForAtmosphere(
 /**
  * Safe filename generation with proper Unicode and edge case handling
  */
-export function generateSafeFilename(location: string, date: string, language: "en" | "cn" | "bilingual"): string {
+export function generateSafeFilename(
+  location: string,
+  date: string,
+  language: "en" | "cn" | "bilingual"
+): string {
   // Normalize and sanitize location
   let sanitizedLocation = location
     .normalize("NFKD") // Normalize Unicode

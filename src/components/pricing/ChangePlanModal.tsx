@@ -3,9 +3,21 @@
 // Structure: Header → Current Plan Card → Target Plan Dropdown → Target Plan Container (Card with Value Props + Tips) → CTAs
 
 import { useState, useMemo } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Subscription, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { Loader2 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -28,7 +40,11 @@ interface ChangePlanModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   subscription: Subscription | null;
-  onConfirmChange: (tier: SubscriptionTier, billingCycle: BillingCycle, isIntervalDowngrade?: boolean) => Promise<void>;
+  onConfirmChange: (
+    tier: SubscriptionTier,
+    billingCycle: BillingCycle,
+    isIntervalDowngrade?: boolean
+  ) => Promise<void>;
   periodEndDate?: string;
 }
 
@@ -183,7 +199,10 @@ export function ChangePlanModal({
             getChangePlanText("valuePropProHostSaved"),
             getChangePlanText("valuePropProHostPdfs"),
           ],
-          tips: getChangePlanText("tipsHomeChefAnnualToProAnnual").replace("{date}", formattedEndDate),
+          tips: getChangePlanText("tipsHomeChefAnnualToProAnnual").replace(
+            "{date}",
+            formattedEndDate
+          ),
         });
         // Home Chef Annual → Pro Host Monthly
         options.push({
@@ -359,7 +378,10 @@ export function ChangePlanModal({
             getChangePlanText("valuePropHomeChefSaved"),
             getChangePlanText("valuePropHomeChefPdfs"),
           ],
-          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace("{date}", formattedEndDate),
+          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace(
+            "{date}",
+            formattedEndDate
+          ),
         });
         // Pro Host Annual → Free
         options.push({
@@ -428,7 +450,10 @@ export function ChangePlanModal({
             getChangePlanText("valuePropHomeChefSaved"),
             getChangePlanText("valuePropHomeChefPdfs"),
           ],
-          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace("{date}", formattedEndDate),
+          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace(
+            "{date}",
+            formattedEndDate
+          ),
         });
         // Pro Host Monthly → Free
         options.push({
@@ -460,7 +485,11 @@ export function ChangePlanModal({
 
     setIsProcessing(true);
     try {
-      await onConfirmChange(selectedOption.tier, selectedOption.billingCycle, selectedOption.isIntervalDowngrade);
+      await onConfirmChange(
+        selectedOption.tier,
+        selectedOption.billingCycle,
+        selectedOption.isIntervalDowngrade
+      );
       onOpenChange(false);
     } finally {
       setIsProcessing(false);
@@ -486,9 +515,12 @@ export function ChangePlanModal({
       <DialogContent className="w-[95vw] max-w-md sm:max-w-lg p-4 sm:p-6">
         {/* Header */}
         <DialogHeader className="shrink-0 pb-2">
-          <DialogTitle className="font-serif text-xl text-charcoal">{t.changePlan?.title || "Change Plan"}</DialogTitle>
+          <DialogTitle className="font-serif text-xl text-charcoal">
+            {t.changePlan?.title || "Change Plan"}
+          </DialogTitle>
           <DialogDescription className="text-stone text-sm">
-            {t.changePlan?.subtitle || "Select a new plan to upgrade or downgrade your subscription."}
+            {t.changePlan?.subtitle ||
+              "Select a new plan to upgrade or downgrade your subscription."}
           </DialogDescription>
         </DialogHeader>
 
@@ -499,7 +531,9 @@ export function ChangePlanModal({
               {t.changePlan?.currentPlan || "CURRENT PLAN"}
             </p>
             <div className="flex items-baseline justify-between">
-              <span className="font-serif text-base sm:text-lg text-charcoal">{getTierName(currentTier)}</span>
+              <span className="font-serif text-base sm:text-lg text-charcoal">
+                {getTierName(currentTier)}
+              </span>
               {currentTier !== "free" && (
                 <div className="flex items-baseline">
                   <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
@@ -521,7 +555,9 @@ export function ChangePlanModal({
                 <SelectValue>
                   {selectedOption && (
                     <div className="flex items-center gap-2 sm:gap-3 w-full">
-                      <span className="text-charcoal text-sm sm:text-base truncate">{selectedOption.displayName}</span>
+                      <span className="text-charcoal text-sm sm:text-base truncate">
+                        {selectedOption.displayName}
+                      </span>
                       <span
                         className={`text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 ${getDirectionChipStyles(selectedOption.direction)}`}
                       >
@@ -568,14 +604,19 @@ export function ChangePlanModal({
                     <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
                       {selectedOption.price}
                     </span>
-                    <span className="text-stone text-xs sm:text-sm">{selectedOption.priceLabel}</span>
+                    <span className="text-stone text-xs sm:text-sm">
+                      {selectedOption.priceLabel}
+                    </span>
                   </div>
                 </div>
 
                 {/* Value Prop Section - gold bullets, no icons, inside card */}
                 <ul className="space-y-1 sm:space-y-1.5">
                   {selectedOption.valueProps.map((prop, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-xs sm:text-sm text-primary">
+                    <li
+                      key={idx}
+                      className="flex items-center gap-2 text-xs sm:text-sm text-primary"
+                    >
                       <span className="text-primary">•</span>
                       <span>{prop}</span>
                     </li>
@@ -592,9 +633,9 @@ export function ChangePlanModal({
                 }}
               >
                 <p>
-                  {selectedOption.tips.split(/\*\*/).map((part, i) =>
-                    i % 2 === 0 ? part : <strong key={i}>{part}</strong>
-                  )}
+                  {selectedOption.tips
+                    .split(/\*\*/)
+                    .map((part, i) => (i % 2 === 0 ? part : <strong key={i}>{part}</strong>))}
                 </p>
               </div>
             </div>

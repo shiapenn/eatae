@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface DietaryPreferences {
   allergens: string[];
@@ -14,7 +14,7 @@ const DEFAULT_PREFERENCES: DietaryPreferences = {
   accordionExpanded: false,
 };
 
-const STORAGE_KEY = 'eatae_dietary_prefs';
+const STORAGE_KEY = "eatae_dietary_prefs";
 
 export function usePreferences() {
   const { user } = useAuth();
@@ -33,9 +33,9 @@ export function usePreferences() {
       if (user) {
         // Load from database for authenticated users
         const { data, error } = await supabase
-          .from('profiles')
-          .select('dietary_preferences')
-          .eq('user_id', user.id)
+          .from("profiles")
+          .select("dietary_preferences")
+          .eq("user_id", user.id)
           .single();
 
         if (!error && data?.dietary_preferences) {
@@ -63,34 +63,37 @@ export function usePreferences() {
         }
       }
     } catch (error) {
-      console.error('Error loading preferences:', error);
+      console.error("Error loading preferences:", error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const savePreferences = useCallback(async (newPrefs: DietaryPreferences) => {
-    setIsSaving(true);
-    try {
-      if (user) {
-        // Save to database for authenticated users
-        // Cast to Json type for Supabase
-        await supabase
-          .from('profiles')
-          .update({ 
-            dietary_preferences: JSON.parse(JSON.stringify(newPrefs))
-          })
-          .eq('user_id', user.id);
-      } else {
-        // Save to localStorage for guests
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newPrefs));
+  const savePreferences = useCallback(
+    async (newPrefs: DietaryPreferences) => {
+      setIsSaving(true);
+      try {
+        if (user) {
+          // Save to database for authenticated users
+          // Cast to Json type for Supabase
+          await supabase
+            .from("profiles")
+            .update({
+              dietary_preferences: JSON.parse(JSON.stringify(newPrefs)),
+            })
+            .eq("user_id", user.id);
+        } else {
+          // Save to localStorage for guests
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(newPrefs));
+        }
+      } catch (error) {
+        console.error("Error saving preferences:", error);
+      } finally {
+        setIsSaving(false);
       }
-    } catch (error) {
-      console.error('Error saving preferences:', error);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [user]);
+    },
+    [user]
+  );
 
   const updatePrefs = useCallback(
     (updater: (prev: DietaryPreferences) => DietaryPreferences) => {
@@ -100,28 +103,28 @@ export function usePreferences() {
         return next;
       });
     },
-    [savePreferences],
+    [savePreferences]
   );
 
   const updateAllergens = useCallback(
     (allergens: string[]) => {
       updatePrefs((prev) => ({ ...prev, allergens }));
     },
-    [updatePrefs],
+    [updatePrefs]
   );
 
   const updateRestrictions = useCallback(
     (restrictions: string[]) => {
       updatePrefs((prev) => ({ ...prev, restrictions }));
     },
-    [updatePrefs],
+    [updatePrefs]
   );
 
   const setAccordionExpanded = useCallback(
     (expanded: boolean) => {
       updatePrefs((prev) => ({ ...prev, accordionExpanded: expanded }));
     },
-    [updatePrefs],
+    [updatePrefs]
   );
 
   const clearAllergens = useCallback(() => {

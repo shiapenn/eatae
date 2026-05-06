@@ -1,7 +1,7 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface LegalSection {
   heading: string;
@@ -25,7 +25,7 @@ interface LegalModalProps {
 
 export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
   const { language, t } = useLanguage();
-  const localizedContent = language === 'zh' ? content.zh : content.en;
+  const localizedContent = language === "zh" ? content.zh : content.en;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,16 +55,10 @@ export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
         </ScrollArea>
 
         <div className="px-6 py-4 border-t border-border flex justify-end gap-3">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t.common.cancel}
           </Button>
-          <Button
-            variant="hero"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button variant="hero" onClick={() => onOpenChange(false)}>
             {t.legal.iUnderstand}
           </Button>
         </div>

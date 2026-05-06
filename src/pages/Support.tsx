@@ -20,7 +20,12 @@ export default function Support() {
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12 pt-20 sm:pt-24">
         <div className="w-full max-w-2xl mx-auto">
           {/* Back button - consistent with legal pages */}
-          <Button variant="ghost" size="sm" asChild className="mb-6 text-muted-foreground hover:text-foreground">
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="mb-6 text-muted-foreground hover:text-foreground"
+          >
             <Link to="/">
               <ArrowLeft className="w-4 h-4 mr-2" />
               {t.account.backToEatae}
@@ -29,7 +34,9 @@ export default function Support() {
 
           {/* Header */}
           <div className="text-center mb-8 sm:mb-10">
-            <h1 className="text-3xl sm:text-4xl font-serif text-foreground tracking-tight mb-3">{t.support.title}</h1>
+            <h1 className="text-3xl sm:text-4xl font-serif text-foreground tracking-tight mb-3">
+              {t.support.title}
+            </h1>
             <div className="w-12 h-px bg-primary mx-auto" />
           </div>
 

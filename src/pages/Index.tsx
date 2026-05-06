@@ -43,7 +43,9 @@ const Index = () => {
 
   // 1. Handle OAuth Redirect Errors & Params
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search || window.location.hash.replace(/^#/, ""));
+    const params = new URLSearchParams(
+      window.location.search || window.location.hash.replace(/^#/, "")
+    );
     const err = params.get("error_description") || params.get("error");
 
     if (err) {
@@ -108,7 +110,7 @@ const Index = () => {
         if (data?.menu) {
           // Create draft menu in database and get ID for permanent URL
           const { data: savedMenu, error: saveError } = await supabase
-            .from('saved_menus')
+            .from("saved_menus")
             .insert({
               user_id: user?.id || null,
               menu_name: data.menu.carteBlanche.phrase,
@@ -121,13 +123,13 @@ const Index = () => {
               currency: input.currency,
               menu_data: data.menu as any,
               input_data: input as any,
-              status: 'draft' as const,
+              status: "draft" as const,
             } as any)
-            .select('id')
+            .select("id")
             .single();
 
           if (saveError) {
-            console.warn('Failed to create draft menu:', saveError);
+            console.warn("Failed to create draft menu:", saveError);
             // Continue without redirect - show menu inline
             setGeneratedMenu(data.menu);
             setMenuId(null);
@@ -156,7 +158,7 @@ const Index = () => {
         setAppState(isRegenerate ? "output" : "input");
       }
     },
-    [incrementMenuGeneration, user, navigate],
+    [incrementMenuGeneration, user, navigate]
   );
 
   // Handlers
@@ -218,7 +220,7 @@ const Index = () => {
             isFromLibrary={isFromLibrary}
             onMenuSaved={() => setIsFromLibrary(true)}
             menuId={menuId || undefined}
-            menuStatus={menuId ? 'draft' : undefined}
+            menuStatus={menuId ? "draft" : undefined}
             menuOwnerId={user?.id || null}
           />
         )}

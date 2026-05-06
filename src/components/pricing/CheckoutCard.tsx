@@ -1,12 +1,18 @@
 // Checkout Card Component
 // Enhanced pricing card for checkout flow with refund policy and context preservation
 
-import { Check, Star, ArrowLeft, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { TierConfig, getMonthlyEquivalent, getAnnualSavings, SubscriptionTier, BillingCycle } from '@/types/subscription';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { RefundPolicyLink } from './RefundPolicyLink';
+import { Check, Star, ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  TierConfig,
+  getMonthlyEquivalent,
+  getAnnualSavings,
+  SubscriptionTier,
+  BillingCycle,
+} from "@/types/subscription";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { RefundPolicyLink } from "./RefundPolicyLink";
 
 interface CheckoutCardProps {
   tier: TierConfig;
@@ -32,16 +38,16 @@ export function CheckoutCard({
 
   // Get translated tier name
   const getTierName = () => {
-    if (tier.id === 'free') return t.pricing.tiers.free;
-    if (tier.id === 'home_chef') return t.pricing.tiers.homeChef;
-    if (tier.id === 'pro_host') return t.pricing.tiers.proHost;
+    if (tier.id === "free") return t.pricing.tiers.free;
+    if (tier.id === "home_chef") return t.pricing.tiers.homeChef;
+    if (tier.id === "pro_host") return t.pricing.tiers.proHost;
     return tier.name;
   };
 
   // Get translated feature
   const getFeatureText = (featureKey: string, fallback: string) => {
-    const keyParts = featureKey.split('.');
-    if (keyParts.length === 3 && keyParts[0] === 'pricing' && keyParts[1] === 'features') {
+    const keyParts = featureKey.split(".");
+    if (keyParts.length === 3 && keyParts[0] === "pricing" && keyParts[1] === "features") {
       const featureId = keyParts[2] as keyof typeof t.pricing.features;
       return t.pricing.features[featureId] || fallback;
     }
@@ -49,10 +55,12 @@ export function CheckoutCard({
   };
 
   return (
-    <div className={cn(
-      "relative flex flex-col rounded-2xl border p-6 transition-all",
-      isPopular ? "border-gold bg-gold/5 shadow-lg" : "border-stone/20 bg-card"
-    )}>
+    <div
+      className={cn(
+        "relative flex flex-col rounded-2xl border p-6 transition-all",
+        isPopular ? "border-gold bg-gold/5 shadow-lg" : "border-stone/20 bg-card"
+      )}
+    >
       {/* Popular badge */}
       {isPopular && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -64,9 +72,7 @@ export function CheckoutCard({
       )}
 
       {/* Tier name */}
-      <h3 className="text-xl font-serif text-center mb-4 text-charcoal">
-        {getTierName()}
-      </h3>
+      <h3 className="text-xl font-serif text-center mb-4 text-charcoal">{getTierName()}</h3>
 
       {/* Price display */}
       <div className="text-center mb-4">
@@ -74,13 +80,12 @@ export function CheckoutCard({
           <span className="text-4xl font-serif text-charcoal">
             ${isAnnual ? tier.annualPrice : tier.monthlyPrice}
           </span>
-          <span className="text-stone text-sm">
-            /{isAnnual ? t.pricing.year : t.pricing.month}
-          </span>
+          <span className="text-stone text-sm">/{isAnnual ? t.pricing.year : t.pricing.month}</span>
         </div>
         {isAnnual && (
           <p className="text-sm text-stone mt-1">
-            (${monthlyEquivalent.toFixed(2)}{t.pricing.perMonth})
+            (${monthlyEquivalent.toFixed(2)}
+            {t.pricing.perMonth})
           </p>
         )}
       </div>
@@ -98,10 +103,9 @@ export function CheckoutCard({
       <ul className="space-y-3 mb-6 flex-1">
         {tier.featuresKeys.map((featureKey, i) => (
           <li key={i} className="flex items-start gap-2">
-            <Check className={cn(
-              "w-4 h-4 flex-shrink-0 mt-0.5",
-              isPopular ? "text-gold" : "text-stone"
-            )} />
+            <Check
+              className={cn("w-4 h-4 flex-shrink-0 mt-0.5", isPopular ? "text-gold" : "text-stone")}
+            />
             <span className="text-sm text-charcoal/80">
               {getFeatureText(featureKey, tier.features[i])}
             </span>
