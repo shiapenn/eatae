@@ -741,6 +741,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaItems.join("")}</tr></tbody></table>`
           : "";
 
+        const safeDishName = s(dish.name);
+        const safeDishNameCn = s(dish.nameCn);
+        const safeDishIntro = s(dish.intro);
         root.innerHTML = `
           <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(42, 20%, 97%) 0%, hsl(40, 16%, 95%) 100%); color: #44403C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
             <div style="text-align: center; margin-bottom: 24px;">
@@ -748,13 +751,13 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 Dish ${i + 1} of ${menuData.dishes.length}
               </p>
               <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: #292524; font-family: ${fontFamily};">
-                ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ""}
+                ${safeDishName}${isBilingual && safeDishNameCn ? `, ${safeDishNameCn}` : ""}
               </h1>
               ${
-                !isBilingual && dish.nameCn && isChinese
+                !isBilingual && safeDishNameCn && isChinese
                   ? ""
-                  : dish.nameCn && !isBilingual
-                    ? `<p style="font-size: 18px; color: #78716C; margin: 0; font-family: ${chineseFontFamily};">${dish.nameCn}</p>`
+                  : safeDishNameCn && !isBilingual
+                    ? `<p style="font-size: 18px; color: #78716C; margin: 0; font-family: ${chineseFontFamily};">${safeDishNameCn}</p>`
                     : ""
               }
             </div>
@@ -784,8 +787,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 <tr>
                   <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 13px;">📝</td>
                   <td style="vertical-align: middle;">
-                    <p style="font-style: italic; color: #78716C; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">
-                      ${dish.intro}
+                    <p style="font-style: italic; color: #78716C; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(safeDishIntro, isChinese)};">
+                      ${safeDishIntro}
                     </p>
                   </td>
                 </tr>
