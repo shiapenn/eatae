@@ -285,11 +285,11 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
         const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
         const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
-        const titleText = isChinese && menuData.carteBlanche.phraseCn ? menuData.carteBlanche.phraseCn : menuData.carteBlanche.phrase;
+        const titleText = s(isChinese && menuData.carteBlanche.phraseCn ? menuData.carteBlanche.phraseCn : menuData.carteBlanche.phrase);
         const titleFont = getFont(titleText, isChinese);
         const showCulturalBadge = currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== "Standard";
         const culturalBadgeHtml = showCulturalBadge
-          ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">${currentTemplate.seasonName} · ${currentTemplate.moodName}</p>`
+          ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">${s(currentTemplate.seasonName)} · ${s(currentTemplate.moodName)}</p>`
           : "";
         const currencySymbol = inputData.currency || "$";
         const sizing = getDynamicSizing(menuData.dishes.length);
@@ -303,24 +303,27 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                 <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
                   <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">${isChinese ? "全权委托" : "Carte Blanche"}</p>
                   <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">${titleText}</h1>
-                  ${isBilingual && menuData.carteBlanche.phraseCn ? `<p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${menuData.carteBlanche.phraseCn}</p>` : ""}
-                  <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">${menuData.carteBlanche.symbol}</p>
+                  ${isBilingual && menuData.carteBlanche.phraseCn ? `<p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${s(menuData.carteBlanche.phraseCn)}</p>` : ""}
+                  <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">${s(menuData.carteBlanche.symbol)}</p>
                   ${culturalBadgeHtml}
                 </header>
                 <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-                  ${menuData.manifesto.map((line, i) => `<p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">${line}</p>`).join("")}
+                  ${menuData.manifesto.map((line, i) => { const safe = s(line); return `<p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">${safe}</p>`; }).join("")}
                 </div>
                 <div>
                   ${menuData.dishes.map((dish, index) => {
-                    const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+                    const safeName = s(dish.name);
+                    const safeNameCn = s(dish.nameCn);
+                    const safeIntro = s(dish.intro);
+                    const dishNameText = isChinese && safeNameCn ? safeNameCn : safeName;
                     const dishNameFont = getFont(dishNameText, isChinese);
                     return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
                       <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;"><tbody><tr>
                         <td style="width: ${sizing.dishIntroMargin}; vertical-align: top;"><span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">${String(index + 1).padStart(2, "0")}</span></td>
-                        <td style="vertical-align: top;"><span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${isBilingual && dish.nameCn ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${dish.nameCn}</span>` : ""}</td>
+                        <td style="vertical-align: top;"><span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${isBilingual && safeNameCn ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${safeNameCn}</span>` : ""}</td>
                         <td style="vertical-align: top; text-align: right; white-space: nowrap;"><span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">${currencySymbol}${dish.cost}</span></td>
                       </tr></tbody></table>
-                      <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(dish.intro, isChinese)};">${dish.intro}</p>
+                      <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(safeIntro, isChinese)};">${safeIntro}</p>
                     </div>`;
                   }).join("")}
                 </div>
@@ -330,7 +333,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                     <td style="vertical-align: middle; text-align: right; font-size: ${sizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">${currencySymbol}${(menuData.totalCost / inputData.persons).toFixed(2)}</td>
                   </tr></tbody></table>
                   <p style="text-align: center; font-size: ${sizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
-                    Generated by Chef Yin • ${inputData.location} • ${new Date(inputData.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    Generated by Chef Yin • ${s(inputData.location)} • ${new Date(inputData.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
                   </p>
                 </div>
               </div>
