@@ -1,4 +1,13 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+// AdminExportDialog
+//
+// ## Modification Guide
+// - Layout sizing lives in `src/lib/pdf/renderSpec.ts` and is shared with the
+//   user-facing ExportPdfDialog so the two outputs stay visually identical.
+// - PDF/JPG capture and library loading live in `src/lib/pdf/pdfExporter.ts`;
+//   jspdf and html2canvas are dynamically imported there.
+// - This file owns the admin-only export UI (scope + format radios) and the
+//   HTML templates for Full Menu and per-dish recipe pages.
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,10 +22,8 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Download, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
-import type { GeneratedMenu, MenuInput, Dish } from "@/types/menu";
-import { STANDARD_TEMPLATES, getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
+import type { GeneratedMenu, MenuInput } from "@/types/menu";
+import { getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
 import {
   generatePdfVisualStyles,
   getInlinePatternSvg,
