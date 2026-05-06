@@ -528,6 +528,7 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
       tempContainer.style.zIndex = "-9999";
       document.body.appendChild(tempContainer);
 
+      const { default: jsPDF } = await import("jspdf");
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
