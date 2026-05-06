@@ -740,15 +740,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           </div>
         `;
 
-        await document.fonts.ready;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-
-        const canvas = await html2canvas(root.firstElementChild as HTMLElement, {
-          // Press Quality: 4x scale = ~384 DPI
-          scale: 4,
-          useCORS: true,
-          logging: false,
-          backgroundColor: null,
+        const canvas = await captureCanvas(root.firstElementChild as HTMLElement, {
+          scale: PDF_PRESS_QUALITY.canvasScale,
         });
 
         const imgData = canvas.toDataURL("image/jpeg", 0.98);

@@ -145,10 +145,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     if (!user || currentTier === "free") {
       upgradeTriggers.triggerUpgrade("complex_preferences", {
         targetTier: "home_chef",
-        preferenceCount: input.allergens.length + input.restrictions.length,
+        preferenceCount: (input.allergens?.length ?? 0) + (input.restrictions?.length ?? 0),
       });
     }
-  }, [user, subscription.subscription?.tier, upgradeTriggers, input.allergens.length, input.restrictions.length]);
+  }, [user, subscription.subscription?.tier, upgradeTriggers, input.allergens?.length, input.restrictions?.length]);
 
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {

@@ -57,11 +57,15 @@ export default function AccountSettings() {
   }, [user]);
 
   const fetchProfile = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('user_id', user.id)
         .single();
 
       if (error) {
@@ -69,10 +73,10 @@ export default function AccountSettings() {
           const { data: newProfile, error: createError } = await supabase
             .from('profiles')
             .insert({
-              user_id: user?.id,
-              email: user?.email || '',
-              display_name: user?.email?.split('@')[0] || '',
-            })
+              user_id: user.id,
+              email: user.email || '',
+              display_name: user.email?.split('@')[0] || '',
+            } as never)
             .select()
             .single();
 
@@ -107,7 +111,7 @@ export default function AccountSettings() {
       const { error } = await supabase
         .from('profiles')
         .update({ display_name: displayName })
-        .eq('user_id', user?.id);
+        .eq('user_id', user?.id ?? '');
 
       if (error) throw error;
       toast.success('Profile updated');
