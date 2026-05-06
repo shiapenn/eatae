@@ -72,7 +72,7 @@ function createFallbackProxy<T extends object>(
           );
         }
         // Log in development for debugging missing translations
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.DEV) {
           console.warn(`[i18n] Missing translation: ${[...path, prop].join('.')}`);
         }
         return fallbackValue;
@@ -80,7 +80,7 @@ function createFallbackProxy<T extends object>(
 
       // Last resort: return the key path as a placeholder
       const keyPath = [...path, prop].join('.');
-      if (process.env.NODE_ENV === 'development') {
+      if (import.meta.env.DEV) {
         console.warn(`[i18n] Missing translation key: ${keyPath}`);
       }
       return keyPath;
@@ -188,6 +188,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Persist to localStorage whenever language changes
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, language);
+  }, [language]);
+
+  // Keep <html lang="..."> in sync for SEO / accessibility / a11y tools
+  useEffect(() => {
+    const langMap: Record<SiteLanguage, string> = {
+      en: 'en',
+      zh: 'zh-CN',
+    };
+    document.documentElement.lang = langMap[language] ?? 'en';
   }, [language]);
 
   const setLanguage = useCallback((lang: SiteLanguage) => {

@@ -330,6 +330,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       waitlist_signups: {
         Row: {
           created_at: string
@@ -395,6 +416,7 @@ export type Database = {
           weekly_pdf_limit: number
         }[]
       }
+      has_role: { Args: { check_role: string }; Returns: boolean }
       increment_saved_menus: { Args: never; Returns: undefined }
       increment_weekly_menus: { Args: never; Returns: undefined }
       increment_weekly_pdfs: { Args: never; Returns: undefined }

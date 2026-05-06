@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Download, Loader2 } from "lucide-react";
-import DOMPurify from "dompurify";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
@@ -20,13 +19,11 @@ import { generatePdfVisualStyles, getInlinePatternSvg, getInlineTextureSvg, PAGE
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
+import { sanitizeField } from "@/lib/sanitize";
 
-// Sanitize text content to prevent XSS from AI-generated content
-const sanitizeText = (text: string | undefined | null): string => {
-  if (!text) return "";
-  // Use DOMPurify with ALLOWED_TAGS as empty to strip all HTML, keeping only text
-  return DOMPurify.sanitize(text, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
-};
+// Local alias preserves call sites; sanitize logic lives in src/lib/sanitize.ts
+const sanitizeText = sanitizeField;
+
 
 interface MenuData {
   carteBlanche: {
