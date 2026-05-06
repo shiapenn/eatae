@@ -27,6 +27,7 @@ import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
 import { cn } from "@/lib/utils";
+import { sanitizeField as s } from "@/lib/sanitize";
 
 type ExportScope = "dishes" | "menu";
 type ExportFormat = "pdf" | "json" | "jpg";
