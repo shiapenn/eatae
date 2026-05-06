@@ -27,7 +27,3 @@ export interface MenuInput {
   restrictions?: string[];
 }
 
-export interface RateLimitEntry {
-  count: number;
-  windowStart: number;
-}

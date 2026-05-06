@@ -18,6 +18,25 @@ import {
 } from "./rate-limiter.ts";
 import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
+import { MenuResponseSchema } from "./menu-schema.ts";
+
+// ─── Structured logging ──────────────────────────────────────────
+function logEvent(
+  level: "info" | "warn" | "error",
+  event: string,
+  extra: Record<string, unknown> = {},
+) {
+  const payload = {
+    level,
+    event,
+    timestamp: new Date().toISOString(),
+    ...extra,
+  };
+  const line = JSON.stringify(payload);
+  if (level === "error") console.error(line);
+  else if (level === "warn") console.warn(line);
+  else console.log(line);
+}
 
 // ─── Constants ───────────────────────────────────────────────────
 
@@ -61,7 +80,9 @@ async function validateAuth(
 // ─── Error mapping ───────────────────────────────────────────────
 
 function getUserFriendlyError(error: unknown): { message: string; statusCode: number } {
-  console.error("Internal error:", error);
+  logEvent("error", "internal_error", {
+    message: error instanceof Error ? error.message : String(error),
+  });
 
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
@@ -93,15 +114,19 @@ serve(async (req) => {
 
   // 2. Rate limiting
   const rateLimit = isAuthenticated
-    ? checkAuthenticatedLimit(userId!)
-    : checkAnonymousLimit(clientIP);
+    ? await checkAuthenticatedLimit(userId!)
+    : await checkAnonymousLimit(clientIP);
 
-  const logCtx = isAuthenticated ? `user ${userId}` : `IP ${clientIP}`;
-  console.log(`Rate limit for ${logCtx}: allowed=${rateLimit.allowed}, remaining=${rateLimit.remaining}`);
+  const logCtx = isAuthenticated ? `user:${userId}` : `ip:${clientIP}`;
+  logEvent("info", "rate_limit_check", {
+    actor: logCtx,
+    allowed: rateLimit.allowed,
+    remaining: rateLimit.remaining,
+  });
 
   if (!rateLimit.allowed) {
     const resetMinutes = Math.ceil(rateLimit.resetIn / 60000);
-    console.warn(`Rate limit exceeded for ${logCtx}. Reset in ${resetMinutes} min.`);
+    logEvent("warn", "rate_limit_exceeded", { actor: logCtx, resetMinutes });
     return new Response(
       JSON.stringify({
         error: `Too many requests. Please try again in ${resetMinutes} minute${resetMinutes > 1 ? "s" : ""}.`,
@@ -136,7 +161,7 @@ serve(async (req) => {
     // 4. API key
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY is not configured");
+      logEvent("error", "missing_api_key");
       return new Response(
         JSON.stringify({ error: "Service configuration error. Please try again later." }),
         { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
@@ -148,7 +173,7 @@ serve(async (req) => {
     const userPrompt = getUserPrompt(input);
 
     // 6. Call AI
-    console.log("Calling AI gateway for menu generation");
+    logEvent("info", "ai_request_started");
 
     const response = await fetch(AI_GATEWAY_URL, {
       method: "POST",
@@ -169,7 +194,10 @@ serve(async (req) => {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      logEvent("error", "ai_gateway_error", {
+        status: response.status,
+        body: errorText.slice(0, 500),
+      });
 
       if (response.status === 429) {
         return new Response(
@@ -192,11 +220,11 @@ serve(async (req) => {
 
     // 7. Parse response
     const data = await response.json();
-    console.log("AI response received");
+    logEvent("info", "ai_response_received");
 
     let content = data.choices?.[0]?.message?.content;
     if (!content) {
-      console.error("No content in AI response");
+      logEvent("error", "ai_response_empty");
       return new Response(
         JSON.stringify({ error: "Failed to generate menu. Please try again." }),
         { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
@@ -205,16 +233,16 @@ serve(async (req) => {
 
     content = cleanRawJson(content);
 
-    let menu;
+    let menuRaw: unknown;
     try {
-      menu = JSON.parse(content);
+      menuRaw = JSON.parse(content);
     } catch {
-      console.error("JSON parse error, attempting repair");
+      logEvent("warn", "json_parse_failed_retrying_repair");
       try {
-        menu = JSON.parse(repairTruncatedJson(content));
-        console.log("Successfully parsed repaired JSON");
+        menuRaw = JSON.parse(repairTruncatedJson(content));
+        logEvent("info", "json_repair_succeeded");
       } catch {
-        console.error("JSON repair also failed");
+        logEvent("error", "json_repair_failed");
         return new Response(
           JSON.stringify({ error: "Failed to generate menu. Please try again." }),
           { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
@@ -222,7 +250,23 @@ serve(async (req) => {
       }
     }
 
-    console.log("Menu generated successfully");
+    // 7b. Schema validation
+    const schemaResult = MenuResponseSchema.safeParse(menuRaw);
+    if (!schemaResult.success) {
+      logEvent("error", "menu_schema_validation_failed", {
+        errors: schemaResult.error.flatten(),
+      });
+      return new Response(
+        JSON.stringify({
+          error: "The AI generated an unexpected menu format. Please try again.",
+          code: "MENU_SCHEMA_INVALID",
+        }),
+        { status: 422, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+
+    const menu = schemaResult.data;
+    logEvent("info", "menu_generation_succeeded", { dishCount: menu.dishes.length });
 
     return new Response(JSON.stringify({ menu }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
