@@ -76,70 +76,7 @@ interface ExportPdfDialogProps {
   onExportSuccess?: () => void;
 }
 
-// A4 dimensions at 96 DPI
-const A4_WIDTH = 794;
-const A4_HEIGHT = 1123;
-
-// Dynamic sizing based on dish count for A4 single-page fit
-interface DynamicSizing {
-  dishPadding: string;
-  dishMargin: string;
-  dishNumberSize: string;
-  dishNameSize: string;
-  dishNameCnSize: string;
-  dishCostSize: string;
-  dishIntroSize: string;
-  dishIntroMargin: string;
-  manifestoPadding: string;
-  manifestoMargin: string;
-  manifestoFontSize: string;
-  headerMargin: string;
-  titleSize: string;
-  subtitleSize: string;
-  footerPadding: string;
-}
-
-function getDynamicSizing(dishCount: number, forExport: boolean): DynamicSizing {
-  // Standard sizing for 4-6 dishes
-  if (dishCount <= 6) {
-    return {
-      dishPadding: forExport ? "12px" : "0.75rem",
-      dishMargin: forExport ? "12px" : "0.75rem",
-      dishNumberSize: forExport ? "28px" : "1.5rem",
-      dishNameSize: forExport ? "18px" : "1.125rem",
-      dishNameCnSize: forExport ? "14px" : "0.875rem",
-      dishCostSize: forExport ? "16px" : "1rem",
-      dishIntroSize: forExport ? "10px" : "0.625rem",
-      dishIntroMargin: forExport ? "40px" : "2.5rem",
-      manifestoPadding: forExport ? "24px" : "1.5rem",
-      manifestoMargin: forExport ? "24px" : "1.5rem",
-      manifestoFontSize: forExport ? "14px" : "0.875rem",
-      headerMargin: forExport ? "32px" : "2rem",
-      titleSize: forExport ? "32px" : "1.875rem",
-      subtitleSize: forExport ? "20px" : "1.125rem",
-      footerPadding: forExport ? "24px" : "1.5rem",
-    };
-  }
-  
-  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
-  return {
-    dishPadding: forExport ? "6px" : "0.375rem",
-    dishMargin: forExport ? "6px" : "0.375rem",
-    dishNumberSize: forExport ? "20px" : "1.25rem",
-    dishNameSize: forExport ? "14px" : "0.875rem",
-    dishNameCnSize: forExport ? "11px" : "0.6875rem",
-    dishCostSize: forExport ? "13px" : "0.8125rem",
-    dishIntroSize: forExport ? "10px" : "0.625rem",
-    dishIntroMargin: forExport ? "30px" : "1.875rem",
-    manifestoPadding: forExport ? "12px" : "0.75rem",
-    manifestoMargin: forExport ? "12px" : "0.75rem",
-    manifestoFontSize: forExport ? "11px" : "0.6875rem",
-    headerMargin: forExport ? "20px" : "1.25rem",
-    titleSize: forExport ? "26px" : "1.625rem",
-    subtitleSize: forExport ? "15px" : "0.9375rem",
-    footerPadding: forExport ? "14px" : "0.875rem",
-  };
-}
+// A4 dimensions and sizing config now live in src/lib/pdf/* (single source of truth).
 
 // Calculate dynamic preview scale based on container
 function usePreviewScale(containerRef: React.RefObject<HTMLDivElement>, isMobile: boolean) {
