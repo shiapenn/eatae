@@ -2,28 +2,64 @@
  * Admin Authentication Guard
  *
  * ## Modification Guide
- * - **Add Admin Emails**: Update ADMIN_EMAILS array
- * - **Change Redirect**: Modify the Navigate component's `to` prop
- * - **Add Role System**: Replace email check with role-based access
+ * - **Authorization model**: Admin access is determined by the `user_roles` table
+ *   via the `has_role('admin')` Postgres RPC. There is NO email-based check anymore.
+ * - **Grant admin**: insert a row into `public.user_roles` (via migration) with
+ *   `role = 'admin'` for the target `user_id`. The RPC will pick it up immediately.
+ * - **Revoke admin**: delete the row from `public.user_roles`.
+ * - **Change redirect**: edit the `to` prop on the unauthorized `<Navigate>` below.
  */
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
-
-// Authorized admin email addresses
-const ADMIN_EMAILS = ["info@eatae.xyz"];
 
 interface AdminAuthGuardProps {
   children: ReactNode;
 }
 
+type AdminCheckState = "checking" | "authorized" | "unauthorized";
+
 export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
   const { user, loading } = useAuth();
+  const [state, setState] = useState<AdminCheckState>("checking");
 
-  // Show loading state while checking auth
-  if (loading) {
+  useEffect(() => {
+    let cancelled = false;
+
+    if (loading) return;
+
+    if (!user) {
+      setState("unauthorized");
+      return;
+    }
+
+    setState("checking");
+
+    (async () => {
+      const { data, error } = await supabase.rpc("has_role", {
+        check_role: "admin",
+      });
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error("[AdminAuthGuard] has_role RPC failed", error);
+        setState("unauthorized");
+        return;
+      }
+
+      setState(data === true ? "authorized" : "unauthorized");
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, loading]);
+
+  if (loading || state === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -31,20 +67,9 @@ export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
     );
   }
 
-  // Redirect if not logged in
-  if (!user) {
-    return <Navigate to="/" replace />;
-  }
-
-  // Redirect if email is not in admin list
-  const isAdmin = user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-  if (!isAdmin) {
+  if (state === "unauthorized") {
     return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
-}
-
-export function isAdminEmail(email: string | undefined): boolean {
-  return !!email && ADMIN_EMAILS.includes(email.toLowerCase());
 }
