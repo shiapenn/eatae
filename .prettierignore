@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.vite-cache-v4/
+src/integrations/supabase/types.ts
+src/i18n/locales/
+bun.lockb
+package-lock.json
+supabase/.temp/
+*.min.js
+*.min.css
