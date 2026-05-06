@@ -1,7 +1,7 @@
-import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { cn } from '@/lib/utils';
+import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { cn } from "@/lib/utils";
 
 interface RecipeSafetyBannerProps {
   className?: string;
@@ -12,11 +12,11 @@ export function RecipeSafetyBanner({ className }: RecipeSafetyBannerProps) {
   const [isMinimized, setIsMinimized] = useState(false);
 
   // Check if user has seen the banner before in this session
-  const hasSeenBanner = sessionStorage.getItem('recipe_safety_banner_seen');
+  const hasSeenBanner = sessionStorage.getItem("recipe_safety_banner_seen");
 
   const handleMinimize = () => {
     setIsMinimized(true);
-    sessionStorage.setItem('recipe_safety_banner_seen', 'true');
+    sessionStorage.setItem("recipe_safety_banner_seen", "true");
   };
 
   if (isMinimized && hasSeenBanner) {

@@ -1,24 +1,29 @@
-import { useParams, useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { 
-  termsContent, termsVersions, 
-  privacyContent, privacyVersions, 
-  cookiesContent, cookiesVersions, 
-  aiDisclaimerContent, aiDisclaimerVersions, 
-  refundContent, refundVersions 
-} from '@/content/legal';
-import { termsContentByVersion } from '@/content/legal/terms';
-import { privacyContentByVersion } from '@/content/legal/privacy';
-import { cookiesContentByVersion } from '@/content/legal/cookies';
-import { aiDisclaimerContentByVersion } from '@/content/legal/ai-disclaimer';
-import { refundContentByVersion } from '@/content/legal/refund';
-import { cn } from '@/lib/utils';
-import { LegalFooter } from '@/components/legal';
-import { AppHeader } from '@/components/AppHeader';
-import { useAuth } from '@/hooks/useAuth';
+import { useParams, useNavigate, Link, useLocation, useSearchParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import {
+  termsContent,
+  termsVersions,
+  privacyContent,
+  privacyVersions,
+  cookiesContent,
+  cookiesVersions,
+  aiDisclaimerContent,
+  aiDisclaimerVersions,
+  refundContent,
+  refundVersions,
+} from "@/content/legal";
+import { termsContentByVersion } from "@/content/legal/terms";
+import { privacyContentByVersion } from "@/content/legal/privacy";
+import { cookiesContentByVersion } from "@/content/legal/cookies";
+import { aiDisclaimerContentByVersion } from "@/content/legal/ai-disclaimer";
+import { refundContentByVersion } from "@/content/legal/refund";
+import { cn } from "@/lib/utils";
+import { LegalFooter } from "@/components/legal";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Select,
   SelectContent,
@@ -27,13 +32,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type LegalType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund';
+type LegalType = "terms" | "privacy" | "cookies" | "ai-disclaimer" | "refund";
 
 const contentMap = {
   terms: termsContent,
   privacy: privacyContent,
   cookies: cookiesContent,
-  'ai-disclaimer': aiDisclaimerContent,
+  "ai-disclaimer": aiDisclaimerContent,
   refund: refundContent,
 };
 
@@ -41,7 +46,7 @@ const versionsMap = {
   terms: termsVersions,
   privacy: privacyVersions,
   cookies: cookiesVersions,
-  'ai-disclaimer': aiDisclaimerVersions,
+  "ai-disclaimer": aiDisclaimerVersions,
   refund: refundVersions,
 };
 
@@ -49,11 +54,11 @@ const contentByVersionMap = {
   terms: termsContentByVersion,
   privacy: privacyContentByVersion,
   cookies: cookiesContentByVersion,
-  'ai-disclaimer': aiDisclaimerContentByVersion,
+  "ai-disclaimer": aiDisclaimerContentByVersion,
   refund: refundContentByVersion,
 };
 
-const legalTypes: LegalType[] = ['terms', 'privacy', 'cookies', 'ai-disclaimer', 'refund'];
+const legalTypes: LegalType[] = ["terms", "privacy", "cookies", "ai-disclaimer", "refund"];
 
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
@@ -65,13 +70,15 @@ export default function LegalPage() {
 
   const legalType = type as LegalType;
   const versions = versionsMap[legalType] || [];
-  const latestVersion = versions[0]?.version || '';
-  
-  const [selectedVersion, setSelectedVersion] = useState(searchParams.get('version') || latestVersion);
+  const latestVersion = versions[0]?.version || "";
+
+  const [selectedVersion, setSelectedVersion] = useState(
+    searchParams.get("version") || latestVersion
+  );
 
   useEffect(() => {
-    const versionParam = searchParams.get('version');
-    if (versionParam && versions.some(v => v.version === versionParam)) {
+    const versionParam = searchParams.get("version");
+    if (versionParam && versions.some((v) => v.version === versionParam)) {
       setSelectedVersion(versionParam);
     } else {
       setSelectedVersion(latestVersion);
@@ -81,9 +88,9 @@ export default function LegalPage() {
   const handleVersionChange = (version: string) => {
     setSelectedVersion(version);
     if (version === latestVersion) {
-      searchParams.delete('version');
+      searchParams.delete("version");
     } else {
-      searchParams.set('version', version);
+      searchParams.set("version", version);
     }
     setSearchParams(searchParams);
   };
@@ -92,34 +99,30 @@ export default function LegalPage() {
   const content = contentByVersion?.[selectedVersion] || contentMap[legalType];
 
   if (!content) {
-    navigate('/');
+    navigate("/");
     return null;
   }
 
-  const localizedContent = language === 'zh' ? content.zh : content.en;
+  const localizedContent = language === "zh" ? content.zh : content.en;
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
-      case 'terms':
+      case "terms":
         return t.legal.terms;
-      case 'privacy':
+      case "privacy":
         return t.legal.privacy;
-      case 'cookies':
+      case "cookies":
         return t.legal.cookies;
-      case 'ai-disclaimer':
+      case "ai-disclaimer":
         return t.legal.aiDisclaimer;
-      case 'refund':
+      case "refund":
         return t.legal.refund;
     }
   };
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      <AppHeader
-        user={user}
-        showCreateButton={false}
-        showAuthButtons={false}
-      />
+      <AppHeader user={user} showCreateButton={false} showAuthButtons={false} />
 
       <div className="flex-1 pt-20 pb-8 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
@@ -176,7 +179,8 @@ export default function LegalPage() {
                       <SelectContent>
                         {versions.map((v) => (
                           <SelectItem key={v.version} value={v.version} className="text-xs">
-                            {v.date} {v.label && <span className="ml-1 text-primary">({v.label})</span>}
+                            {v.date}{" "}
+                            {v.label && <span className="ml-1 text-primary">({v.label})</span>}
                           </SelectItem>
                         ))}
                       </SelectContent>

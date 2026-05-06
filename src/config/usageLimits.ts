@@ -1,9 +1,9 @@
 /**
  * Central Usage Limits Configuration (Single Source of Truth)
- * 
+ *
  * All tier-based usage limits are defined here and automatically propagate
  * to all UI components, i18n strings, database functions, and upgrade triggers.
- * 
+ *
  * ## Modification Guide
  * - **Update Limits**: Change the numeric values in USAGE_LIMITS below.
  * - **Add a Tier**: Add a new entry following the TierUsageLimits shape.
@@ -11,11 +11,11 @@
  *   the `get_tier_limits` database function to match.
  * - **i18n Sync**: Feature display strings use `formatLimit()` for dynamic
  *   interpolation — no hardcoded numbers in translation files.
- * 
+ *
  * Source: Pricing_Tier-Usage_Limits_v1.2.csv
  */
 
-import type { SubscriptionTier } from '@/types/subscription';
+import type { SubscriptionTier } from "@/types/subscription";
 
 // ─── Core Limit Shape ────────────────────────────────────────────
 export interface TierUsageLimits {
@@ -77,7 +77,7 @@ export function getLimitsForTier(tier: SubscriptionTier): TierUsageLimits {
  * Returns "unlimited" token key when value is -1.
  */
 export function formatLimitValue(value: number): string {
-  return value === -1 ? 'unlimited' : String(value);
+  return value === -1 ? "unlimited" : String(value);
 }
 
 /** Check if a limit is unlimited (-1). */

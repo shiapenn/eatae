@@ -1,17 +1,17 @@
 // Subscription and Usage Management Hook
 // Handles tier checks, usage tracking, and limit enforcement
 
-import { useState, useEffect, useCallback } from 'react';
-import { User } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
-import { 
-  SubscriptionTier, 
-  Subscription, 
-  UsageCounters, 
+import { useState, useEffect, useCallback } from "react";
+import { User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  SubscriptionTier,
+  Subscription,
+  UsageCounters,
   TierLimits,
-  getTierConfig 
-} from '@/types/subscription';
-import { GUEST_LIMITS } from '@/config/usageLimits';
+  getTierConfig,
+} from "@/types/subscription";
+import { GUEST_LIMITS } from "@/config/usageLimits";
 
 interface UseSubscriptionReturn {
   subscription: Subscription | null;
@@ -31,11 +31,11 @@ interface UseSubscriptionReturn {
   incrementSavedMenus: () => Promise<void>;
   refreshUsage: () => Promise<void>;
   // Upgrade prompts
-  getUpgradeReason: (action: 'menu' | 'pdf' | 'save' | 'recipe') => string | null;
+  getUpgradeReason: (action: "menu" | "pdf" | "save" | "recipe") => string | null;
 }
 
 // Guest usage tracking (stored in localStorage)
-const GUEST_USAGE_KEY = 'eatae_guest_usage';
+const GUEST_USAGE_KEY = "eatae_guest_usage";
 
 interface GuestUsage {
   weeklyMenus: number;
@@ -73,7 +73,7 @@ function getWeekStart(): string {
   const day = now.getUTCDay();
   const diff = now.getUTCDate() - day + (day === 0 ? -6 : 1); // Monday
   const monday = new Date(now.setUTCDate(diff));
-  return monday.toISOString().split('T')[0];
+  return monday.toISOString().split("T")[0];
 }
 
 // Guest limits imported from central config (@/config/usageLimits)
@@ -99,12 +99,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     try {
       // Fetch subscription
       const { data: subData, error: subError } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
+        .from("subscriptions")
+        .select("*")
+        .eq("user_id", user.id)
         .maybeSingle();
 
-      if (subError && subError.code !== 'PGRST116') {
+      if (subError && subError.code !== "PGRST116") {
         throw subError;
       }
 
@@ -126,19 +126,19 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       } else {
         // Create default free subscription if none exists
         const { data: newSub, error: createError } = await supabase
-          .from('subscriptions')
-          .insert({ user_id: user.id, tier: 'free', status: 'active' })
+          .from("subscriptions")
+          .insert({ user_id: user.id, tier: "free", status: "active" })
           .select()
           .single();
 
         if (createError) throw createError;
-        
+
         setSubscription({
           id: newSub.id,
           userId: newSub.user_id,
-          tier: 'free',
+          tier: "free",
           billingCycle: null,
-          status: 'active',
+          status: "active",
           stripeSubscriptionId: null,
           stripeCustomerId: null,
           currentPeriodStart: null,
@@ -151,12 +151,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
 
       // Fetch usage counters
       const { data: usageData, error: usageError } = await supabase
-        .from('usage_counters')
-        .select('*')
-        .eq('user_id', user.id)
+        .from("usage_counters")
+        .select("*")
+        .eq("user_id", user.id)
         .maybeSingle();
 
-      if (usageError && usageError.code !== 'PGRST116') {
+      if (usageError && usageError.code !== "PGRST116") {
         throw usageError;
       }
 
@@ -165,13 +165,13 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         const currentWeekStart = getWeekStart();
         if (usageData.week_start_date !== currentWeekStart) {
           // Reset counters for new week using secure RPC
-          await supabase.rpc('reset_weekly_counters_if_needed');
-          
+          await supabase.rpc("reset_weekly_counters_if_needed");
+
           // Refetch to get updated data
           const { data: resetData } = await supabase
-            .from('usage_counters')
-            .select('*')
-            .eq('user_id', user.id)
+            .from("usage_counters")
+            .select("*")
+            .eq("user_id", user.id)
             .single();
 
           if (resetData) {
@@ -192,13 +192,13 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         }
       } else {
         // Create usage counters using secure RPC function (bypasses RLS)
-        await supabase.rpc('ensure_usage_counters_exist');
-        
+        await supabase.rpc("ensure_usage_counters_exist");
+
         // Fetch the newly created record
         const { data: newUsage } = await supabase
-          .from('usage_counters')
-          .select('*')
-          .eq('user_id', user.id)
+          .from("usage_counters")
+          .select("*")
+          .eq("user_id", user.id)
           .single();
 
         if (newUsage) {
@@ -211,8 +211,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         }
       }
     } catch (err) {
-      console.error('Error fetching subscription data:', err);
-      setError('Failed to load subscription data');
+      console.error("Error fetching subscription data:", err);
+      setError("Failed to load subscription data");
     } finally {
       setLoading(false);
     }
@@ -223,9 +223,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   }, [fetchData]);
 
   // Get current tier limits
-  const limits: TierLimits | null = subscription 
-    ? getTierConfig(subscription.tier).limits 
-    : null;
+  const limits: TierLimits | null = subscription ? getTierConfig(subscription.tier).limits : null;
 
   // Limit checks
   const canGenerateMenu = useCallback((): boolean => {
@@ -272,12 +270,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!usage) return;
 
     try {
-      const { error } = await supabase.rpc('increment_weekly_menus');
+      const { error } = await supabase.rpc("increment_weekly_menus");
       if (error) throw error;
 
-      setUsage(prev => prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null);
+      setUsage((prev) => (prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null));
     } catch (err) {
-      console.error('Error incrementing menu count:', err);
+      console.error("Error incrementing menu count:", err);
     }
   }, [user, usage]);
 
@@ -285,12 +283,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!user || !usage) return;
 
     try {
-      const { error } = await supabase.rpc('increment_weekly_pdfs');
+      const { error } = await supabase.rpc("increment_weekly_pdfs");
       if (error) throw error;
 
-      setUsage(prev => prev ? { ...prev, weeklyPdfs: prev.weeklyPdfs + 1 } : null);
+      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: prev.weeklyPdfs + 1 } : null));
     } catch (err) {
-      console.error('Error incrementing PDF count:', err);
+      console.error("Error incrementing PDF count:", err);
     }
   }, [user, usage]);
 
@@ -298,12 +296,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!user || !usage) return;
 
     try {
-      const { error } = await supabase.rpc('increment_saved_menus');
+      const { error } = await supabase.rpc("increment_saved_menus");
       if (error) throw error;
 
-      setUsage(prev => prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null);
+      setUsage((prev) => (prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null));
     } catch (err) {
-      console.error('Error incrementing saved menus count:', err);
+      console.error("Error incrementing saved menus count:", err);
     }
   }, [user, usage]);
 
@@ -312,52 +310,55 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   }, [fetchData]);
 
   // Upgrade reasons
-  const getUpgradeReason = useCallback((action: 'menu' | 'pdf' | 'save' | 'recipe'): string | null => {
-    if (!user) {
-      switch (action) {
-        case 'menu': {
-          const guestUsage = getGuestUsage();
-          if (guestUsage.weeklyMenus >= GUEST_LIMITS.weeklyMenuLimit) {
-            return 'You\'ve reached your weekly menu limit. Sign up for free to continue!';
+  const getUpgradeReason = useCallback(
+    (action: "menu" | "pdf" | "save" | "recipe"): string | null => {
+      if (!user) {
+        switch (action) {
+          case "menu": {
+            const guestUsage = getGuestUsage();
+            if (guestUsage.weeklyMenus >= GUEST_LIMITS.weeklyMenuLimit) {
+              return "You've reached your weekly menu limit. Sign up for free to continue!";
+            }
+            return null;
           }
-          return null;
+          case "pdf":
+            return "Create a free account to export PDFs";
+          case "save":
+            return "Create a free account to save menus";
+          case "recipe":
+            return "Create a free account to view full recipes";
         }
-        case 'pdf':
-          return 'Create a free account to export PDFs';
-        case 'save':
-          return 'Create a free account to save menus';
-        case 'recipe':
-          return 'Create a free account to view full recipes';
       }
-    }
 
-    if (!limits || !usage) return null;
+      if (!limits || !usage) return null;
 
-    switch (action) {
-      case 'menu':
-        if (limits.weeklyMenuLimit !== -1 && usage.weeklyMenus >= limits.weeklyMenuLimit) {
-          return 'You\'ve reached your weekly menu limit. Upgrade to Home Chef for unlimited menus!';
-        }
-        break;
-      case 'pdf':
-        if (limits.weeklyPdfLimit !== -1 && usage.weeklyPdfs >= limits.weeklyPdfLimit) {
-          return `You've used all ${limits.weeklyPdfLimit} PDF exports this week. Upgrade for more!`;
-        }
-        break;
-      case 'save':
-        if (limits.savedMenuLimit !== -1 && usage.totalSavedMenus >= limits.savedMenuLimit) {
-          return `You've reached your ${limits.savedMenuLimit} saved menu limit. Upgrade for more!`;
-        }
-        break;
-      case 'recipe':
-        if (!limits.canViewFullRecipes) {
-          return 'Upgrade to Home Chef to view full recipes with techniques!';
-        }
-        break;
-    }
+      switch (action) {
+        case "menu":
+          if (limits.weeklyMenuLimit !== -1 && usage.weeklyMenus >= limits.weeklyMenuLimit) {
+            return "You've reached your weekly menu limit. Upgrade to Home Chef for unlimited menus!";
+          }
+          break;
+        case "pdf":
+          if (limits.weeklyPdfLimit !== -1 && usage.weeklyPdfs >= limits.weeklyPdfLimit) {
+            return `You've used all ${limits.weeklyPdfLimit} PDF exports this week. Upgrade for more!`;
+          }
+          break;
+        case "save":
+          if (limits.savedMenuLimit !== -1 && usage.totalSavedMenus >= limits.savedMenuLimit) {
+            return `You've reached your ${limits.savedMenuLimit} saved menu limit. Upgrade for more!`;
+          }
+          break;
+        case "recipe":
+          if (!limits.canViewFullRecipes) {
+            return "Upgrade to Home Chef to view full recipes with techniques!";
+          }
+          break;
+      }
 
-    return null;
-  }, [user, limits, usage]);
+      return null;
+    },
+    [user, limits, usage]
+  );
 
   return {
     subscription,

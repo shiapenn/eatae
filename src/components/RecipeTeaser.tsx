@@ -1,12 +1,12 @@
 // Recipe Teaser Component - Shows limited preview for FREE TIER authenticated users
 // Displays first 2 ingredients and first step with upgrade banner and blurred content
 
-import { Lock, ChefHat, Clock, Users, Star } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dish } from '@/types/menu';
-import { cn } from '@/lib/utils';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { RecipeSafetyBanner } from '@/components/legal';
+import { Lock, ChefHat, Clock, Users, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dish } from "@/types/menu";
+import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { RecipeSafetyBanner } from "@/components/legal";
 
 interface RecipeTeaserProps {
   dish: Dish;
@@ -32,10 +32,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
@@ -43,9 +40,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
         <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
           <div>
             <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
-            {dish.nameCn && (
-              <p className="text-lg font-serif text-stone">{dish.nameCn}</p>
-            )}
+            {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
           </div>
           <button
             onClick={onClose}
@@ -53,7 +48,12 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
           >
             <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -80,9 +80,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
           </div>
 
           {/* Intro */}
-          <p className="text-muted-foreground italic border-l-2 border-gold pl-4">
-            {dish.intro}
-          </p>
+          <p className="text-muted-foreground italic border-l-2 border-gold pl-4">{dish.intro}</p>
 
           {/* Teaser ingredients - first 2 only */}
           <div>
@@ -92,11 +90,8 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
             </h3>
             <ul className="space-y-2">
               {teaserIngredients.map((ingredient, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-2 text-sm text-charcoal/80"
-                >
-                  <span className="text-gold mt-1">{'\u2022'}</span>
+                <li key={i} className="flex items-start gap-2 text-sm text-charcoal/80">
+                  <span className="text-gold mt-1">{"\u2022"}</span>
                   {String(ingredient)}
                 </li>
               ))}
@@ -105,16 +100,12 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
 
           {/* Teaser step - first step only */}
           <div>
-            <h3 className="text-lg font-serif text-charcoal mb-3">
-              {t.recipeModal.instructions}
-            </h3>
+            <h3 className="text-lg font-serif text-charcoal mb-3">{t.recipeModal.instructions}</h3>
             <div className="flex gap-4">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
                 1
               </span>
-              <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">
-                {teaserStep}
-              </p>
+              <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">{teaserStep}</p>
             </div>
           </div>
 
@@ -136,7 +127,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
                     <Lock className="w-4 h-4 text-gold" />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {t.recipeTeaser?.upgradeToSeeFullRecipe || 'Upgrade to see full recipe'}
+                    {t.recipeTeaser?.upgradeToSeeFullRecipe || "Upgrade to see full recipe"}
                   </p>
                 </div>
               </div>

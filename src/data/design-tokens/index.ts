@@ -10,10 +10,10 @@
  *   files for token definitions and their TypeScript types.
  */
 
-export * from './symbols';
-export * from './colors';
-export * from './textures';
-export * from './patterns';
-export * from './borders';
-export * from './moods';
-export * from './seasons';
+export * from "./symbols";
+export * from "./colors";
+export * from "./textures";
+export * from "./patterns";
+export * from "./borders";
+export * from "./moods";
+export * from "./seasons";

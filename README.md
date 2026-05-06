@@ -29,25 +29,25 @@ npm run dev                # http://localhost:8080
 
 ### Client (`VITE_` prefix, exposed to the browser)
 
-| Variable | Required | Description | Where to find it |
-| --- | --- | --- | --- |
-| `VITE_SUPABASE_URL` | Yes | Supabase project URL. | Lovable Cloud → Backend, or `supabase status` for local dev. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase anon/publishable key. Safe to ship to the browser. | Lovable Cloud → Backend, or `supabase status`. |
-| `VITE_SUPABASE_PROJECT_ID` | Yes | Supabase project ref, used by the generated client. | Lovable Cloud → Backend. |
-| `VITE_GOOGLE_PLACES_API_KEY` | Yes | Google Places key for location autocomplete. | Google Cloud Console → APIs → Credentials. |
-| `VITE_SENTRY_DSN` | Optional | Sentry DSN for browser error reporting. | Sentry → Project Settings → Client Keys. |
+| Variable                        | Required | Description                                                 | Where to find it                                             |
+| ------------------------------- | -------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| `VITE_SUPABASE_URL`             | Yes      | Supabase project URL.                                       | Lovable Cloud → Backend, or `supabase status` for local dev. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes      | Supabase anon/publishable key. Safe to ship to the browser. | Lovable Cloud → Backend, or `supabase status`.               |
+| `VITE_SUPABASE_PROJECT_ID`      | Yes      | Supabase project ref, used by the generated client.         | Lovable Cloud → Backend.                                     |
+| `VITE_GOOGLE_PLACES_API_KEY`    | Yes      | Google Places key for location autocomplete.                | Google Cloud Console → APIs → Credentials.                   |
+| `VITE_SENTRY_DSN`               | Optional | Sentry DSN for browser error reporting.                     | Sentry → Project Settings → Client Keys.                     |
 
 ### Edge Function Secrets (server-only)
 
-| Variable | Required | Description | Where to find it |
-| --- | --- | --- | --- |
-| `SUPABASE_URL` | Yes | Same as the client URL but available in functions. | Auto-injected by Supabase. |
-| `SUPABASE_ANON_KEY` | Yes | Anon key for user-context calls. | Auto-injected. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Service-role key for admin writes (rate limits, webhooks). | Auto-injected. |
-| `LOVABLE_API_KEY` | Yes | Token for the Lovable AI Gateway (Gemini). | Lovable Cloud → Connectors → AI Gateway. |
-| `STRIPE_SECRET_KEY` | Yes | Stripe secret key (test mode for development). | Stripe Dashboard → Developers → API keys. |
-| `CRON_SECRET` | Yes | Shared secret guarding scheduled cleanup functions. | Generate any high-entropy string and set it on both sides. |
-| `RESEND_API_KEY` | Optional | Required only if transactional/feedback emails are enabled. | Resend Dashboard → API Keys. |
+| Variable                    | Required | Description                                                 | Where to find it                                           |
+| --------------------------- | -------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| `SUPABASE_URL`              | Yes      | Same as the client URL but available in functions.          | Auto-injected by Supabase.                                 |
+| `SUPABASE_ANON_KEY`         | Yes      | Anon key for user-context calls.                            | Auto-injected.                                             |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes      | Service-role key for admin writes (rate limits, webhooks).  | Auto-injected.                                             |
+| `LOVABLE_API_KEY`           | Yes      | Token for the Lovable AI Gateway (Gemini).                  | Lovable Cloud → Connectors → AI Gateway.                   |
+| `STRIPE_SECRET_KEY`         | Yes      | Stripe secret key (test mode for development).              | Stripe Dashboard → Developers → API keys.                  |
+| `CRON_SECRET`               | Yes      | Shared secret guarding scheduled cleanup functions.         | Generate any high-entropy string and set it on both sides. |
+| `RESEND_API_KEY`            | Optional | Required only if transactional/feedback emails are enabled. | Resend Dashboard → API Keys.                               |
 
 ## Database Setup
 

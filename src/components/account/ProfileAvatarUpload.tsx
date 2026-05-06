@@ -1,11 +1,11 @@
-import { useState, useRef } from 'react';
-import { Camera, User as UserIcon } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { AvatarCropDialog } from './AvatarCropDialog';
-import { TierAvatarRing } from '@/components/TierAvatarRing';
-import { SubscriptionTier } from '@/types/subscription';
+import { useState, useRef } from "react";
+import { Camera, User as UserIcon } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { AvatarCropDialog } from "./AvatarCropDialog";
+import { TierAvatarRing } from "@/components/TierAvatarRing";
+import { SubscriptionTier } from "@/types/subscription";
 
 interface ProfileAvatarUploadProps {
   userId: string;
@@ -14,7 +14,12 @@ interface ProfileAvatarUploadProps {
   onAvatarUpdated: (url: string) => void;
 }
 
-export function ProfileAvatarUpload({ userId, avatarUrl, tier, onAvatarUpdated }: ProfileAvatarUploadProps) {
+export function ProfileAvatarUpload({
+  userId,
+  avatarUrl,
+  tier,
+  onAvatarUpdated,
+}: ProfileAvatarUploadProps) {
   const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -28,34 +33,34 @@ export function ProfileAvatarUpload({ userId, avatarUrl, tier, onAvatarUpdated }
     reader.readAsDataURL(file);
 
     // Reset so same file can be selected again
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleCropConfirm = async (blob: Blob) => {
     try {
       const fileName = `${userId}/avatar.webp`;
 
-      const { error: uploadError } = await supabase.storage.
-      from('avatars').
-      upload(fileName, blob, { upsert: true, contentType: 'image/webp' });
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(fileName, blob, { upsert: true, contentType: "image/webp" });
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
       const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-      const { error: profileError } = await supabase.
-      from('profiles').
-      update({ avatar_url: publicUrl }).
-      eq('user_id', userId);
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({ avatar_url: publicUrl })
+        .eq("user_id", userId);
 
       if (profileError) throw profileError;
 
       onAvatarUpdated(publicUrl);
-      toast.success(t.account?.pictureUpdated || 'Profile picture updated');
+      toast.success(t.account?.pictureUpdated || "Profile picture updated");
     } catch (err) {
-      console.error('Avatar upload error:', err);
-      toast.error(t.account?.uploadFailed || 'Failed to upload profile picture');
+      console.error("Avatar upload error:", err);
+      toast.error(t.account?.uploadFailed || "Failed to upload profile picture");
     }
   };
 
@@ -67,27 +72,23 @@ export function ProfileAvatarUpload({ userId, avatarUrl, tier, onAvatarUpdated }
           <Camera className="w-5 h-5 text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       </div>
-      
-
-
-
-
 
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={handleFileSelect} />
+        onChange={handleFileSelect}
+      />
 
-      {cropSrc &&
-      <AvatarCropDialog
-        open={!!cropSrc}
-        onOpenChange={(open) => !open && setCropSrc(null)}
-        imageSrc={cropSrc}
-        onConfirm={handleCropConfirm} />
-
-      }
-    </div>);
-
+      {cropSrc && (
+        <AvatarCropDialog
+          open={!!cropSrc}
+          onOpenChange={(open) => !open && setCropSrc(null)}
+          imageSrc={cropSrc}
+          onConfirm={handleCropConfirm}
+        />
+      )}
+    </div>
+  );
 }

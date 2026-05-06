@@ -41,7 +41,11 @@ interface PreferencesAccordionProps {
   onLimitExceeded?: () => void;
 }
 
-export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1, onLimitExceeded }: PreferencesAccordionProps) {
+export function PreferencesAccordion({
+  onPreferencesChange,
+  maxPreferences = -1,
+  onLimitExceeded,
+}: PreferencesAccordionProps) {
   const { t } = useLanguage();
   const prefT = t.preferences;
 
@@ -84,7 +88,9 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
       return;
     }
 
-    const newSelection = isRemoving ? current.filter((id) => id !== allergenId) : [...current, allergenId];
+    const newSelection = isRemoving
+      ? current.filter((id) => id !== allergenId)
+      : [...current, allergenId];
     updateAllergens(newSelection);
   };
 
@@ -114,7 +120,9 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
         if (conflicting.length > 0) {
           const label = (key: string) => prefT[key as keyof typeof prefT] || key;
           const warningText = t.common.error || "Warning";
-          setConflictWarning(`${warningText}: ${label(restrictionId)} → ${conflicting.map(label).join(", ")}`);
+          setConflictWarning(
+            `${warningText}: ${label(restrictionId)} → ${conflicting.map(label).join(", ")}`
+          );
           setTimeout(() => setConflictWarning(null), 4000);
         }
       }
@@ -140,7 +148,10 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
           {activeCount > 0 && ` • ${activeCount} ${prefT.selected}`}
         </span>
         <ChevronDown
-          className={cn("w-4 h-4 text-stone ml-auto transition-transform duration-200", expanded && "rotate-180")}
+          className={cn(
+            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            expanded && "rotate-180"
+          )}
         />
       </button>
 
@@ -152,7 +163,10 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{conflictWarning}</span>
-              <button onClick={() => setConflictWarning(null)} className="ml-auto p-1 hover:bg-amber-100 rounded">
+              <button
+                onClick={() => setConflictWarning(null)}
+                className="ml-auto p-1 hover:bg-amber-100 rounded"
+              >
                 <X className="w-3 h-3" />
               </button>
             </div>
@@ -161,7 +175,9 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
           {/* Allergens Section */}
           <div className="space-y-2">
             <div className="flex items-center justify-between h-6">
-              <span className="text-xs text-stone uppercase tracking-wider">{prefT.allergensToAvoid}</span>
+              <span className="text-xs text-stone uppercase tracking-wider">
+                {prefT.allergensToAvoid}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -169,7 +185,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
                 onClick={clearAllergens}
                 className={cn(
                   "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
-                  preferences.allergens.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none",
+                  preferences.allergens.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}
               >
                 {prefT.clear}
@@ -185,7 +201,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
                     "px-3 py-1.5 text-sm rounded-full border transition-all",
                     preferences.allergens.includes(allergenId)
                       ? "bg-charcoal text-ivory border-charcoal"
-                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                   )}
                   aria-pressed={preferences.allergens.includes(allergenId)}
                 >
@@ -198,7 +214,9 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
           {/* Dietary Restrictions Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between h-6">
-              <span className="text-xs text-stone uppercase tracking-wider">{prefT.dietaryRestrictions}</span>
+              <span className="text-xs text-stone uppercase tracking-wider">
+                {prefT.dietaryRestrictions}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -206,7 +224,9 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
                 onClick={clearRestrictions}
                 className={cn(
                   "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
-                  preferences.restrictions.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none",
+                  preferences.restrictions.length > 0
+                    ? "opacity-100"
+                    : "opacity-0 pointer-events-none"
                 )}
               >
                 {prefT.clear}
@@ -228,7 +248,7 @@ export function PreferencesAccordion({ onPreferencesChange, maxPreferences = -1,
                         "px-3 py-1.5 text-sm rounded-full border transition-all",
                         preferences.restrictions.includes(itemId)
                           ? "bg-charcoal text-ivory border-charcoal"
-                          : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                          : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                       )}
                       aria-pressed={preferences.restrictions.includes(itemId)}
                     >

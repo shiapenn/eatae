@@ -51,8 +51,17 @@ interface AdminExportDialogProps {
 }
 
 const SCOPE_OPTIONS = [
-  { value: "dishes" as const, label: "Individual Dishes", description: "One dish per page with full recipe content" },
-  { value: "menu" as const, label: "Full Menu", description: "Mirror the user-facing menu style", hasTemplates: true },
+  {
+    value: "dishes" as const,
+    label: "Individual Dishes",
+    description: "One dish per page with full recipe content",
+  },
+  {
+    value: "menu" as const,
+    label: "Full Menu",
+    description: "Mirror the user-facing menu style",
+    hasTemplates: true,
+  },
 ];
 
 const FORMAT_OPTIONS = [
@@ -97,7 +106,13 @@ const UNICODE_ICONS = {
   lightbulb: "💡",
 };
 
-export function AdminExportDialog({ open, onOpenChange, menuData, inputData, menuId }: AdminExportDialogProps) {
+export function AdminExportDialog({
+  open,
+  onOpenChange,
+  menuData,
+  inputData,
+  menuId,
+}: AdminExportDialogProps) {
   const [scope, setScope] = useState<ExportScope>("dishes");
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [isExporting, setIsExporting] = useState(false);
@@ -208,7 +223,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             const b = parseInt(result[3], 16);
             return `rgba(${r}, ${g}, ${b}, ${opacity})`;
           }
-          return `${hex}${Math.round(opacity * 255).toString(16).padStart(2, "0")}`;
+          return `${hex}${Math.round(opacity * 255)
+            .toString(16)
+            .padStart(2, "0")}`;
         };
 
         const primaryColorForBorder = currentTemplate.primaryColor || currentTemplate.accentColor;
@@ -217,20 +234,27 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           primaryColorForBorder,
           currentTemplate.variant,
           A4_WIDTH,
-          A4_HEIGHT,
+          A4_HEIGHT
         );
         const inlineTextureSvg = getInlineTextureSvg(
           currentTemplate.textureId as TextureId,
           currentTemplate.variant,
           A4_WIDTH,
-          A4_HEIGHT,
+          A4_HEIGHT
         );
 
         const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
         const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
-        const titleText = s(isChinese && menuData.carteBlanche.phraseCn ? menuData.carteBlanche.phraseCn : menuData.carteBlanche.phrase);
+        const titleText = s(
+          isChinese && menuData.carteBlanche.phraseCn
+            ? menuData.carteBlanche.phraseCn
+            : menuData.carteBlanche.phrase
+        );
         const titleFont = getFont(titleText, isChinese);
-        const showCulturalBadge = currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== "Standard";
+        const showCulturalBadge =
+          currentTemplate.moodName &&
+          currentTemplate.seasonName &&
+          currentTemplate.seasonName !== "Standard";
         const culturalBadgeHtml = showCulturalBadge
           ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">${s(currentTemplate.seasonName)} · ${s(currentTemplate.moodName)}</p>`
           : "";
@@ -251,16 +275,22 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                   ${culturalBadgeHtml}
                 </header>
                 <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-                  ${menuData.manifesto.map((line, i) => { const safe = s(line); return `<p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">${safe}</p>`; }).join("")}
+                  ${menuData.manifesto
+                    .map((line, i) => {
+                      const safe = s(line);
+                      return `<p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">${safe}</p>`;
+                    })
+                    .join("")}
                 </div>
                 <div>
-                  ${menuData.dishes.map((dish, index) => {
-                    const safeName = s(dish.name);
-                    const safeNameCn = s(dish.nameCn);
-                    const safeIntro = s(dish.intro);
-                    const dishNameText = isChinese && safeNameCn ? safeNameCn : safeName;
-                    const dishNameFont = getFont(dishNameText, isChinese);
-                    return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
+                  ${menuData.dishes
+                    .map((dish, index) => {
+                      const safeName = s(dish.name);
+                      const safeNameCn = s(dish.nameCn);
+                      const safeIntro = s(dish.intro);
+                      const dishNameText = isChinese && safeNameCn ? safeNameCn : safeName;
+                      const dishNameFont = getFont(dishNameText, isChinese);
+                      return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
                       <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;"><tbody><tr>
                         <td style="width: ${sizing.dishIntroMargin}; vertical-align: top;"><span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">${String(index + 1).padStart(2, "0")}</span></td>
                         <td style="vertical-align: top;"><span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${isBilingual && safeNameCn ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${safeNameCn}</span>` : ""}</td>
@@ -268,7 +298,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                       </tr></tbody></table>
                       <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(safeIntro, isChinese)};">${safeIntro}</p>
                     </div>`;
-                  }).join("")}
+                    })
+                    .join("")}
                 </div>
                 <div style="padding-top: ${sizing.footerPadding}; border-top: 1px solid ${borderColor}; margin-top: 16px;">
                   <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;"><tbody><tr>
@@ -344,24 +375,28 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
         primaryColorForBorder,
         currentTemplate.variant,
         A4_WIDTH,
-        A4_HEIGHT,
+        A4_HEIGHT
       );
       const inlineTextureSvg = getInlineTextureSvg(
         currentTemplate.textureId as TextureId,
         currentTemplate.variant,
         A4_WIDTH,
-        A4_HEIGHT,
+        A4_HEIGHT
       );
 
       const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
       const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
       const titleText = s(
-        isChinese && menuData.carteBlanche.phraseCn ? menuData.carteBlanche.phraseCn : menuData.carteBlanche.phrase,
+        isChinese && menuData.carteBlanche.phraseCn
+          ? menuData.carteBlanche.phraseCn
+          : menuData.carteBlanche.phrase
       );
       const titleFont = getFont(titleText, isChinese);
 
       const showCulturalBadge =
-        currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== "Standard";
+        currentTemplate.moodName &&
+        currentTemplate.seasonName &&
+        currentTemplate.seasonName !== "Standard";
       const culturalBadgeHtml = showCulturalBadge
         ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">
             ${s(currentTemplate.seasonName)} · ${s(currentTemplate.moodName)}
@@ -399,16 +434,14 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
               <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
                 ${menuData.manifesto
-                  .map(
-                    (line, i) => {
-                      const safe = s(line);
-                      return `
+                  .map((line, i) => {
+                    const safe = s(line);
+                    return `
                   <p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">
                     ${safe}
                   </p>
                 `;
-                    },
-                  )
+                  })
                   .join("")}
               </div>
 
@@ -554,9 +587,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
         // --- Ingredients: flat two-column table, text bullet "•" ---
         const rawIngredients = dish.recipe?.ingredients
-          ? (Array.isArray(dish.recipe.ingredients)
-              ? dish.recipe.ingredients
-              : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`))
+          ? Array.isArray(dish.recipe.ingredients)
+            ? dish.recipe.ingredients
+            : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`)
           : [];
 
         let ingredientsTableRows = "";
@@ -567,26 +600,34 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
             <tr>
               <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
               <td style="vertical-align: middle; padding: 4px 16px 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
-              ${right != null ? `
+              ${
+                right != null
+                  ? `
                 <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
                 <td style="vertical-align: middle; padding: 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
-              ` : `<td></td><td></td>`}
+              `
+                  : `<td></td><td></td>`
+              }
             </tr>`;
         }
 
-        const ingredientsHtml = rawIngredients.length > 0 ? `
+        const ingredientsHtml =
+          rawIngredients.length > 0
+            ? `
           <table style="width: 100%; border-collapse: collapse;">
             <tbody>${ingredientsTableRows}</tbody>
-          </table>` : "";
+          </table>`
+            : "";
 
         // --- Steps: FLAT single table for ALL steps (no nested tables) ---
         const stepsHtml = dish.recipe?.steps
           ? `<table style="width: 100%; border-collapse: collapse;">
               <tbody>
-                ${dish.recipe.steps.map((step, idx) => {
-                  const numEmojis = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
-                  const numIcon = idx < numEmojis.length ? numEmojis[idx] : `${idx + 1}.`;
-                  return `
+                ${dish.recipe.steps
+                  .map((step, idx) => {
+                    const numEmojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
+                    const numIcon = idx < numEmojis.length ? numEmojis[idx] : `${idx + 1}.`;
+                    return `
                   <tr>
                     <td style="width: 26px; vertical-align: middle; padding: 2px 8px 10px 0; font-size: 13px; line-height: 1.6;">
                       ${numIcon}
@@ -595,7 +636,8 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                       ${step}
                     </td>
                   </tr>`;
-                }).join("")}
+                  })
+                  .join("")}
               </tbody>
             </table>`
           : "";
@@ -622,30 +664,39 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
 
         // --- Provenance: flat table rows ---
         const provRows = [
-          dish.harvestCoords && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
-          dish.harvestTime && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
-          dish.flavorMolecule && `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Key: ${dish.flavorMolecule}</td></tr>`,
+          dish.harvestCoords &&
+            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
+          dish.harvestTime &&
+            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
+          dish.flavorMolecule &&
+            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Key: ${dish.flavorMolecule}</td></tr>`,
         ].filter(Boolean);
 
-        const provenanceHtml = provRows.length > 0
-          ? `<div style="border-top: 1px solid rgba(120,113,108,0.1); padding-top: 16px; margin-top: 16px;">
+        const provenanceHtml =
+          provRows.length > 0
+            ? `<div style="border-top: 1px solid rgba(120,113,108,0.1); padding-top: 16px; margin-top: 16px;">
               <p style="font-size: 10px; font-weight: 600; color: #92400E; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; font-family: ${englishFontFamily};">Provenance</p>
               <table style="border-collapse: collapse;"><tbody>${provRows.join("")}</tbody></table>
             </div>`
-          : "";
+            : "";
 
         // --- Cook time + servings: FLAT single-row table, Unicode icons, NO nested tables ---
         const metaItems: string[] = [];
         if (dish.recipe?.cookingTime) {
-          metaItems.push(`<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`);
+          metaItems.push(
+            `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`
+          );
         }
         if (dish.recipe?.servings) {
-          metaItems.push(`<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`);
+          metaItems.push(
+            `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`
+          );
         }
 
-        const metaHtml = metaItems.length > 0
-          ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaItems.join("")}</tr></tbody></table>`
-          : "";
+        const metaHtml =
+          metaItems.length > 0
+            ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaItems.join("")}</tr></tbody></table>`
+            : "";
 
         const safeDishName = s(dish.name);
         const safeDishNameCn = s(dish.nameCn);
@@ -786,77 +837,89 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
               {SCOPE_OPTIONS.map((option) => {
                 const isDisabled = format === "jpg" && option.value === "dishes";
                 return (
-                <div key={option.value}>
-                  <div
-                    className={cn(
-                      "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
-                      isDisabled && "opacity-50 cursor-not-allowed",
-                      scope === option.value
-                        ? "border-gold ring-1 ring-gold/20 bg-gold/5"
-                        : "border-border hover:bg-muted/50",
-                    )}
-                  >
-                    <RadioGroupItem value={option.value} id={`scope-${option.value}`} className="mt-0.5" disabled={isDisabled} />
-                    <Label htmlFor={`scope-${option.value}`} className="flex-1 cursor-pointer">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">{option.label}</span>
-                        {option.hasTemplates && scope === "menu" && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setShowTemplates(!showTemplates);
-                            }}
-                          >
-                            {showTemplates ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                          </Button>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
-                    </Label>
-                  </div>
-
-                  {/* Template selector for Full Menu - horizontal scroll */}
-                  {option.value === "menu" && scope === "menu" && showTemplates && (format === "pdf" || format === "jpg") && (
-                    <div className="mt-2 pl-8">
-                      <ScrollArea className="w-full">
-                        <div className="flex gap-2 pb-2">
-                          {templates.map((template) => (
-                            <button
-                              key={template.id}
+                  <div key={option.value}>
+                    <div
+                      className={cn(
+                        "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
+                        isDisabled && "opacity-50 cursor-not-allowed",
+                        scope === option.value
+                          ? "border-gold ring-1 ring-gold/20 bg-gold/5"
+                          : "border-border hover:bg-muted/50"
+                      )}
+                    >
+                      <RadioGroupItem
+                        value={option.value}
+                        id={`scope-${option.value}`}
+                        className="mt-0.5"
+                        disabled={isDisabled}
+                      />
+                      <Label htmlFor={`scope-${option.value}`} className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium">{option.label}</span>
+                          {option.hasTemplates && scope === "menu" && (
+                            <Button
                               type="button"
-                              onClick={() => setSelectedTemplate(template.id)}
-                              className={cn(
-                                "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
-                                selectedTemplate === template.id
-                                  ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                                  : "border-border hover:border-gold/50 hover:bg-muted/50",
-                              )}
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-xs"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setShowTemplates(!showTemplates);
+                              }}
                             >
-                              <div
-                                className="h-8 rounded-md mb-1.5 border"
-                                style={{ background: template.background }}
-                              />
-                              <p className="text-xs font-medium truncate">{template.name}</p>
-                              {template.seasonName !== "Standard" && (
-                                <p className="text-[10px] text-muted-foreground truncate">
-                                  {template.seasonName} · {template.moodName}
-                                </p>
+                              {showTemplates ? (
+                                <ChevronUp className="h-3 w-3" />
+                              ) : (
+                                <ChevronDown className="h-3 w-3" />
                               )}
-                            </button>
-                          ))}
+                            </Button>
+                          )}
                         </div>
-                      </ScrollArea>
-                      <p className="text-[10px] text-muted-foreground mt-1">
-                        {templates.length} template{templates.length !== 1 ? "s" : ""} available
-                      </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
+                      </Label>
                     </div>
-                  )}
-                </div>
-              );
+
+                    {/* Template selector for Full Menu - horizontal scroll */}
+                    {option.value === "menu" &&
+                      scope === "menu" &&
+                      showTemplates &&
+                      (format === "pdf" || format === "jpg") && (
+                        <div className="mt-2 pl-8">
+                          <ScrollArea className="w-full">
+                            <div className="flex gap-2 pb-2">
+                              {templates.map((template) => (
+                                <button
+                                  key={template.id}
+                                  type="button"
+                                  onClick={() => setSelectedTemplate(template.id)}
+                                  className={cn(
+                                    "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
+                                    selectedTemplate === template.id
+                                      ? "border-gold ring-2 ring-gold/20 bg-gold/5"
+                                      : "border-border hover:border-gold/50 hover:bg-muted/50"
+                                  )}
+                                >
+                                  <div
+                                    className="h-8 rounded-md mb-1.5 border"
+                                    style={{ background: template.background }}
+                                  />
+                                  <p className="text-xs font-medium truncate">{template.name}</p>
+                                  {template.seasonName !== "Standard" && (
+                                    <p className="text-[10px] text-muted-foreground truncate">
+                                      {template.seasonName} · {template.moodName}
+                                    </p>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
+                          </ScrollArea>
+                          <p className="text-[10px] text-muted-foreground mt-1">
+                            {templates.length} template{templates.length !== 1 ? "s" : ""} available
+                          </p>
+                        </div>
+                      )}
+                  </div>
+                );
               })}
             </RadioGroup>
           </div>
@@ -864,7 +927,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
           {/* Format Selection */}
           <div className="space-y-3">
             <Label className="text-sm font-medium">Format</Label>
-    <RadioGroup value={format} onValueChange={(v) => {
+            <RadioGroup
+              value={format}
+              onValueChange={(v) => {
                 const newFormat = v as ExportFormat;
                 setFormat(newFormat);
                 // JPG only supports Full Menu
@@ -872,7 +937,9 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                   setScope("menu");
                   setShowTemplates(true);
                 }
-              }} className="space-y-2">
+              }}
+              className="space-y-2"
+            >
               {FORMAT_OPTIONS.map((option) => (
                 <div
                   key={option.value}
@@ -880,10 +947,14 @@ export function AdminExportDialog({ open, onOpenChange, menuData, inputData, men
                     "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
                     format === option.value
                       ? "border-gold ring-1 ring-gold/20 bg-gold/5"
-                      : "border-border hover:bg-muted/50",
+                      : "border-border hover:bg-muted/50"
                   )}
                 >
-                  <RadioGroupItem value={option.value} id={`format-${option.value}`} className="mt-0.5" />
+                  <RadioGroupItem
+                    value={option.value}
+                    id={`format-${option.value}`}
+                    className="mt-0.5"
+                  />
                   <Label htmlFor={`format-${option.value}`} className="flex-1 cursor-pointer">
                     <span className="font-medium">{option.label}</span>
                     <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>

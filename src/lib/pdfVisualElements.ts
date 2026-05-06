@@ -19,7 +19,7 @@ export const PAGE_BORDER_MARGIN = 24; // Distance from page edge
 export function getBorderStyles(
   _borderId: BorderId,
   _primaryColor: string,
-  _variant: "light" | "balanced" | "dark",
+  _variant: "light" | "balanced" | "dark"
 ): {
   border: string;
   borderRadius: string;
@@ -42,7 +42,7 @@ export function getBorderStyles(
 export function getBorderCornerSvg(
   _borderId: BorderId,
   _primaryColor: string,
-  _size: number = 60,
+  _size: number = 60
 ): {
   topLeft: string;
   topRight: string;
@@ -60,14 +60,14 @@ export function getBorderCornerSvg(
 export function getPatternSvg(
   patternId: PatternId,
   primaryColor: string,
-  variant: "light" | "balanced" | "dark",
+  variant: "light" | "balanced" | "dark"
 ): string {
   if (!patternId || patternId === "none") {
     return "";
   }
 
   // Subtle opacity for text readability - avoid overlapping transparency which causes darkening
-  const baseOpacity = variant === "dark" ? 0.10 : 0.08;
+  const baseOpacity = variant === "dark" ? 0.1 : 0.08;
   const encodedColor = encodeURIComponent(primaryColor);
 
   switch (patternId) {
@@ -122,7 +122,7 @@ export function getPatternSvg(
  */
 export function getTextureStyles(
   textureId: TextureId,
-  variant: "light" | "balanced" | "dark",
+  variant: "light" | "balanced" | "dark"
 ): {
   backgroundImage: string;
   backgroundBlendMode: string;
@@ -205,17 +205,20 @@ export function getInlinePatternSvg(
   primaryColor: string,
   variant: "light" | "balanced" | "dark",
   width: number,
-  height: number,
+  height: number
 ): string {
   if (!patternId || patternId === "none") {
     return "";
   }
 
   // Subtle opacity for text readability - no overlapping to prevent darkening
-  const baseOpacity = variant === "dark" ? 0.10 : 0.08;
+  const baseOpacity = variant === "dark" ? 0.1 : 0.08;
 
   // Generate repeating pattern elements based on pattern type
-  const patternDefs: Record<string, { patternSvg: string; patternWidth: number; patternHeight: number }> = {
+  const patternDefs: Record<
+    string,
+    { patternSvg: string; patternWidth: number; patternHeight: number }
+  > = {
     cloud: {
       patternSvg: `<path fill="none" stroke="${primaryColor}" stroke-opacity="${baseOpacity}" stroke-width="1.5" d="M40 15c-8 0-12 6-12 12s5 10 12 10 12-5 12-12-4-10-12-10zm-22 18c-5 0-8 4-8 8s3 8 8 8 8-4 8-8-3-8-8-8zm44 0c-5 0-8 4-8 8s3 8 8 8 8-4 8-8-3-8-8-8z"/>`,
       patternWidth: 80,
@@ -293,7 +296,7 @@ export function getInlineTextureSvg(
   textureId: TextureId,
   variant: "light" | "balanced" | "dark",
   width: number,
-  height: number,
+  height: number
 ): string {
   if (!textureId || textureId === "none") {
     return "";
@@ -302,7 +305,10 @@ export function getInlineTextureSvg(
   // Subtle opacity for text readability
   const baseOpacity = variant === "dark" ? 0.06 : 0.04;
 
-  const textureDefs: Record<string, { textureSvg: string; textureWidth: number; textureHeight: number }> = {
+  const textureDefs: Record<
+    string,
+    { textureSvg: string; textureWidth: number; textureHeight: number }
+  > = {
     silk: {
       // Very subtle silk texture
       textureSvg: `<path fill="#000" fill-opacity="${baseOpacity * 0.5}" d="M0 0h5v5H0zM5 5h5v5H5z"/>`,
@@ -358,7 +364,7 @@ export function generatePdfVisualStyles(
   textureId: TextureId,
   borderId: BorderId,
   primaryColor: string,
-  variant: "light" | "balanced" | "dark",
+  variant: "light" | "balanced" | "dark"
 ): {
   containerBorder: ReturnType<typeof getBorderStyles>;
   cornerDecorations: ReturnType<typeof getBorderCornerSvg>;
@@ -380,7 +386,7 @@ export function getMoodGradient(
   moodId: string,
   seasonId: string,
   primaryColor: string,
-  variant: "light" | "balanced" | "dark",
+  variant: "light" | "balanced" | "dark"
 ): string {
   switch (moodId) {
     case "celebration":

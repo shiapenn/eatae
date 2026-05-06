@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { LegalModal } from './LegalModal';
-import { termsContent, privacyContent } from '@/content/legal';
+import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { LegalModal } from "./LegalModal";
+import { termsContent, privacyContent } from "@/content/legal";
 
 interface TermsAcceptanceProps {
   onAcceptanceChange: (accepted: boolean) => void;
@@ -44,7 +44,7 @@ export function TermsAcceptance({ onAcceptanceChange, className }: TermsAcceptan
             className="mt-0.5"
           />
           <Label htmlFor="terms-checkbox" className="text-sm text-foreground cursor-pointer">
-            {t.legal.iAgreeToThe}{' '}
+            {t.legal.iAgreeToThe}{" "}
             <button
               type="button"
               onClick={(e) => {
@@ -66,7 +66,7 @@ export function TermsAcceptance({ onAcceptanceChange, className }: TermsAcceptan
             className="mt-0.5"
           />
           <Label htmlFor="privacy-checkbox" className="text-sm text-foreground cursor-pointer">
-            {t.legal.iAgreeToThe}{' '}
+            {t.legal.iAgreeToThe}{" "}
             <button
               type="button"
               onClick={(e) => {
@@ -93,11 +93,7 @@ export function TermsAcceptance({ onAcceptanceChange, className }: TermsAcceptan
         </div>
       </div>
 
-      <LegalModal
-        open={showTermsModal}
-        onOpenChange={setShowTermsModal}
-        content={termsContent}
-      />
+      <LegalModal open={showTermsModal} onOpenChange={setShowTermsModal} content={termsContent} />
 
       <LegalModal
         open={showPrivacyModal}

@@ -32,14 +32,17 @@ export function PricingSection({
   const [isAnnual, setIsAnnual] = useState(true);
 
   // Trigger #18: Annual Billing Optimization - Show for monthly subscribers
-  const showAnnualOptimization = currentSubscription?.billingCycle === "monthly" && currentTier !== "free";
+  const showAnnualOptimization =
+    currentSubscription?.billingCycle === "monthly" && currentTier !== "free";
 
   return (
     <div className={cn("w-full", compact ? "py-4" : "py-12")}>
       {/* Header */}
       {!compact && (
         <div className="text-center mb-8">
-          <h2 className="text-3xl md:text-4xl font-serif text-charcoal mb-3">{t.pricing.chooseYourPlan}</h2>
+          <h2 className="text-3xl md:text-4xl font-serif text-charcoal mb-3">
+            {t.pricing.chooseYourPlan}
+          </h2>
           <p className="text-stone max-w-xl mx-auto">{t.pricing.subtitle}</p>
         </div>
       )}
@@ -49,7 +52,9 @@ export function PricingSection({
         <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5 py-4">
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
-            <span className="font-medium">{t.pricing?.switchToAnnual || "Switch to annual billing"}</span>{" "}
+            <span className="font-medium">
+              {t.pricing?.switchToAnnual || "Switch to annual billing"}
+            </span>{" "}
             {t.pricing?.andSave18 || "and save 18% on your"}{" "}
             {currentTier === "home_chef"
               ? t.pricing?.tiers?.homeChef || "Home Chef"
@@ -67,7 +72,7 @@ export function PricingSection({
           htmlFor="billing-toggle"
           className={cn(
             "text-sm cursor-pointer transition-colors",
-            !isAnnual ? "text-charcoal font-medium" : "text-stone",
+            !isAnnual ? "text-charcoal font-medium" : "text-stone"
           )}
         >
           {t.pricing.monthly}
@@ -82,7 +87,7 @@ export function PricingSection({
           htmlFor="billing-toggle"
           className={cn(
             "text-sm cursor-pointer transition-colors",
-            isAnnual ? "text-charcoal font-medium" : "text-stone",
+            isAnnual ? "text-charcoal font-medium" : "text-stone"
           )}
         >
           {t.pricing.annual}
@@ -92,7 +97,10 @@ export function PricingSection({
 
       {/* Pricing Cards */}
       <div
-        className={cn("grid gap-6 mx-auto", compact ? "grid-cols-1 max-w-md" : "grid-cols-1 md:grid-cols-3 max-w-5xl")}
+        className={cn(
+          "grid gap-6 mx-auto",
+          compact ? "grid-cols-1 max-w-md" : "grid-cols-1 md:grid-cols-3 max-w-5xl"
+        )}
       >
         {TIER_CONFIGS.map((tier) => (
           <PricingCard

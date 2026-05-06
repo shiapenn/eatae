@@ -190,11 +190,7 @@ interface MenuFeedbackIconsProps {
 /**
  * Thumbs Up/Down icons component - renders inline with other action icons
  */
-export function MenuFeedbackIcons({
-  rating,
-  onRatingClick,
-  disabled,
-}: MenuFeedbackIconsProps) {
+export function MenuFeedbackIcons({ rating, onRatingClick, disabled }: MenuFeedbackIconsProps) {
   const { t } = useLanguage();
 
   return (
@@ -207,9 +203,7 @@ export function MenuFeedbackIcons({
         className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5 disabled:opacity-50"
         aria-label={t.menuFeedback.thumbsUp}
       >
-        <ThumbsUp
-          className={cn("w-5 h-5", rating === "up" && "fill-gold text-gold")}
-        />
+        <ThumbsUp className={cn("w-5 h-5", rating === "up" && "fill-gold text-gold")} />
       </Button>
       <Button
         variant="ghost"
@@ -219,9 +213,7 @@ export function MenuFeedbackIcons({
         className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5 disabled:opacity-50"
         aria-label={t.menuFeedback.thumbsDown}
       >
-        <ThumbsDown
-          className={cn("w-5 h-5", rating === "down" && "fill-gold text-gold")}
-        />
+        <ThumbsDown className={cn("w-5 h-5", rating === "down" && "fill-gold text-gold")} />
       </Button>
     </>
   );
@@ -270,12 +262,8 @@ export function FeedbackModule({
       {/* Header with close button */}
       <div className="flex items-start justify-between mb-3">
         <div>
-          <h4 className="font-serif text-base text-charcoal">
-            {t.menuFeedback.title}
-          </h4>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {t.menuFeedback.subtitle}
-          </p>
+          <h4 className="font-serif text-base text-charcoal">{t.menuFeedback.title}</h4>
+          <p className="text-xs text-muted-foreground mt-0.5">{t.menuFeedback.subtitle}</p>
         </div>
         <button
           onClick={onClose}
@@ -294,11 +282,7 @@ export function FeedbackModule({
       >
         {feedbackReasons.map((reason) => (
           <div key={reason.value} className="flex items-start space-x-3">
-            <RadioGroupItem
-              value={reason.value}
-              id={`reason-${reason.value}`}
-              className="mt-0.5"
-            />
+            <RadioGroupItem value={reason.value} id={`reason-${reason.value}`} className="mt-0.5" />
             <Label
               htmlFor={`reason-${reason.value}`}
               className="text-sm text-foreground leading-snug cursor-pointer"
@@ -325,9 +309,7 @@ export function FeedbackModule({
       {/* Submit Button */}
       <Button
         onClick={onSubmit}
-        disabled={
-          !selectedReason || (selectedReason === "other" && !otherText.trim())
-        }
+        disabled={!selectedReason || (selectedReason === "other" && !otherText.trim())}
         className="w-full mt-4 bg-charcoal hover:bg-charcoal/90 text-ivory"
         size="sm"
       >

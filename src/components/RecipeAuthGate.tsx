@@ -13,7 +13,12 @@ interface RecipeAuthGateProps {
   onContinueAsGuest: () => void;
 }
 
-export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: RecipeAuthGateProps) {
+export function RecipeAuthGate({
+  dish,
+  onClose,
+  onSignUp,
+  onContinueAsGuest,
+}: RecipeAuthGateProps) {
   const { t } = useLanguage();
 
   return (
@@ -29,10 +34,18 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
             <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
             {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
           </div>
-          <button onClick={onClose} className="p-2 text-stone hover:text-charcoal transition-colors">
+          <button
+            onClick={onClose}
+            className="p-2 text-stone hover:text-charcoal transition-colors"
+          >
             <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -44,8 +57,12 @@ export function RecipeAuthGate({ dish, onClose, onSignUp, onContinueAsGuest }: R
             <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-4">
               <Lock className="w-8 h-8 text-gold" />
             </div>
-            <h3 className="text-xl font-serif text-charcoal mb-2">{t.upgradeTriggers.recipeAccess.title}</h3>
-            <p className="text-sm text-muted-foreground">{t.upgradeTriggers.recipeAccess.description}</p>
+            <h3 className="text-xl font-serif text-charcoal mb-2">
+              {t.upgradeTriggers.recipeAccess.title}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t.upgradeTriggers.recipeAccess.description}
+            </p>
           </div>
 
           {/* Value props */}

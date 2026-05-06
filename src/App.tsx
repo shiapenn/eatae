@@ -93,8 +93,14 @@ const App = () => (
                     </AdminAuthGuard>
                   }
                 />
-                <Route path="/admin" element={<Navigate to="/admin/toolkits/menu-dish-review" replace />} />
-                <Route path="/admin/toolkits" element={<Navigate to="/admin/toolkits/menu-dish-review" replace />} />
+                <Route
+                  path="/admin"
+                  element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
+                />
+                <Route
+                  path="/admin/toolkits"
+                  element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
+                />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>

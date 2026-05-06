@@ -1,23 +1,23 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { cn } from '@/lib/utils';
-import { LanguageDropdown } from '@/components/LanguageDropdown';
+import { Link, useLocation } from "react-router-dom";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { cn } from "@/lib/utils";
+import { LanguageDropdown } from "@/components/LanguageDropdown";
 
-type LegalDocType = 'terms' | 'privacy' | 'cookies' | 'ai-disclaimer' | 'refund';
+type LegalDocType = "terms" | "privacy" | "cookies" | "ai-disclaimer" | "refund";
 
 export function LegalFooter() {
   const { t } = useLanguage();
   const location = useLocation();
 
   const links: { key: LegalDocType; path: string; label: string }[] = [
-    { key: 'terms', path: '/legal/terms', label: t.legal.terms },
-    { key: 'privacy', path: '/legal/privacy', label: t.legal.privacy },
-    { key: 'cookies', path: '/legal/cookies', label: t.legal.cookies },
-    { key: 'ai-disclaimer', path: '/legal/ai-disclaimer', label: t.legal.aiDisclaimer },
-    { key: 'refund', path: '/legal/refund', label: t.legal.refund },
+    { key: "terms", path: "/legal/terms", label: t.legal.terms },
+    { key: "privacy", path: "/legal/privacy", label: t.legal.privacy },
+    { key: "cookies", path: "/legal/cookies", label: t.legal.cookies },
+    { key: "ai-disclaimer", path: "/legal/ai-disclaimer", label: t.legal.aiDisclaimer },
+    { key: "refund", path: "/legal/refund", label: t.legal.refund },
   ];
 
-  const isSupport = location.pathname === '/support';
+  const isSupport = location.pathname === "/support";
 
   return (
     <footer className="w-full border-t border-border/30 bg-background/80 backdrop-blur-sm">
@@ -27,8 +27,8 @@ export function LegalFooter() {
           <p className="text-xs text-muted-foreground text-center">
             © {new Date().getFullYear()} Eatae. {t.legal.allRightsReserved}
           </p>
-          
-          <nav 
+
+          <nav
             className="flex flex-wrap items-center justify-center"
             aria-label={t.legal.legalLinks}
           >
@@ -47,7 +47,7 @@ export function LegalFooter() {
                   {link.label}
                 </Link>
                 {index < links.length - 1 && (
-                  <span className="mx-1.5 text-muted-foreground/50">{'\u2022'}</span>
+                  <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
                 )}
               </span>
             ))}
@@ -77,8 +77,8 @@ export function LegalFooter() {
           <p className="text-xs text-muted-foreground">
             © {new Date().getFullYear()} Eatae. {t.legal.allRightsReserved}
           </p>
-          
-          <nav 
+
+          <nav
             className="flex flex-wrap items-center justify-center"
             aria-label={t.legal.legalLinks}
           >
@@ -97,14 +97,14 @@ export function LegalFooter() {
                   {link.label}
                 </Link>
                 {index < links.length - 1 && (
-                  <span className="mx-1.5 text-muted-foreground/50">{'\u2022'}</span>
+                  <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
                 )}
               </span>
             ))}
-            
+
             {/* Separator before Support */}
             <span className="mx-2 text-muted-foreground/50">|</span>
-            
+
             {/* Support link */}
             <Link
               to="/support"
@@ -117,10 +117,10 @@ export function LegalFooter() {
             >
               {t.support.support}
             </Link>
-            
+
             {/* Separator before Language */}
             <span className="mx-2 text-muted-foreground/50">|</span>
-            
+
             {/* Language Dropdown */}
             <LanguageDropdown />
           </nav>

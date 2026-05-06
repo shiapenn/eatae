@@ -23,7 +23,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PdfTemplate, getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
-import { generatePdfVisualStyles, getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdfVisualElements";
+import {
+  generatePdfVisualStyles,
+  getInlinePatternSvg,
+  getInlineTextureSvg,
+  PAGE_BORDER_MARGIN,
+} from "@/lib/pdfVisualElements";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
@@ -35,7 +40,6 @@ import { A4_HEIGHT, A4_WIDTH, type DishGridConfig } from "@/lib/pdf/types";
 // Local alias preserves call sites; sanitize logic lives in src/lib/sanitize.ts
 const sanitizeText = sanitizeField;
 type DynamicSizing = DishGridConfig;
-
 
 interface MenuData {
   carteBlanche: {
@@ -121,7 +125,7 @@ function MenuContent({
 }) {
   const { t } = useLanguage();
   const isChinese = input.language === "cn" || input.language === "bilingual";
-  
+
   // Get dynamic sizing based on dish count
   const sizing = getDynamicSizing(menu.dishes.length, forExport);
 
@@ -134,7 +138,7 @@ function MenuContent({
     template.textureId as TextureId,
     template.borderStyle as BorderId,
     borderColor,
-    template.variant,
+    template.variant
   );
 
   // Generate inline SVGs for both preview and export (ensures consistency)
@@ -143,13 +147,13 @@ function MenuContent({
     borderColor,
     template.variant,
     A4_WIDTH,
-    A4_HEIGHT,
+    A4_HEIGHT
   );
   const inlineTextureSvg = getInlineTextureSvg(
     template.textureId as TextureId,
     template.variant,
     A4_WIDTH,
-    A4_HEIGHT,
+    A4_HEIGHT
   );
 
   // Border positioning: consistent margin for both preview and export
@@ -164,7 +168,9 @@ function MenuContent({
     color: template.textColor,
     padding: borderMargin,
     boxSizing: "border-box" as const,
-    fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
+    fontFamily: isChinese
+      ? "'Noto Serif SC', 'Songti SC', serif"
+      : "'Cormorant Garamond', Georgia, serif",
     position: "relative" as const,
     overflow: "hidden" as const,
   };
@@ -184,7 +190,9 @@ function MenuContent({
     height: "100%",
     display: "flex",
     flexDirection: "column" as const,
-    fontFamily: isChinese ? "'Noto Serif SC', 'Songti SC', serif" : "'Cormorant Garamond', Georgia, serif",
+    fontFamily: isChinese
+      ? "'Noto Serif SC', 'Songti SC', serif"
+      : "'Cormorant Garamond', Georgia, serif",
     padding: contentPadding,
     boxSizing: "border-box" as const,
   };
@@ -206,12 +214,12 @@ function MenuContent({
               style={{
                 color: template.accentColor,
                 fontSize: forExport ? "12px" : "0.75rem",
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              marginBottom: forExport ? "12px" : "0.75rem",
-            }}
-          >
-            {isChinese ? "全权委托" : "Carte Blanche"}
+                letterSpacing: "0.3em",
+                textTransform: "uppercase",
+                marginBottom: forExport ? "12px" : "0.75rem",
+              }}
+            >
+              {isChinese ? "全权委托" : "Carte Blanche"}
             </p>
             <h1
               style={{
@@ -297,8 +305,16 @@ function MenuContent({
                     marginBottom: forExport ? "2px" : "0.125rem",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "flex-start", gap: forExport ? "8px" : "0.5rem" }}>
-                    <span style={{ fontSize: sizing.dishNumberSize, opacity: 0.2, fontWeight: 300 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: forExport ? "8px" : "0.5rem",
+                    }}
+                  >
+                    <span
+                      style={{ fontSize: sizing.dishNumberSize, opacity: 0.2, fontWeight: 300 }}
+                    >
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <div>
@@ -306,7 +322,9 @@ function MenuContent({
                         {input.language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
                       </h3>
                       {input.language === "bilingual" && dish.nameCn && (
-                        <p style={{ fontSize: sizing.dishNameCnSize, opacity: 0.6 }}>{dish.nameCn}</p>
+                        <p style={{ fontSize: sizing.dishNameCnSize, opacity: 0.6 }}>
+                          {dish.nameCn}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -354,8 +372,13 @@ function MenuContent({
               </span>
             </div>
             <p style={{ textAlign: "center", fontSize: sizing.dishIntroSize, opacity: 0.5 }}>
-              {isChinese ? t.menuOutput.footerGenerated : t.menuOutput.footerGenerated} {"\u2022"} {input.location} {"\u2022"}{" "}
-              {new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
+              {isChinese ? t.menuOutput.footerGenerated : t.menuOutput.footerGenerated} {"\u2022"}{" "}
+              {input.location} {"\u2022"}{" "}
+              {new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
             </p>
           </footer>
         </div>
@@ -376,7 +399,7 @@ export function ExportPdfDialog({
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [isExporting, setIsExporting] = useState(false);
   const previewContainerRef = useRef<HTMLDivElement>(null);
-  
+
   // Check if mobile viewport
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -385,7 +408,7 @@ export function ExportPdfDialog({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
-  
+
   const previewScale = usePreviewScale(previewContainerRef, isMobile);
 
   const isStandard = !input.atmosphere || input.atmosphere === "standard";
@@ -471,7 +494,7 @@ export function ExportPdfDialog({
         currentTemplate.textureId as TextureId,
         currentTemplate.borderStyle as BorderId,
         primaryColorForBorder,
-        currentTemplate.variant,
+        currentTemplate.variant
       );
 
       // For PDF export, we use inline SVG elements instead of CSS background-image
@@ -481,13 +504,13 @@ export function ExportPdfDialog({
         primaryColorForBorder,
         currentTemplate.variant,
         A4_WIDTH,
-        A4_HEIGHT,
+        A4_HEIGHT
       );
       const inlineTextureSvg = getInlineTextureSvg(
         currentTemplate.textureId as TextureId,
         currentTemplate.variant,
         A4_WIDTH,
-        A4_HEIGHT,
+        A4_HEIGHT
       );
 
       // Border colors for content dividers
@@ -496,7 +519,9 @@ export function ExportPdfDialog({
 
       // Main title font - sanitize AI-generated content
       const titleText = sanitizeText(
-        isChinese && menu.carteBlanche.phraseCn ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase,
+        isChinese && menu.carteBlanche.phraseCn
+          ? menu.carteBlanche.phraseCn
+          : menu.carteBlanche.phrase
       );
       const titleFont = getFont(titleText, isChinese);
 
@@ -508,7 +533,9 @@ export function ExportPdfDialog({
 
       // Season/mood badge for cultural templates
       const showCulturalBadge =
-        currentTemplate.moodName && currentTemplate.seasonName && currentTemplate.seasonName !== "Standard";
+        currentTemplate.moodName &&
+        currentTemplate.seasonName &&
+        currentTemplate.seasonName !== "Standard";
       const culturalBadgeHtml = showCulturalBadge
         ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">
             ${currentTemplate.seasonName} \u00B7 ${currentTemplate.moodName}
@@ -516,7 +543,7 @@ export function ExportPdfDialog({
         : "";
 
       // No corner decorations - feature disabled
-      
+
       // Get dynamic sizing for the PDF template based on dish count
       const pdfSizing = getDynamicSizing(menu.dishes.length, true);
 
@@ -557,7 +584,7 @@ export function ExportPdfDialog({
                   <p style="font-style: italic; font-size: ${pdfSizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < sanitizedManifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(line, isChinese)};">
                     ${line}
                   </p>
-                `,
+                `
                   )
                   .join("")}
               </div>
@@ -568,7 +595,8 @@ export function ExportPdfDialog({
                     const sanitizedDishName = sanitizeText(dish.name);
                     const sanitizedDishNameCn = sanitizeText(dish.nameCn);
                     const sanitizedDishIntro = sanitizeText(dish.intro);
-                    const dishNameText = isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
+                    const dishNameText =
+                      isChinese && sanitizedDishNameCn ? sanitizedDishNameCn : sanitizedDishName;
                     const dishNameFont = getFont(dishNameText, isChinese);
                     return `
                   <div style="padding-bottom: ${pdfSizing.dishPadding}; margin-bottom: ${pdfSizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
@@ -661,36 +689,41 @@ export function ExportPdfDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent 
+      <DialogContent
         className={cn(
           "flex flex-col p-0 gap-0",
           // Responsive sizing
           "w-[95vw] max-w-5xl",
-          "h-[90vh] md:h-[85vh]",
-        )} 
+          "h-[90vh] md:h-[85vh]"
+        )}
         aria-describedby="export-pdf-description"
       >
         <DialogHeader className="px-4 md:px-6 py-3 md:py-4 border-b flex-shrink-0">
-          <DialogTitle className="text-base md:text-lg">{t.exportPdf?.title || "Export PDF"}</DialogTitle>
+          <DialogTitle className="text-base md:text-lg">
+            {t.exportPdf?.title || "Export PDF"}
+          </DialogTitle>
           <DialogDescription id="export-pdf-description" className="text-xs md:text-sm">
-            {t.exportPdf?.description || "Select a template and preview your menu before exporting as PDF."}
+            {t.exportPdf?.description ||
+              "Select a template and preview your menu before exporting as PDF."}
           </DialogDescription>
         </DialogHeader>
 
         {/* Main content area - stacked on mobile, side-by-side on desktop */}
         <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
           {/* Template Selection - horizontal scroll on mobile, vertical sidebar on desktop */}
-          <div className={cn(
-            "border-b md:border-b-0 md:border-r bg-muted/30 flex-shrink-0",
-            "md:w-64"
-          )}>
+          <div
+            className={cn(
+              "border-b md:border-b-0 md:border-r bg-muted/30 flex-shrink-0",
+              "md:w-64"
+            )}
+          >
             <div className="p-3 md:p-4">
               <p className="text-xs md:text-sm font-medium mb-2 md:mb-3">
                 {isStandard
                   ? t.exportPdf?.chooseTemplate || "Choose a Template"
                   : `${input.atmosphereData?.name || "Seasonal"} ${t.exportPdf?.templates || "Templates"}`}
               </p>
-              
+
               {/* Mobile: Horizontal scroll */}
               <div className="md:hidden">
                 <ScrollArea className="w-full">
@@ -703,10 +736,13 @@ export function ExportPdfDialog({
                           "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
                           selectedTemplate === template.id
                             ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                            : "border-border hover:border-gold/50 hover:bg-muted/50",
+                            : "border-border hover:border-gold/50 hover:bg-muted/50"
                         )}
                       >
-                        <div className="h-8 rounded-md mb-1.5 border" style={{ background: template.background }} />
+                        <div
+                          className="h-8 rounded-md mb-1.5 border"
+                          style={{ background: template.background }}
+                        />
                         <p className="text-xs font-medium truncate">{template.name}</p>
                         {template.seasonName !== "Standard" && (
                           <p className="text-[10px] text-muted-foreground truncate">
@@ -718,7 +754,7 @@ export function ExportPdfDialog({
                   </div>
                 </ScrollArea>
               </div>
-              
+
               {/* Desktop: Vertical scroll */}
               <ScrollArea className="hidden md:block h-[calc(85vh-220px)]">
                 <div className="space-y-2 pr-2">
@@ -730,10 +766,13 @@ export function ExportPdfDialog({
                         "w-full p-3 rounded-lg border text-left transition-all",
                         selectedTemplate === template.id
                           ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                          : "border-border hover:border-gold/50 hover:bg-muted/50",
+                          : "border-border hover:border-gold/50 hover:bg-muted/50"
                       )}
                     >
-                      <div className="h-12 rounded-md mb-2 border" style={{ background: template.background }} />
+                      <div
+                        className="h-12 rounded-md mb-2 border"
+                        style={{ background: template.background }}
+                      />
                       <p className="text-sm font-medium">{template.name}</p>
                       {template.seasonName !== "Standard" && (
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -748,8 +787,8 @@ export function ExportPdfDialog({
           </div>
 
           {/* Preview Area */}
-          <div 
-            ref={previewContainerRef} 
+          <div
+            ref={previewContainerRef}
             className="flex-1 p-3 md:p-6 overflow-auto bg-muted/20 min-h-0"
           >
             <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-4">
@@ -776,12 +815,22 @@ export function ExportPdfDialog({
         </div>
 
         <DialogFooter className="px-4 md:px-6 py-3 md:py-4 border-t flex-shrink-0 flex flex-row justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} size={isMobile ? "sm" : "default"}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            size={isMobile ? "sm" : "default"}
+          >
             {t.common.cancel}
           </Button>
           <Button onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
-            {isExporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            {isExporting ? (t.exportPdf?.exporting || "Exporting...") : (t.exportPdf?.export || "Export")}
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-2" />
+            )}
+            {isExporting
+              ? t.exportPdf?.exporting || "Exporting..."
+              : t.exportPdf?.export || "Export"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -80,7 +80,8 @@ export default function MenuFeedbackReview() {
       // Fetch feedback with menu names
       const { data: feedback, error: feedbackError } = await supabase
         .from("menu_feedback")
-        .select(`
+        .select(
+          `
           id,
           menu_id,
           user_id,
@@ -89,7 +90,8 @@ export default function MenuFeedbackReview() {
           other_text,
           created_at,
           updated_at
-        `)
+        `
+        )
         .order("updated_at", { ascending: false });
 
       if (feedbackError) throw feedbackError;
@@ -108,12 +110,8 @@ export default function MenuFeedbackReview() {
       ]);
 
       // Build lookup maps for O(1) access
-      const menuMap = new Map(
-        menusResult.data?.map((m) => [m.id, m.menu_name]) || []
-      );
-      const userMap = new Map(
-        profilesResult.data?.map((p) => [p.user_id, p.email]) || []
-      );
+      const menuMap = new Map(menusResult.data?.map((m) => [m.id, m.menu_name]) || []);
+      const userMap = new Map(profilesResult.data?.map((p) => [p.user_id, p.email]) || []);
 
       // Single pass enrichment
       const enrichedData: FeedbackRow[] = feedback.map((f) => ({
@@ -146,8 +144,7 @@ export default function MenuFeedbackReview() {
     const matchesRating = ratingFilter === "all" || row.rating === ratingFilter;
 
     // Reason filter
-    const matchesReason =
-      reasonFilter === "all" || row.reason === reasonFilter;
+    const matchesReason = reasonFilter === "all" || row.reason === reasonFilter;
 
     return matchesSearch && matchesRating && matchesReason;
   });
@@ -177,9 +174,7 @@ export default function MenuFeedbackReview() {
 
     const csvContent = [
       headers.join(","),
-      ...rows.map((r) =>
-        r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
-      ),
+      ...rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -215,17 +210,13 @@ export default function MenuFeedbackReview() {
           <p className="text-sm text-muted-foreground flex items-center gap-1">
             <ThumbsUp className="w-4 h-4 text-success" /> Positive
           </p>
-          <p className="text-2xl font-semibold text-success">
-            {stats.thumbsUp}
-          </p>
+          <p className="text-2xl font-semibold text-success">{stats.thumbsUp}</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm text-muted-foreground flex items-center gap-1">
             <ThumbsDown className="w-4 h-4 text-destructive" /> Negative
           </p>
-          <p className="text-2xl font-semibold text-destructive">
-            {stats.thumbsDown}
-          </p>
+          <p className="text-2xl font-semibold text-destructive">{stats.thumbsDown}</p>
         </div>
       </div>
 
@@ -296,10 +287,7 @@ export default function MenuFeedbackReview() {
             <TableBody>
               {filteredData.length === 0 ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="text-center py-8 text-muted-foreground"
-                  >
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                     No feedback found
                   </TableCell>
                 </TableRow>
@@ -322,18 +310,12 @@ export default function MenuFeedbackReview() {
                     </TableCell>
                     <TableCell>
                       {row.rating === "up" ? (
-                        <Badge
-                          variant="outline"
-                          className="border-success text-success"
-                        >
+                        <Badge variant="outline" className="border-success text-success">
                           <ThumbsUp className="w-3 h-3 mr-1" />
                           Up
                         </Badge>
                       ) : (
-                        <Badge
-                          variant="outline"
-                          className="border-destructive text-destructive"
-                        >
+                        <Badge variant="outline" className="border-destructive text-destructive">
                           <ThumbsDown className="w-3 h-3 mr-1" />
                           Down
                         </Badge>
@@ -341,18 +323,14 @@ export default function MenuFeedbackReview() {
                     </TableCell>
                     <TableCell>
                       {row.reason ? (
-                        <span className="text-sm">
-                          {REASON_LABELS[row.reason] || row.reason}
-                        </span>
+                        <span className="text-sm">{REASON_LABELS[row.reason] || row.reason}</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="max-w-[200px]">
                       {row.other_text ? (
-                        <p className="text-sm text-muted-foreground truncate">
-                          {row.other_text}
-                        </p>
+                        <p className="text-sm text-muted-foreground truncate">{row.other_text}</p>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

@@ -9,7 +9,13 @@ import { PreferencesAccordion } from "@/components/PreferencesAccordion";
 import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccordion";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { AuthModal } from "@/components/AuthModal";
-import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation, AtmosphereData } from "@/types/menu";
+import {
+  MenuInput,
+  CURRENCIES,
+  LANGUAGES,
+  detectCurrencyFromLocation,
+  AtmosphereData,
+} from "@/types/menu";
 import { AtmosphereOption } from "@/data/cultural-events";
 import { getBudgetConfigForCurrency } from "@/config/budgetLimits";
 import { cn } from "@/lib/utils";
@@ -46,7 +52,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       atmosphere: "standard",
       allergens: [],
       restrictions: [],
-    },
+    }
   );
 
   // Set default date to next Saturday if not provided
@@ -148,7 +154,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         preferenceCount: (input.allergens?.length ?? 0) + (input.restrictions?.length ?? 0),
       });
     }
-  }, [user, subscription.subscription?.tier, upgradeTriggers, input.allergens?.length, input.restrictions?.length]);
+  }, [
+    user,
+    subscription.subscription?.tier,
+    upgradeTriggers,
+    input.allergens?.length,
+    input.restrictions?.length,
+  ]);
 
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
@@ -163,7 +175,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
     // Only check limits for authenticated users with usage data
     if (user && subscription.usage && subscription.limits) {
-      if (upgradeTriggers.checkMenuGenerationLimit(subscription.usage, subscription.limits, currentTier)) {
+      if (
+        upgradeTriggers.checkMenuGenerationLimit(
+          subscription.usage,
+          subscription.limits,
+          currentTier
+        )
+      ) {
         const targetTier = upgradeTriggers.getTargetTier("menu_generation_limit", currentTier);
         upgradeTriggers.triggerUpgrade("menu_generation_limit", {
           targetTier,
@@ -187,16 +205,21 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           <div
             className={cn(
               "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
-              step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone",
+              step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
             1
           </div>
-          <div className={cn("w-8 sm:w-12 h-px transition-all", step >= 2 ? "bg-charcoal" : "bg-stone-light")} />
+          <div
+            className={cn(
+              "w-8 sm:w-12 h-px transition-all",
+              step >= 2 ? "bg-charcoal" : "bg-stone-light"
+            )}
+          />
           <div
             className={cn(
               "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
-              step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone",
+              step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
             2
@@ -207,7 +230,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         {step === 1 && (
           <div className="flex flex-col gap-y-8 opacity-0 animate-fade-up">
             <div className="text-center">
-              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">{t.form.step1Title}</h2>
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">
+                {t.form.step1Title}
+              </h2>
               <p className="text-stone text-sm">{t.form.step1Subtitle}</p>
             </div>
 
@@ -269,7 +294,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   {t.form.budgetPerPerson}
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">{currencySymbol}</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
+                    {currencySymbol}
+                  </span>
                   <Input
                     type="text"
                     inputMode="numeric"
@@ -282,8 +309,10 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     }}
                     onBlur={() => {
                       const config = getBudgetConfigForCurrency(input.currency);
-                      if (input.budget < config.min) setInput((prev) => ({ ...prev, budget: config.min }));
-                      if (input.budget > config.max) setInput((prev) => ({ ...prev, budget: config.max }));
+                      if (input.budget < config.min)
+                        setInput((prev) => ({ ...prev, budget: config.min }));
+                      if (input.budget > config.max)
+                        setInput((prev) => ({ ...prev, budget: config.max }));
                     }}
                     className="h-12 pl-10 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   />
@@ -327,7 +356,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         {step === 2 && (
           <div className="space-y-6 sm:space-y-8 opacity-0 animate-fade-up">
             <div className="text-center mb-6 sm:mb-8">
-              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">{t.form.step2Title}</h2>
+              <h2 className="text-2xl sm:text-3xl font-serif text-charcoal mb-2">
+                {t.form.step2Title}
+              </h2>
               <p className="text-stone text-sm">{t.form.step2Subtitle}</p>
             </div>
 
@@ -341,18 +372,25 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               <Input
                 placeholder={t.form.featureIngredientPlaceholder}
                 value={input.specialIngredient}
-                onChange={(e) => setInput((prev) => ({ ...prev, specialIngredient: e.target.value }))}
+                onChange={(e) =>
+                  setInput((prev) => ({ ...prev, specialIngredient: e.target.value }))
+                }
                 className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
               />
             </div>
 
             {/* Equipment Accordion */}
-            <EquipmentAccordion selectedDevices={input.devices} onDevicesChange={handleDevicesChange} />
+            <EquipmentAccordion
+              selectedDevices={input.devices}
+              onDevicesChange={handleDevicesChange}
+            />
 
             {/* Preferences Accordion - Pass maxPreferences=3 for unauthenticated users AND free tier users */}
             <PreferencesAccordion
               onPreferencesChange={handlePreferencesChange}
-              maxPreferences={!user || (subscription.subscription?.tier || "free") === "free" ? 3 : -1}
+              maxPreferences={
+                !user || (subscription.subscription?.tier || "free") === "free" ? 3 : -1
+              }
               onLimitExceeded={handlePreferenceLimitExceeded}
             />
 
@@ -366,12 +404,17 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 {LANGUAGES.map((lang) => (
                   <button
                     key={lang.code}
-                    onClick={() => setInput((prev) => ({ ...prev, language: lang.code as MenuInput["language"] }))}
+                    onClick={() =>
+                      setInput((prev) => ({
+                        ...prev,
+                        language: lang.code as MenuInput["language"],
+                      }))
+                    }
                     className={cn(
                       "px-3 py-1.5 text-sm rounded-full border transition-all",
                       input.language === lang.code
                         ? "bg-charcoal text-ivory border-charcoal"
-                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                     )}
                   >
                     {t.menuLanguages[lang.code as keyof typeof t.menuLanguages]}

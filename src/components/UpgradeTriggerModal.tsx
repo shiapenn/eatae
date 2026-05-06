@@ -3,14 +3,24 @@
 // Supports both Free→Home Chef and Home Chef→Pro Host flows
 // Shows "limit reached" dialog when top-tier users hit their limits
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Check, Sparkles, Crown, Zap, Shield, Clock } from 'lucide-react';
-import { useLanguage } from '@/i18n/LanguageContext';
-import { UpgradeTriggerContext, UpgradeTriggerMessage, UpgradeTriggerType } from '@/hooks/useUpgradeTriggers';
-import { SubscriptionTier, getTierConfig, TIER_CONFIGS } from '@/types/subscription';
-import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Check, Sparkles, Crown, Zap, Shield, Clock } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import {
+  UpgradeTriggerContext,
+  UpgradeTriggerMessage,
+  UpgradeTriggerType,
+} from "@/hooks/useUpgradeTriggers";
+import { SubscriptionTier, getTierConfig, TIER_CONFIGS } from "@/types/subscription";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 interface UpgradeTriggerModalProps {
   open: boolean;
@@ -42,15 +52,12 @@ const TRIGGER_ICONS: Partial<Record<UpgradeTriggerType, React.ReactNode>> = {
 
 // Limit trigger types that should show "wait for reset" when at top tier
 const WEEKLY_LIMIT_TRIGGERS: UpgradeTriggerType[] = [
-  'menu_generation_limit',
-  'pdf_export_limit',
-  'pdf_capacity_reached',
+  "menu_generation_limit",
+  "pdf_export_limit",
+  "pdf_capacity_reached",
 ];
 
-const TOTAL_LIMIT_TRIGGERS: UpgradeTriggerType[] = [
-  'saved_menus_limit',
-  'saved_menus_capacity',
-];
+const TOTAL_LIMIT_TRIGGERS: UpgradeTriggerType[] = ["saved_menus_limit", "saved_menus_capacity"];
 
 export function UpgradeTriggerModal({
   open,
@@ -69,25 +76,27 @@ export function UpgradeTriggerModal({
 
   const targetTier = context.targetTier;
   const targetConfig = getTierConfig(targetTier);
-  const isAuthTrigger = context.type.startsWith('auth_required_');
+  const isAuthTrigger = context.type.startsWith("auth_required_");
 
   // Detect if user is already at max tier and hitting a limit
-  const isTopTierLimitReached = currentTier === 'pro_host' && (
-    WEEKLY_LIMIT_TRIGGERS.includes(context.type) ||
-    TOTAL_LIMIT_TRIGGERS.includes(context.type)
-  );
+  const isTopTierLimitReached =
+    currentTier === "pro_host" &&
+    (WEEKLY_LIMIT_TRIGGERS.includes(context.type) || TOTAL_LIMIT_TRIGGERS.includes(context.type));
   const isWeeklyLimit = WEEKLY_LIMIT_TRIGGERS.includes(context.type);
 
   // If top-tier user hitting a limit, show the "wait for reset" UI
   if (isTopTierLimitReached) {
-    const weeklyTitle = t.upgradeTriggers?.proHostPdfLimit?.title 
-      || "Oops! You've used all your credits for this week.";
-    const weeklyDescription = t.upgradeTriggers?.proHostPdfLimit?.description 
-      || "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!";
-    const totalTitle = t.upgradeTriggers?.proHostTotalLimit?.title 
-      || "You've reached your storage limit.";
-    const totalDescription = t.upgradeTriggers?.proHostTotalLimit?.description 
-      || "Your menu library is full! To save new menus, try removing some older ones you no longer need.";
+    const weeklyTitle =
+      t.upgradeTriggers?.proHostPdfLimit?.title ||
+      "Oops! You've used all your credits for this week.";
+    const weeklyDescription =
+      t.upgradeTriggers?.proHostPdfLimit?.description ||
+      "Don't worry, take it slow! Your credits will reset every Monday at 12am UTC. You've got this, just check back next week!";
+    const totalTitle =
+      t.upgradeTriggers?.proHostTotalLimit?.title || "You've reached your storage limit.";
+    const totalDescription =
+      t.upgradeTriggers?.proHostTotalLimit?.description ||
+      "Your menu library is full! To save new menus, try removing some older ones you no longer need.";
     const ctaLabel = t.upgradeTriggers?.proHostPdfLimit?.cta || "Got it!";
 
     return (
@@ -105,12 +114,7 @@ export function UpgradeTriggerModal({
             </DialogDescription>
           </DialogHeader>
           <div className="pt-2">
-            <Button
-              variant="hero"
-              size="lg"
-              className="w-full"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button variant="hero" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
               {ctaLabel}
             </Button>
           </div>
@@ -121,7 +125,7 @@ export function UpgradeTriggerModal({
 
   // Get translated content with fallbacks
   const getTranslatedText = (key: string, fallback: string) => {
-    const keys = key.split('.');
+    const keys = key.split(".");
     let value: any = t;
     for (const k of keys) {
       value = value?.[k];
@@ -160,12 +164,8 @@ export function UpgradeTriggerModal({
           <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-gold mb-4">
             {TRIGGER_ICONS[context.type] || <Sparkles className="w-6 h-6" />}
           </div>
-          <DialogTitle className="font-serif text-2xl text-charcoal">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-stone">
-            {description}
-          </DialogDescription>
+          <DialogTitle className="font-serif text-2xl text-charcoal">{title}</DialogTitle>
+          <DialogDescription className="text-stone">{description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -192,22 +192,26 @@ export function UpgradeTriggerModal({
                 <button
                   onClick={() => setIsAnnual(false)}
                   className={cn(
-                    'px-3 py-1.5 text-sm rounded-full transition-colors',
-                    !isAnnual ? 'bg-primary text-primary-foreground' : 'text-stone hover:text-charcoal'
+                    "px-3 py-1.5 text-sm rounded-full transition-colors",
+                    !isAnnual
+                      ? "bg-primary text-primary-foreground"
+                      : "text-stone hover:text-charcoal"
                   )}
                 >
-                  {t.pricing?.monthly || 'Monthly'}
+                  {t.pricing?.monthly || "Monthly"}
                 </button>
                 <button
                   onClick={() => setIsAnnual(true)}
                   className={cn(
-                    'px-3 py-1.5 text-sm rounded-full transition-colors flex items-center gap-1',
-                    isAnnual ? 'bg-primary text-primary-foreground' : 'text-stone hover:text-charcoal'
+                    "px-3 py-1.5 text-sm rounded-full transition-colors flex items-center gap-1",
+                    isAnnual
+                      ? "bg-primary text-primary-foreground"
+                      : "text-stone hover:text-charcoal"
                   )}
                 >
-                  {t.pricing?.annual || 'Annual'}
+                  {t.pricing?.annual || "Annual"}
                   <span className="text-xs opacity-80">
-                    ({t.pricing?.save || 'SAVE'} {savingsPercent}%)
+                    ({t.pricing?.save || "SAVE"} {savingsPercent}%)
                   </span>
                 </button>
               </div>
@@ -218,11 +222,15 @@ export function UpgradeTriggerModal({
                   <span className="text-3xl font-bold text-charcoal">
                     ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
                   </span>
-                  <span className="text-stone">/{isAnnual ? (t.pricing?.year || 'year') : (t.pricing?.month || 'month')}</span>
+                  <span className="text-stone">
+                    /{isAnnual ? t.pricing?.year || "year" : t.pricing?.month || "month"}
+                  </span>
                 </div>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
-                    (${monthlyEquivalent.toFixed(2)}{t.pricing?.perMonth || '/month'}) • {t.pricing?.cancelAnytime || 'Cancel anytime'}
+                    (${monthlyEquivalent.toFixed(2)}
+                    {t.pricing?.perMonth || "/month"}) •{" "}
+                    {t.pricing?.cancelAnytime || "Cancel anytime"}
                   </p>
                 )}
               </div>
@@ -233,19 +241,14 @@ export function UpgradeTriggerModal({
           {isAuthTrigger && (
             <div className="flex items-center justify-center gap-2 py-2">
               <span className="text-xs font-medium text-gold bg-gold/10 px-3 py-1 rounded-full">
-                {t.authGate?.freeForever || 'Free forever'}
+                {t.authGate?.freeForever || "Free forever"}
               </span>
             </div>
           )}
         </div>
 
         <div className="space-y-3">
-          <Button
-            variant="hero"
-            size="lg"
-            className="w-full"
-            onClick={handleUpgrade}
-          >
+          <Button variant="hero" size="lg" className="w-full" onClick={handleUpgrade}>
             {ctaText}
           </Button>
 
@@ -255,13 +258,13 @@ export function UpgradeTriggerModal({
             className="w-full text-stone hover:text-charcoal"
             onClick={handleMaybeLater}
           >
-            {t.authGate?.maybeLater || 'Maybe later'}
+            {t.authGate?.maybeLater || "Maybe later"}
           </Button>
 
           {/* Refund note */}
           {message.refundNote && !isAuthTrigger && (
             <p className="text-xs text-center text-stone/70">
-              {t.pricing?.moneyBackGuarantee || '30-day money-back guarantee'}
+              {t.pricing?.moneyBackGuarantee || "30-day money-back guarantee"}
             </p>
           )}
         </div>

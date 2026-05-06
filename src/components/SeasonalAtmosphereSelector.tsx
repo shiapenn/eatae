@@ -12,7 +12,11 @@ interface SeasonalAtmosphereSelectorProps {
   onChange: (value: string, option?: AtmosphereOption) => void;
 }
 
-export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAtmosphereSelectorProps) {
+export function SeasonalAtmosphereSelector({
+  date,
+  value,
+  onChange,
+}: SeasonalAtmosphereSelectorProps) {
   const { t, language } = useLanguage();
   const [options, setOptions] = useState<AtmosphereOption[]>([]);
 
@@ -45,9 +49,10 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
     // Extract the event ID from the full ID (e.g., "festival-spring-festival" -> "spring-festival")
     const eventId = option.id.replace(/^(festival-|term-)/, "");
     const translationKey = eventId.replace(/-/g, "_");
-    
+
     if (language === "zh") {
-      const zhDesc = t.atmosphereDescriptions?.[translationKey as keyof typeof t.atmosphereDescriptions];
+      const zhDesc =
+        t.atmosphereDescriptions?.[translationKey as keyof typeof t.atmosphereDescriptions];
       return zhDesc || option.description;
     }
     return option.description;
@@ -72,7 +77,7 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
                   "px-3 py-1.5 text-sm rounded-full border transition-all",
                   value === "standard"
                     ? "bg-charcoal text-ivory border-charcoal"
-                    : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                    : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                 )}
               >
                 {t.atmosphere.standard}
@@ -93,13 +98,17 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
                     "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-2",
                     value === option.id
                       ? "bg-charcoal text-ivory border-charcoal"
-                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
                   )}
                   style={{
-                    boxShadow: value === option.id ? `0 0 12px hsla(${option.colorAccent}, 0.4)` : "none",
+                    boxShadow:
+                      value === option.id ? `0 0 12px hsla(${option.colorAccent}, 0.4)` : "none",
                   }}
                 >
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: `hsl(${option.colorAccent})` }} />
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: `hsl(${option.colorAccent})` }}
+                  />
                   {getLocalizedName(option)}
                 </button>
               </TooltipTrigger>
@@ -107,7 +116,9 @@ export function SeasonalAtmosphereSelector({ date, value, onChange }: SeasonalAt
                 <p className="font-medium">{getLocalizedName(option)}</p>
                 <p className="text-muted-foreground">{getLocalizedDescription(option)}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {option.daysAway === 0 ? t.atmosphere.today : `${option.daysAway} ${t.atmosphere.daysAway}`}
+                  {option.daysAway === 0
+                    ? t.atmosphere.today
+                    : `${option.daysAway} ${t.atmosphere.daysAway}`}
                 </p>
               </TooltipContent>
             </Tooltip>

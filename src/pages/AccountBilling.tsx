@@ -11,7 +11,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { LegalFooter } from "@/components/legal";
-import { UsageDisplay, TotalLimitsDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
+import {
+  UsageDisplay,
+  TotalLimitsDisplay,
+  CancellationModal,
+  ChangePlanModal,
+} from "@/components/pricing";
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -68,7 +73,7 @@ export default function AccountBilling() {
   const handleChangePlan = async (
     tier: SubscriptionTier,
     billingCycle: BillingCycle,
-    isIntervalDowngrade?: boolean,
+    isIntervalDowngrade?: boolean
   ) => {
     const currentTier = subscription?.tier || "free";
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
@@ -92,7 +97,10 @@ export default function AccountBilling() {
     // Use subscription_update_confirm with flow_data via Customer Portal
     // For interval downgrades (Annual→Monthly), pass the flag for portal to handle at period end
     if (subscriptionId) {
-      const targetPriceId = getStripePriceId(tier as Exclude<SubscriptionTier, "free">, billingCycle);
+      const targetPriceId = getStripePriceId(
+        tier as Exclude<SubscriptionTier, "free">,
+        billingCycle
+      );
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_update",
         subscriptionId,
@@ -114,7 +122,9 @@ export default function AccountBilling() {
       return {
         name: t.pricing?.tiers?.free || "Free Plan",
         price: t.pricing?.tasteTheMagic || "Forever free",
-        features: t.billing?.freeFeatures || "5 menu generations/week \u2022 10 saved menus \u2022 2 clean PDFs/week",
+        features:
+          t.billing?.freeFeatures ||
+          "5 menu generations/week \u2022 10 saved menus \u2022 2 clean PDFs/week",
       };
     }
 
@@ -134,7 +144,9 @@ export default function AccountBilling() {
         name: t.pricing?.tiers?.homeChef || "Home Chef Plan",
         price: billingText,
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features: t.billing?.homeChefFeatures || "20 generations/week \u2022 40 saved menus \u2022 10 clean PDFs/week",
+        features:
+          t.billing?.homeChefFeatures ||
+          "20 generations/week \u2022 40 saved menus \u2022 10 clean PDFs/week",
       };
     }
 
@@ -143,7 +155,9 @@ export default function AccountBilling() {
         name: t.pricing?.tiers?.proHost || "Pro Host Plan",
         price: billingText,
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features: t.billing?.proHostFeatures || "50 generations/week \u2022 100 saved menus \u2022 20 clean PDFs/week \u2022 3\u00D7 speed",
+        features:
+          t.billing?.proHostFeatures ||
+          "50 generations/week \u2022 100 saved menus \u2022 20 clean PDFs/week \u2022 3\u00D7 speed",
       };
     }
 
@@ -230,7 +244,9 @@ export default function AccountBilling() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-gold" />
-                  <h2 className="text-lg font-medium text-charcoal">{t.changePlan?.currentPlan || "Current Plan"}</h2>
+                  <h2 className="text-lg font-medium text-charcoal">
+                    {t.changePlan?.currentPlan || "Current Plan"}
+                  </h2>
                 </div>
                 {tierConfig?.popular && (
                   <span className="text-xs bg-gold/10 text-gold px-2 py-1 rounded-full">
@@ -249,7 +265,9 @@ export default function AccountBilling() {
                     <p className="text-xl font-serif text-charcoal">
                       {planSummary.name} • {planSummary.price}
                     </p>
-                    {planSummary.renewal && <p className="text-sm text-stone">{planSummary.renewal}</p>}
+                    {planSummary.renewal && (
+                      <p className="text-sm text-stone">{planSummary.renewal}</p>
+                    )}
                     <p className="text-sm text-stone mt-2">{planSummary.features}</p>
                   </div>
 
@@ -301,18 +319,27 @@ export default function AccountBilling() {
             {/* Weekly Usage Section */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">{t.billing?.usageThisWeek || "USAGE THIS WEEK"}</h2>
+                <h2 className="text-lg font-medium text-charcoal">
+                  {t.billing?.usageThisWeek || "USAGE THIS WEEK"}
+                </h2>
                 <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-                <p className="text-xs text-stone">{t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}</p>
+                <p className="text-xs text-stone">
+                  {t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}
+                </p>
               </div>
             )}
 
             {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
             {usage && limits && (
               <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">{t.billing?.storageLimits || "STORAGE LIMITS"}</h2>
+                <h2 className="text-lg font-medium text-charcoal">
+                  {t.billing?.storageLimits || "STORAGE LIMITS"}
+                </h2>
                 <TotalLimitsDisplay usage={usage} limits={limits} />
-                <p className="text-xs text-stone">{t.billing?.storageNote || "Total saved menus across your account (does not reset)"}</p>
+                <p className="text-xs text-stone">
+                  {t.billing?.storageNote ||
+                    "Total saved menus across your account (does not reset)"}
+                </p>
               </div>
             )}
           </div>

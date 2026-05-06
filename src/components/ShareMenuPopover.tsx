@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Button } from '@/components/ui/button';
-import { Share2, Link2, FileText, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
-import { GeneratedMenu, MenuInput, CURRENCIES } from '@/types/menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useLanguage } from '@/i18n/LanguageContext';
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Share2, Link2, FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface ShareMenuPopoverProps {
   menu: GeneratedMenu;
@@ -19,20 +19,18 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const [copyingLink, setCopyingLink] = useState(false);
   const [copyingSummary, setCopyingSummary] = useState(false);
 
-  const currency = CURRENCIES.find(c => c.code === input.currency);
-  const symbol = currency?.symbol || '$';
+  const currency = CURRENCIES.find((c) => c.code === input.currency);
+  const symbol = currency?.symbol || "$";
 
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
       // Use permanent menu URL if available, otherwise use current URL
-      const menuUrl = menuId 
-        ? `${window.location.origin}/menu/${menuId}`
-        : window.location.href;
-      
-      const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+      const menuUrl = menuId ? `${window.location.origin}/menu/${menuId}` : window.location.href;
+
+      const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
 ${menuUrl}`;
-      
+
       await navigator.clipboard.writeText(linkText);
       toast.success(t.messages.linkCopied);
       setOpen(false);
@@ -62,8 +60,8 @@ ${menuUrl}`;
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               size="icon"
               className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5"
             >
@@ -107,28 +105,34 @@ ${menuUrl}`;
   );
 }
 
-function generateMenuSummary(menu: GeneratedMenu, input: MenuInput, symbol: string, t: any): string {
-  const isChinese = input.language === 'cn';
-  const dateStr = new Date(input.date).toLocaleDateString(isChinese ? 'zh-CN' : 'en-US', { 
-    month: 'short', 
-    day: 'numeric', 
-    year: 'numeric' 
+function generateMenuSummary(
+  menu: GeneratedMenu,
+  input: MenuInput,
+  symbol: string,
+  t: any
+): string {
+  const isChinese = input.language === "cn";
+  const dateStr = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 
   // Use Chinese dish names when menu language is set to Chinese
-  const dishes = menu.dishes.map((dish) => {
-    const dishName = isChinese && dish.nameCn ? dish.nameCn : dish.name;
-    return `\u2022 ${dishName}`;
-  }).join('\n');
+  const dishes = menu.dishes
+    .map((dish) => {
+      const dishName = isChinese && dish.nameCn ? dish.nameCn : dish.name;
+      return `\u2022 ${dishName}`;
+    })
+    .join("\n");
 
   // Use Chinese phrase if available when in Chinese mode
-  const titlePhrase = isChinese && menu.carteBlanche.phraseCn 
-    ? menu.carteBlanche.phraseCn 
-    : menu.carteBlanche.phrase;
+  const titlePhrase =
+    isChinese && menu.carteBlanche.phraseCn ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase;
 
   return `${titlePhrase}
 
-${menu.manifesto.join('\n')}
+${menu.manifesto.join("\n")}
 
 ${t.shareMenu.diners}: ${input.persons} | ${t.shareMenu.date}: ${dateStr} | ${t.shareMenu.budget}: ${symbol}${input.budget}
 

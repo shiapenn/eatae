@@ -1,8 +1,8 @@
 // Optimized auth hook with waitlist status tracking
 
-import { useState, useEffect } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect } from "react";
+import { User, Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 
 interface UseAuthReturn {
   user: User | null;
@@ -22,9 +22,9 @@ export function useAuth(): UseAuthReturn {
 
   const fetchWaitlistStatus = async (userId: string) => {
     const { data, error } = await supabase
-      .from('profiles')
-      .select('waitlist_status, waitlist_intent')
-      .eq('user_id', userId)
+      .from("profiles")
+      .select("waitlist_status, waitlist_intent")
+      .eq("user_id", userId)
       .single();
 
     if (!error && data) {
@@ -41,23 +41,23 @@ export function useAuth(): UseAuthReturn {
 
   useEffect(() => {
     // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      setLoading(false);
 
-        // Fetch waitlist status when user logs in
-        if (session?.user?.id) {
-          setTimeout(() => {
-            fetchWaitlistStatus(session.user.id);
-          }, 0);
-        } else {
-          setWaitlistStatus(null);
-          setWaitlistIntent(null);
-        }
+      // Fetch waitlist status when user logs in
+      if (session?.user?.id) {
+        setTimeout(() => {
+          fetchWaitlistStatus(session.user.id);
+        }, 0);
+      } else {
+        setWaitlistStatus(null);
+        setWaitlistIntent(null);
       }
-    );
+    });
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {

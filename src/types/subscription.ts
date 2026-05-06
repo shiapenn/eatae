@@ -8,7 +8,6 @@ export type SubscriptionStatus = "active" | "past_due" | "canceled" | "trialing"
 // Re-export TierUsageLimits as TierLimits for backward compatibility
 export type { TierUsageLimits as TierLimits } from "@/config/usageLimits";
 
-
 export interface UsageCounters {
   weeklyMenus: number;
   weeklyPdfs: number;

@@ -1,7 +1,13 @@
 // Watermarked PDF Preview - Shows limited preview for unauthenticated users
 // Displays watermark with "Sign up for full version" message
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Lock, Download, FileText, Check } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -15,7 +21,13 @@ interface WatermarkedPdfPreviewProps {
   onSignUp: () => void;
 }
 
-export function WatermarkedPdfPreview({ open, onOpenChange, menu, input, onSignUp }: WatermarkedPdfPreviewProps) {
+export function WatermarkedPdfPreview({
+  open,
+  onOpenChange,
+  menu,
+  input,
+  onSignUp,
+}: WatermarkedPdfPreviewProps) {
   const { t } = useLanguage();
 
   const handleSignUp = () => {

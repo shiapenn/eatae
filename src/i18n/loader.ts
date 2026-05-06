@@ -2,7 +2,7 @@
 // Lazy-loads language files to reduce initial bundle size
 // Implements caching to avoid re-fetching loaded translations
 
-import type { SiteLanguage, TranslationSchema } from './types';
+import type { SiteLanguage, TranslationSchema } from "./types";
 
 // Cache for loaded translations
 const translationCache: Partial<Record<SiteLanguage, TranslationSchema>> = {};
@@ -11,14 +11,14 @@ const translationCache: Partial<Record<SiteLanguage, TranslationSchema>> = {};
 // Non-English locales are typed loosely; missing keys are handled at runtime
 // by the fallback proxy in LanguageContext.
 const localeImports: Record<SiteLanguage, () => Promise<{ default: unknown }>> = {
-  en: () => import('./locales/en.json'),
-  zh: () => import('./locales/zh.json'),
+  en: () => import("./locales/en.json"),
+  zh: () => import("./locales/zh.json"),
 };
 
 /**
  * Loads translations for the specified language.
  * Uses caching to avoid re-fetching already loaded translations.
- * 
+ *
  * @param language - The language code to load
  * @returns Promise resolving to the translation schema
  */
@@ -35,13 +35,13 @@ export async function loadTranslations(language: SiteLanguage): Promise<Translat
     return data;
   } catch (error) {
     console.error(`[i18n] Failed to load translations for ${language}:`, error);
-    
+
     // If loading fails and it's not English, try loading English as fallback
-    if (language !== 'en') {
+    if (language !== "en") {
       console.warn(`[i18n] Falling back to English translations`);
-      return loadTranslations('en');
+      return loadTranslations("en");
     }
-    
+
     // If even English fails, throw an error
     throw new Error(`Failed to load translations for ${language}`);
   }
@@ -50,14 +50,16 @@ export async function loadTranslations(language: SiteLanguage): Promise<Translat
 /**
  * Preloads translations for faster language switching.
  * Useful for preloading alternate languages in the background.
- * 
+ *
  * @param languages - Array of language codes to preload
  */
 export async function preloadTranslations(languages: SiteLanguage[]): Promise<void> {
   await Promise.all(
-    languages.map(lang => loadTranslations(lang).catch(() => {
-      // Silently ignore preload failures
-    }))
+    languages.map((lang) =>
+      loadTranslations(lang).catch(() => {
+        // Silently ignore preload failures
+      })
+    )
   );
 }
 
@@ -72,7 +74,7 @@ export function getEnglishTranslations(): TranslationSchema | undefined {
 
 /**
  * Checks if translations for a language are cached.
- * 
+ *
  * @param language - The language code to check
  * @returns True if translations are cached
  */

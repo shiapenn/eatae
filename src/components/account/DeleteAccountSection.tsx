@@ -72,7 +72,9 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     }
 
     const now = new Date();
-    const endDate = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
+    const endDate = subscription.current_period_end
+      ? new Date(subscription.current_period_end)
+      : null;
 
     const formattedEndDate = endDate
       ? endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
@@ -159,7 +161,10 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
   }
 
   // Format message with actual end date
-  const displayMessage = deletionState.message?.replace(/\$\{formattedEndDate\}/g, deletionState.endDate || "");
+  const displayMessage = deletionState.message?.replace(
+    /\$\{formattedEndDate\}/g,
+    deletionState.endDate || ""
+  );
 
   return (
     <>
@@ -171,7 +176,8 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           </h2>
           <p className="text-xs text-stone mt-1">
             {deletionState.enabled
-              ? t.deleteAccount?.descriptionEnabled || "Permanently remove all your data from Eatae."
+              ? t.deleteAccount?.descriptionEnabled ||
+                "Permanently remove all your data from Eatae."
               : displayMessage}
           </p>
         </div>

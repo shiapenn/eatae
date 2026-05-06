@@ -129,7 +129,7 @@ function pickSizing(dishCount: number): SizingPair {
  */
 export function buildRenderSpec(
   dishCount: number,
-  options: ExportOptions & { forExport?: boolean } = {},
+  options: ExportOptions & { forExport?: boolean } = {}
 ): PdfRenderSpec {
   const forExport = options.forExport ?? true;
   const sizingPair = pickSizing(Math.max(1, dishCount));
