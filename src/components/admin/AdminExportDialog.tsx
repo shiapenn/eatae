@@ -35,6 +35,9 @@ import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
 import { cn } from "@/lib/utils";
 import { sanitizeField as s } from "@/lib/sanitize";
+import { getDynamicSizing } from "@/lib/pdf/renderSpec";
+import { exportToPdf, exportToJpg, captureCanvas } from "@/lib/pdf/pdfExporter";
+import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "@/lib/pdf/types";
 
 type ExportScope = "dishes" | "menu";
 type ExportFormat = "pdf" | "json" | "jpg";
@@ -58,74 +61,7 @@ const FORMAT_OPTIONS = [
   { value: "json" as const, label: "JSON", description: "Raw data export" },
 ];
 
-// A4 dimensions at 96 DPI
-const A4_WIDTH = 794;
-const A4_HEIGHT = 1123;
-
-// Dynamic sizing interface for adaptive layouts
-interface DynamicSizing {
-  dishPadding: string;
-  dishMargin: string;
-  dishNumberSize: string;
-  dishNameSize: string;
-  dishNameCnSize: string;
-  dishCostSize: string;
-  dishIntroSize: string;
-  dishIntroMargin: string;
-  manifestoPadding: string;
-  manifestoMargin: string;
-  manifestoFontSize: string;
-  headerMargin: string;
-  titleSize: string;
-  subtitleSize: string;
-  footerPadding: string;
-}
-
-/**
- * Get dynamic sizing based on dish count for PDF layouts
- * Matches ExportPdfDialog sizing to ensure consistency
- */
-function getDynamicSizing(dishCount: number): DynamicSizing {
-  // Standard sizing for 4-6 dishes
-  if (dishCount <= 6) {
-    return {
-      dishPadding: "12px",
-      dishMargin: "12px",
-      dishNumberSize: "28px",
-      dishNameSize: "18px",
-      dishNameCnSize: "14px",
-      dishCostSize: "16px",
-      dishIntroSize: "10px",
-      dishIntroMargin: "40px",
-      manifestoPadding: "24px",
-      manifestoMargin: "24px",
-      manifestoFontSize: "14px",
-      headerMargin: "32px",
-      titleSize: "32px",
-      subtitleSize: "20px",
-      footerPadding: "24px",
-    };
-  }
-
-  // Compact sizing for 7-12 dishes — balanced readability with tighter spacing
-  return {
-    dishPadding: "6px",
-    dishMargin: "6px",
-    dishNumberSize: "20px",
-    dishNameSize: "14px",
-    dishNameCnSize: "11px",
-    dishCostSize: "13px",
-    dishIntroSize: "10px",
-    dishIntroMargin: "30px",
-    manifestoPadding: "12px",
-    manifestoMargin: "12px",
-    manifestoFontSize: "11px",
-    headerMargin: "20px",
-    titleSize: "26px",
-    subtitleSize: "15px",
-    footerPadding: "14px",
-  };
-}
+// A4 dimensions and dish-count sizing live in src/lib/pdf/* (single source of truth).
 const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
 const ENGLISH_FONT_FAMILY = "'Cormorant Garamond', Georgia, serif";
 
