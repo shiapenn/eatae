@@ -80,7 +80,9 @@ async function validateAuth(
 // ─── Error mapping ───────────────────────────────────────────────
 
 function getUserFriendlyError(error: unknown): { message: string; statusCode: number } {
-  console.error("Internal error:", error);
+  logEvent("error", "internal_error", {
+    message: error instanceof Error ? error.message : String(error),
+  });
 
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
