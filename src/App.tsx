@@ -24,8 +24,28 @@ import { AdminAuthGuard } from "@/components/admin";
 import MenuDishReview from "./pages/admin/toolkits/MenuDishReview";
 import MenuFeedbackReview from "./pages/admin/toolkits/MenuFeedbackReview";
 
-// QueryClient instance for react-query
-const queryClient = new QueryClient();
+// QueryClient instance for react-query.
+//
+// ## Modification Guide
+// Defaults below reduce unnecessary network traffic (no refetch on tab focus,
+// 1-minute freshness window). Queries that MUST always be fresh — e.g. the
+// subscription status check after returning from a Stripe redirect — should
+// pass `staleTime: 0` at their individual `useQuery` call site with a comment
+// explaining why.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000, // treat data as fresh for 1 minute
+      gcTime: 300_000, // keep unused data in cache for 5 minutes
+      retry: 2,
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30_000),
+      refetchOnWindowFocus: false,
+    },
+    mutations: {
+      retry: 0,
+    },
+  },
+});
 
 const ErrorFallback = () => (
   <div role="alert" className="min-h-screen flex items-center justify-center p-6 text-center">
