@@ -1,7 +1,15 @@
+// ExportPdfDialog
+//
+// ## Modification Guide
+// - Layout sizing: edit `src/lib/pdf/renderSpec.ts` (single source of truth
+//   shared with AdminExportDialog).
+// - PDF/JPG capture and library loading: `src/lib/pdf/pdfExporter.ts`.
+//   jspdf and html2canvas are dynamically imported there so they stay out
+//   of the initial bundle.
+// - This file owns the dialog UI, template selection, and the HTML template
+//   used for both on-screen preview and html2canvas capture.
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Download, Loader2 } from "lucide-react";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,9 +28,13 @@ import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
 import { sanitizeField } from "@/lib/sanitize";
+import { getDynamicSizing } from "@/lib/pdf/renderSpec";
+import { exportToPdf } from "@/lib/pdf/pdfExporter";
+import { A4_HEIGHT, A4_WIDTH, type DishGridConfig } from "@/lib/pdf/types";
 
 // Local alias preserves call sites; sanitize logic lives in src/lib/sanitize.ts
 const sanitizeText = sanitizeField;
+type DynamicSizing = DishGridConfig;
 
 
 interface MenuData {
