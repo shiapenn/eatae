@@ -183,6 +183,30 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_windows: {
+        Row: {
+          count: number
+          created_at: string
+          id: string
+          key: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          created_at?: string
+          id?: string
+          key: string
+          window_start: string
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          id?: string
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       saved_menus: {
         Row: {
           budget: number
@@ -383,7 +407,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_rate_limit: {
+        Args: { p_key: string; p_max_count: number; p_window_seconds: number }
+        Returns: {
+          allowed: boolean
+          current_count: number
+          window_start: string
+        }[]
+      }
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
+      cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
       decrement_saved_menus: { Args: never; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_shared_menu: {
