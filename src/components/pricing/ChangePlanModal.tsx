@@ -1,8 +1,12 @@
 // Change Plan Modal Component
-// Redesigned with calm, quiet UI following user guidelines
-// Structure: Header → Current Plan Card → Target Plan Dropdown → Target Plan Container (Card with Value Props + Tips) → CTAs
+// Redesigned with calm, quiet UI following user guidelines.
+//
+// ## Modification Guide
+// - Plan transitions, pricing, and tip keys live in `src/config/planOptions.ts`.
+// - This component is presentational: it materializes config rows into PlanOption
+//   objects via i18n at render time and renders the dropdown + target-plan card.
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +25,13 @@ import {
 import { Subscription, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { Loader2 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
+import {
+  PLAN_ROUTES,
+  VALUE_PROPS,
+  getPriceForPlan,
+  getPriceLabelForCycle,
+  type PlanDirection,
+} from "@/config/planOptions";
 
 interface PlanOption {
   id: string;
@@ -29,7 +40,7 @@ interface PlanOption {
   displayName: string;
   price: string;
   priceLabel: string;
-  direction: "upgrade" | "downgrade" | "switch";
+  direction: PlanDirection;
   directionLabel: string;
   valueProps: string[];
   tips: string;
@@ -60,11 +71,8 @@ export function ChangePlanModal({
   const [isProcessing, setIsProcessing] = useState(false);
 
   const currentTier = subscription?.tier || "free";
-  const currentBillingCycle = subscription?.billingCycle || "annual";
+  const currentBillingCycle: BillingCycle = subscription?.billingCycle || "annual";
 
-  // Format dates for display
-  // If no periodEndDate is provided (free tier or loading), use empty string
-  // The tips that use {date} will handle this gracefully
   const formattedEndDate = periodEndDate
     ? new Date(periodEndDate).toLocaleDateString("en-US", {
         month: "long",
@@ -73,7 +81,6 @@ export function ChangePlanModal({
       })
     : "";
 
-  // Get tier display name
   const getTierName = (tier: SubscriptionTier): string => {
     if (tier === "free") return t.pricing?.tiers?.free || "Free";
     if (tier === "home_chef") return t.pricing?.tiers?.homeChef || "Home Chef";
@@ -81,408 +88,60 @@ export function ChangePlanModal({
     return tier;
   };
 
-  // Get current plan price display (price and label separate for consistent styling)
-  const getCurrentPlanPriceInfo = (): { price: string; label: string } => {
-    const yearLabel = `/${t.pricing?.year || "year"}`;
-    const monthLabel = `/${t.pricing?.month || "month"}`;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const getChangePlanText = (key: string): string => (t.changePlan as any)?.[key] || key;
 
+  const yearLabel = t.pricing?.year || "year";
+  const monthLabel = t.pricing?.month || "month";
+
+  const currentPriceInfo = useMemo(() => {
     if (currentTier === "free") return { price: "$0", label: "" };
-    if (currentTier === "home_chef") {
-      return currentBillingCycle === "annual"
-        ? { price: "$79", label: yearLabel }
-        : { price: "$7.99", label: monthLabel };
-    }
-    if (currentTier === "pro_host") {
-      return currentBillingCycle === "annual"
-        ? { price: "$169", label: yearLabel }
-        : { price: "$16.99", label: monthLabel };
-    }
-    return { price: "", label: "" };
-  };
+    return {
+      price: getPriceForPlan(currentTier, currentBillingCycle),
+      label: getPriceLabelForCycle(currentBillingCycle, currentTier, yearLabel, monthLabel),
+    };
+  }, [currentTier, currentBillingCycle, yearLabel, monthLabel]);
 
-  const currentPriceInfo = getCurrentPlanPriceInfo();
-
-  // Get translations for value props and tips
-  const getChangePlanText = (key: string): string => {
-    return (t.changePlan as any)?.[key] || key;
-  };
-
-  // Generate plan options based on current state
-  const planOptions = useMemo((): PlanOption[] => {
-    const options: PlanOption[] = [];
-    const yearLabel = t.pricing?.year || "year";
-    const monthLabel = t.pricing?.month || "month";
-
-    if (currentTier === "free") {
-      // Free → Home Chef Annual
-      options.push({
-        id: "home_chef_annual",
-        tier: "home_chef",
-        billingCycle: "annual",
-        displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-        price: "$79",
-        priceLabel: `/${yearLabel}`,
-        direction: "upgrade",
-        directionLabel: getChangePlanText("directionUpgrade"),
-        valueProps: [
-          getChangePlanText("valuePropHomeChefMenus"),
-          getChangePlanText("valuePropHomeChefSaved"),
-          getChangePlanText("valuePropHomeChefPdfs"),
-        ],
-        tips: getChangePlanText("tipsFreeToHomeChefAnnual"),
-      });
-      // Free → Home Chef Monthly
-      options.push({
-        id: "home_chef_monthly",
-        tier: "home_chef",
-        billingCycle: "monthly",
-        displayName: `${getTierName("home_chef")} · $7.99/${monthLabel}`,
-        price: "$7.99",
-        priceLabel: `/${monthLabel}`,
-        direction: "upgrade",
-        directionLabel: getChangePlanText("directionUpgrade"),
-        valueProps: [
-          getChangePlanText("valuePropHomeChefMenus"),
-          getChangePlanText("valuePropHomeChefSaved"),
-          getChangePlanText("valuePropHomeChefPdfs"),
-        ],
-        tips: getChangePlanText("tipsFreeToHomeChefMonthly"),
-      });
-      // Free → Pro Host Annual
-      options.push({
-        id: "pro_host_annual",
-        tier: "pro_host",
-        billingCycle: "annual",
-        displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-        price: "$169",
-        priceLabel: `/${yearLabel}`,
-        direction: "upgrade",
-        directionLabel: getChangePlanText("directionUpgrade"),
-        valueProps: [
-          getChangePlanText("valuePropProHostMenus"),
-          getChangePlanText("valuePropProHostSaved"),
-          getChangePlanText("valuePropProHostPdfs"),
-        ],
-        tips: getChangePlanText("tipsFreeToProHostAnnual"),
-      });
-      // Free → Pro Host Monthly
-      options.push({
-        id: "pro_host_monthly",
-        tier: "pro_host",
-        billingCycle: "monthly",
-        displayName: `${getTierName("pro_host")} · $16.99/${monthLabel}`,
-        price: "$16.99",
-        priceLabel: `/${monthLabel}`,
-        direction: "upgrade",
-        directionLabel: getChangePlanText("directionUpgrade"),
-        valueProps: [
-          getChangePlanText("valuePropProHostMenus"),
-          getChangePlanText("valuePropProHostSaved"),
-          getChangePlanText("valuePropProHostPdfs"),
-        ],
-        tips: getChangePlanText("tipsFreeToProHostMonthly"),
-      });
-    } else if (currentTier === "home_chef") {
-      if (currentBillingCycle === "annual") {
-        // Home Chef Annual → Pro Host Annual
-        options.push({
-          id: "pro_host_annual",
-          tier: "pro_host",
-          billingCycle: "annual",
-          displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$169",
-          priceLabel: `/${yearLabel}`,
-          direction: "upgrade",
-          directionLabel: getChangePlanText("directionUpgrade"),
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefAnnualToProAnnual").replace(
-            "{date}",
-            formattedEndDate
-          ),
-        });
-        // Home Chef Annual → Pro Host Monthly
-        options.push({
-          id: "pro_host_monthly",
-          tier: "pro_host",
-          billingCycle: "monthly",
-          displayName: `${getTierName("pro_host")} · $16.99/${monthLabel}`,
-          price: "$16.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "upgrade",
-          directionLabel: getChangePlanText("directionUpgrade"),
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefAnnualToProMonthly"),
-        });
-        // Home Chef Annual → Home Chef Monthly (switch)
-        options.push({
-          id: "home_chef_monthly",
-          tier: "home_chef",
-          billingCycle: "monthly",
-          displayName: `${getTierName("home_chef")} · $7.99/${monthLabel}`,
-          price: "$7.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "switch",
-          directionLabel: getChangePlanText("directionSwitch"),
-          isIntervalDowngrade: true,
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefAnnualToMonthly"),
-        });
-        // Home Chef Annual → Free
-        options.push({
-          id: "free",
-          tier: "free",
-          billingCycle: "annual",
-          displayName: getTierName("free"),
-          price: "$0",
-          priceLabel: "",
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropFreeMenus"),
-            getChangePlanText("valuePropFreeSaved"),
-            getChangePlanText("valuePropFreePdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefToFree").replace("{date}", formattedEndDate),
-        });
-      } else {
-        // Home Chef Monthly → Pro Host Annual
-        options.push({
-          id: "pro_host_annual",
-          tier: "pro_host",
-          billingCycle: "annual",
-          displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$169",
-          priceLabel: `/${yearLabel}`,
-          direction: "upgrade",
-          directionLabel: getChangePlanText("directionUpgrade"),
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefMonthlyToProAnnual"),
-        });
-        // Home Chef Monthly → Pro Host Monthly
-        options.push({
-          id: "pro_host_monthly",
-          tier: "pro_host",
-          billingCycle: "monthly",
-          displayName: `${getTierName("pro_host")} · $16.99/${monthLabel}`,
-          price: "$16.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "upgrade",
-          directionLabel: getChangePlanText("directionUpgrade"),
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefMonthlyToProMonthly"),
-        });
-        // Home Chef Monthly → Home Chef Annual (switch/upgrade)
-        options.push({
-          id: "home_chef_annual",
-          tier: "home_chef",
-          billingCycle: "annual",
-          displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$79",
-          priceLabel: `/${yearLabel}`,
-          direction: "switch",
-          directionLabel: getChangePlanText("directionSwitch"),
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefMonthlyToAnnual"),
-        });
-        // Home Chef Monthly → Free
-        options.push({
-          id: "free",
-          tier: "free",
-          billingCycle: "monthly",
-          displayName: getTierName("free"),
-          price: "$0",
-          priceLabel: "",
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropFreeMenus"),
-            getChangePlanText("valuePropFreeSaved"),
-            getChangePlanText("valuePropFreePdfs"),
-          ],
-          tips: getChangePlanText("tipsHomeChefToFree").replace("{date}", formattedEndDate),
-        });
-      }
-    } else if (currentTier === "pro_host") {
-      if (currentBillingCycle === "annual") {
-        // Pro Host Annual → Pro Host Monthly (switch)
-        options.push({
-          id: "pro_host_monthly",
-          tier: "pro_host",
-          billingCycle: "monthly",
-          displayName: `${getTierName("pro_host")} · $16.99/${monthLabel}`,
-          price: "$16.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "switch",
-          directionLabel: getChangePlanText("directionSwitch"),
-          isIntervalDowngrade: true,
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostAnnualToMonthly"),
-        });
-        // Pro Host Annual → Home Chef Annual
-        options.push({
-          id: "home_chef_annual",
-          tier: "home_chef",
-          billingCycle: "annual",
-          displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$79",
-          priceLabel: `/${yearLabel}`,
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToHomeChef").replace("{date}", formattedEndDate),
-        });
-        // Pro Host Annual → Home Chef Monthly
-        options.push({
-          id: "home_chef_monthly",
-          tier: "home_chef",
-          billingCycle: "monthly",
-          displayName: `${getTierName("home_chef")} · $7.99/${monthLabel}`,
-          price: "$7.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace(
-            "{date}",
-            formattedEndDate
-          ),
-        });
-        // Pro Host Annual → Free
-        options.push({
-          id: "free",
-          tier: "free",
-          billingCycle: "annual",
-          displayName: getTierName("free"),
-          price: "$0",
-          priceLabel: "",
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropFreeMenus"),
-            getChangePlanText("valuePropFreeSaved"),
-            getChangePlanText("valuePropFreePdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToFree").replace("{date}", formattedEndDate),
-        });
-      } else {
-        // Pro Host Monthly → Pro Host Annual (switch/upgrade)
-        options.push({
-          id: "pro_host_annual",
-          tier: "pro_host",
-          billingCycle: "annual",
-          displayName: `${getTierName("pro_host")} · $169/${yearLabel}`,
-          price: "$169",
-          priceLabel: `/${yearLabel}`,
-          direction: "switch",
-          directionLabel: getChangePlanText("directionSwitch"),
-          valueProps: [
-            getChangePlanText("valuePropProHostMenus"),
-            getChangePlanText("valuePropProHostSaved"),
-            getChangePlanText("valuePropProHostPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostMonthlyToAnnual"),
-        });
-        // Pro Host Monthly → Home Chef Annual
-        options.push({
-          id: "home_chef_annual",
-          tier: "home_chef",
-          billingCycle: "annual",
-          displayName: `${getTierName("home_chef")} · $79/${yearLabel}`,
-          price: "$79",
-          priceLabel: `/${yearLabel}`,
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToHomeChef").replace("{date}", formattedEndDate),
-        });
-        // Pro Host Monthly → Home Chef Monthly
-        options.push({
-          id: "home_chef_monthly",
-          tier: "home_chef",
-          billingCycle: "monthly",
-          displayName: `${getTierName("home_chef")} · $7.99/${monthLabel}`,
-          price: "$7.99",
-          priceLabel: `/${monthLabel}`,
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropHomeChefMenus"),
-            getChangePlanText("valuePropHomeChefSaved"),
-            getChangePlanText("valuePropHomeChefPdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToHomeChefMonthly").replace(
-            "{date}",
-            formattedEndDate
-          ),
-        });
-        // Pro Host Monthly → Free
-        options.push({
-          id: "free",
-          tier: "free",
-          billingCycle: "monthly",
-          displayName: getTierName("free"),
-          price: "$0",
-          priceLabel: "",
-          direction: "downgrade",
-          directionLabel: getChangePlanText("directionDowngrade"),
-          valueProps: [
-            getChangePlanText("valuePropFreeMenus"),
-            getChangePlanText("valuePropFreeSaved"),
-            getChangePlanText("valuePropFreePdfs"),
-          ],
-          tips: getChangePlanText("tipsProHostToFree").replace("{date}", formattedEndDate),
-        });
-      }
-    }
-
-    return options;
-  }, [currentTier, currentBillingCycle, formattedEndDate, t]);
+  const planOptions = useMemo<PlanOption[]>(() => {
+    const matchingCycle: BillingCycle = currentTier === "free" ? "annual" : currentBillingCycle;
+    return PLAN_ROUTES.filter(
+      (route) => route.fromTier === currentTier && route.fromCycle === matchingCycle
+    ).map((route) => {
+      const price = getPriceForPlan(route.toTier, route.toCycle);
+      const priceLabel = getPriceLabelForCycle(route.toCycle, route.toTier, yearLabel, monthLabel);
+      const tierName = getTierName(route.toTier);
+      const displayName =
+        route.toTier === "free" ? tierName : `${tierName} · ${price}${priceLabel}`;
+      const directionLabel = getChangePlanText(
+        route.direction === "upgrade"
+          ? "directionUpgrade"
+          : route.direction === "downgrade"
+            ? "directionDowngrade"
+            : "directionSwitch"
+      );
+      const tipsRaw = getChangePlanText(route.tipsKey);
+      const tips = tipsRaw.replace("{date}", formattedEndDate);
+      return {
+        id: route.id,
+        tier: route.toTier,
+        billingCycle: route.toCycle,
+        displayName,
+        price,
+        priceLabel,
+        direction: route.direction,
+        directionLabel,
+        valueProps: VALUE_PROPS[route.toTier].map((k) => getChangePlanText(k)),
+        tips,
+        isIntervalDowngrade: route.isIntervalDowngrade,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTier, currentBillingCycle, formattedEndDate, t, yearLabel, monthLabel]);
 
   const selectedOption = planOptions.find((o) => o.id === selectedPlanId) || planOptions[0];
 
   const handleConfirm = async () => {
     if (!selectedOption) return;
-
     setIsProcessing(true);
     try {
       await onConfirmChange(
@@ -496,8 +155,7 @@ export function ChangePlanModal({
     }
   };
 
-  // Get direction chip styles - using semantic tokens
-  const getDirectionChipStyles = (direction: "upgrade" | "downgrade" | "switch") => {
+  const getDirectionChipStyles = (direction: PlanDirection) => {
     switch (direction) {
       case "upgrade":
         return "bg-primary/10 text-primary border-primary/20";
@@ -513,7 +171,6 @@ export function ChangePlanModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-md sm:max-w-lg p-4 sm:p-6">
-        {/* Header */}
         <DialogHeader className="shrink-0 pb-2">
           <DialogTitle className="font-serif text-xl text-charcoal">
             {t.changePlan?.title || "Change Plan"}
@@ -545,7 +202,7 @@ export function ChangePlanModal({
             </div>
           </div>
 
-          {/* Select Target Plan Dropdown */}
+          {/* Select Target Plan */}
           <div className="space-y-2">
             <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest font-medium">
               {t.changePlan?.selectNewPlan || "SELECT TARGET PLAN"}
@@ -588,10 +245,9 @@ export function ChangePlanModal({
             </Select>
           </div>
 
-          {/* Target Plan Container */}
+          {/* Target Plan Card */}
           {selectedOption && (
             <div className="space-y-3">
-              {/* Target Plan Card with Value Props inside */}
               <div className="rounded-lg border border-border/50 bg-muted/10 p-3 sm:p-4">
                 <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
                   {t.changePlan?.targetPlan || "TARGET PLAN"}
@@ -609,8 +265,6 @@ export function ChangePlanModal({
                     </span>
                   </div>
                 </div>
-
-                {/* Value Prop Section - gold bullets, no icons, inside card */}
                 <ul className="space-y-1 sm:space-y-1.5">
                   {selectedOption.valueProps.map((prop, idx) => (
                     <li
@@ -624,7 +278,6 @@ export function ChangePlanModal({
                 </ul>
               </div>
 
-              {/* Tips Section - warm gold container */}
               <div
                 className="rounded-lg p-3 sm:p-4 text-xs sm:text-sm text-charcoal/90"
                 style={{
@@ -642,7 +295,6 @@ export function ChangePlanModal({
           )}
         </div>
 
-        {/* Footer CTAs - Cancel on left of Confirm, aligned right */}
         <div className="shrink-0 pt-3 sm:pt-4 border-t border-border/30 flex justify-end gap-2 sm:gap-3">
           <Button
             variant="ghost"
