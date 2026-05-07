@@ -506,14 +506,7 @@ export function MenuOutput({
         feature="regenerate_menu"
         featureMessage={authGate.getFeatureMessage("regenerate_menu")}
         onSignUp={handleAuthFromRefreshGate}
-        onContinueAsGuest={() => {
-          setShowRefreshAuthGate(false);
-          // Allow guest to regenerate
-          setIsRegenerating(true);
-          setHasUnsavedChanges(true);
-          setMenuSavedThisSession(false);
-          onRegenerate();
-        }}
+        onContinueAsGuest={handleGuestRegenerateFromGate}
       />
 
       {/* Unsaved changes alert */}
