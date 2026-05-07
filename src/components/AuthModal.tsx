@@ -51,7 +51,7 @@ export function AuthModal({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [checkingEmail] = useState(false);
 
   // Password validation states
   const hasMinLength = password.length >= 8;
