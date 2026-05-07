@@ -7,235 +7,235 @@
     "react/jsx-dev-runtime": {
       "src": "../../node_modules/react/jsx-dev-runtime.js",
       "file": "react_jsx-dev-runtime.js",
-      "fileHash": "8e1a7e75",
+      "fileHash": "7ef8b87e",
       "needsInterop": true
     },
     "@lovable.dev/cloud-auth-js": {
       "src": "../../node_modules/@lovable.dev/cloud-auth-js/dist/index.js",
       "file": "@lovable__dev_cloud-auth-js.js",
-      "fileHash": "fb4beb86",
+      "fileHash": "7745a123",
       "needsInterop": false
     },
     "@radix-ui/react-alert-dialog": {
       "src": "../../node_modules/@radix-ui/react-alert-dialog/dist/index.mjs",
       "file": "@radix-ui_react-alert-dialog.js",
-      "fileHash": "95ddaa78",
+      "fileHash": "75abc909",
       "needsInterop": false
     },
     "@radix-ui/react-avatar": {
       "src": "../../node_modules/@radix-ui/react-avatar/dist/index.mjs",
       "file": "@radix-ui_react-avatar.js",
-      "fileHash": "1eba2a13",
+      "fileHash": "a5635d30",
       "needsInterop": false
     },
     "@radix-ui/react-checkbox": {
       "src": "../../node_modules/@radix-ui/react-checkbox/dist/index.mjs",
       "file": "@radix-ui_react-checkbox.js",
-      "fileHash": "45d5bf7c",
+      "fileHash": "2838c215",
       "needsInterop": false
     },
     "@radix-ui/react-dialog": {
       "src": "../../node_modules/@radix-ui/react-dialog/dist/index.mjs",
       "file": "@radix-ui_react-dialog.js",
-      "fileHash": "0ec7d93b",
+      "fileHash": "306f3329",
       "needsInterop": false
     },
     "@radix-ui/react-dropdown-menu": {
       "src": "../../node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs",
       "file": "@radix-ui_react-dropdown-menu.js",
-      "fileHash": "e6382d7b",
+      "fileHash": "9ab36367",
       "needsInterop": false
     },
     "@radix-ui/react-label": {
       "src": "../../node_modules/@radix-ui/react-label/dist/index.mjs",
       "file": "@radix-ui_react-label.js",
-      "fileHash": "8df49ea0",
+      "fileHash": "1c26b336",
       "needsInterop": false
     },
     "@radix-ui/react-popover": {
       "src": "../../node_modules/@radix-ui/react-popover/dist/index.mjs",
       "file": "@radix-ui_react-popover.js",
-      "fileHash": "6f086cdb",
+      "fileHash": "74002f4e",
       "needsInterop": false
     },
     "@radix-ui/react-progress": {
       "src": "../../node_modules/@radix-ui/react-progress/dist/index.mjs",
       "file": "@radix-ui_react-progress.js",
-      "fileHash": "25fd15ed",
+      "fileHash": "5add8211",
       "needsInterop": false
     },
     "@radix-ui/react-radio-group": {
       "src": "../../node_modules/@radix-ui/react-radio-group/dist/index.mjs",
       "file": "@radix-ui_react-radio-group.js",
-      "fileHash": "d984b45a",
+      "fileHash": "48df9edd",
       "needsInterop": false
     },
     "@radix-ui/react-scroll-area": {
       "src": "../../node_modules/@radix-ui/react-scroll-area/dist/index.mjs",
       "file": "@radix-ui_react-scroll-area.js",
-      "fileHash": "b489b0d6",
+      "fileHash": "0cbb3007",
       "needsInterop": false
     },
     "@radix-ui/react-select": {
       "src": "../../node_modules/@radix-ui/react-select/dist/index.mjs",
       "file": "@radix-ui_react-select.js",
-      "fileHash": "b0fba56b",
+      "fileHash": "87ca61c2",
       "needsInterop": false
     },
     "@radix-ui/react-separator": {
       "src": "../../node_modules/@radix-ui/react-separator/dist/index.mjs",
       "file": "@radix-ui_react-separator.js",
-      "fileHash": "251b7860",
+      "fileHash": "957a2506",
       "needsInterop": false
     },
     "@radix-ui/react-slot": {
       "src": "../../node_modules/@radix-ui/react-slot/dist/index.mjs",
       "file": "@radix-ui_react-slot.js",
-      "fileHash": "abdc90b2",
+      "fileHash": "e199c984",
       "needsInterop": false
     },
     "@radix-ui/react-switch": {
       "src": "../../node_modules/@radix-ui/react-switch/dist/index.mjs",
       "file": "@radix-ui_react-switch.js",
-      "fileHash": "948ba7bb",
+      "fileHash": "b538b1b2",
       "needsInterop": false
     },
     "@radix-ui/react-toast": {
       "src": "../../node_modules/@radix-ui/react-toast/dist/index.mjs",
       "file": "@radix-ui_react-toast.js",
-      "fileHash": "0f52838e",
+      "fileHash": "2572fa6c",
       "needsInterop": false
     },
     "@radix-ui/react-tooltip": {
       "src": "../../node_modules/@radix-ui/react-tooltip/dist/index.mjs",
       "file": "@radix-ui_react-tooltip.js",
-      "fileHash": "d12012ff",
+      "fileHash": "35d8ccb8",
       "needsInterop": false
     },
     "@sentry/react": {
       "src": "../../node_modules/@sentry/react/build/esm/index.js",
       "file": "@sentry_react.js",
-      "fileHash": "fae79b3a",
+      "fileHash": "ab7435f0",
       "needsInterop": false
     },
     "@supabase/supabase-js": {
       "src": "../../node_modules/@supabase/supabase-js/dist/index.mjs",
       "file": "@supabase_supabase-js.js",
-      "fileHash": "e0306ccb",
+      "fileHash": "d339be13",
       "needsInterop": false
     },
     "@tanstack/react-query": {
       "src": "../../node_modules/@tanstack/react-query/build/modern/index.js",
       "file": "@tanstack_react-query.js",
-      "fileHash": "909d1f4b",
+      "fileHash": "a25287ba",
       "needsInterop": false
     },
     "class-variance-authority": {
       "src": "../../node_modules/class-variance-authority/dist/index.mjs",
       "file": "class-variance-authority.js",
-      "fileHash": "433bf0f1",
+      "fileHash": "e91a8c19",
       "needsInterop": false
     },
     "clsx": {
       "src": "../../node_modules/clsx/dist/clsx.mjs",
       "file": "clsx.js",
-      "fileHash": "6e2c541a",
+      "fileHash": "d2744835",
       "needsInterop": false
     },
     "date-fns": {
       "src": "../../node_modules/date-fns/index.mjs",
       "file": "date-fns.js",
-      "fileHash": "51f72ad3",
+      "fileHash": "91162f54",
       "needsInterop": false
     },
     "dompurify": {
       "src": "../../node_modules/dompurify/dist/purify.es.mjs",
       "file": "dompurify.js",
-      "fileHash": "e6acaf0a",
+      "fileHash": "c414fc0c",
       "needsInterop": false
     },
     "html2canvas": {
       "src": "../../node_modules/html2canvas/dist/html2canvas.esm.js",
       "file": "html2canvas.js",
-      "fileHash": "ada43781",
+      "fileHash": "1873c206",
       "needsInterop": false
     },
     "jspdf": {
       "src": "../../node_modules/jspdf/dist/jspdf.es.min.js",
       "file": "jspdf.js",
-      "fileHash": "1c9bc569",
+      "fileHash": "5c027f21",
       "needsInterop": false
     },
     "lucide-react": {
       "src": "../../node_modules/lucide-react/dist/esm/lucide-react.js",
       "file": "lucide-react.js",
-      "fileHash": "a40a1e16",
+      "fileHash": "15406881",
       "needsInterop": false
     },
     "lunar-typescript": {
       "src": "../../node_modules/lunar-typescript/dist/index.mjs",
       "file": "lunar-typescript.js",
-      "fileHash": "3dffa04f",
+      "fileHash": "426d871a",
       "needsInterop": false
     },
     "next-themes": {
       "src": "../../node_modules/next-themes/dist/index.mjs",
       "file": "next-themes.js",
-      "fileHash": "161ba913",
+      "fileHash": "4c9e965d",
       "needsInterop": false
     },
     "react": {
       "src": "../../node_modules/react/index.js",
       "file": "react.js",
-      "fileHash": "44715dcd",
+      "fileHash": "2fa6f77b",
       "needsInterop": true
     },
     "react-dom/client": {
       "src": "../../node_modules/react-dom/client.js",
       "file": "react-dom_client.js",
-      "fileHash": "823008a6",
+      "fileHash": "37850655",
       "needsInterop": true
     },
     "react-helmet-async": {
       "src": "../../node_modules/react-helmet-async/lib/index.esm.js",
       "file": "react-helmet-async.js",
-      "fileHash": "745dabc6",
+      "fileHash": "b4bf4631",
       "needsInterop": false
     },
     "react-image-crop": {
       "src": "../../node_modules/react-image-crop/dist/index.js",
       "file": "react-image-crop.js",
-      "fileHash": "98fc1c50",
+      "fileHash": "3e2d380b",
       "needsInterop": false
     },
     "react-router-dom": {
       "src": "../../node_modules/react-router-dom/dist/index.mjs",
       "file": "react-router-dom.js",
-      "fileHash": "bdc1bea1",
+      "fileHash": "7ce4a68a",
       "needsInterop": false
     },
     "react/jsx-runtime": {
       "src": "../../node_modules/react/jsx-runtime.js",
       "file": "react_jsx-runtime.js",
-      "fileHash": "3900dfa6",
+      "fileHash": "db7c6cb9",
       "needsInterop": true
     },
     "sonner": {
       "src": "../../node_modules/sonner/dist/index.mjs",
       "file": "sonner.js",
-      "fileHash": "9e7d942d",
+      "fileHash": "aac1ab75",
       "needsInterop": false
     },
     "tailwind-merge": {
       "src": "../../node_modules/tailwind-merge/dist/bundle-mjs.mjs",
       "file": "tailwind-merge.js",
-      "fileHash": "fd380f6e",
+      "fileHash": "8680e931",
       "needsInterop": false
     },
     "vaul": {
       "src": "../../node_modules/vaul/dist/index.mjs",
       "file": "vaul.js",
-      "fileHash": "fd64cea1",
+      "fileHash": "8708f591",
       "needsInterop": false
     }
   },
@@ -249,17 +249,8 @@
     "chunk-KDVGFZWC": {
       "file": "chunk-KDVGFZWC.js"
     },
-    "chunk-PBEDV722": {
-      "file": "chunk-PBEDV722.js"
-    },
     "chunk-TCQMTAGU": {
       "file": "chunk-TCQMTAGU.js"
-    },
-    "chunk-3MKYC55T": {
-      "file": "chunk-3MKYC55T.js"
-    },
-    "chunk-EKGCHGPX": {
-      "file": "chunk-EKGCHGPX.js"
     },
     "chunk-ZDUEYM35": {
       "file": "chunk-ZDUEYM35.js"
@@ -267,11 +258,20 @@
     "chunk-XXGI5K6L": {
       "file": "chunk-XXGI5K6L.js"
     },
-    "chunk-KKTGR3FE": {
-      "file": "chunk-KKTGR3FE.js"
+    "chunk-DYQBL2GS": {
+      "file": "chunk-DYQBL2GS.js"
+    },
+    "chunk-PEOR3GOG": {
+      "file": "chunk-PEOR3GOG.js"
     },
     "chunk-UU2DAC7R": {
       "file": "chunk-UU2DAC7R.js"
+    },
+    "chunk-EKGCHGPX": {
+      "file": "chunk-EKGCHGPX.js"
+    },
+    "chunk-3MKYC55T": {
+      "file": "chunk-3MKYC55T.js"
     },
     "chunk-MJUYZOCU": {
       "file": "chunk-MJUYZOCU.js"
@@ -282,11 +282,11 @@
     "chunk-FMGVUK66": {
       "file": "chunk-FMGVUK66.js"
     },
-    "chunk-EXFS7A5W": {
-      "file": "chunk-EXFS7A5W.js"
-    },
     "chunk-2IRPCHIZ": {
       "file": "chunk-2IRPCHIZ.js"
+    },
+    "chunk-EXFS7A5W": {
+      "file": "chunk-EXFS7A5W.js"
     },
     "chunk-O4TN7TGM": {
       "file": "chunk-O4TN7TGM.js"
