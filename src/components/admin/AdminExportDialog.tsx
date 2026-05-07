@@ -31,8 +31,14 @@ import { cn } from "@/lib/utils";
 import { sanitizeField as s } from "@/lib/sanitize";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
-import { exportToPdf, exportToJpg, captureCanvas } from "@/lib/pdf/pdfExporter";
-import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "@/lib/pdf/types";
+import {
+  exportToPdf,
+  exportToJpg,
+  createOffscreenContainer,
+  fitToA4,
+  exportDishesPdf,
+} from "@/lib/pdf/pdfExporter";
+import { A4_HEIGHT, A4_WIDTH } from "@/lib/pdf/types";
 import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
 import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
 
