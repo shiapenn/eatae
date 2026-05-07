@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from "@/types/menu";
+import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import { RecipeAuthGate } from "@/components/RecipeAuthGate";
@@ -13,18 +13,12 @@ import { useMenuFeedback, MenuFeedbackIcons, FeedbackModule } from "@/components
 import { WatermarkedPdfPreview } from "@/components/WatermarkedPdfPreview";
 import { FeatureGateModal } from "@/components/FeatureGateModal";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
-import { useAuthGate, GatedFeature } from "@/hooks/useAuthGate";
-import { useSubscription } from "@/hooks/useSubscription";
-import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
-import { useStripeSubscription } from "@/hooks/useStripeSubscription";
+import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 import { cn } from "@/lib/utils";
-import { clearPendingMenuSave, setPendingMenuSave } from "@/lib/pendingMenuSave";
 import { toast } from "sonner";
 import { User } from "@supabase/supabase-js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { SubscriptionTier } from "@/types/subscription";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +39,6 @@ interface MenuOutputProps {
   user: User | null;
   isFromLibrary?: boolean;
   onMenuSaved?: () => void;
-  // New props for shared menu support
   menuId?: string;
   menuStatus?: MenuStatus;
   menuOwnerId?: string | null;
@@ -64,266 +57,63 @@ export function MenuOutput({
 }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const authGate = useAuthGate();
-  const subscription = useSubscription(user);
-  const upgradeTriggers = useUpgradeTriggers();
-  const { createCheckout } = useStripeSubscription(user);
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
-  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
-  const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
-  const [showRecipeAuthGate, setShowRecipeAuthGate] = useState(false);
-  const [isRegenerating, setIsRegenerating] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showExportPdfDialog, setShowExportPdfDialog] = useState(false);
-  const [showWatermarkedPreview, setShowWatermarkedPreview] = useState(false);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
-  const [showRefreshAuthGate, setShowRefreshAuthGate] = useState(false);
 
-  // Track intended action after authentication
-  const [pendingAction, setPendingAction] = useState<GatedFeature | null>(null);
+  const actions = useMenuOutputActions({
+    menu,
+    input,
+    user,
+    onRegenerate,
+    onMenuSaved,
+    isFromLibrary,
+    menuId,
+    menuStatus,
+  });
+  const {
+    subscription,
+    authGate,
+    upgradeTriggers,
+    selectedDish,
+    setSelectedDish,
+    showRecipeTeaser,
+    setShowRecipeTeaser,
+    showRecipeAuthGate,
+    setShowRecipeAuthGate,
+    isRegenerating,
+    isSaving,
+    showAuthModal,
+    setShowAuthModal,
+    showExportPdfDialog,
+    setShowExportPdfDialog,
+    showWatermarkedPreview,
+    setShowWatermarkedPreview,
+    showRefreshAuthGate,
+    setShowRefreshAuthGate,
+    setPendingAction,
+    menuSavedThisSession,
+    canSave,
+    handleExportPDF,
+    handleRegenerate,
+    handleAuthFromRefreshGate,
+    handleSaveMenu,
+    handleViewRecipe,
+    handleAuthFromGate,
+    handleAuthFromPdfPreview,
+    handleUpgradeFromTrigger,
+    handleGuestRegenerateFromGate,
+  } = actions;
 
-  // Track if menu has unsaved changes (new generation or regeneration)
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(!isFromLibrary);
-  const [menuSavedThisSession, setMenuSavedThisSession] = useState(isFromLibrary);
-
-  // Menu feedback requires a real persisted menu UUID (FK to saved_menus)
-  // If menuId isn't available yet, we hide the module to avoid silent write failures.
   const feedbackState = useMenuFeedback(menuId ?? "");
   const canCollectMenuFeedback = Boolean(user && menuId);
 
   const currency = CURRENCIES.find((c) => c.code === input.currency);
   const symbol = currency?.symbol || "$";
 
-  // Check if using Chinese language
   const isChinese = input.language === "cn" || input.language === "bilingual";
   const fontClass = isChinese ? "font-serif-cn" : "font-serif";
 
-  // Handle post-authentication action completion
-  useEffect(() => {
-    if (user && pendingAction) {
-      // User just authenticated, complete the pending action
-      const action = pendingAction;
-      setPendingAction(null);
-
-      switch (action) {
-        case "view_recipe":
-          if (selectedDish) {
-            setShowRecipeAuthGate(false);
-            // Check if new user is free tier - show teaser, otherwise show full
-            const tier = subscription.subscription?.tier || "free";
-            if (tier === "free") {
-              setShowRecipeTeaser(true);
-            } else {
-              setShowRecipeTeaser(false);
-              // Recipe modal will show since user has full access
-            }
-          }
-          break;
-        case "save_menu":
-          performSave(user.id);
-          break;
-        case "export_pdf":
-          setShowWatermarkedPreview(false);
-          setShowExportPdfDialog(true);
-          break;
-      }
-    }
-  }, [user, pendingAction, subscription.subscription?.tier]);
-
-  // Prompt user before leaving with unsaved changes
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (hasUnsavedChanges && !menuSavedThisSession) {
-        e.preventDefault();
-        e.returnValue = "";
-        return "";
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedChanges, menuSavedThisSession]);
-
-  const handleExportPDF = () => {
-    if (!user) {
-      // Show watermarked preview for unauthenticated users
-      setShowWatermarkedPreview(true);
-      setPendingAction("export_pdf");
-      return;
-    }
-
-    // Check PDF export limit for authenticated users
-    if (subscription.usage && subscription.limits) {
-      const currentTier = subscription.subscription?.tier || "free";
-      if (
-        upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)
-      ) {
-        const targetTier = upgradeTriggers.getTargetTier("pdf_export_limit", currentTier);
-        upgradeTriggers.triggerUpgrade(
-          currentTier === "home_chef" ? "pdf_capacity_reached" : "pdf_export_limit",
-          { targetTier }
-        );
-        return;
-      }
-    }
-
-    setShowExportPdfDialog(true);
-  };
-
-  const handleRegenerate = () => {
-    // Unauthenticated users: Show auth gate
-    if (!user) {
-      setShowRefreshAuthGate(true);
-      setPendingAction("regenerate_menu");
-      return;
-    }
-
-    // Authenticated users: Check if menu is already saved (gray out)
-    if (menuSavedThisSession) {
-      return; // Button should be disabled, but double-check
-    }
-
-    setIsRegenerating(true);
-    setHasUnsavedChanges(true);
-    setMenuSavedThisSession(false);
-    onRegenerate();
-  };
-
-  const handleAuthFromRefreshGate = () => {
-    setShowRefreshAuthGate(false);
-    setShowAuthModal(true);
-  };
-
-  const handleSaveMenu = async () => {
-    if (!user) {
-      // Trigger auth gate for save menu
-      authGate.triggerGate("save_menu");
-      setPendingAction("save_menu");
-      setPendingMenuSave({ menu, input, createdAt: Date.now() });
-      return;
-    }
-
-    // Check saved menus limit for authenticated users
-    if (subscription.usage && subscription.limits) {
-      const currentTier = subscription.subscription?.tier || "free";
-      if (
-        upgradeTriggers.checkSavedMenusLimit(subscription.usage, subscription.limits, currentTier)
-      ) {
-        const targetTier = upgradeTriggers.getTargetTier("saved_menus_limit", currentTier);
-        upgradeTriggers.triggerUpgrade(
-          currentTier === "home_chef" ? "saved_menus_capacity" : "saved_menus_limit",
-          { targetTier }
-        );
-        return;
-      }
-    }
-
-    await performSave(user.id);
-  };
-
-  const performSave = async (userId: string) => {
-    setIsSaving(true);
-    try {
-      // If we have a menuId and menuStatus is 'draft', update instead of insert (claim the menu)
-      if (menuId && menuStatus === "draft") {
-        const { error } = await supabase
-          .from("saved_menus")
-          .update({
-            user_id: userId,
-            status: "saved" as const,
-          })
-          .eq("id", menuId);
-
-        if (error) throw error;
-      } else {
-        // Normal insert for new menus
-        const { error } = await supabase.from("saved_menus").insert({
-          user_id: userId,
-          menu_name: menu.carteBlanche.phrase,
-          carte_blanche_phrase: menu.carteBlanche.phrase,
-          carte_blanche_symbol: menu.carteBlanche.symbol,
-          dining_date: input.date,
-          diners: input.persons,
-          location: input.location,
-          budget: input.budget,
-          currency: input.currency,
-          menu_data: menu as any,
-          input_data: input as any,
-          status: "saved" as const,
-        } as any);
-
-        if (error) throw error;
-      }
-
-      // Track saved menus usage
-      await subscription.incrementSavedMenus();
-
-      clearPendingMenuSave();
-      setHasUnsavedChanges(false);
-      setMenuSavedThisSession(true);
-      onMenuSaved?.();
-
-      toast.success(t.messages.menuSaved, {
-        action: {
-          label: t.messages.viewMenu,
-          onClick: () => navigate("/menu"),
-        },
-      });
-    } catch (error) {
-      console.error("Error saving menu:", error);
-      toast.error(t.messages.failedToSaveMenu);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleViewRecipe = (dish: Dish) => {
-    setSelectedDish(dish);
-
-    if (!user) {
-      // Unauthenticated users: Show auth gate (no recipe content at all)
-      setShowRecipeAuthGate(true);
-      setShowRecipeTeaser(false);
-      setPendingAction("view_recipe");
-      return;
-    }
-
-    // Check if authenticated user can view full recipes (based on tier)
-    const currentTier = subscription.subscription?.tier || "free";
-    if (currentTier === "free") {
-      // Free tier authenticated users: Show teaser with upgrade banner
-      setShowRecipeTeaser(true);
-      setShowRecipeAuthGate(false);
-      return;
-    }
-
-    // Paid tier users: Show full recipe modal (handled by rendering logic below)
-    setShowRecipeTeaser(false);
-    setShowRecipeAuthGate(false);
-  };
-
-  const handleAuthFromGate = () => {
-    authGate.setShowGate(false);
-    setShowAuthModal(true);
-  };
-
-
-  const handleAuthFromPdfPreview = () => {
-    setShowWatermarkedPreview(false);
-    setShowAuthModal(true);
-  };
-
-  // Handle upgrade from trigger modal
-  const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
-    if (tier !== "free") {
-      await createCheckout(tier, isAnnual ? "annual" : "monthly");
-    }
-  };
-
-  // Check if save button should be enabled
-  const canSave = hasUnsavedChanges && !menuSavedThisSession;
 
   return (
     <section className="min-h-screen py-12 sm:py-20 px-4 sm:px-6">
@@ -716,14 +506,7 @@ export function MenuOutput({
         feature="regenerate_menu"
         featureMessage={authGate.getFeatureMessage("regenerate_menu")}
         onSignUp={handleAuthFromRefreshGate}
-        onContinueAsGuest={() => {
-          setShowRefreshAuthGate(false);
-          // Allow guest to regenerate
-          setIsRegenerating(true);
-          setHasUnsavedChanges(true);
-          setMenuSavedThisSession(false);
-          onRegenerate();
-        }}
+        onContinueAsGuest={handleGuestRegenerateFromGate}
       />
 
       {/* Unsaved changes alert */}
