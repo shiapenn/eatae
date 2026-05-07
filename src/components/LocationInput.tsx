@@ -163,7 +163,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [useFallback]);
 
-  const _normalized = useMemo(() => value.trim(), [value]);
+
 
   // NEW: Separate function to perform search
   const performSearch = useCallback(
