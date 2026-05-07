@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GeneratedMenu, MenuInput, CURRENCIES, Dish } from "@/types/menu";
+import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import { RecipeAuthGate } from "@/components/RecipeAuthGate";
