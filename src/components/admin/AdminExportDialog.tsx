@@ -2,11 +2,13 @@
 //
 // ## Modification Guide
 // - Layout sizing lives in `src/lib/pdf/renderSpec.ts` and is shared with the
-//   user-facing ExportPdfDialog so the two outputs stay visually identical.
-// - PDF/JPG capture and library loading live in `src/lib/pdf/pdfExporter.ts`;
-//   jspdf and html2canvas are dynamically imported there.
+//   user-facing ExportPdfDialog.
+// - Full-Menu HTML template: `src/lib/pdf/menuTemplate.ts` (single source of
+//   truth shared with the user dialog).
+// - Per-dish recipe page template: `src/lib/pdf/dishTemplate.ts`.
+// - PDF/JPG capture: `src/lib/pdf/pdfExporter.ts`.
 // - This file owns the admin-only export UI (scope + format radios) and the
-//   HTML templates for Full Menu and per-dish recipe pages.
+//   orchestration that wires the templates above into PDF/JPG output.
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,21 +25,15 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Download, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
-import { getTemplatesForAtmosphere, PdfTemplate, generateSafeFilename } from "@/lib/pdfTemplates";
-import {
-  generatePdfVisualStyles,
-  getInlinePatternSvg,
-  getInlineTextureSvg,
-  PAGE_BORDER_MARGIN,
-} from "@/lib/pdfVisualElements";
-import type { PatternId } from "@/data/design-tokens/patterns";
-import type { TextureId } from "@/data/design-tokens/textures";
-import type { BorderId } from "@/data/design-tokens/borders";
+import { getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
 import { cn } from "@/lib/utils";
 import { sanitizeField as s } from "@/lib/sanitize";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
 import { exportToPdf, exportToJpg, captureCanvas } from "@/lib/pdf/pdfExporter";
 import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "@/lib/pdf/types";
+import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
+import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
 
 type ExportScope = "dishes" | "menu";
 type ExportFormat = "pdf" | "json" | "jpg";
@@ -70,41 +66,38 @@ const FORMAT_OPTIONS = [
   { value: "json" as const, label: "JSON", description: "Raw data export" },
 ];
 
-// A4 dimensions and dish-count sizing live in src/lib/pdf/* (single source of truth).
-const CHINESE_FONT_FAMILY = "'Noto Serif SC', 'Songti SC', 'SimSun', 'STSong', serif";
-const ENGLISH_FONT_FAMILY = "'Cormorant Garamond', Georgia, serif";
-
-/**
- * Detect if text contains Chinese characters
- */
-function containsChinese(text: string): boolean {
-  return /[\u4e00-\u9fff]/.test(text);
+/** Sanitize the full menu payload once for the shared template. */
+function sanitizeMenuForTemplate(menu: GeneratedMenu): MenuTemplateData {
+  return {
+    carteBlanche: {
+      phrase: s(menu.carteBlanche.phrase),
+      phraseCn: menu.carteBlanche.phraseCn ? s(menu.carteBlanche.phraseCn) : undefined,
+      symbol: s(menu.carteBlanche.symbol),
+    },
+    manifesto: menu.manifesto.map((line) => s(line)),
+    dishes: menu.dishes.map((d) => ({
+      name: s(d.name),
+      nameCn: d.nameCn ? s(d.nameCn) : undefined,
+      cost: d.cost,
+      intro: s(d.intro),
+    })),
+    totalCost: menu.totalCost,
+  };
 }
 
-/**
- * Get appropriate font family based on text content
- */
-function getFontFamily(text: string, preferChinese = false): string {
-  if (preferChinese || containsChinese(text)) {
-    return CHINESE_FONT_FAMILY;
-  }
-  return ENGLISH_FONT_FAMILY;
+/** Sanitize a dish for the per-dish recipe template. */
+function sanitizeDishForTemplate(dish: GeneratedMenu["dishes"][number]): DishTemplateDish {
+  return {
+    name: s(dish.name),
+    nameCn: dish.nameCn ? s(dish.nameCn) : undefined,
+    intro: s(dish.intro),
+    cost: dish.cost,
+    harvestCoords: dish.harvestCoords,
+    harvestTime: dish.harvestTime,
+    flavorMolecule: dish.flavorMolecule,
+    recipe: dish.recipe,
+  };
 }
-
-/**
- * Unicode icon replacements for html2canvas compatibility.
- * html2canvas cannot reliably position <img> tags or SVG data-URIs inside
- * table cells — they "float" to incorrect coordinates.
- * Plain Unicode text is rendered as part of the normal text flow, so it
- * always stays in the correct position.
- */
-const UNICODE_ICONS = {
-  warning: "⚠",
-  clock: "⏱",
-  users: "👤",
-  chefHat: "🍽",
-  lightbulb: "💡",
-};
 
 export function AdminExportDialog({
   open,
@@ -113,34 +106,56 @@ export function AdminExportDialog({
   inputData,
   menuId,
 }: AdminExportDialogProps) {
+  const { t } = useLanguage();
   const [scope, setScope] = useState<ExportScope>("dishes");
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [isExporting, setIsExporting] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
 
-  // Get available templates for Full Menu
   const templates = getTemplatesForAtmosphere(inputData.atmosphere, inputData.atmosphereData);
 
-  // Set default template when templates change
   useEffect(() => {
     if (templates.length > 0 && !selectedTemplate) {
       setSelectedTemplate(templates[0].id);
     }
   }, [templates, selectedTemplate]);
 
-  const currentTemplate = templates.find((t) => t.id === selectedTemplate) || templates[0];
+  const currentTemplate = templates.find((tpl) => tpl.id === selectedTemplate) || templates[0];
 
-  // Cleanup helper
   const cleanupTempContainer = useCallback((container: HTMLElement | null) => {
     if (container && container.parentNode) {
       container.parentNode.removeChild(container);
     }
   }, []);
 
+  /** Build the Full-Menu HTML using the shared template. */
+  const buildFullMenuHtml = useCallback((): string => {
+    if (!currentTemplate) throw new Error("No template selected");
+    const sizing = getDynamicSizing(menuData.dishes.length, true);
+    const sanitizedMenu = sanitizeMenuForTemplate(menuData);
+    const currencySymbol = inputData.currency || "$";
+    return buildMenuHtml({
+      menu: sanitizedMenu,
+      input: {
+        location: s(inputData.location),
+        date: inputData.date,
+        currency: currencySymbol,
+        persons: inputData.persons,
+        language: inputData.language,
+      },
+      template: currentTemplate,
+      sizing,
+      i18n: {
+        carteBlancheLabel: t.exportPdf?.carteBlanche || "Carte Blanche",
+        totalPerPerson: t.exportPdf?.totalPerPerson || t.menuOutput.totalPerPerson,
+        footerGenerated: t.exportPdf?.generatedBy || t.menuOutput.footerGenerated,
+      },
+    });
+  }, [currentTemplate, menuData, inputData, t]);
+
   const handleExport = async () => {
     setIsExporting(true);
-
     try {
       if (format === "json") {
         exportAsJson();
@@ -169,7 +184,6 @@ export function AdminExportDialog({
       input: inputData,
       menu: menuData,
     };
-
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -179,629 +193,97 @@ export function AdminExportDialog({
     URL.revokeObjectURL(url);
   };
 
-  /**
-   * Export as high-resolution JPG (3x scale for print quality)
-   * Uses the same rendering pipeline as the menu/dishes PDF but outputs a JPG directly.
-   */
+  /** Mount the rendered HTML into an offscreen but on-canvas-friendly container. */
+  const createOffscreenContainer = (): HTMLDivElement => {
+    const c = document.createElement("div");
+    // CRITICAL: Use fixed positioning at origin with opacity 0 instead of left: -9999px.
+    // html2canvas computes element coordinates relative to the viewport.
+    c.style.position = "fixed";
+    c.style.left = "0";
+    c.style.top = "0";
+    c.style.opacity = "0";
+    c.style.pointerEvents = "none";
+    c.style.zIndex = "-9999";
+    document.body.appendChild(c);
+    return c;
+  };
+
+  /** Apply the same overflow scale-down used by the user dialog. */
+  const fitToA4 = (contentElement: HTMLElement) => {
+    const innerContent = contentElement.firstElementChild as HTMLElement | null;
+    contentElement.style.height = "auto";
+    if (innerContent) innerContent.style.height = "auto";
+    const naturalHeight = contentElement.scrollHeight;
+    const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
+    if (scaleFactor < 1) {
+      contentElement.style.transform = `scale(${scaleFactor})`;
+      contentElement.style.transformOrigin = "top left";
+      contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
+      contentElement.style.height = "auto";
+    } else {
+      contentElement.style.height = `${A4_HEIGHT}px`;
+    }
+  };
+
   const exportAsJpg = async () => {
     let tempContainer: HTMLDivElement | null = null;
-    const isChinese = inputData.language === "cn";
-    const isBilingual = inputData.language === "bilingual";
-    const fontSerif = ENGLISH_FONT_FAMILY;
-    const fontSerifCn = CHINESE_FONT_FAMILY;
-
     try {
-      tempContainer = document.createElement("div");
-      tempContainer.style.position = "fixed";
-      tempContainer.style.left = "0";
-      tempContainer.style.top = "0";
-      tempContainer.style.opacity = "0";
-      tempContainer.style.pointerEvents = "none";
-      tempContainer.style.zIndex = "-9999";
-      document.body.appendChild(tempContainer);
-
-      const root = document.createElement("div");
-      tempContainer.appendChild(root);
-
-      if (!currentTemplate) throw new Error("No template selected");
-
-      // JPG only supports Full Menu scope
-      {
-        const getFont = (text: string, preferChinese = false) => {
-          if (isChinese || preferChinese) return fontSerifCn;
-          return containsChinese(text) ? fontSerifCn : fontSerif;
-        };
-
-        const hexToRgba = (hex: string, opacity: number) => {
-          if (hex.startsWith("hsl")) {
-            return hex.replace("hsl(", "hsla(").replace(")", `, ${opacity})`);
-          }
-          const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-          if (result) {
-            const r = parseInt(result[1], 16);
-            const g = parseInt(result[2], 16);
-            const b = parseInt(result[3], 16);
-            return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-          }
-          return `${hex}${Math.round(opacity * 255)
-            .toString(16)
-            .padStart(2, "0")}`;
-        };
-
-        const primaryColorForBorder = currentTemplate.primaryColor || currentTemplate.accentColor;
-        const inlinePatternSvg = getInlinePatternSvg(
-          currentTemplate.patternId as PatternId,
-          primaryColorForBorder,
-          currentTemplate.variant,
-          A4_WIDTH,
-          A4_HEIGHT
-        );
-        const inlineTextureSvg = getInlineTextureSvg(
-          currentTemplate.textureId as TextureId,
-          currentTemplate.variant,
-          A4_WIDTH,
-          A4_HEIGHT
-        );
-
-        const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
-        const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
-        const titleText = s(
-          isChinese && menuData.carteBlanche.phraseCn
-            ? menuData.carteBlanche.phraseCn
-            : menuData.carteBlanche.phrase
-        );
-        const titleFont = getFont(titleText, isChinese);
-        const showCulturalBadge =
-          currentTemplate.moodName &&
-          currentTemplate.seasonName &&
-          currentTemplate.seasonName !== "Standard";
-        const culturalBadgeHtml = showCulturalBadge
-          ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">${s(currentTemplate.seasonName)} · ${s(currentTemplate.moodName)}</p>`
-          : "";
-        const currencySymbol = inputData.currency || "$";
-        const sizing = getDynamicSizing(menuData.dishes.length);
-
-        root.innerHTML = `
-          <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
-            ${inlinePatternSvg}
-            ${inlineTextureSvg}
-            <div style="width: 100%; height: 100%; border: none; position: relative;">
-              <div style="height: 100%; padding: 48px; box-sizing: border-box;">
-                <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
-                  <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">${isChinese ? "全权委托" : "Carte Blanche"}</p>
-                  <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">${titleText}</h1>
-                  ${isBilingual && menuData.carteBlanche.phraseCn ? `<p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${s(menuData.carteBlanche.phraseCn)}</p>` : ""}
-                  <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">${s(menuData.carteBlanche.symbol)}</p>
-                  ${culturalBadgeHtml}
-                </header>
-                <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-                  ${menuData.manifesto
-                    .map((line, i) => {
-                      const safe = s(line);
-                      return `<p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">${safe}</p>`;
-                    })
-                    .join("")}
-                </div>
-                <div>
-                  ${menuData.dishes
-                    .map((dish, index) => {
-                      const safeName = s(dish.name);
-                      const safeNameCn = s(dish.nameCn);
-                      const safeIntro = s(dish.intro);
-                      const dishNameText = isChinese && safeNameCn ? safeNameCn : safeName;
-                      const dishNameFont = getFont(dishNameText, isChinese);
-                      return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
-                      <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;"><tbody><tr>
-                        <td style="width: ${sizing.dishIntroMargin}; vertical-align: top;"><span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">${String(index + 1).padStart(2, "0")}</span></td>
-                        <td style="vertical-align: top;"><span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${isBilingual && safeNameCn ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${safeNameCn}</span>` : ""}</td>
-                        <td style="vertical-align: top; text-align: right; white-space: nowrap;"><span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">${currencySymbol}${dish.cost}</span></td>
-                      </tr></tbody></table>
-                      <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(safeIntro, isChinese)};">${safeIntro}</p>
-                    </div>`;
-                    })
-                    .join("")}
-                </div>
-                <div style="padding-top: ${sizing.footerPadding}; border-top: 1px solid ${borderColor}; margin-top: 16px;">
-                  <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;"><tbody><tr>
-                    <td style="vertical-align: middle; font-size: ${sizing.manifestoFontSize}; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">Total per person</td>
-                    <td style="vertical-align: middle; text-align: right; font-size: ${sizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">${currencySymbol}${(menuData.totalCost / inputData.persons).toFixed(2)}</td>
-                  </tr></tbody></table>
-                  <p style="text-align: center; font-size: ${sizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
-                    Generated by Chef Yin • ${s(inputData.location)} • ${new Date(inputData.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
+      tempContainer = createOffscreenContainer();
+      tempContainer.innerHTML = buildFullMenuHtml();
+      const root = tempContainer.firstElementChild as HTMLElement;
+      fitToA4(root);
       const jpgFilename = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
-      await exportToJpg(root.firstElementChild as HTMLElement, jpgFilename, { scale: 3 });
+      await exportToJpg(root, jpgFilename, { scale: 3 });
     } finally {
       cleanupTempContainer(tempContainer);
     }
   };
 
-  /**
-   * Export Full Menu PDF using html2canvas (matches user experience)
-   */
   const exportMenuPdf = async () => {
     if (!currentTemplate) return;
-
     let tempContainer: HTMLDivElement | null = null;
-    const isChinese = inputData.language === "cn";
-    const isBilingual = inputData.language === "bilingual";
-    const fontSerif = ENGLISH_FONT_FAMILY;
-    const fontSerifCn = CHINESE_FONT_FAMILY;
-
     try {
-      tempContainer = document.createElement("div");
-      tempContainer.style.position = "fixed";
-      tempContainer.style.left = "0";
-      tempContainer.style.top = "0";
-      tempContainer.style.opacity = "0";
-      tempContainer.style.pointerEvents = "none";
-      tempContainer.style.zIndex = "-9999";
-      document.body.appendChild(tempContainer);
-
-      const root = document.createElement("div");
-      tempContainer.appendChild(root);
-
-      const getFont = (text: string, preferChinese = false) => {
-        if (isChinese || preferChinese) return fontSerifCn;
-        return containsChinese(text) ? fontSerifCn : fontSerif;
-      };
-
-      const hexToRgba = (hex: string, opacity: number) => {
-        if (hex.startsWith("hsl")) {
-          return hex.replace("hsl(", "hsla(").replace(")", `, ${opacity})`);
-        }
-        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-        if (result) {
-          const r = parseInt(result[1], 16);
-          const g = parseInt(result[2], 16);
-          const b = parseInt(result[3], 16);
-          return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-        }
-        return `${hex}${Math.round(opacity * 255)
-          .toString(16)
-          .padStart(2, "0")}`;
-      };
-
-      const primaryColorForBorder = currentTemplate.primaryColor || currentTemplate.accentColor;
-      const inlinePatternSvg = getInlinePatternSvg(
-        currentTemplate.patternId as PatternId,
-        primaryColorForBorder,
-        currentTemplate.variant,
-        A4_WIDTH,
-        A4_HEIGHT
-      );
-      const inlineTextureSvg = getInlineTextureSvg(
-        currentTemplate.textureId as TextureId,
-        currentTemplate.variant,
-        A4_WIDTH,
-        A4_HEIGHT
-      );
-
-      const borderColor = hexToRgba(currentTemplate.textColor, 0.12);
-      const borderColorLight = hexToRgba(currentTemplate.textColor, 0.08);
-      const titleText = s(
-        isChinese && menuData.carteBlanche.phraseCn
-          ? menuData.carteBlanche.phraseCn
-          : menuData.carteBlanche.phrase
-      );
-      const titleFont = getFont(titleText, isChinese);
-
-      const showCulturalBadge =
-        currentTemplate.moodName &&
-        currentTemplate.seasonName &&
-        currentTemplate.seasonName !== "Standard";
-      const culturalBadgeHtml = showCulturalBadge
-        ? `<p style="font-size: 10px; opacity: 0.5; margin-top: 8px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0; font-family: ${fontSerif};">
-            ${s(currentTemplate.seasonName)} · ${s(currentTemplate.moodName)}
-          </p>`
-        : "";
-
-      const currencySymbol = inputData.currency || "$";
-
-      // Get dynamic sizing based on dish count
-      const sizing = getDynamicSizing(menuData.dishes.length);
-
-      root.innerHTML = `
-        <div style="width: ${A4_WIDTH}px; height: ${A4_HEIGHT}px; background: ${currentTemplate.background}; color: ${currentTemplate.textColor}; padding: ${PAGE_BORDER_MARGIN}px; box-sizing: border-box; font-family: ${fontSerif}; position: relative; overflow: hidden;">
-          ${inlinePatternSvg}
-          ${inlineTextureSvg}
-          <div style="width: 100%; height: 100%; border: none; position: relative;">
-            <div style="height: 100%; padding: 48px; box-sizing: border-box;">
-              <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
-                <p style="color: ${currentTemplate.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${fontSerif};">
-                  ${isChinese ? "全权委托" : "Carte Blanche"}
-                </p>
-                <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">
-                  ${titleText}
-                </h1>
-                ${
-                  isBilingual && menuData.carteBlanche.phraseCn
-                    ? `<p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${fontSerifCn};">${s(menuData.carteBlanche.phraseCn)}</p>`
-                    : ""
-                }
-                <p style="font-size: ${sizing.subtitleSize}; color: ${currentTemplate.accentColor}; margin: 0;">
-                  ${s(menuData.carteBlanche.symbol)}
-                </p>
-                ${culturalBadgeHtml}
-              </header>
-
-              <div style="text-align: center; padding: ${sizing.manifestoPadding} 0; margin-bottom: ${sizing.manifestoMargin}; border-top: 1px solid ${borderColor}; border-bottom: 1px solid ${borderColor};">
-                ${menuData.manifesto
-                  .map((line, i) => {
-                    const safe = s(line);
-                    return `
-                  <p style="font-style: italic; font-size: ${sizing.manifestoFontSize}; opacity: 0.8; margin: 0 0 ${i < menuData.manifesto.length - 1 ? "4px" : "0"} 0; font-family: ${getFont(safe, isChinese)};">
-                    ${safe}
-                  </p>
-                `;
-                  })
-                  .join("")}
-              </div>
-
-              <div>
-                ${menuData.dishes
-                  .map((dish, index) => {
-                    const safeName = s(dish.name);
-                    const safeNameCn = s(dish.nameCn);
-                    const safeIntro = s(dish.intro);
-                    const dishNameText = isChinese && safeNameCn ? safeNameCn : safeName;
-                    const dishNameFont = getFont(dishNameText, isChinese);
-                    return `
-                  <div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
-                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
-                      <tbody>
-                        <tr>
-                          <td style="width: ${sizing.dishIntroMargin}; vertical-align: top;">
-                            <table style="border-collapse: collapse;">
-                              <tbody>
-                                <tr>
-                                  <td style="vertical-align: top;">
-                                    <span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${fontSerif};">
-                                      ${String(index + 1).padStart(2, "0")}
-                                    </span>
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </td>
-                          <td style="vertical-align: top;">
-                            <span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">
-                              ${dishNameText}
-                            </span>
-                            ${
-                              isBilingual && safeNameCn
-                                ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${fontSerifCn};">${safeNameCn}</span>`
-                                : ""
-                            }
-                          </td>
-                          <td style="vertical-align: top; text-align: right; white-space: nowrap;">
-                            <span style="font-size: ${sizing.dishCostSize}; color: ${currentTemplate.accentColor}; font-family: ${fontSerif};">
-                              ${currencySymbol}${dish.cost}
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <p style="font-size: ${sizing.dishIntroSize}; opacity: 0.7; margin: 0 0 0 ${sizing.dishIntroMargin}; line-height: 1.4; font-family: ${getFont(safeIntro, isChinese)};">
-                      ${safeIntro}
-                    </p>
-                  </div>
-                `;
-                  })
-                  .join("")}
-              </div>
-
-              <div style="padding-top: ${sizing.footerPadding}; border-top: 1px solid ${borderColor}; margin-top: 16px;">
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
-                  <tbody>
-                    <tr>
-                      <td style="vertical-align: middle; font-size: ${sizing.manifestoFontSize}; opacity: 0.7; font-family: ${isChinese ? fontSerifCn : fontSerif};">Total per person</td>
-                      <td style="vertical-align: middle; text-align: right; font-size: ${sizing.titleSize}; font-weight: 500; font-family: ${fontSerif};">
-                       ${currencySymbol}${(menuData.totalCost / inputData.persons).toFixed(2)}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p style="text-align: center; font-size: ${sizing.dishIntroSize}; opacity: 0.5; margin: 0; font-family: ${isChinese ? fontSerifCn : fontSerif};">
-                  Generated by Chef Yin • ${s(inputData.location)} • ${new Date(inputData.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", { month: "long", day: "numeric", year: "numeric" })}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+      tempContainer = createOffscreenContainer();
+      tempContainer.innerHTML = buildFullMenuHtml();
+      const root = tempContainer.firstElementChild as HTMLElement;
+      fitToA4(root);
 
       await document.fonts.ready;
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
-      await exportToPdf(root.firstElementChild as HTMLElement, filename);
-
-      cleanupTempContainer(tempContainer);
-      tempContainer = null;
+      await exportToPdf(root, filename);
     } finally {
       cleanupTempContainer(tempContainer);
     }
   };
 
-  /**
-   * Export Individual Dishes PDF with full recipe content
-   * Matches the RecipeModal view: safety banner, cook time, servings, intro, ingredients, steps, tips, provenance
-   *
-   * CHANGELOG v3 (final):
-   * - ALL layouts are now pure HTML <table> — zero flexbox, zero inline-block, zero CSS circles
-   * - Bullets use text characters "•" instead of styled <div> circles
-   * - Step numbers use plain text in a table cell with background color, no border-radius tricks
-   * - Intro line uses a cell left-border instead of a separate <div> bar
-   * - Icons use <img> data-URIs inside fixed-width <td> cells
-   * - html2canvas renders tables with pixel-perfect fidelity
-   */
   const exportDishesPdf = async () => {
     let tempContainer: HTMLDivElement | null = null;
-    const isChinese = inputData.language === "cn";
-    const isBilingual = inputData.language === "bilingual";
-
     try {
-      tempContainer = document.createElement("div");
-      // CRITICAL: Use fixed positioning at origin with opacity 0 instead of left: -9999px.
-      // html2canvas computes element coordinates relative to the viewport.
-      // Offscreen elements (left: -9999px) get miscalculated positions causing icons/elements to "float".
-      tempContainer.style.position = "fixed";
-      tempContainer.style.left = "0";
-      tempContainer.style.top = "0";
-      tempContainer.style.opacity = "0";
-      tempContainer.style.pointerEvents = "none";
-      tempContainer.style.zIndex = "-9999";
-      document.body.appendChild(tempContainer);
+      tempContainer = createOffscreenContainer();
 
       const { default: jsPDF } = await import("jspdf");
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true,
-      });
-
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
       for (let i = 0; i < menuData.dishes.length; i++) {
         if (i > 0) pdf.addPage();
-
-        const dish = menuData.dishes[i];
-        const root = document.createElement("div");
-        tempContainer.innerHTML = "";
-        tempContainer.appendChild(root);
-
-        const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
-        const fontFamily = getFontFamily(dishNameText, isChinese);
-        const chineseFontFamily = CHINESE_FONT_FAMILY;
-        const englishFontFamily = ENGLISH_FONT_FAMILY;
-
-        // --- Ingredients: flat two-column table, text bullet "•" ---
-        const rawIngredients = dish.recipe?.ingredients
-          ? Array.isArray(dish.recipe.ingredients)
-            ? dish.recipe.ingredients
-            : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`)
-          : [];
-
-        let ingredientsTableRows = "";
-        for (let r = 0; r < rawIngredients.length; r += 2) {
-          const left = rawIngredients[r];
-          const right = rawIngredients[r + 1];
-          ingredientsTableRows += `
-            <tr>
-              <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
-              <td style="vertical-align: middle; padding: 4px 16px 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
-              ${
-                right != null
-                  ? `
-                <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
-                <td style="vertical-align: middle; padding: 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
-              `
-                  : `<td></td><td></td>`
-              }
-            </tr>`;
-        }
-
-        const ingredientsHtml =
-          rawIngredients.length > 0
-            ? `
-          <table style="width: 100%; border-collapse: collapse;">
-            <tbody>${ingredientsTableRows}</tbody>
-          </table>`
-            : "";
-
-        // --- Steps: FLAT single table for ALL steps (no nested tables) ---
-        const stepsHtml = dish.recipe?.steps
-          ? `<table style="width: 100%; border-collapse: collapse;">
-              <tbody>
-                ${dish.recipe.steps
-                  .map((step, idx) => {
-                    const numEmojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
-                    const numIcon = idx < numEmojis.length ? numEmojis[idx] : `${idx + 1}.`;
-                    return `
-                  <tr>
-                    <td style="width: 26px; vertical-align: middle; padding: 2px 8px 10px 0; font-size: 13px; line-height: 1.6;">
-                      ${numIcon}
-                    </td>
-                    <td style="vertical-align: middle; padding: 2px 0 10px 0; font-size: 12px; color: #57534E; line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">
-                      ${step}
-                    </td>
-                  </tr>`;
-                  })
-                  .join("")}
-              </tbody>
-            </table>`
-          : "";
-
-        // --- Tips: Unicode icon, no <img>, no nested table ---
-        const tipsHtml = dish.recipe?.tips
-          ? `
-            <div style="background: rgba(184,134,11,0.04); padding: 10px 14px; margin-top: 20px;">
-              <table style="border-collapse: collapse; margin-bottom: 4px;">
-                <tbody>
-                  <tr>
-                    <td style="width: 20px; vertical-align: middle; padding-right: 6px; font-size: 13px;">${UNICODE_ICONS.lightbulb}</td>
-                    <td style="vertical-align: middle;">
-                      <span style="font-size: 11px; font-weight: 600; color: #92400E; letter-spacing: 0.05em; text-transform: uppercase; font-family: ${englishFontFamily};">Chef's Tips</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <p style="font-size: 11px; color: #57534E; margin: 0; line-height: 1.6; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">
-                ${dish.recipe.tips}
-              </p>
-            </div>`
-          : "";
-
-        // --- Provenance: flat table rows ---
-        const provRows = [
-          dish.harvestCoords &&
-            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Origin: ${dish.harvestCoords}</td></tr>`,
-          dish.harvestTime &&
-            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Season: ${dish.harvestTime}</td></tr>`,
-          dish.flavorMolecule &&
-            `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">Key: ${dish.flavorMolecule}</td></tr>`,
-        ].filter(Boolean);
-
-        const provenanceHtml =
-          provRows.length > 0
-            ? `<div style="border-top: 1px solid rgba(120,113,108,0.1); padding-top: 16px; margin-top: 16px;">
-              <p style="font-size: 10px; font-weight: 600; color: #92400E; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; font-family: ${englishFontFamily};">Provenance</p>
-              <table style="border-collapse: collapse;"><tbody>${provRows.join("")}</tbody></table>
-            </div>`
-            : "";
-
-        // --- Cook time + servings: FLAT single-row table, Unicode icons, NO nested tables ---
-        const metaItems: string[] = [];
-        if (dish.recipe?.cookingTime) {
-          metaItems.push(
-            `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`
-          );
-        }
-        if (dish.recipe?.servings) {
-          metaItems.push(
-            `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`
-          );
-        }
-
-        const metaHtml =
-          metaItems.length > 0
-            ? `<table style="border-collapse: collapse; margin-bottom: 20px;"><tbody><tr>${metaItems.join("")}</tr></tbody></table>`
-            : "";
-
-        const safeDishName = s(dish.name);
-        const safeDishNameCn = s(dish.nameCn);
-        const safeDishIntro = s(dish.intro);
-        root.innerHTML = `
-          <div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(42, 20%, 97%) 0%, hsl(40, 16%, 95%) 100%); color: #44403C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
-            <div style="text-align: center; margin-bottom: 24px;">
-              <p style="font-size: 10px; color: #A8A29E; margin-bottom: 8px; letter-spacing: 0.05em;">
-                Dish ${i + 1} of ${menuData.dishes.length}
-              </p>
-              <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: #292524; font-family: ${fontFamily};">
-                ${safeDishName}${isBilingual && safeDishNameCn ? `, ${safeDishNameCn}` : ""}
-              </h1>
-              ${
-                !isBilingual && safeDishNameCn && isChinese
-                  ? ""
-                  : safeDishNameCn && !isBilingual
-                    ? `<p style="font-size: 18px; color: #78716C; margin: 0; font-family: ${chineseFontFamily};">${safeDishNameCn}</p>`
-                    : ""
-              }
-            </div>
-
-            <!-- Safety Banner: Unicode icon, flat table -->
-            <div style="background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); padding: 10px 14px; margin-bottom: 24px;">
-              <table style="width: 100%; border-collapse: collapse;">
-                <tbody>
-                  <tr>
-                    <td style="width: 22px; vertical-align: middle; padding-right: 8px; font-size: 14px; color: #D97706;">${UNICODE_ICONS.warning}</td>
-                    <td style="vertical-align: middle;">
-                      <p style="font-size: 11px; font-weight: 600; color: #92400E; margin: 0 0 3px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">Safety First</p>
-                      <p style="font-size: 10px; color: #78716C; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">
-                        AI-generated recipes require verification. Consult food safety guidelines and use a thermometer for proteins. Allergen warnings may not be comprehensive.
-                      </p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            ${metaHtml}
-
-            <!-- Intro -->
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
-              <tbody>
-                <tr>
-                  <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 13px;">📝</td>
-                  <td style="vertical-align: middle;">
-                    <p style="font-style: italic; color: #78716C; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(safeDishIntro, isChinese)};">
-                      ${safeDishIntro}
-                    </p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            ${
-              rawIngredients.length > 0
-                ? `
-              <div style="margin-bottom: 24px;">
-                <table style="border-collapse: collapse; margin-bottom: 12px;">
-                  <tbody>
-                    <tr>
-                      <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 14px; color: #92400E;">${UNICODE_ICONS.chefHat}</td>
-                      <td style="vertical-align: middle;">
-                        <span style="font-size: 15px; font-weight: 500; color: #44403C; font-family: ${englishFontFamily};">Ingredients</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                ${ingredientsHtml}
-              </div>`
-                : ""
-            }
-
-            ${
-              dish.recipe?.steps
-                ? `
-              <div style="margin-bottom: 16px;">
-                <p style="font-size: 15px; font-weight: 500; color: #44403C; margin: 0 0 12px 0; font-family: ${englishFontFamily};">Instructions</p>
-                ${stepsHtml}
-              </div>`
-                : ""
-            }
-
-            ${tipsHtml}
-
-            ${provenanceHtml}
-
-            <div style="padding-top: 24px; text-align: center;">
-              <p style="font-size: 10px; color: #B0B0B0; font-family: ${englishFontFamily};">Generated by Chef Yin</p>
-            </div>
-          </div>
-        `;
-
-        const canvas = await captureCanvas(root.firstElementChild as HTMLElement, {
-          scale: PDF_PRESS_QUALITY.canvasScale,
+        const dish = sanitizeDishForTemplate(menuData.dishes[i]);
+        tempContainer.innerHTML = buildDishHtml({
+          dish,
+          dishIndex: i,
+          totalDishes: menuData.dishes.length,
+          language: inputData.language,
         });
+        const root = tempContainer.firstElementChild as HTMLElement;
 
+        const canvas = await captureCanvas(root, { scale: PDF_PRESS_QUALITY.canvasScale });
         const imgData = canvas.toDataURL("image/jpeg", 0.98);
         // Press Quality: SLOW compression for maximum fidelity
         pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
       }
-
-      cleanupTempContainer(tempContainer);
-      tempContainer = null;
 
       pdf.save(`eatae-dishes-${menuId.slice(0, 8)}.pdf`);
     } finally {
@@ -818,19 +300,13 @@ export function AdminExportDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4 overflow-y-auto flex-1">
-          {/* Scope Selection */}
           <div className="space-y-3">
             <Label className="text-sm font-medium">Scope</Label>
             <RadioGroup
               value={scope}
               onValueChange={(v) => {
                 setScope(v as ExportScope);
-                // Show templates automatically when Full Menu is selected
-                if (v === "menu") {
-                  setShowTemplates(true);
-                } else {
-                  setShowTemplates(false);
-                }
+                setShowTemplates(v === "menu");
               }}
               className="space-y-2"
             >
@@ -867,11 +343,7 @@ export function AdminExportDialog({
                                 setShowTemplates(!showTemplates);
                               }}
                             >
-                              {showTemplates ? (
-                                <ChevronUp className="h-3 w-3" />
-                              ) : (
-                                <ChevronDown className="h-3 w-3" />
-                              )}
+                              {showTemplates ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                             </Button>
                           )}
                         </div>
@@ -879,7 +351,6 @@ export function AdminExportDialog({
                       </Label>
                     </div>
 
-                    {/* Template selector for Full Menu - horizontal scroll */}
                     {option.value === "menu" &&
                       scope === "menu" &&
                       showTemplates &&
@@ -899,10 +370,7 @@ export function AdminExportDialog({
                                       : "border-border hover:border-gold/50 hover:bg-muted/50"
                                   )}
                                 >
-                                  <div
-                                    className="h-8 rounded-md mb-1.5 border"
-                                    style={{ background: template.background }}
-                                  />
+                                  <div className="h-8 rounded-md mb-1.5 border" style={{ background: template.background }} />
                                   <p className="text-xs font-medium truncate">{template.name}</p>
                                   {template.seasonName !== "Standard" && (
                                     <p className="text-[10px] text-muted-foreground truncate">
@@ -924,7 +392,6 @@ export function AdminExportDialog({
             </RadioGroup>
           </div>
 
-          {/* Format Selection */}
           <div className="space-y-3">
             <Label className="text-sm font-medium">Format</Label>
             <RadioGroup
@@ -932,7 +399,6 @@ export function AdminExportDialog({
               onValueChange={(v) => {
                 const newFormat = v as ExportFormat;
                 setFormat(newFormat);
-                // JPG only supports Full Menu
                 if (newFormat === "jpg" && scope !== "menu") {
                   setScope("menu");
                   setShowTemplates(true);
@@ -950,11 +416,7 @@ export function AdminExportDialog({
                       : "border-border hover:bg-muted/50"
                   )}
                 >
-                  <RadioGroupItem
-                    value={option.value}
-                    id={`format-${option.value}`}
-                    className="mt-0.5"
-                  />
+                  <RadioGroupItem value={option.value} id={`format-${option.value}`} className="mt-0.5" />
                   <Label htmlFor={`format-${option.value}`} className="flex-1 cursor-pointer">
                     <span className="font-medium">{option.label}</span>
                     <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
