@@ -138,3 +138,76 @@ export async function createMultiPagePdf(
 
 /** Re-export for convenience so call sites only import from this module. */
 export { captureCanvas };
+
+/**
+ * Mount the rendered HTML into an offscreen but on-canvas-friendly container.
+ * Uses fixed positioning + opacity 0 (rather than left:-9999px) because
+ * html2canvas computes coordinates relative to the viewport.
+ */
+export function createOffscreenContainer(): HTMLDivElement {
+  const c = document.createElement("div");
+  c.style.position = "fixed";
+  c.style.left = "0";
+  c.style.top = "0";
+  c.style.opacity = "0";
+  c.style.pointerEvents = "none";
+  c.style.zIndex = "-9999";
+  document.body.appendChild(c);
+  return c;
+}
+
+/**
+ * Apply an overflow scale-down so an A4-width root stays within A4 page height.
+ */
+export function fitToA4(contentElement: HTMLElement): void {
+  const innerContent = contentElement.firstElementChild as HTMLElement | null;
+  contentElement.style.height = "auto";
+  if (innerContent) innerContent.style.height = "auto";
+  const naturalHeight = contentElement.scrollHeight;
+  const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
+  if (scaleFactor < 1) {
+    contentElement.style.transform = `scale(${scaleFactor})`;
+    contentElement.style.transformOrigin = "top left";
+    contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
+    contentElement.style.height = "auto";
+  } else {
+    contentElement.style.height = `${A4_HEIGHT}px`;
+  }
+}
+
+/**
+ * Render a per-dish multi-page PDF. The caller provides a function that
+ * returns the HTML for each dish; this helper handles the offscreen container,
+ * page breaks, capture, and download.
+ */
+export async function exportDishesPdf<T>(
+  dishes: T[],
+  menuId: string,
+  _language: string,
+  getDishHtml: (dish: T, dishIndex: number, totalDishes: number) => string
+): Promise<void> {
+  const tempContainer = createOffscreenContainer();
+  try {
+    const { default: jsPDF } = await import("jspdf");
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+
+    for (let i = 0; i < dishes.length; i++) {
+      if (i > 0) pdf.addPage();
+      tempContainer.innerHTML = getDishHtml(dishes[i], i, dishes.length);
+      const root = tempContainer.firstElementChild as HTMLElement;
+
+      const canvas = await captureCanvas(root, { scale: PDF_PRESS_QUALITY.canvasScale });
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
+    }
+
+    pdf.save(`eatae-dishes-${menuId.slice(0, 8)}.pdf`);
+  } finally {
+    if (tempContainer.parentNode) {
+      tempContainer.parentNode.removeChild(tempContainer);
+    }
+  }
+}
+
