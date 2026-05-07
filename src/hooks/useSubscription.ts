@@ -124,18 +124,13 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           pdfExportsAtCancel: subData.pdf_exports_at_cancel,
         });
       } else {
-        // Create default free subscription if none exists
-        const { data: newSub, error: createError } = await supabase
-          .from("subscriptions")
-          .insert({ user_id: user.id, tier: "free", status: "active" })
-          .select()
-          .single();
-
-        if (createError) throw createError;
-
+        // No row yet — the handle_new_user_tier trigger creates the free
+        // subscription on signup, and check-subscription (service role) keeps
+        // it in sync. Surface a safe in-memory default; do not write from the
+        // client (RLS blocks subscription writes to prevent tier escalation).
         setSubscription({
-          id: newSub.id,
-          userId: newSub.user_id,
+          id: "",
+          userId: user.id,
           tier: "free",
           billingCycle: null,
           status: "active",
