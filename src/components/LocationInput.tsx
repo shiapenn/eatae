@@ -1,7 +1,7 @@
 // Location Input with Google Places Autocomplete + i18n support
 // Falls back to Nominatim search if Google Places fails to load
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { MapPin, Loader2, X, Navigation, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
