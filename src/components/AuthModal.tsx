@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,17 +8,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { Loader2, Mail, Check, X, Eye, EyeOff } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-
-type AuthMode = "signin" | "signup";
-type AuthStep = "email" | "password" | "check-email";
+import { useAuthForm, type AuthMode } from "@/hooks/useAuthForm";
 
 // Enhanced messaging context from silent triggers
 export interface EnhancedAuthContext {
@@ -45,28 +40,35 @@ export function AuthModal({
   enhancedContext,
 }: AuthModalProps) {
   const { t } = useLanguage();
-  const [mode, setMode] = useState<AuthMode>(defaultMode);
-  const [step, setStep] = useState<AuthStep>("email");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [checkingEmail] = useState(false);
-
-  // Password validation states
-  const hasMinLength = password.length >= 8;
-  const hasNumber = /\d/.test(password);
-  const isPasswordValid = hasMinLength && hasNumber;
-
-  useEffect(() => {
-    if (!open) return;
-    setMode(defaultMode);
-    setStep("email");
-    setEmail("");
-    setPassword("");
-  }, [open, defaultMode]);
-
-  const normalizedEmail = email.trim().toLowerCase();
+  const form = useAuthForm({
+    open,
+    defaultMode,
+    onClose: () => onOpenChange(false),
+  });
+  const {
+    mode,
+    step,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    showPassword,
+    setShowPassword,
+    loading,
+    checkingEmail,
+    hasMinLength,
+    hasNumber,
+    isPasswordValid,
+    normalizedEmail,
+    handleGoogleAuth,
+    handleEmailContinue,
+    handleSignIn,
+    handleSignUp,
+    handleForgotPassword,
+    handleEditEmail,
+    switchMode,
+    restartSignup,
+  } = form;
 
   // Determine enhanced title and subtitle based on context
   const getEnhancedTitle = () => {
@@ -90,141 +92,6 @@ export function AuthModal({
       return t.auth.enhancedDietarySubtitle || t.auth.signUpSubtitle;
     }
     return t.auth.signUpSubtitle;
-  };
-
-  const handleGoogleAuth = async () => {
-    setLoading(true);
-    try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (error) toast.error(error.message);
-    } catch {
-      toast.error(t.messages.googleSignInFailed);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEmailContinue = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!normalizedEmail) {
-      toast.error(t.messages.pleaseEnterEmail);
-      return;
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(normalizedEmail)) {
-      toast.error(t.messages.pleaseEnterValidEmail);
-      return;
-    }
-
-    // Simply proceed to password step without checking if user exists
-    // This avoids the rate limiting issue from dummy signUp calls
-    // The actual signin/signup will determine if user exists
-    setStep("password");
-  };
-
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!password) {
-      toast.error(t.auth.enterPassword);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password,
-      });
-
-      if (error) {
-        // If password login fails, offer magic link
-        if (error.message.includes("Invalid login credentials")) {
-          toast.error(t.auth.invalidCredentials);
-        } else {
-          toast.error(error.message);
-        }
-        return;
-      }
-
-      onOpenChange(false);
-    } catch {
-      toast.error(t.messages.somethingWentWrong);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!isPasswordValid) {
-      toast.error(t.auth.passwordRequirements);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: {
-          emailRedirectTo: window.location.origin,
-        },
-      });
-
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-
-      setStep("check-email");
-    } catch {
-      toast.error(t.messages.somethingWentWrong);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    if (!normalizedEmail) {
-      toast.error(t.messages.pleaseEnterEmail);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${window.location.origin}/account/settings`,
-      });
-
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-
-      toast.success(t.auth.passwordResetSent);
-    } catch {
-      toast.error(t.messages.somethingWentWrong);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEditEmail = () => {
-    setStep("email");
-    setPassword("");
-  };
-
-  const switchMode = () => {
-    setMode(mode === "signin" ? "signup" : "signin");
-    setStep("email");
-    setPassword("");
   };
 
   const TermsText = () => (
