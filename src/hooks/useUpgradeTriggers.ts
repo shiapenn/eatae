@@ -436,7 +436,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
 
   // Limit check functions - return true if limit is reached
   const checkMenuGenerationLimit = useCallback(
-    (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
+    (usage: UsageCounters, limits: TierLimits, _tier: SubscriptionTier): boolean => {
       if (limits.weeklyMenuLimit === -1) return false;
       return usage.weeklyMenus >= limits.weeklyMenuLimit;
     },
@@ -449,7 +449,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
   }, []);
 
   const checkPdfExportLimit = useCallback(
-    (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
+    (usage: UsageCounters, limits: TierLimits, _tier: SubscriptionTier): boolean => {
       if (limits.weeklyPdfLimit === -1) return false;
       return usage.weeklyPdfs >= limits.weeklyPdfLimit;
     },
@@ -457,7 +457,7 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
   );
 
   const checkSavedMenusLimit = useCallback(
-    (usage: UsageCounters, limits: TierLimits, tier: SubscriptionTier): boolean => {
+    (usage: UsageCounters, limits: TierLimits, _tier: SubscriptionTier): boolean => {
       if (limits.savedMenuLimit === -1) return false;
       return usage.totalSavedMenus >= limits.savedMenuLimit;
     },
