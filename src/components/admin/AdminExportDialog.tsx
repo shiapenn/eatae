@@ -38,7 +38,7 @@ import {
   fitToA4,
   exportDishesPdf,
 } from "@/lib/pdf/pdfExporter";
-import { A4_HEIGHT, A4_WIDTH } from "@/lib/pdf/types";
+
 import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
 import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
 
