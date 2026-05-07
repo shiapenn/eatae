@@ -3,7 +3,7 @@
  * CSS generation for cultural visual identity elements in PDF exports
  */
 
-import { BORDER_TOKENS, BorderId } from "@/data/design-tokens/borders";
+import { BorderId } from "@/data/design-tokens/borders";
 import { PatternId } from "@/data/design-tokens/patterns";
 import { TextureId } from "@/data/design-tokens/textures";
 
@@ -386,7 +386,7 @@ export function getMoodGradient(
   moodId: string,
   seasonId: string,
   primaryColor: string,
-  variant: "light" | "balanced" | "dark"
+  _variant: "light" | "balanced" | "dark"
 ): string {
   switch (moodId) {
     case "celebration":

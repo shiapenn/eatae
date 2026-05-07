@@ -22,7 +22,7 @@ export default function Pricing() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { subscription, refreshUsage } = useSubscription(user);
-  const { createCheckout, checkSubscription, openCustomerPortal, stripeStatus, isLoading } =
+  const { createCheckout, checkSubscription, openCustomerPortal, stripeStatus } =
     useStripeSubscription(user);
   const { t } = useLanguage();
 
@@ -92,8 +92,8 @@ export default function Pricing() {
 
     // Determine tier hierarchy
     const tierOrder: Record<SubscriptionTier, number> = { free: 0, home_chef: 1, pro_host: 2 };
-    const isUpgrade = tierOrder[tierId] > tierOrder[currentTier];
-    const isDowngradeToFree = tierId === "free";
+    const _isUpgrade = tierOrder[tierId] > tierOrder[currentTier];
+    const _isDowngradeToFree = tierId === "free";
 
     // 5.2 Free Plan User
     if (currentTier === "free") {

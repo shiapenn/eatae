@@ -9,7 +9,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Lock, Download, FileText, Check } from "lucide-react";
+import { FileText, Check } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GeneratedMenu, MenuInput } from "@/types/menu";
 
@@ -25,7 +25,7 @@ export function WatermarkedPdfPreview({
   open,
   onOpenChange,
   menu,
-  input,
+  input: _input,
   onSignUp,
 }: WatermarkedPdfPreviewProps) {
   const { t } = useLanguage();

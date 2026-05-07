@@ -12,7 +12,7 @@
  *   To offload to an edge function, replace exported functions with fetch calls.
  */
 
-import { Solar, Lunar, JieQi } from "lunar-typescript";
+import { Solar, Lunar } from "lunar-typescript";
 
 // UTC+8 offset in milliseconds
 const UTC8_OFFSET_MS = 8 * 60 * 60 * 1000;

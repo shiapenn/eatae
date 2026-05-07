@@ -8,8 +8,6 @@ import {
   TierConfig,
   getMonthlyEquivalent,
   getAnnualSavings,
-  SubscriptionTier,
-  BillingCycle,
 } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";

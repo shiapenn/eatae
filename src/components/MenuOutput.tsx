@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function MenuOutput({
   onMenuSaved,
   menuId,
   menuStatus,
-  menuOwnerId,
+  menuOwnerId: _menuOwnerId,
 }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -309,7 +309,7 @@ export function MenuOutput({
     setShowAuthModal(true);
   };
 
-  const handleAuthFromTeaser = () => {
+  const _handleAuthFromTeaser = () => {
     setShowRecipeTeaser(false);
     setShowAuthModal(true);
   };

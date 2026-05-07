@@ -18,7 +18,7 @@ import {
   UpgradeTriggerMessage,
   UpgradeTriggerType,
 } from "@/hooks/useUpgradeTriggers";
-import { SubscriptionTier, getTierConfig, TIER_CONFIGS } from "@/types/subscription";
+import { SubscriptionTier, getTierConfig } from "@/types/subscription";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -67,9 +67,9 @@ export function UpgradeTriggerModal({
   currentTier,
   onUpgrade,
   onSignUp,
-  isGuest = false,
+  isGuest: _isGuest = false,
 }: UpgradeTriggerModalProps) {
-  const { t, language } = useLanguage();
+  const { t, language: _language } = useLanguage();
   const [isAnnual, setIsAnnual] = useState(true); // Default to annual billing
 
   if (!context || !message) return null;

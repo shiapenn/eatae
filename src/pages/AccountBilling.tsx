@@ -26,11 +26,10 @@ import { useLanguage } from "@/i18n/LanguageContext";
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
+  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
   const {
     openCustomerPortal,
     createCheckout,
-    checkSubscription,
     stripeStatus,
     isLoading: stripeLoading,
   } = useStripeSubscription(user);

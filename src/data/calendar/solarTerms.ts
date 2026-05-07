@@ -11,13 +11,7 @@
  *   solar term definitions. `SOLAR_TERM_DEF_MAP` provides O(1) lookups.
  */
 
-import {
-  getSolarTermsForYear,
-  daysBetween,
-  toUTC8,
-  SolarTermInfo,
-  getSolarTermEnglishName,
-} from "./calendarCore";
+import { getSolarTermsForYear, daysBetween, toUTC8 } from "./calendarCore";
 
 /**
  * Extended solar term definition with visual identity

@@ -4,7 +4,7 @@
 import { Lock, ChefHat, Clock, Users, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dish } from "@/types/menu";
-import { cn } from "@/lib/utils";
+
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RecipeSafetyBanner } from "@/components/legal";
 

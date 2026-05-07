@@ -2,20 +2,19 @@
 // Display Name, Email, and Password management
 
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock, CreditCard } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Mail, User as UserIcon, Lock } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { useAvatar } from "@/hooks/useAvatar";
 import { LegalFooter } from "@/components/legal";
 import { DeleteAccountSection } from "@/components/account";
 import { ProfileAvatarUpload } from "@/components/account/ProfileAvatarUpload";
-import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 // Constants

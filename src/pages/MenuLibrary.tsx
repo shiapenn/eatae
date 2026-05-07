@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Badge } from "@/components/ui/badge";
+
 import { CURRENCIES } from "@/types/menu";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "@/components/AppHeader";

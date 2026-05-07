@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { Loader2, Mail, ArrowLeft, Check, X, Eye, EyeOff } from "lucide-react";
+import { Loader2, Mail, Check, X, Eye, EyeOff } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Link } from "react-router-dom";
@@ -41,7 +41,7 @@ export function AuthModal({
   open,
   onOpenChange,
   defaultMode = "signup",
-  onAuthenticated,
+  onAuthenticated: _onAuthenticated,
   enhancedContext,
 }: AuthModalProps) {
   const { t } = useLanguage();
@@ -51,7 +51,7 @@ export function AuthModal({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [_checkingEmail, _setCheckingEmail] = useState(false);
 
   // Password validation states
   const hasMinLength = password.length >= 8;
