@@ -361,7 +361,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   // IME composition handlers - MODIFIED
   const handleCompositionStart = () => {
-    console.log("🎯 IME Composition started");
     isComposingRef.current = true;
   };
 
@@ -370,7 +369,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
-    console.log("✅ IME Composition ended:", e.currentTarget.value);
     isComposingRef.current = false;
 
     const finalValue = e.currentTarget.value;
