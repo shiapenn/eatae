@@ -22,7 +22,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { PdfTemplate, getTemplatesForAtmosphere, generateSafeFilename } from "@/lib/pdfTemplates";
+import { PdfTemplate, getTemplatesForAtmosphere } from "@/lib/pdf/templates";
+import { generateSafeFilename } from "@/lib/pdf/pdfUtils";
 import { sanitizeField } from "@/lib/sanitize";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
 import { exportToPdf } from "@/lib/pdf/pdfExporter";
