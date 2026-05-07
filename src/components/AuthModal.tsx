@@ -139,10 +139,7 @@ export function AuthModal({
             <p className="text-center text-sm text-stone">
               {t.auth.didntReceive}{" "}
               <button
-                onClick={() => {
-                  setStep("email");
-                  setMode("signup");
-                }}
+                onClick={restartSignup}
                 className="text-gold hover:text-gold-dark font-medium transition-colors"
                 type="button"
               >
