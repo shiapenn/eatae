@@ -84,7 +84,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const [isSearching, setIsSearching] = useState(false);
 
   // Selected location for external access
-  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
+  const [_selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -163,7 +163,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [useFallback]);
 
-  const normalized = useMemo(() => value.trim(), [value]);
+  const _normalized = useMemo(() => value.trim(), [value]);
 
   // NEW: Separate function to perform search
   const performSearch = useCallback(
@@ -361,7 +361,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
 
   // IME composition handlers - MODIFIED
   const handleCompositionStart = () => {
-    console.log("🎯 IME Composition started");
     isComposingRef.current = true;
   };
 
@@ -370,7 +369,6 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
-    console.log("✅ IME Composition ended:", e.currentTarget.value);
     isComposingRef.current = false;
 
     const finalValue = e.currentTarget.value;

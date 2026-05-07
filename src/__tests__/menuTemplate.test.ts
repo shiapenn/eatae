@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildMenuHtml, type MenuTemplateInput } from "@/lib/pdf/menuTemplate";
-import { STANDARD_TEMPLATES } from "@/lib/pdfTemplates";
+import { STANDARD_TEMPLATES } from "@/lib/pdf/templates";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
 
 const FIXTURE_MENU = {

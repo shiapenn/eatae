@@ -11,14 +11,9 @@
  *   The deduplication logic prefers festivals over solar terms for shared names.
  */
 
-import { toUTC8, daysBetween, getSolarTermsForYear, SolarTermInfo } from "../calendar/calendarCore";
-import { FESTIVALS, getFestivalsNearDate, FestivalOccurrence } from "../calendar/festivals";
-import {
-  SOLAR_TERMS,
-  getSolarTermsNearDate,
-  SolarTermOccurrence,
-  buildSolarTermDateMap,
-} from "../calendar/solarTerms";
+import { toUTC8 } from "../calendar/calendarCore";
+import { getFestivalsNearDate } from "../calendar/festivals";
+import { getSolarTermsNearDate, buildSolarTermDateMap } from "../calendar/solarTerms";
 import {
   VisualIdentity,
   getFestivalVisualIdentity,

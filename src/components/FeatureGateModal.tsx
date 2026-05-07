@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GatedFeature } from "@/hooks/useAuthGate";
-import { cn } from "@/lib/utils";
+
 
 interface FeatureGateModalProps {
   open: boolean;

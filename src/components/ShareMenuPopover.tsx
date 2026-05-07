@@ -34,7 +34,7 @@ ${menuUrl}`;
       await navigator.clipboard.writeText(linkText);
       toast.success(t.messages.linkCopied);
       setOpen(false);
-    } catch (error) {
+    } catch (_error) {
       toast.error(t.messages.failedToCopyLink);
     } finally {
       setCopyingLink(false);
@@ -48,7 +48,7 @@ ${menuUrl}`;
       await navigator.clipboard.writeText(summary);
       toast.success(t.messages.summaryCopied);
       setOpen(false);
-    } catch (error) {
+    } catch (_error) {
       toast.error(t.messages.failedToCopySummary);
     } finally {
       setCopyingSummary(false);

@@ -1,7 +1,7 @@
 import { X, Clock, Users, ChefHat, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dish } from "@/types/menu";
-import { cn } from "@/lib/utils";
+
 import { RecipeSafetyBanner } from "@/components/legal";
 import { useLanguage } from "@/i18n/LanguageContext";
 

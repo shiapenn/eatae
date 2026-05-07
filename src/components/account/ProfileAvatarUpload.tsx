@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Camera, User as UserIcon } from "lucide-react";
+import { Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";

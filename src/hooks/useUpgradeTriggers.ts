@@ -3,7 +3,6 @@
 // Supports Free→Home Chef and Home Chef→Pro Host conversions
 
 import { useState, useCallback, useMemo } from "react";
-import { User } from "@supabase/supabase-js";
 import { SubscriptionTier, UsageCounters, TierLimits, getTierConfig } from "@/types/subscription";
 import { USAGE_LIMITS } from "@/config/usageLimits";
 

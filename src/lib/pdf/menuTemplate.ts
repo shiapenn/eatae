@@ -24,7 +24,7 @@ import {
   getInlineTextureSvg,
   PAGE_BORDER_MARGIN,
 } from "@/lib/pdfVisualElements";
-import type { PdfTemplate } from "@/lib/pdfTemplates";
+import type { PdfTemplate } from "@/lib/pdf/templates";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
 import type { BorderId } from "@/data/design-tokens/borders";
@@ -131,9 +131,7 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
 
   // Title text + font selection
   const titleText =
-    isChinese && menu.carteBlanche.phraseCn
-      ? menu.carteBlanche.phraseCn
-      : menu.carteBlanche.phrase;
+    isChinese && menu.carteBlanche.phraseCn ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase;
   const titleFont = getFontFamily(titleText, isChinese);
 
   // Cultural badge (Season · Mood)
@@ -183,10 +181,11 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
     .join("");
 
   // Footer date
-  const formattedDate = new Date(input.date).toLocaleDateString(
-    isChinese ? "zh-CN" : "en-US",
-    { month: "long", day: "numeric", year: "numeric" }
-  );
+  const formattedDate = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
   const footerFont = isChinese ? FONT_SERIF_CN : FONT_SERIF_EN;
   const perPersonTotal = formatCost(menu.totalCost / input.persons);
 
