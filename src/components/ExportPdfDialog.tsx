@@ -163,7 +163,15 @@ export function ExportPdfDialog({
       };
       return buildMenuHtml(params);
     },
-    [sanitizedMenu, sanitizedLocation, input.date, input.persons, input.language, currencySymbol, i18nBundle]
+    [
+      sanitizedMenu,
+      sanitizedLocation,
+      input.date,
+      input.persons,
+      input.language,
+      currencySymbol,
+      i18nBundle,
+    ]
   );
 
   const cleanupTempContainer = useCallback((container: HTMLElement | null) => {
@@ -239,7 +247,12 @@ export function ExportPdfDialog({
         </DialogHeader>
 
         <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
-          <div className={cn("border-b md:border-b-0 md:border-r bg-muted/30 flex-shrink-0", "md:w-64")}>
+          <div
+            className={cn(
+              "border-b md:border-b-0 md:border-r bg-muted/30 flex-shrink-0",
+              "md:w-64"
+            )}
+          >
             <div className="p-3 md:p-4">
               <p className="text-xs md:text-sm font-medium mb-2 md:mb-3">
                 {isStandard
@@ -261,7 +274,10 @@ export function ExportPdfDialog({
                             : "border-border hover:border-gold/50 hover:bg-muted/50"
                         )}
                       >
-                        <div className="h-8 rounded-md mb-1.5 border" style={{ background: template.background }} />
+                        <div
+                          className="h-8 rounded-md mb-1.5 border"
+                          style={{ background: template.background }}
+                        />
                         <p className="text-xs font-medium truncate">{template.name}</p>
                         {template.seasonName !== "Standard" && (
                           <p className="text-[10px] text-muted-foreground truncate">
@@ -287,7 +303,10 @@ export function ExportPdfDialog({
                           : "border-border hover:border-gold/50 hover:bg-muted/50"
                       )}
                     >
-                      <div className="h-12 rounded-md mb-2 border" style={{ background: template.background }} />
+                      <div
+                        className="h-12 rounded-md mb-2 border"
+                        style={{ background: template.background }}
+                      />
                       <p className="text-sm font-medium">{template.name}</p>
                       {template.seasonName !== "Standard" && (
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -301,14 +320,20 @@ export function ExportPdfDialog({
             </div>
           </div>
 
-          <div ref={previewContainerRef} className="flex-1 p-3 md:p-6 overflow-auto bg-muted/20 min-h-0">
+          <div
+            ref={previewContainerRef}
+            className="flex-1 p-3 md:p-6 overflow-auto bg-muted/20 min-h-0"
+          >
             <p className="text-xs md:text-sm text-muted-foreground mb-2 md:mb-4">
               {t.exportPdf?.preview || "Preview"} (A4)
             </p>
             <div className="flex justify-center">
               <div
                 className="origin-top shadow-2xl"
-                style={{ transform: `scale(${previewScale})`, marginBottom: `${previewMarginBottom}px` }}
+                style={{
+                  transform: `scale(${previewScale})`,
+                  marginBottom: `${previewMarginBottom}px`,
+                }}
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             </div>
@@ -316,7 +341,11 @@ export function ExportPdfDialog({
         </div>
 
         <DialogFooter className="px-4 md:px-6 py-3 md:py-4 border-t flex-shrink-0 flex flex-row justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} size={isMobile ? "sm" : "default"}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            size={isMobile ? "sm" : "default"}
+          >
             {t.common.cancel}
           </Button>
           <Button onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
@@ -325,7 +354,9 @@ export function ExportPdfDialog({
             ) : (
               <Download className="w-4 h-4 mr-2" />
             )}
-            {isExporting ? t.exportPdf?.exporting || "Exporting..." : t.exportPdf?.export || "Export"}
+            {isExporting
+              ? t.exportPdf?.exporting || "Exporting..."
+              : t.exportPdf?.export || "Export"}
           </Button>
         </DialogFooter>
       </DialogContent>

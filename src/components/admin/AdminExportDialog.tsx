@@ -343,7 +343,11 @@ export function AdminExportDialog({
                                 setShowTemplates(!showTemplates);
                               }}
                             >
-                              {showTemplates ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                              {showTemplates ? (
+                                <ChevronUp className="h-3 w-3" />
+                              ) : (
+                                <ChevronDown className="h-3 w-3" />
+                              )}
                             </Button>
                           )}
                         </div>
@@ -370,7 +374,10 @@ export function AdminExportDialog({
                                       : "border-border hover:border-gold/50 hover:bg-muted/50"
                                   )}
                                 >
-                                  <div className="h-8 rounded-md mb-1.5 border" style={{ background: template.background }} />
+                                  <div
+                                    className="h-8 rounded-md mb-1.5 border"
+                                    style={{ background: template.background }}
+                                  />
                                   <p className="text-xs font-medium truncate">{template.name}</p>
                                   {template.seasonName !== "Standard" && (
                                     <p className="text-[10px] text-muted-foreground truncate">
@@ -416,7 +423,11 @@ export function AdminExportDialog({
                       : "border-border hover:bg-muted/50"
                   )}
                 >
-                  <RadioGroupItem value={option.value} id={`format-${option.value}`} className="mt-0.5" />
+                  <RadioGroupItem
+                    value={option.value}
+                    id={`format-${option.value}`}
+                    className="mt-0.5"
+                  />
                   <Label htmlFor={`format-${option.value}`} className="flex-1 cursor-pointer">
                     <span className="font-medium">{option.label}</span>
                     <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
