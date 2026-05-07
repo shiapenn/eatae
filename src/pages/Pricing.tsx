@@ -90,10 +90,7 @@ export default function Pricing() {
       return;
     }
 
-    // Determine tier hierarchy
-    const tierOrder: Record<SubscriptionTier, number> = { free: 0, home_chef: 1, pro_host: 2 };
-    const _isUpgrade = tierOrder[tierId] > tierOrder[currentTier];
-    const _isDowngradeToFree = tierId === "free";
+    // Determine tier hierarchy (reserved for future use)
 
     // 5.2 Free Plan User
     if (currentTier === "free") {

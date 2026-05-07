@@ -31,8 +31,14 @@ import { cn } from "@/lib/utils";
 import { sanitizeField as s } from "@/lib/sanitize";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
-import { exportToPdf, exportToJpg, captureCanvas } from "@/lib/pdf/pdfExporter";
-import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "@/lib/pdf/types";
+import {
+  exportToPdf,
+  exportToJpg,
+  createOffscreenContainer,
+  fitToA4,
+  exportDishesPdf,
+} from "@/lib/pdf/pdfExporter";
+
 import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
 import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
 
@@ -165,7 +171,18 @@ export function AdminExportDialog({
       } else if (scope === "menu") {
         await exportMenuPdf();
       } else {
-        await exportDishesPdf();
+        await exportDishesPdf(
+          menuData.dishes,
+          menuId,
+          inputData.language,
+          (dish, dishIndex, totalDishes) =>
+            buildDishHtml({
+              dish: sanitizeDishForTemplate(dish),
+              dishIndex,
+              totalDishes,
+              language: inputData.language,
+            })
+        );
       }
       toast.success("Export completed!");
       onOpenChange(false);
@@ -192,38 +209,6 @@ export function AdminExportDialog({
     link.download = `eatae-${scope}-${menuId.slice(0, 8)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-  };
-
-  /** Mount the rendered HTML into an offscreen but on-canvas-friendly container. */
-  const createOffscreenContainer = (): HTMLDivElement => {
-    const c = document.createElement("div");
-    // CRITICAL: Use fixed positioning at origin with opacity 0 instead of left: -9999px.
-    // html2canvas computes element coordinates relative to the viewport.
-    c.style.position = "fixed";
-    c.style.left = "0";
-    c.style.top = "0";
-    c.style.opacity = "0";
-    c.style.pointerEvents = "none";
-    c.style.zIndex = "-9999";
-    document.body.appendChild(c);
-    return c;
-  };
-
-  /** Apply the same overflow scale-down used by the user dialog. */
-  const fitToA4 = (contentElement: HTMLElement) => {
-    const innerContent = contentElement.firstElementChild as HTMLElement | null;
-    contentElement.style.height = "auto";
-    if (innerContent) innerContent.style.height = "auto";
-    const naturalHeight = contentElement.scrollHeight;
-    const scaleFactor = naturalHeight > A4_HEIGHT ? A4_HEIGHT / naturalHeight : 1;
-    if (scaleFactor < 1) {
-      contentElement.style.transform = `scale(${scaleFactor})`;
-      contentElement.style.transformOrigin = "top left";
-      contentElement.style.width = `${A4_WIDTH / scaleFactor}px`;
-      contentElement.style.height = "auto";
-    } else {
-      contentElement.style.height = `${A4_HEIGHT}px`;
-    }
   };
 
   const exportAsJpg = async () => {
@@ -254,39 +239,6 @@ export function AdminExportDialog({
 
       const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
       await exportToPdf(root, filename);
-    } finally {
-      cleanupTempContainer(tempContainer);
-    }
-  };
-
-  const exportDishesPdf = async () => {
-    let tempContainer: HTMLDivElement | null = null;
-    try {
-      tempContainer = createOffscreenContainer();
-
-      const { default: jsPDF } = await import("jspdf");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      for (let i = 0; i < menuData.dishes.length; i++) {
-        if (i > 0) pdf.addPage();
-        const dish = sanitizeDishForTemplate(menuData.dishes[i]);
-        tempContainer.innerHTML = buildDishHtml({
-          dish,
-          dishIndex: i,
-          totalDishes: menuData.dishes.length,
-          language: inputData.language,
-        });
-        const root = tempContainer.firstElementChild as HTMLElement;
-
-        const canvas = await captureCanvas(root, { scale: PDF_PRESS_QUALITY.canvasScale });
-        const imgData = canvas.toDataURL("image/jpeg", 0.98);
-        // Press Quality: SLOW compression for maximum fidelity
-        pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-      }
-
-      pdf.save(`eatae-dishes-${menuId.slice(0, 8)}.pdf`);
     } finally {
       cleanupTempContainer(tempContainer);
     }

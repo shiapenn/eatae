@@ -384,7 +384,7 @@ export function generatePdfVisualStyles(
  */
 export function getMoodGradient(
   moodId: string,
-  seasonId: string,
+  _seasonId: string,
   primaryColor: string,
   _variant: "light" | "balanced" | "dark"
 ): string {

@@ -40,7 +40,7 @@ export function useAuthGate(): UseAuthGateReturn {
   const [gatedFeature, setGatedFeature] = useState<GatedFeature | null>(null);
 
   // Check if user has access to a feature
-  const checkAccess = useCallback((feature: GatedFeature, user: User | null): boolean => {
+  const checkAccess = useCallback((_feature: GatedFeature, user: User | null): boolean => {
     // All gated features require authentication
     return !!user;
   }, []);
