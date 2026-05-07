@@ -309,10 +309,6 @@ export function MenuOutput({
     setShowAuthModal(true);
   };
 
-  const _handleAuthFromTeaser = () => {
-    setShowRecipeTeaser(false);
-    setShowAuthModal(true);
-  };
 
   const handleAuthFromPdfPreview = () => {
     setShowWatermarkedPreview(false);
