@@ -56,7 +56,6 @@ export function MenuOutput({
 }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
 
