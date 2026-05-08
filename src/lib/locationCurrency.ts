@@ -30,8 +30,9 @@ function sanitizeString(str: unknown, maxLength: number = MAX_FIELD_LENGTH): str
   if (typeof str !== "string") return "";
   // Trim and limit length
   const trimmed = str.trim().substring(0, maxLength);
-  // Remove any control characters
-  return trimmed.replace(/[\x00-\x1F\x7F]/g, "");
+  // Remove any control characters (intentional control-char strip for safety)
+  // eslint-disable-next-line no-control-regex
+  return trimmed.replace(/[\u0000-\u001F\u007F]/g, "");
 }
 
 /**
