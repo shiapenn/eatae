@@ -2,10 +2,7 @@
 // Extracted from LocationInput.tsx to keep that component focused on UI.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  LocationSuggestion,
-  searchLocationSuggestions,
-} from "@/lib/locationCurrency";
+import { LocationSuggestion, searchLocationSuggestions } from "@/lib/locationCurrency";
 
 const DEFAULT_SUGGESTIONS_EN: LocationSuggestion[] = [
   { label: "New York City, USA", countryCode: "US" },

@@ -8,12 +8,7 @@ import { SeasonalAtmosphereSelector } from "@/components/SeasonalAtmosphereSelec
 import { PreferencesAccordion } from "@/components/PreferencesAccordion";
 import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccordion";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
-import {
-  MenuInput,
-  CURRENCIES,
-  LANGUAGES,
-  detectCurrencyFromLocation,
-} from "@/types/menu";
+import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation } from "@/types/menu";
 import { AtmosphereOption } from "@/data/cultural-events";
 import { getBudgetConfigForCurrency } from "@/config/budgetLimits";
 import { cn } from "@/lib/utils";

@@ -4,11 +4,7 @@
 import { Check, Star, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  TierConfig,
-  getMonthlyEquivalent,
-  getAnnualSavings,
-} from "@/types/subscription";
+import { TierConfig, getMonthlyEquivalent, getAnnualSavings } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";
 

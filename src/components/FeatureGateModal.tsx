@@ -13,7 +13,6 @@ import { Check, Lock, Sparkles } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GatedFeature } from "@/hooks/useAuthGate";
 
-
 interface FeatureGateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

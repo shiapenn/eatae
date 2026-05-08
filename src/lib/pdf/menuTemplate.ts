@@ -18,11 +18,7 @@
  *   this file.
  */
 
-import {
-  getInlinePatternSvg,
-  getInlineTextureSvg,
-  PAGE_BORDER_MARGIN,
-} from "@/lib/pdf/visualSvg";
+import { getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdf/visualSvg";
 import type { PdfTemplate } from "@/lib/pdf/templates";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
