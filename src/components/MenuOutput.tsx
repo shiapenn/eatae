@@ -189,95 +189,21 @@ export function MenuOutput({
           )}
         </div>
 
-        {/* Actions */}
-        <div className="space-y-3 sm:space-y-4 pt-6 sm:pt-8">
-          <div className="flex flex-col gap-3">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="w-full">
-                  <Button
-                    variant="hero"
-                    size="lg"
-                    className="w-full"
-                    onClick={handleSaveMenu}
-                    disabled={isSaving || (!canSave && !!user)}
-                  >
-                    {isSaving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Save className="w-4 h-4 mr-2" />
-                    )}
-                    {menuSavedThisSession ? t.menuOutput.saved : t.menuOutput.saveMenu}
-                  </Button>
-                </div>
-              </TooltipTrigger>
-              {!canSave && menuSavedThisSession && (
-                <TooltipContent>
-                  <p>{t.menuOutput.alreadySaved}</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full border-stone/20 hover:border-gold font-serif gap-2"
-              onClick={handleExportPDF}
-            >
-              <Download className="w-4 h-4" />
-              {t.menuOutput.exportPdf}
-            </Button>
-          </div>
-
-          <div className="flex flex-col items-center gap-4">
-            {/* Icon actions row - all icons on same line */}
-            <div className="flex items-center justify-center gap-2">
-              {/* Menu Feedback Icons - requires auth + persisted menu */}
-              {canCollectMenuFeedback && (
-                <MenuFeedbackIcons
-                  rating={feedbackState.rating}
-                  onRatingClick={feedbackState.handleRatingClick}
-                />
-              )}
-              <ShareMenuPopover menu={menu} input={input} menuId={menuId} />
-              {/* Refresh button - hidden when saved for authenticated users */}
-              {!(user && menuSavedThisSession) && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={cn("w-10 h-10", "text-stone hover:text-gold hover:bg-gold/5")}
-                      onClick={handleRegenerate}
-                      disabled={isRegenerating}
-                    >
-                      {isRegenerating ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                      ) : (
-                        <RefreshCw className="w-5 h-5" />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{t.menuOutput.regenerateHint}</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
-
-            {/* Feedback Module - positioned below the icons row */}
-            {canCollectMenuFeedback && (
-              <FeedbackModule
-                show={feedbackState.showFeedbackModule}
-                onClose={feedbackState.handleCloseFeedbackModule}
-                selectedReason={feedbackState.selectedReason}
-                onReasonChange={feedbackState.setSelectedReason}
-                otherText={feedbackState.otherText}
-                onOtherTextChange={feedbackState.setOtherText}
-                onSubmit={feedbackState.handleSubmitFeedback}
-              />
-            )}
-          </div>
-        </div>
+        <MenuActionsBar
+          menu={menu}
+          input={input}
+          menuId={menuId}
+          user={user}
+          isSaving={isSaving}
+          canSave={canSave}
+          menuSavedThisSession={menuSavedThisSession}
+          isRegenerating={isRegenerating}
+          onSave={handleSaveMenu}
+          onExport={handleExportPDF}
+          onRegenerate={handleRegenerate}
+          feedbackState={feedbackState}
+          canCollectMenuFeedback={canCollectMenuFeedback}
+        />
 
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
