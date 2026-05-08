@@ -135,7 +135,6 @@ export function ChangePlanModal({
         isIntervalDowngrade: route.isIntervalDowngrade,
       };
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTier, currentBillingCycle, formattedEndDate, t, yearLabel, monthLabel]);
 
   const selectedOption = planOptions.find((o) => o.id === selectedPlanId) || planOptions[0];

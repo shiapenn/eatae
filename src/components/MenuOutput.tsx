@@ -1,23 +1,22 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Info, AlertTriangle } from "lucide-react";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import { RecipeAuthGate } from "@/components/RecipeAuthGate";
-import { ShareMenuPopover } from "@/components/ShareMenuPopover";
 import { AuthModal } from "@/components/AuthModal";
 import { ExportPdfDialog } from "@/components/ExportPdfDialog";
-import { useMenuFeedback, MenuFeedbackIcons, FeedbackModule } from "@/components/MenuFeedback";
+import { useMenuFeedback } from "@/components/MenuFeedback";
 import { WatermarkedPdfPreview } from "@/components/WatermarkedPdfPreview";
 import { FeatureGateModal } from "@/components/FeatureGateModal";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
+import { MenuDishList } from "@/components/menu-output/MenuDishList";
+import { MenuActionsBar } from "@/components/menu-output/MenuActionsBar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { User } from "@supabase/supabase-js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
   AlertDialog,
@@ -57,7 +56,6 @@ export function MenuOutput({
 }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [hoveredDish, setHoveredDish] = useState<number | null>(null);
   const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
 
@@ -157,112 +155,13 @@ export function MenuOutput({
           </div>
         </div>
 
-        {/* Dishes */}
-        <div className="space-y-8 sm:space-y-12 mb-12 sm:mb-20">
-          {menu.dishes.map((dish, index) => (
-            <article
-              key={index}
-              className={cn("group relative opacity-0 animate-fade-up", `stagger-${index + 2}`)}
-              onMouseEnter={() => setHoveredDish(index)}
-              onMouseLeave={() => setHoveredDish(null)}
-            >
-              {/* Dish number - hidden on mobile */}
-              <div
-                className={cn(
-                  "absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-stone-light/50 hidden sm:block",
-                  fontClass
-                )}
-              >
-                {String(index + 1).padStart(2, "0")}
-              </div>
-
-              <div className="pl-0 sm:pl-8 md:pl-0">
-                {/* Mobile dish number */}
-                <span className={cn("text-stone-light/50 text-sm mb-1 block sm:hidden", fontClass)}>
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-
-                {/* Name & Price */}
-                <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-2 sm:mb-3 gap-1 sm:gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h3
-                      className={cn(
-                        "text-xl sm:text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
-                        fontClass,
-                        input.language === "cn" &&
-                          "sm:whitespace-nowrap sm:overflow-hidden sm:text-ellipsis"
-                      )}
-                    >
-                      {input.language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
-                    </h3>
-                    {input.language === "bilingual" && dish.nameCn && (
-                      <p className={cn("text-base sm:text-lg text-stone mt-1", fontClass)}>
-                        {dish.nameCn}
-                      </p>
-                    )}
-                  </div>
-                  <span className={cn("text-lg sm:text-xl text-gold flex-shrink-0", fontClass)}>
-                    {symbol}
-                    {dish.cost}
-                  </span>
-                </div>
-
-                {/* Intro */}
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-3 sm:mb-4">
-                  {dish.intro}
-                </p>
-
-                {/* View Recipe Button */}
-                {dish.recipe && (
-                  <Button
-                    variant="hero"
-                    size="sm"
-                    onClick={() => handleViewRecipe(dish)}
-                    className="mb-3 sm:mb-4 w-full sm:w-auto gap-2"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    {t.menuOutput.viewRecipe}
-                  </Button>
-                )}
-
-                {/* Hover details */}
-                <div
-                  className={cn(
-                    "overflow-hidden transition-all duration-300",
-                    hoveredDish === index ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
-                  )}
-                >
-                  <div className="flex flex-col gap-2 text-xs text-stone border-t border-stone/10 pt-4 mt-4">
-                    {dish.harvestCoords && (
-                      <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">{"\u25C9"}</span>
-                        <span>{dish.harvestCoords}</span>
-                      </span>
-                    )}
-                    {dish.harvestTime && (
-                      <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">{"\u25C9"}</span>
-                        <span>{dish.harvestTime}</span>
-                      </span>
-                    )}
-                    {dish.flavorMolecule && (
-                      <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">{"\u25C9"}</span>
-                        <span>{dish.flavorMolecule}</span>
-                      </span>
-                    )}
-                    {dish.unitCost && (
-                      <span className="flex items-start gap-2">
-                        <span className="text-gold flex-shrink-0">{"\u25C9"}</span>
-                        <span>{dish.unitCost}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <MenuDishList
+          dishes={menu.dishes}
+          language={input.language}
+          symbol={symbol}
+          fontClass={fontClass}
+          onViewRecipe={handleViewRecipe}
+        />
 
         {/* Total & Chef's Notes */}
         <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
@@ -289,95 +188,21 @@ export function MenuOutput({
           )}
         </div>
 
-        {/* Actions */}
-        <div className="space-y-3 sm:space-y-4 pt-6 sm:pt-8">
-          <div className="flex flex-col gap-3">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="w-full">
-                  <Button
-                    variant="hero"
-                    size="lg"
-                    className="w-full"
-                    onClick={handleSaveMenu}
-                    disabled={isSaving || (!canSave && !!user)}
-                  >
-                    {isSaving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Save className="w-4 h-4 mr-2" />
-                    )}
-                    {menuSavedThisSession ? t.menuOutput.saved : t.menuOutput.saveMenu}
-                  </Button>
-                </div>
-              </TooltipTrigger>
-              {!canSave && menuSavedThisSession && (
-                <TooltipContent>
-                  <p>{t.menuOutput.alreadySaved}</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full border-stone/20 hover:border-gold font-serif gap-2"
-              onClick={handleExportPDF}
-            >
-              <Download className="w-4 h-4" />
-              {t.menuOutput.exportPdf}
-            </Button>
-          </div>
-
-          <div className="flex flex-col items-center gap-4">
-            {/* Icon actions row - all icons on same line */}
-            <div className="flex items-center justify-center gap-2">
-              {/* Menu Feedback Icons - requires auth + persisted menu */}
-              {canCollectMenuFeedback && (
-                <MenuFeedbackIcons
-                  rating={feedbackState.rating}
-                  onRatingClick={feedbackState.handleRatingClick}
-                />
-              )}
-              <ShareMenuPopover menu={menu} input={input} menuId={menuId} />
-              {/* Refresh button - hidden when saved for authenticated users */}
-              {!(user && menuSavedThisSession) && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={cn("w-10 h-10", "text-stone hover:text-gold hover:bg-gold/5")}
-                      onClick={handleRegenerate}
-                      disabled={isRegenerating}
-                    >
-                      {isRegenerating ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                      ) : (
-                        <RefreshCw className="w-5 h-5" />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{t.menuOutput.regenerateHint}</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
-
-            {/* Feedback Module - positioned below the icons row */}
-            {canCollectMenuFeedback && (
-              <FeedbackModule
-                show={feedbackState.showFeedbackModule}
-                onClose={feedbackState.handleCloseFeedbackModule}
-                selectedReason={feedbackState.selectedReason}
-                onReasonChange={feedbackState.setSelectedReason}
-                otherText={feedbackState.otherText}
-                onOtherTextChange={feedbackState.setOtherText}
-                onSubmit={feedbackState.handleSubmitFeedback}
-              />
-            )}
-          </div>
-        </div>
+        <MenuActionsBar
+          menu={menu}
+          input={input}
+          menuId={menuId}
+          user={user}
+          isSaving={isSaving}
+          canSave={canSave}
+          menuSavedThisSession={menuSavedThisSession}
+          isRegenerating={isRegenerating}
+          onSave={handleSaveMenu}
+          onExport={handleExportPDF}
+          onRegenerate={handleRegenerate}
+          feedbackState={feedbackState}
+          canCollectMenuFeedback={canCollectMenuFeedback}
+        />
 
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">

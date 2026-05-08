@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist"] },
+  { ignores: ["dist", ".vite-cache-v4", "node_modules", "supabase/functions"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -37,7 +37,7 @@ export default tseslint.config(
   },
   {
     // shadcn/ui primitives intentionally co-export variants alongside components.
-    files: ["src/components/ui/**/*.{ts,tsx}", "src/i18n/LanguageContext.tsx", "src/components/legal/AgeVerificationGate.tsx"],
+    files: ["src/components/ui/**/*.{ts,tsx}", "src/i18n/LanguageContext.tsx", "src/components/legal/AgeVerificationGate.tsx", "src/components/EquipmentAccordion.tsx", "src/components/MenuFeedback.tsx"],
     rules: {
       "react-refresh/only-export-components": "off",
     },
