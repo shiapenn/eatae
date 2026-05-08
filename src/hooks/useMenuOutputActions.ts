@@ -84,8 +84,10 @@ export function useMenuOutputActions({
           location: input.location,
           budget: input.budget,
           currency: input.currency,
-          menu_data: menu as unknown as Record<string, unknown>,
-          input_data: input as unknown as Record<string, unknown>,
+          // Supabase Json type does not narrow to GeneratedMenu/MenuInput shapes;
+          // cast through unknown to satisfy the generated insert type.
+          menu_data: menu as unknown as never,
+          input_data: input as unknown as never,
           status: "saved" as const,
         });
         if (error) throw error;
