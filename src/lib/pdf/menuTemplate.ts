@@ -26,7 +26,7 @@ import {
 import type { PdfTemplate } from "@/lib/pdf/templates";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
-import type { BorderId } from "@/data/design-tokens/borders";
+
 import type { DishGridConfig } from "@/lib/pdf/types";
 import { A4_WIDTH, A4_HEIGHT } from "@/lib/pdf/types";
 import {
