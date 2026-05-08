@@ -34,7 +34,7 @@ ${menuUrl}`;
       await navigator.clipboard.writeText(linkText);
       toast.success(t.messages.linkCopied);
       setOpen(false);
-    } catch (_error) {
+    } catch {
       toast.error(t.messages.failedToCopyLink);
     } finally {
       setCopyingLink(false);
@@ -48,7 +48,7 @@ ${menuUrl}`;
       await navigator.clipboard.writeText(summary);
       toast.success(t.messages.summaryCopied);
       setOpen(false);
-    } catch (_error) {
+    } catch {
       toast.error(t.messages.failedToCopySummary);
     } finally {
       setCopyingSummary(false);
@@ -109,7 +109,7 @@ function generateMenuSummary(
   menu: GeneratedMenu,
   input: MenuInput,
   symbol: string,
-  t: any
+  t: Record<string, unknown>
 ): string {
   const isChinese = input.language === "cn";
   const dateStr = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {

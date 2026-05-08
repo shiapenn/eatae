@@ -126,7 +126,7 @@ export function UpgradeTriggerModal({
   // Get translated content with fallbacks
   const getTranslatedText = (key: string, fallback: string) => {
     const keys = key.split(".");
-    let value: any = t;
+    let value: unknown = t;
     for (const k of keys) {
       value = value?.[k];
       if (!value) return fallback;
