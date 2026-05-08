@@ -32,6 +32,7 @@ import {
   getPriceLabelForCycle,
   type PlanDirection,
 } from "@/config/planOptions";
+import { PlanCard } from "./PlanCard";
 
 interface PlanOption {
   id: string;
