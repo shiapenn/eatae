@@ -26,3 +26,6 @@ dist-ssr
 # Package manager — project uses npm only
 bun.lockb
 .bun/
+
+# Vite cache
+.vite-cache-v4/
