@@ -140,7 +140,6 @@ export function useMenuOutputActions({
           break;
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, pendingAction, subscription.subscription?.tier]);
 
   // beforeunload guard
