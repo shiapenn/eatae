@@ -7,9 +7,8 @@
 //   truth shared with the user dialog).
 // - Per-dish recipe page template: `src/lib/pdf/dishTemplate.ts`.
 // - PDF/JPG capture: `src/lib/pdf/pdfExporter.ts`.
-// - This file owns the admin-only export UI (scope + format radios) and the
-//   orchestration that wires the templates above into PDF/JPG output.
-import { useState, useEffect, useCallback } from "react";
+// - Export orchestration lives in `src/hooks/useAdminExport.ts`.
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,27 +22,15 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Download, ChevronDown, ChevronUp } from "lucide-react";
-import { toast } from "sonner";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 import { getTemplatesForAtmosphere } from "@/lib/pdf/templates";
-import { generateSafeFilename } from "@/lib/pdf/pdfUtils";
 import { cn } from "@/lib/utils";
-import { sanitizeField as s } from "@/lib/sanitize";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { getDynamicSizing } from "@/lib/pdf/renderSpec";
 import {
-  exportToPdf,
-  exportToJpg,
-  createOffscreenContainer,
-  fitToA4,
-  exportDishesPdf,
-} from "@/lib/pdf/pdfExporter";
-
-import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
-import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
-
-type ExportScope = "dishes" | "menu";
-type ExportFormat = "pdf" | "json" | "jpg";
+  useAdminExport,
+  type ExportScope,
+  type ExportFormat,
+} from "@/hooks/useAdminExport";
 
 interface AdminExportDialogProps {
   open: boolean;
@@ -73,39 +60,6 @@ const FORMAT_OPTIONS = [
   { value: "json" as const, label: "JSON", description: "Raw data export" },
 ];
 
-/** Sanitize the full menu payload once for the shared template. */
-function sanitizeMenuForTemplate(menu: GeneratedMenu): MenuTemplateData {
-  return {
-    carteBlanche: {
-      phrase: s(menu.carteBlanche.phrase),
-      phraseCn: menu.carteBlanche.phraseCn ? s(menu.carteBlanche.phraseCn) : undefined,
-      symbol: s(menu.carteBlanche.symbol),
-    },
-    manifesto: menu.manifesto.map((line) => s(line)),
-    dishes: menu.dishes.map((d) => ({
-      name: s(d.name),
-      nameCn: d.nameCn ? s(d.nameCn) : undefined,
-      cost: d.cost,
-      intro: s(d.intro),
-    })),
-    totalCost: menu.totalCost,
-  };
-}
-
-/** Sanitize a dish for the per-dish recipe template. */
-function sanitizeDishForTemplate(dish: GeneratedMenu["dishes"][number]): DishTemplateDish {
-  return {
-    name: s(dish.name),
-    nameCn: dish.nameCn ? s(dish.nameCn) : undefined,
-    intro: s(dish.intro),
-    cost: dish.cost,
-    harvestCoords: dish.harvestCoords,
-    harvestTime: dish.harvestTime,
-    flavorMolecule: dish.flavorMolecule,
-    recipe: dish.recipe,
-  };
-}
-
 export function AdminExportDialog({
   open,
   onOpenChange,
@@ -116,7 +70,6 @@ export function AdminExportDialog({
   const { t } = useLanguage();
   const [scope, setScope] = useState<ExportScope>("dishes");
   const [format, setFormat] = useState<ExportFormat>("pdf");
-  const [isExporting, setIsExporting] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
 
@@ -130,119 +83,14 @@ export function AdminExportDialog({
 
   const currentTemplate = templates.find((tpl) => tpl.id === selectedTemplate) || templates[0];
 
-  const cleanupTempContainer = useCallback((container: HTMLElement | null) => {
-    if (container && container.parentNode) {
-      container.parentNode.removeChild(container);
-    }
-  }, []);
-
-  /** Build the Full-Menu HTML using the shared template. */
-  const buildFullMenuHtml = useCallback((): string => {
-    if (!currentTemplate) throw new Error("No template selected");
-    const sizing = getDynamicSizing(menuData.dishes.length, true);
-    const sanitizedMenu = sanitizeMenuForTemplate(menuData);
-    const currencySymbol = inputData.currency || "$";
-    return buildMenuHtml({
-      menu: sanitizedMenu,
-      input: {
-        location: s(inputData.location),
-        date: inputData.date,
-        currency: currencySymbol,
-        persons: inputData.persons,
-        language: inputData.language,
-      },
-      template: currentTemplate,
-      sizing,
-      i18n: {
-        carteBlancheLabel: t.exportPdf?.carteBlanche || "Carte Blanche",
-        totalPerPerson: t.exportPdf?.totalPerPerson || t.menuOutput.totalPerPerson,
-        footerGenerated: t.exportPdf?.generatedBy || t.menuOutput.footerGenerated,
-      },
-    });
-  }, [currentTemplate, menuData, inputData, t]);
-
-  const handleExport = async () => {
-    setIsExporting(true);
-    try {
-      if (format === "json") {
-        exportAsJson();
-      } else if (format === "jpg") {
-        await exportAsJpg();
-      } else if (scope === "menu") {
-        await exportMenuPdf();
-      } else {
-        await exportDishesPdf(
-          menuData.dishes,
-          menuId,
-          inputData.language,
-          (dish, dishIndex, totalDishes) =>
-            buildDishHtml({
-              dish: sanitizeDishForTemplate(dish),
-              dishIndex,
-              totalDishes,
-              language: inputData.language,
-            })
-        );
-      }
-      toast.success("Export completed!");
-      onOpenChange(false);
-    } catch (error) {
-      console.error("Export failed:", error);
-      toast.error("Export failed. Please try again.");
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const exportAsJson = () => {
-    const exportData = {
-      menuId,
-      exportedAt: new Date().toISOString(),
-      scope,
-      input: inputData,
-      menu: menuData,
-    };
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `eatae-${scope}-${menuId.slice(0, 8)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const exportAsJpg = async () => {
-    let tempContainer: HTMLDivElement | null = null;
-    try {
-      tempContainer = createOffscreenContainer();
-      tempContainer.innerHTML = buildFullMenuHtml();
-      const root = tempContainer.firstElementChild as HTMLElement;
-      fitToA4(root);
-      const jpgFilename = `eatae-${scope}-${menuId.slice(0, 8)}.jpg`;
-      await exportToJpg(root, jpgFilename, { scale: 3 });
-    } finally {
-      cleanupTempContainer(tempContainer);
-    }
-  };
-
-  const exportMenuPdf = async () => {
-    if (!currentTemplate) return;
-    let tempContainer: HTMLDivElement | null = null;
-    try {
-      tempContainer = createOffscreenContainer();
-      tempContainer.innerHTML = buildFullMenuHtml();
-      const root = tempContainer.firstElementChild as HTMLElement;
-      fitToA4(root);
-
-      await document.fonts.ready;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      const filename = generateSafeFilename(inputData.location, inputData.date, inputData.language);
-      await exportToPdf(root, filename);
-    } finally {
-      cleanupTempContainer(tempContainer);
-    }
-  };
+  const { isExporting, handleExport } = useAdminExport({
+    menuData,
+    inputData,
+    menuId,
+    t,
+    currentTemplate,
+    onComplete: () => onOpenChange(false),
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -395,7 +243,7 @@ export function AdminExportDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isExporting}>
             Cancel
           </Button>
-          <Button onClick={handleExport} disabled={isExporting}>
+          <Button onClick={() => handleExport(scope, format)} disabled={isExporting}>
             {isExporting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
