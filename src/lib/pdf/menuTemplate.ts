@@ -19,11 +19,10 @@
  */
 
 import {
-  generatePdfVisualStyles,
   getInlinePatternSvg,
   getInlineTextureSvg,
   PAGE_BORDER_MARGIN,
-} from "@/lib/pdfVisualElements";
+} from "@/lib/pdf/visualSvg";
 import type { PdfTemplate } from "@/lib/pdf/templates";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
@@ -104,16 +103,6 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
   const primaryColorForBorder = template.primaryColor || template.accentColor;
   const borderColor = hexToRgba(template.textColor, 0.12);
   const borderColorLight = hexToRgba(template.textColor, 0.08);
-
-  // Side-effectful style precompute (kept for parity with legacy callers
-  // that relied on this call to register pattern variants).
-  void generatePdfVisualStyles(
-    template.patternId as PatternId,
-    template.textureId as TextureId,
-    template.borderStyle as BorderId,
-    primaryColorForBorder,
-    template.variant
-  );
 
   const inlinePatternSvg = getInlinePatternSvg(
     template.patternId as PatternId,
