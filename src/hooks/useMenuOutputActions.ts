@@ -84,10 +84,10 @@ export function useMenuOutputActions({
           location: input.location,
           budget: input.budget,
           currency: input.currency,
-          menu_data: menu as any,
-          input_data: input as any,
+          menu_data: menu as unknown as Record<string, unknown>,
+          input_data: input as unknown as Record<string, unknown>,
           status: "saved" as const,
-        } as any);
+        });
         if (error) throw error;
       }
 
