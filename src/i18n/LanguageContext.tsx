@@ -30,7 +30,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const STORAGE_KEY = "siteLang";
 
 function detectBrowserLanguage(): SiteLanguage {
-  const browserLang = navigator.language || (navigator as any).userLanguage;
+  const browserLang = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage;
   // If browser language starts with 'zh', use Chinese
   if (browserLang?.toLowerCase().startsWith("zh")) {
     return "zh";
@@ -47,11 +47,11 @@ function createFallbackProxy<T extends object>(target: T, fallback: T, path: str
     get(obj, prop: string | symbol) {
       // Handle symbol properties (e.g., Symbol.toStringTag, Symbol.iterator)
       if (typeof prop === "symbol") {
-        return (obj as any)[prop];
+        return (obj as Record<symbol, unknown>)[prop];
       }
 
-      const value = (obj as any)[prop];
-      const fallbackValue = (fallback as any)[prop];
+      const value = (obj as Record<string, unknown>)[prop];
+      const fallbackValue = (fallback as Record<string, unknown>)[prop];
 
       // If value exists in target
       if (value !== undefined && value !== null) {
