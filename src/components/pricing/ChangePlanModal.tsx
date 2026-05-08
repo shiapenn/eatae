@@ -183,24 +183,13 @@ export function ChangePlanModal({
 
         <div className="space-y-4 py-2">
           {/* Current Plan Card */}
-          <div className="rounded-lg border border-border/50 bg-muted/20 p-3 sm:p-4">
-            <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
-              {t.changePlan?.currentPlan || "CURRENT PLAN"}
-            </p>
-            <div className="flex items-baseline justify-between">
-              <span className="font-serif text-base sm:text-lg text-charcoal">
-                {getTierName(currentTier)}
-              </span>
-              {currentTier !== "free" && (
-                <div className="flex items-baseline">
-                  <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
-                    {currentPriceInfo.price}
-                  </span>
-                  <span className="text-stone text-xs sm:text-sm">{currentPriceInfo.label}</span>
-                </div>
-              )}
-            </div>
-          </div>
+          <PlanCard
+            label={t.changePlan?.currentPlan || "CURRENT PLAN"}
+            planName={getTierName(currentTier)}
+            price={currentTier !== "free" ? currentPriceInfo.price : undefined}
+            priceLabel={currentTier !== "free" ? currentPriceInfo.label : undefined}
+            tone="muted"
+          />
 
           {/* Select Target Plan */}
           <div className="space-y-2">
