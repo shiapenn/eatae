@@ -32,6 +32,7 @@ import {
   getPriceLabelForCycle,
   type PlanDirection,
 } from "@/config/planOptions";
+import { PlanCard } from "./PlanCard";
 
 interface PlanOption {
   id: string;
@@ -182,24 +183,13 @@ export function ChangePlanModal({
 
         <div className="space-y-4 py-2">
           {/* Current Plan Card */}
-          <div className="rounded-lg border border-border/50 bg-muted/20 p-3 sm:p-4">
-            <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
-              {t.changePlan?.currentPlan || "CURRENT PLAN"}
-            </p>
-            <div className="flex items-baseline justify-between">
-              <span className="font-serif text-base sm:text-lg text-charcoal">
-                {getTierName(currentTier)}
-              </span>
-              {currentTier !== "free" && (
-                <div className="flex items-baseline">
-                  <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
-                    {currentPriceInfo.price}
-                  </span>
-                  <span className="text-stone text-xs sm:text-sm">{currentPriceInfo.label}</span>
-                </div>
-              )}
-            </div>
-          </div>
+          <PlanCard
+            label={t.changePlan?.currentPlan || "CURRENT PLAN"}
+            planName={getTierName(currentTier)}
+            price={currentTier !== "free" ? currentPriceInfo.price : undefined}
+            priceLabel={currentTier !== "free" ? currentPriceInfo.label : undefined}
+            tone="muted"
+          />
 
           {/* Select Target Plan */}
           <div className="space-y-2">
@@ -247,35 +237,14 @@ export function ChangePlanModal({
           {/* Target Plan Card */}
           {selectedOption && (
             <div className="space-y-3">
-              <div className="rounded-lg border border-border/50 bg-muted/10 p-3 sm:p-4">
-                <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
-                  {t.changePlan?.targetPlan || "TARGET PLAN"}
-                </p>
-                <div className="flex items-baseline justify-between mb-3 sm:mb-4">
-                  <span className="font-serif text-base sm:text-lg text-charcoal">
-                    {getTierName(selectedOption.tier)}
-                  </span>
-                  <div className="flex items-baseline">
-                    <span className="font-serif text-xl sm:text-2xl tabular-nums text-charcoal">
-                      {selectedOption.price}
-                    </span>
-                    <span className="text-stone text-xs sm:text-sm">
-                      {selectedOption.priceLabel}
-                    </span>
-                  </div>
-                </div>
-                <ul className="space-y-1 sm:space-y-1.5">
-                  {selectedOption.valueProps.map((prop, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-center gap-2 text-xs sm:text-sm text-primary"
-                    >
-                      <span className="text-primary">•</span>
-                      <span>{prop}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <PlanCard
+                label={t.changePlan?.targetPlan || "TARGET PLAN"}
+                planName={getTierName(selectedOption.tier)}
+                price={selectedOption.price}
+                priceLabel={selectedOption.priceLabel}
+                valueProps={selectedOption.valueProps}
+                tone="subtle"
+              />
 
               <div
                 className="rounded-lg p-3 sm:p-4 text-xs sm:text-sm text-charcoal/90"
