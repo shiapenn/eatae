@@ -18,7 +18,8 @@ export function generateSafeFilename(
   let sanitizedLocation = location
     .normalize("NFKD") // Normalize Unicode
     .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "") // Remove filesystem-unsafe chars
+    // eslint-disable-next-line no-control-regex
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "") // Remove filesystem-unsafe chars
     .replace(/\s+/g, "-") // Replace spaces with dashes
     .replace(/-+/g, "-") // Collapse multiple dashes
     .replace(/^-|-$/g, "") // Trim leading/trailing dashes

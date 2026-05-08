@@ -56,7 +56,9 @@ function getGuestUsage(): GuestUsage {
       }
       return parsed;
     }
-  } catch {}
+  } catch {
+    // ignore corrupt localStorage entry; fall through to fresh init below
+  }
   const initial: GuestUsage = { weeklyMenus: 0, weekStartDate: getWeekStart() };
   localStorage.setItem(GUEST_USAGE_KEY, JSON.stringify(initial));
   return initial;
@@ -113,8 +115,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           id: subData.id,
           userId: subData.user_id,
           tier: subData.tier as SubscriptionTier,
-          billingCycle: subData.billing_cycle as any,
-          status: subData.status as any,
+          billingCycle: subData.billing_cycle as Subscription["billingCycle"],
+          status: subData.status as Subscription["status"],
           stripeSubscriptionId: subData.stripe_subscription_id,
           stripeCustomerId: subData.stripe_customer_id,
           currentPeriodStart: subData.current_period_start,

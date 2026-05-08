@@ -52,7 +52,7 @@ async function loadGooglePlacesScript(language: string, apiKey: string): Promise
     existingScript.remove();
     // Clear Google Maps from window to force reload
     if (window.google?.maps) {
-      delete (window as any).google.maps;
+      delete (window as unknown as { google: { maps?: unknown } }).google.maps;
     }
     scriptLoadPromise = null;
   }

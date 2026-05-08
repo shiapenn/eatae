@@ -71,7 +71,10 @@ const Index = () => {
 
   // 3. Handle Navigation State (Library view or Deep links)
   useEffect(() => {
-    const state = location.state as { viewMenu?: any; startInput?: boolean } | null;
+    const state = location.state as {
+      viewMenu?: { menu_data: GeneratedMenu; input_data: MenuInput };
+      startInput?: boolean;
+    } | null;
 
     if (state?.viewMenu) {
       setGeneratedMenu(state.viewMenu.menu_data);
@@ -121,10 +124,10 @@ const Index = () => {
               location: input.location,
               budget: input.budget,
               currency: input.currency,
-              menu_data: data.menu as any,
-              input_data: input as any,
+              menu_data: data.menu as unknown as never,
+              input_data: input as unknown as never,
               status: "draft" as const,
-            } as any)
+            })
             .select("id")
             .single();
 

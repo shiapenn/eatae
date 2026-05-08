@@ -65,7 +65,14 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     }
   };
 
-  const calculateDeletionState = (subscription: any): DeletionState => {
+  const calculateDeletionState = (
+    subscription: {
+      tier?: string;
+      status?: string;
+      cancel_at_period_end?: boolean | null;
+      current_period_end?: string | null;
+    } | null
+  ): DeletionState => {
     // No subscription or free tier = can delete
     if (!subscription || subscription.tier === "free") {
       return { enabled: true, message: null, endDate: null };

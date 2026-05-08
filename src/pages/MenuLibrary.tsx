@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
-import { CURRENCIES } from "@/types/menu";
+import { CURRENCIES, GeneratedMenu, MenuInput } from "@/types/menu";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,8 +25,8 @@ interface SavedMenu {
   location: string;
   budget: number;
   currency: string;
-  menu_data: any;
-  input_data: any;
+  menu_data: GeneratedMenu;
+  input_data: MenuInput;
   created_at: string;
 }
 
@@ -64,7 +64,7 @@ export default function MenuLibrary() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setMenus(data || []);
+      setMenus((data || []) as unknown as SavedMenu[]);
     } catch (error) {
       console.error("Error fetching menus:", error);
       toast.error("Failed to load menus");
@@ -79,7 +79,7 @@ export default function MenuLibrary() {
     try {
       const { error } = await supabase
         .from("saved_menus")
-        .update({ status: "deleted" as any })
+        .update({ status: "deleted" as never })
         .eq("id", id);
 
       if (error) throw error;

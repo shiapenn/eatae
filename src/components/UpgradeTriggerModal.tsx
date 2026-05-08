@@ -126,6 +126,7 @@ export function UpgradeTriggerModal({
   // Get translated content with fallbacks
   const getTranslatedText = (key: string, fallback: string) => {
     const keys = key.split(".");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let value: any = t;
     for (const k of keys) {
       value = value?.[k];
