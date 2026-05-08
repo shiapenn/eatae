@@ -109,7 +109,8 @@ function generateMenuSummary(
   menu: GeneratedMenu,
   input: MenuInput,
   symbol: string,
-  t: Record<string, unknown>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any
 ): string {
   const isChinese = input.language === "cn";
   const dateStr = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
