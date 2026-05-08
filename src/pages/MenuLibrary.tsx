@@ -25,8 +25,8 @@ interface SavedMenu {
   location: string;
   budget: number;
   currency: string;
-  menu_data: any;
-  input_data: any;
+  menu_data: GeneratedMenu;
+  input_data: MenuInput;
   created_at: string;
 }
 
