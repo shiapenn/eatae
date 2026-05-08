@@ -1,23 +1,22 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, RefreshCw, Info, BookOpen, Loader2, Save, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Info, AlertTriangle } from "lucide-react";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import { RecipeAuthGate } from "@/components/RecipeAuthGate";
-import { ShareMenuPopover } from "@/components/ShareMenuPopover";
 import { AuthModal } from "@/components/AuthModal";
 import { ExportPdfDialog } from "@/components/ExportPdfDialog";
-import { useMenuFeedback, MenuFeedbackIcons, FeedbackModule } from "@/components/MenuFeedback";
+import { useMenuFeedback } from "@/components/MenuFeedback";
 import { WatermarkedPdfPreview } from "@/components/WatermarkedPdfPreview";
 import { FeatureGateModal } from "@/components/FeatureGateModal";
 import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
+import { MenuDishList } from "@/components/menu-output/MenuDishList";
+import { MenuActionsBar } from "@/components/menu-output/MenuActionsBar";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { User } from "@supabase/supabase-js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
   AlertDialog,
