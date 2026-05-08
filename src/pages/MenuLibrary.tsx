@@ -64,7 +64,7 @@ export default function MenuLibrary() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setMenus(data || []);
+      setMenus((data || []) as unknown as SavedMenu[]);
     } catch (error) {
       console.error("Error fetching menus:", error);
       toast.error("Failed to load menus");
