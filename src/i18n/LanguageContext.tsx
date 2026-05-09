@@ -30,7 +30,8 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const STORAGE_KEY = "siteLang";
 
 function detectBrowserLanguage(): SiteLanguage {
-  const browserLang = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage;
+  const browserLang =
+    navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage;
   // If browser language starts with 'zh', use Chinese
   if (browserLang?.toLowerCase().startsWith("zh")) {
     return "zh";

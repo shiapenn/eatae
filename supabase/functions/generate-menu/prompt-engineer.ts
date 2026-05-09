@@ -63,7 +63,7 @@ function getPPPAdjustment(location: string): number {
 
 function validateBudgetReasonableness(
   budgetPerPerson: number,
-  location: string,
+  location: string
 ): {
   isReasonable: boolean;
   equivalentUSD: number;
@@ -121,7 +121,8 @@ function getBudgetTier(budgetPerPerson: number, location: string, currency: stri
   } else if (usdEquivalent < 75) {
     return {
       tier: "standard",
-      guidance: "Elevated everyday dining. Source quality-grade local ingredients with attention to provenance.",
+      guidance:
+        "Elevated everyday dining. Source quality-grade local ingredients with attention to provenance.",
       priceGuidance: `Quality-tier ingredients at accurate ${location} prices. Budget: ${budgetPerPerson} ${currency}/person = ~$${usdEquivalent.toFixed(0)} USD equivalent. Price differences must reflect quality, not targets.`,
     };
   } else if (usdEquivalent < 150) {
@@ -199,10 +200,14 @@ function categorizeDietary(input: MenuInput) {
 function buildDietaryBlock(input: MenuInput) {
   const d = categorizeDietary(input);
   return {
-    allergensText: d.allergens.length > 0 ? formatWithLabels(d.allergens, allergenLabels) : "None specified",
-    religiousText: d.religious.length > 0 ? formatWithLabels(d.religious, restrictionLabels) : "None specified",
-    ethicalText: d.ethical.length > 0 ? formatWithLabels(d.ethical, restrictionLabels) : "None specified",
-    fastingText: d.fasting.length > 0 ? formatWithLabels(d.fasting, restrictionLabels) : "None specified",
+    allergensText:
+      d.allergens.length > 0 ? formatWithLabels(d.allergens, allergenLabels) : "None specified",
+    religiousText:
+      d.religious.length > 0 ? formatWithLabels(d.religious, restrictionLabels) : "None specified",
+    ethicalText:
+      d.ethical.length > 0 ? formatWithLabels(d.ethical, restrictionLabels) : "None specified",
+    fastingText:
+      d.fasting.length > 0 ? formatWithLabels(d.fasting, restrictionLabels) : "None specified",
     hasAny: d.hasAny,
   };
 }
@@ -253,7 +258,8 @@ function getTableArrangement(totalGuests: number): TableArrangement {
     arrangementNote = `Single table setup for ${totalGuests} guests.`;
   } else {
     const tableDescriptions = tables.map((size, idx) => `Table ${idx + 1}: ${size} guests`);
-    const servingStyle = tables.length === 2 ? "double" : tables.length === 3 ? "triple" : `${tables.length}-table`;
+    const servingStyle =
+      tables.length === 2 ? "double" : tables.length === 3 ? "triple" : `${tables.length}-table`;
     arrangementNote = `Multi-table banquet (${servingStyle} service): ${tableDescriptions.join(", ")}. Serve the same ${dishCount} dishes at each table simultaneously for unified dining experience. Each table receives full portions scaled to their guest count.`;
   }
 
@@ -261,7 +267,6 @@ function getTableArrangement(totalGuests: number): TableArrangement {
 }
 
 function getDishCountInstruction(arrangement: TableArrangement, hasAtmosphere: boolean): string {
-
   if (arrangement.tables.length === 1) {
     // Single table
     if (!hasAtmosphere) {
@@ -277,8 +282,10 @@ function getDishCountInstruction(arrangement: TableArrangement, hasAtmosphere: b
 // ─── Prompt Templates ────────────────────────────────────────────
 
 const DIETARY_RULES = {
-  allergen: (text: string) => `**Allergen Safety**: Strictly avoid: ${text}. Provide safe substitutions.`,
-  religious: (text: string) => `**Religious Adherence**: Honor: ${text}. Strict compliance with all ritual food laws.`,
+  allergen: (text: string) =>
+    `**Allergen Safety**: Strictly avoid: ${text}. Provide safe substitutions.`,
+  religious: (text: string) =>
+    `**Religious Adherence**: Honor: ${text}. Strict compliance with all ritual food laws.`,
   ethical: (text: string) =>
     `**Ethical Alignment**: Follow: ${text}. No animal products if vegan; seafood only if pescatarian.`,
   fasting: (text: string) =>
@@ -288,7 +295,11 @@ const DIETARY_RULES = {
 // ─── Public API ──────────────────────────────────────────────────
 
 export function getSystemPrompt(input: MenuInput): string {
-  const hasAtmosphere = !!(input.atmosphere && input.atmosphere !== "standard" && input.atmosphereData);
+  const hasAtmosphere = !!(
+    input.atmosphere &&
+    input.atmosphere !== "standard" &&
+    input.atmosphereData
+  );
   const d = buildDietaryBlock(input);
   // Compute arrangement once, reuse everywhere
   const arrangement = getTableArrangement(input.persons);
@@ -298,8 +309,6 @@ export function getSystemPrompt(input: MenuInput): string {
   // Validate budget reasonableness using PPP
   const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
-
-
 
   const atmosphereContext = hasAtmosphere
     ? `\n## Seasonal Atmosphere & Style\n- Theme: ${sanitizeForPrompt(input.atmosphereData!.name)} (${sanitizeForPrompt(input.atmosphereData!.nameCn)})\n- Motif: ${sanitizeForPrompt(input.atmosphereData!.motif)}\n- **STYLE: Apply a CHINESE FUSION lens to the entire menu.** Integrate symbolic references and the Chinese symbol naturally.\n`
@@ -363,14 +372,19 @@ ${dietaryRules}
 }
 
 export function getUserPrompt(input: MenuInput): string {
-  const hasAtmosphere = !!(input.atmosphere && input.atmosphere !== "standard" && input.atmosphereData);
+  const hasAtmosphere = !!(
+    input.atmosphere &&
+    input.atmosphere !== "standard" &&
+    input.atmosphereData
+  );
   const d = buildDietaryBlock(input);
   const totalBudget = input.budget * input.persons;
   const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
   const arrangement = getTableArrangement(input.persons);
 
-  const tableInfo = arrangement.tables.length > 1 ? `\n- **Table Setup**: ${arrangement.arrangementNote}` : "";
+  const tableInfo =
+    arrangement.tables.length > 1 ? `\n- **Table Setup**: ${arrangement.arrangementNote}` : "";
 
   return `Create a menu for ${input.persons} guests in ${sanitizeForPrompt(input.location)} for ${input.date}.
 - Total Budget: ${totalBudget} ${input.currency} (${input.budget} ${input.currency}/person) - Target 90-100% utilization.

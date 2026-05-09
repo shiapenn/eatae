@@ -54,8 +54,7 @@ export function MenuDishList({
                   className={cn(
                     "text-xl sm:text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
                     fontClass,
-                    language === "cn" &&
-                      "sm:whitespace-nowrap sm:overflow-hidden sm:text-ellipsis"
+                    language === "cn" && "sm:whitespace-nowrap sm:overflow-hidden sm:text-ellipsis"
                   )}
                 >
                   {language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
