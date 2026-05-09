@@ -26,11 +26,7 @@ import type { GeneratedMenu, MenuInput } from "@/types/menu";
 import { getTemplatesForAtmosphere } from "@/lib/pdf/templates";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
-import {
-  useAdminExport,
-  type ExportScope,
-  type ExportFormat,
-} from "@/hooks/useAdminExport";
+import { useAdminExport, type ExportScope, type ExportFormat } from "@/hooks/useAdminExport";
 
 interface AdminExportDialogProps {
   open: boolean;
