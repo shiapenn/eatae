@@ -1,3 +1,11 @@
+// AuthModal
+// Top-level auth modal — composes Google sign-in, email lookup, password step,
+// and the post-signup "check your email" view. Logic lives in `useAuthForm`.
+//
+// ## Modification Guide
+// - Auth side-effects: `src/hooks/useAuthForm.ts`.
+// - Email confirmation view: `src/components/auth/CheckEmailView.tsx`.
+// - Password capture form: `src/components/auth/PasswordStepForm.tsx`.
 import {
   Dialog,
   DialogContent,
@@ -9,12 +17,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { Loader2, Mail, Check, X, Eye, EyeOff } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Link } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import { useAuthForm, type AuthMode } from "@/hooks/useAuthForm";
+import { CheckEmailView } from "@/components/auth/CheckEmailView";
+import { PasswordStepForm } from "@/components/auth/PasswordStepForm";
 
 // Enhanced messaging context from silent triggers
 export interface EnhancedAuthContext {
@@ -70,7 +79,6 @@ export function AuthModal({
     restartSignup,
   } = form;
 
-  // Determine enhanced title and subtitle based on context
   const getEnhancedTitle = () => {
     if (enhancedContext?.hasPremiumEquipment) {
       return t.auth.enhancedEquipmentTitle || t.auth.startCrafting;
@@ -84,7 +92,6 @@ export function AuthModal({
   const getEnhancedSubtitle = () => {
     if (mode === "signin") return t.auth.logInSubtitle;
     if (step === "password") return t.auth.createFreeAccount;
-
     if (enhancedContext?.hasPremiumEquipment) {
       return t.auth.enhancedEquipmentSubtitle || t.auth.signUpSubtitle;
     }
@@ -116,39 +123,14 @@ export function AuthModal({
     </p>
   );
 
-  // Check email confirmation view
   if (step === "check-email") {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-charcoal">
-              {t.auth.checkEmail}
-            </DialogTitle>
-            <DialogDescription className="text-stone">
-              {t.auth.verificationSent} <strong className="text-charcoal">{normalizedEmail}</strong>
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 pt-4">
-            <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
-              <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
-              <p className="text-charcoal text-sm">{t.auth.clickLinkToVerify}</p>
-            </div>
-
-            <p className="text-center text-sm text-stone">
-              {t.auth.didntReceive}{" "}
-              <button
-                onClick={restartSignup}
-                className="text-gold hover:text-gold-dark font-medium transition-colors"
-                type="button"
-              >
-                {t.auth.tryAgain}
-              </button>
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CheckEmailView
+        open={open}
+        onOpenChange={onOpenChange}
+        normalizedEmail={normalizedEmail}
+        onRestart={restartSignup}
+      />
     );
   }
 
@@ -247,118 +229,23 @@ export function AuthModal({
               </p>
             </form>
           ) : (
-            <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-4">
-              {/* Email display with edit */}
-              <div className="space-y-2">
-                <Label className="text-charcoal text-sm">{t.auth.email}</Label>
-                <div className="flex items-center h-12 px-3 bg-muted/50 border border-stone/20 rounded-md">
-                  <span className="flex-1 text-muted-foreground truncate">{normalizedEmail}</span>
-                  <button
-                    type="button"
-                    onClick={handleEditEmail}
-                    className="text-primary hover:text-primary/80 text-sm font-medium ml-2"
-                  >
-                    {t.auth.edit}
-                  </button>
-                </div>
-              </div>
-
-              {/* Password field */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-charcoal text-sm">{t.auth.password}</Label>
-                  {mode === "signin" && (
-                    <button
-                      type="button"
-                      onClick={handleForgotPassword}
-                      className="text-primary hover:text-primary/80 text-xs font-medium"
-                    >
-                      {t.auth.forgotPassword}
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    placeholder={
-                      mode === "signin" ? t.auth.passwordPlaceholder : t.auth.createPassword
-                    }
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-10"
-                    disabled={loading}
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Password requirements for signup */}
-              {mode === "signup" && (
-                <div className="space-y-1.5 text-xs">
-                  <p className="text-muted-foreground">{t.auth.passwordMustContain}</p>
-                  <div className="flex items-center gap-2">
-                    {hasMinLength ? (
-                      <Check className="w-3.5 h-3.5 text-green-500" />
-                    ) : (
-                      <X className="w-3.5 h-3.5 text-muted-foreground" />
-                    )}
-                    <span className={cn(hasMinLength ? "text-green-600" : "text-muted-foreground")}>
-                      {t.auth.atLeast8Chars}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {hasNumber ? (
-                      <Check className="w-3.5 h-3.5 text-green-500" />
-                    ) : (
-                      <X className="w-3.5 h-3.5 text-muted-foreground" />
-                    )}
-                    <span className={cn(hasNumber ? "text-green-600" : "text-muted-foreground")}>
-                      {t.auth.aNumber}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {mode === "signup" && <TermsText />}
-
-              <Button
-                type="submit"
-                variant="hero"
-                size="lg"
-                className="w-full"
-                disabled={loading || (mode === "signup" && !isPasswordValid)}
-              >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{t.common.loading}</span>
-                  </span>
-                ) : mode === "signin" ? (
-                  t.auth.logInBtn
-                ) : (
-                  t.auth.createAccountBtn
-                )}
-              </Button>
-
-              <p className="text-center text-sm text-stone">
-                {mode === "signin" ? t.auth.noAccount : t.auth.haveAccount}{" "}
-                <button
-                  type="button"
-                  onClick={switchMode}
-                  className="text-gold hover:text-gold-dark font-medium transition-colors"
-                >
-                  {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
-                </button>
-              </p>
-            </form>
+            <PasswordStepForm
+              mode={mode}
+              normalizedEmail={normalizedEmail}
+              password={password}
+              setPassword={setPassword}
+              showPassword={showPassword}
+              setShowPassword={setShowPassword}
+              loading={loading}
+              hasMinLength={hasMinLength}
+              hasNumber={hasNumber}
+              isPasswordValid={isPasswordValid}
+              onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
+              onEditEmail={handleEditEmail}
+              onForgotPassword={handleForgotPassword}
+              onSwitchMode={switchMode}
+              termsSlot={<TermsText />}
+            />
           )}
         </div>
       </DialogContent>
