@@ -33,6 +33,18 @@ export default tseslint.config(
           ignoreRestSiblings: true,
         },
       ],
+      // Design token governance: forbid raw Tailwind palette literals in
+      // component files. Use semantic tokens (text-warning, bg-success,
+      // text-destructive, bg-overlay, etc.) instead. See src/tokens/README.md.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "Literal[value=/\\b(red|green|amber|blue|purple|pink|orange|yellow|lime|cyan|indigo|violet|rose|fuchsia|emerald|teal|sky)-[0-9]{2,3}\\b/]",
+          message:
+            "Use semantic design tokens (text-warning, bg-success, text-destructive, etc.) instead of raw Tailwind palette classes. See src/tokens/README.md.",
+        },
+      ],
     },
   },
   {
@@ -46,6 +58,14 @@ export default tseslint.config(
     ],
     rules: {
       "react-refresh/only-export-components": "off",
+    },
+  },
+  {
+    // Tests and PDF renderer legitimately use raw color literals
+    // (rgba HTML inline styles for html2canvas, hex assertions in tests).
+    files: ["src/__tests__/**/*.{ts,tsx}", "src/lib/pdf/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": "off",
     },
   }
 );
