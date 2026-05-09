@@ -50,7 +50,7 @@ interface MenuModalsStackProps {
   handleAuthFromPdfPreview: () => void;
   handleAuthFromRefreshGate: () => void;
   handleGuestRegenerateFromGate: () => void;
-  handleUpgradeFromTrigger: () => void;
+  handleUpgradeFromTrigger: MenuActions["handleUpgradeFromTrigger"];
 }
 
 export function MenuModalsStack({
