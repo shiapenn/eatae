@@ -67,5 +67,14 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": "off",
     },
+  },
+  {
+    // System B data layer (cultural palettes consumed by the PDF renderer
+    // and the useEventTheme hook). Raw HSL strings here are palette data,
+    // not UI styling. See src/data/design-tokens/README.md.
+    files: ["src/data/design-tokens/**/*.ts", "src/data/cultural-events/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": "off",
+    },
   }
 );
