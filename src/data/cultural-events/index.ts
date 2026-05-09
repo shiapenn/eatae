@@ -23,6 +23,14 @@ import {
 import { COLOR_PALETTES } from "../design-tokens/colors";
 
 /**
+ * Fallback HSL palette accents used when no visual identity matches an event.
+ * Named so audits and reviewers can distinguish intentional fallbacks from
+ * accidental raw triplets. See src/data/design-tokens/README.md.
+ */
+const FALLBACK_FESTIVAL_ACCENT = "0 70% 50%"; // generic festive red
+const FALLBACK_SOLAR_TERM_ACCENT = "120 40% 50%"; // generic seasonal green
+
+/**
  * Unified atmosphere option for UI display
  */
 export interface AtmosphereOption {
@@ -85,7 +93,7 @@ export function getAtmosphereOptions(
       description: occurrence.festival.description,
       type: "festival",
       motif: visualIdentity?.symbolId || "celebration",
-      colorAccent: colorPalette?.primary || "0 70% 50%",
+      colorAccent: colorPalette?.primary || FALLBACK_FESTIVAL_ACCENT,
       daysAway: Math.abs(occurrence.daysAway),
       visualIdentity: visualIdentity ?? undefined,
     });
@@ -103,7 +111,7 @@ export function getAtmosphereOptions(
       description: occurrence.term.description,
       type: "term",
       motif: occurrence.term.motif,
-      colorAccent: colorPalette?.primary || "120 40% 50%",
+      colorAccent: colorPalette?.primary || FALLBACK_SOLAR_TERM_ACCENT,
       daysAway: Math.abs(occurrence.daysAway),
       visualIdentity: visualIdentity ?? undefined,
     });

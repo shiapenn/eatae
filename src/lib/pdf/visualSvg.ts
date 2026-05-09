@@ -15,6 +15,7 @@
  */
 
 import { PatternId } from "@/data/design-tokens/patterns";
+import { PDF_COLORS } from "@/tokens/pdf-primitives";
 import { TextureId } from "@/data/design-tokens/textures";
 
 /**
@@ -135,27 +136,27 @@ export function getInlineTextureSvg(
     { textureSvg: string; textureWidth: number; textureHeight: number }
   > = {
     silk: {
-      textureSvg: `<path fill="#000" fill-opacity="${baseOpacity * 0.5}" d="M0 0h5v5H0zM5 5h5v5H5z"/>`,
+      textureSvg: `<path fill="${PDF_COLORS.svgStroke}" fill-opacity="${baseOpacity * 0.5}" d="M0 0h5v5H0zM5 5h5v5H5z"/>`,
       textureWidth: 10,
       textureHeight: 10,
     },
     bamboo: {
-      textureSvg: `<path fill="#000" fill-opacity="${baseOpacity * 0.6}" d="M0 0h12v3H0zM12 12h12v3H12zM0 12h3v12H0zM12 0h3v12h-3z"/>`,
+      textureSvg: `<path fill="${PDF_COLORS.svgStroke}" fill-opacity="${baseOpacity * 0.6}" d="M0 0h12v3H0zM12 12h12v3H12zM0 12h3v12H0zM12 0h3v12h-3z"/>`,
       textureWidth: 24,
       textureHeight: 24,
     },
     cloud: {
-      textureSvg: `<path fill="#000" fill-opacity="${baseOpacity}" d="M50 25c-12 0-20 10-20 20s10 18 20 18 20-10 20-20-8-18-20-18z"/>`,
+      textureSvg: `<path fill="${PDF_COLORS.svgStroke}" fill-opacity="${baseOpacity}" d="M50 25c-12 0-20 10-20 20s10 18 20 18 20-10 20-20-8-18-20-18z"/>`,
       textureWidth: 100,
       textureHeight: 100,
     },
     water: {
-      textureSvg: `<circle cx="60" cy="60" r="50" fill="none" stroke="#000" stroke-opacity="${baseOpacity * 0.6}" stroke-width="1"/><circle cx="60" cy="60" r="38" fill="none" stroke="#000" stroke-opacity="${baseOpacity * 0.5}" stroke-width="0.8"/><circle cx="60" cy="60" r="26" fill="none" stroke="#000" stroke-opacity="${baseOpacity * 0.4}" stroke-width="0.6"/>`,
+      textureSvg: `<circle cx="60" cy="60" r="50" fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${baseOpacity * 0.6}" stroke-width="1"/><circle cx="60" cy="60" r="38" fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${baseOpacity * 0.5}" stroke-width="0.8"/><circle cx="60" cy="60" r="26" fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${baseOpacity * 0.4}" stroke-width="0.6"/>`,
       textureWidth: 120,
       textureHeight: 120,
     },
     frost: {
-      textureSvg: `<path fill="none" stroke="#000" stroke-opacity="${baseOpacity}" stroke-width="0.5" d="M35 10v50M10 35h50M18 18l34 34M52 18l-34 34"/>`,
+      textureSvg: `<path fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${baseOpacity}" stroke-width="0.5" d="M35 10v50M10 35h50M18 18l34 34M52 18l-34 34"/>`,
       textureWidth: 70,
       textureHeight: 70,
     },

@@ -16,6 +16,7 @@
  */
 
 import { FONT_SERIF_EN, FONT_SERIF_CN, getFontFamily, formatCost } from "@/lib/pdf/colorUtils";
+import { PDF_COLORS } from "@/tokens/pdf-primitives";
 import { A4_WIDTH, A4_HEIGHT } from "@/lib/pdf/types";
 
 /**
@@ -118,12 +119,12 @@ export function buildDishHtml(input: DishTemplateInput): string {
     ingredientsTableRows += `
       <tr>
         <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
-        <td style="vertical-align: middle; padding: 4px 16px 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
+        <td style="vertical-align: middle; padding: 4px 16px 4px 0; font-size: 12px; color: ${PDF_COLORS.inkMid}; line-height: 1.4; font-family: ${getFontFamily(String(left), isChinese)};">${String(left)}</td>
         ${
           right != null
             ? `
           <td style="width: 18px; vertical-align: middle; padding: 4px 4px 4px 0; font-size: 10px; line-height: 1.4;">🔸</td>
-          <td style="vertical-align: middle; padding: 4px 0; font-size: 12px; color: #57534E; line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
+          <td style="vertical-align: middle; padding: 4px 0; font-size: 12px; color: ${PDF_COLORS.inkMid}; line-height: 1.4; font-family: ${getFontFamily(String(right), isChinese)};">${String(right)}</td>
         `
             : `<td></td><td></td>`
         }
@@ -146,7 +147,7 @@ export function buildDishHtml(input: DishTemplateInput): string {
               return `
             <tr>
               <td style="width: 26px; vertical-align: middle; padding: 2px 8px 10px 0; font-size: 13px; line-height: 1.6;">${numIcon}</td>
-              <td style="vertical-align: middle; padding: 2px 0 10px 0; font-size: 12px; color: #57534E; line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">${step}</td>
+              <td style="vertical-align: middle; padding: 2px 0 10px 0; font-size: 12px; color: ${PDF_COLORS.inkMid}; line-height: 1.6; font-family: ${getFontFamily(step, isChinese)};">${step}</td>
             </tr>`;
             })
             .join("")}
@@ -157,35 +158,35 @@ export function buildDishHtml(input: DishTemplateInput): string {
   // --- Tips ---
   const tipsHtml = dish.recipe?.tips
     ? `
-      <div style="background: rgba(184,134,11,0.04); padding: 10px 14px; margin-top: 20px;">
+      <div style="background: ${PDF_COLORS.goldOverlayXs}; padding: 10px 14px; margin-top: 20px;">
         <table style="border-collapse: collapse; margin-bottom: 4px;">
           <tbody>
             <tr>
               <td style="width: 20px; vertical-align: middle; padding-right: 6px; font-size: 13px;">${UNICODE_ICONS.lightbulb}</td>
               <td style="vertical-align: middle;">
-                <span style="font-size: 11px; font-weight: 600; color: #92400E; letter-spacing: 0.05em; text-transform: uppercase; font-family: ${englishFontFamily};">${i18n.chefsTipsLabel}</span>
+                <span style="font-size: 11px; font-weight: 600; color: ${PDF_COLORS.inkSubtle}; letter-spacing: 0.05em; text-transform: uppercase; font-family: ${englishFontFamily};">${i18n.chefsTipsLabel}</span>
               </td>
             </tr>
           </tbody>
         </table>
-        <p style="font-size: 11px; color: #57534E; margin: 0; line-height: 1.6; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">${dish.recipe.tips}</p>
+        <p style="font-size: 11px; color: ${PDF_COLORS.inkMid}; margin: 0; line-height: 1.6; font-family: ${getFontFamily(dish.recipe.tips, isChinese)};">${dish.recipe.tips}</p>
       </div>`
     : "";
 
   // --- Provenance ---
   const provRows = [
     dish.harvestCoords &&
-      `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">${i18n.originLabel}: ${dish.harvestCoords}</td></tr>`,
+      `<tr><td style="width: 18px; color: ${PDF_COLORS.inkSubtle}; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: ${PDF_COLORS.inkLight};">${i18n.originLabel}: ${dish.harvestCoords}</td></tr>`,
     dish.harvestTime &&
-      `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">${i18n.seasonLabel}: ${dish.harvestTime}</td></tr>`,
+      `<tr><td style="width: 18px; color: ${PDF_COLORS.inkSubtle}; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: ${PDF_COLORS.inkLight};">${i18n.seasonLabel}: ${dish.harvestTime}</td></tr>`,
     dish.flavorMolecule &&
-      `<tr><td style="width: 18px; color: #92400E; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: #78716C;">${i18n.keyLabel}: ${dish.flavorMolecule}</td></tr>`,
+      `<tr><td style="width: 18px; color: ${PDF_COLORS.inkSubtle}; vertical-align: middle; padding: 2px 6px 2px 0; font-size: 10px;">◉</td><td style="vertical-align: middle; padding: 2px 0; font-size: 10px; color: ${PDF_COLORS.inkLight};">${i18n.keyLabel}: ${dish.flavorMolecule}</td></tr>`,
   ].filter(Boolean);
 
   const provenanceHtml =
     provRows.length > 0
-      ? `<div style="border-top: 1px solid rgba(120,113,108,0.1); padding-top: 16px; margin-top: 16px;">
-          <p style="font-size: 10px; font-weight: 600; color: #92400E; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; font-family: ${englishFontFamily};">${i18n.provenanceLabel}</p>
+      ? `<div style="border-top: 1px solid ${PDF_COLORS.stoneOverlay}; padding-top: 16px; margin-top: 16px;">
+          <p style="font-size: 10px; font-weight: 600; color: ${PDF_COLORS.inkSubtle}; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; font-family: ${englishFontFamily};">${i18n.provenanceLabel}</p>
           <table style="border-collapse: collapse;"><tbody>${provRows.join("")}</tbody></table>
         </div>`
       : "";
@@ -194,12 +195,12 @@ export function buildDishHtml(input: DishTemplateInput): string {
   const metaItems: string[] = [];
   if (dish.recipe?.cookingTime) {
     metaItems.push(
-      `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: #78716C; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`
+      `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: ${PDF_COLORS.inkSubtle};">${UNICODE_ICONS.clock}</td><td style="vertical-align: middle; padding-right: 24px; font-size: 12px; color: ${PDF_COLORS.inkLight}; font-family: ${getFontFamily(dish.recipe.cookingTime, isChinese)};">${dish.recipe.cookingTime}</td>`
     );
   }
   if (dish.recipe?.servings) {
     metaItems.push(
-      `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: #92400E;">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: #78716C; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`
+      `<td style="vertical-align: middle; padding-right: 4px; font-size: 12px; color: ${PDF_COLORS.inkSubtle};">${UNICODE_ICONS.users}</td><td style="vertical-align: middle; font-size: 12px; color: ${PDF_COLORS.inkLight}; font-family: ${getFontFamily(String(dish.recipe.servings), isChinese)};">${dish.recipe.servings}</td>`
     );
   }
   const metaHtml =
@@ -209,29 +210,29 @@ export function buildDishHtml(input: DishTemplateInput): string {
 
   const counterText = i18n.dishCounterText(i, totalDishes);
 
-  return `<div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(42, 20%, 97%) 0%, hsl(40, 16%, 95%) 100%); color: #44403C; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
+  return `<div style="width: ${A4_WIDTH}px; min-height: ${A4_HEIGHT}px; background: linear-gradient(180deg, hsl(42, 20%, 97%) 0%, hsl(40, 16%, 95%) 100%); color: ${PDF_COLORS.inkDark}; padding: 48px; box-sizing: border-box; font-family: ${englishFontFamily};">
     <div style="text-align: center; margin-bottom: 24px;">
-      <p style="font-size: 10px; color: #A8A29E; margin-bottom: 8px; letter-spacing: 0.05em;">${counterText}</p>
-      <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: #292524; font-family: ${fontFamily};">
+      <p style="font-size: 10px; color: ${PDF_COLORS.inkFaint}; margin-bottom: 8px; letter-spacing: 0.05em;">${counterText}</p>
+      <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: ${PDF_COLORS.inkDeepest}; font-family: ${fontFamily};">
         ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ""}
       </h1>
       ${
         !isBilingual && dish.nameCn && isChinese
           ? ""
           : dish.nameCn && !isBilingual
-            ? `<p style="font-size: 18px; color: #78716C; margin: 0; font-family: ${chineseFontFamily};">${dish.nameCn}</p>`
+            ? `<p style="font-size: 18px; color: ${PDF_COLORS.inkLight}; margin: 0; font-family: ${chineseFontFamily};">${dish.nameCn}</p>`
             : ""
       }
     </div>
 
-    <div style="background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); padding: 10px 14px; margin-bottom: 24px;">
+    <div style="background: ${PDF_COLORS.goldOverlaySm}; border: 1px solid ${PDF_COLORS.goldOverlayMd}; padding: 10px 14px; margin-bottom: 24px;">
       <table style="width: 100%; border-collapse: collapse;">
         <tbody>
           <tr>
-            <td style="width: 22px; vertical-align: middle; padding-right: 8px; font-size: 14px; color: #D97706;">${UNICODE_ICONS.warning}</td>
+            <td style="width: 22px; vertical-align: middle; padding-right: 8px; font-size: 14px; color: ${PDF_COLORS.amberAccent};">${UNICODE_ICONS.warning}</td>
             <td style="vertical-align: middle;">
-              <p style="font-size: 11px; font-weight: 600; color: #92400E; margin: 0 0 3px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">${i18n.safetyTitle}</p>
-              <p style="font-size: 10px; color: #78716C; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">${i18n.safetyBody}</p>
+              <p style="font-size: 11px; font-weight: 600; color: ${PDF_COLORS.inkSubtle}; margin: 0 0 3px 0; letter-spacing: 0.03em; font-family: ${englishFontFamily};">${i18n.safetyTitle}</p>
+              <p style="font-size: 10px; color: ${PDF_COLORS.inkLight}; margin: 0; line-height: 1.5; font-family: ${englishFontFamily};">${i18n.safetyBody}</p>
             </td>
           </tr>
         </tbody>
@@ -245,7 +246,7 @@ export function buildDishHtml(input: DishTemplateInput): string {
         <tr>
           <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 13px;">📝</td>
           <td style="vertical-align: middle;">
-            <p style="font-style: italic; color: #78716C; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">${dish.intro}</p>
+            <p style="font-style: italic; color: ${PDF_COLORS.inkLight}; margin: 0; font-size: 12px; line-height: 1.6; font-family: ${getFontFamily(dish.intro, isChinese)};">${dish.intro}</p>
           </td>
         </tr>
       </tbody>
@@ -258,9 +259,9 @@ export function buildDishHtml(input: DishTemplateInput): string {
         <table style="border-collapse: collapse; margin-bottom: 12px;">
           <tbody>
             <tr>
-              <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 14px; color: #92400E;">${UNICODE_ICONS.chefHat}</td>
+              <td style="width: 22px; vertical-align: middle; padding-right: 6px; font-size: 14px; color: ${PDF_COLORS.inkSubtle};">${UNICODE_ICONS.chefHat}</td>
               <td style="vertical-align: middle;">
-                <span style="font-size: 15px; font-weight: 500; color: #44403C; font-family: ${englishFontFamily};">${i18n.ingredientsLabel}</span>
+                <span style="font-size: 15px; font-weight: 500; color: ${PDF_COLORS.inkDark}; font-family: ${englishFontFamily};">${i18n.ingredientsLabel}</span>
               </td>
             </tr>
           </tbody>
@@ -274,7 +275,7 @@ export function buildDishHtml(input: DishTemplateInput): string {
       dish.recipe?.steps
         ? `
       <div style="margin-bottom: 16px;">
-        <p style="font-size: 15px; font-weight: 500; color: #44403C; margin: 0 0 12px 0; font-family: ${englishFontFamily};">${i18n.instructionsLabel}</p>
+        <p style="font-size: 15px; font-weight: 500; color: ${PDF_COLORS.inkDark}; margin: 0 0 12px 0; font-family: ${englishFontFamily};">${i18n.instructionsLabel}</p>
         ${stepsHtml}
       </div>`
         : ""

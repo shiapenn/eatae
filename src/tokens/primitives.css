@@ -46,6 +46,10 @@
   --brand-red-d800: 0 62% 30%;
   --brand-green-d700: 158 64% 32%;
 
+  /* Neutral primitives (foreground-on-color text) */
+  --neutral-white: 0 0% 100%;
+  --neutral-muted-mid: 30 10% 45%;
+
   /* Overlay base (used at fractional alpha) */
   --overlay-base: 0 0% 0%;
 
