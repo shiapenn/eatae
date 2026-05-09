@@ -1,21 +1,22 @@
+// MenuOutput
+// Top-level menu render — composes header, dishes, totals, action bar, and the
+// modals stack. State and orchestration live in `useMenuOutputActions`.
+//
+// ## Modification Guide
+// - Action handlers + visibility flags: `src/hooks/useMenuOutputActions.ts`.
+// - Dish list: `src/components/menu-output/MenuDishList.tsx`.
+// - Action bar: `src/components/menu-output/MenuActionsBar.tsx`.
+// - All overlay modals: `src/components/menu-output/MenuModalsStack.tsx`.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Info, AlertTriangle } from "lucide-react";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
-import { RecipeModal } from "@/components/RecipeModal";
-import { RecipeTeaser } from "@/components/RecipeTeaser";
-import { RecipeAuthGate } from "@/components/RecipeAuthGate";
-import { AuthModal } from "@/components/AuthModal";
-import { ExportPdfDialog } from "@/components/ExportPdfDialog";
 import { useMenuFeedback } from "@/components/MenuFeedback";
-import { WatermarkedPdfPreview } from "@/components/WatermarkedPdfPreview";
-import { FeatureGateModal } from "@/components/FeatureGateModal";
-import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 import { MenuDishList } from "@/components/menu-output/MenuDishList";
 import { MenuActionsBar } from "@/components/menu-output/MenuActionsBar";
+import { MenuModalsStack } from "@/components/menu-output/MenuModalsStack";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 import { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
@@ -69,39 +70,6 @@ export function MenuOutput({
     menuId,
     menuStatus,
   });
-  const {
-    subscription,
-    authGate,
-    upgradeTriggers,
-    selectedDish,
-    setSelectedDish,
-    showRecipeTeaser,
-    setShowRecipeTeaser,
-    showRecipeAuthGate,
-    setShowRecipeAuthGate,
-    isRegenerating,
-    isSaving,
-    showAuthModal,
-    setShowAuthModal,
-    showExportPdfDialog,
-    setShowExportPdfDialog,
-    showWatermarkedPreview,
-    setShowWatermarkedPreview,
-    showRefreshAuthGate,
-    setShowRefreshAuthGate,
-    setPendingAction,
-    menuSavedThisSession,
-    canSave,
-    handleExportPDF,
-    handleRegenerate,
-    handleAuthFromRefreshGate,
-    handleSaveMenu,
-    handleViewRecipe,
-    handleAuthFromGate,
-    handleAuthFromPdfPreview,
-    handleUpgradeFromTrigger,
-    handleGuestRegenerateFromGate,
-  } = actions;
 
   const feedbackState = useMenuFeedback(menuId ?? "");
   const canCollectMenuFeedback = Boolean(user && menuId);
@@ -115,7 +83,6 @@ export function MenuOutput({
   return (
     <section className="min-h-screen py-12 sm:py-20 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
-        {/* Carte Blanche Header */}
         <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
           <div className="inline-block mb-3 sm:mb-4">
             <span className="text-gold text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase">
@@ -138,7 +105,6 @@ export function MenuOutput({
           <p className="text-gold text-base sm:text-lg">{menu.carteBlanche.symbol}</p>
         </header>
 
-        {/* Manifesto */}
         <div className="text-center mb-12 sm:mb-20 opacity-0 animate-fade-up stagger-1">
           <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">
             {menu.manifesto.map((line, i) => (
@@ -160,10 +126,9 @@ export function MenuOutput({
           language={input.language}
           symbol={symbol}
           fontClass={fontClass}
-          onViewRecipe={handleViewRecipe}
+          onViewRecipe={actions.handleViewRecipe}
         />
 
-        {/* Total & Chef's Notes */}
         <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
           <div className="flex items-center justify-between mb-8 sm:mb-12">
             <span className="text-base sm:text-lg text-stone">{t.menuOutput.totalPerPerson}</span>
@@ -193,13 +158,13 @@ export function MenuOutput({
           input={input}
           menuId={menuId}
           user={user}
-          isSaving={isSaving}
-          canSave={canSave}
-          menuSavedThisSession={menuSavedThisSession}
-          isRegenerating={isRegenerating}
-          onSave={handleSaveMenu}
-          onExport={handleExportPDF}
-          onRegenerate={handleRegenerate}
+          isSaving={actions.isSaving}
+          canSave={actions.canSave}
+          menuSavedThisSession={actions.menuSavedThisSession}
+          isRegenerating={actions.isRegenerating}
+          onSave={actions.handleSaveMenu}
+          onExport={actions.handleExportPDF}
+          onRegenerate={actions.handleRegenerate}
           feedbackState={feedbackState}
           canCollectMenuFeedback={canCollectMenuFeedback}
         />
@@ -216,124 +181,36 @@ export function MenuOutput({
         </footer>
       </div>
 
-      {/* Auth Modal */}
-      <AuthModal
-        open={showAuthModal}
-        onOpenChange={(open) => {
-          setShowAuthModal(open);
-          if (!open && !user) {
-            // User closed auth modal without signing in
-            setPendingAction(null);
-          }
-        }}
-        onAuthenticated={() => {
-          toast.success(t.messages.signedInClickSave);
-        }}
-      />
-
-      {/* Feature Gate Modal (for save menu) */}
-      <FeatureGateModal
-        open={authGate.showGate}
-        onOpenChange={authGate.setShowGate}
-        feature={authGate.gatedFeature}
-        featureMessage={
-          authGate.gatedFeature ? authGate.getFeatureMessage(authGate.gatedFeature) : undefined
-        }
-        onSignUp={handleAuthFromGate}
-        onContinueAsGuest={authGate.continueAsGuest}
-      />
-
-      {/* PDF Export - Full version for authenticated users */}
-      <ExportPdfDialog
-        open={showExportPdfDialog}
-        onOpenChange={setShowExportPdfDialog}
+      <MenuModalsStack
         menu={menu}
         input={input}
-        currencySymbol={symbol}
-        onExportSuccess={() => subscription.incrementPdfExport()}
+        symbol={symbol}
+        user={user}
+        selectedDish={actions.selectedDish}
+        setSelectedDish={actions.setSelectedDish}
+        showAuthModal={actions.showAuthModal}
+        setShowAuthModal={actions.setShowAuthModal}
+        setPendingAction={actions.setPendingAction}
+        showExportPdfDialog={actions.showExportPdfDialog}
+        setShowExportPdfDialog={actions.setShowExportPdfDialog}
+        showWatermarkedPreview={actions.showWatermarkedPreview}
+        setShowWatermarkedPreview={actions.setShowWatermarkedPreview}
+        showRecipeTeaser={actions.showRecipeTeaser}
+        setShowRecipeTeaser={actions.setShowRecipeTeaser}
+        showRecipeAuthGate={actions.showRecipeAuthGate}
+        setShowRecipeAuthGate={actions.setShowRecipeAuthGate}
+        showRefreshAuthGate={actions.showRefreshAuthGate}
+        setShowRefreshAuthGate={actions.setShowRefreshAuthGate}
+        authGate={actions.authGate}
+        upgradeTriggers={actions.upgradeTriggers}
+        subscription={actions.subscription}
+        handleAuthFromGate={actions.handleAuthFromGate}
+        handleAuthFromPdfPreview={actions.handleAuthFromPdfPreview}
+        handleAuthFromRefreshGate={actions.handleAuthFromRefreshGate}
+        handleGuestRegenerateFromGate={actions.handleGuestRegenerateFromGate}
+        handleUpgradeFromTrigger={actions.handleUpgradeFromTrigger}
       />
 
-      {/* Upgrade Trigger Modal */}
-      <UpgradeTriggerModal
-        open={upgradeTriggers.showUpgradeModal}
-        onOpenChange={(open) => !open && upgradeTriggers.closeUpgradeModal()}
-        context={upgradeTriggers.triggerContext}
-        message={upgradeTriggers.triggerMessage}
-        currentTier={subscription.subscription?.tier || "free"}
-        onUpgrade={handleUpgradeFromTrigger}
-        onSignUp={() => setShowAuthModal(true)}
-        isGuest={!user}
-      />
-
-      {/* Watermarked PDF Preview - For unauthenticated users */}
-      <WatermarkedPdfPreview
-        open={showWatermarkedPreview}
-        onOpenChange={setShowWatermarkedPreview}
-        menu={menu}
-        input={input}
-        onSignUp={handleAuthFromPdfPreview}
-      />
-
-      {/* Recipe Modal - Full version for paid tier users */}
-      {selectedDish &&
-        user &&
-        !showRecipeTeaser &&
-        !showRecipeAuthGate &&
-        subscription.canViewFullRecipes() && (
-          <RecipeModal dish={selectedDish} onClose={() => setSelectedDish(null)} />
-        )}
-
-      {/* Recipe Auth Gate - For unauthenticated users (no recipe content shown) */}
-      {selectedDish && showRecipeAuthGate && !user && (
-        <RecipeAuthGate
-          dish={selectedDish}
-          onClose={() => {
-            setShowRecipeAuthGate(false);
-            setSelectedDish(null);
-          }}
-          onSignUp={() => {
-            setShowRecipeAuthGate(false);
-            setShowAuthModal(true);
-          }}
-          onContinueAsGuest={() => {
-            setShowRecipeAuthGate(false);
-            setSelectedDish(null);
-          }}
-        />
-      )}
-
-      {/* Recipe Teaser - For authenticated free tier users (teaser content + upgrade banner) */}
-      {selectedDish && showRecipeTeaser && user && (
-        <RecipeTeaser
-          dish={selectedDish}
-          onClose={() => {
-            setShowRecipeTeaser(false);
-            setSelectedDish(null);
-          }}
-          onUpgrade={() => {
-            setShowRecipeTeaser(false);
-            upgradeTriggers.triggerUpgrade("recipe_access_limit", {
-              targetTier: "home_chef",
-            });
-          }}
-          onMaybeLater={() => {
-            setShowRecipeTeaser(false);
-            setSelectedDish(null);
-          }}
-        />
-      )}
-
-      {/* Refresh Auth Gate - For unauthenticated users */}
-      <FeatureGateModal
-        open={showRefreshAuthGate}
-        onOpenChange={setShowRefreshAuthGate}
-        feature="regenerate_menu"
-        featureMessage={authGate.getFeatureMessage("regenerate_menu")}
-        onSignUp={handleAuthFromRefreshGate}
-        onContinueAsGuest={handleGuestRegenerateFromGate}
-      />
-
-      {/* Unsaved changes alert */}
       <AlertDialog open={showUnsavedAlert} onOpenChange={setShowUnsavedAlert}>
         <AlertDialogContent>
           <AlertDialogHeader>
