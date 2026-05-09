@@ -23,7 +23,7 @@
 
     /* Deduplicated: one source, five consumers */
     --primary: var(--brand-gold-500);
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: var(--neutral-white);
     --accent: var(--brand-gold-500);
     --accent-foreground: var(--brand-ink-900);
     --ring: var(--brand-gold-500);
@@ -34,13 +34,13 @@
     --secondary-foreground: var(--brand-ink-900);
 
     --muted: var(--brand-stone-200);
-    --muted-foreground: 30 10% 45%;
+    --muted-foreground: var(--neutral-muted-mid);
 
     --destructive: var(--brand-red-500);
-    --destructive-foreground: 0 0% 100%;
+    --destructive-foreground: var(--neutral-white);
 
     --success: var(--brand-green-600);
-    --success-foreground: 0 0% 100%;
+    --success-foreground: var(--neutral-white);
     --success-subtle: var(--brand-green-100);
 
     --warning: var(--brand-amber-500);
@@ -108,6 +108,10 @@
     --tier-free: var(--brand-stone-d500);
     --tier-home-chef: var(--brand-gold-d300);
     --tier-pro-host: var(--brand-orange-d600);
+
+    /* Overlay (declared explicitly in dark; inherited value is fine but
+       must be present so future tweaks can adjust dark-mode alpha). */
+    --overlay: var(--overlay-base);
   }
 }
 
