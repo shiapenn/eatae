@@ -13,7 +13,7 @@ var DEBUG_BUILD = typeof __SENTRY_DEBUG__ === "undefined" || __SENTRY_DEBUG__;
 var GLOBAL_OBJ = globalThis;
 
 // node_modules/@sentry/core/build/esm/utils/version.js
-var SDK_VERSION = "10.52.0";
+var SDK_VERSION = "10.51.0";
 
 // node_modules/@sentry/core/build/esm/carrier.js
 function getMainCarrier() {
@@ -1538,7 +1538,6 @@ var chainAndCopyPromiseLike = (original, onSuccess, onError) => {
   return isActualPromise(chained) && isActualPromise(original) ? chained : copyProps(original, chained);
 };
 var copyProps = (original, chained) => {
-  if (!chained) return original;
   let mutated = false;
   for (const key in original) {
     if (key in chained) continue;
@@ -4285,94 +4284,6 @@ function applyFingerprintToEvent(event, fingerprint) {
   }
 }
 
-// node_modules/@sentry/core/build/esm/utils/url.js
-var DEFAULT_BASE_URL = "thismessage:/";
-function isURLObjectRelative(url) {
-  return "isRelative" in url;
-}
-function parseStringToURLObject(url, urlBase) {
-  const isRelative = url.indexOf("://") <= 0 && url.indexOf("//") !== 0;
-  const base = urlBase ?? (isRelative ? DEFAULT_BASE_URL : void 0);
-  try {
-    if ("canParse" in URL && !URL.canParse(url, base)) {
-      return void 0;
-    }
-    const fullUrlObject = new URL(url, base);
-    if (isRelative) {
-      return {
-        isRelative,
-        pathname: fullUrlObject.pathname,
-        search: fullUrlObject.search,
-        hash: fullUrlObject.hash
-      };
-    }
-    return fullUrlObject;
-  } catch {
-  }
-  return void 0;
-}
-function getSanitizedUrlStringFromUrlObject(url) {
-  if (isURLObjectRelative(url)) {
-    return url.pathname;
-  }
-  const newUrl = new URL(url);
-  newUrl.search = "";
-  newUrl.hash = "";
-  if (["80", "443"].includes(newUrl.port)) {
-    newUrl.port = "";
-  }
-  if (newUrl.password) {
-    newUrl.password = "%filtered%";
-  }
-  if (newUrl.username) {
-    newUrl.username = "%filtered%";
-  }
-  return newUrl.toString();
-}
-function parseUrl(url) {
-  if (!url) {
-    return {};
-  }
-  const match = url.match(/^(([^:/?#]+):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?$/);
-  if (!match) {
-    return {};
-  }
-  const query = match[6] || "";
-  const fragment = match[8] || "";
-  return {
-    host: match[4],
-    path: match[5],
-    protocol: match[2],
-    search: query,
-    hash: fragment,
-    relative: match[5] + query + fragment
-    // everything minus origin
-  };
-}
-function stripUrlQueryAndFragment(urlPath) {
-  return urlPath.split(/[?#]/, 1)[0];
-}
-function getSanitizedUrlString(url) {
-  const { protocol, host, path } = url;
-  const filteredHost = (host == null ? void 0 : host.replace(/^.*@/, "[filtered]:[filtered]@").replace(/(:80)$/, "").replace(/(:443)$/, "")) || "";
-  return `${protocol ? `${protocol}://` : ""}${filteredHost}${path}`;
-}
-function stripDataUrlContent(url, includeDataPrefix = true) {
-  if (url.startsWith("data:")) {
-    const match = url.match(/^data:([^;,]+)/);
-    const mimeType = match ? match[1] : "text/plain";
-    const isBase64 = url.includes(";base64,");
-    const dataStart = url.indexOf(",");
-    let dataPrefix = "";
-    if (includeDataPrefix && dataStart !== -1) {
-      const data = url.slice(dataStart + 1);
-      dataPrefix = data.length > 10 ? `${data.slice(0, 10)}... [truncated]` : data;
-    }
-    return `data:${mimeType}${isBase64 ? ",base64" : ""}${dataPrefix ? `,${dataPrefix}` : ""}`;
-  }
-  return url;
-}
-
 // node_modules/@sentry/core/build/esm/tracing/spans/captureSpan.js
 function captureSpan(span, client) {
   var _a5;
@@ -4403,14 +4314,6 @@ function captureSpan(span, client) {
     _segmentSpan: segmentSpan
   };
 }
-function safeSetSpanJSONAttributes(spanJSON, newAttributes) {
-  const originalAttributes = spanJSON.attributes ?? (spanJSON.attributes = {});
-  Object.entries(newAttributes).forEach(([key, value]) => {
-    if (value != null && !(key in originalAttributes)) {
-      originalAttributes[key] = value;
-    }
-  });
-}
 function applyCommonSpanAttributes(spanJSON, serializedSegmentSpan, client, scopeData) {
   var _a5, _b, _c, _d, _e, _f;
   const sdk = client.getSdkMetadata();
@@ -4438,6 +4341,14 @@ function applyBeforeSendSpanCallback(span, beforeSendSpan) {
     return span;
   }
   return modifedSpan;
+}
+function safeSetSpanJSONAttributes(spanJSON, newAttributes) {
+  const originalAttributes = spanJSON.attributes ?? (spanJSON.attributes = {});
+  Object.entries(newAttributes).forEach(([key, value]) => {
+    if (value != null && !(key in originalAttributes)) {
+      originalAttributes[key] = value;
+    }
+  });
 }
 var SPAN_KIND_SERVER = 1;
 var SPAN_KIND_CLIENT = 2;
@@ -4494,30 +4405,8 @@ function inferHttpSpanData(spanJSON, attributes, spanKind, httpMethod) {
     spanJSON.name = `${httpMethod} ${httpRoute}`;
     safeSetSpanJSONAttributes(spanJSON, { [SEMANTIC_ATTRIBUTE_SENTRY_SOURCE]: "route" });
   } else {
-    if (spanKind === SPAN_KIND_CLIENT || spanKind === SPAN_KIND_SERVER) {
-      const urlPath = getUrlPath(attributes, spanKind);
-      if (urlPath) {
-        spanJSON.name = `${httpMethod} ${urlPath}`;
-      }
-    }
     safeSetSpanJSONAttributes(spanJSON, { [SEMANTIC_ATTRIBUTE_SENTRY_SOURCE]: "url" });
   }
-}
-function getUrlPath(attributes, spanKind) {
-  const httpUrl = attributes["http.url"] || attributes["url.full"];
-  const httpTarget = attributes["http.target"];
-  const parsedUrl = typeof httpUrl === "string" ? parseUrl(httpUrl) : void 0;
-  const sanitizedUrl = parsedUrl ? getSanitizedUrlString(parsedUrl) : void 0;
-  if (spanKind === SPAN_KIND_SERVER && typeof httpTarget === "string") {
-    return stripUrlQueryAndFragment(httpTarget);
-  }
-  if (sanitizedUrl) {
-    return sanitizedUrl;
-  }
-  if (typeof httpTarget === "string") {
-    return stripUrlQueryAndFragment(httpTarget);
-  }
-  return void 0;
 }
 function inferDbSpanData(spanJSON, attributes) {
   safeSetSpanJSONAttributes(spanJSON, { [SEMANTIC_ATTRIBUTE_SENTRY_OP]: "db" });
@@ -5260,31 +5149,8 @@ var SEVERITY_TEXT_TO_SEVERITY_NUMBER = {
   fatal: 21
 };
 
-// node_modules/@sentry/core/build/esm/utils/env.js
-function isBrowserBundle() {
-  return typeof __SENTRY_BROWSER_BUNDLE__ !== "undefined" && !!__SENTRY_BROWSER_BUNDLE__;
-}
-function getSDKSource() {
-  return "npm";
-}
-
-// node_modules/@sentry/core/build/esm/utils/node.js
-function isNodeEnv() {
-  return !isBrowserBundle() && Object.prototype.toString.call(typeof process !== "undefined" ? process : 0) === "[object process]";
-}
-
-// node_modules/@sentry/core/build/esm/utils/isBrowser.js
-function isBrowser() {
-  return typeof window !== "undefined" && (!isNodeEnv() || isElectronNodeRenderer());
-}
-function isElectronNodeRenderer() {
-  const process2 = GLOBAL_OBJ.process;
-  return (process2 == null ? void 0 : process2.type) === "renderer";
-}
-
 // node_modules/@sentry/core/build/esm/logs/envelope.js
-function createLogContainerEnvelopeItem(items, inferUserData) {
-  const inferSetting = inferUserData ? "auto" : "never";
+function createLogContainerEnvelopeItem(items) {
   return [
     {
       type: "log",
@@ -5292,15 +5158,11 @@ function createLogContainerEnvelopeItem(items, inferUserData) {
       content_type: "application/vnd.sentry.items.log+json"
     },
     {
-      version: 2,
-      ...isBrowser() && {
-        ingest_settings: { infer_ip: inferSetting, infer_user_agent: inferSetting }
-      },
       items
     }
   ];
 }
-function createLogEnvelope(logs, metadata, tunnel, dsn, inferUserData) {
+function createLogEnvelope(logs, metadata, tunnel, dsn) {
   const headers = {};
   if (metadata == null ? void 0 : metadata.sdk) {
     headers.sdk = {
@@ -5311,7 +5173,7 @@ function createLogEnvelope(logs, metadata, tunnel, dsn, inferUserData) {
   if (!!tunnel && !!dsn) {
     headers.dsn = dsnToString(dsn);
   }
-  return createEnvelope(headers, [createLogContainerEnvelopeItem(logs, inferUserData)]);
+  return createEnvelope(headers, [createLogContainerEnvelopeItem(logs)]);
 }
 
 // node_modules/@sentry/core/build/esm/logs/internal.js
@@ -5413,13 +5275,7 @@ function _INTERNAL_flushLogsBuffer(client, maybeLogBuffer) {
     return;
   }
   const clientOptions = client.getOptions();
-  const envelope = createLogEnvelope(
-    logBuffer,
-    clientOptions._metadata,
-    clientOptions.tunnel,
-    client.getDsn(),
-    clientOptions.sendDefaultPii
-  );
+  const envelope = createLogEnvelope(logBuffer, clientOptions._metadata, clientOptions.tunnel, client.getDsn());
   _getBufferMap().set(client, []);
   client.emit("flushLogs");
   client.sendEnvelope(envelope);
@@ -5432,8 +5288,7 @@ function _getBufferMap() {
 }
 
 // node_modules/@sentry/core/build/esm/metrics/envelope.js
-function createMetricContainerEnvelopeItem(items, inferUserData) {
-  const inferSetting = inferUserData ? "auto" : "never";
+function createMetricContainerEnvelopeItem(items) {
   return [
     {
       type: "trace_metric",
@@ -5441,15 +5296,11 @@ function createMetricContainerEnvelopeItem(items, inferUserData) {
       content_type: "application/vnd.sentry.items.trace-metric+json"
     },
     {
-      version: 2,
-      ...isBrowser() && {
-        ingest_settings: { infer_ip: inferSetting, infer_user_agent: inferSetting }
-      },
       items
     }
   ];
 }
-function createMetricEnvelope(metrics, metadata, tunnel, dsn, inferUserData) {
+function createMetricEnvelope(metrics, metadata, tunnel, dsn) {
   const headers = {};
   if (metadata == null ? void 0 : metadata.sdk) {
     headers.sdk = {
@@ -5460,7 +5311,7 @@ function createMetricEnvelope(metrics, metadata, tunnel, dsn, inferUserData) {
   if (!!tunnel && !!dsn) {
     headers.dsn = dsnToString(dsn);
   }
-  return createEnvelope(headers, [createMetricContainerEnvelopeItem(metrics, inferUserData)]);
+  return createEnvelope(headers, [createMetricContainerEnvelopeItem(metrics)]);
 }
 
 // node_modules/@sentry/core/build/esm/metrics/internal.js
@@ -5565,13 +5416,7 @@ function _INTERNAL_flushMetricsBuffer(client, maybeMetricBuffer) {
     return;
   }
   const clientOptions = client.getOptions();
-  const envelope = createMetricEnvelope(
-    metricBuffer,
-    clientOptions._metadata,
-    clientOptions.tunnel,
-    client.getDsn(),
-    clientOptions.sendDefaultPii
-  );
+  const envelope = createMetricEnvelope(metricBuffer, clientOptions._metadata, clientOptions.tunnel, client.getDsn());
   _getBufferMap2().set(client, []);
   client.emit("flushMetrics");
   client.sendEnvelope(envelope);
@@ -6057,10 +5902,10 @@ var Client = class {
   // @ts-expect-error - PromiseLike is a subset of Promise
   async flush(timeout) {
     const transport = this._transport;
-    this.emit("flush");
     if (!transport) {
       return true;
     }
+    this.emit("flush");
     const clientFinished = await this._isClientDoneProcessing(timeout);
     const transportFlushed = await transport.flush(timeout);
     return clientFinished && transportFlushed;
@@ -6902,6 +6747,89 @@ function makeMultiplexedTransport(createTransport2, matcher) {
   };
 }
 
+// node_modules/@sentry/core/build/esm/utils/url.js
+var DEFAULT_BASE_URL = "thismessage:/";
+function isURLObjectRelative(url) {
+  return "isRelative" in url;
+}
+function parseStringToURLObject(url, urlBase) {
+  const isRelative = url.indexOf("://") <= 0 && url.indexOf("//") !== 0;
+  const base = urlBase ?? (isRelative ? DEFAULT_BASE_URL : void 0);
+  try {
+    if ("canParse" in URL && !URL.canParse(url, base)) {
+      return void 0;
+    }
+    const fullUrlObject = new URL(url, base);
+    if (isRelative) {
+      return {
+        isRelative,
+        pathname: fullUrlObject.pathname,
+        search: fullUrlObject.search,
+        hash: fullUrlObject.hash
+      };
+    }
+    return fullUrlObject;
+  } catch {
+  }
+  return void 0;
+}
+function getSanitizedUrlStringFromUrlObject(url) {
+  if (isURLObjectRelative(url)) {
+    return url.pathname;
+  }
+  const newUrl = new URL(url);
+  newUrl.search = "";
+  newUrl.hash = "";
+  if (["80", "443"].includes(newUrl.port)) {
+    newUrl.port = "";
+  }
+  if (newUrl.password) {
+    newUrl.password = "%filtered%";
+  }
+  if (newUrl.username) {
+    newUrl.username = "%filtered%";
+  }
+  return newUrl.toString();
+}
+function parseUrl(url) {
+  if (!url) {
+    return {};
+  }
+  const match = url.match(/^(([^:/?#]+):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?$/);
+  if (!match) {
+    return {};
+  }
+  const query = match[6] || "";
+  const fragment = match[8] || "";
+  return {
+    host: match[4],
+    path: match[5],
+    protocol: match[2],
+    search: query,
+    hash: fragment,
+    relative: match[5] + query + fragment
+    // everything minus origin
+  };
+}
+function stripUrlQueryAndFragment(urlPath) {
+  return urlPath.split(/[?#]/, 1)[0];
+}
+function stripDataUrlContent(url, includeDataPrefix = true) {
+  if (url.startsWith("data:")) {
+    const match = url.match(/^data:([^;,]+)/);
+    const mimeType = match ? match[1] : "text/plain";
+    const isBase64 = url.includes(";base64,");
+    const dataStart = url.indexOf(",");
+    let dataPrefix = "";
+    if (includeDataPrefix && dataStart !== -1) {
+      const data = url.slice(dataStart + 1);
+      dataPrefix = data.length > 10 ? `${data.slice(0, 10)}... [truncated]` : data;
+    }
+    return `data:${mimeType}${isBase64 ? ",base64" : ""}${dataPrefix ? `,${dataPrefix}` : ""}`;
+  }
+  return url;
+}
+
 // node_modules/@sentry/core/build/esm/utils/isSentryRequestUrl.js
 function isSentryRequestUrl(url, client) {
   const dsn = client == null ? void 0 : client.getDsn();
@@ -7048,133 +6976,6 @@ function debounce(func, wait, options) {
   debounced.cancel = cancelTimers;
   debounced.flush = flush2;
   return debounced;
-}
-
-// node_modules/@sentry/core/build/esm/utils/request.js
-var MAX_BODY_BYTE_LENGTH = 1024 * 1024;
-var SENSITIVE_HEADER_SNIPPETS = [
-  "auth",
-  "token",
-  "secret",
-  "session",
-  // for the user_session cookie
-  "password",
-  "passwd",
-  "pwd",
-  "key",
-  "jwt",
-  "bearer",
-  "sso",
-  "saml",
-  "csrf",
-  "xsrf",
-  "credentials",
-  // Always treat cookie headers as sensitive in case individual key-value cookie pairs cannot properly be extracted
-  "set-cookie",
-  "cookie"
-];
-var SENSITIVE_COOKIE_NAME_SNIPPETS = [
-  // Express / Connect default session cookie
-  ".sid",
-  // Opaque session ids (PHPSESSID, ASPSESSIONID*, BIGipServer*, *sessid*, …)
-  "sessid",
-  // Laravel etc. "remember me" tokens
-  "remember",
-  // OIDC / OAuth auxiliary (`oauth*` covered by header snippet `auth`)
-  "oidc",
-  "pkce",
-  "nonce",
-  // RFC 6265bis high-security cookie name prefixes
-  "__secure-",
-  "__host-",
-  // Load balancer / CDN sticky-session cookies (opaque routing tokens)
-  "awsalb",
-  "awselb",
-  "akamai",
-  // BaaS / IdP session cookies (names often omit "session")
-  "__stripe",
-  "cognito",
-  "firebase",
-  "supabase",
-  "sb-",
-  // Step-up / MFA cookies
-  "mfa",
-  "2fa"
-];
-var PII_HEADER_SNIPPETS = ["x-forwarded-", "-user"];
-function httpHeadersToSpanAttributes(headers, sendDefaultPii = false, lifecycle = "request") {
-  const spanAttributes = {};
-  try {
-    Object.entries(headers).forEach(([key, value]) => {
-      if (value == null) {
-        return;
-      }
-      const lowerCasedHeaderKey = key.toLowerCase();
-      const isCookieHeader = lowerCasedHeaderKey === "cookie" || lowerCasedHeaderKey === "set-cookie";
-      if (isCookieHeader && typeof value === "string" && value !== "") {
-        const isSetCookie = lowerCasedHeaderKey === "set-cookie";
-        const semicolonIndex = value.indexOf(";");
-        const cookieString = isSetCookie && semicolonIndex !== -1 ? value.substring(0, semicolonIndex) : value;
-        const cookies = isSetCookie ? [cookieString] : cookieString.split("; ");
-        for (const cookie of cookies) {
-          const equalSignIndex = cookie.indexOf("=");
-          const cookieKey = equalSignIndex !== -1 ? cookie.substring(0, equalSignIndex) : cookie;
-          const cookieValue = equalSignIndex !== -1 ? cookie.substring(equalSignIndex + 1) : "";
-          const lowerCasedCookieKey = cookieKey.toLowerCase();
-          addSpanAttribute({
-            spanAttributes,
-            headerKey: lowerCasedHeaderKey,
-            cookieKey: lowerCasedCookieKey,
-            value: cookieValue,
-            sendDefaultPii,
-            lifecycle
-          });
-        }
-      } else {
-        addSpanAttribute({
-          spanAttributes,
-          headerKey: lowerCasedHeaderKey,
-          value,
-          sendDefaultPii,
-          lifecycle
-        });
-      }
-    });
-  } catch {
-  }
-  return spanAttributes;
-}
-function normalizeAttributeKey(key) {
-  return key.replace(/-/g, "_");
-}
-function addSpanAttribute({
-  spanAttributes,
-  headerKey,
-  cookieKey,
-  value,
-  sendDefaultPii,
-  lifecycle
-}) {
-  const isCookieSubKey = Boolean(cookieKey);
-  const nameForSensitivity = cookieKey || headerKey;
-  const headerValue = handleHttpHeader(nameForSensitivity, value, sendDefaultPii, isCookieSubKey);
-  if (headerValue == null) {
-    return;
-  }
-  const normalizedKey = `http.${lifecycle}.header.${normalizeAttributeKey(headerKey)}${cookieKey ? `.${normalizeAttributeKey(cookieKey)}` : ""}`;
-  spanAttributes[normalizedKey] = headerValue;
-}
-function handleHttpHeader(lowerCasedKey, value, sendPii, isCookieSubKey = false) {
-  const snippetsForSensitivity = isCookieSubKey ? [...SENSITIVE_HEADER_SNIPPETS, ...SENSITIVE_COOKIE_NAME_SNIPPETS] : SENSITIVE_HEADER_SNIPPETS;
-  const isSensitive = sendPii ? snippetsForSensitivity.some((snippet) => lowerCasedKey.includes(snippet)) : [...PII_HEADER_SNIPPETS, ...snippetsForSensitivity].some((snippet) => lowerCasedKey.includes(snippet));
-  if (isSensitive) {
-    return "[Filtered]";
-  } else if (Array.isArray(value)) {
-    return value.map((v2) => v2 != null ? String(v2) : v2).join(";");
-  } else if (typeof value === "string") {
-    return value;
-  }
-  return void 0;
 }
 
 // node_modules/@sentry/core/build/esm/breadcrumbs.js
@@ -7684,19 +7485,6 @@ var _requestDataIntegration = (options = {}) => {
         addNormalizedRequestDataToEvent(event, normalizedRequest, { ipAddress }, includeWithDefaultPiiApplied);
       }
       return event;
-    },
-    processSegmentSpan(span, client) {
-      const { sdkProcessingMetadata = {} } = getIsolationScope().getScopeData();
-      const { normalizedRequest, ipAddress } = sdkProcessingMetadata;
-      if (!normalizedRequest) {
-        return;
-      }
-      const { sendDefaultPii } = client.getOptions();
-      const includeWithDefaultPiiApplied = {
-        ...include,
-        ip: include.ip ?? sendDefaultPii
-      };
-      addNormalizedRequestDataToSpan(span, normalizedRequest, ipAddress, includeWithDefaultPiiApplied, sendDefaultPii);
     }
   };
 };
@@ -7713,41 +7501,6 @@ function addNormalizedRequestDataToEvent(event, req, additionalData, include) {
         ...event.user,
         ip_address: ip
       };
-    }
-  }
-}
-function addNormalizedRequestDataToSpan(span, normalizedRequest, ipAddress, include, sendDefaultPii) {
-  const requestData = extractNormalizedRequestData(normalizedRequest, include);
-  const attributes = {};
-  if (requestData.url) {
-    attributes["url.full"] = requestData.url;
-  }
-  if (requestData.method) {
-    attributes["http.request.method"] = requestData.method;
-  }
-  if (requestData.query_string) {
-    attributes["url.query"] = normalizeQueryString(requestData.query_string);
-  }
-  safeSetSpanJSONAttributes(span, attributes);
-  if (requestData.cookies && Object.keys(requestData.cookies).length > 0) {
-    const cookieString = Object.entries(requestData.cookies).map(([name, value]) => `${name}=${value}`).join("; ");
-    const cookieAttributes = httpHeadersToSpanAttributes({ cookie: cookieString }, sendDefaultPii ?? false, "request");
-    safeSetSpanJSONAttributes(span, cookieAttributes);
-  }
-  if (requestData.headers) {
-    const headerAttributes = httpHeadersToSpanAttributes(requestData.headers, sendDefaultPii ?? false, "request");
-    safeSetSpanJSONAttributes(span, headerAttributes);
-  }
-  if (requestData.data != null) {
-    const serialized = typeof requestData.data === "string" ? requestData.data : JSON.stringify(requestData.data);
-    if (serialized) {
-      safeSetSpanJSONAttributes(span, { "http.request.body.data": serialized });
-    }
-  }
-  if (include.ip) {
-    const ip = normalizedRequest.headers && getClientIPAddress(normalizedRequest.headers) || ipAddress || void 0;
-    if (ip) {
-      safeSetSpanJSONAttributes(span, { [SEMANTIC_ATTRIBUTE_USER_IP_ADDRESS]: ip });
     }
   }
 }
@@ -7783,14 +7536,6 @@ function extractNormalizedRequestData(normalizedRequest, include) {
     requestData.data = normalizedRequest.data;
   }
   return requestData;
-}
-function normalizeQueryString(queryString) {
-  if (typeof queryString === "string") {
-    return queryString || void 0;
-  }
-  const pairs = Array.isArray(queryString) ? queryString : Object.entries(queryString);
-  const result = pairs.map(([key, value]) => `${key}=${value}`).join("&");
-  return result || void 0;
 }
 
 // node_modules/@sentry/core/build/esm/instrument/console.js
@@ -8998,19 +8743,6 @@ var _conversationIdIntegration = () => {
 };
 var conversationIdIntegration = defineIntegration(_conversationIdIntegration);
 
-// node_modules/@sentry/core/build/esm/utils/breadcrumb-log-level.js
-function getBreadcrumbLogLevelFromHttpStatusCode(statusCode) {
-  if (statusCode === void 0) {
-    return void 0;
-  } else if (statusCode >= 400 && statusCode < 500) {
-    return "warning";
-  } else if (statusCode >= 500) {
-    return "error";
-  } else {
-    return void 0;
-  }
-}
-
 // node_modules/@sentry/core/build/esm/fetch.js
 function instrumentFetchRequest(handlerData, shouldCreateSpan, shouldAttachHeaders2, spans, spanOriginOrOptions) {
   if (!handlerData.fetchData) {
@@ -9034,9 +8766,8 @@ function instrumentFetchRequest(handlerData, shouldCreateSpan, shouldAttachHeade
   const { spanOrigin = "auto.http.browser", propagateTraceparent = false } = typeof spanOriginOrOptions === "object" ? spanOriginOrOptions : { spanOrigin: spanOriginOrOptions };
   const client = getClient();
   const hasParent = !!getActiveSpan();
-  const shouldEmitSpan = hasParent || !!client && hasSpanStreamingEnabled(client);
-  const span = shouldCreateSpanResult && shouldEmitSpan ? startInactiveSpan(getSpanStartOptions(url, method, spanOrigin)) : new SentryNonRecordingSpan();
-  if (shouldCreateSpanResult && !shouldEmitSpan) {
+  const span = shouldCreateSpanResult && hasParent ? startInactiveSpan(getSpanStartOptions(url, method, spanOrigin)) : new SentryNonRecordingSpan();
+  if (shouldCreateSpanResult && !hasParent) {
     client == null ? void 0 : client.recordDroppedEvent("no_parent_span", "span");
   }
   handlerData.fetchData.__span = span.spanContext().spanId;
@@ -9050,7 +8781,7 @@ function instrumentFetchRequest(handlerData, shouldCreateSpan, shouldAttachHeade
       // If performance is disabled (TWP) or there's no active root span (pageload/navigation/interaction),
       // we do not want to use the span as base for the trace headers,
       // which means that the headers will be generated from the scope and the sampling decision is deferred
-      hasSpansEnabled() && shouldEmitSpan ? span : void 0,
+      hasSpansEnabled() && hasParent ? span : void 0,
       propagateTraceparent
     );
     if (headers) {
@@ -12102,6 +11833,28 @@ function instrumentLangGraph(stateGraph, options) {
   return stateGraph;
 }
 
+// node_modules/@sentry/core/build/esm/utils/env.js
+function isBrowserBundle() {
+  return typeof __SENTRY_BROWSER_BUNDLE__ !== "undefined" && !!__SENTRY_BROWSER_BUNDLE__;
+}
+function getSDKSource() {
+  return "npm";
+}
+
+// node_modules/@sentry/core/build/esm/utils/node.js
+function isNodeEnv() {
+  return !isBrowserBundle() && Object.prototype.toString.call(typeof process !== "undefined" ? process : 0) === "[object process]";
+}
+
+// node_modules/@sentry/core/build/esm/utils/isBrowser.js
+function isBrowser() {
+  return typeof window !== "undefined" && (!isNodeEnv() || isElectronNodeRenderer());
+}
+function isElectronNodeRenderer() {
+  const process2 = GLOBAL_OBJ.process;
+  return (process2 == null ? void 0 : process2.type) === "renderer";
+}
+
 // node_modules/@sentry/core/build/esm/tracing/spans/envelope.js
 function createStreamedSpanEnvelope(serializedSpans, dsc, client) {
   const options = client.getOptions();
@@ -12274,6 +12027,19 @@ var spanStreamingIntegration = defineIntegration(() => {
     }
   };
 });
+
+// node_modules/@sentry/core/build/esm/utils/breadcrumb-log-level.js
+function getBreadcrumbLogLevelFromHttpStatusCode(statusCode) {
+  if (statusCode === void 0) {
+    return void 0;
+  } else if (statusCode >= 400 && statusCode < 500) {
+    return "warning";
+  } else if (statusCode >= 500) {
+    return "error";
+  } else {
+    return void 0;
+  }
+}
 
 // node_modules/@sentry/core/build/esm/utils/supports.js
 var WINDOW2 = GLOBAL_OBJ;
@@ -18563,7 +18329,6 @@ var linkedErrorsIntegration2 = defineIntegration(_linkedErrorsIntegration2);
 
 // node_modules/@sentry/browser/build/npm/esm/dev/integrations/spotlight.js
 var INTEGRATION_NAME20 = "SpotlightBrowser";
-var SPOTLIGHT_IGNORE_SPANS = [{ op: "ui.interaction.click", name: "#sentry-spotlight" }];
 var _spotlightIntegration = (options = {}) => {
   const sidecarUrl = options.sidecarUrl || "http://localhost:8969/stream";
   return {
@@ -18571,10 +18336,10 @@ var _spotlightIntegration = (options = {}) => {
     setup: () => {
       DEBUG_BUILD4 && debug.log("Using Sidecar URL", sidecarUrl);
     },
-    beforeSetup(client) {
-      const opts = client.getOptions();
-      opts.ignoreSpans = [...opts.ignoreSpans || [], ...SPOTLIGHT_IGNORE_SPANS];
-    },
+    // We don't want to send interaction transactions/root spans created from
+    // clicks within Spotlight to Sentry. Neither do we want them to be sent to
+    // spotlight.
+    processEvent: (event) => isSpotlightInteraction(event) ? null : event,
     afterAllSetup: (client) => {
       setupSidecarForwarding(client, sidecarUrl);
     }
@@ -18612,6 +18377,12 @@ function setupSidecarForwarding(client, sidecarUrl) {
   });
 }
 var spotlightBrowserIntegration = defineIntegration(_spotlightIntegration);
+function isSpotlightInteraction(event) {
+  var _a5;
+  return Boolean(
+    event.type === "transaction" && event.spans && ((_a5 = event.contexts) == null ? void 0 : _a5.trace) && event.contexts.trace.op === "ui.action.click" && event.spans.some(({ description }) => description == null ? void 0 : description.includes("#sentry-spotlight"))
+  );
+}
 
 // node_modules/@sentry/browser/build/npm/esm/dev/utils/detectBrowserExtension.js
 function checkAndWarnIfIsEmbeddedBrowserExtension() {
@@ -25279,17 +25050,6 @@ function resetReplayIdOnDynamicSamplingContext() {
     delete dsc2.replay_id;
   }
 }
-function setReplayIdOnDynamicSamplingContext(replayId) {
-  const dsc = getCurrentScope().getPropagationContext().dsc;
-  if (dsc) {
-    dsc.replay_id = replayId;
-  }
-  const activeSpan = getActiveSpan();
-  if (activeSpan) {
-    const dsc2 = getDynamicSamplingContextFromSpan(activeSpan);
-    dsc2.replay_id = replayId;
-  }
-}
 function addFeedbackBreadcrumb(replay, event) {
   replay.triggerUserActivity();
   replay.addUpdate(() => {
@@ -25330,12 +25090,6 @@ function handleGlobalEventListener(replay) {
   return Object.assign(
     (event, hint) => {
       var _a5;
-      if (replay.session && shouldRefreshSession(replay.session, {
-        maxReplayDuration: replay.getOptions().maxReplayDuration,
-        sessionIdleExpire: replay.timeouts.sessionIdleExpire
-      })) {
-        resetReplayIdOnDynamicSamplingContext();
-      }
       if (!replay.isEnabled() || replay.isPaused()) {
         return event;
       }
@@ -26934,9 +26688,6 @@ var ReplayContainer = class {
       });
     }
     this.startRecording();
-    if (this.recordingMode === "session" && this.session) {
-      setReplayIdOnDynamicSamplingContext(this.session.id);
-    }
   }
   /**
    * Loads (or refreshes) the current session.
@@ -27034,12 +26785,11 @@ var ReplayContainer = class {
     if (!this.session) {
       return;
     }
-    const expired = shouldRefreshSession(this.session, {
+    const expired = isSessionExpired(this.session, {
       maxReplayDuration: this._options.maxReplayDuration,
       sessionIdleExpire: this.timeouts.sessionIdleExpire
     });
     if (expired) {
-      resetReplayIdOnDynamicSamplingContext();
       return;
     }
     if (breadcrumb) {
@@ -28904,8 +28654,7 @@ function xhrCallback(handlerData, shouldCreateSpan, shouldAttachHeaders2, spans,
   const urlForSpanName = stripDataUrlContent(stripUrlQueryAndFragment(url));
   const client = getClient();
   const hasParent = !!getActiveSpan();
-  const shouldEmitSpan = hasParent || !!client && hasSpanStreamingEnabled(client);
-  const span = shouldCreateSpanResult && shouldEmitSpan ? startInactiveSpan({
+  const span = shouldCreateSpanResult && hasParent ? startInactiveSpan({
     name: `${method} ${urlForSpanName}`,
     attributes: {
       url: stripDataUrlContent(url),
@@ -28919,7 +28668,7 @@ function xhrCallback(handlerData, shouldCreateSpan, shouldAttachHeaders2, spans,
       ...(parsedUrl == null ? void 0 : parsedUrl.hash) && { "http.fragment": parsedUrl == null ? void 0 : parsedUrl.hash }
     }
   }) : new SentryNonRecordingSpan();
-  if (shouldCreateSpanResult && !shouldEmitSpan) {
+  if (shouldCreateSpanResult && !hasParent) {
     client == null ? void 0 : client.recordDroppedEvent("no_parent_span", "span");
   }
   xhr.__sentry_xhr_span_id__ = span.spanContext().spanId;
@@ -28930,7 +28679,7 @@ function xhrCallback(handlerData, shouldCreateSpan, shouldAttachHeaders2, spans,
       // If performance is disabled (TWP) or there's no active root span (pageload/navigation/interaction),
       // we do not want to use the span as base for the trace headers,
       // which means that the headers will be generated from the scope and the sampling decision is deferred
-      hasSpansEnabled() && shouldEmitSpan ? span : void 0,
+      hasSpansEnabled() && hasParent ? span : void 0,
       propagateTraceparent
     );
   }
