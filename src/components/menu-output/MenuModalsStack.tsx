@@ -19,30 +19,9 @@ import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeAuthGate } from "@/components/RecipeAuthGate";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import { useLanguage } from "@/i18n/LanguageContext";
+import type { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 
-// Loose hook return shapes — kept narrow on purpose to avoid coupling to
-// implementation details of useMenuOutputActions.
-interface AuthGateState {
-  showGate: boolean;
-  setShowGate: (open: boolean) => void;
-  gatedFeature: string | null;
-  getFeatureMessage: (feature: string) => string | undefined;
-  continueAsGuest: () => void;
-}
-
-interface UpgradeTriggersState {
-  showUpgradeModal: boolean;
-  closeUpgradeModal: () => void;
-  triggerContext: string | null;
-  triggerMessage: string | null;
-  triggerUpgrade: (context: string, opts: { targetTier: string }) => void;
-}
-
-interface SubscriptionState {
-  subscription?: { tier?: string } | null;
-  incrementPdfExport: () => void;
-  canViewFullRecipes: () => boolean;
-}
+type MenuActions = ReturnType<typeof useMenuOutputActions>;
 
 interface MenuModalsStackProps {
   menu: GeneratedMenu;
@@ -50,23 +29,23 @@ interface MenuModalsStackProps {
   symbol: string;
   user: User | null;
   selectedDish: Dish | null;
-  setSelectedDish: (d: Dish | null) => void;
+  setSelectedDish: MenuActions["setSelectedDish"];
   showAuthModal: boolean;
-  setShowAuthModal: (open: boolean) => void;
-  setPendingAction: (action: unknown) => void;
+  setShowAuthModal: MenuActions["setShowAuthModal"];
+  setPendingAction: MenuActions["setPendingAction"];
   showExportPdfDialog: boolean;
-  setShowExportPdfDialog: (open: boolean) => void;
+  setShowExportPdfDialog: MenuActions["setShowExportPdfDialog"];
   showWatermarkedPreview: boolean;
-  setShowWatermarkedPreview: (open: boolean) => void;
+  setShowWatermarkedPreview: MenuActions["setShowWatermarkedPreview"];
   showRecipeTeaser: boolean;
-  setShowRecipeTeaser: (open: boolean) => void;
+  setShowRecipeTeaser: MenuActions["setShowRecipeTeaser"];
   showRecipeAuthGate: boolean;
-  setShowRecipeAuthGate: (open: boolean) => void;
+  setShowRecipeAuthGate: MenuActions["setShowRecipeAuthGate"];
   showRefreshAuthGate: boolean;
-  setShowRefreshAuthGate: (open: boolean) => void;
-  authGate: AuthGateState;
-  upgradeTriggers: UpgradeTriggersState;
-  subscription: SubscriptionState;
+  setShowRefreshAuthGate: MenuActions["setShowRefreshAuthGate"];
+  authGate: MenuActions["authGate"];
+  upgradeTriggers: MenuActions["upgradeTriggers"];
+  subscription: MenuActions["subscription"];
   handleAuthFromGate: () => void;
   handleAuthFromPdfPreview: () => void;
   handleAuthFromRefreshGate: () => void;
