@@ -93,7 +93,7 @@ export function getAtmosphereOptions(
       description: occurrence.festival.description,
       type: "festival",
       motif: visualIdentity?.symbolId || "celebration",
-      colorAccent: colorPalette?.primary || "0 70% 50%",
+      colorAccent: colorPalette?.primary || FALLBACK_FESTIVAL_ACCENT,
       daysAway: Math.abs(occurrence.daysAway),
       visualIdentity: visualIdentity ?? undefined,
     });
@@ -111,7 +111,7 @@ export function getAtmosphereOptions(
       description: occurrence.term.description,
       type: "term",
       motif: occurrence.term.motif,
-      colorAccent: colorPalette?.primary || "120 40% 50%",
+      colorAccent: colorPalette?.primary || FALLBACK_SOLAR_TERM_ACCENT,
       daysAway: Math.abs(occurrence.daysAway),
       visualIdentity: visualIdentity ?? undefined,
     });
