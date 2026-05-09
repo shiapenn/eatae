@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap");
+@import "./tokens/primitives.css";
 
 @tailwind base;
 @tailwind components;
@@ -6,92 +7,107 @@
 
 @layer base {
   :root {
-    /* Eatae Design System - Ivory, Stone, Charcoal + Gold Accent */
-    --background: 48 50% 98%;
-    --foreground: 0 0% 17%;
+    /* ============================================================
+     * Eatae Semantic Layer — pure aliases over src/tokens/primitives.css.
+     * No raw HSL triplets allowed below this line.
+     * ============================================================ */
 
-    --card: 45 40% 96%;
-    --card-foreground: 0 0% 17%;
+    --background: var(--brand-ivory-50);
+    --foreground: var(--brand-ink-900);
 
-    --popover: 48 50% 98%;
-    --popover-foreground: 0 0% 17%;
+    --card: var(--brand-card-50);
+    --card-foreground: var(--brand-ink-900);
 
-    --primary: 42 42% 59%;
+    --popover: var(--brand-ivory-50);
+    --popover-foreground: var(--brand-ink-900);
+
+    /* Deduplicated: one source, five consumers */
+    --primary: var(--brand-gold-500);
     --primary-foreground: 0 0% 100%;
+    --accent: var(--brand-gold-500);
+    --accent-foreground: var(--brand-ink-900);
+    --ring: var(--brand-gold-500);
+    --gold: var(--brand-gold-500);
+    --tier-home-chef: var(--brand-gold-500);
 
-    --secondary: 38 14% 68%;
-    --secondary-foreground: 0 0% 17%;
+    --secondary: var(--brand-stone-400);
+    --secondary-foreground: var(--brand-ink-900);
 
-    --muted: 40 20% 92%;
+    --muted: var(--brand-stone-200);
     --muted-foreground: 30 10% 45%;
 
-    --accent: 42 42% 59%;
-    --accent-foreground: 0 0% 17%;
-
-    --destructive: 0 84% 60%;
+    --destructive: var(--brand-red-500);
     --destructive-foreground: 0 0% 100%;
 
-    --success: 158 64% 40%;
+    --success: var(--brand-green-600);
     --success-foreground: 0 0% 100%;
+    --success-subtle: var(--brand-green-100);
 
-    --border: 38 20% 88%;
-    --input: 38 20% 88%;
-    --ring: 42 42% 59%;
+    --warning: var(--brand-amber-500);
+    --warning-foreground: var(--brand-amber-700);
+    --warning-subtle: var(--brand-amber-100);
 
-    --radius: 0.25rem;
+    --border: var(--brand-stone-100);
+    --input: var(--brand-stone-100);
 
-    /* Custom Eatae tokens */
-    --ivory: 48 50% 98%;
-    --stone: 38 14% 68%;
-    --stone-light: 40 20% 92%;
-    --stone-border: 37 19% 88%;
-    --charcoal: 0 0% 17%;
-    --gold: 42 42% 59%;
-    --gold-light: 45 45% 72%;
-    --ink: 0 0% 8%;
+    --radius: var(--radius-base);
 
-    /* Tier ring colors */
-    --tier-free: 38 14% 68%;
-    --tier-home-chef: 42 42% 59%;
-    --tier-pro-host: 28 60% 48%;
+    /* Eatae custom aliases */
+    --ivory: var(--brand-ivory-50);
+    --stone: var(--brand-stone-400);
+    --stone-light: var(--brand-stone-200);
+    --stone-border: var(--brand-stone-100);
+    --charcoal: var(--brand-ink-900);
+    --gold-light: var(--brand-gold-300);
+    --ink: var(--brand-ink-950);
+
+    /* Tier rings */
+    --tier-free: var(--brand-stone-400);
+    --tier-pro-host: var(--brand-orange-600);
+
+    /* Overlay (used as bg-overlay/80) */
+    --overlay: var(--overlay-base);
   }
 
   .dark {
-    --background: 0 0% 10%;
-    --foreground: 48 50% 96%;
+    --background: var(--brand-bg-d950);
+    --foreground: var(--brand-ivory-d50);
 
-    --card: 0 0% 13%;
-    --card-foreground: 48 50% 96%;
+    --card: var(--brand-card-d900);
+    --card-foreground: var(--brand-ivory-d50);
 
-    --popover: 0 0% 10%;
-    --popover-foreground: 48 50% 96%;
+    --popover: var(--brand-bg-d950);
+    --popover-foreground: var(--brand-ivory-d50);
 
-    --primary: 42 42% 59%;
-    --primary-foreground: 0 0% 10%;
+    --primary: var(--brand-gold-500);
+    --primary-foreground: var(--brand-bg-d950);
+    --accent: var(--brand-gold-500);
+    --accent-foreground: var(--brand-bg-d950);
+    --ring: var(--brand-gold-500);
 
-    --secondary: 38 14% 28%;
-    --secondary-foreground: 48 50% 96%;
+    --secondary: var(--brand-stone-d700);
+    --secondary-foreground: var(--brand-ivory-d50);
 
-    --muted: 0 0% 18%;
-    --muted-foreground: 38 14% 60%;
+    --muted: var(--brand-mute-d800);
+    --muted-foreground: var(--brand-stone-d400);
 
-    --accent: 42 42% 59%;
-    --accent-foreground: 0 0% 10%;
+    --destructive: var(--brand-red-d800);
+    --destructive-foreground: var(--brand-ivory-d50);
 
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 48 50% 96%;
+    --success: var(--brand-green-d700);
+    --success-foreground: var(--brand-ivory-d50);
+    --success-subtle: var(--brand-green-100);
 
-    --success: 158 64% 32%;
-    --success-foreground: 48 50% 96%;
+    --warning: var(--brand-amber-500);
+    --warning-foreground: var(--brand-amber-100);
+    --warning-subtle: var(--brand-amber-700);
 
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 42 42% 59%;
+    --border: var(--brand-line-d700);
+    --input: var(--brand-line-d700);
 
-    /* Tier ring colors - dark mode */
-    --tier-free: 38 14% 55%;
-    --tier-home-chef: 42 42% 65%;
-    --tier-pro-host: 28 60% 55%;
+    --tier-free: var(--brand-stone-d500);
+    --tier-home-chef: var(--brand-gold-d300);
+    --tier-pro-host: var(--brand-orange-d600);
   }
 }
 
@@ -101,13 +117,11 @@
   }
 
   body {
-    /* Sets the global default font to Serif for all languages */
     @apply bg-background text-foreground font-serif antialiased;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Force inputs, buttons, and selectors to inherit the serif font stack */
   input,
   button,
   select,
@@ -167,15 +181,15 @@
 }
 
 .animate-fade-up {
-  animation: fade-up 0.6s ease-out forwards;
+  animation: fade-up var(--duration-slow) var(--ease-decelerate) forwards;
 }
 
 .animate-fade-in {
-  animation: fade-in 0.4s ease-out forwards;
+  animation: fade-in var(--duration-base) var(--ease-decelerate) forwards;
 }
 
 .animate-pulse-soft {
-  animation: pulse-soft 2s ease-in-out infinite;
+  animation: pulse-soft 2s var(--ease-standard) infinite;
 }
 
 .animate-shimmer {
@@ -189,24 +203,12 @@
   animation: shimmer 1.5s infinite;
 }
 
-/* Staggered animations */
-.stagger-1 {
-  animation-delay: 0.1s;
-}
-.stagger-2 {
-  animation-delay: 0.2s;
-}
-.stagger-3 {
-  animation-delay: 0.3s;
-}
-.stagger-4 {
-  animation-delay: 0.4s;
-}
-.stagger-5 {
-  animation-delay: 0.5s;
-}
+.stagger-1 { animation-delay: 0.1s; }
+.stagger-2 { animation-delay: 0.2s; }
+.stagger-3 { animation-delay: 0.3s; }
+.stagger-4 { animation-delay: 0.4s; }
+.stagger-5 { animation-delay: 0.5s; }
 
-/* Selection styling */
 ::selection {
   background: hsl(var(--gold) / 0.3);
 }
