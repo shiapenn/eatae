@@ -226,7 +226,7 @@ export default function MenuLibrary() {
                         variant="ghost"
                         size="icon"
                         className={cn(
-                          "text-stone hover:text-red-500 transition-opacity h-8 w-8 sm:h-9 sm:w-9",
+                          "text-stone hover:text-destructive transition-opacity h-8 w-8 sm:h-9 sm:w-9",
                           hoveredId === menu.id ? "opacity-100" : "sm:opacity-0 opacity-100"
                         )}
                         onClick={(e) => handleDelete(menu.id, e)}

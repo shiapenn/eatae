@@ -140,7 +140,7 @@ export function CancellationModal({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm">
                 {isWithin30Days ? (
-                  <Check className="w-4 h-4 text-green-600" />
+                  <Check className="w-4 h-4 text-success" />
                 ) : (
                   <X className="w-4 h-4 text-destructive" />
                 )}
@@ -152,7 +152,7 @@ export function CancellationModal({
 
               <div className="flex items-center gap-2 text-sm">
                 {hasLowPdfUsage ? (
-                  <Check className="w-4 h-4 text-green-600" />
+                  <Check className="w-4 h-4 text-success" />
                 ) : (
                   <X className="w-4 h-4 text-destructive" />
                 )}
@@ -166,7 +166,7 @@ export function CancellationModal({
             <div
               className={cn(
                 "rounded-md p-3 text-sm",
-                isRefundEligible ? "bg-green-50 text-green-800" : "bg-muted text-stone"
+                isRefundEligible ? "bg-success-subtle text-success-foreground" : "bg-muted text-stone"
               )}
             >
               {isRefundEligible ? (

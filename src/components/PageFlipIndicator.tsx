@@ -28,13 +28,13 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
                 className="absolute bottom-0 right-0 w-12 h-12 transition-all duration-300 ease-out group-hover:w-14 group-hover:h-14"
                 style={{
                   background: `linear-gradient(
-                    135deg, 
-                    transparent 50%, 
-                    hsl(var(--muted)) 50%, 
-                    hsl(var(--muted)) 60%, 
+                    135deg,
+                    transparent 50%,
+                    hsl(var(--muted)) 50%,
+                    hsl(var(--muted)) 60%,
                     hsl(var(--stone-light)) 60%
                   )`,
-                  boxShadow: "-2px -2px 5px rgba(0,0,0,0.1)",
+                  boxShadow: "-2px -2px 5px hsl(var(--overlay) / 0.10)",
                 }}
               />
               {/* Curl shadow */}
@@ -42,9 +42,9 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
                 className="absolute bottom-0 right-0 w-10 h-10 transition-all duration-300 ease-out group-hover:w-12 group-hover:h-12"
                 style={{
                   background: `linear-gradient(
-                    135deg, 
-                    transparent 45%, 
-                    rgba(0,0,0,0.05) 50%, 
+                    135deg,
+                    transparent 45%,
+                    hsl(var(--overlay) / 0.05) 50%,
                     transparent 55%
                   )`,
                 }}
