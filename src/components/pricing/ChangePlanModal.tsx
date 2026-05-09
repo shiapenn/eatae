@@ -246,13 +246,7 @@ export function ChangePlanModal({
                 tone="subtle"
               />
 
-              <div
-                className="rounded-lg p-3 sm:p-4 text-xs sm:text-sm text-charcoal/90"
-                style={{
-                  backgroundColor: "rgba(194, 168, 107, 0.05)",
-                  border: "1px solid rgba(194, 168, 107, 0.2)",
-                }}
-              >
+              <div className="rounded-lg p-3 sm:p-4 text-xs sm:text-sm text-charcoal/90 bg-gold/5 border border-gold/20">
                 <p>
                   {selectedOption.tips
                     .split(/\*\*/)

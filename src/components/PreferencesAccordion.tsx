@@ -160,12 +160,12 @@ export function PreferencesAccordion({
         <div className="pt-3 pl-6 animate-fade-up space-y-4">
           {/* Conflict Warning */}
           {conflictWarning && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-warning-subtle border border-warning/40 text-warning-foreground text-sm">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{conflictWarning}</span>
               <button
                 onClick={() => setConflictWarning(null)}
-                className="ml-auto p-1 hover:bg-amber-100 rounded"
+                className="ml-auto p-1 hover:bg-warning/20 rounded"
               >
                 <X className="w-3 h-3" />
               </button>

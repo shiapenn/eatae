@@ -51,7 +51,7 @@ export function WatermarkedPdfPreview({
         {/* Preview mockup */}
         <div className="relative my-4">
           {/* Fake PDF preview */}
-          <div className="bg-white border border-stone/20 rounded-lg p-6 shadow-inner">
+          <div className="bg-background border border-stone/20 rounded-lg p-6 shadow-inner">
             {/* Header */}
             <div className="text-center mb-4">
               <p className="text-xs text-gold tracking-widest uppercase mb-1">Carte Blanche</p>

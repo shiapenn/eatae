@@ -14,9 +14,7 @@ export default {
     container: {
       center: true,
       padding: "2rem",
-      screens: {
-        "2xl": "1400px",
-      },
+      screens: { "2xl": "1400px" },
     },
     screens: {
       xs: "375px",
@@ -33,6 +31,7 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        overlay: "hsl(var(--overlay))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
@@ -48,6 +47,12 @@ export default {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          subtle: "hsl(var(--success-subtle))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+          subtle: "hsl(var(--warning-subtle))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -65,7 +70,6 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Eatae custom colors
         ivory: "hsl(var(--ivory))",
         stone: {
           DEFAULT: "hsl(var(--stone))",
@@ -86,14 +90,51 @@ export default {
       fontFamily: {
         serif: [
           "'Cormorant Garamond'",
-          "'Noto Serif SC'", // Added for Chinese Serif
-          "'Source Han Serif SC'", // Added for Chinese Serif
-          "'Songti SC'", // Standard iOS/macOS Serif
+          "'Noto Serif SC'",
+          "'Source Han Serif SC'",
+          "'Songti SC'",
           "Georgia",
-          "SimSun", // Fallback for older systems
+          "SimSun",
           "serif",
         ],
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
+      },
+      fontSize: {
+        xs: ["var(--font-size-xs)", { lineHeight: "1rem" }],
+        sm: ["var(--font-size-sm)", { lineHeight: "1.25rem" }],
+        base: ["var(--font-size-base)", { lineHeight: "1.5rem" }],
+        lg: ["var(--font-size-lg)", { lineHeight: "1.75rem" }],
+        xl: ["var(--font-size-xl)", { lineHeight: "1.75rem" }],
+        "2xl": ["var(--font-size-2xl)", { lineHeight: "2rem" }],
+        "3xl": ["var(--font-size-3xl)", { lineHeight: "2.25rem" }],
+        "4xl": ["var(--font-size-4xl)", { lineHeight: "2.5rem" }],
+        display: ["var(--font-size-display)", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+      },
+      boxShadow: {
+        sm: "var(--shadow-sm)",
+        DEFAULT: "var(--shadow-md)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
+      },
+      zIndex: {
+        base: "var(--z-base)",
+        raised: "var(--z-raised)",
+        dropdown: "var(--z-dropdown)",
+        sticky: "var(--z-sticky)",
+        overlay: "var(--z-overlay)",
+        modal: "var(--z-modal)",
+        toast: "var(--z-toast)",
+      },
+      transitionDuration: {
+        fast: "var(--duration-fast)",
+        DEFAULT: "var(--duration-base)",
+        base: "var(--duration-base)",
+        slow: "var(--duration-slow)",
+      },
+      transitionTimingFunction: {
+        standard: "var(--ease-standard)",
+        decelerate: "var(--ease-decelerate)",
+        accelerate: "var(--ease-accelerate)",
       },
       borderRadius: {
         lg: "var(--radius)",

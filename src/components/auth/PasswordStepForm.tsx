@@ -106,21 +106,21 @@ export function PasswordStepForm({
           <p className="text-muted-foreground">{t.auth.passwordMustContain}</p>
           <div className="flex items-center gap-2">
             {hasMinLength ? (
-              <Check className="w-3.5 h-3.5 text-green-500" />
+              <Check className="w-3.5 h-3.5 text-success" />
             ) : (
               <X className="w-3.5 h-3.5 text-muted-foreground" />
             )}
-            <span className={cn(hasMinLength ? "text-green-600" : "text-muted-foreground")}>
+            <span className={cn(hasMinLength ? "text-success" : "text-muted-foreground")}>
               {t.auth.atLeast8Chars}
             </span>
           </div>
           <div className="flex items-center gap-2">
             {hasNumber ? (
-              <Check className="w-3.5 h-3.5 text-green-500" />
+              <Check className="w-3.5 h-3.5 text-success" />
             ) : (
               <X className="w-3.5 h-3.5 text-muted-foreground" />
             )}
-            <span className={cn(hasNumber ? "text-green-600" : "text-muted-foreground")}>
+            <span className={cn(hasNumber ? "text-success" : "text-muted-foreground")}>
               {t.auth.aNumber}
             </span>
           </div>
