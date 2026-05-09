@@ -37,9 +37,15 @@ export default tseslint.config(
   },
   {
     // shadcn/ui primitives intentionally co-export variants alongside components.
-    files: ["src/components/ui/**/*.{ts,tsx}", "src/i18n/LanguageContext.tsx", "src/components/legal/AgeVerificationGate.tsx", "src/components/EquipmentAccordion.tsx", "src/components/MenuFeedback.tsx"],
+    files: [
+      "src/components/ui/**/*.{ts,tsx}",
+      "src/i18n/LanguageContext.tsx",
+      "src/components/legal/AgeVerificationGate.tsx",
+      "src/components/EquipmentAccordion.tsx",
+      "src/components/MenuFeedback.tsx",
+    ],
     rules: {
       "react-refresh/only-export-components": "off",
     },
-  },
+  }
 );

@@ -26,4 +26,3 @@ export interface MenuInput {
   allergens?: string[];
   restrictions?: string[];
 }
-

@@ -152,7 +152,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Get IP for geolocation
     const clientIP =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
 
     const location = await getLocationFromIP(clientIP);
 

@@ -4,7 +4,6 @@ Re-audit of the Section 11 remediation plan after Phases 1–7 were executed. Al
 
 ## Summary Table
 
-
 | #   | Checkpoint                                   | Prior   | Now         | Evidence                                                                                                                                                                                                                                      |
 | --- | -------------------------------------------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Debug `console.log` removal                  | PASS    | **PASS**    | No debug logs reintroduced in `src/`.                                                                                                                                                                                                         |
@@ -19,7 +18,6 @@ Re-audit of the Section 11 remediation plan after Phases 1–7 were executed. Al
 | 10  | `AdminExportDialog` refactor (≤300)          | FAIL    | **PASS**    | `AdminExportDialog.tsx` reduced **415 → 263 LOC**; export orchestration moved into new `src/hooks/useAdminExport.ts` (202 LOC).                                                                                                               |
 | 11  | Global health (tsc / lint / test / format)   | PARTIAL | **PARTIAL** | `tsc --noEmit`: **0 errors**. `eslint . --max-warnings 0`: **0 errors / 0 warnings**. `vitest run`: **48/48 pass**. `prettier --check .`: **23 files unformatted** — CI `format:check` would still fail.                                      |
 | 12  | Housekeeping (`.gitignore`, root `tsconfig`) | FAIL    | **PASS**    | `.gitignore` line 31 = `.vite-cache-v4/`; root `tsconfig.json` no longer duplicates app-level `compilerOptions` (only retains `paths` + project references).                                                                                  |
-
 
 ## Result
 

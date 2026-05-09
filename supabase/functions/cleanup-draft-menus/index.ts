@@ -1,18 +1,18 @@
 /**
  * Cleanup Edge Function
- * 
+ *
  * Handles periodic cleanup of:
  * - Abandoned draft menus (older than 7 days with no user)
  * - Expired payment contexts (past expires_at timestamp)
- * 
+ *
  * ## Modification Guide
  * - **Draft Retention**: Adjust DRAFT_RETENTION_HOURS constant
  * - **Schedule**: Configure via Supabase cron job (see below)
  * - **Data Source**: Queries saved_menus and payment_contexts tables
- * 
+ *
  * ## Cron Setup
  * Run this SQL in Supabase to schedule daily cleanup at 3 AM UTC:
- * 
+ *
  * select cron.schedule(
  *   'cleanup-draft-menus-daily',
  *   '0 3 * * *',
@@ -57,7 +57,7 @@ serve(async (req) => {
     // 1. Cleanup expired payment contexts
     // ========================================
     console.log("Cleaning up expired payment contexts...");
-    
+
     const { data: expiredContexts, error: contextError } = await supabase
       .from("payment_contexts")
       .delete()
@@ -68,7 +68,7 @@ serve(async (req) => {
       console.error("Payment context cleanup error:", contextError);
       // Continue with draft cleanup even if this fails
     }
-    
+
     const expiredContextCount = expiredContexts?.length || 0;
     console.log(`Deleted ${expiredContextCount} expired payment contexts`);
 

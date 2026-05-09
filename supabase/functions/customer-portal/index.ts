@@ -9,7 +9,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 
 const logStep = (step: string, details?: unknown) => {
-  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
+  const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
   console.log(`[CUSTOMER-PORTAL] ${step}${detailsStr}`);
 };
 
@@ -37,7 +37,7 @@ serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
-    
+
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { userId: user.id, email: user.email });
@@ -49,19 +49,19 @@ serve(async (req) => {
     if (customers.data.length === 0) {
       throw new Error("No Stripe customer found for this user");
     }
-    
+
     const customerId = customers.data[0].id;
     logStep("Found Stripe customer", { customerId });
 
     const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
-    
+
     // Parse request for options
     let returnUrl = `${origin}/account/billing`;
     let flowType: string | null = null;
     let subscriptionId: string | null = null;
     let targetPriceId: string | null = null;
     let isIntervalDowngrade: boolean = false;
-    
+
     try {
       const body = await req.json();
       if (body.returnUrl) {
@@ -83,7 +83,13 @@ serve(async (req) => {
       // No body or invalid JSON - use defaults
     }
 
-    logStep("Portal options", { returnUrl, flowType, subscriptionId, targetPriceId, isIntervalDowngrade });
+    logStep("Portal options", {
+      returnUrl,
+      flowType,
+      subscriptionId,
+      targetPriceId,
+      isIntervalDowngrade,
+    });
 
     // Build portal session configuration
     const portalConfig: Stripe.BillingPortal.SessionCreateParams = {
@@ -93,17 +99,17 @@ serve(async (req) => {
 
     // If flowType is 'subscription_update' and we have the required data,
     // use flow_data to go directly to the update confirmation page
-    if (flowType === 'subscription_update' && subscriptionId && targetPriceId) {
+    if (flowType === "subscription_update" && subscriptionId && targetPriceId) {
       // Get subscription to find the item ID
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const subscriptionItemId = subscription.items.data[0]?.id;
-      
+
       if (subscriptionItemId) {
-        // For interval downgrades (e.g., Annual → Monthly), 
+        // For interval downgrades (e.g., Annual → Monthly),
         // the portal will handle it - we just redirect to the confirmation
         // The actual proration behavior is controlled in portal configuration
         portalConfig.flow_data = {
-          type: 'subscription_update_confirm',
+          type: "subscription_update_confirm",
           subscription_update_confirm: {
             subscription: subscriptionId,
             items: [
@@ -115,28 +121,28 @@ serve(async (req) => {
             ],
           },
           after_completion: {
-            type: 'redirect',
+            type: "redirect",
             redirect: {
               return_url: returnUrl,
             },
           },
         };
-        logStep("Using flow_data for subscription update", { 
-          subscriptionId, 
+        logStep("Using flow_data for subscription update", {
+          subscriptionId,
           subscriptionItemId,
           targetPriceId,
-          isIntervalDowngrade
+          isIntervalDowngrade,
         });
       }
-    } else if (flowType === 'subscription_cancel' && subscriptionId) {
+    } else if (flowType === "subscription_cancel" && subscriptionId) {
       // Flow for cancellation
       portalConfig.flow_data = {
-        type: 'subscription_cancel',
+        type: "subscription_cancel",
         subscription_cancel: {
           subscription: subscriptionId,
         },
         after_completion: {
-          type: 'redirect',
+          type: "redirect",
           redirect: {
             return_url: returnUrl,
           },

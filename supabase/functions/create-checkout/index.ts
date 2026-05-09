@@ -9,25 +9,25 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 // Stripe tier configuration with ACTIVE price IDs (verified 2026-01-16)
 const STRIPE_TIERS = {
   home_chef: {
-    monthly: { priceId: 'price_1SppmNFuRDRxvkauBoewejzW' }, // $7.99/mo
-    annual: { priceId: 'price_1SpJQgFuRDRxvkau7J1ZCpaa' },   // $79/yr
+    monthly: { priceId: "price_1SppmNFuRDRxvkauBoewejzW" }, // $7.99/mo
+    annual: { priceId: "price_1SpJQgFuRDRxvkau7J1ZCpaa" }, // $79/yr
   },
   pro_host: {
-    monthly: { priceId: 'price_1SpJQqFuRDRxvkauxrIM5saC' }, // $16.99/mo - ACTIVE
-    annual: { priceId: 'price_1Sq5CUFuRDRxvkauXc93k8uR' },   // $169/yr
+    monthly: { priceId: "price_1SpJQqFuRDRxvkauxrIM5saC" }, // $16.99/mo - ACTIVE
+    annual: { priceId: "price_1Sq5CUFuRDRxvkauXc93k8uR" }, // $169/yr
   },
 };
 
 // Price ID to tier mapping for reverse lookup
 const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
-  'price_1SppmNFuRDRxvkauBoewejzW': { tier: 'home_chef', billingCycle: 'monthly' },
-  'price_1SpJQgFuRDRxvkau7J1ZCpaa': { tier: 'home_chef', billingCycle: 'annual' },
-  'price_1SpJQqFuRDRxvkauxrIM5saC': { tier: 'pro_host', billingCycle: 'monthly' },
-  'price_1Sq5CUFuRDRxvkauXc93k8uR': { tier: 'pro_host', billingCycle: 'annual' },
+  price_1SppmNFuRDRxvkauBoewejzW: { tier: "home_chef", billingCycle: "monthly" },
+  price_1SpJQgFuRDRxvkau7J1ZCpaa: { tier: "home_chef", billingCycle: "annual" },
+  price_1SpJQqFuRDRxvkauxrIM5saC: { tier: "pro_host", billingCycle: "monthly" },
+  price_1Sq5CUFuRDRxvkauXc93k8uR: { tier: "pro_host", billingCycle: "annual" },
 };
 
 const logStep = (step: string, details?: unknown) => {
-  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
+  const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
   console.log(`[CREATE-CHECKOUT] ${step}${detailsStr}`);
 };
 
@@ -54,7 +54,7 @@ serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
-    
+
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { userId: user.id, email: user.email });
@@ -67,7 +67,7 @@ serve(async (req) => {
       throw new Error("Missing tier or billingCycle");
     }
 
-    if (tier === 'free') {
+    if (tier === "free") {
       throw new Error("Cannot create checkout for free tier");
     }
 
@@ -76,7 +76,7 @@ serve(async (req) => {
       throw new Error(`Invalid tier: ${tier}`);
     }
 
-    const targetPriceId = tierConfig[billingCycle as 'monthly' | 'annual']?.priceId;
+    const targetPriceId = tierConfig[billingCycle as "monthly" | "annual"]?.priceId;
     if (!targetPriceId) {
       throw new Error(`Invalid billing cycle: ${billingCycle}`);
     }
@@ -88,27 +88,27 @@ serve(async (req) => {
     // Check if customer already exists
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId: string | undefined;
-    
+
     if (customers.data.length > 0) {
       customerId = customers.data[0].id;
       logStep("Existing customer found", { customerId });
-      
+
       // Check for active subscription
       const subscriptions = await stripe.subscriptions.list({
         customer: customerId,
         status: "active",
         limit: 1,
       });
-      
+
       if (subscriptions.data.length > 0) {
         const currentSub = subscriptions.data[0];
         const currentPriceId = currentSub.items.data[0]?.price?.id;
         const currentItemId = currentSub.items.data[0]?.id;
-        
-        logStep("Existing subscription found", { 
-          subscriptionId: currentSub.id, 
+
+        logStep("Existing subscription found", {
+          subscriptionId: currentSub.id,
           currentPriceId,
-          targetPriceId 
+          targetPriceId,
         });
 
         // If same price, just return portal for management
@@ -118,46 +118,52 @@ serve(async (req) => {
             customer: customerId,
             return_url: returnUrl || `${origin}/pricing`,
           });
-          
-          return new Response(JSON.stringify({ 
-            url: portalSession.url,
-            isPortal: true,
-            message: "You're already on this plan. Opening billing management."
-          }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 200,
-          });
+
+          return new Response(
+            JSON.stringify({
+              url: portalSession.url,
+              isPortal: true,
+              message: "You're already on this plan. Opening billing management.",
+            }),
+            {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            }
+          );
         }
 
         // Determine if this is an upgrade or downgrade
         const currentTierInfo = PRICE_TO_TIER[currentPriceId];
         const targetTierInfo = PRICE_TO_TIER[targetPriceId];
-        
+
         // Tier hierarchy: free < home_chef < pro_host
         const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };
-        const isUpgrade = tierOrder[targetTierInfo?.tier || 'free'] > tierOrder[currentTierInfo?.tier || 'free'];
-        const isBillingCycleChange = currentTierInfo?.tier === targetTierInfo?.tier && 
-                                      currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
+        const isUpgrade =
+          tierOrder[targetTierInfo?.tier || "free"] > tierOrder[currentTierInfo?.tier || "free"];
+        const isBillingCycleChange =
+          currentTierInfo?.tier === targetTierInfo?.tier &&
+          currentTierInfo?.billingCycle !== targetTierInfo?.billingCycle;
 
-        logStep("Subscription change detected", { 
-          isUpgrade, 
+        logStep("Subscription change detected", {
+          isUpgrade,
           isBillingCycleChange,
           from: currentTierInfo,
-          to: targetTierInfo
+          to: targetTierInfo,
         });
 
         // Perform subscription modification with proration
         try {
           // For upgrades and monthly->annual changes: charge immediately
           // For downgrades and annual->monthly: apply at next billing cycle
-          let prorationBehavior: 'create_prorations' | 'none' | 'always_invoice' = 'create_prorations';
-          
-          if (isUpgrade || (isBillingCycleChange && billingCycle === 'annual')) {
+          let prorationBehavior: "create_prorations" | "none" | "always_invoice" =
+            "create_prorations";
+
+          if (isUpgrade || (isBillingCycleChange && billingCycle === "annual")) {
             // Upgrades and monthly->annual: charge immediately
-            prorationBehavior = 'always_invoice';
-          } else if (isBillingCycleChange && billingCycle === 'monthly') {
+            prorationBehavior = "always_invoice";
+          } else if (isBillingCycleChange && billingCycle === "monthly") {
             // Annual->monthly: apply at next renewal, no immediate charge
-            prorationBehavior = 'none';
+            prorationBehavior = "none";
           }
 
           logStep("Updating subscription", { prorationBehavior });
@@ -174,49 +180,56 @@ serve(async (req) => {
               user_id: user.id,
               tier: tier,
               billing_cycle: billingCycle,
-              context_id: contextId || '',
-              previous_tier: currentTierInfo?.tier || '',
-              previous_billing_cycle: currentTierInfo?.billingCycle || '',
+              context_id: contextId || "",
+              previous_tier: currentTierInfo?.tier || "",
+              previous_billing_cycle: currentTierInfo?.billingCycle || "",
             },
           });
 
-          logStep("Subscription updated successfully", { 
+          logStep("Subscription updated successfully", {
             newSubscriptionId: updatedSubscription.id,
-            status: updatedSubscription.status
+            status: updatedSubscription.status,
           });
 
           // Return success response
-          return new Response(JSON.stringify({ 
-            success: true,
-            upgraded: true,
-            newTier: tier,
-            newBillingCycle: billingCycle,
-            effectiveImmediately: prorationBehavior !== 'none',
-            message: prorationBehavior === 'none' 
-              ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
-              : `Successfully ${isUpgrade ? 'upgraded' : 'changed'} to ${tier} (${billingCycle}).`
-          }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 200,
-          });
+          return new Response(
+            JSON.stringify({
+              success: true,
+              upgraded: true,
+              newTier: tier,
+              newBillingCycle: billingCycle,
+              effectiveImmediately: prorationBehavior !== "none",
+              message:
+                prorationBehavior === "none"
+                  ? `Your plan will change to ${tier} (${billingCycle}) at your next billing date.`
+                  : `Successfully ${isUpgrade ? "upgraded" : "changed"} to ${tier} (${billingCycle}).`,
+            }),
+            {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            }
+          );
         } catch (subError) {
-          logStep("Subscription update failed, falling back to portal", { 
-            error: subError instanceof Error ? subError.message : String(subError) 
+          logStep("Subscription update failed, falling back to portal", {
+            error: subError instanceof Error ? subError.message : String(subError),
           });
-          
+
           // Fallback to customer portal if direct update fails
           const portalSession = await stripe.billingPortal.sessions.create({
             customer: customerId,
             return_url: returnUrl || `${origin}/pricing`,
           });
-          
-          return new Response(JSON.stringify({ 
-            url: portalSession.url,
-            isPortal: true 
-          }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 200,
-          });
+
+          return new Response(
+            JSON.stringify({
+              url: portalSession.url,
+              isPortal: true,
+            }),
+            {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            }
+          );
         }
       }
     }
@@ -244,17 +257,17 @@ serve(async (req) => {
           user_id: user.id,
           tier: tier,
           billing_cycle: billingCycle,
-          context_id: contextId || '',
+          context_id: contextId || "",
         },
       },
       metadata: {
         user_id: user.id,
         tier: tier,
         billing_cycle: billingCycle,
-        context_id: contextId || '',
+        context_id: contextId || "",
       },
       allow_promotion_codes: true,
-      billing_address_collection: 'required',
+      billing_address_collection: "required",
     });
 
     logStep("Checkout session created", { sessionId: session.id, url: session.url });

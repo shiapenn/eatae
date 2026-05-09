@@ -12,17 +12,17 @@ const corsHeaders = {
 
 // Product ID to tier mapping (billing cycle determined from price interval)
 const PRODUCT_TO_TIER: Record<string, string> = {
-  'prod_TmtDWTm34RwJAJ': 'home_chef', // Home Chef (both monthly and annual)
-  'prod_TmtDpomWQXSSRv': 'pro_host',  // Pro Host (both monthly and annual)
+  prod_TmtDWTm34RwJAJ: "home_chef", // Home Chef (both monthly and annual)
+  prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
 };
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
-  return interval === 'year' ? 'annual' : 'monthly';
+  return interval === "year" ? "annual" : "monthly";
 };
 
 const logStep = (step: string, details?: unknown) => {
-  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
+  const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
   console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
 };
 
@@ -46,36 +46,42 @@ serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       // No auth header - return free tier (guest user)
-      return new Response(JSON.stringify({
-        subscribed: false,
-        tier: 'free',
-        billingCycle: null,
-        subscriptionEnd: null,
-        cancelAtPeriodEnd: false,
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify({
+          subscribed: false,
+          tier: "free",
+          billingCycle: null,
+          subscriptionEnd: null,
+          cancelAtPeriodEnd: false,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
     }
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    
+
     if (userError || !userData.user?.email) {
       // Invalid/expired token - return free tier gracefully
       logStep("Auth failed, returning free tier", { error: userError?.message });
-      return new Response(JSON.stringify({
-        subscribed: false,
-        tier: 'free',
-        billingCycle: null,
-        subscriptionEnd: null,
-        cancelAtPeriodEnd: false,
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify({
+          subscribed: false,
+          tier: "free",
+          billingCycle: null,
+          subscriptionEnd: null,
+          cancelAtPeriodEnd: false,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
     }
-    
+
     const user = userData.user;
     logStep("User authenticated", { userId: user.id, email: user.email });
 
@@ -83,34 +89,38 @@ serve(async (req) => {
 
     // Find Stripe customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    
+
     if (customers.data.length === 0) {
       logStep("No Stripe customer found");
-      
+
       // Ensure user has free tier subscription in database
-      await supabaseClient
-        .from('subscriptions')
-        .upsert({
+      await supabaseClient.from("subscriptions").upsert(
+        {
           user_id: user.id,
-          tier: 'free',
-          status: 'active',
+          tier: "free",
+          status: "active",
           billing_cycle: null,
           stripe_subscription_id: null,
           stripe_customer_id: null,
           current_period_start: null,
           current_period_end: null,
-        }, { onConflict: 'user_id' });
-      
-      return new Response(JSON.stringify({
-        subscribed: false,
-        tier: 'free',
-        billingCycle: null,
-        subscriptionEnd: null,
-        cancelAtPeriodEnd: false,
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+        },
+        { onConflict: "user_id" }
+      );
+
+      return new Response(
+        JSON.stringify({
+          subscribed: false,
+          tier: "free",
+          billingCycle: null,
+          subscriptionEnd: null,
+          cancelAtPeriodEnd: false,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
     }
 
     const customerId = customers.data[0].id;
@@ -125,59 +135,61 @@ serve(async (req) => {
 
     // Find the most relevant subscription (active or past_due)
     const activeSubscription = subscriptions.data.find(
-      (sub: { status: string }) => sub.status === 'active' || sub.status === 'past_due' || sub.status === 'trialing'
+      (sub: { status: string }) =>
+        sub.status === "active" || sub.status === "past_due" || sub.status === "trialing"
     );
 
     if (!activeSubscription) {
       logStep("No active subscription found");
-      
+
       // Update database to free tier
-      await supabaseClient
-        .from('subscriptions')
-        .upsert({
+      await supabaseClient.from("subscriptions").upsert(
+        {
           user_id: user.id,
-          tier: 'free',
-          status: 'active',
+          tier: "free",
+          status: "active",
           billing_cycle: null,
           stripe_subscription_id: null,
           stripe_customer_id: customerId,
           current_period_start: null,
           current_period_end: null,
-        }, { onConflict: 'user_id' });
+        },
+        { onConflict: "user_id" }
+      );
 
-      return new Response(JSON.stringify({
-        subscribed: false,
-        tier: 'free',
-        billingCycle: null,
-        subscriptionEnd: null,
-        cancelAtPeriodEnd: false,
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify({
+          subscribed: false,
+          tier: "free",
+          billingCycle: null,
+          subscriptionEnd: null,
+          cancelAtPeriodEnd: false,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
     }
 
     const subscriptionItem = activeSubscription.items.data[0];
     const priceData = subscriptionItem.price;
     const productId = priceData.product as string;
-    const priceInterval = priceData.recurring?.interval || 'month';
-    
-    const tier = PRODUCT_TO_TIER[productId] || 'home_chef';
+    const priceInterval = priceData.recurring?.interval || "month";
+
+    const tier = PRODUCT_TO_TIER[productId] || "home_chef";
     const billingCycle = getBillingCycleFromInterval(priceInterval);
-    
+
     // Get current_period_end from the subscription object or fall back to subscription item
     // Stripe API includes this at the subscription level for active subscriptions
     const periodEnd = activeSubscription.current_period_end || subscriptionItem.current_period_end;
-    const subscriptionEnd = periodEnd
-      ? new Date(periodEnd * 1000).toISOString() 
-      : null;
-    
+    const subscriptionEnd = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
+
     // Also get current_period_start
-    const periodStart = activeSubscription.current_period_start || subscriptionItem.current_period_start;
-    const subscriptionStart = periodStart
-      ? new Date(periodStart * 1000).toISOString()
-      : null;
-    
+    const periodStart =
+      activeSubscription.current_period_start || subscriptionItem.current_period_start;
+    const subscriptionStart = periodStart ? new Date(periodStart * 1000).toISOString() : null;
+
     logStep("Active subscription found", {
       subscriptionId: activeSubscription.id,
       productId,
@@ -190,12 +202,15 @@ serve(async (req) => {
     });
 
     // Sync subscription to database
-    const dbStatus = activeSubscription.status === 'trialing' ? 'trialing' :
-                     activeSubscription.status === 'past_due' ? 'past_due' : 'active';
+    const dbStatus =
+      activeSubscription.status === "trialing"
+        ? "trialing"
+        : activeSubscription.status === "past_due"
+          ? "past_due"
+          : "active";
 
-    await supabaseClient
-      .from('subscriptions')
-      .upsert({
+    await supabaseClient.from("subscriptions").upsert(
+      {
         user_id: user.id,
         tier: tier,
         billing_cycle: billingCycle,
@@ -205,23 +220,28 @@ serve(async (req) => {
         current_period_start: subscriptionStart,
         current_period_end: subscriptionEnd,
         cancel_at_period_end: activeSubscription.cancel_at_period_end,
-        canceled_at: activeSubscription.canceled_at 
-          ? new Date(activeSubscription.canceled_at * 1000).toISOString() 
+        canceled_at: activeSubscription.canceled_at
+          ? new Date(activeSubscription.canceled_at * 1000).toISOString()
           : null,
-      }, { onConflict: 'user_id' });
+      },
+      { onConflict: "user_id" }
+    );
 
-    return new Response(JSON.stringify({
-      subscribed: true,
-      tier,
-      billingCycle,
-      subscriptionEnd,
-      cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
-      status: activeSubscription.status,
-      subscriptionId: activeSubscription.id, // Include subscription ID for portal flows
-    }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
+    return new Response(
+      JSON.stringify({
+        subscribed: true,
+        tier,
+        billingCycle,
+        subscriptionEnd,
+        cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+        status: activeSubscription.status,
+        subscriptionId: activeSubscription.id, // Include subscription ID for portal flows
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      }
+    );
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     logStep("ERROR", { message: errorMessage });

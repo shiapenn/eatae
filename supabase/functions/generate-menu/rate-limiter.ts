@@ -41,10 +41,7 @@ interface RateLimitResult {
   resetIn: number;
 }
 
-async function check(
-  key: string,
-  maxRequests: number,
-): Promise<RateLimitResult> {
+async function check(key: string, maxRequests: number): Promise<RateLimitResult> {
   const client = getServiceClient();
   if (!client) {
     console.error(
@@ -52,7 +49,7 @@ async function check(
         level: "error",
         event: "rate_limit_no_service_client",
         timestamp: new Date().toISOString(),
-      }),
+      })
     );
     return { allowed: true, remaining: maxRequests, resetIn: RATE_LIMIT_WINDOW_MS };
   }
@@ -70,7 +67,7 @@ async function check(
         event: "rate_limit_rpc_error",
         message: error?.message ?? "no data returned",
         timestamp: new Date().toISOString(),
-      }),
+      })
     );
     // Fail open
     return { allowed: true, remaining: maxRequests, resetIn: RATE_LIMIT_WINDOW_MS };

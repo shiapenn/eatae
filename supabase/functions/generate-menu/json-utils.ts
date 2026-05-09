@@ -72,9 +72,18 @@ export function repairTruncatedJson(jsonStr: string): string {
   let escape = false;
 
   for (const char of repaired) {
-    if (escape) { escape = false; continue; }
-    if (char === "\\" && inString) { escape = true; continue; }
-    if (char === '"') { inString = !inString; continue; }
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (char === "\\" && inString) {
+      escape = true;
+      continue;
+    }
+    if (char === '"') {
+      inString = !inString;
+      continue;
+    }
     if (!inString) {
       if (char === "{") openBraces++;
       else if (char === "}") openBraces--;
@@ -84,8 +93,14 @@ export function repairTruncatedJson(jsonStr: string): string {
   }
 
   if (inString) repaired += '"';
-  while (openBrackets > 0) { repaired += "]"; openBrackets--; }
-  while (openBraces > 0) { repaired += "}"; openBraces--; }
+  while (openBrackets > 0) {
+    repaired += "]";
+    openBrackets--;
+  }
+  while (openBraces > 0) {
+    repaired += "}";
+    openBraces--;
+  }
 
   console.log("JSON repair completed (brace-count strategy)");
   return repaired;

@@ -24,10 +24,10 @@ Deno.serve(async (req: Request) => {
     // Verify authorization
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Missing authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Initialize Supabase clients
@@ -44,12 +44,15 @@ Deno.serve(async (req: Request) => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     // Get authenticated user
-    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseUser.auth.getUser();
     if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const userId = user.id;
@@ -67,33 +70,33 @@ Deno.serve(async (req: Request) => {
 
     if (subError && subError.code !== "PGRST116") {
       console.error("Error fetching subscription:", subError);
-      return new Response(
-        JSON.stringify({ error: "Failed to verify subscription status" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Failed to verify subscription status" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Check eligibility
     if (subscription && subscription.tier !== "free") {
       const now = new Date();
-      const endDate = subscription.current_period_end 
-        ? new Date(subscription.current_period_end) 
+      const endDate = subscription.current_period_end
+        ? new Date(subscription.current_period_end)
         : null;
 
       // Active subscription (not canceled)
       if (subscription.status === "active" && !subscription.cancel_at_period_end) {
-        return new Response(
-          JSON.stringify({ error: "Cancel subscription first" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "Cancel subscription first" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
       // Canceled but still in billing period
       if (subscription.cancel_at_period_end && endDate && now < endDate) {
-        return new Response(
-          JSON.stringify({ error: "Wait until billing period ends" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "Wait until billing period ends" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
     }
 
@@ -105,12 +108,12 @@ Deno.serve(async (req: Request) => {
         other_feedback: body.otherFeedback || null,
         created_at: new Date().toISOString(),
       };
-      
+
       // Insert into a feedback table if it exists, otherwise just log
       const { error: feedbackError } = await supabaseAdmin
         .from("account_deletion_feedback")
         .insert(feedbackData);
-      
+
       if (feedbackError) {
         // Log but don't fail - feedback is optional
         console.log("Could not save feedback (table may not exist):", feedbackError.message);
@@ -125,7 +128,7 @@ Deno.serve(async (req: Request) => {
       .from("saved_menus")
       .delete()
       .eq("user_id", userId);
-    
+
     if (menusError) {
       console.error("Error deleting saved menus:", menusError);
     }
@@ -135,7 +138,7 @@ Deno.serve(async (req: Request) => {
       .from("usage_counters")
       .delete()
       .eq("user_id", userId);
-    
+
     if (usageError) {
       console.error("Error deleting usage counters:", usageError);
     }
@@ -145,7 +148,7 @@ Deno.serve(async (req: Request) => {
       .from("payment_contexts")
       .delete()
       .eq("user_id", userId);
-    
+
     if (paymentError) {
       console.error("Error deleting payment contexts:", paymentError);
     }
@@ -160,7 +163,7 @@ Deno.serve(async (req: Request) => {
         tier: "free",
       })
       .eq("user_id", userId);
-    
+
     if (subAnonymizeError) {
       console.error("Error anonymizing subscription:", subAnonymizeError);
     }
@@ -170,41 +173,40 @@ Deno.serve(async (req: Request) => {
       .from("profiles")
       .delete()
       .eq("user_id", userId);
-    
+
     if (profileError) {
       console.error("Error deleting profile:", profileError);
     }
 
     // Step 4: Delete the auth user
     const { error: deleteUserError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    
+
     if (deleteUserError) {
       console.error("Error deleting auth user:", deleteUserError);
-      return new Response(
-        JSON.stringify({ error: "Failed to delete user account" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Failed to delete user account" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     console.log(`Successfully deleted account for user: ${userId}`);
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
-        message: "Account permanently deleted" 
+      JSON.stringify({
+        success: true,
+        message: "Account permanently deleted",
       }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
-
   } catch (error: unknown) {
     console.error("Unexpected error in delete-account:", error);
     const errorMessage = error instanceof Error ? error.message : "Internal server error";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

@@ -11,11 +11,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
 
 import { validateInput } from "./validation.ts";
-import {
-  checkAnonymousLimit,
-  checkAuthenticatedLimit,
-  getClientIP,
-} from "./rate-limiter.ts";
+import { checkAnonymousLimit, checkAuthenticatedLimit, getClientIP } from "./rate-limiter.ts";
 import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
 import { MenuResponseSchema } from "./menu-schema.ts";
@@ -24,7 +20,7 @@ import { MenuResponseSchema } from "./menu-schema.ts";
 function logEvent(
   level: "info" | "warn" | "error",
   event: string,
-  extra: Record<string, unknown> = {},
+  extra: Record<string, unknown> = {}
 ) {
   const payload = {
     level,
@@ -51,9 +47,7 @@ const AI_MODEL = "google/gemini-2.5-flash";
 
 // ─── Auth helper ─────────────────────────────────────────────────
 
-async function validateAuth(
-  req: Request,
-): Promise<{ userId: string | null }> {
+async function validateAuth(req: Request): Promise<{ userId: string | null }> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader || !authHeader.startsWith("Bearer ")) return { userId: null };
 
@@ -90,7 +84,10 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
       return { message: "Too many requests. Please try again in a moment.", statusCode: 429 };
     }
     if (msg.includes("credit") || msg.includes("402")) {
-      return { message: "Service temporarily unavailable. Please try again later.", statusCode: 503 };
+      return {
+        message: "Service temporarily unavailable. Please try again later.",
+        statusCode: 503,
+      };
     }
     if (msg.includes("parse") || msg.includes("json")) {
       return { message: "Failed to generate menu. Please try again.", statusCode: 500 };
@@ -140,7 +137,7 @@ serve(async (req) => {
           "X-RateLimit-Remaining": "0",
           "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetIn / 1000)),
         },
-      },
+      }
     );
   }
 
@@ -164,7 +161,7 @@ serve(async (req) => {
       logEvent("error", "missing_api_key");
       return new Response(
         JSON.stringify({ error: "Service configuration error. Please try again later." }),
-        { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+        { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
       );
     }
 
@@ -202,20 +199,20 @@ serve(async (req) => {
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: "Too many requests. Please try again in a moment." }),
-          { status: 429, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+          { status: 429, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
         );
       }
       if (response.status === 402) {
         return new Response(
           JSON.stringify({ error: "Service temporarily unavailable. Please try again later." }),
-          { status: 503, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+          { status: 503, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
         );
       }
 
-      return new Response(
-        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-        { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ error: "Failed to generate menu. Please try again." }), {
+        status: 500,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
     }
 
     // 7. Parse response
@@ -225,10 +222,10 @@ serve(async (req) => {
     let content = data.choices?.[0]?.message?.content;
     if (!content) {
       logEvent("error", "ai_response_empty");
-      return new Response(
-        JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-        { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ error: "Failed to generate menu. Please try again." }), {
+        status: 500,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
     }
 
     content = cleanRawJson(content);
@@ -245,7 +242,7 @@ serve(async (req) => {
         logEvent("error", "json_repair_failed");
         return new Response(
           JSON.stringify({ error: "Failed to generate menu. Please try again." }),
-          { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+          { status: 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
         );
       }
     }
@@ -261,7 +258,7 @@ serve(async (req) => {
           error: "The AI generated an unexpected menu format. Please try again.",
           code: "MENU_SCHEMA_INVALID",
         }),
-        { status: 422, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+        { status: 422, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
       );
     }
 
