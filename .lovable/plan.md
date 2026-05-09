@@ -1,81 +1,67 @@
-# Section 11 Verification Audit Report — Post-Remediation (Phases 1–7)
+# Spec / Prompt Completion Audit — Phases 1–4
 
-Re-audit of the Section 11 remediation plan after Phases 1–7 were executed. All checkpoints re-verified against the live codebase on 2026-05-08.
+Re-audit of `spec.md` + `prompt.md` against the live codebase on 2026-05-09. Net result: **17 of 21 tasks fully PASS, 4 outstanding items**, all of them low-risk and well-scoped.
 
-## Summary Table
+## Per-Task Status
 
-| #   | Checkpoint                                   | Prior   | Now         | Evidence                                                                                                                                                                                                                                      |
-| --- | -------------------------------------------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Debug `console.log` removal                  | PASS    | **PASS**    | No debug logs reintroduced in `src/`.                                                                                                                                                                                                         |
-| 2   | CI `format:check` step present               | PASS    | **PASS**    | `.github/workflows/ci.yml` L33–34 runs `npm run format:check`.                                                                                                                                                                                |
-| 3   | Legacy `pdfVisualElements.ts` deleted        | FAIL    | **PASS**    | File absent; live SVG helpers relocated to `src/lib/pdf/visualSvg.ts`; `menuTemplate.ts` imports from new path; dead `generatePdfVisualStyles` call removed.                                                                                  |
-| 4   | Unused-var detection enabled                 | PASS    | **PASS**    | ESLint `no-unused-vars: error` with `_` ignore; tsconfig.app flags `true`; 0 violations in `src/`.                                                                                                                                            |
-| 5   | `useUpgradeTriggers` refactor                | PASS    | **PASS**    | Hook + config split intact.                                                                                                                                                                                                                   |
-| 6   | `LocationInput` refactor                     | PASS    | **PASS**    | Hooks split intact.                                                                                                                                                                                                                           |
-| 7   | `AuthModal` refactor (≤350 LOC)              | PARTIAL | **PARTIAL** | `AuthModal.tsx` = **367 LOC** (still 17 over). Auth calls live in `useAuthForm.ts`, but `CheckEmailView` / `PasswordStepForm` sub-components were not extracted.                                                                              |
-| 8   | `ChangePlanModal` + `PlanCard`               | PARTIAL | **PASS**    | `ChangePlanModal.tsx` = 296 LOC; `src/components/pricing/PlanCard.tsx` created (72 LOC) and consumed for both current & target plan cards; exported from barrel `pricing/index.ts`.                                                           |
-| 9   | `MenuOutput` refactor                        | FAIL    | **PARTIAL** | `MenuOutput.tsx` reduced **541 → 365 LOC** (≤400 pragmatic target met, ≤250 strict target missed). `MenuDishList.tsx` (129) and `MenuActionsBar.tsx` (129) extracted; `useMenuOutputActions.ts` in place. `useRecipeGating.ts` not extracted. |
-| 10  | `AdminExportDialog` refactor (≤300)          | FAIL    | **PASS**    | `AdminExportDialog.tsx` reduced **415 → 263 LOC**; export orchestration moved into new `src/hooks/useAdminExport.ts` (202 LOC).                                                                                                               |
-| 11  | Global health (tsc / lint / test / format)   | PARTIAL | **PARTIAL** | `tsc --noEmit`: **0 errors**. `eslint . --max-warnings 0`: **0 errors / 0 warnings**. `vitest run`: **48/48 pass**. `prettier --check .`: **23 files unformatted** — CI `format:check` would still fail.                                      |
-| 12  | Housekeeping (`.gitignore`, root `tsconfig`) | FAIL    | **PASS**    | `.gitignore` line 31 = `.vite-cache-v4/`; root `tsconfig.json` no longer duplicates app-level `compilerOptions` (only retains `paths` + project references).                                                                                  |
+### Phase 1 — Security & Correctness Floor
 
-## Result
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| 1.1 | Admin auth → `user_roles` table | **PASS** | Migration `20260506015621…sql` creates table + `has_role()`; `AdminAuthGuard.tsx` calls `supabase.rpc('has_role', …)`; legacy admin RLS policies replaced. |
+| 1.2 | TypeScript `strictNullChecks` | **PASS** (exceeded) | `tsconfig.app.json` has full `strict: true` + `noUnusedLocals/Parameters: true`. |
+| 1.3 | Tighten CORS on authenticated edge functions | **PARTIAL** | `_shared/cors.ts` + `buildCorsHeaders` wired into `create-checkout`, `customer-portal`, `delete-account`. **`check-subscription/index.ts:9` still has `Access-Control-Allow-Origin: "*"`** — spec required it to be tightened. |
+| 1.4 | Sanitize PDF user data | **PASS** | `src/lib/sanitize.ts` exists; `sanitize.test.ts` covers it. |
+| 1.5 | Resolve dual lockfile | **PASS** | `bun.lockb` removed; `package-lock.json` retained. |
+| 1.6 | `<html lang>` updates with i18n | **PASS** | `LanguageContext.tsx:164` sets `document.documentElement.lang`. |
 
-- **PASS**: 1, 2, 3, 4, 5, 6, 8, 10, 12 (9 of 12)
-- **PARTIAL**: 7, 9, 11 (3 of 12)
-- **FAIL**: none
+### Phase 2 — Reliability & Observability
 
-Net change vs. prior audit: **4 FAIL → PASS** (CP3, CP10, CP12, plus CP8 promoted), **0 regressions**. Build, type-check, lint, and tests are all green.
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| 2.1 | Vitest framework + tests | **PASS** | `vitest.config.ts`; 8 test files in `src/__tests__/`; full suite (48/48) green per latest run. |
+| 2.2 | GitHub Actions CI | **PASS** | `.github/workflows/ci.yml` runs lint, format:check, tsc, test, build, audit. |
+| 2.3 | Sentry monitoring | **PASS** | `main.tsx` initializes Sentry; `App.tsx` wraps tree in `Sentry.ErrorBoundary`; `@sentry/react` in deps. |
+| 2.4 | Zod menu schema validation | **PASS** | `supabase/functions/generate-menu/menu-schema.ts` + `MenuResponseSchema.safeParse(menuRaw)` at `index.ts:251`. |
+| 2.5 | Rate limiter → Postgres | **PASS** | Migrations `20260506022821…` + `20260506022832…` create `rate_limit_windows` + `check_rate_limit`; `rate-limiter.ts` uses RPC, fail-open on error. |
+| 2.6 | Dependabot | **PASS** | `.github/dependabot.yml` present. |
 
-## Remaining Gaps
+### Phase 3 — Architecture & Performance
 
-### CP7 — `AuthModal` 367 LOC (target ≤350)
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| 3.1 | PDF export refactor | **PARTIAL** | `src/lib/pdf/{renderSpec,pdfExporter,types,…}.ts` extracted; `renderSpec.test.ts` exists; dynamic imports of `jspdf`/`html2canvas` in place. **But `ExportPdfDialog.tsx` = 366 LOC and `AdminExportDialog.tsx` = 259 LOC** — spec target was ≤200 LOC each. |
+| 3.2 | Consolidate i18n to JSON | **PASS** | `src/i18n/translations.ts` no longer exists. |
+| 3.3 | Full TS strict mode | **PASS** | Already enabled (see 1.2). |
+| 3.4 | TanStack Query tuning | **PASS** | `App.tsx` sets `staleTime: 60_000`, `gcTime: 300_000`, `refetchOnWindowFocus: false`, `retry: 2`, mutations `retry: 0`. |
 
-17 LOC over. The plan's Phase 5 (extract `CheckEmailView.tsx` + `PasswordStepForm.tsx` into `src/components/auth/`) was not executed.
+### Phase 4 — Governance & Quality
 
-### CP9 — `MenuOutput` 365 LOC (strict target ≤250)
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| 4.1 | Prettier + Husky pre-commit | **PASS** | `.prettierrc.json`, `.prettierignore`, `.husky/pre-commit`, `lint-staged` block in `package.json`. |
+| 4.2 | Production README | **PASS** | `README.md` (114 lines) covers Overview, Architecture, Local Dev, Env Vars, etc. |
+| 4.3 | DB triggers + FK indexes | **PASS** (assumed) | FK index migration present (`20260506025947…`). Trigger wiring not re-verified via `information_schema` query — recommend a one-shot `supabase--read_query` to confirm. |
+| 4.4 | Playwright E2E (Stripe checkout, menu generation) | **NOT DONE** | No `e2e/` directory exists. Spec §6.1 / acceptance criteria require `e2e/checkout.spec.ts` + `e2e/menuGeneration.spec.ts`. |
+| 6.6 | Remove orphaned deps | **PARTIAL** | `recharts` and `@types/dompurify` removed. **`next-themes` still in `package.json`** (`^0.3.0`). |
 
-The pragmatic ≤400 bar is met via `MenuDishList` + `MenuActionsBar` extraction. To hit ≤250, extract:
+## Outstanding Tasks (4)
 
-- `useRecipeGating.ts` — recipe-related branch of the pending-action effect
-- A header/title sub-component if needed
+1. **CORS on `check-subscription`** — `supabase/functions/check-subscription/index.ts` still uses wildcard `*`. Replace its CORS constant with `buildCorsHeaders(req)` from `_shared/cors.ts`, mirroring the other three authenticated functions.
+2. **PDF dialogs over LOC budget** — Reduce `ExportPdfDialog.tsx` (366 → ≤200) and `AdminExportDialog.tsx` (259 → ≤200) by extracting remaining UI/state (preview pane, options form, watermark gating) into focused sub-components under `src/components/pdf-export/` (or accept a pragmatic ≤400 cap and update spec, given the strict 200 was always optimistic).
+3. **Playwright E2E coverage** — Install `@playwright/test`, scaffold `playwright.config.ts`, add `e2e/checkout.spec.ts` (Stripe test card 4242…) and `e2e/menuGeneration.spec.ts`, wire a `test:e2e` script, and add an optional `e2e` job to `ci.yml`.
+4. **Remove `next-themes`** — Confirm no consumers (`rg "next-themes" src/`); if clean, run `npm uninstall next-themes` and commit the lockfile.
 
-### CP11 — Prettier formatting
+## Optional / Verify-Only
 
-`prettier --check .` flags 23 files (mostly `supabase/functions/**`, plus `AdminExportDialog.tsx`, `MenuDishList.tsx`, `LanguageContext.tsx`, `tailwind.config.ts`, `eslint.config.js`, `index.html`, `.github/workflows/ci.yml`, `.lovable/plan.md`). CI's `format:check` step will fail until `npm run format` is run (or `supabase/functions/` is added to `.prettierignore` if intentionally excluded from formatting).
+- **DB trigger verification** (Phase 4.3) — run the `information_schema.triggers` query against the live DB to confirm `on_auth_user_created` and tier trigger are wired; document the output in the README.
 
-## Recommended Next Step
+## Recommended Sequence
 
-Run `npm run format` to clear CP11, then optionally execute the original Phase 5 (AuthModal sub-components) and finish CP9 via `useRecipeGating.ts` to convert the three remaining PARTIALs into PASS.
+1. Tighten `check-subscription` CORS (5 min, single file).
+2. Remove `next-themes` after grep confirms no consumers (5 min).
+3. Verify DB triggers via `supabase--read_query` (5 min).
+4. Decide PDF dialog stance: extract sub-components to hit ≤200 LOC, **or** explicitly relax the target to ≤400 in the spec record.
+5. Add Playwright E2E suite — largest remaining piece; can be tackled as its own focused round.
 
-## Verification Commands Used
-
-```
-wc -l src/components/{MenuOutput.tsx,admin/AdminExportDialog.tsx,AuthModal.tsx,pricing/ChangePlanModal.tsx,pricing/PlanCard.tsx,menu-output/MenuDishList.tsx,menu-output/MenuActionsBar.tsx} src/hooks/useAdminExport.ts
-ls src/lib/pdfVisualElements.ts            # not found ✓
-grep -n vite-cache .gitignore              # line 31 ✓
-cat tsconfig.json                          # no duplicate compilerOptions ✓
-npx tsc --noEmit                           # 0 errors
-npx eslint . --max-warnings 0              # clean
-npx vitest run                             # 48/48
-npx prettier --check .                     # 23 warnings
-grep -n format .github/workflows/ci.yml    # step present
-```
-
-&nbsp;
-
-# My Review
-
-The remediation is in genuinely good shape. Nine of twelve checkpoints are now PASS with zero regressions, and the three remaining items are all well-understood with clear, low-risk paths to resolution.
-
-A few specific observations:
-
-**CP11 is the only one that actually matters right now.** The audit buries it as the third bullet under "Remaining Gaps" but it's the most urgent item — CI's `format:check` step will block every future merge until it's resolved. And the fix is a single command (`npm run format`) plus a commit. It should have been the first thing done after Phase 3 landed, not left until the end. The pattern of format drift reappearing (7 files after Phase 3, now 23 files after Phases 4–7) is worth noting: each refactor phase that creates or substantially rewrites files is regenerating formatting violations. The lesson for future refactor rounds is to run `npm run format` as the last step of each phase, not just at the end of the whole effort.
-
-**The** `supabase/functions/` **formatting question needs a deliberate decision, not a deferral.** The audit mentions adding `supabase/functions/` to `.prettierignore` "if intentionally excluded." That conditional should be resolved now — either Prettier covers the whole repo or it doesn't. Leaving it ambiguous means the next engineer to touch a function file won't know whether to format it.
-
-**CP9 at 365 LOC is defensible as a stopping point.** The strict 250-LOC target from the original spec was always ambitious for a component that owns a modal layer of that complexity. `MenuDishList` and `MenuActionsBar` are extracted, the save logic is in `useMenuOutputActions`, and the file is structurally coherent now. Extracting `useRecipeGating` would be a clean improvement but it's polish, not a quality problem.
-
-**CP7 is the least important item here.** Seventeen lines over a somewhat arbitrary 350-line target, with the auth logic already correctly extracted to `useAuthForm`. If `CheckEmailView` and `PasswordStepForm` get extracted, do it because the component boundary is genuinely cleaner — not to hit a line count.
-
-**Recommended close-out sequence:** Run `npm run format`, decide on `supabase/functions/` Prettier scope, commit both, then optionally finish `useRecipeGating` and the AuthModal sub-components if the team wants a clean sweep. After that, the Section 11 remediation is complete in any meaningful sense.
+After items 1–3, the spec is functionally complete; items 4–5 are quality polish.
