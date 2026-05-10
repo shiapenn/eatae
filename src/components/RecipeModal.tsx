@@ -97,7 +97,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {/* Chef's Tips */}
           {dish.recipe.tips && (
             <div className="bg-gold/5 rounded-lg p-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gold mb-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
                 <Lightbulb className="w-4 h-4" />
                 {t.recipeModal.chefsTips}
               </h3>
