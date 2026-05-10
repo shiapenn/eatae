@@ -199,9 +199,9 @@
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    hsl(var(--muted)) 0%,
-    hsl(var(--stone-light)) 50%,
-    hsl(var(--muted)) 100%
+    hsl(var(--brand-stone-200)) 0%,
+    hsl(var(--brand-stone-100)) 50%,
+    hsl(var(--brand-stone-200)) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
@@ -214,5 +214,5 @@
 .stagger-5 { animation-delay: 0.5s; }
 
 ::selection {
-  background: hsl(var(--gold) / 0.3);
+  background: hsl(var(--brand-gold-500) / 0.3);
 }
