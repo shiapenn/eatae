@@ -217,7 +217,7 @@ export function AdminExportDialog({
                     "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
                     format === option.value
                       ? "border-gold ring-1 ring-gold/20 bg-gold/5"
-                      : "border-border hover:bg-muted/50"
+                      : "border-border hover:bg-muted/50 active:bg-muted/70 focus-within:ring-2 focus-within:ring-ring"
                   )}
                 >
                   <RadioGroupItem
