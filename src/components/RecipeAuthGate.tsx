@@ -36,7 +36,7 @@ export function RecipeAuthGate({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-stone hover:text-charcoal transition-colors"
+            className="p-2 text-stone hover:text-charcoal active:text-charcoal/70 transition-colors"
           >
             <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
