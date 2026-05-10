@@ -148,7 +148,7 @@ export function AuthModal({
           <Button
             variant="outline"
             size="lg"
-            className="w-full h-12 border-stone/20 hover:border-gold hover:bg-gold/5 font-serif"
+            className="w-full h-12 border-stone/20 hover:border-gold active:border-gold/70 hover:bg-gold/5 active:bg-gold/10 font-serif"
             onClick={handleGoogleAuth}
             disabled={loading}
           >
