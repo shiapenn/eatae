@@ -241,7 +241,7 @@ export function UpgradeTriggerModal({
           {/* Free badge for auth triggers */}
           {isAuthTrigger && (
             <div className="flex items-center justify-center gap-2 py-2">
-              <span className="text-xs font-medium text-gold bg-gold/10 px-3 py-1 rounded-full">
+              <span className="text-xs font-medium text-foreground bg-gold/10 px-3 py-1 rounded-full">
                 {t.authGate?.freeForever || "Free forever"}
               </span>
             </div>
