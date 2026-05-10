@@ -124,7 +124,7 @@ export function WatermarkedPdfPreview({
             {t.authGate?.alreadyHaveAccount || "Already have an account?"}{" "}
             <button
               onClick={handleSignUp}
-              className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline underline-offset-2 font-medium transition-colors"
             >
               {t.authGate?.logIn || "Log in"}
             </button>

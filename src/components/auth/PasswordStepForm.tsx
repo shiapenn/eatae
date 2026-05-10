@@ -60,7 +60,7 @@ export function PasswordStepForm({
           <button
             type="button"
             onClick={onEditEmail}
-            className="text-primary hover:text-primary/80 text-sm font-medium ml-2"
+            className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline text-sm font-medium ml-2"
           >
             {t.auth.edit}
           </button>
@@ -74,7 +74,7 @@ export function PasswordStepForm({
             <button
               type="button"
               onClick={onForgotPassword}
-              className="text-primary hover:text-primary/80 text-xs font-medium"
+              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline text-xs font-medium"
             >
               {t.auth.forgotPassword}
             </button>
@@ -153,7 +153,7 @@ export function PasswordStepForm({
         <button
           type="button"
           onClick={onSwitchMode}
-          className="text-gold hover:text-gold-dark font-medium transition-colors"
+          className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline underline-offset-2 font-medium transition-colors"
         >
           {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
         </button>

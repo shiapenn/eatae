@@ -22,7 +22,7 @@ export function RecipeAuthGate({
   const { t } = useLanguage();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
@@ -36,7 +36,7 @@ export function RecipeAuthGate({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-stone hover:text-charcoal transition-colors"
+            className="p-2 text-stone hover:text-charcoal active:text-charcoal/70 transition-colors"
           >
             <span className="sr-only">{t.common.close}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,7 +106,7 @@ export function RecipeAuthGate({
             {t.authGate?.alreadyHaveAccount || "Already have an account?"}{" "}
             <button
               onClick={onSignUp}
-              className="text-gold hover:text-gold/80 underline underline-offset-2 font-medium transition-colors"
+              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline underline-offset-2 font-medium transition-colors"
             >
               {t.authGate?.logIn || "Log in"}
             </button>

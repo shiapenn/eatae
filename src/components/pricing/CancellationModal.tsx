@@ -197,7 +197,7 @@ export function CancellationModal({
                   </p>
                   <Button
                     variant="link"
-                    className="h-auto p-0 text-gold hover:text-gold/80"
+                    className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
                     onClick={onSwitchToMonthly}
                   >
                     {t.cancellation?.switchToMonthly || "Switch to Monthly"} →
@@ -209,7 +209,7 @@ export function CancellationModal({
 
           {/* Policy link */}
           <p className="text-xs text-center text-stone">
-            <a href="/legal/refund" className="text-gold hover:underline">
+            <a href="/legal/refund" className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline">
               {t.cancellation?.viewRefundPolicy || "View full Refund Policy"}
             </a>
           </p>

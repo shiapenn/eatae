@@ -70,7 +70,7 @@ export function AppHeader({
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isMenuLibrary ? "text-gold font-medium" : "text-stone hover:text-charcoal"
+          isMenuLibrary ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.menu}
@@ -81,7 +81,7 @@ export function AppHeader({
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isPricing ? "text-gold font-medium" : "text-stone hover:text-charcoal"
+          isPricing ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.pricing}
@@ -146,7 +146,7 @@ export function AppHeader({
   );
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-stone/10">
+    <header className="fixed top-0 left-0 right-0 z-sticky bg-background/80 backdrop-blur-sm border-b border-stone/10">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
         {/* Logo and Brand */}
         <button

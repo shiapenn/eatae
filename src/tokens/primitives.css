@@ -23,7 +23,7 @@
 
   /* Functional palettes */
   --brand-red-500: 0 84% 60%;
-  --brand-red-700: 0 62% 30%;
+  --brand-red-700: 0 72% 36%;
   --brand-amber-500: 28 80% 52%;
   --brand-amber-700: 28 80% 32%;
   --brand-amber-800: 28 80% 30%;
@@ -92,15 +92,17 @@
   --shadow-md: 0 2px 8px hsl(var(--overlay-base) / 0.10);
   --shadow-lg: 0 4px 20px hsl(var(--overlay-base) / 0.12);
 
-  /* ---------- Z-index scale ---------- */
+  /* ---------- Z-index scale ----------
+   * Invariant: raised < sticky < dropdown < overlay < modal < toast < tooltip
+   * Dropdowns must render above sticky headers; overlays/modals above both. */
   --z-base: 0;
   --z-raised: 10;
-  --z-dropdown: 100;
-  --z-sticky: 200;
-  --z-overlay: 300;
-  --z-modal: 400;
-  --z-toast: 500;
-  --z-tooltip: 600;
+  --z-sticky: 150;
+  --z-dropdown: 300;
+  --z-overlay: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+  --z-tooltip: 700;
 
   /* ---------- Border radius ---------- */
   --radius-base: 0.25rem;

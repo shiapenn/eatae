@@ -131,7 +131,7 @@ export default function LegalPage() {
             variant="ghost"
             size="sm"
             asChild
-            className="mb-6 text-muted-foreground hover:text-foreground"
+            className="mb-6 text-muted-foreground hover:text-foreground active:text-foreground/70"
           >
             <Link to="/">
               <ArrowLeft className="w-4 h-4 mr-2" />

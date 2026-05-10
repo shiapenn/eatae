@@ -16,7 +16,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
   if (!dish.recipe) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
@@ -97,7 +97,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {/* Chef's Tips */}
           {dish.recipe.tips && (
             <div className="bg-gold/5 rounded-lg p-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gold mb-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
                 <Lightbulb className="w-4 h-4" />
                 {t.recipeModal.chefsTips}
               </h3>
@@ -108,7 +108,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {/* Origin info */}
           {(dish.harvestCoords || dish.harvestTime || dish.flavorMolecule) && (
             <div className="border-t border-stone/10 pt-4">
-              <h3 className="text-xs font-medium text-gold uppercase tracking-wider mb-3">
+              <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">
                 {t.recipeModal.provenance}
               </h3>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone">

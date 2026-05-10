@@ -107,7 +107,7 @@ export function AuthModal({
       <Link
         to="/legal/terms"
         target="_blank"
-        className="text-primary hover:text-primary/80 underline underline-offset-2"
+        className="text-primary hover:text-primary/80 active:text-primary/70 underline underline-offset-2"
       >
         {t.legal.termsOfService}
       </Link>{" "}
@@ -115,7 +115,7 @@ export function AuthModal({
       <Link
         to="/legal/privacy"
         target="_blank"
-        className="text-primary hover:text-primary/80 underline underline-offset-2"
+        className="text-primary hover:text-primary/80 active:text-primary/70 underline underline-offset-2"
       >
         {t.legal.privacyPolicy}
       </Link>
@@ -148,7 +148,7 @@ export function AuthModal({
           <Button
             variant="outline"
             size="lg"
-            className="w-full h-12 border-stone/20 hover:border-gold hover:bg-gold/5 font-serif"
+            className="w-full h-12 border-stone/20 hover:border-gold active:border-gold/70 hover:bg-gold/5 active:bg-gold/10 font-serif"
             onClick={handleGoogleAuth}
             disabled={loading}
           >
@@ -222,7 +222,7 @@ export function AuthModal({
                 <button
                   type="button"
                   onClick={switchMode}
-                  className="text-gold hover:text-gold-dark font-medium transition-colors"
+                  className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline underline-offset-2 font-medium transition-colors"
                 >
                   {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
                 </button>
