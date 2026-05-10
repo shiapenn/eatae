@@ -210,7 +210,7 @@ export function MenuFeedbackIcons({ rating, onRatingClick, disabled }: MenuFeedb
         size="icon"
         onClick={() => onRatingClick("down")}
         disabled={disabled}
-        className="w-10 h-10 text-stone hover:text-gold hover:bg-gold/5 disabled:opacity-50"
+        className="w-10 h-10 text-stone hover:text-foreground hover:bg-muted active:bg-muted/70 disabled:opacity-50"
         aria-label={t.menuFeedback.thumbsDown}
       >
         <ThumbsDown className={cn("w-5 h-5", rating === "down" && "fill-gold text-gold")} />
