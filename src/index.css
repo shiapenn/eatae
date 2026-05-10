@@ -199,9 +199,9 @@
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    hsl(var(--muted)) 0%,
-    hsl(var(--stone-light)) 50%,
-    hsl(var(--muted)) 100%
+    hsl(var(--brand-stone-200)) 0%,
+    hsl(var(--brand-stone-100)) 50%,
+    hsl(var(--brand-stone-200)) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
