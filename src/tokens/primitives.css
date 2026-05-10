@@ -51,7 +51,9 @@
 
   /* Neutral primitives (foreground-on-color text) */
   --neutral-white: 0 0% 100%;
-  --neutral-muted-mid: 30 10% 45%;
+  --neutral-muted-mid: 30 10% 38%;
+  --neutral-ink-on-gold: 0 0% 15%;
+  --neutral-ink-on-amber: 28 60% 10%;
 
   /* Overlay base (used at fractional alpha) */
   --overlay-base: 0 0% 0%;
