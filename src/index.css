@@ -94,7 +94,7 @@
 
     --success: var(--brand-green-d700);
     --success-foreground: var(--brand-ivory-d50);
-    --success-subtle: var(--brand-green-100);
+    --success-subtle: var(--brand-green-900);
 
     --warning: var(--brand-amber-700);
     --warning-foreground: var(--neutral-white);
