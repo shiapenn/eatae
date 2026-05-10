@@ -122,6 +122,10 @@ export default {
         overlay: "var(--z-overlay)",
         modal: "var(--z-modal)",
         toast: "var(--z-toast)",
+        tooltip: "var(--z-tooltip)",
+      },
+      minHeight: {
+        "screen-dvh": "100dvh",
       },
       transitionDuration: {
         fast: "var(--duration-fast)",
