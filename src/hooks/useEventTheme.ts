@@ -1,6 +1,11 @@
 /**
  * useEventTheme — System A / System B bridge.
  *
+ * @TODO Wire this hook at MenuView / MenuOutput once the cultural-event
+ *   feature is released. The hook currently has zero call sites by design;
+ *   it is the documented integration point for the festival theme bridge.
+ *   Do not delete as dead code — track via the cultural-events feature ticket.
+ *
  * Looks up a cultural color palette by event id (festival or solar term)
  * and writes its HSL values onto a scoped element's CSS custom properties,
  * overriding `--primary`, `--accent`, `--background`, `--foreground` etc.

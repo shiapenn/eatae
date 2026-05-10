@@ -14,7 +14,7 @@ export default function Support() {
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen min-h-screen-dvh flex flex-col bg-background">
       <AppHeader user={user} showAuthButtons={false} />
 
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12 pt-20 sm:pt-24">

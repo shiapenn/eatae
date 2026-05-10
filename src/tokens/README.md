@@ -49,3 +49,14 @@ primitives.css        → semantic (index.css)        → component (Tailwind / 
 That folder is the **cultural palette data layer** — palette records used
 by the PDF renderer and the festival theme bridge (`useEventTheme`). It
 does not feed `index.css`. See `src/data/design-tokens/README.md`.
+
+## Known exceptions
+
+- **Display headlines** (`text-3xl sm:text-4xl md:text-5xl` chains in `Hero.tsx`,
+  `Manifesto.tsx`, `Pricing.tsx`, `Support.tsx`, etc.) intentionally use the raw
+  responsive scale rather than the single `text-display` token. The display
+  token (3rem fixed) does not capture the responsive growth these hero headings
+  require. Migrate only when a heading is truly a single-step display.
+- **Button default size** (`h-10`, 40px) is below WCAG 2.5.5's 44px guideline.
+  In mobile-primary flows (form submissions, primary CTAs, nav triggers) use
+  `size="lg"` (`h-11` / 44px). Keep the default for desktop-dense surfaces.

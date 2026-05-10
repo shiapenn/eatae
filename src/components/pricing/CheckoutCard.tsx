@@ -87,7 +87,7 @@ export function CheckoutCard({
       {/* Savings badge */}
       {isAnnual && annualSavings > 0 && (
         <div className="flex justify-center mb-4">
-          <span className="inline-flex items-center gap-1 bg-gold/10 text-gold text-sm font-medium px-3 py-1.5 rounded-full">
+          <span className="inline-flex items-center gap-1 bg-gold/10 text-foreground text-sm font-medium px-3 py-1.5 rounded-full">
             ✓ {t.pricing.save} ${annualSavings.toFixed(2)} ({tier.annualSavingsPercent}%)
           </span>
         </div>

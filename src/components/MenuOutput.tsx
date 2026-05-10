@@ -81,7 +81,7 @@ export function MenuOutput({
   const fontClass = isChinese ? "font-serif-cn" : "font-serif";
 
   return (
-    <section className="min-h-screen py-12 sm:py-20 px-4 sm:px-6">
+    <section className="min-h-screen min-h-screen-dvh py-12 sm:py-20 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
         <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
           <div className="inline-block mb-3 sm:mb-4">

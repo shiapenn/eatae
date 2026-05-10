@@ -78,9 +78,7 @@ export default {
         charcoal: "hsl(var(--charcoal))",
         gold: {
           DEFAULT: "hsl(var(--gold))",
-          light: "hsl(var(--gold-light))",
         },
-        ink: "hsl(var(--ink))",
         tier: {
           free: "hsl(var(--tier-free))",
           "home-chef": "hsl(var(--tier-home-chef))",
@@ -124,6 +122,10 @@ export default {
         overlay: "var(--z-overlay)",
         modal: "var(--z-modal)",
         toast: "var(--z-toast)",
+        tooltip: "var(--z-tooltip)",
+      },
+      minHeight: {
+        "screen-dvh": "100dvh",
       },
       transitionDuration: {
         fast: "var(--duration-fast)",

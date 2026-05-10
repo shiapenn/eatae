@@ -66,7 +66,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
         {/* Close button - below content, centered */}
         <button
           onClick={onClose}
-          className="mt-3 xs:mt-4 sm:mt-6 p-2 xs:p-2.5 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+          className="mt-3 xs:mt-4 sm:mt-6 p-3 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
           aria-label={t.common.close}
         >
           <X className="h-4 w-4 xs:h-5 xs:w-5" />

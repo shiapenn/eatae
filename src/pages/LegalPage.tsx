@@ -121,7 +121,7 @@ export default function LegalPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex flex-col">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
       <AppHeader user={user} showCreateButton={false} showAuthButtons={false} />
 
       <div className="flex-1 pt-20 pb-8 px-4 sm:px-6">
@@ -151,7 +151,7 @@ export default function LegalPage() {
                         "block px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors",
                         location.pathname === `/legal/${linkType}`
                           ? "bg-primary/10 text-primary font-medium border-l-2 border-primary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted active:bg-muted/70"
                       )}
                     >
                       {getLinkLabel(linkType)}

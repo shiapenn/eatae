@@ -193,7 +193,7 @@ const Index = () => {
   const isGenerating = appState === "generating";
 
   return (
-    <main className="min-h-screen bg-background flex flex-col transition-colors duration-500">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col transition-colors duration-500">
       {/* Header hidden only during active generation for clean focus */}
       {!isGenerating && (
         <AppHeader

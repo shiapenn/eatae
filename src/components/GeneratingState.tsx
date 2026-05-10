@@ -46,7 +46,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
   }, [onComplete, STEPS.length]);
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-6">
+    <section className="min-h-screen min-h-screen-dvh flex items-center justify-center px-6">
       <div className="w-full max-w-md text-center">
         {/* Animated logo */}
         <div className="mb-12">

@@ -208,14 +208,14 @@ export default function AccountBilling() {
 
   if (authLoading) {
     return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
+      <main className="min-h-screen min-h-screen-dvh bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-gold" />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background flex flex-col">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}
@@ -248,7 +248,7 @@ export default function AccountBilling() {
                   </h2>
                 </div>
                 {tierConfig?.popular && (
-                  <span className="text-xs bg-gold/10 text-gold px-2 py-1 rounded-full">
+                  <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
                     {t.pricing?.mostPopular || "Most Popular"}
                   </span>
                 )}

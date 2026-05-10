@@ -213,7 +213,7 @@ export function ChangePlanModal({
                   )}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="bg-background border border-border shadow-lg z-50">
+              <SelectContent className="bg-background border border-border shadow-lg z-modal">
                 {planOptions.map((option) => (
                   <SelectItem
                     key={option.id}

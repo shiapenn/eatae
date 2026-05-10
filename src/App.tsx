@@ -48,7 +48,7 @@ const queryClient = new QueryClient({
 });
 
 const ErrorFallback = () => (
-  <div role="alert" className="min-h-screen flex items-center justify-center p-6 text-center">
+  <div role="alert" className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center">
     <div>
       <h1 className="text-xl font-semibold mb-2">Something went wrong</h1>
       <p className="text-muted-foreground">Please refresh the page to continue.</p>

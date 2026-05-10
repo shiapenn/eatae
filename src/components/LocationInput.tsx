@@ -243,7 +243,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
       </div>
 
       {useFallback && nominatim.showSuggestions && nominatim.suggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-ivory border border-stone/20 rounded-md shadow-lg max-h-56 overflow-auto">
+        <div className="absolute z-raised w-full mt-1 bg-ivory border border-stone/20 rounded-md shadow-lg max-h-56 overflow-auto">
           {nominatim.isSearching && (
             <div className="px-4 py-2.5 text-sm text-stone flex items-center gap-2 border-b border-stone/10">
               <Loader2 className="w-4 h-4 animate-spin text-gold" />
