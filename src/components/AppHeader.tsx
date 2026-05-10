@@ -70,7 +70,7 @@ export function AppHeader({
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isMenuLibrary ? "text-gold font-medium" : "text-stone hover:text-charcoal"
+          isMenuLibrary ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.menu}
