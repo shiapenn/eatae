@@ -81,7 +81,7 @@ export function AppHeader({
           onNavigate?.();
         }}
         className={`text-sm py-2 transition-colors ${
-          isPricing ? "text-gold font-medium" : "text-stone hover:text-charcoal"
+          isPricing ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
         }`}
       >
         {t.header.pricing}
