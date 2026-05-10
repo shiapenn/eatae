@@ -153,7 +153,7 @@ export function PasswordStepForm({
         <button
           type="button"
           onClick={onSwitchMode}
-          className="text-gold hover:text-gold-dark font-medium transition-colors"
+          className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline underline-offset-2 font-medium transition-colors"
         >
           {mode === "signin" ? t.auth.createAccount : t.auth.logIn}
         </button>
