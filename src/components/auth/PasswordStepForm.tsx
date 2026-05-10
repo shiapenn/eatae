@@ -74,7 +74,7 @@ export function PasswordStepForm({
             <button
               type="button"
               onClick={onForgotPassword}
-              className="text-primary hover:text-primary/80 text-xs font-medium"
+              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline text-xs font-medium"
             >
               {t.auth.forgotPassword}
             </button>
