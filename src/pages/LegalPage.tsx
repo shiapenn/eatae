@@ -151,7 +151,7 @@ export default function LegalPage() {
                         "block px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors",
                         location.pathname === `/legal/${linkType}`
                           ? "bg-primary/10 text-primary font-medium border-l-2 border-primary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted active:bg-muted/70"
                       )}
                     >
                       {getLinkLabel(linkType)}

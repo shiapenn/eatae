@@ -272,7 +272,7 @@ export function ExportPdfDialog({
                           "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
                           selectedTemplate === template.id
                             ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                            : "border-border hover:border-gold/50 hover:bg-muted/50"
+                            : "border-border hover:border-gold/50 hover:bg-muted/50 active:border-gold/50 active:bg-muted/50"
                         )}
                       >
                         <div
@@ -301,7 +301,7 @@ export function ExportPdfDialog({
                         "w-full p-3 rounded-lg border text-left transition-all",
                         selectedTemplate === template.id
                           ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                          : "border-border hover:border-gold/50 hover:bg-muted/50"
+                          : "border-border hover:border-gold/50 hover:bg-muted/50 active:border-gold/50 active:bg-muted/50"
                       )}
                     >
                       <div
