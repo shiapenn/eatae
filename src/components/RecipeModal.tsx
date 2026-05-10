@@ -108,7 +108,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
           {/* Origin info */}
           {(dish.harvestCoords || dish.harvestTime || dish.flavorMolecule) && (
             <div className="border-t border-stone/10 pt-4">
-              <h3 className="text-xs font-medium text-gold uppercase tracking-wider mb-3">
+              <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">
                 {t.recipeModal.provenance}
               </h3>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone">
