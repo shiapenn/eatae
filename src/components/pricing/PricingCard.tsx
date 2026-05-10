@@ -160,7 +160,7 @@ export function PricingCard({
     if (isCurrentTier) {
       return "border-2 border-gold shadow-lg";
     }
-    return "border border-gold/40 hover:border-gold hover:shadow-lg hover:scale-[1.02] transition-all duration-200";
+    return "border border-gold/40 hover:border-gold hover:shadow-lg hover:scale-[1.02] transition-all duration-fast";
   };
 
   return (
