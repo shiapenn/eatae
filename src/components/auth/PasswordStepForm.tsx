@@ -60,7 +60,7 @@ export function PasswordStepForm({
           <button
             type="button"
             onClick={onEditEmail}
-            className="text-primary hover:text-primary/80 text-sm font-medium ml-2"
+            className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline text-sm font-medium ml-2"
           >
             {t.auth.edit}
           </button>
