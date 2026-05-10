@@ -103,7 +103,7 @@ export function UpgradeTriggerModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader className="text-center sm:text-left">
-            <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-gold mb-4">
+            <div className="mx-auto sm:mx-0 w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center text-foreground mb-4">
               <Clock className="w-6 h-6" />
             </div>
             <DialogTitle className="font-serif text-2xl text-charcoal">
