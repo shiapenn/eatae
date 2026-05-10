@@ -115,7 +115,7 @@ export function AuthModal({
       <Link
         to="/legal/privacy"
         target="_blank"
-        className="text-primary hover:text-primary/80 underline underline-offset-2"
+        className="text-primary hover:text-primary/80 active:text-primary/70 underline underline-offset-2"
       >
         {t.legal.privacyPolicy}
       </Link>
