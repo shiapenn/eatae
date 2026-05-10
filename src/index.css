@@ -36,8 +36,8 @@
     --muted: var(--brand-stone-200);
     --muted-foreground: var(--neutral-muted-mid);
 
-    --destructive: var(--brand-red-500);
-    --destructive-foreground: var(--neutral-ink-on-gold);
+    --destructive: var(--brand-red-700);
+    --destructive-foreground: var(--neutral-white);
 
     --success: var(--brand-green-700);
     --success-foreground: var(--neutral-white);
