@@ -248,7 +248,7 @@ export default function AccountBilling() {
                   </h2>
                 </div>
                 {tierConfig?.popular && (
-                  <span className="text-xs bg-gold/10 text-gold px-2 py-1 rounded-full">
+                  <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
                     {t.pricing?.mostPopular || "Most Popular"}
                   </span>
                 )}
