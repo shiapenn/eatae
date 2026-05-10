@@ -169,7 +169,7 @@ export default function Pricing() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex flex-col">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}

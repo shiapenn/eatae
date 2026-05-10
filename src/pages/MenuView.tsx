@@ -120,7 +120,7 @@ export default function MenuView() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-background flex flex-col">
+      <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
         <AppHeader
           user={user}
           onSignIn={() => openAuthModal("signin")}
@@ -143,7 +143,7 @@ export default function MenuView() {
 
   if (error || !menuRecord) {
     return (
-      <main className="min-h-screen bg-background flex flex-col">
+      <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
         <Helmet>
           <title>Menu Not Found | Eatae</title>
         </Helmet>
@@ -181,7 +181,7 @@ export default function MenuView() {
   }
 
   return (
-    <main className="min-h-screen bg-background flex flex-col transition-colors duration-500">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col transition-colors duration-500">
       <Helmet>
         <title>{ogTitle} | Eatae</title>
         <meta property="og:title" content={ogTitle} />

@@ -121,7 +121,7 @@ export default function LegalPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex flex-col">
+    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
       <AppHeader user={user} showCreateButton={false} showAuthButtons={false} />
 
       <div className="flex-1 pt-20 pb-8 px-4 sm:px-6">

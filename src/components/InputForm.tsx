@@ -191,7 +191,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   const currencySymbol = CURRENCIES.find((c) => c.code === input.currency)?.symbol || "$";
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 py-16 sm:py-20">
+    <section className="min-h-screen min-h-screen-dvh flex items-center justify-center px-4 sm:px-6 py-16 sm:py-20">
       <div className="w-full max-w-2xl">
         {/* Progress indicator */}
         <div className="flex items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-12">

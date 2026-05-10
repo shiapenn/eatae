@@ -115,7 +115,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen min-h-screen-dvh bg-background">
       {/* Desktop Sidebar */}
       {!isMobile && (
         <aside className="fixed left-0 top-0 bottom-0 w-64 border-r border-border bg-card">
@@ -124,7 +124,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       )}
 
       {/* Main Content */}
-      <div className={cn("min-h-screen", !isMobile && "ml-64")}>
+      <div className={cn("min-h-screen min-h-screen-dvh", !isMobile && "ml-64")}>
         {/* Header */}
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
           <div className="flex items-center justify-between h-14 px-4 sm:px-6">
