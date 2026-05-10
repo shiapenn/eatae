@@ -214,5 +214,5 @@
 .stagger-5 { animation-delay: 0.5s; }
 
 ::selection {
-  background: hsl(var(--gold) / 0.3);
+  background: hsl(var(--brand-gold-500) / 0.3);
 }
