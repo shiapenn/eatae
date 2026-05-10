@@ -96,8 +96,8 @@
     --success-foreground: var(--brand-ivory-d50);
     --success-subtle: var(--brand-green-100);
 
-    --warning: var(--brand-amber-500);
-    --warning-foreground: var(--brand-amber-100);
+    --warning: var(--brand-amber-700);
+    --warning-foreground: var(--neutral-white);
     --warning-subtle: var(--brand-amber-700);
 
     --border: var(--brand-line-d700);
