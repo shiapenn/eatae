@@ -36,8 +36,8 @@ function getGlowColor(): string {
 
 export function MouseGlow() {
   const glowRef = useRef<HTMLDivElement>(null);
-  const target = useRef({ ...GLOW_CONFIG.initialPosition });
-  const current = useRef({ ...GLOW_CONFIG.initialPosition });
+  const target = useRef<{ x: number; y: number }>({ ...GLOW_CONFIG.initialPosition });
+  const current = useRef<{ x: number; y: number }>({ ...GLOW_CONFIG.initialPosition });
   const rafId = useRef<number>(0);
   const colorRef = useRef<string>("");
 
