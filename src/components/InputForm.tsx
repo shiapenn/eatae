@@ -250,7 +250,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
-                  <Calendar className="w-4 h-4 text-gold" />
+                  <CalendarIcon className="w-4 h-4 text-gold" />
                   <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">
                     {t.form.date}
                   </span>
