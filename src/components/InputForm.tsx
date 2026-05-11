@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Calendar, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
+import { Calendar as CalendarIcon, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -240,7 +250,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-charcoal group cursor-help">
-                  <Calendar className="w-4 h-4 text-gold" />
+                  <CalendarIcon className="w-4 h-4 text-gold" />
                   <span className="underline decoration-dotted decoration-stone/40 underline-offset-2">
                     {t.form.date}
                   </span>
@@ -249,12 +259,31 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   </span>
                 </Label>
                 <div className="relative">
-                  <Input
-                    type="date"
-                    value={input.date}
-                    onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                    className="h-12 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 appearance-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3"
-                  />
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "h-12 w-full justify-start text-left font-normal bg-ivory border-stone/20 hover:bg-ivory hover:border-gold focus:border-gold focus:ring-gold/20 text-charcoal",
+                          !input.date && "text-stone"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4 text-gold" />
+                        {input.date ? format(parseISO(input.date), "PPP") : <span>{t.form.date}</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={input.date ? parseISO(input.date) : undefined}
+                        onSelect={(d) => {
+                          if (d) setInput((prev) => ({ ...prev, date: format(d, "yyyy-MM-dd") }));
+                        }}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
               <div className="space-y-2">
@@ -316,18 +345,21 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   <Banknote className="w-4 h-4 text-gold" />
                   {t.form.currency}
                 </Label>
-                <select
+                <Select
                   value={input.currency}
-                  onChange={(e) => setInput((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 appearance-none overflow-y-auto"
-                  size={1}
+                  onValueChange={(v) => setInput((prev) => ({ ...prev, currency: v }))}
                 >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} – {c.symbol} {c.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="h-12 w-full bg-ivory border-stone/20 text-charcoal focus:border-gold focus:ring-gold/20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.code} – {c.symbol} {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
