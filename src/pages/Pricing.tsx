@@ -186,7 +186,7 @@ export default function Pricing() {
             className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">{t.navigation.back}</span>
+            <span className="text-sm">{t.account?.backToEatae || "Back to Eatae"}</span>
           </button>
 
           <PricingSection
