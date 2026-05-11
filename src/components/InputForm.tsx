@@ -345,18 +345,21 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   <Banknote className="w-4 h-4 text-gold" />
                   {t.form.currency}
                 </Label>
-                <select
+                <Select
                   value={input.currency}
-                  onChange={(e) => setInput((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="w-full h-12 px-3 rounded-md border border-stone/20 bg-ivory text-charcoal focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 appearance-none overflow-y-auto"
-                  size={1}
+                  onValueChange={(v) => setInput((prev) => ({ ...prev, currency: v }))}
                 >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} – {c.symbol} {c.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="h-12 w-full bg-ivory border-stone/20 text-charcoal focus:border-gold focus:ring-gold/20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.code} – {c.symbol} {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
