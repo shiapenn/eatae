@@ -285,8 +285,8 @@ ${entries.join("\n")}
 `;
 
   const outPath = path.resolve(
-    __dirname,
-    "../src/lib/pdf/texturePngData.generated.ts"
+    process.cwd(),
+    "src/lib/pdf/texturePngData.generated.ts"
   );
   fs.writeFileSync(outPath, output, "utf8");
   console.log(`\nWrote ${TEXTURE_CONFIGS.length} textures to:\n  ${outPath}`);
