@@ -60,7 +60,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ perspective: "2000px", height: "calc(100dvh - var(--header-height))" }}
+      style={{ perspective: "2000px", height: "100dvh" }}
     >
       {/* Hero Page (Screen 1) */}
       <div

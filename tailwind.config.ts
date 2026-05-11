@@ -127,12 +127,6 @@ export default {
       minHeight: {
         "screen-dvh": "100dvh",
       },
-      height: {
-        header: "var(--header-height)",
-      },
-      spacing: {
-        header: "var(--header-height)",
-      },
       transitionDuration: {
         fast: "var(--duration-fast)",
         DEFAULT: "var(--duration-base)",

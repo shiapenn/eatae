@@ -207,7 +207,7 @@ const Index = () => {
         />
       )}
 
-      <div className={`flex-1 flex flex-col ${!isGenerating && appState !== "hero" ? "pt-header" : ""}`}>
+      <div className={`flex-1 flex flex-col ${!isGenerating ? "pt-16" : ""}`}>
         {appState === "hero" && <BookFlipContainer onStart={handleStart} />}
 
         {appState === "input" && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}

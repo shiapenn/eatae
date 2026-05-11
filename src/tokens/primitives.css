@@ -58,10 +58,6 @@
   /* Overlay base (used at fractional alpha) */
   --overlay-base: 0 0% 0%;
 
-  /* ---------- Layout geometry ---------- */
-  /* Single source of truth for the fixed AppHeader height. */
-  --header-height: 4rem; /* 64px — matches current h-16 on AppHeader */
-
   /* ---------- Spacing scale (4px base) ---------- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
