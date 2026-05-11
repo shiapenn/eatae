@@ -388,62 +388,15 @@ export function getInlinePatternSvg(
 // TEXTURES — Pre-rendered base64 PNG overlays
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface TexturePngDef {
-  /** Seamlessly-tileable 128×128 greyscale PNG as a base64 data URI. */
-  dataUri: string;
-}
-
 /**
- * TEXTURE PNG DATA URIs
+ * Texture PNG data is generated offline by `scripts/generateTexturePng.ts`
+ * and committed at `src/lib/pdf/texturePngData.generated.ts`. Each entry is
+ * a seamlessly-tileable 128×128 greyscale PNG encoded as a base64 data URI.
  *
- * Production: import from the generated file instead:
- *   import { TEXTURE_PNG_DATA } from "@/lib/pdf/texturePngData.generated";
- *
- * Each real PNG is a 128×128 greyscale bitmap generated from fractal
- * Brownian motion (fBm) or Worley noise with a seam-removal pass so it
- * tiles continuously. See scripts/generateTexturePng.ts for generation
- * parameters per texture.
- *
- * The placeholder below is a 1×1 mid-grey PNG. It compiles and renders as
- * a neutral flat tint. Replace with the script output before shipping.
+ * To regenerate (after editing TEXTURE_CONFIGS in the script):
+ *   npx tsx scripts/generateTexturePng.ts
  */
-const PLACEHOLDER_PNG =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-
-const TEXTURE_PNG_DATA: Record<string, TexturePngDef> = {
-  // Rice paper — fine organic fiber mesh, mid-frequency fBm noise.
-  // Generation: octaves=6, persistence=0.55, lacunarity=2.1, freq=0.04,
-  //             output gamma=0.7, seam-removal pass.
-  paper: { dataUri: PLACEHOLDER_PNG },
-
-  // Silk — low-amplitude, high-frequency diagonal grain.
-  // Generation: octaves=3, persistence=0.35, lacunarity=3.0, freq=0.12,
-  //             30° warp rotation, gamma=0.85.
-  silk: { dataUri: PLACEHOLDER_PNG },
-
-  // Ink stone — slow rolling whorls, very low frequency.
-  // Generation: octaves=4, persistence=0.6, lacunarity=1.8, freq=0.015,
-  //             domain warp strength=0.4.
-  stone: { dataUri: PLACEHOLDER_PNG },
-
-  // Bamboo mat — anisotropic grain (horizontal bias).
-  // Generation: octaves=2, persistence=0.4, lacunarity=2.5,
-  //             freq_x=0.02, freq_y=0.12 (anisotropic).
-  bamboo: { dataUri: PLACEHOLDER_PNG },
-
-  // Water ripple — radially-warped concentric ring noise.
-  // Generation: radial basis, octaves=3, freq=0.06, radial warp=12px.
-  water: { dataUri: PLACEHOLDER_PNG },
-
-  // Frost crystal — high-contrast dendritic noise (Worley F2−F1).
-  // Generation: Worley cellular, jitter=0.8, F2−F1 mode.
-  frost: { dataUri: PLACEHOLDER_PNG },
-
-  // Cloud texture — soft low-frequency cumulus wash.
-  // Generation: octaves=5, persistence=0.65, lacunarity=1.9, freq=0.025,
-  //             gamma=0.6.
-  cloud: { dataUri: PLACEHOLDER_PNG },
-};
+import { TEXTURE_PNG_DATA } from "@/lib/pdf/texturePngData.generated";
 
 /**
  * Generate an inline HTML string for a texture surface overlay.
