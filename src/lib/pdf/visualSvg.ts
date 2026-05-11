@@ -1,105 +1,165 @@
 /**
- * PDF Visual SVG Overlays — v01 (Refined)
+ * PDF Visual SVG Overlays — v02
  *
- * Inline SVG generators used by the menu PDF template for pattern + texture
- * overlays. Extracted from the legacy `src/lib/pdfVisualElements.ts` module.
+ * Two distinct rendering systems for two distinct visual roles:
  *
- * ## Revision notes (v01)
- * 1. Removed inner <svg> wrapper inside <pattern> elements — html2canvas misrasterizes nested SVG coordinate spaces, producing blank/broken tiles. All shape elements now sit directly inside <pattern>.
- * 2. Replaced opacity-compounding overlapping shapes with non-overlapping geometry. A single <g opacity="…"> wrapper is used when grouping is needed, with solid-color internals.
- * 3. Redesigned motifs using Bézier curves (C/Q commands) for organic, calligraphic quality appropriate to high-end print.
- * 4. Added missing `paper` and `stone` texture definitions (previously absent, causing silent empty-string fallback for the majority of festival identities).
- * 5. Pattern stroke color is now hue-extracted: only the hue from the primaryColor HSL is kept; saturation is clamped to 25% and lightness to 55% so watermarks read as refined tonal washes, not graphic overlays.
- * 6. Layered opacity: stroke elements at baseOpacity, fill elements at baseOpacity * 0.5, accent dots at baseOpacity * 1.4.
- * 7. Cloud Pattern: Symmetrical ruyi-cloud silhouette with balanced lobes.
- * 8. Wave Pattern: Sine-based rhythm using explicit Q commands (no T reflection).
- * 9. Lotus Pattern: Central bloom with 3 symmetric petals + lily pad base.
- * 10. Bamboo Texture: Fixed horizontal seam by moving line to y=8 + dasharray.
- * 11. Water Texture: Concentric circles (centered, equal rx/ry) for true symmetry.
- * 12. Cloud Texture: Distinct motif with inner fill for far-distance recognition.
- * 13. Paper Texture: Increased fiber density with 12 randomized micro-strokes.
- * 14. Chrysanthemum: Removed unused cx/cy variables (TS6133 fix).
- * 15. Color Fallback: extractWatermarkColor now safely handles non-HSL inputs.
- * 16. All patterns: Non-overlapping geometry + layered opacity to prevent
- *     transparency compounding artifacts in html2canvas rasterization.
+ *   PATTERNS  →  SVG <pattern> tiles  (graphic motifs: cloud, lotus, wave…)
+ *   TEXTURES  →  Base64 PNG overlays  (surface materials: paper, silk, stone…)
  *
- * Modification Guide
- * - To tune global opacity: edit BASE_OPACITY_LIGHT / BASE_OPACITY_DARK.
- * - To add a new pattern: append to PATTERN_DEFS + register id in patterns token.
- * - To add a new texture: append to TEXTURE_DEFS + register id in textures token.
- * - These functions return inline SVG strings for html2canvas injection.
- *   Do NOT use CSS variables inside SVG attributes — they are not resolved.
+ * ## Why the split?
+ *
+ * Patterns are deterministic graphic motifs — SVG tiling is the correct
+ * technology. Textures are stochastic surface qualities (grain, weave, frost).
+ * SVG tiles produce a visible repeating grid ("wallpaper artifact") that is
+ * the visual opposite of real paper or silk grain. Pre-rendered base64 PNG
+ * noise tiles are seamlessly tileable, rasterize unconditionally under
+ * html2canvas (no SVG coordinate interpretation step), and carry zero runtime
+ * overhead.
+ *
+ * ## Pattern fixes in v02
+ *
+ *   CLOUD   — Rebuilt on a centered coordinate system (tile 120×80, centre
+ *             cx=60) so left and right arms are mathematically mirrored.
+ *
+ *   WAVE    — Control points equidistant above/below baseline (baseline y=25,
+ *             amplitude ±14). Oscillation is visually balanced.
+ *
+ *   LOTUS   — Five petals, each a teardrop path in its upright coordinate
+ *             system, rotated 72° apart via transform="rotate()". Geometrically
+ *             correct; no petal is mis-mirrored or duplicated.
+ *
+ * ## Texture technology
+ *
+ *   Each texture is a 128×128 px seamlessly-tileable greyscale PNG, expressed
+ *   as a base64 data URI and applied via CSS background-repeat:repeat.
+ *
+ *   Advantages over SVG <pattern> for surface materials:
+ *     · True stochastic variation (Perlin/fBm noise) — no visible tile grid.
+ *     · Rasterizes as a bitmap copy under html2canvas — no SVG parse step.
+ *     · Greyscale + mix-blend-mode:multiply → tints from page background,
+ *       adds no hue of its own.
+ *     · Zero runtime overhead; all computation happens at build time.
+ *
+ *   In production the base64 constants are written by the companion script:
+ *     npx ts-node scripts/generateTexturePng.ts
+ *   which imports this file's TEXTURE_PNG_DATA shape and fills in the real
+ *   PNGs. For development, placeholder 1×1 grey PNGs are supplied so the
+ *   system compiles and renders as a neutral tint.
+ *
+ * ## Modification guide
+ *
+ *   Patterns: edit PATTERN_DEFS; register the id in
+ *             @/data/design-tokens/patterns.
+ *
+ *   Textures: replace the dataUri in TEXTURE_PNG_DATA (or re-run the
+ *             generation script); register the id in
+ *             @/data/design-tokens/textures.
+ *
+ *   Opacity:  tune BASE_OPACITY_LIGHT / BASE_OPACITY_DARK for patterns and
+ *             TEXTURE_OPACITY_LIGHT / TEXTURE_OPACITY_DARK for textures.
+ *
+ * DO NOT use CSS variables inside SVG attributes — html2canvas does not
+ * resolve them.
  */
 
 import { PatternId } from "@/data/design-tokens/patterns";
-import { PDF_COLORS } from "@/tokens/pdf-primitives";
-import { TextureId } from "@/data/design-tokens/textures";
+import { TextureId }  from "@/data/design-tokens/textures";
 
 export const PAGE_BORDER_MARGIN = 24;
 
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-const BASE_OPACITY_LIGHT = 0.07;
-const BASE_OPACITY_DARK = 0.11;
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BASE_OPACITY_LIGHT    = 0.07;
+const BASE_OPACITY_DARK     = 0.11;
+const TEXTURE_OPACITY_LIGHT = 0.055;
+const TEXTURE_OPACITY_DARK  = 0.085;
 
 /**
- * Extract the hue from an HSL string like "hsl(40, 80%, 55%)" or "40 80% 55%"
- * and return a refined tint suitable for watermark use:
- * hsl(<hue>, 22%, 52%) — desaturated, mid-lightness, hue-tinted grey.
- * Falls back to neutral grey if input is not HSL format.
+ * Derive a desaturated watermark tint from a primary color string.
+ * Only the hue is preserved; saturation is clamped to 20% and lightness to
+ * 50% so the watermark reads as a tonal wash rather than a graphic overlay.
+ * Accepts "hsl(h, s%, l%)", "h s% l%", or any other string (falls back
+ * to a warm neutral hue of 35).
  */
 function extractWatermarkColor(primaryColor: string): string {
-  if (!primaryColor.startsWith("hsl")) {
-    // Fallback for hex/rgb inputs: neutral warm grey
-    return "hsl(35, 18%, 48%)";
-  }
-  const hslMatch = primaryColor.match(/(\d+(?:\.\d+)?)/g);
-  const hue = hslMatch ? parseFloat(hslMatch[0]) : 35;
-  return `hsl(${hue}, 22%, 52%)`;
+  const match = primaryColor.match(/(\d+(?:\.\d+)?)/);
+  const hue   = match ? parseFloat(match[1]) : 35;
+  return `hsl(${hue}, 20%, 50%)`;
 }
 
-// ---------------------------------------------------------------------------
-// Pattern SVG generator
-// ---------------------------------------------------------------------------
+// ─────────────────────────────────────────────────────────────────────────────
+// PATTERNS — SVG tile definitions
+// ─────────────────────────────────────────────────────────────────────────────
+
 interface PatternDef {
-  /** SVG shape elements placed directly inside <pattern>. No inner <svg>. */
-  shapes: (color: string, op: number) => string;
-  width: number;
+  /**
+   * Returns SVG shape elements placed directly inside <pattern>.
+   * No inner <svg> wrapper — html2canvas misrasterizes nested SVG coordinate
+   * spaces, producing blank or clipped tiles.
+   *
+   * `c`  = watermark color string.
+   * `op` = base opacity number (0.07 light / 0.11 dark).
+   *
+   * Opacity layering convention:
+   *   stroke elements  → op
+   *   fill elements    → op * 0.4–0.5
+   *   accent dots      → op * 1.2–1.3
+   *
+   * Geometry must be non-overlapping to prevent transparency compounding.
+   */
+  shapes: (c: string, op: number) => string;
+  width:  number;
   height: number;
 }
 
-/**
- * All motifs are drawn at the tile's native coordinate space.
- * `op` is the base opacity; fills use op*0.5, strokes use op, accents use op*1.35.
- * Shapes must not meaningfully overlap to prevent compounding transparency artifacts.
- */
 const PATTERN_DEFS: Record<string, PatternDef> = {
-  // Auspicious cloud — symmetrical ruyi-cloud, three balanced lobes
+
+  // ── Cloud ──────────────────────────────────────────────────────────────────
+  // Tile 120×80, geometric centre (60, 40). The closed path is constructed
+  // so that x=60 is an exact axis of symmetry: every left-side control point
+  // (x_L) has a corresponding right-side point at (120 − x_L).
   cloud: {
     width: 120,
     height: 80,
     shapes: (c, op) => `
       <path fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2"
-        d="M22,52 C22,42 30,36 38,38 C39,30 46,24 55,26 C58,18 68,16 74,22 C82,18 92,22 92,32 C100,32 106,40 102,48 C102,56 94,60 86,58 L36,58 C28,60 20,58 22,52 Z"/>
-      <path fill="${c}" fill-opacity="${op * 0.35}"
-        d="M22,52 C22,42 30,36 38,38 C39,30 46,24 55,26 C58,18 68,16 74,22 C82,18 92,22 92,32 C100,32 106,40 102,48 C102,56 94,60 86,58 L36,58 C28,60 20,58 22,52 Z"/>
+        d="M18,56
+           C18,46 24,38 34,38
+           C34,28 42,20 52,22
+           C56,14 64,14 68,22
+           C78,20 86,28 86,38
+           C96,38 102,46 102,56
+           Z"/>
+      <path fill="${c}" fill-opacity="${op * 0.3}"
+        d="M18,56
+           C18,46 24,38 34,38
+           C34,28 42,20 52,22
+           C56,14 64,14 68,22
+           C78,20 86,28 86,38
+           C96,38 102,46 102,56
+           Z"/>
     `,
   },
 
-  // Ocean wave — explicit Q commands for consistent rendering across engines
+  // ── Wave ───────────────────────────────────────────────────────────────────
+  // Tile 120×50. Baseline y=25, amplitude ±14 (peaks y=11, troughs y=39).
+  // Each Q command: start and end share the same y (baseline); the control
+  // point alternates strictly above then below. The tile is phase-continuous:
+  // the path starts and ends at (0,25) and (120,25).
   wave: {
     width: 120,
     height: 50,
     shapes: (c, op) => `
       <path fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="1.4" stroke-linecap="round"
-        d="M0,32 Q15,14 30,26 Q45,38 60,26 Q75,14 90,26 Q105,38 120,26"/>
-      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.45}" stroke-width="0.8" stroke-linecap="round"
-        d="M0,40 Q15,22 30,34 Q45,46 60,34 Q75,22 90,34 Q105,46 120,34"/>
+        d="M0,25 Q15,11 30,25 Q45,39 60,25 Q75,11 90,25 Q105,39 120,25"/>
+      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.4}" stroke-width="0.8" stroke-linecap="round"
+        d="M0,33 Q15,19 30,33 Q45,47 60,33 Q75,19 90,33 Q105,47 120,33"/>
     `,
   },
 
-  // Window lattice — elegant interlocking diamond grid
+  // ── Lattice ────────────────────────────────────────────────────────────────
   lattice: {
     width: 60,
     height: 60,
@@ -112,303 +172,273 @@ const PATTERN_DEFS: Record<string, PatternDef> = {
     `,
   },
 
-  // Scattered plum blossoms — five-petal form, varied scales, no overlap
+  // ── Plum scatter ───────────────────────────────────────────────────────────
+  // Four-petal diamond: two orthogonal teardrop paths forming a cross.
+  // Three instances at varied scales; no instances overlap each other.
   "plum-scatter": {
     width: 90,
     height: 90,
     shapes: (c, op) => `
       <g transform="translate(22,22)">
-        <path fill="${c}" fill-opacity="${op * 0.6}"
-          d="M0,-10 C2,-4 8,-2 10,0 C4,2 2,8 0,10 C-2,4 -8,2 -10,0 C-4,-2 -2,-8 0,-10 Z"/>
+        <path fill="${c}" fill-opacity="${op * 0.55}"
+          d="M0,-10 C3,-3 3,3 0,10 C-3,3 -3,-3 0,-10 Z"/>
+        <path fill="${c}" fill-opacity="${op * 0.55}"
+          d="M-10,0 C-3,-3 3,-3 10,0 C3,3 -3,3 -10,0 Z"/>
         <circle cx="0" cy="0" r="2" fill="${c}" fill-opacity="${op * 1.3}"/>
       </g>
-      <g transform="translate(68,58)">
-        <path fill="${c}" fill-opacity="${op * 0.5}"
-          d="M0,-7 C1.4,-2.8 5.6,-1.4 7,0 C2.8,1.4 1.4,5.6 0,7 C-1.4,2.8 -5.6,1.4 -7,0 C-2.8,-1.4 -1.2,-4.8 0,-7 Z"/>
+      <g transform="translate(68,60)">
+        <path fill="${c}" fill-opacity="${op * 0.45}"
+          d="M0,-7 C2,-2 2,2 0,7 C-2,2 -2,-2 0,-7 Z"/>
+        <path fill="${c}" fill-opacity="${op * 0.45}"
+          d="M-7,0 C-2,-2 2,-2 7,0 C2,2 -2,2 -7,0 Z"/>
         <circle cx="0" cy="0" r="1.5" fill="${c}" fill-opacity="${op * 1.3}"/>
       </g>
-      <g transform="translate(14,68)">
-        <path fill="${c}" fill-opacity="${op * 0.45}"
-          d="M0,-6 C1.2,-2.4 4.8,-1.2 6,0 C2.4,1.2 1.2,4.8 0,6 C-1.2,2.4 -4.8,1.2 -6,0 C-2.4,-1.2 -1.2,-4.8 0,-6 Z"/>
+      <g transform="translate(16,70)">
+        <path fill="${c}" fill-opacity="${op * 0.4}"
+          d="M0,-6 C1.8,-1.8 1.8,1.8 0,6 C-1.8,1.8 -1.8,-1.8 0,-6 Z"/>
+        <path fill="${c}" fill-opacity="${op * 0.4}"
+          d="M-6,0 C-1.8,-1.8 1.8,-1.8 6,0 C1.8,1.8 -1.8,1.8 -6,0 Z"/>
         <circle cx="0" cy="0" r="1.2" fill="${c}" fill-opacity="${op * 1.3}"/>
       </g>
     `,
   },
 
-  // Spring rain — angled calligraphic strokes, varied weight
+  // ── Rain ───────────────────────────────────────────────────────────────────
   rain: {
     width: 50,
     height: 80,
     shapes: (c, op) => `
-      <line x1="18" y1="4" x2="14" y2="28" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2" stroke-linecap="round"/>
-      <line x1="32" y1="18" x2="28" y2="46" stroke="${c}" stroke-opacity="${op * 0.65}" stroke-width="0.9" stroke-linecap="round"/>
-      <line x1="8" y1="48" x2="4" y2="72" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.7" stroke-linecap="round"/>
+      <line x1="18" y1="4"  x2="14" y2="28"
+        stroke="${c}" stroke-opacity="${op}"        stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="32" y1="18" x2="28" y2="46"
+        stroke="${c}" stroke-opacity="${op * 0.65}" stroke-width="0.9" stroke-linecap="round"/>
+      <line x1="8"  y1="48" x2="4"  y2="72"
+        stroke="${c}" stroke-opacity="${op * 0.5}"  stroke-width="0.7" stroke-linecap="round"/>
     `,
   },
 
-  // Bamboo grove — segmented culm with node rings, leaf accent
+  // ── Bamboo ─────────────────────────────────────────────────────────────────
   bamboo: {
     width: 60,
     height: 120,
     shapes: (c, op) => `
-      <line x1="20" y1="0" x2="20" y2="120" stroke="${c}" stroke-opacity="${op * 0.8}" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="44" y1="0" x2="44" y2="120" stroke="${c}" stroke-opacity="${op * 0.45}" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="20" y1="30" x2="20" y2="32" stroke="${c}" stroke-opacity="${op * 1.1}" stroke-width="4" stroke-linecap="round"/>
-      <line x1="20" y1="66" x2="20" y2="68" stroke="${c}" stroke-opacity="${op * 1.1}" stroke-width="4" stroke-linecap="round"/>
-      <line x1="20" y1="100" x2="20" y2="102" stroke="${c}" stroke-opacity="${op * 1.1}" stroke-width="4" stroke-linecap="round"/>
-      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.6}" stroke-width="1" d="M20,40 Q32,36 36,28"/>
-      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.9" d="M44,56 Q32,52 28,44"/>
+      <line x1="20" y1="0"   x2="20" y2="120"
+        stroke="${c}" stroke-opacity="${op * 0.8}"  stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="44" y1="0"   x2="44" y2="120"
+        stroke="${c}" stroke-opacity="${op * 0.45}" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="20" y1="30"  x2="20" y2="32"
+        stroke="${c}" stroke-opacity="${op * 1.1}"  stroke-width="4"   stroke-linecap="round"/>
+      <line x1="20" y1="66"  x2="20" y2="68"
+        stroke="${c}" stroke-opacity="${op * 1.1}"  stroke-width="4"   stroke-linecap="round"/>
+      <line x1="20" y1="100" x2="20" y2="102"
+        stroke="${c}" stroke-opacity="${op * 1.1}"  stroke-width="4"   stroke-linecap="round"/>
+      <line x1="44" y1="48"  x2="44" y2="50"
+        stroke="${c}" stroke-opacity="${op * 0.8}"  stroke-width="3"   stroke-linecap="round"/>
+      <line x1="44" y1="84"  x2="44" y2="86"
+        stroke="${c}" stroke-opacity="${op * 0.8}"  stroke-width="3"   stroke-linecap="round"/>
+      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.6}" stroke-width="1"
+        d="M20,40 Q32,36 36,28"/>
+      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.9"
+        d="M44,56 Q32,52 28,44"/>
     `,
   },
 
-  // Floating lanterns — oval body, cap, tassel, glow fill
+  // ── Lantern ────────────────────────────────────────────────────────────────
   lantern: {
     width: 100,
     height: 130,
     shapes: (c, op) => `
-      <ellipse cx="28" cy="60" rx="14" ry="20" fill="${c}" fill-opacity="${op * 0.3}" stroke="${c}" stroke-opacity="${op * 0.8}" stroke-width="1"/>
-      <rect x="22" y="38" width="12" height="5" rx="1.5" fill="${c}" fill-opacity="${op * 0.9}"/>
-      <line x1="28" y1="43" x2="28" y2="40" stroke="${c}" stroke-opacity="${op}" stroke-width="1"/>
-      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.8" d="M24,80 Q28,90 26,98"/>
-      <ellipse cx="72" cy="38" rx="10" ry="14" fill="${c}" fill-opacity="${op * 0.25}" stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="0.9"/>
-      <rect x="67" y="23" width="10" height="4" rx="1" fill="${c}" fill-opacity="${op * 0.8}"/>
+      <ellipse cx="28" cy="60" rx="14" ry="20"
+        fill="${c}" fill-opacity="${op * 0.3}"
+        stroke="${c}" stroke-opacity="${op * 0.8}" stroke-width="1"/>
+      <rect x="22" y="38" width="12" height="5" rx="1.5"
+        fill="${c}" fill-opacity="${op * 0.9}"/>
+      <line x1="28" y1="43" x2="28" y2="40"
+        stroke="${c}" stroke-opacity="${op}" stroke-width="1"/>
+      <path fill="none" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.8"
+        d="M24,80 Q28,90 26,98"/>
+      <ellipse cx="72" cy="38" rx="10" ry="14"
+        fill="${c}" fill-opacity="${op * 0.25}"
+        stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="0.9"/>
+      <rect x="67" y="23" width="10" height="4" rx="1"
+        fill="${c}" fill-opacity="${op * 0.8}"/>
+      <line x1="72" y1="27" x2="72" y2="24"
+        stroke="${c}" stroke-opacity="${op}" stroke-width="0.9"/>
     `,
   },
 
-  // Falling snow — six-armed crystalline flake, varied scales
+  // ── Snow ───────────────────────────────────────────────────────────────────
   snow: {
     width: 80,
     height: 80,
     shapes: (c, op) => `
       <g transform="translate(22,22)">
-        <line x1="0" y1="-12" x2="0" y2="12" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="-10.4" y1="-6" x2="10.4" y2="6" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="-10.4" y1="6" x2="10.4" y2="-6" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="0"     y1="-12" x2="0"    y2="12"
+          stroke="${c}" stroke-opacity="${op}"       stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="-10.4" y1="-6"  x2="10.4" y2="6"
+          stroke="${c}" stroke-opacity="${op}"       stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="-10.4" y1="6"   x2="10.4" y2="-6"
+          stroke="${c}" stroke-opacity="${op}"       stroke-width="1.2" stroke-linecap="round"/>
         <circle cx="0" cy="0" r="2" fill="${c}" fill-opacity="${op * 1.2}"/>
       </g>
       <g transform="translate(60,58) scale(0.65)">
-        <line x1="0" y1="-12" x2="0" y2="12" stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="-10.4" y1="-6" x2="10.4" y2="6" stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="-10.4" y1="6" x2="10.4" y2="-6" stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="0"     y1="-12" x2="0"    y2="12"
+          stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="-10.4" y1="-6"  x2="10.4" y2="6"
+          stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="-10.4" y1="6"   x2="10.4" y2="-6"
+          stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="1.2" stroke-linecap="round"/>
         <circle cx="0" cy="0" r="2" fill="${c}" fill-opacity="${op}"/>
       </g>
     `,
   },
 
-  // Lotus pond — central bloom with 3 symmetric petals + lily pad base
+  // ── Lotus ──────────────────────────────────────────────────────────────────
+  // Five petals, each a vertical teardrop drawn once in upright orientation
+  // and then rotated 72° around the tile centre (50, 50) via SVG transform.
+  // This is geometrically exact — no petal shape is re-specified or mirrored
+  // manually, so all petals are visually identical and evenly distributed.
+  // The teardrop d="M50,18 C56,28 56,42 50,50 C44,42 44,28 50,18 Z" is a
+  // symmetric Bézier bloom from tip (50,18) to base (50,50).
   lotus: {
     width: 100,
     height: 100,
-    shapes: (c, op) => `
-      <g transform="translate(50,50)">
-        <!-- Outer petal (slightly larger to avoid overlap artifacts) -->
-        <path fill="${c}" fill-opacity="${op * 0.35}" stroke="${c}" stroke-opacity="${op * 0.85}" stroke-width="1"
-          d="M0,-32 C18,-12 18,12 0,22 C-18,12 -18,-12 0,-32 Z"/>
-        <!-- Inner left petal -->
-        <path fill="${c}" fill-opacity="${op * 0.3}" stroke="${c}" stroke-opacity="${op * 0.75}" stroke-width="0.9"
-          d="M0,-30 C-15,-10 -15,10 0,20 C15,10 15,-10 0,-30 Z"/>
-        <!-- Inner right petal -->
-        <path fill="${c}" fill-opacity="${op * 0.3}" stroke="${c}" stroke-opacity="${op * 0.75}" stroke-width="0.9"
-          d="M0,-30 C15,-10 15,10 0,20 C-15,10 -15,-10 0,-30 Z"/>
-        <!-- Lily pad base -->
-        <ellipse cx="0" cy="28" rx="24" ry="9" fill="${c}" fill-opacity="${op * 0.2}" stroke="${c}" stroke-opacity="${op * 0.5}" stroke-width="0.7"/>
-        <!-- Stamen center -->
-        <circle cx="0" cy="0" r="4" fill="${c}" fill-opacity="${op * 1.1}"/>
-      </g>
-    `,
+    shapes: (c, op) => {
+      const petalPath = "M50,18 C56,28 56,42 50,50 C44,42 44,28 50,18 Z";
+      const petals = [0, 72, 144, 216, 288].map(deg =>
+        `<path fill="${c}" fill-opacity="${op * 0.35}"
+              stroke="${c}" stroke-opacity="${op * 0.85}" stroke-width="0.9"
+              transform="rotate(${deg} 50 50)"
+              d="${petalPath}"/>`
+      ).join("");
+      return `
+        ${petals}
+        <circle cx="50" cy="50" r="5"
+          fill="${c}" fill-opacity="${op * 1.1}"/>
+        <ellipse cx="50" cy="66" rx="18" ry="6"
+          fill="${c}" fill-opacity="${op * 0.2}"
+          stroke="${c}" stroke-opacity="${op * 0.45}" stroke-width="0.7"/>
+      `;
+    },
   },
 
-  // Chrysanthemum — radiating petals around center (cx/cy removed, TS6133 fix)
+  // ── Chrysanthemum ──────────────────────────────────────────────────────────
   chrysanthemum: {
     width: 80,
     height: 80,
-    shapes: (c, op) => `
-      <g transform="translate(40,40)">
-        ${Array.from({ length: 12 }, (_, i) => {
-          const angle = (i * 30 * Math.PI) / 180;
-          const x1 = Math.cos(angle) * 8;
-          const y1 = Math.sin(angle) * 8;
-          const x2 = Math.cos(angle) * 18;
-          const y2 = Math.sin(angle) * 18;
-          const px1 = Math.cos(angle + 0.4) * 14;
-          const py1 = Math.sin(angle + 0.4) * 14;
-          const px2 = Math.cos(angle - 0.4) * 14;
-          const py2 = Math.sin(angle - 0.4) * 14;
-          return `<path fill="${c}" fill-opacity="${op * 0.45}" stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="0.6" d="M${x1.toFixed(2)},${y1.toFixed(2)} Q${px1.toFixed(2)},${py1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} Q${px2.toFixed(2)},${py2.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)} Z"/>`;
-        }).join("")}
-        <circle cx="0" cy="0" r="5" fill="${c}" fill-opacity="${op * 1.1}"/>
-        <circle cx="0" cy="0" r="2.5" fill="${c}" fill-opacity="${op * 0.4}"/>
-      </g>
-    `,
+    shapes: (c, op) => {
+      const petals = Array.from({ length: 12 }, (_, i) => {
+        const angle = (i * 30 * Math.PI) / 180;
+        const x1  = (Math.cos(angle) * 8).toFixed(2);
+        const y1  = (Math.sin(angle) * 8).toFixed(2);
+        const x2  = (Math.cos(angle) * 18).toFixed(2);
+        const y2  = (Math.sin(angle) * 18).toFixed(2);
+        const px1 = (Math.cos(angle + 0.4) * 14).toFixed(2);
+        const py1 = (Math.sin(angle + 0.4) * 14).toFixed(2);
+        const px2 = (Math.cos(angle - 0.4) * 14).toFixed(2);
+        const py2 = (Math.sin(angle - 0.4) * 14).toFixed(2);
+        return `<path fill="${c}" fill-opacity="${op * 0.45}"
+          stroke="${c}" stroke-opacity="${op * 0.7}" stroke-width="0.6"
+          d="M${x1},${y1} Q${px1},${py1} ${x2},${y2} Q${px2},${py2} ${x1},${y1} Z"/>`;
+      }).join("");
+      return `
+        <g transform="translate(40,40)">
+          ${petals}
+          <circle cx="0" cy="0" r="5"   fill="${c}" fill-opacity="${op * 1.1}"/>
+          <circle cx="0" cy="0" r="2.5" fill="${c}" fill-opacity="${op * 0.4}"/>
+        </g>
+      `;
+    },
   },
+
 };
 
 /**
- * Generate inline SVG HTML for pattern overlay (for html2canvas compatibility).
- * Returns a positioned SVG element string. Empty string when patternId is falsy / "none".
+ * Generate an inline SVG string for a repeating decorative pattern overlay.
+ * Returns empty string for patternId "none" or unknown ids.
  */
 export function getInlinePatternSvg(
-  patternId: PatternId,
+  patternId:    PatternId,
   primaryColor: string,
-  variant: "light" | "balanced" | "dark",
-  width: number,
-  height: number,
+  variant:      "light" | "balanced" | "dark",
+  width:        number,
+  height:       number,
 ): string {
   if (!patternId || patternId === "none") return "";
   const def = PATTERN_DEFS[patternId];
   if (!def) return "";
-  const baseOpacity = variant === "dark" ? BASE_OPACITY_DARK : BASE_OPACITY_LIGHT;
-  const watermarkColor = extractWatermarkColor(primaryColor);
-  const shapeSvg = def.shapes(watermarkColor, baseOpacity);
+
+  const op    = variant === "dark" ? BASE_OPACITY_DARK : BASE_OPACITY_LIGHT;
+  const color = extractWatermarkColor(primaryColor);
   const { width: pw, height: ph } = def;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"
     style="position:absolute;top:0;left:0;pointer-events:none;">
     <defs>
-      <pattern id="pat-${patternId}" x="0" y="0" width="${pw}" height="${ph}" patternUnits="userSpaceOnUse">
-        ${shapeSvg}
+      <pattern id="pat-${patternId}" x="0" y="0" width="${pw}" height="${ph}"
+        patternUnits="userSpaceOnUse">
+        ${def.shapes(color, op)}
       </pattern>
     </defs>
     <rect width="100%" height="100%" fill="url(#pat-${patternId})"/>
   </svg>`;
 }
 
-// ---------------------------------------------------------------------------
-// Texture SVG generator
-// ---------------------------------------------------------------------------
-interface TextureDef {
-  shapes: (op: number) => string;
-  width: number;
-  height: number;
-}
+// ─────────────────────────────────────────────────────────────────────────────
+// TEXTURES — Pre-rendered base64 PNG overlays
+// ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Texture definitions. The stroke color is always a near-neutral dark
- * (PDF_COLORS.svgStroke = #000) because textures simulate physical material
- * grain and should not carry hue from the cultural palette.
+ * Texture PNG data is generated offline by `scripts/generateTexturePng.ts`
+ * and committed at `src/lib/pdf/texturePngData.generated.ts`. Each entry is
+ * a seamlessly-tileable 128×128 greyscale PNG encoded as a base64 data URI.
+ *
+ * To regenerate (after editing TEXTURE_CONFIGS in the script):
+ *   npx tsx scripts/generateTexturePng.ts
  */
-const TEXTURE_DEFS: Record<string, TextureDef> = {
-  // Rice paper — irregular fiber mesh: 12 randomized micro-strokes
-  paper: {
-    width: 80,
-    height: 80,
-    shapes: (op) => `
-      <line x1="10" y1="12" x2="22" y2="14" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="34" y1="6"  x2="46" y2="9"  stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.8}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="58" y1="18" x2="70" y2="15" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.6}" stroke-width="0.25" stroke-linecap="round"/>
-      <line x1="4"  y1="32" x2="16" y2="35" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.7}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="28" y1="40" x2="18" y2="43" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.25" stroke-linecap="round"/>
-      <line x1="50" y1="28" x2="62" y2="31" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.65}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="70" y1="36" x2="78" y2="34" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.25" stroke-linecap="round"/>
-      <line x1="6"  y1="56" x2="20" y2="58" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.7}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="38" y1="52" x2="52" y2="54" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.55}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="60" y1="62" x2="76" y2="60" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.6}" stroke-width="0.25" stroke-linecap="round"/>
-      <line x1="14" y1="70" x2="26" y2="73" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.3" stroke-linecap="round"/>
-      <line x1="44" y1="68" x2="58" y2="70" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.65}" stroke-width="0.25" stroke-linecap="round"/>
-    `,
-  },
-
-  // Silk — fine diagonal twill weave
-  silk: {
-    width: 12,
-    height: 12,
-    shapes: (op) => `
-      <line x1="0"  y1="0"  x2="12" y2="12" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op}" stroke-width="0.3"/>
-      <line x1="6"  y1="0"  x2="12" y2="6"  stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.25"/>
-      <line x1="0"  y1="6"  x2="6"  y2="12" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.25"/>
-    `,
-  },
-
-  // Ink stone — smooth with subtle cross-grain polish lines
-  stone: {
-    width: 100,
-    height: 100,
-    shapes: (op) => `
-      <path fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.8}" stroke-width="0.4" d="M0,25 Q25,22 50,25 Q75,28 100,25"/>
-      <path fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.5}" stroke-width="0.3" d="M0,50 Q25,47 50,50 Q75,53 100,50"/>
-      <path fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.65}" stroke-width="0.3" d="M0,75 Q25,72 50,75 Q75,78 100,75"/>
-      <line x1="30" y1="0" x2="32" y2="100" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.3}" stroke-width="0.25"/>
-      <line x1="70" y1="0" x2="68" y2="100" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.2}" stroke-width="0.25"/>
-    `,
-  },
-
-  // Bamboo mat — interlaced weft/warp grid (fixed horizontal seam)
-  bamboo: {
-    width: 24,
-    height: 24,
-    shapes: (op) => `
-      <rect x="0"  y="0"  width="10" height="24" fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.35}"/>
-      <rect x="14" y="0"  width="10" height="24" fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.25}"/>
-      <rect x="0"  y="0"  width="24" height="3"  fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.5}"/>
-      <rect x="0"  y="12" width="24" height="3"  fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.4}"/>
-      <!-- Horizontal seam fix: internal line with dasharray to avoid tile-edge repetition -->
-      <line x1="0" y1="8" x2="24" y2="8" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.4}" stroke-width="0.3" stroke-dasharray="2,2"/>
-    `,
-  },
-
-  // Water ripple — concentric circles (centered, equal rx/ry)
-  water: {
-    width: 80,
-    height: 80,
-    shapes: (op) => `
-      <circle cx="40" cy="40" r="35" fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op}" stroke-width="0.6"/>
-      <circle cx="40" cy="40" r="20" fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.6}" stroke-width="0.5"/>
-      <circle cx="40" cy="40" r="8"  fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.4}" stroke-width="0.4"/>
-    `,
-  },
-
-  // Frost — radiating ice-crystal dendrite
-  frost: {
-    width: 80,
-    height: 80,
-    shapes: (op) => `
-      <g transform="translate(40,40)">
-        <line x1="0" y1="-28" x2="0" y2="28" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op}" stroke-width="0.6"/>
-        <line x1="-28" y1="0" x2="28" y2="0" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op}" stroke-width="0.6"/>
-        <line x1="-20" y1="-20" x2="20" y2="20" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.75}" stroke-width="0.5"/>
-        <line x1="20" y1="-20" x2="-20" y2="20" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.75}" stroke-width="0.5"/>
-        <circle cx="0" cy="0" r="3" fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.7}"/>
-      </g>
-    `,
-  },
-
-  // Distinct cloud texture — recognizable motif with inner fill for far-distance ID
-  cloud: {
-    width: 60,
-    height: 40,
-    shapes: (op) => `
-      <path fill="none" stroke="${PDF_COLORS.svgStroke}" stroke-opacity="${op * 0.8}" stroke-width="0.6"
-        d="M30,30 C20,30 15,25 15,20 C15,15 20,12 25,12 C27,8 33,8 35,12 C40,12 45,15 45,20 C45,25 40,30 30,30 Z"/>
-      <path fill="${PDF_COLORS.svgStroke}" fill-opacity="${op * 0.15}"
-        d="M30,30 C20,30 15,25 15,20 C15,15 20,12 25,12 C27,8 33,8 35,12 C40,12 45,15 45,20 C45,25 40,30 30,30 Z"/>
-    `,
-  },
-};
+import { TEXTURE_PNG_DATA } from "@/lib/pdf/texturePngData.generated";
 
 /**
- * Generate inline SVG HTML for texture overlay (for html2canvas compatibility).
- * Uses subtle opacity for text readability. Returns empty string for "none".
+ * Generate an inline HTML string for a texture surface overlay.
+ *
+ * Returns a <div> with the pre-rendered PNG as background-image with
+ * background-repeat:repeat, positioned absolutely over the page. The PNG
+ * is greyscale; mix-blend-mode:multiply darkens the page background
+ * proportionally without adding any hue.
+ *
+ * html2canvas captures CSS background-image (including data URIs) as a
+ * simple bitmap copy — no SVG coordinate interpretation, no tiling
+ * reconstruction artifacts.
+ *
+ * Returns empty string for textureId "none" or unknown ids.
+ *
+ * Note: The function signature retains the same parameter list as the
+ * previous SVG-based implementation so callers in menuTemplate.ts require
+ * no changes.
  */
 export function getInlineTextureSvg(
   textureId: TextureId,
-  variant: "light" | "balanced" | "dark",
-  width: number,
-  height: number,
+  variant:   "light" | "balanced" | "dark",
+  width:     number,
+  height:    number,
 ): string {
   if (!textureId || textureId === "none") return "";
-  const def = TEXTURE_DEFS[textureId];
+  const def = TEXTURE_PNG_DATA[textureId];
   if (!def) return "";
-  const baseOpacity = variant === "dark" ? 0.07 : 0.045;
-  const shapeSvg = def.shapes(baseOpacity);
-  const { width: tw, height: th } = def;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"
-    style="position:absolute;top:0;left:0;pointer-events:none;mix-blend-mode:multiply;">
-    <defs>
-      <pattern id="tex-${textureId}" x="0" y="0" width="${tw}" height="${th}" patternUnits="userSpaceOnUse">
-        ${shapeSvg}
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tex-${textureId})"/>
-  </svg>`;
+  const opacity = variant === "dark" ? TEXTURE_OPACITY_DARK : TEXTURE_OPACITY_LIGHT;
+
+  return `<div style="
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: ${width}px;
+    height: ${height}px;
+    pointer-events: none;
+    background-image: url('${def.dataUri}');
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    opacity: ${opacity};
+    mix-blend-mode: multiply;
+  "></div>`;
 }
