@@ -98,7 +98,6 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
   // Border / pattern colors
   const primaryColorForBorder = template.primaryColor || template.accentColor;
   const borderColor = hexToRgba(template.textColor, 0.12);
-  const borderColorLight = hexToRgba(template.textColor, 0.08);
 
   const inlinePatternSvg = getInlinePatternSvg(
     template.patternId as PatternId,
