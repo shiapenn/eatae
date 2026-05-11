@@ -143,7 +143,7 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
         isBilingual && dish.nameCn
           ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${FONT_SERIF_CN};">${dish.nameCn}</span>`
           : "";
-      return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin}; border-bottom: 1px dotted ${borderColorLight};">
+      return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin};">
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
           <tbody>
             <tr>
