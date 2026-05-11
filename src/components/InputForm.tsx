@@ -259,12 +259,31 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   </span>
                 </Label>
                 <div className="relative">
-                  <Input
-                    type="date"
-                    value={input.date}
-                    onChange={(e) => setInput((prev) => ({ ...prev, date: e.target.value }))}
-                    className="h-12 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 appearance-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3"
-                  />
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "h-12 w-full justify-start text-left font-normal bg-ivory border-stone/20 hover:bg-ivory hover:border-gold focus:border-gold focus:ring-gold/20 text-charcoal",
+                          !input.date && "text-stone"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4 text-gold" />
+                        {input.date ? format(parseISO(input.date), "PPP") : <span>{t.form.date}</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={input.date ? parseISO(input.date) : undefined}
+                        onSelect={(d) => {
+                          if (d) setInput((prev) => ({ ...prev, date: format(d, "yyyy-MM-dd") }));
+                        }}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
               <div className="space-y-2">
