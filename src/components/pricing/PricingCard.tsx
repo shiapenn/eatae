@@ -163,12 +163,10 @@ export function PricingCard({
     return "border border-gold/40 hover:border-gold hover:shadow-lg hover:scale-[1.02] transition-all duration-fast";
   };
 
+  // Surface rule: this card MUST use the opaque `bg-card` token because the
+  // global AppAuraBackground paints behind every page. Translucent fills
+  // (e.g. bg-gold/5) would let the aura bleed through and reduce contrast.
   return (
-    {/*
-      Surface rule: this card MUST use the opaque `bg-card` token because the
-      global AppAuraBackground paints behind every page. Translucent fills
-      (e.g. bg-gold/5) would let the aura bleed through and reduce contrast.
-    */}
     <div
       className={cn(
         "relative flex flex-col rounded-2xl p-6 bg-card",
