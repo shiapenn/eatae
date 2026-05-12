@@ -194,7 +194,7 @@ const Index = () => {
 
   return (
     <main
-      className={`bg-background flex flex-col transition-colors duration-500 ${
+      className={`bg-transparent flex flex-col transition-colors duration-500 ${
         appState === "hero"
           ? "h-screen min-h-screen-dvh overflow-hidden"
           : "min-h-screen min-h-screen-dvh"
