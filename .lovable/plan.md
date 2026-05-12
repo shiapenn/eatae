@@ -1,65 +1,113 @@
-# Homepage Hero Layer — Fix Plan
+## Issues & Solutions
 
-## Root Cause Summary
+### 1. Manifesto close icon missing
 
-| # | Issue | Root Cause |
-|---|-------|-----------|
-| 1 | `PageFlipIndicator` + `LegalFooter` overflow viewport | `Hero`, `Manifesto`, and `BookFlipContainer` each force `height: 100dvh`. Combined with the fixed `AppHeader` (`pt-16` = 64px) + `LegalFooter` rendered *after* the hero, total height = 64px + 100dvh + footer, which always exceeds the viewport. |
-| 2 | Hover animation on indicator gets clipped | `PageFlipIndicator` is `position: fixed`, but its ancestor `BookFlipContainer` has `overflow: hidden` **and** a child uses `transform: rotateY(...)`. A 3D-transformed ancestor establishes a *containing block* for `fixed` descendants, so the indicator is clipped to the hero box and its hover scale (`group-hover:w-14 h-14`) is cropped at the corner. |
-| 3 | Manifesto close button below the fold | Same as #1 — `Manifesto` is forced to `100dvh`, header + footer push the close button off-screen. |
-| 4 | Trust indicators too small / poor breakpoint adaptation | Uses `text-[10px] xs:text-xs` (≈10–12px), single flex row that wraps awkwardly at tablet widths; no semantic spacing scale. |
-| 5 | Static SVG starburst background | `Hero` uses an inline base64 SVG pattern with no interactivity. Needs a pointer-driven radial gradient that follows the cursor. |
+**Cause:** In `src/components/Manifesto.tsx`, the `<X>` close button lives **inside** `<article>`, which uses `flex-shrink` + sits inside an `overflow-hidden` parent. At the current viewport, the manifesto's 7 paragraphs fill all available height, and the button gets clipped by the container's `overflow-hidden`.
 
-## Proposed Solution
+**Fix:** Restructure `Manifesto.tsx` so the wrapper is a **vertical 3-row flex** (spacer / scrollable article / close button) where the article scrolls if needed but the close button is always reserved/visible at the bottom:
 
-### 1. Make the hero/manifesto fit available viewport (Issues 1 & 3)
+- Outer `div`: `h-full w-full flex flex-col items-center justify-between px-4 py-4 sm:py-8 bg-background` (remove `overflow-hidden` here; let the article handle it).
+- `<article>`: `flex-1 min-h-0 overflow-y-auto w-full max-w-2xl text-center flex flex-col items-center justify-center`.
+- Close `<button>`: pulled **out of `<article>`** as a sibling so it never participates in the article's overflow. `shrink-0 mt-4 sm:mt-6`.
 
-Stop using `100dvh` inside the hero & manifesto. Let the parent flex layout in `Index.tsx` decide.
+This guarantees the close button sits flush within the visible viewport regardless of paragraph height.
 
-- `Index.tsx`: when `appState === "hero"`, render the layout so children fill `100dvh - header - footer` via flex (`flex-1 min-h-0`), instead of `min-h-screen` + child `100dvh`.
-- `BookFlipContainer.tsx`: replace `style={{ height: "100dvh" }}` with `h-full min-h-0 flex-1`.
-- `Hero.tsx` and `Manifesto.tsx`: replace `height: 100dvh` with `h-full` and keep `flex flex-col items-center justify-center`. Internal vertical rhythm uses existing spacing tokens (`gap-*`, `mb-*`); reduce manifesto's vertical paragraph spacing one step at `sm` so the close button stays inside the available area on shorter laptops.
-- `LegalFooter` stays where it is (rendered by `Index.tsx` after the flex region) and will now sit flush against the bottom edge.
+---
 
-### 2. Un-clip the PageFlipIndicator (Issue 2)
+### 2. HeroAuraBackground → global, bottom-most, decoupled background
 
-Two coordinated changes:
+**Goal:** Apply the cursor-following aura to the **whole platform** as the absolute bottom layer (behind every page/route), without re-rendering or interfering with clicks. Keep it self-contained so future style changes touch only this one file.
 
-- **Lift the indicator out of the 3D-transformed subtree.** Render `<PageFlipIndicator />` directly inside `BookFlipContainer`'s root (a sibling of the two flipping pages), not inside the page that rotates. This removes the transformed ancestor from its containing-block chain.
-- **Allow the hover bloom to escape the corner.** Drop `overflow-hidden` on the `BookFlipContainer` root and instead put `overflow-hidden` only on the two flipping page wrappers (which actually need to mask their backface). The indicator now lives in an un-clipped layer.
-- Keep z-index via the existing `z-raised` token; no hardcoded numbers.
+**Plan:**
 
-### 3. Trust indicators — responsive + readable (Issue 4)
+1. **Rename + relocate** `src/components/HeroAuraBackground.tsx` → `src/components/effects/AppAuraBackground.tsx`. New folder `src/components/effects/` will become the home for ambient/decorative effects (clean decoupling — Vibe-Audit "Scattered Style" pass).
+2. **Make it a true global background**:
+   - Mount it once at the **top of `<App>`** in `src/App.tsx`, immediately inside the outermost wrapper, **before** `<BrowserRouter>` content visually.
+   - Use `position: fixed; inset: 0; z-index: -1; pointer-events: none;` so it sits beneath every element, captures no clicks, and never causes layout shift. This eliminates the current bug where the aura sits inside the hero and obscures the buttons (it currently uses `absolute inset-0` inside the hero with default stacking).
+   - Pointer tracking: switch from `parentElement.addEventListener` to `window.addEventListener('pointermove', …, { passive: true })` since the layer is fixed to the viewport. CSS variables remain on the element itself, still rAF-throttled, still honors `prefers-reduced-motion`.
+3. **Remove** the local `<HeroAuraBackground />` mount from `src/components/Hero.tsx`.
+4. **Self-containment contract** (documented at top of file via a "## Modification Guide" comment block per project standards):
+   - All visual tokens (`--gold`, `--primary`, alpha values, gradient stops) declared at top of file as local constants → future style tweaks only touch this file.
+   - No props, no context, no sibling coupling.
+   - Component is tree-shakeable; replacing it (e.g. with a Three.js shader later) requires only swapping the import in `App.tsx`.
+5. Because the layer is `z: -1` and the app's `<main>` uses `bg-background` (opaque ivory), pages that need the aura visible should not paint an opaque background. `Index.tsx` currently sets `bg-background` on `<main>`. To preserve the aura's global visibility while not breaking other pages, change `<main>` in `Index.tsx` from `bg-background` to `bg-transparent` (the body already has `bg-background` from `index.css`). Other route pages keep their current backgrounds — the aura simply sits behind their opaque surface, which is the intended "bottom-most" semantic.
 
-In `Hero.tsx`, replace the trust row with a token-aligned, properly-adaptive layout:
+   Hero/Manifesto continue to render over the aura because their parents (`BookFlipContainer`, `Hero` `<section>`) do not paint solid backgrounds.
 
-- Base font: `text-xs sm:text-sm` (12 → 14px) instead of `text-[10px]`.
-- Layout: `grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 lg:gap-10` so each indicator occupies its own column on tablet+ and stacks cleanly on mobile — no more awkward two-line wrap.
-- Use `text-stone` and `bg-gold` tokens already in use; bullet dots become `w-1.5 h-1.5` consistently.
-- Tighten top margin on small screens (`mt-6 sm:mt-10`) so the row doesn't push content off the viewport.
+---
 
-### 4. Cursor-following radial background (Issue 5)
+### 3. Hardcoded values audit & remediation
 
-Replace the static SVG pattern in `Hero.tsx` with a new presentational component `HeroAuraBackground` (under `src/components/`) that:
+Scan results (whole `src/`, excluding `pdf/`, `legal/content/`, generated, and tests):
 
-- Tracks pointer position via `pointermove` on its own absolutely-positioned layer (no global listener, throttled with `requestAnimationFrame`).
-- Stores `x`, `y` as CSS variables (`--aura-x`, `--aura-y`) on the root element — no React re-renders per frame.
-- Renders the effect via a single `radial-gradient(circle at var(--aura-x) var(--aura-y), hsl(var(--gold) / 0.18), hsl(var(--gold) / 0.06) 25%, transparent 60%)` so colors come 100% from existing semantic tokens (`--gold`, `--background`).
-- Adds a secondary slower-decaying layer (`hsl(var(--primary) / 0.05)`) for a smooth "trail" feel via CSS `transition: background-position 600ms ease-out` on the gradient origin.
-- Honors `prefers-reduced-motion`: falls back to a static centered radial gradient.
-- Default state (no pointer / touch device): gradient centers at 50% 50% so the background still reads as intentional.
+**A. Hardcoded font sizes (`text-[Npx]`)**
 
-The component sits at `absolute inset-0 -z-0 pointer-events-none` behind the hero content. No hardcoded hex values — all colors are HSL token references.
+| File | Line | Current | Replacement |
+|---|---|---|---|
+| `src/components/ExportPdfDialog.tsx` | 284 | `text-[10px]` | `text-xs` |
+| `src/components/admin/AdminExportDialog.tsx` | 180, 188 | `text-[10px]` | `text-xs` |
+| `src/components/pricing/ChangePlanModal.tsx` | 196, 208, 226 | `text-[10px] sm:text-xs` | `text-xs sm:text-sm` |
+| `src/components/pricing/PlanCard.tsx` | 43 | `text-[10px] sm:text-xs` | `text-xs sm:text-sm` |
+| `src/pages/MenuLibrary.tsx` | 283 | `text-[10px] sm:text-xs` | `text-xs sm:text-sm` |
+| `src/components/ui/calendar.tsx` | 29 | `text-[0.8rem]` | `text-xs` |
 
-## Technical Notes (for engineers)
+Tailwind config already maps `text-xs` → `var(--font-size-xs)` (0.75rem / 12px) per `tokens/primitives.css` — fully token-driven.
 
-- Files touched: `src/pages/Index.tsx`, `src/components/BookFlipContainer.tsx`, `src/components/Hero.tsx`, `src/components/Manifesto.tsx`, `src/components/PageFlipIndicator.tsx`, plus new `src/components/HeroAuraBackground.tsx`. `LegalFooter.tsx`, `index.html`, and `navigation-menu.tsx` need no changes.
-- Containing-block fix relies on the CSS rule that `transform`, `perspective`, `filter`, and `will-change: transform` on an ancestor break `position: fixed`. Lifting the indicator above the rotating subtree is the canonical fix.
-- Keep `100dvh` only on the outer hero shell in `Index.tsx` (for the homepage route) — the inner book becomes `flex-1 min-h-0` so footer + header are subtracted automatically.
-- All new spacing/colors come from `tailwind.config.ts` tokens; ESLint raw-color guard remains green.
-- No business logic, i18n keys, or data contracts change.
+**B. Hardcoded spacing literals (`*-[Npx]`, `*-[Nrem]`)**
 
-## Out of Scope
+These are mostly **legitimate edge cases** (Radix/shadcn UI primitives requiring exact pixel positioning) and will be **left as-is**:
+- `src/components/ui/*` (alert-dialog, dialog, navigation-menu, scroll-area, sidebar, separator, drawer, command, menubar) — Radix-aligned positioning that semantic tokens cannot express.
+- `max-w-[180px|200px]`, `min-w-[120px|200px]`, `max-h-[80px|85vh|90vh]`, `w-[calc(...)]` in admin/legal/menu pages — viewport- or content-relative constraints with no token equivalent.
 
-- AppHeader styling, language dropdown, legal modal contents.
-- Behavior of the flip animation timing / reduced-motion fallback (kept as-is).
+**Will fix:**
+- `src/components/PageFlipIndicator.tsx:53` — `bottom-[6px] right-[6px]` → `bottom-1.5 right-1.5` (Tailwind spacing scale = 4px base, exact match).
+- `src/components/MenuOutput.tsx:88` — `tracking-[0.2em] sm:tracking-[0.3em]` → add two tokens to Tailwind theme (`tracking.eatae-tight: 0.2em`, `tracking.eatae-wide: 0.3em`) and consume as `tracking-eatae-tight sm:tracking-eatae-wide`.
+- `src/components/Manifesto.tsx:24` — inline `style={{ letterSpacing: "-0.02em" }}` → use existing `tracking-tight` utility (already mapped) or add `tracking.eatae-display`.
+
+**C. Hardcoded colors**
+
+Scan found **zero** raw hex / rgb in app code outside the explicitly allow-listed PDF primitive layer (`src/tokens/pdf-primitives.ts`, which is intentional — PDF rasterization needs literal hex and is documented as standalone). No remediation needed here. The ESLint guard against raw palette literals (per memory) is holding.
+
+**D. Inline style props with raw values**
+
+- `src/components/Manifesto.tsx:24` — covered above.
+- `src/components/BookFlipContainer.tsx` — `perspective: "2000px"`, `transformOrigin`, `transition: "transform 0.7s cubic-bezier(...)"`. Add to `tokens/primitives.css`:
+  - `--perspective-book: 2000px;`
+  - `--ease-book-flip: cubic-bezier(0.22, 0.61, 0.36, 1);`
+  - `--duration-book-flip: 700ms;`
+  Then reference via `style={{ perspective: 'var(--perspective-book)' }}` and `transition: 'transform var(--duration-book-flip) var(--ease-book-flip)'`. Keeps the "Heavy Computation / Visual Rendering" separation per project standards.
+
+---
+
+## Files Touched
+
+**New / moved:**
+- `src/components/effects/AppAuraBackground.tsx` (renamed from `HeroAuraBackground.tsx`, with global mount semantics + Modification Guide block)
+
+**Edited:**
+- `src/App.tsx` — mount `<AppAuraBackground />` once at root
+- `src/components/Hero.tsx` — remove local aura import/mount
+- `src/components/Manifesto.tsx` — restructure flex layout, lift close button out of `<article>`, replace inline `letterSpacing`
+- `src/pages/Index.tsx` — `bg-background` → `bg-transparent` on `<main>`
+- `src/components/BookFlipContainer.tsx` — switch inline 3D values to CSS variables
+- `src/components/PageFlipIndicator.tsx` — `bottom-[6px]` → `bottom-1.5`
+- `src/components/MenuOutput.tsx` — tracking utility tokens
+- `src/components/ExportPdfDialog.tsx` — `text-[10px]` → `text-xs`
+- `src/components/admin/AdminExportDialog.tsx` — `text-[10px]` → `text-xs`
+- `src/components/pricing/ChangePlanModal.tsx` — `text-[10px] sm:text-xs` → `text-xs sm:text-sm`
+- `src/components/pricing/PlanCard.tsx` — same
+- `src/pages/MenuLibrary.tsx` — same
+- `src/components/ui/calendar.tsx` — `text-[0.8rem]` → `text-xs`
+- `src/tokens/primitives.css` — add `--perspective-book`, `--ease-book-flip`, `--duration-book-flip`
+- `tailwind.config.ts` — extend `letterSpacing` with `eatae-tight` / `eatae-wide`
+
+**Not touched (intentionally):**
+- `src/components/ui/*` Radix-pixel literals (semantic tokens cannot express these)
+- `src/tokens/pdf-primitives.ts` (PDF rasterization layer — documented standalone)
+- All `max-w-[Npx]` / `max-h-[Nvh]` viewport-relative constraints
+- Old `HeroAuraBackground.tsx` will be deleted after rename
+
+## Out of scope
+
+- No business logic, no i18n keys, no auth/data changes.
+- No visual redesign of the aura itself (decoupled file is now ready for future style iteration as requested).
