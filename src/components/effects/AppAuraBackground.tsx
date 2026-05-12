@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
   particleCount: 200,
-  spawnRate: 20, // Particles per frame
+  spawnRate: 2, // Particles per frame
   baseSpeed: 50,
   maxLifespan: 100, // Frames
   // Primary (Gold)
