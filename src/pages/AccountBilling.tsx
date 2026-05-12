@@ -5,7 +5,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -208,14 +208,14 @@ export default function AccountBilling() {
 
   if (authLoading) {
     return (
-      <main className="min-h-screen min-h-screen-dvh bg-background flex items-center justify-center">
+      <main className="min-h-screen min-h-screen-dvh bg-transparent flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-gold" />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col">
+    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}
@@ -225,14 +225,6 @@ export default function AccountBilling() {
 
       <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
         <div className="max-w-lg mx-auto">
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">{t.account?.backToEatae || "Back to Eatae"}</span>
-          </button>
-
           <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
             {t.userMenu?.billing || "Billing & Subscription"}
           </h1>
