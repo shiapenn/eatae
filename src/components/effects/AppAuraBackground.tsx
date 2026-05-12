@@ -13,7 +13,7 @@ Honors `prefers-reduced-motion` with a static centered state.
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  particleCount: 20,
+  particleCount: 200,
   spawnRate: 20, // Particles per frame
   baseSpeed: 50,
   maxLifespan: 100, // Frames
