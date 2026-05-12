@@ -59,12 +59,12 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
 
   return (
     <div
-      className="relative w-full overflow-hidden"
-      style={{ perspective: "2000px", height: "100dvh" }}
+      className="relative w-full h-full min-h-0 flex-1"
+      style={{ perspective: "2000px" }}
     >
       {/* Hero Page (Screen 1) */}
       <div
-        className={`w-full transition-all ${
+        className={`w-full h-full overflow-hidden transition-all ${
           prefersReducedMotion ? "duration-200" : "duration-700"
         } ${
           prefersReducedMotion
@@ -93,12 +93,11 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
         }
       >
         <Hero onStart={onStart} />
-        {!showManifesto && !isAnimating && <PageFlipIndicator onClick={handleFlipToManifesto} />}
       </div>
 
       {/* Manifesto Page (Screen 2) */}
       <div
-        className={`w-full ${
+        className={`w-full h-full overflow-hidden ${
           prefersReducedMotion
             ? `transition-opacity duration-200 ${showManifesto ? "opacity-100" : "opacity-0 pointer-events-none absolute inset-0"}`
             : ""
@@ -124,6 +123,10 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
       >
         {(showManifesto || isAnimating) && <Manifesto onClose={handleFlipBack} />}
       </div>
+
+      {/* Page-flip indicator lifted outside the 3D-transformed subtree so its
+          fixed/absolute positioning and hover bloom are not clipped. */}
+      {!showManifesto && !isAnimating && <PageFlipIndicator onClick={handleFlipToManifesto} />}
     </div>
   );
 }

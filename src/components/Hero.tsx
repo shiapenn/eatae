@@ -1,6 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { HeroAuraBackground } from "@/components/HeroAuraBackground";
 
 interface HeroProps {
   onStart: () => void;
@@ -10,17 +11,9 @@ export function Hero({ onStart }: HeroProps) {
   const { t } = useLanguage();
 
   return (
-    <section
-      className="flex flex-col items-center justify-center px-4 sm:px-6 relative overflow-hidden"
-      style={{ height: "100dvh" }}
-    >
-      {/* Subtle background pattern */}
-      <div
-        className="absolute inset-0 opacity-[0.02]"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-        }}
-      />
+    <section className="relative h-full w-full flex flex-col items-center justify-center px-4 sm:px-6 overflow-hidden">
+      {/* Cursor-tracking aura background */}
+      <HeroAuraBackground />
 
       <div className="w-full max-w-3xl mx-auto text-center relative z-10 flex flex-col items-center justify-center min-h-0 flex-shrink">
         {/* Logo */}
@@ -49,17 +42,17 @@ export function Hero({ onStart }: HeroProps) {
         </div>
 
         {/* Trust indicators */}
-        <div className="mt-6 xs:mt-8 sm:mt-12 flex flex-col xs:flex-row items-center justify-center gap-2 xs:gap-4 sm:gap-8 text-[10px] xs:text-xs text-stone opacity-0 animate-fade-up stagger-4">
-          <span className="flex items-center gap-1.5 xs:gap-2">
-            <span className="w-1 h-1 xs:w-1.5 xs:h-1.5 rounded-full bg-gold" />
+        <div className="mt-6 sm:mt-10 w-full max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 lg:gap-10 text-xs sm:text-sm text-stone opacity-0 animate-fade-up stagger-4">
+          <span className="flex items-center justify-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
             {t.hero.trust1}
           </span>
-          <span className="flex items-center gap-1.5 xs:gap-2">
-            <span className="w-1 h-1 xs:w-1.5 xs:h-1.5 rounded-full bg-gold" />
+          <span className="flex items-center justify-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
             {t.hero.trust2}
           </span>
-          <span className="flex items-center gap-1.5 xs:gap-2">
-            <span className="w-1 h-1 xs:w-1.5 xs:h-1.5 rounded-full bg-gold" />
+          <span className="flex items-center justify-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
             {t.hero.trust3}
           </span>
         </div>

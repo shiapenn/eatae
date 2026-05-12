@@ -193,7 +193,13 @@ const Index = () => {
   const isGenerating = appState === "generating";
 
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-background flex flex-col transition-colors duration-500">
+    <main
+      className={`bg-background flex flex-col transition-colors duration-500 ${
+        appState === "hero"
+          ? "h-screen min-h-screen-dvh overflow-hidden"
+          : "min-h-screen min-h-screen-dvh"
+      }`}
+    >
       {/* Header hidden only during active generation for clean focus */}
       {!isGenerating && (
         <AppHeader
@@ -207,7 +213,9 @@ const Index = () => {
         />
       )}
 
-      <div className={`flex-1 flex flex-col ${!isGenerating ? "pt-16" : ""}`}>
+      <div
+        className={`flex-1 flex flex-col min-h-0 ${!isGenerating ? "pt-16" : ""}`}
+      >
         {appState === "hero" && <BookFlipContainer onStart={handleStart} />}
 
         {appState === "input" && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
