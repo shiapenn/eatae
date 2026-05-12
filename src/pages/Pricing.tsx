@@ -178,21 +178,14 @@ export default function Pricing() {
         onSignUp={handleSignUp}
       />
 
-      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
+      <div className="flex-1 pt-16 sm:pt-20 pb-6 sm:pb-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-stone hover:text-charcoal transition-colors mb-6 sm:mb-8"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">{t.account?.backToEatae || "Back to Eatae"}</span>
-          </button>
-
           <PricingSection
             currentTier={subscription?.tier}
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
+            dense
           />
         </div>
       </div>
