@@ -60,7 +60,11 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ perspective: "2000px", height: "100dvh" }}
+      style={{
+        perspective: "2000px",
+        // overflow-hidden kept to contain 3D flip; PageFlipIndicator escapes via portal.
+        height: "calc(100dvh - var(--header-height))",
+      }}
     >
       {/* Hero Page (Screen 1) */}
       <div
