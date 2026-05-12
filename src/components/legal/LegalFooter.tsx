@@ -20,7 +20,7 @@ export function LegalFooter() {
   const isSupport = location.pathname === "/support";
 
   return (
-    <footer className="w-full border-t border-border/30 bg-background/80 backdrop-blur-sm">
+    <footer className="w-full border-t border-border/30 bg-background/70 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Mobile: stacked centered layout */}
         <div className="flex flex-col items-center gap-3 sm:hidden">

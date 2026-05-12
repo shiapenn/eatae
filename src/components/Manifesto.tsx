@@ -9,7 +9,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div className="h-full w-full flex flex-col items-center justify-between px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-background">
+    <div className="h-full w-full flex flex-col items-center justify-between px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-transparent">
       {/* Spacer to balance the close button so the article stays vertically centered */}
       <div aria-hidden className="shrink-0 h-10 sm:h-14" />
 

@@ -77,7 +77,7 @@ export function AppAuraBackground() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: -1,
+        zIndex: 0,
         pointerEvents: "none",
         ["--aura-x" as string]: "50%",
         ["--aura-y" as string]: "50%",
