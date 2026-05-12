@@ -32,9 +32,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
           <p>So we choose fusion.</p>
 
           <p>
-            Menus designed for where you are.
-            <br />
-            Recipes built around what you have.
+            Menus designed for where you are, recipes built around what you have.
             <br />
             Fine-dining ideas, adapted to real kitchens and real moments.
           </p>
