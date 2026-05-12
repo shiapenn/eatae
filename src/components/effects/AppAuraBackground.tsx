@@ -26,9 +26,9 @@
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  primaryStop: "hsl(var(--gold) / 0.18)",
-  primaryStopFalloff: "hsl(var(--gold) / 0.06)",
-  secondaryStop: "hsl(var(--primary) / 0.08)",
+  primaryStop: "hsl(var(--gold) / 0.1)",
+  primaryStopFalloff: "hsl(var(--gold) / 0.02)",
+  secondaryStop: "hsl(var(--primary) / 0.04)",
   primaryFalloffPct: "25%",
   primaryEdgePct: "60%",
   secondaryEdgePct: "55%",
