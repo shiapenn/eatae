@@ -99,3 +99,29 @@ literals — always reference the named token.
 - **Button default size** (`h-10`, 40px) is below WCAG 2.5.5's 44px guideline.
   In mobile-primary flows (form submissions, primary CTAs, nav triggers) use
   `size="lg"` (`h-11` / 44px). Keep the default for desktop-dense surfaces.
+
+---
+
+## Allow-listed arbitrary values (not technical debt)
+
+The following Tailwind arbitrary-value escapes (`*-[…]`) are intentional and
+should NOT be flagged by future Vibe-Audit passes. They express constraints
+the design scale cannot model:
+
+- **Viewport-relative**: `w-[95vw]`, `h-[90vh]`, `max-h-[60vh|85vh|90vh]`,
+  `max-h-[200px]` (Select dropdown viewport cap).
+- **Calc expressions**: `h-[calc(85vh-220px)]`, `max-h-[calc(90vh-140px)]`,
+  `max-h-[calc(90vh-320px)]`, `w-[calc(100vw-2rem)]`,
+  `max-w-[calc(100%-1.75rem)]`.
+- **Radix/dialog content widths**: `sm:max-w-[800px]` (LegalModal),
+  `w-[140px|180px|200px]` (table-filter Selects — content-fit, not on the
+  4px scale).
+- **Cross-card alignment pins**: `h-[88px]` in `PricingCard.tsx`
+  (price block height alignment across cards).
+- **`src/components/ui/*`**: all Radix/shadcn primitive pixel literals.
+- **`src/lib/pdf/*` and `src/tokens/pdf-primitives.ts`**: PDF rasterization
+  layer is documented as a standalone primitive system (literal hex required
+  by html2canvas/jsPDF).
+
+Any *new* arbitrary-value escape outside these categories is debt and must
+be tokenized before merge.
