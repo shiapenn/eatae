@@ -78,7 +78,7 @@ export function AppAuraBackground() {
 
     const createParticle = (): Particle => {
       const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * AURA_TOKENS.baseSpeed + 0.5;
+      const speed = Math.random() * AURA_TOKENS.baseSpeed + 0.2;
       return {
         x: mouseRef.current.x,
         y: mouseRef.current.y,
@@ -87,7 +87,7 @@ export function AppAuraBackground() {
         life: 0,
         maxLife: Math.random() * AURA_TOKENS.maxLifespan + 50,
         size: Math.random() * 2 + 1,
-        color: Math.random() > 0.5 ? AURA_TOKENS.primaryColor : AURA_TOKENS.primaryColor,
+        color: AURA_TOKENS.primaryColor,
       };
     };
 
