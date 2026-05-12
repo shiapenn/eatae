@@ -116,7 +116,7 @@ export function AppAuraBackground() {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(var(--${p.color.includes("gold") ? "gold" : "primary"}), ${opacity * 0.4})`;
+        ctx.fillStyle = `hsl(var(--gold) / ${opacity * 0.4})`;
         ctx.fill();
 
         return true;
