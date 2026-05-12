@@ -24,15 +24,9 @@ export function Manifesto({ onClose }: ManifestoProps) {
 
         <div className="font-serif text-sm xs:text-base sm:text-lg leading-relaxed text-foreground/90 space-y-2 xs:space-y-3 sm:space-y-5 tracking-tight">
           <p>
-            You miss the taste of home—
+            You miss the taste of home, but the ingredients aren't the same.
             <br />
-            but the ingredients aren't the same.
-          </p>
-
-          <p>
-            You cook for friends and family—
-            <br />
-            but everyone wants something different.
+            You cook for friends and family, but everyone wants something different.
           </p>
 
           <p>So we choose fusion.</p>
