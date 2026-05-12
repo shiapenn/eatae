@@ -17,6 +17,7 @@ interface PricingSectionProps {
   currentSubscription?: Subscription | null;
   onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void;
   compact?: boolean;
+  dense?: boolean;
   isAuthenticated?: boolean;
 }
 
@@ -25,6 +26,7 @@ export function PricingSection({
   currentSubscription,
   onSelectTier,
   compact = false,
+  dense = false,
   isAuthenticated = false,
 }: PricingSectionProps) {
   const { t } = useLanguage();
@@ -36,20 +38,25 @@ export function PricingSection({
     currentSubscription?.billingCycle === "monthly" && currentTier !== "free";
 
   return (
-    <div className={cn("w-full", compact ? "py-4" : "py-12")}>
+    <div className={cn("w-full", compact ? "py-4" : dense ? "py-4" : "py-12")}>
       {/* Header */}
       {!compact && (
-        <div className="text-center mb-8">
-          <h2 className="text-3xl md:text-4xl font-serif text-charcoal mb-3">
+        <div className={cn("text-center", dense ? "mb-4" : "mb-8")}>
+          <h2
+            className={cn(
+              "font-serif text-charcoal mb-3",
+              dense ? "text-2xl md:text-3xl" : "text-3xl md:text-4xl"
+            )}
+          >
             {t.pricing.chooseYourPlan}
           </h2>
-          <p className="text-stone max-w-xl mx-auto">{t.pricing.subtitle}</p>
+          {!dense && <p className="text-stone max-w-xl mx-auto">{t.pricing.subtitle}</p>}
         </div>
       )}
 
       {/* Annual Billing Optimization Banner - Trigger #18 */}
       {showAnnualOptimization && (
-        <Alert className="max-w-2xl mx-auto mb-8 border-gold/30 bg-gold/5 py-4">
+        <Alert className={cn("max-w-2xl mx-auto border-gold/30 bg-gold/5 py-4", dense ? "mb-4" : "mb-8")}>
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
             <span className="font-medium">
@@ -67,7 +74,7 @@ export function PricingSection({
       )}
 
       {/* Billing Toggle */}
-      <div className="flex items-center justify-center gap-3 mb-8">
+      <div className={cn("flex items-center justify-center gap-3", dense ? "mb-4" : "mb-8")}>
         <Label
           htmlFor="billing-toggle"
           className={cn(
