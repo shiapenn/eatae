@@ -83,9 +83,14 @@
   --duration-fast: 150ms;
   --duration-base: 300ms;
   --duration-slow: 600ms;
+  --duration-book-flip: 700ms;
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
   --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --ease-book-flip: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* ---------- 3D / perspective ---------- */
+  --perspective-book: 2000px;
 
   /* ---------- Elevation ---------- */
   --shadow-sm: 0 1px 2px hsl(var(--overlay-base) / 0.06);

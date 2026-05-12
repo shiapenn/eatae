@@ -108,6 +108,10 @@ export default {
         "4xl": ["var(--font-size-4xl)", { lineHeight: "2.5rem" }],
         display: ["var(--font-size-display)", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
       },
+      letterSpacing: {
+        "eatae-tight": "0.2em",
+        "eatae-wide": "0.3em",
+      },
       boxShadow: {
         sm: "var(--shadow-sm)",
         DEFAULT: "var(--shadow-md)",

@@ -50,7 +50,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
                 }}
               />
               {/* Subtle page line */}
-              <div className="absolute bottom-[6px] right-[6px] w-8 h-px bg-stone/30 rotate-45 origin-center transition-all duration-300 group-hover:w-10" />
+              <div className="absolute bottom-1.5 right-1.5 w-8 h-px bg-stone/30 rotate-45 origin-center transition-all duration-300 group-hover:w-10" />
             </div>
           </button>
         </TooltipTrigger>

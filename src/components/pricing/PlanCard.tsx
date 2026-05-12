@@ -40,7 +40,7 @@ export function PlanCard({
 
   return (
     <div className={`rounded-lg border border-border/50 ${bgClass} p-3 sm:p-4`}>
-      <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest mb-2 font-medium">
+      <p className="text-xs sm:text-sm text-stone uppercase tracking-widest mb-2 font-medium">
         {label}
       </p>
       <div

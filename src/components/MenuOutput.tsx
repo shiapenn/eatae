@@ -85,7 +85,7 @@ export function MenuOutput({
       <div className="max-w-4xl mx-auto">
         <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
           <div className="inline-block mb-3 sm:mb-4">
-            <span className="text-gold text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase">
+            <span className="text-gold text-xs sm:text-sm tracking-eatae-tight sm:tracking-eatae-wide uppercase">
               {t.menuOutput.carteBlanche}
             </span>
           </div>
