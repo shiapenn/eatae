@@ -155,7 +155,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t.feedback.placeholder}
-                className="min-h-[120px] resize-none"
+                className="min-h-32 resize-none"
                 maxLength={2000}
               />
 

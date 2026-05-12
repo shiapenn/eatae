@@ -300,7 +300,7 @@ export function FeedbackModule({
             value={otherText}
             onChange={(e) => onOtherTextChange(e.target.value)}
             placeholder={t.menuFeedback.otherPlaceholder}
-            className="min-h-[80px] resize-none text-sm"
+            className="min-h-20 resize-none text-sm"
             maxLength={500}
           />
         </div>

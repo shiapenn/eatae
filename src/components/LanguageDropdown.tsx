@@ -36,7 +36,7 @@ export function LanguageDropdown({ className }: LanguageDropdownProps) {
         <span>{currentLang.key === "en" ? "EN" : "中文"}</span>
         <ChevronDown className="h-3 w-3" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[120px]">
+      <DropdownMenuContent align="end" className="min-w-32">
         {languages.map((lang) => (
           <DropdownMenuItem
             key={lang.key}
