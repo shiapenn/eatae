@@ -193,7 +193,7 @@ export function ChangePlanModal({
 
           {/* Select Target Plan */}
           <div className="space-y-2">
-            <p className="text-[10px] sm:text-xs text-stone uppercase tracking-widest font-medium">
+            <p className="text-xs sm:text-sm text-stone uppercase tracking-widest font-medium">
               {t.changePlan?.selectNewPlan || "SELECT TARGET PLAN"}
             </p>
             <Select value={selectedPlanId || planOptions[0]?.id} onValueChange={setSelectedPlanId}>
@@ -205,7 +205,7 @@ export function ChangePlanModal({
                         {selectedOption.displayName}
                       </span>
                       <span
-                        className={`text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 ${getDirectionChipStyles(selectedOption.direction)}`}
+                        className={`text-xs sm:text-sm font-medium px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 ${getDirectionChipStyles(selectedOption.direction)}`}
                       >
                         {selectedOption.directionLabel}
                       </span>
@@ -223,7 +223,7 @@ export function ChangePlanModal({
                     <div className="flex items-center gap-2 sm:gap-3 w-full">
                       <span className="text-sm sm:text-base">{option.displayName}</span>
                       <span
-                        className={`text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 ${getDirectionChipStyles(option.direction)}`}
+                        className={`text-xs sm:text-sm font-medium px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 ${getDirectionChipStyles(option.direction)}`}
                       >
                         {option.directionLabel}
                       </span>

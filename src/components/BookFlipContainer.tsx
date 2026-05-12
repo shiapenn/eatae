@@ -60,7 +60,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
   return (
     <div
       className="relative w-full h-full min-h-0 flex-1"
-      style={{ perspective: "2000px" }}
+      style={{ perspective: "var(--perspective-book)" }}
     >
       {/* Hero Page (Screen 1) */}
       <div
@@ -85,7 +85,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
                     : "rotateY(0deg)",
                 transformOrigin: "left center",
                 backfaceVisibility: "hidden",
-                transition: "transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)",
+                transition: "transform var(--duration-book-flip) var(--ease-book-flip)",
                 position: showManifesto ? "absolute" : "relative",
                 inset: showManifesto ? 0 : undefined,
                 pointerEvents: showManifesto ? "none" : "auto",
@@ -114,7 +114,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
                     : "rotateY(180deg)",
                 transformOrigin: "left center",
                 backfaceVisibility: "hidden",
-                transition: "transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1)",
+                transition: "transform var(--duration-book-flip) var(--ease-book-flip)",
                 position: !showManifesto ? "absolute" : "relative",
                 inset: !showManifesto ? 0 : undefined,
                 pointerEvents: !showManifesto ? "none" : "auto",

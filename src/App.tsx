@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { HelmetProvider } from "react-helmet-async";
+import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
 
 import Index from "./pages/Index";
 import MenuView from "./pages/MenuView";
@@ -62,6 +63,7 @@ const App = () => (
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <TooltipProvider>
+            <AppAuraBackground />
             <Toaster />
             <Sonner />
             <BrowserRouter>

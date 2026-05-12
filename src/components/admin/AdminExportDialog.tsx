@@ -177,7 +177,7 @@ export function AdminExportDialog({
                                   />
                                   <p className="text-xs font-medium truncate">{template.name}</p>
                                   {template.seasonName !== "Standard" && (
-                                    <p className="text-[10px] text-muted-foreground truncate">
+                                    <p className="text-xs text-muted-foreground truncate">
                                       {template.seasonName} · {template.moodName}
                                     </p>
                                   )}
@@ -185,7 +185,7 @@ export function AdminExportDialog({
                               ))}
                             </div>
                           </ScrollArea>
-                          <p className="text-[10px] text-muted-foreground mt-1">
+                          <p className="text-xs text-muted-foreground mt-1">
                             {templates.length} template{templates.length !== 1 ? "s" : ""} available
                           </p>
                         </div>

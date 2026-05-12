@@ -1,7 +1,6 @@
 import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { HeroAuraBackground } from "@/components/HeroAuraBackground";
 
 interface HeroProps {
   onStart: () => void;
@@ -12,10 +11,7 @@ export function Hero({ onStart }: HeroProps) {
 
   return (
     <section className="relative h-full w-full flex flex-col items-center justify-center px-4 sm:px-6 overflow-hidden">
-      {/* Cursor-tracking aura background */}
-      <HeroAuraBackground />
-
-      <div className="w-full max-w-3xl mx-auto text-center relative z-10 flex flex-col items-center justify-center min-h-0 flex-shrink">
+      <div className="w-full max-w-3xl mx-auto text-center relative z-raised flex flex-col items-center justify-center min-h-0 flex-shrink">
         {/* Logo */}
         <div className="mb-4 xs:mb-6 sm:mb-10 opacity-0 animate-fade-up">
           <h1 className="text-4xl xs:text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif tracking-tight text-charcoal">

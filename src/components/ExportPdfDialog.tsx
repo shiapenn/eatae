@@ -281,7 +281,7 @@ export function ExportPdfDialog({
                         />
                         <p className="text-xs font-medium truncate">{template.name}</p>
                         {template.seasonName !== "Standard" && (
-                          <p className="text-[10px] text-muted-foreground truncate">
+                          <p className="text-xs text-muted-foreground truncate">
                             {template.seasonName} · {template.moodName}
                           </p>
                         )}

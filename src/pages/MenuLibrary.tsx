@@ -280,7 +280,7 @@ export default function MenuLibrary() {
                       >
                         {t.library.details}
                       </Button>
-                      <span className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-stone">
+                      <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone">
                         <Clock className="w-3 h-3" />
                         <span className="hidden sm:inline">{formatCreatedAt(menu.created_at)}</span>
                         <span className="sm:hidden">
