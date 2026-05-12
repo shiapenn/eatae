@@ -87,7 +87,7 @@ export function AppAuraBackground() {
         life: 0,
         maxLife: Math.random() * AURA_TOKENS.maxLifespan + 50,
         size: Math.random() * 2 + 1,
-        color: Math.random() > 0.5 ? AURA_TOKENS.primaryColor : AURA_TOKENS.secondaryColor,
+        color: Math.random() > 0.5 ? AURA_TOKENS.primaryColor : AURA_TOKENS.primaryColor,
       };
     };
 
