@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
 import { PricingSection } from "@/components/pricing";
