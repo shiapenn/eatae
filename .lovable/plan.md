@@ -1,91 +1,127 @@
-# Hardcoded Values — Final Remediation Plan
+# Unified Background, Aura Layering, Pricing Fit & Back-Button Removal
 
-I scanned the entire `src/` tree for arbitrary-value escapes (`text-[…]`, `*-[…px|rem|vh|vw]`), inline `style` props with raw values, and raw color literals (`#`, `rgb`, `hsl`). Findings below, classified by whether they should be tokenized, replaced with the existing scale, or left as legitimate exceptions.
+## 1. Unified background (single source of truth)
 
----
+**Goal:** every surface (header, footer, hero, manifesto, every page wrapper, every route) reads from one token, so a future change touches **one line**.
 
-## A. Font / Typography
+**Single source:** `body { @apply bg-background; }` in `src/index.css` (already present). All page/section wrappers stop painting their own opaque background.
 
-### Must fix → replace with semantic scale
-None. The previous remediation already eliminated every `text-[10px]` / `text-[0.8rem]` occurrence in app code. A fresh `rg` confirms zero `text-[…]`, `leading-[…]`, `tracking-[…]`, `font-[…]` matches in `src/` (excluding tokens/PDF layer).
+**Changes:**
 
-### Confirmed clean
-- `MenuOutput.tsx` already uses `tracking-eatae-tight sm:tracking-eatae-wide`
-- `Manifesto.tsx` already uses `tracking-tight`
-- `calendar.tsx`, all pricing, admin, dialogs already on `text-xs` / `text-sm`
-
----
-
-## B. Spacing / Sizing
-
-### B.1 Must fix → use Tailwind 4px scale
-| File | Line | Current | Replacement | Reason |
-|---|---|---|---|---|
-| `src/components/FeedbackModal.tsx` | 158 | `min-h-[120px]` | `min-h-32` (128px) **or** add `--space-30: 7.5rem` token + `min-h-30` | Textarea min-height; close enough to scale, prefer `min-h-32` for parity with other textareas |
-| `src/components/MenuFeedback.tsx` | 303 | `min-h-[80px]` | `min-h-20` | Exact 4px-scale match (80px = 20×4) |
-| `src/components/LanguageDropdown.tsx` | 39 | `min-w-[120px]` | `min-w-30` (needs token) **or** `min-w-32` | Use `min-w-32` to stay on-scale |
-| `src/pages/admin/toolkits/MenuFeedbackReview.tsx` | 225 | `min-w-[200px]` | `min-w-52` (208) — or keep as content-fit constraint (see B.2) | Borderline; if visual diff matters, leave |
-| `src/pages/MenuLibrary.tsx` | 247 | `max-w-[180px]` | `max-w-44` (176) or `max-w-48` (192) | Truncation cap; `max-w-44` preferred |
-
-### B.2 Legitimate exceptions — leave as-is (document in `tokens/README.md`)
-These express viewport-relative or content-fit constraints with no semantic equivalent in the design scale:
-
-- **Viewport-relative**: `w-[95vw]`, `h-[90vh]`, `max-h-[85vh]`, `max-h-[60vh]`, `max-h-[200px]` (Select dropdown cap), `max-h-[90vh]`
-- **Calc expressions**: `h-[calc(85vh-220px)]`, `max-h-[calc(90vh-140px)]`, `max-h-[calc(90vh-320px)]`, `w-[calc(100vw-2rem)]`, `max-w-[calc(100%-1.75rem)]`
-- **Radix/dialog widths**: `sm:max-w-[800px]` (`LegalModal`), `w-[140px]`/`w-[180px]`/`w-[200px]` (table filter selects — content-fit, not on 4px scale)
-- **Card layout pin**: `h-[88px]` in `PricingCard.tsx` (intentional cross-card alignment for price block)
-- **All `src/components/ui/*`** Radix/shadcn primitives
-
-**Action**: append a short "Allow-listed arbitrary values" subsection to `src/tokens/README.md` listing the categories above so future audits don't re-flag them.
-
----
-
-## C. Colors
-
-### C.1 Confirmed clean
-- Zero raw `#hex` / `rgb(` / `hsl(` literals in app code outside the explicitly allow-listed `src/tokens/pdf-primitives.ts` and `src/lib/pdf/*` (PDF rasterization layer — documented standalone).
-- Single `bg-[hsl(var(--stone-border))]` escape in `src/components/ui/button.tsx:21` — this is a token-driven escape (uses semantic var), so it's compliant with our policy.
-
-### C.2 Inline style colors — minor fix
-| File | Line | Current | Recommendation |
+| Surface | File | Current | New |
 |---|---|---|---|
-| `src/components/SeasonalAtmosphereSelector.tsx` | 110 | `style={{ backgroundColor: \`hsl(${option.colorAccent})\` }}` | **Keep** — `option.colorAccent` is a token reference from `data/cultural-events`, not a raw color. Already token-driven. |
-| `src/components/ExportPdfDialog.tsx` | 280, 309 | `style={{ background: template.background }}` | **Keep** — `template.background` comes from PDF template registry (the allow-listed PDF primitive layer). |
-| `src/components/admin/AdminExportDialog.tsx` | 176 | same | Keep, same reason. |
-| `src/components/GeneratingState.tsx` | 61 | `style={{ width: \`${progress}%\` }}` | **Keep** — dynamic runtime value, not styling. |
+| Page main — Hero/Index | `src/pages/Index.tsx` | already `bg-transparent` ✓ | keep |
+| Page main — Pricing | `src/pages/Pricing.tsx:172` | `bg-background` | `bg-transparent` |
+| Page main — Account Settings | `src/pages/AccountSettings.tsx:159,166` | `bg-background` | `bg-transparent` |
+| Page main — Account Billing | `src/pages/AccountBilling.tsx:211,218` | `bg-background` | `bg-transparent` |
+| Page main — MenuLibrary | `src/pages/MenuLibrary.tsx:121,128` | `bg-background` | `bg-transparent` |
+| Page main — MenuView | `src/pages/MenuView.tsx:123,146,184` | `bg-background` | `bg-transparent` |
+| Page main — LegalPage | `src/pages/LegalPage.tsx:124` | `bg-background` | `bg-transparent` |
+| Page main — Support | `src/pages/Support.tsx:17` | `bg-background` | `bg-transparent` |
+| Header | `src/components/AppHeader.tsx:149` | `bg-background/80 backdrop-blur-sm` | `bg-background/70 backdrop-blur-md` (kept, intentional legibility scrim — same token, just translucent so aura shows through) |
+| Footer | `src/components/legal/LegalFooter.tsx:23` | `bg-background/80 backdrop-blur-sm` | `bg-background/70 backdrop-blur-md` (same pattern) |
+| Manifesto | `src/components/Manifesto.tsx:12` | `bg-background` | `bg-transparent` (BookFlipContainer parent already transparent) |
 
-No remediation needed in this category.
+`bg-card` on inner panels (settings/billing cards, menu library cards, admin cards) is **kept** — it's a semantic surface token distinct from page bg, and is also already centralized in `index.css`.
 
----
-
-## D. Inline `style` props with raw motion/transform values
-
-Already remediated in the previous pass:
-- `BookFlipContainer.tsx` → uses `var(--perspective-book)`, `var(--duration-book-flip)`, `var(--ease-book-flip)`
-- `PageFlipIndicator.tsx` → same
-- `Manifesto.tsx` → uses `tracking-tight` utility (no inline `letterSpacing`)
-
-A fresh scan finds **zero** remaining inline `style` props with raw px/rem/easing values for visual properties.
+**Result:** one token (`--background`) controls every page's canvas color. Changing it in `src/index.css` propagates everywhere automatically.
 
 ---
 
-## Files Touched (this pass)
+## 2. AppAuraBackground — true bottom-most global layer
 
-**Edits (5 files, ~5 lines total):**
-- `src/components/FeedbackModal.tsx` — `min-h-[120px]` → `min-h-32`
-- `src/components/MenuFeedback.tsx` — `min-h-[80px]` → `min-h-20`
-- `src/components/LanguageDropdown.tsx` — `min-w-[120px]` → `min-w-32`
-- `src/pages/MenuLibrary.tsx` — `max-w-[180px]` → `max-w-44`
-- `src/pages/admin/toolkits/MenuFeedbackReview.tsx` — `min-w-[200px]` → `min-w-52`
+**Diagnosis of current bug:**
 
-**Documentation:**
-- `src/tokens/README.md` — add "Allow-listed arbitrary values" subsection (viewport-relative, calc, Radix-pixel, content-fit categories) so future Vibe-Audit passes terminate cleanly.
+- The aura is mounted globally at `z-index: -1`.
+- Body is opaque `bg-background`.
+- A `position: fixed; z-index: -1` element renders **behind** the body's own background paint, so the aura is effectively invisible — and any page that drops its `bg-background` (Index) shows the aura through, but other pages don't. The user's "obscures the buttons" symptom comes from the lone Hero page seeing it while opaque pages don't.
+
+**Fix:** make the body the canvas, the aura the next layer, content above:
+
+1. **Aura layer** (`AppAuraBackground.tsx`): change `zIndex: -1` → `zIndex: 0`. Keep `position: fixed; inset: 0; pointer-events: none`. It now sits **above body bg** but **below any positioned content** (header is `z-sticky`, dropdowns `z-dropdown`, modals `z-modal` — all far above 0).
+2. **Page wrappers** become `bg-transparent` (per §1) so the aura is visible globally.
+3. **Self-containment recap** (already in place, no changes):
+   - All visual constants live in `AURA_TOKENS` at top of file.
+   - No props, no context, no sibling coupling.
+   - rAF-throttled `pointermove`, honors `prefers-reduced-motion`.
+   - Mounted exactly once in `App.tsx`.
+   - Replacing the implementation requires editing only this one file.
+4. **Update Modification Guide** comment in the file: change "Pages must not paint an opaque background" wording to reflect the new `z-index: 0 above body` model and document the stacking contract (`aura: 0 < raised: 10 < sticky: 150 < dropdown: 300 < modal: 500`).
+
+**Stacking invariant** (already in `primitives.css`): aura `0` < raised `10` < sticky `150`. Header, buttons, modals all sit safely above.
+
+---
+
+## 3. Pricing page — fit all three plan cards in initial viewport
+
+**Current vertical budget at 1010×770:**
+- Header (h-16/20) ≈ 64px
+- `pt-20 sm:pt-24` = 96px top pad
+- "Back to Eatae" row + `mb-6 sm:mb-8` ≈ 52px
+- `PricingSection` heading block + `mb-8` ≈ 110px
+- Billing toggle + `mb-8` ≈ 60px
+- Cards (~480px tall on desktop)
+- Footer ≈ 80px
+→ Total ≈ 942px > 770px viewport.
+
+**Fixes (token-driven, no hardcoding):**
+
+1. **Remove "Back to Eatae" button** from `Pricing.tsx` (covered by §4) — saves ~52px.
+2. **Tighten top padding** on the Pricing wrapper: `pt-20 sm:pt-24` → `pt-16 sm:pt-20` (header height + small gap). Saves ~16px.
+3. **Compact heading on Pricing route** in `PricingSection.tsx`: pass new prop `dense?: boolean` from `Pricing.tsx`. When `dense`:
+   - heading: `text-3xl md:text-4xl` → `text-2xl md:text-3xl`
+   - heading wrapper `mb-8` → `mb-4`
+   - subtitle hidden on `<lg` heights via `hidden lg:block` — actually keep, just `mb-4`
+   - billing-toggle `mb-8` → `mb-6`
+   - section wrapper `py-12` → `py-6`
+4. **Card density** in `PricingCard.tsx`: existing `h-[88px]` price block is intentional (cross-card alignment, allow-listed in `tokens/README.md`). Reduce only outer spacing tokens — convert any `space-y-4` inside cards to `space-y-3` only when `dense`. Pass `dense` through `PricingSection` → `PricingCard`.
+5. **Footer**: leave as-is (translucent + below fold is acceptable per user's earlier guidance — only PageFlipIndicator needed strict viewport flush, not LegalFooter on Pricing).
+
+Total saved ≈ 110px → cards visible without scroll on 770px viewport.
+
+All values use existing Tailwind spacing scale and design tokens — no arbitrary literals introduced.
+
+---
+
+## 4. Remove "Back to Eatae" button
+
+Removed from these three pages (header's logo link already returns to `/`, so navigation isn't lost):
+
+- `src/pages/Pricing.tsx` — button block at lines ~187-193 + `ArrowLeft` import.
+- `src/pages/AccountSettings.tsx` — button block at lines ~228-234 + `ArrowLeft` import (only if unused elsewhere — verify).
+- `src/pages/AccountBilling.tsx` — button block at lines ~178-184 + `ArrowLeft` import.
+
+**Not touched** (out of scope per user's list): `LegalPage.tsx`, `Support.tsx`, `AdminLayout.tsx`. The i18n key `account.backToEatae` stays in JSON (still referenced by Legal/Support/Admin) — no localization deletion.
+
+After button removal, the page heading (`<h1>`) becomes the first content row, so adjust `mb-6 sm:mb-8` on the heading row only if visual rhythm needs it. AccountSettings/Billing keep their current heading spacing — they have plenty of viewport.
+
+---
+
+## Files Touched
+
+**Edits (10):**
+- `src/components/effects/AppAuraBackground.tsx` — `zIndex: -1` → `0`; refresh Modification Guide block
+- `src/components/AppHeader.tsx` — bg opacity tweak
+- `src/components/legal/LegalFooter.tsx` — bg opacity tweak
+- `src/components/Manifesto.tsx` — `bg-background` → `bg-transparent`
+- `src/pages/Pricing.tsx` — remove Back btn, transparent main, tighter padding, pass `dense` to PricingSection
+- `src/pages/AccountSettings.tsx` — remove Back btn, transparent main
+- `src/pages/AccountBilling.tsx` — remove Back btn, transparent main
+- `src/pages/MenuLibrary.tsx` — transparent main
+- `src/pages/MenuView.tsx` — transparent main (3 occurrences)
+- `src/pages/LegalPage.tsx` — transparent main
+- `src/pages/Support.tsx` — transparent main
+- `src/components/pricing/PricingSection.tsx` — add `dense` prop + density-aware spacing
+- `src/components/pricing/PricingCard.tsx` — accept `dense`, tighten inner spacing when set
+
+**Not touched:**
+- `src/index.css` (body bg already correct)
+- Any `bg-card`, `bg-muted` semantic usages on inner panels
+- `LegalPage` / `Support` / `AdminLayout` Back buttons (not in user's list)
+- i18n JSON (key still consumed elsewhere)
+- Token files, Tailwind config
 
 ## Out of scope
-- No business logic, i18n, auth, or data changes.
-- No changes to `src/components/ui/*` Radix primitives.
-- No changes to PDF primitive layer (`src/lib/pdf/*`, `src/tokens/pdf-primitives.ts`).
-- No visual redesign — pixel deltas from scale snapping (e.g. 120 → 128px) are ≤8px and visually equivalent.
-
-## Summary
-The codebase is **already 95% clean** after the previous remediation. This pass closes the last 5 spacing literals on the design scale and formalizes the allow-list so that legitimate viewport/calc/Radix exceptions are no longer flagged as debt.
+- No business logic, auth, data, or i18n string changes
+- No PricingCard visual redesign — only density tokens flipped
+- No new design tokens (existing scale is sufficient)
