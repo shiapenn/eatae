@@ -54,8 +54,8 @@ export function AppAuraBackground() {
       if (frame.current !== null) return;
       frame.current = requestAnimationFrame(() => {
         frame.current = null;
-        const x = (e.clientX / window.innerWidth) * 50;
-        const y = (e.clientY / window.innerHeight) * 50;
+        const x = (e.clientX / window.innerWidth) * 100;
+        const y = (e.clientY / window.innerHeight) * 100;
         el.style.setProperty("--aura-x", `${x}%`);
         el.style.setProperty("--aura-y", `${y}%`);
       });
