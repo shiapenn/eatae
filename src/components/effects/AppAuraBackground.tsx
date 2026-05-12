@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 const AURA_TOKENS = {
   particleCount: 50,
   spawnRate: 2, // Particles per frame
-  baseSpeed: 1.2,
+  baseSpeed: 0.15,
   maxLifespan: 100, // Frames
   // Primary (Gold)
   primaryColor: "var(--gold)",
@@ -78,7 +78,7 @@ export function AppAuraBackground() {
 
     const createParticle = (): Particle => {
       const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * AURA_TOKENS.baseSpeed + 0.5;
+      const speed = Math.random() * AURA_TOKENS.baseSpeed + 0.2;
       return {
         x: mouseRef.current.x,
         y: mouseRef.current.y,
