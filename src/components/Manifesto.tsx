@@ -9,10 +9,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div
-      className="flex flex-col items-center justify-center px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-background overflow-hidden"
-      style={{ height: "100dvh" }}
-    >
+    <div className="h-full w-full flex flex-col items-center justify-center px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-background overflow-hidden">
       {/* Manifesto content - English only, not translated */}
       <article className="max-w-2xl mx-auto text-center flex flex-col items-center min-h-0 flex-shrink">
         <header className="mb-3 xs:mb-4 sm:mb-6">
