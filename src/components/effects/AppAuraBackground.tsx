@@ -1,40 +1,42 @@
 /**
-AppAuraBackground — Global cursor-following ambient layer.
+AppAuraBackground — Global cursor-following ambient layer with diffusing particles.
 Modification Guide
 Design Tweak: All visual constants are declared at the top of this file
-(`AURA_TOKENS`). Adjust gradient stops, alpha, or token references there
-without touching layout/event logic. Colors must reference semantic CSS
-variables from `index.css` (`--gold`, `--primary`, etc.) — never hex.
-Logic Swap: To replace the implementation (e.g. WebGL/shader, Three.js,
-Lottie), keep the same export name and props contract (none) and replace
-only the body of this file. The single mount-point in `src/App.tsx` stays
-untouched.
-Mount-point: Mounted once at the top of `<App>` in `src/App.tsx`. It is
-`position: fixed; inset: 0; z-index: -1; pointer-events: none;` so it sits
-beneath every route and never intercepts clicks. Pages must not paint an
-opaque background over the body if they want the aura to show through.
-Performance:`pointermove` is throttled to one update per animation
-frame and writes only CSS variables (no React re-renders). Honors
-`prefers-reduced-motion` with a static centered gradient.
+(`AURA_TOKENS`). Adjust particle count, lifespan, or expansion speed there.
+Colors reference semantic CSS variables from `index.css` (`--gold`, `--primary`).
+Logic Swap: Particles are spawned at the cursor position and move outward
+to create a "light source" diffusion effect.
+Mount-point: Mounted once at the top of `<App>` in `src/App.tsx`.
+Performance: Uses requestAnimationFrame and an off-screen spawning logic.
+Honors `prefers-reduced-motion` with a static centered state.
 */
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  // Primary (Gold) - Brighter core + smooth multi-step falloff to prevent banding
-  primaryCore: "hsl(var(--gold) / 0.35)",
-  primaryMid: "hsl(var(--gold) / 0.18)",
-  primarySoft: "hsl(var(--gold) / 0.06)",
-  primaryEdgePct: "70%",
-
-  // Secondary (Primary color) - Increased opacity & gradual fade
-  secondaryCore: "hsl(var(--primary) / 0.25)",
-  secondaryMid: "hsl(var(--primary) / 0.12)",
-  secondaryEdgePct: "65%",
+  particleCount: 50,
+  spawnRate: 2, // Particles per frame
+  baseSpeed: 1.2,
+  maxLifespan: 100, // Frames
+  // Primary (Gold)
+  primaryColor: "var(--gold)",
+  // Secondary (Primary color)
+  secondaryColor: "var(--primary)",
 };
 
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+}
+
 export function AppAuraBackground() {
-  const ref = useRef<HTMLDivElement>(null);
-  const frame = useRef<number | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mouseRef = useRef({ x: 0, y: 0, active: false });
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -46,52 +48,102 @@ export function AppAuraBackground() {
   }, []);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    const el = ref.current;
-    if (!el) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    const onMove = (e: PointerEvent) => {
-      if (frame.current !== null) return;
-      frame.current = requestAnimationFrame(() => {
-        frame.current = null;
-        const x = (e.clientX / window.innerWidth) * 100;
-        const y = (e.clientY / window.innerHeight) * 100;
-        el.style.setProperty("--aura-x", `${x}%`);
-        el.style.setProperty("--aura-y", `${y}%`);
-      });
+    let animationFrameId: number;
+    let particles: Particle[] = [];
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (!mouseRef.current.active) {
+        mouseRef.current.x = canvas.width / 2;
+        mouseRef.current.y = canvas.height / 2;
+      }
     };
 
-    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("resize", resize);
+    resize();
+
+    const onMove = (e: PointerEvent) => {
+      mouseRef.current = { x: e.clientX, y: e.clientY, active: true };
+    };
+
+    if (!reducedMotion) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+    }
+
+    const createParticle = (): Particle => {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * AURA_TOKENS.baseSpeed + 0.5;
+      return {
+        x: mouseRef.current.x,
+        y: mouseRef.current.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0,
+        maxLife: Math.random() * AURA_TOKENS.maxLifespan + 50,
+        size: Math.random() * 2 + 1,
+        color: Math.random() > 0.5 ? AURA_TOKENS.primaryColor : AURA_TOKENS.secondaryColor,
+      };
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!reducedMotion) {
+        // Spawn new particles at cursor
+        for (let i = 0; i < AURA_TOKENS.spawnRate; i++) {
+          if (particles.length < AURA_TOKENS.particleCount) {
+            particles.push(createParticle());
+          }
+        }
+      }
+
+      particles = particles.filter((p) => {
+        p.life++;
+        if (p.life >= p.maxLife) return false;
+
+        // Move outward from source
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Calculate opacity based on lifespan (fading away)
+        const opacity = Math.max(0, 1 - p.life / p.maxLife);
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(var(--${p.color.includes("gold") ? "gold" : "primary"}), ${opacity * 0.4})`;
+        ctx.fill();
+
+        return true;
+      });
+
+      animationFrameId = requestAnimationFrame(draw);
+    };
+
+    draw();
+
     return () => {
+      window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(animationFrameId);
     };
   }, [reducedMotion]);
 
   return (
-    <div
-      ref={ref}
+    <canvas
+      ref={canvasRef}
       aria-hidden
       style={{
         position: "fixed",
         inset: 0,
         zIndex: -1,
         pointerEvents: "none",
-        ["--aura-x" as string]: "50%",
-        ["--aura-y" as string]: "50%",
-        backgroundImage: `
-          radial-gradient(circle at var(--aura-x) var(--aura-y),
-            ${AURA_TOKENS.primaryCore} 0%,
-            ${AURA_TOKENS.primaryMid} 25%,
-            ${AURA_TOKENS.primarySoft} 50%,
-            transparent ${AURA_TOKENS.primaryEdgePct}
-          ),
-          radial-gradient(circle at var(--aura-x) var(--aura-y),
-            ${AURA_TOKENS.secondaryCore} 0%,
-            ${AURA_TOKENS.secondaryMid} 35%,
-            transparent ${AURA_TOKENS.secondaryEdgePct}
-          )
-        `,
+        background: "transparent",
       }}
     />
   );
