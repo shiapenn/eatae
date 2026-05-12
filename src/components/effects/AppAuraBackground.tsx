@@ -15,12 +15,12 @@ import { useEffect, useRef, useState } from "react";
 const AURA_TOKENS = {
   particleCount: 50,
   spawnRate: 2, // Particles per frame
-  baseSpeed: 1.2,
+  baseSpeed: 0.4,
   maxLifespan: 100, // Frames
   // Primary (Gold)
   primaryColor: "var(--gold)",
   // Secondary (Primary color)
-  secondaryColor: "var(--primary)",
+  // secondaryColor: "var(--primary)",
 };
 
 interface Particle {
