@@ -11,7 +11,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
   return (
     <div
       className="flex flex-col items-center justify-center px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-background overflow-hidden"
-      style={{ height: "100%" }}
+      style={{ height: "100dvh" }}
     >
       {/* Manifesto content - English only, not translated */}
       <article className="max-w-2xl mx-auto text-center flex flex-col items-center min-h-0 flex-shrink">

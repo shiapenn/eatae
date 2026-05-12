@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -6,18 +5,10 @@ interface PageFlipIndicatorProps {
   onClick: () => void;
 }
 
-/**
- * Portalled to document.body so it escapes both the BookFlipContainer's
- * overflow:hidden and the rotateY 3D containing block (which would otherwise
- * hijack position:fixed). The inner overflow-hidden wrapper has been removed
- * so the hover curl expansion is never clipped.
- */
 export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
   const { t } = useLanguage();
 
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
+  return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -25,14 +16,13 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
             onClick={onClick}
             className="fixed z-raised w-12 h-12 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-tl-lg"
             style={{
-              // Flush with the viewport corner (only safe-area inset clearance).
-              bottom: "env(safe-area-inset-bottom, 0px)",
-              right: "env(safe-area-inset-right, 0px)",
+              bottom: "max(2rem, env(safe-area-inset-bottom, 0px) + 1rem)",
+              right: "max(2rem, env(safe-area-inset-right, 0px) + 1rem)",
             }}
             aria-label={t.hero.flipTooltip}
           >
-            {/* Paper curl effect — no overflow clipping now that we're portalled */}
-            <div className="absolute inset-0">
+            {/* Paper curl effect */}
+            <div className="absolute inset-0 overflow-hidden">
               {/* Base corner */}
               <div
                 className="absolute bottom-0 right-0 w-12 h-12 transition-all duration-300 ease-out group-hover:w-14 group-hover:h-14"
@@ -68,7 +58,6 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
           <p className="text-sm">{t.hero.flipTooltip}</p>
         </TooltipContent>
       </Tooltip>
-    </TooltipProvider>,
-    document.body,
+    </TooltipProvider>
   );
 }
