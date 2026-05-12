@@ -147,7 +147,7 @@ export function AppHeader({
 
   return (
     <header className="fixed top-0 left-0 right-0 z-sticky bg-background/80 backdrop-blur-sm border-b border-stone/10">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-header flex items-center justify-between">
         {/* Logo and Brand */}
         <button
           onClick={() => navigate("/")}

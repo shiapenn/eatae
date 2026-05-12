@@ -111,4 +111,16 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
+
+  /* ---------- Layout geometry ----------
+   * Single source of truth for the fixed AppHeader height.
+   * AppHeader (h-header), Index layout offset (pt-header), and
+   * BookFlipContainer (calc(100dvh - var(--header-height))) all read this. */
+  --header-height: 3.5rem;   /* 56px — matches AppHeader h-14 on mobile */
+}
+
+@media (min-width: 640px) {
+  :root {
+    --header-height: 4rem;   /* 64px — matches AppHeader sm:h-16 */
+  }
 }
