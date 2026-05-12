@@ -1,37 +1,35 @@
 /**
- * AppAuraBackground — Global cursor-following ambient layer.
- *
- * ## Modification Guide
- *
- * 1. **Design Tweak:** All visual constants are declared at the top of this file
- *    (`AURA_TOKENS`). Adjust gradient stops, alpha, or token references there
- *    without touching layout/event logic. Colors must reference semantic CSS
- *    variables from `index.css` (`--gold`, `--primary`, etc.) — never hex.
- *
- * 2. **Logic Swap:** To replace the implementation (e.g. WebGL/shader, Three.js,
- *    Lottie), keep the same export name and props contract (none) and replace
- *    only the body of this file. The single mount-point in `src/App.tsx` stays
- *    untouched.
- *
- * 3. **Mount-point:** Mounted once at the top of `<App>` in `src/App.tsx`. It is
- *    `position: fixed; inset: 0; z-index: -1; pointer-events: none;` so it sits
- *    beneath every route and never intercepts clicks. Pages must not paint an
- *    opaque background over the body if they want the aura to show through.
- *
- * 4. **Performance:** `pointermove` is throttled to one update per animation
- *    frame and writes only CSS variables (no React re-renders). Honors
- *    `prefers-reduced-motion` with a static centered gradient.
- */
-
+AppAuraBackground — Global cursor-following ambient layer.
+Modification Guide
+Design Tweak: All visual constants are declared at the top of this file
+(`AURA_TOKENS`). Adjust gradient stops, alpha, or token references there
+without touching layout/event logic. Colors must reference semantic CSS
+variables from `index.css` (`--gold`, `--primary`, etc.) — never hex.
+Logic Swap: To replace the implementation (e.g. WebGL/shader, Three.js,
+Lottie), keep the same export name and props contract (none) and replace
+only the body of this file. The single mount-point in `src/App.tsx` stays
+untouched.
+Mount-point: Mounted once at the top of `<App>` in `src/App.tsx`. It is
+`position: fixed; inset: 0; z-index: -1; pointer-events: none;` so it sits
+beneath every route and never intercepts clicks. Pages must not paint an
+opaque background over the body if they want the aura to show through.
+Performance:`pointermove` is throttled to one update per animation
+frame and writes only CSS variables (no React re-renders). Honors
+`prefers-reduced-motion` with a static centered gradient.
+*/
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  primaryStop: "hsl(var(--gold) / 0.1)",
-  primaryStopFalloff: "hsl(var(--gold) / 0.02)",
-  secondaryStop: "hsl(var(--primary) / 0.04)",
-  primaryFalloffPct: "25%",
-  primaryEdgePct: "60%",
-  secondaryEdgePct: "55%",
+  // Primary (Gold) - Brighter core + smooth multi-step falloff to prevent banding
+  primaryCore: "hsl(var(--gold) / 0.35)",
+  primaryMid: "hsl(var(--gold) / 0.18)",
+  primarySoft: "hsl(var(--gold) / 0.06)",
+  primaryEdgePct: "70%",
+
+  // Secondary (Primary color) - Increased opacity & gradual fade
+  secondaryCore: "hsl(var(--primary) / 0.25)",
+  secondaryMid: "hsl(var(--primary) / 0.12)",
+  secondaryEdgePct: "65%",
 };
 
 export function AppAuraBackground() {
@@ -77,13 +75,22 @@ export function AppAuraBackground() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 0,
+        zIndex: -1,
         pointerEvents: "none",
         ["--aura-x" as string]: "50%",
         ["--aura-y" as string]: "50%",
         backgroundImage: `
-          radial-gradient(circle at var(--aura-x) var(--aura-y), ${AURA_TOKENS.primaryStop}, ${AURA_TOKENS.primaryStopFalloff} ${AURA_TOKENS.primaryFalloffPct}, transparent ${AURA_TOKENS.primaryEdgePct}),
-          radial-gradient(circle at var(--aura-x) var(--aura-y), ${AURA_TOKENS.secondaryStop}, transparent ${AURA_TOKENS.secondaryEdgePct})
+          radial-gradient(circle at var(--aura-x) var(--aura-y),
+            ${AURA_TOKENS.primaryCore} 0%,
+            ${AURA_TOKENS.primaryMid} 25%,
+            ${AURA_TOKENS.primarySoft} 50%,
+            transparent ${AURA_TOKENS.primaryEdgePct}
+          ),
+          radial-gradient(circle at var(--aura-x) var(--aura-y),
+            ${AURA_TOKENS.secondaryCore} 0%,
+            ${AURA_TOKENS.secondaryMid} 35%,
+            transparent ${AURA_TOKENS.secondaryEdgePct}
+          )
         `,
       }}
     />
