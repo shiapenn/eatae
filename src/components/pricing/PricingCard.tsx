@@ -163,13 +163,15 @@ export function PricingCard({
     return "border border-gold/40 hover:border-gold hover:shadow-lg hover:scale-[1.02] transition-all duration-fast";
   };
 
+  // Surface rule: this card MUST use the opaque `bg-card` token because the
+  // global AppAuraBackground paints behind every page. Translucent fills
+  // (e.g. bg-gold/5) would let the aura bleed through and reduce contrast.
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-2xl p-6",
+        "relative flex flex-col rounded-2xl p-6 bg-card",
         getCardBorderClass(),
-        isPopular && !isCurrentTier && "bg-gold/5",
-        isCurrentTier && "bg-gold/5"
+        (isPopular || isCurrentTier) && "ring-1 ring-gold/30"
       )}
     >
       {/* Popular badge */}
