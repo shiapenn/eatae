@@ -1,44 +1,97 @@
-# Root Cause
+# Usability & Visual Consistency Pass
 
-This is **not a layering issue** — it's a **transparent-surface issue**.
+Focused on six related issues around the global aura, dropdown menu, button states, and disabled inputs.
 
-`AppAuraBackground` is correctly fixed at `z-index: -1` (behind page content but above the body's base background). On Menu / Billing pages, the cards use the opaque `bg-card` token, so the aura sits behind them. On Pricing, the `PricingCard` root has **no background fill** (only `border-gold/40`, with an optional `bg-gold/5` 5%-alpha tint when popular/current) → the fixed aura layer is fully visible *through* each card.
+## 1. Soften the global aura (Issues #1 & #6)
 
-The Account Settings "Email" disabled `<Input>` has the same problem: it uses `bg-stone/5` (5% alpha) — almost invisible against the live aura, defeating the disabled affordance.
+`src/components/effects/AppAuraBackground.tsx` currently paints a 35% gold core + 25% primary core that meet at the cursor. Both stops resolve to **the same gold token** (`--gold` and `--primary` both alias `--brand-gold-500`), so they stack to ~52% effective alpha at the center — strong enough to wash out body copy that uses `text-stone` / `text-muted-foreground` / `text-stone/X`.
 
-# Fixes
+Changes (single file, tokens at top):
 
-### 1. `src/components/pricing/PricingCard.tsx`
-Add `bg-card` to the card root so cards become opaque surfaces (consistent with Billing/Menu cards). Keep the existing `bg-gold/5` tint for popular/current — Tailwind merges and the later class wins; we'll express it as a single conditional so popular/current uses `bg-gold/5` *over* `bg-card` via stacking (use `bg-card` always; for popular/current use `bg-gold/5` instead — it has the gold wash but is too translucent over the aura, so we instead apply `bg-card` always and overlay tint via existing `border` + add a subtle inner `ring-gold/10` if needed). Concretely:
+- Lower center intensity:
+  - `primaryCore`: `0.35` → `0.18`
+  - `primaryMid`: `0.18` → `0.10`
+  - `primarySoft`: `0.06` → `0.03`
+  - `secondaryCore`: `0.25` → `0.10`
+  - `secondaryMid`: `0.12` → `0.05`
+- Push the falloff outward and add a soft inner plateau so the brightest pixel is no longer directly under the cursor:
+  - Primary stops: `0% → 15% → 40% → transparent 75%`
+  - Secondary stops: `0% → 30% → transparent 70%`
+- Add a `filter: blur(40px)` on the aura div for a softer, less granular gradient (cheap; layer is `pointer-events:none`, fixed, single repaint per frame).
+- Keep the existing `prefers-reduced-motion` static fallback — apply the new alpha values there too.
 
-```tsx
-className={cn(
-  "relative flex flex-col rounded-2xl p-6 bg-card",   // ← add bg-card
-  getCardBorderClass(),
-  (isPopular || isCurrentTier) && "ring-1 ring-gold/30",
-)}
+No semantic-token changes; the aura still references `--gold` / `--primary`.
+
+## 2. Dropdown menu hover & color (Issue #2)
+
+`src/components/UserDropdown.tsx`:
+
+- Remove the `text-primary focus:text-primary` override on the **Give Feedback** item so it inherits the same `text-foreground` / `focus:text-accent-foreground` as the other items. Keep the `MessageSquareHeart` icon; if a subtle accent is still desired, color only the icon (`text-gold`), not the label.
+
+For the "hover only works after re-opening" bug: this is the known Radix behavior where the first pointer position on open doesn't dispatch a `pointermove`, so no item gets focus until the user moves the cursor. Adding `modal={false}` to `<DropdownMenu>` and letting Radix manage focus normally is not enough on its own. The reliable fix is to pass `onCloseAutoFocus={(e) => e.preventDefault()}` on `<DropdownMenuContent>` *and* ensure no ancestor sets `pointer-events:none` while the menu is open. Concretely:
+
+- Add `modal={false}` to `<DropdownMenu>` in `UserDropdown.tsx`.
+- Add `onCloseAutoFocus={(e) => e.preventDefault()}` to `<DropdownMenuContent>`.
+- Verify in browser that the first hover after opening highlights the item.
+
+If the bug persists after this, the next step is to check whether `Sonner`/`Toaster` siblings are introducing `pointer-events` conflicts, but no change there yet.
+
+## 3. Hero CTA & disabled Email — layering vs. contrast (Issue #3)
+
+Confirmed via code read:
+
+- `Hero.tsx` CTA uses `<Button variant="hero">` → `bg-charcoal text-ivory` (opaque). Aura cannot render *above* it; what the user sees is the **adjacent ivory body bg taking the gold tint**, making the dark button feel "sunken into" a glowing field. Fix is contrast, not z-index:
+  - Add a soft surface ring around the CTA: wrap the existing Button in a div with `rounded-md ring-1 ring-charcoal/10` — no visual change to the button itself, just a subtle edge so it reads as a discrete control over the aura.
+  - No z-index change.
+- `AccountSettings.tsx` disabled Email field is already `bg-muted` after the previous pass, but `--muted` = `--brand-stone-200` (very light) and `text-stone` foreground is also light → low contrast on top of an aura tint. Fix:
+  - Switch the disabled value text from `text-stone` to `text-muted-foreground` (the dedicated paired token).
+  - Keep `bg-muted`; with the softer aura from §1 it will read correctly.
+
+No actual layering bug exists — `AppAuraBackground` is correctly fixed at `z-index: -1` inside the `#root` stacking context.
+
+## 4. Destructive button hover (Issue #4)
+
+`src/components/ui/button.tsx` `destructive` variant:
+
 ```
-(Drop the `bg-gold/5` overlays since they read as nearly-invisible over the aura; the gold ring + existing gold border preserves the "highlighted" affordance.)
-
-### 2. `src/pages/AccountSettings.tsx` — disabled Email input
-Replace `bg-stone/5` with the opaque muted token so the disabled state is clearly visible regardless of aura position:
-
-```tsx
-className="h-11 sm:h-12 bg-muted border-stone/20 text-stone cursor-not-allowed"
+border border-destructive text-destructive
+hover:bg-destructive/90 hover:text-primary-foreground
 ```
 
-### 3. Audit of other translucent surfaces — **no changes needed**
-Scanned all `bg-*/<alpha>` usages. The remaining translucent fills are intentional decorative tints (small badges, icon chips, hover states, modal backdrops) where the aura shows-through is harmless or desired:
-- `bg-gold/10` icon chips, `bg-primary/10` chips, `bg-muted/30..50` skeleton rows / hover states
-- Modal backdrops (`bg-charcoal/70 backdrop-blur-sm`) — opaque enough
-- Header/Footer (`bg-background/70 backdrop-blur-md`) — intentional glassmorphism
-- `Alert className="border-gold/30 bg-gold/5"` on Billing — sits inside an opaque `bg-card`, fine
+`--primary-foreground` = `--neutral-ink-on-gold` (near-black). On hover the label becomes **dark text on dark red bg** — the exact bug the user reported on "Delete your account".
 
-The rule going forward (to add as a comment in `PricingCard`):
-> Any element that is treated as a *content surface / card* (not a decorative tint, badge, or backdrop) MUST use the opaque `bg-card` (or `bg-background`) token, because the global `AppAuraBackground` paints behind every page.
+Fix: use the dedicated paired token.
 
-# Files Touched
-- `src/components/pricing/PricingCard.tsx` (1 className change)
-- `src/pages/AccountSettings.tsx` (1 className change on the disabled Email Input)
+```
+hover:bg-destructive hover:text-destructive-foreground
+```
 
-No changes to `AppAuraBackground.tsx`, `tailwind.config.ts`, `index.css`, business logic, i18n strings, or other components.
+`--destructive-foreground` = `--neutral-white` (light) → white-on-red on hover. Single edit in `button.tsx`; affects every destructive button consistently.
+
+## 5. Interactive-state audit (Issue #5)
+
+Quick audit of the `buttonVariants` cva and ad-hoc button class strings for token-pairing mismatches. Findings to fix in this pass:
+
+| Location | Current | Issue | Fix |
+|---|---|---|---|
+| `button.tsx` `destructive` | `hover:text-primary-foreground` | wrong pair (gold-fg over red) | `hover:text-destructive-foreground` (see §4) |
+| `button.tsx` `hero` | `bg-charcoal text-ivory hover:bg-charcoal/90` | OK, but no focus ring color hint | leave (no user complaint) |
+| `button.tsx` `gold` | `border text-charcoal ... hover:bg-gold/80` | missing `bg-gold` and `border-gold` — relies on inherited border color | add `bg-gold border-gold` so resting state matches its name |
+| `UserDropdown` Give Feedback | `text-primary focus:text-primary` | inconsistent with siblings | remove override (see §2) |
+| `AccountSettings` disabled Email text | `text-stone` over `bg-muted` | unpaired tokens | `text-muted-foreground` (see §3) |
+
+No other components flagged in this pass; deeper audit (modals, badges, inputs focus states) is out of scope here and can be a follow-up if desired.
+
+## Files touched
+
+- `src/components/effects/AppAuraBackground.tsx` (alpha + stops + blur)
+- `src/components/UserDropdown.tsx` (modal=false, onCloseAutoFocus, drop text-primary override)
+- `src/components/Hero.tsx` (wrap CTA with ring)
+- `src/pages/AccountSettings.tsx` (disabled Email → text-muted-foreground)
+- `src/components/ui/button.tsx` (destructive hover, gold variant fill)
+
+No changes to `index.css`, `tokens/primitives.css`, business logic, i18n strings, or routing.
+
+## Verification
+
+After implementing: load `/`, `/account/settings`, `/pricing`; move cursor across the page to confirm body text remains legible against the softer aura; open the avatar dropdown and confirm the first hover highlights an item and "Give Feedback" matches the others; hover the destructive button on Account Settings to confirm white-on-red.
