@@ -43,11 +43,7 @@ export function Manifesto({ onClose }: ManifestoProps) {
             It should be flexible, collaborative, and shared.
           </p>
 
-          <p>
-            We democratize fine dining—
-            <br />
-            so every table becomes a place to create, together.
-          </p>
+          <p>We democratize fine dining, so every table becomes a place to create, together.</p>
 
           <p className="italic text-muted-foreground pt-2 xs:pt-3 sm:pt-4">— Eatae</p>
         </div>
