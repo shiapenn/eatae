@@ -56,7 +56,7 @@ export function PricingSection({
 
       {/* Annual Billing Optimization Banner - Trigger #18 */}
       {showAnnualOptimization && (
-        <Alert className={cn("max-w-2xl mx-auto border-gold/30 bg-gold/5 py-4", dense ? "mb-4" : "mb-8")}>
+        <Alert className={cn("max-w-2xl mx-auto border-gold/30 bg-card py-4", dense ? "mb-4" : "mb-8")}>
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
             <span className="font-medium">
@@ -124,7 +124,7 @@ export function PricingSection({
 
       {/* Upgrade/Downgrade Note */}
       {!compact && (
-        <p className="text-center text-sm text-stone mt-6 max-w-2xl mx-auto">
+        <p className="text-center text-sm text-muted-foreground mt-6 max-w-2xl mx-auto">
           {t.pricing.upgradeDowngradeNote ||
             "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then."}
         </p>
@@ -132,7 +132,7 @@ export function PricingSection({
 
       {/* Trust badges */}
       {!compact && (
-        <div className="flex flex-wrap items-center justify-center gap-6 mt-8 text-sm text-stone">
+        <div className="flex flex-wrap items-center justify-center gap-6 mt-8 text-sm text-muted-foreground">
           <span className="flex items-center gap-2">
             <span className="text-gold">{"\u2713"}</span>
             {t.pricing.moneyBackGuarantee}

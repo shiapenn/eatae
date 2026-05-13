@@ -20,16 +20,16 @@ frame and writes only CSS variables (no React re-renders). Honors
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  // Primary (Gold) - Softer core, wider plateau, gentle falloff
-  primaryCore: "hsl(var(--gold) / 0.18)",
-  primaryMid: "hsl(var(--gold) / 0.10)",
-  primarySoft: "hsl(var(--gold) / 0.03)",
-  primaryEdgePct: "75%",
+  // Primary (Gold) - Soft, contained glow that does not wash out body text
+  primaryCore: "hsl(var(--gold) / 0.12)",
+  primaryMid: "hsl(var(--gold) / 0.06)",
+  primarySoft: "hsl(var(--gold) / 0.02)",
+  primaryEdgePct: "65%",
 
   // Secondary (Primary color) - Reduced for legibility under text
-  secondaryCore: "hsl(var(--primary) / 0.10)",
-  secondaryMid: "hsl(var(--primary) / 0.05)",
-  secondaryEdgePct: "70%",
+  secondaryCore: "hsl(var(--primary) / 0.06)",
+  secondaryMid: "hsl(var(--primary) / 0.03)",
+  secondaryEdgePct: "60%",
 };
 
 export function AppAuraBackground() {
