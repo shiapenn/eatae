@@ -257,9 +257,9 @@ export default function AccountBilling() {
                       {planSummary.name} • {planSummary.price}
                     </p>
                     {planSummary.renewal && (
-                      <p className="text-sm text-stone">{planSummary.renewal}</p>
+                      <p className="text-sm text-muted-foreground">{planSummary.renewal}</p>
                     )}
-                    <p className="text-sm text-stone mt-2">{planSummary.features}</p>
+                    <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
                   </div>
 
                   <div className="flex gap-2 pt-2">
