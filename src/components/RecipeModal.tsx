@@ -1,19 +1,22 @@
 import { X, Clock, Users, ChefHat, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dish } from "@/types/menu";
+import { Dish, MenuInput } from "@/types/menu";
 
 import { RecipeSafetyBanner } from "@/components/legal";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface RecipeModalProps {
   dish: Dish;
+  language: MenuInput["language"];
   onClose: () => void;
 }
 
-export function RecipeModal({ dish, onClose }: RecipeModalProps) {
+export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
   const { t } = useLanguage();
 
   if (!dish.recipe) return null;
+
+  const titleText = language === "cn" && dish.nameCn ? dish.nameCn : dish.name;
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
@@ -24,10 +27,7 @@ export function RecipeModal({ dish, onClose }: RecipeModalProps) {
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
         {/* Header */}
         <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
-          <div>
-            <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
-            {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
-          </div>
+          <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
           <button
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
