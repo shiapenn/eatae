@@ -20,16 +20,16 @@ frame and writes only CSS variables (no React re-renders). Honors
 import { useEffect, useRef, useState } from "react";
 
 const AURA_TOKENS = {
-  // Primary (Gold) - Brighter core + smooth multi-step falloff to prevent banding
-  primaryCore: "hsl(var(--gold) / 0.35)",
-  primaryMid: "hsl(var(--gold) / 0.18)",
-  primarySoft: "hsl(var(--gold) / 0.06)",
-  primaryEdgePct: "70%",
+  // Primary (Gold) - Softer core, wider plateau, gentle falloff
+  primaryCore: "hsl(var(--gold) / 0.18)",
+  primaryMid: "hsl(var(--gold) / 0.10)",
+  primarySoft: "hsl(var(--gold) / 0.03)",
+  primaryEdgePct: "75%",
 
-  // Secondary (Primary color) - Increased opacity & gradual fade
-  secondaryCore: "hsl(var(--primary) / 0.25)",
-  secondaryMid: "hsl(var(--primary) / 0.12)",
-  secondaryEdgePct: "65%",
+  // Secondary (Primary color) - Reduced for legibility under text
+  secondaryCore: "hsl(var(--primary) / 0.10)",
+  secondaryMid: "hsl(var(--primary) / 0.05)",
+  secondaryEdgePct: "70%",
 };
 
 export function AppAuraBackground() {
@@ -79,16 +79,18 @@ export function AppAuraBackground() {
         pointerEvents: "none",
         ["--aura-x" as string]: "50%",
         ["--aura-y" as string]: "50%",
+        filter: "blur(40px)",
         backgroundImage: `
           radial-gradient(circle at var(--aura-x) var(--aura-y),
             ${AURA_TOKENS.primaryCore} 0%,
-            ${AURA_TOKENS.primaryMid} 25%,
-            ${AURA_TOKENS.primarySoft} 50%,
+            ${AURA_TOKENS.primaryCore} 15%,
+            ${AURA_TOKENS.primaryMid} 40%,
+            ${AURA_TOKENS.primarySoft} 60%,
             transparent ${AURA_TOKENS.primaryEdgePct}
           ),
           radial-gradient(circle at var(--aura-x) var(--aura-y),
             ${AURA_TOKENS.secondaryCore} 0%,
-            ${AURA_TOKENS.secondaryMid} 35%,
+            ${AURA_TOKENS.secondaryMid} 30%,
             transparent ${AURA_TOKENS.secondaryEdgePct}
           )
         `,

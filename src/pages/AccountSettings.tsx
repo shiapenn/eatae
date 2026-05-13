@@ -223,7 +223,7 @@ export default function AccountSettings() {
                   type="email"
                   value={profile?.email || user?.email || ""}
                   disabled
-                  className="h-11 sm:h-12 bg-muted border-stone/20 text-stone cursor-not-allowed"
+                  className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
                 />
                 <p className="text-xs text-stone">
                   {t.account?.emailCantChange || "Email cannot be changed"}

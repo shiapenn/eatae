@@ -31,10 +31,12 @@ export function Hero({ onStart }: HeroProps) {
 
         {/* CTA */}
         <div className="opacity-0 animate-fade-up stagger-3 px-2">
-          <Button variant="hero" size="xl" onClick={onStart} className="group w-full sm:w-auto">
-            <span className="text-xs xs:text-sm sm:text-base">{t.hero.cta}</span>
-            <ArrowDown className="ml-2 h-3 w-3 xs:h-4 xs:w-4 transition-transform group-hover:translate-y-0.5" />
-          </Button>
+          <div className="inline-block rounded-md ring-1 ring-charcoal/10">
+            <Button variant="hero" size="xl" onClick={onStart} className="group w-full sm:w-auto">
+              <span className="text-xs xs:text-sm sm:text-base">{t.hero.cta}</span>
+              <ArrowDown className="ml-2 h-3 w-3 xs:h-4 xs:w-4 transition-transform group-hover:translate-y-0.5" />
+            </Button>
+          </div>
         </div>
 
         {/* Trust indicators */}

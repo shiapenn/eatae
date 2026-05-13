@@ -9,14 +9,14 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
-          "border border-destructive text-destructive hover:bg-destructive/90 hover:text-primary-foreground",
+          "border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground",
         outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         // Eatae custom variants
         hero: "bg-charcoal text-ivory font-serif text-base tracking-wide hover:bg-charcoal/90 hover:scale-[1.02] active:scale-[0.98]",
-        gold: "border text-charcoal font-serif text-base tracking-wide hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
+        gold: "bg-gold border border-gold text-charcoal font-serif text-base tracking-wide hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
         minimal:
           "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide",
         elegant:
