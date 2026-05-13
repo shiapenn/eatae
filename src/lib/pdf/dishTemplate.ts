@@ -15,7 +15,7 @@
  *   offscreen captures.
  */
 
-import { FONT_SERIF_EN, FONT_SERIF_CN, getFontFamily, formatCost } from "@/lib/pdf/colorUtils";
+import { FONT_SERIF_EN, getFontFamily, formatCost } from "@/lib/pdf/colorUtils";
 import { PDF_COLORS } from "@/tokens/pdf-primitives";
 import { A4_WIDTH, A4_HEIGHT } from "@/lib/pdf/types";
 
