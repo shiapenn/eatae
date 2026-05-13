@@ -42,7 +42,7 @@ interface InputData {
   date: string;
   currency: string;
   persons: number;
-  language: "en" | "cn" | "bilingual";
+  language: "en" | "cn";
   atmosphere?: string;
   atmosphereData?: {
     colorAccent?: string;

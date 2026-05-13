@@ -12,7 +12,7 @@
 export function generateSafeFilename(
   location: string,
   date: string,
-  language: "en" | "cn" | "bilingual"
+  language: "en" | "cn"
 ): string {
   // Normalize and sanitize location
   let sanitizedLocation = location
@@ -37,7 +37,6 @@ export function generateSafeFilename(
   const languageMap: Record<string, string> = {
     en: "English",
     cn: "Chinese",
-    bilingual: "Bilingual",
   };
   const languageLabel = languageMap[language] || "English";
 

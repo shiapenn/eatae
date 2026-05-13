@@ -30,7 +30,7 @@ const MenuInputSchema = z
     persons: z.number().int().min(1).max(50),
     devices: z.array(z.string().max(100)).max(20),
     specialIngredient: z.string().max(200),
-    language: z.enum(["en", "cn", "bilingual"]),
+    language: z.enum(["en", "cn"]),
     atmosphere: z.string().max(50).optional(),
     atmosphereData: AtmosphereDataSchema.optional(),
     allergens: z.array(z.string().max(50)).max(20).optional(),

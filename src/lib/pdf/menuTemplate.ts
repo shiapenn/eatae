@@ -77,7 +77,7 @@ export interface MenuTemplateInput {
     /** Currency symbol or code, rendered as-is before the amount. */
     currency: string;
     persons: number;
-    language: "en" | "cn" | "bilingual";
+    language: "en" | "cn";
   };
   template: PdfTemplate;
   sizing: DishGridConfig;
@@ -92,7 +92,6 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
   const { menu, input, template, sizing, i18n } = params;
 
   const isChinese = input.language === "cn";
-  const isBilingual = input.language === "bilingual";
   const fontSerif = isChinese ? FONT_SERIF_CN : FONT_SERIF_EN;
 
   // Border / pattern colors
@@ -139,10 +138,6 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
       const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
       const dishNameFont = getFontFamily(dishNameText, isChinese);
       const paddedIndex = String(index + 1).padStart(2, "0");
-      const bilingualCnName =
-        isBilingual && dish.nameCn
-          ? `<br/><span style="font-size: ${sizing.dishNameCnSize}; opacity: 0.6; font-family: ${FONT_SERIF_CN};">${dish.nameCn}</span>`
-          : "";
       return `<div style="padding-bottom: ${sizing.dishPadding}; margin-bottom: ${sizing.dishMargin};">
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
           <tbody>
@@ -151,7 +146,7 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
                 <span style="font-size: ${sizing.dishNumberSize}; opacity: 0.2; font-weight: 300; font-family: ${FONT_SERIF_EN};">${paddedIndex}</span>
               </td>
               <td style="vertical-align: top;">
-                <span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>${bilingualCnName}
+                <span style="font-size: ${sizing.dishNameSize}; font-weight: 500; font-family: ${dishNameFont};">${dishNameText}</span>
               </td>
               <td style="vertical-align: top; text-align: right; white-space: nowrap;">
                 <span style="font-size: ${sizing.dishCostSize}; color: ${template.accentColor}; font-family: ${FONT_SERIF_EN};">${input.currency}${formatCost(dish.cost)}</span>
@@ -181,11 +176,6 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
         <header style="text-align: center; margin-bottom: ${sizing.headerMargin};">
           <p style="color: ${template.accentColor}; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 12px; margin-top: 0; font-family: ${FONT_SERIF_EN};">${i18n.carteBlancheLabel}</p>
           <h1 style="font-size: ${sizing.titleSize}; margin-bottom: 8px; font-weight: 500; line-height: 1.3; margin-top: 0; font-family: ${titleFont};">${titleText}</h1>
-          ${
-            isBilingual && menu.carteBlanche.phraseCn
-              ? `<p style="font-size: ${sizing.subtitleSize}; opacity: 0.7; margin-bottom: 8px; margin-top: 0; font-family: ${FONT_SERIF_CN};">${menu.carteBlanche.phraseCn}</p>`
-              : ""
-          }
           <p style="font-size: ${sizing.subtitleSize}; color: ${template.accentColor}; margin: 0;">${menu.carteBlanche.symbol}</p>
           ${culturalBadgeHtml}
         </header>
