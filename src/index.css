@@ -54,7 +54,10 @@
 
     /* Eatae custom aliases */
     --ivory: var(--brand-ivory-50);
-    --stone: var(--brand-stone-400);
+    /* `--stone` is used as text (AA-compliant mid-tone) AND for subtle
+       borders/dividers via opacity (border-stone/10, bg-stone/5). The
+       darker text value also produces slightly more legible borders. */
+    --stone: var(--neutral-muted-mid);
     --stone-light: var(--brand-stone-200);
     --stone-border: var(--brand-stone-100);
     --charcoal: var(--brand-ink-900);
