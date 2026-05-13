@@ -495,8 +495,7 @@
   },
   "menuLanguages": {
     "en": "English",
-    "cn": "Chinese",
-    "bilingual": "Bilingual"
+    "cn": "Chinese"
   },
   "preferences": {
     "title": "Preferences",

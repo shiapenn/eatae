@@ -18,7 +18,7 @@ export interface MenuInput {
   persons: number;
   devices: string[];
   specialIngredient: string;
-  language: "en" | "cn" | "bilingual";
+  language: "en" | "cn";
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
   allergens?: string[];
@@ -242,10 +242,11 @@ export const CURRENCIES = [
   { code: "ZWL", symbol: "Z$", name: "Zimbabwean Dollar" },
 ] as const;
 
+// Future expansion: add new single-select languages here.
+// `MenuInput.language` is a string-literal union — keep these `code` values in sync.
 export const LANGUAGES = [
   { code: "en", name: "English" },
   { code: "cn", name: "\u4E2D\u6587" },
-  { code: "bilingual", name: "Bilingual" },
 ] as const;
 
 // Currency detection based on location (fast offline heuristics)

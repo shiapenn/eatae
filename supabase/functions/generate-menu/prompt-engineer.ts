@@ -339,7 +339,7 @@ Executive Chef of ${sanitizeForPrompt(input.location)}. World-class mastery. Ide
 
 # Context
 - **Location & Season**: ${sanitizeForPrompt(input.location)} on ${input.date}. Ingredients must be IN SEASON and LOCALLY AVAILABLE.
-- **Language**: ${input.language === "cn" ? "Chinese only" : input.language === "bilingual" ? "Bilingual" : "English only"}
+- **Language**: ${input.language === "cn" ? "Chinese only" : "English only"}
 - **Equipment/Ingredient**: ${input.devices.join(", ")}; Special: ${sanitizeForPrompt(input.specialIngredient || "None")}
 
 ${budgetContext}${tableContext}${atmosphereContext}

@@ -143,12 +143,17 @@ export function MenuModalsStack({
         !showRecipeTeaser &&
         !showRecipeAuthGate &&
         subscription.canViewFullRecipes() && (
-          <RecipeModal dish={selectedDish} onClose={() => setSelectedDish(null)} />
+          <RecipeModal
+            dish={selectedDish}
+            language={input.language}
+            onClose={() => setSelectedDish(null)}
+          />
         )}
 
       {selectedDish && showRecipeAuthGate && !user && (
         <RecipeAuthGate
           dish={selectedDish}
+          language={input.language}
           onClose={() => {
             setShowRecipeAuthGate(false);
             setSelectedDish(null);
@@ -167,6 +172,7 @@ export function MenuModalsStack({
       {selectedDish && showRecipeTeaser && user && (
         <RecipeTeaser
           dish={selectedDish}
+          language={input.language}
           onClose={() => {
             setShowRecipeTeaser(false);
             setSelectedDish(null);

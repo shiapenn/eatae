@@ -3,11 +3,12 @@
 
 import { Lock, ChefHat, List, BookOpen, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dish } from "@/types/menu";
+import { Dish, MenuInput } from "@/types/menu";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface RecipeAuthGateProps {
   dish: Dish;
+  language: MenuInput["language"];
   onClose: () => void;
   onSignUp: () => void;
   onContinueAsGuest: () => void;
@@ -15,11 +16,14 @@ interface RecipeAuthGateProps {
 
 export function RecipeAuthGate({
   dish,
+  language,
   onClose,
   onSignUp,
   onContinueAsGuest,
 }: RecipeAuthGateProps) {
   const { t } = useLanguage();
+
+  const titleText = language === "cn" && dish.nameCn ? dish.nameCn : dish.name;
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
@@ -30,10 +34,7 @@ export function RecipeAuthGate({
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
         {/* Header */}
         <div className="bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
-          <div>
-            <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
-            {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
-          </div>
+          <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
           <button
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal active:text-charcoal/70 transition-colors"

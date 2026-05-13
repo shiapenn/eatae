@@ -1,64 +1,66 @@
-## Accessibility Audit — Font Color & Size
+# Remove "Bilingual" menu language + recipe modal cleanup
 
-### Findings
+## Issue analysis
 
-**Tokens (resolved against `--background: ivory 48 50% 98%` ≈ #FCFAF1)**
+### Q1 — Remove "Bilingual" from Menu Language
+The `language` field is currently typed `"en" | "cn" | "bilingual"` in 7 places (frontend types, PDF templates, edge function types, ExportPdfDialog). The selectable options are sourced from `LANGUAGES` in `src/types/menu.ts` and the labels live in `src/i18n/locales/{en,zh}.json` (`languages.bilingual`). To leave room for future single-select languages, we keep the existing `LANGUAGES` array shape (just drop the `"bilingual"` entry) and keep the `language` union as a string-literal union — adding a new language later is a one-line addition to both.
 
-| Token | HSL | Approx hex | Contrast on ivory | WCAG AA (4.5 normal / 3 large) |
-|---|---|---|---|---|
-| `--foreground` (charcoal/ink-900) | 0 0% 17% | #2B2B2B | ~13:1 | ✅ |
-| `--muted-foreground` (neutral-muted-mid) | 30 10% 38% | #6B6258 | ~5.6:1 | ✅ AA normal |
-| `--stone` / `text-stone` (brand-stone-400) | 38 14% 68% | #BDB3A0 | **~1.9:1** | ❌ fails everywhere |
-| `text-stone/70` | derived | even lighter | **~1.5:1** | ❌ fails |
-| `text-gold` / `--primary` (brand-gold-500) | 42 42% 59% | #C9A961 | **~2.1:1** | ❌ fails as text on ivory |
-| `text-stone-light` (brand-stone-200) | 40 20% 92% | — | **~1.1:1** | ❌ unreadable as text |
-| `--primary-foreground` on `bg-primary` | ink-on-gold #262626 on #C9A961 | — | ~5.0:1 | ✅ AA |
+### Q2 — Single-line title in Recipe modals
+`RecipeModal`, `RecipeTeaser`, and `RecipeAuthGate` all render an `<h2>{dish.name}` plus a second line `{dish.nameCn && <p>{dish.nameCn}</p>}`. Once Bilingual is gone, the title should follow the active menu language: show `dish.nameCn` when `input.language === "cn"`, otherwise `dish.name`. We thread the active `language` into the three modals (already available in `MenuModalsStack` via `input.language`).
 
-**Critical issues**
+### Q3 — Menu Details no longer renders both languages
+Two leftover bilingual branches:
+- `src/components/MenuOutput.tsx` lines 100–104 (carte blanche secondary `phraseCn` line under bilingual).
+- `src/components/menu-output/MenuDishList.tsx` lines 62–66 (per-dish `nameCn` secondary line under bilingual).
+Both branches become dead code and should be removed. `isChinese` in `MenuOutput` simplifies to `language === "cn"`.
 
-1. **`text-stone` is used as body/helper text in 40+ places** (AppHeader nav, Hero subtitle, MenuLibrary subtitle/empty/dates, MenuOutput price label, AccountSettings/Billing helper notes, AuthModal, Recipe modals, GeneratingState, LocationInput hint, EquipmentAccordion/PreferencesAccordion labels, SeasonalAtmosphereSelector, FeedbackModal, AuthModal divider, FeatureGateModal, etc.). At ~1.9:1 it fails AA across the board — this is the dominant readability defect.
-2. **Decorative opacity variants** `text-stone/70`, `text-stone/40` (LanguageSwitcher pipe, MenuLibrary subtitle, PreferencesAccordion) push contrast even lower; some are pure decoration but the LanguageSwitcher inactive label is interactive text.
-3. **`text-gold` used as text** on ivory (LocationInput active locate icon; some hover states) is 2.1:1 — fails for text. Acceptable only at large icon sizes (≥24px) under WCAG non-text rule (3:1) — most of these are 14–20px.
-4. **`text-stone-light` rendered as text** in EquipmentAccordion equipment description (line 200) — effectively invisible.
-5. **Type sizes**: smallest in JSX is `text-xs` = 12px (no sub-12px hits found, good). However many `text-xs` paragraphs are also `text-stone` *and* `font-serif` (Cormorant Garamond) — 12px serif at 1.9:1 is the worst pairing in the app (AccountSettings/Billing helper notes, Hero feature row, accordions, LocationInput hint).
-6. **Body default is `font-serif`** (`body { @apply font-serif }`). Cormorant Garamond at small sizes (≤14px) reads thin even at full contrast; helper/UI microcopy should use `font-sans` (DM Sans is already loaded but rarely applied).
+### Q4 — RecipeTeaser hidden behind the header (Free plan only — confirmed)
+**Root cause:** `src/components/RecipeTeaser.tsx` line 33 uses `z-raised` (=10), while `AppHeader` is `z-sticky` (=150). The teaser's fixed-position container therefore sits **below** the header. `RecipeModal` (paid users) and `RecipeAuthGate` (guests) both correctly use `z-modal` (=500), so the bug is exclusive to the Free-tier authenticated path. Fix: change `z-raised` → `z-modal` in `RecipeTeaser.tsx`.
 
-### Plan
+The token scale (from `src/tokens/primitives.css`) is unchanged: base 0 / raised 10 / sticky 150 / dropdown 300 / overlay 400 / modal 500 / toast 600 / tooltip 700.
 
-**1. Token-level fix (single high-leverage change)**
-Repoint the `--stone` semantic alias used for *text* so `text-stone` stops failing. Two-token split:
-- Keep `--stone` (= `--brand-stone-400`) as a **surface/border** token only (`border-stone/10`, `bg-stone-light` keep working through opacity).
-- Update the Tailwind `text-stone` utility (in `tailwind.config.ts`) to map to a darker primitive, OR introduce `--stone-text` = `--neutral-muted-mid` (38% L, ~5.6:1). Recommended approach: **deprecate `text-stone` and migrate call sites to `text-muted-foreground`** — same visual intent, already AA-compliant, already token-driven.
+---
 
-**2. Component-level migration (zero-string, presentation only)**
-Replace `text-stone` → `text-muted-foreground` in all text contexts across:
-- `src/components/AppHeader.tsx` (nav links, log-in button)
-- `src/components/Hero.tsx` (subtitle, feature row)
-- `src/components/MenuOutput.tsx`, `MenuFeedback.tsx`, `ShareMenuPopover.tsx`
-- `src/components/InputForm.tsx`, `LocationInput.tsx`, `SeasonalAtmosphereSelector.tsx`
-- `src/components/EquipmentAccordion.tsx`, `PreferencesAccordion.tsx`
-- `src/components/RecipeModal.tsx`, `RecipeTeaser.tsx`, `RecipeAuthGate.tsx`
-- `src/components/auth/PasswordStepForm.tsx`, `auth/CheckEmailView.tsx`, `AuthModal.tsx`
-- `src/components/FeedbackModal.tsx`, `FeatureGateModal.tsx`, `GeneratingState.tsx`, `LanguageSwitcher.tsx`
-- `src/pages/MenuLibrary.tsx`, `MenuView.tsx`, `AccountSettings.tsx`, `AccountBilling.tsx`
-Convert `text-stone/70`, `text-stone/40` decorative dividers to `text-muted-foreground/60` or `border-border`.
-Change EquipmentAccordion's `text-stone-light` description (line 200) to `text-muted-foreground`.
+## Files to modify
 
-**3. Gold-as-text fix**
-- LocationInput "locating" icon: keep gold but ensure ≥24px or pair with sr-only label.
-- Audit `hover:text-gold` on `<button>` text — for resting/labeled buttons prefer `hover:text-primary` only when paired with a gold underline/border so contrast stays acceptable; otherwise switch to `hover:text-foreground`.
+**Frontend types & options**
+- `src/types/menu.ts` — remove `"bilingual"` from `LANGUAGES` and from the `MenuInput.language` union (kept as string-literal union for future expansion).
+- `src/i18n/locales/en.json`, `src/i18n/locales/zh.json` — remove `languages.bilingual` key.
 
-**4. Type & font fixes**
-- For helper microcopy currently `text-xs` + serif, switch to `text-xs font-sans` (or bump to `text-sm`) so 12px is set in DM Sans, not Cormorant Garamond. Targets: AccountSettings/Billing helper paragraphs, accordion labels, LocationInput hint, SeasonalAtmosphereSelector hints, Hero feature row.
-- Optional: add a global rule that all `<p>` and form helper text inherit `font-sans`, keeping serif on headings, hero copy, and Manifesto.
+**Menu rendering (Q3)**
+- `src/components/MenuOutput.tsx` — remove the bilingual `phraseCn` block; simplify `isChinese`/`fontClass`.
+- `src/components/menu-output/MenuDishList.tsx` — remove the bilingual secondary `nameCn` block; tighten `language` prop type.
 
-**5. Verification**
-- After migration, grep should return zero `text-stone\b` text usages (only `border-stone/*`, `bg-stone-*` may remain).
-- Spot-check Pricing, Account, Menu, Hero, accordions for visible regressions against the aura background.
-- No business logic, i18n, backend, or token-primitive value changes — only semantic re-aliasing and class swaps.
+**Recipe dialogs (Q2 + Q4)**
+- `src/components/RecipeModal.tsx` — accept `language` prop; render either `dish.name` or `dish.nameCn` (single line). Drop the `<p>{dish.nameCn}</p>` second line.
+- `src/components/RecipeTeaser.tsx` — same single-line title change; **change `z-raised` → `z-modal`** (Q4 fix).
+- `src/components/RecipeAuthGate.tsx` — same single-line title change.
+- `src/components/menu-output/MenuModalsStack.tsx` — pass `input.language` down to the three modals.
 
-### Files expected to change
+**PDF export pipeline**
+- `src/lib/pdf/dishTemplate.ts` — drop `"bilingual"` from union; remove `isBilingual` branch (always treat as single-language).
+- `src/lib/pdf/menuTemplate.ts` — same: drop `isBilingual`, the carte-blanche bilingual block, and the per-dish bilingual name span.
+- `src/lib/pdf/pdfUtils.ts` — drop `"bilingual"` from the union and from the `bilingual: "Bilingual"` label map.
+- `src/components/ExportPdfDialog.tsx` — drop `"bilingual"` from the prop union.
 
-- `tailwind.config.ts` (remap or remove `text-stone` text utility) — or keep `text-stone` and only swap call sites.
-- ~20 component/page files listed above (class-name swaps only).
-- No edits to `src/index.css` color values, `src/tokens/primitives.css`, business logic, or i18n strings.
+**Edge function (keeps wire-format aligned)**
+- `supabase/functions/generate-menu/types.ts` — drop `"bilingual"` from `MenuInput.language` union.
+- `supabase/functions/generate-menu/prompt-engineer.ts` — simplify the prompt's Language line to `Chinese only` / `English only` (removes the bilingual ternary).
+- `supabase/functions/generate-menu/menu-schema.ts` / `validation.ts` — verify and update the Zod enum to `["en","cn"]` if it currently lists `"bilingual"` (will check during implementation).
+
+**Compatibility note (no migration needed):** Existing saved menus that were generated with `language: "bilingual"` will still render — the rendering simply falls back to the English path because neither `=== "cn"` nor a bilingual branch matches. We won't widen runtime checks; the union is closed to `"en" | "cn"` going forward. If any existing saved menus need to keep showing bilingual content, that's out of scope for this change (the user accepted the removal).
+
+**Out of scope:** `src/hooks/useNominatimSearch.ts` and `src/components/LocationInput.tsx` mention "bilingual" only in comments referring to **location search** (English + Chinese place names) — unrelated to menu language. Left unchanged.
+
+---
+
+## Verification checklist
+
+1. Language `<Select>` in `InputForm` shows only English / 中文.
+2. Generated menu page no longer renders any second-language line under the carte-blanche heading or under any dish name.
+3. Clicking "View Recipe":
+   - English menu → modal title is one line, English.
+   - Chinese menu → modal title is one line, Chinese.
+4. Free-tier authenticated user sees the RecipeTeaser **above** the header (no clipping).
+5. PDF export for both `en` and `cn` renders single-language titles; no leftover commas/parenthetical CN names.
+6. Edge function call with `language: "en"` and `language: "cn"` succeeds; passing `"bilingual"` is rejected by the Zod validator.

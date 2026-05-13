@@ -20,7 +20,7 @@ export interface MenuInput {
   persons: number;
   devices: string[];
   specialIngredient: string;
-  language: "en" | "cn" | "bilingual";
+  language: "en" | "cn";
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
   allergens?: string[];

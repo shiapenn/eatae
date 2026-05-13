@@ -15,7 +15,7 @@
  *   offscreen captures.
  */
 
-import { FONT_SERIF_EN, FONT_SERIF_CN, getFontFamily, formatCost } from "@/lib/pdf/colorUtils";
+import { FONT_SERIF_EN, getFontFamily, formatCost } from "@/lib/pdf/colorUtils";
 import { PDF_COLORS } from "@/tokens/pdf-primitives";
 import { A4_WIDTH, A4_HEIGHT } from "@/lib/pdf/types";
 
@@ -73,7 +73,7 @@ export interface DishTemplateInput {
   /** 0-based dish index. */
   dishIndex: number;
   totalDishes: number;
-  language: "en" | "cn" | "bilingual";
+  language: "en" | "cn";
   i18n?: DishTemplateI18n;
 }
 
@@ -94,7 +94,6 @@ const DEFAULT_I18N: Required<DishTemplateI18n> = {
 export function buildDishHtml(input: DishTemplateInput): string {
   const { dish, dishIndex: i, totalDishes, language } = input;
   const isChinese = language === "cn";
-  const isBilingual = language === "bilingual";
   const i18n = { ...DEFAULT_I18N, ...(input.i18n ?? {}) };
   // Cost is computed but not rendered on the dish page; keep formatter
   // call so future layouts can show price without re-introducing drift.
@@ -103,7 +102,6 @@ export function buildDishHtml(input: DishTemplateInput): string {
   const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
   const fontFamily = getFontFamily(dishNameText, isChinese);
   const englishFontFamily = FONT_SERIF_EN;
-  const chineseFontFamily = FONT_SERIF_CN;
 
   // --- Ingredients ---
   const rawIngredients = dish.recipe?.ingredients
@@ -214,15 +212,8 @@ export function buildDishHtml(input: DishTemplateInput): string {
     <div style="text-align: center; margin-bottom: 24px;">
       <p style="font-size: 10px; color: ${PDF_COLORS.inkFaint}; margin-bottom: 8px; letter-spacing: 0.05em;">${counterText}</p>
       <h1 style="font-size: 26px; font-weight: 500; margin: 0 0 8px 0; color: ${PDF_COLORS.inkDeepest}; font-family: ${fontFamily};">
-        ${dish.name}${isBilingual && dish.nameCn ? `, ${dish.nameCn}` : ""}
+        ${dishNameText}
       </h1>
-      ${
-        !isBilingual && dish.nameCn && isChinese
-          ? ""
-          : dish.nameCn && !isBilingual
-            ? `<p style="font-size: 18px; color: ${PDF_COLORS.inkLight}; margin: 0; font-family: ${chineseFontFamily};">${dish.nameCn}</p>`
-            : ""
-      }
     </div>
 
     <div style="background: ${PDF_COLORS.goldOverlaySm}; border: 1px solid ${PDF_COLORS.goldOverlayMd}; padding: 10px 14px; margin-bottom: 24px;">

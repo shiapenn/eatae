@@ -84,9 +84,9 @@ describe("buildMenuHtml", () => {
     expect(build()).toBe(build());
   });
 
-  it("shows phraseCn in bilingual mode", () => {
-    const html = build({ input: { ...FIXTURE_INPUT, language: "bilingual" } });
-    expect(html).toContain("宁静盛宴");
+  it("does not render a second-language title (bilingual removed)", () => {
+    const html = build({ input: { ...FIXTURE_INPUT, language: "en" } });
+    expect(html).not.toContain("宁静盛宴");
   });
 
   it("shows phraseCn title in cn mode", () => {

@@ -75,9 +75,10 @@ describe("buildDishHtml", () => {
     expect(html).not.toContain("Ingredients");
   });
 
-  it("renders bilingual dish title inline", () => {
-    const html = build({ language: "bilingual" });
-    expect(html).toContain("Duck Confit, 油封鸭");
+  it("renders single-language dish title only (bilingual removed)", () => {
+    const html = build({ language: "en" });
+    expect(html).toContain("Duck Confit");
+    expect(html).not.toContain("Duck Confit, 油封鸭");
   });
 
   it("is deterministic", () => {

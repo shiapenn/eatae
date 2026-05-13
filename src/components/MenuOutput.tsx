@@ -77,7 +77,7 @@ export function MenuOutput({
   const currency = CURRENCIES.find((c) => c.code === input.currency);
   const symbol = currency?.symbol || "$";
 
-  const isChinese = input.language === "cn" || input.language === "bilingual";
+  const isChinese = input.language === "cn";
   const fontClass = isChinese ? "font-serif-cn" : "font-serif";
 
   return (
@@ -97,11 +97,6 @@ export function MenuOutput({
           >
             {input.language === "cn" ? menu.carteBlanche.phraseCn : menu.carteBlanche.phrase}
           </h1>
-          {input.language === "bilingual" && menu.carteBlanche.phraseCn && (
-            <p className={cn("text-xl sm:text-2xl text-stone mb-2 sm:mb-3", fontClass)}>
-              {menu.carteBlanche.phraseCn}
-            </p>
-          )}
           <p className="text-gold text-base sm:text-lg">{menu.carteBlanche.symbol}</p>
         </header>
 

@@ -3,22 +3,25 @@
 
 import { Lock, ChefHat, Clock, Users, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dish } from "@/types/menu";
+import { Dish, MenuInput } from "@/types/menu";
 
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RecipeSafetyBanner } from "@/components/legal";
 
 interface RecipeTeaserProps {
   dish: Dish;
+  language: MenuInput["language"];
   onClose: () => void;
   onUpgrade: () => void;
   onMaybeLater: () => void;
 }
 
-export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeTeaserProps) {
+export function RecipeTeaser({ dish, language, onClose, onUpgrade, onMaybeLater }: RecipeTeaserProps) {
   const { t } = useLanguage();
 
   if (!dish.recipe) return null;
+
+  const titleText = language === "cn" && dish.nameCn ? dish.nameCn : dish.name;
 
   // Get first 2 ingredients and first step for teaser
   const ingredientsArray = Array.isArray(dish.recipe.ingredients)
@@ -30,7 +33,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
   const hasMoreContent = ingredientsArray.length > 2 || dish.recipe.steps.length > 1;
 
   return (
-    <div className="fixed inset-0 z-raised flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
@@ -38,10 +41,7 @@ export function RecipeTeaser({ dish, onClose, onUpgrade, onMaybeLater }: RecipeT
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
         {/* Header */}
         <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
-          <div>
-            <h2 className="text-2xl font-serif text-charcoal">{dish.name}</h2>
-            {dish.nameCn && <p className="text-lg font-serif text-stone">{dish.nameCn}</p>}
-          </div>
+          <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
           <button
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
