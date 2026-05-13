@@ -102,7 +102,6 @@ export function buildDishHtml(input: DishTemplateInput): string {
   const dishNameText = isChinese && dish.nameCn ? dish.nameCn : dish.name;
   const fontFamily = getFontFamily(dishNameText, isChinese);
   const englishFontFamily = FONT_SERIF_EN;
-  const chineseFontFamily = FONT_SERIF_CN;
 
   // --- Ingredients ---
   const rawIngredients = dish.recipe?.ingredients
