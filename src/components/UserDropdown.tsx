@@ -52,7 +52,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => setFeedbackOpen(true)} className="cursor-pointer">
-          <MessageSquareHeart className="w-4 h-4 mr-2 text-gold" />
+          <MessageSquareHeart className="w-4 h-4 mr-2" />
           {t.userMenu.giveFeedback}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
