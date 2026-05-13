@@ -110,6 +110,9 @@
     --tier-home-chef: var(--brand-gold-d300);
     --tier-pro-host: var(--brand-orange-d600);
 
+    /* Dark-mode override for the text/border stone alias */
+    --stone: var(--brand-stone-d400);
+
     /* Overlay (declared explicitly in dark; inherited value is fine but
        must be present so future tweaks can adjust dark-mode alpha). */
     --overlay: var(--overlay-base);
