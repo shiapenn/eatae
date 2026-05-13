@@ -9,12 +9,9 @@ export function Manifesto({ onClose }: ManifestoProps) {
   const { t } = useLanguage();
 
   return (
-    <div className="h-full w-full flex flex-col items-center justify-between px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-transparent">
-      {/* Spacer to balance the close button so the article stays vertically centered */}
-      <div aria-hidden className="shrink-0 h-10 sm:h-14" />
-
+    <div className="h-full w-full flex flex-col items-center px-4 xs:px-6 py-4 xs:py-6 sm:py-8 bg-transparent overflow-y-auto">
       {/* Manifesto content - English only, not translated */}
-      <article className="flex-1 min-h-0 overflow-y-auto w-full max-w-2xl mx-auto text-center flex flex-col items-center justify-center">
+      <article className="w-full max-w-2xl mx-auto text-center my-auto">
         <header className="mb-3 xs:mb-4 sm:mb-6">
           <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-2 xs:mb-3">
             Manifesto
