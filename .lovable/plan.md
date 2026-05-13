@@ -1,97 +1,43 @@
-# Usability & Visual Consistency Pass
+## Plan
 
-Focused on six related issues around the global aura, dropdown menu, button states, and disabled inputs.
+1. **Rebalance the global background tokens and aura blend**
+  - Review `src/index.css` and `src/tokens/primitives.css` together and adjust the semantic contrast pairings that are currently too close once the aura is visible behind the page.
+  - Keep the aura as the bottom-most layer, but reduce its effective contrast pressure by lightening the perceived center and tightening where the strongest glow is allowed to sit.
+  - Preserve the token-driven system: any aura color tuning will continue to reference semantic variables rather than hardcoded color values.
+2. **Fix pricing-page legibility at the component level**
+  - Update the Pricing page text that still sits directly on the transparent page background, especially the note under the cards and the trust-badge row.
+  - Replace weak text pairings like `text-stone` or low-opacity charcoal where they are now failing against the aura-backed page surface.
+  - Audit pricing-related translucent fills such as gold-tinted alerts/badges so they do not compound the glow and wash out nearby text.
+3. **Trace and fix the avatar dropdown hover bug at the primitive level**
+  - Correct the dropdown item state styling in `src/components/ui/dropdown-menu.tsx` so mouse hover uses the same visual highlight state as keyboard interaction.
+  - The likely root cause is that the primitive currently styles `focus:` only, while Radix pointer highlighting relies on `data-[highlighted]`; this is why the first-open hover can appear missing even though the menu itself opens correctly.
+  - Keep the fix centralized in the shared dropdown primitive so all dropdowns inherit the same behavior consistently.
+4. **Clean up dropdown color overrides in the avatar menu**
+  - Remove or normalize item-level color overrides in `src/components/UserDropdown.tsx` that can fight the shared hover/highlight colors.
+  - Ensure the “Give Feedback” and destructive sign-out rows both preserve correct resting contrast and correct highlighted contrast.
+5. **Run a focused interactive-state consistency pass**
+  - Verify the token pairings for hover, focus, highlighted, disabled, and destructive states on the components touched by this issue.
+  - Flag and fix nearby inconsistencies discovered during the same pass, but only where they share the same root cause: weak semantic contrast or primitive-level state styling.
 
-## 1. Soften the global aura (Issues #1 & #6)
+## Findings so far
 
-`src/components/effects/AppAuraBackground.tsx` currently paints a 35% gold core + 25% primary core that meet at the cursor. Both stops resolve to **the same gold token** (`--gold` and `--primary` both alias `--brand-gold-500`), so they stack to ~52% effective alpha at the center — strong enough to wash out body copy that uses `text-stone` / `text-muted-foreground` / `text-stone/X`.
+- **Pricing legibility issue:** the cards are now opaque, but some supporting text on the Pricing page still uses softer tokens like `text-stone` directly over the transparent page background, so the aura shows through behind the text and lowers readability.
+- **Additional contrast contributor:** some status surfaces still use translucent gold fills such as `bg-gold/5`, which can amplify the glow instead of containing it.
+- **Dropdown hover issue:** `DropdownMenuItem` currently defines `focus:bg-accent focus:text-accent-foreground` but not `data-[highlighted]:...`; pointer hover in Radix uses highlighted state, so the first-open hover feedback can fail visually even when the interaction is technically working.
 
-Changes (single file, tokens at top):
+## Technical details
 
-- Lower center intensity:
-  - `primaryCore`: `0.35` → `0.18`
-  - `primaryMid`: `0.18` → `0.10`
-  - `primarySoft`: `0.06` → `0.03`
-  - `secondaryCore`: `0.25` → `0.10`
-  - `secondaryMid`: `0.12` → `0.05`
-- Push the falloff outward and add a soft inner plateau so the brightest pixel is no longer directly under the cursor:
-  - Primary stops: `0% → 15% → 40% → transparent 75%`
-  - Secondary stops: `0% → 30% → transparent 70%`
-- Add a `filter: blur(40px)` on the aura div for a softer, less granular gradient (cheap; layer is `pointer-events:none`, fixed, single repaint per frame).
-- Keep the existing `prefers-reduced-motion` static fallback — apply the new alpha values there too.
+- Files expected to change:
+  - `src/index.css`
+  - `src/tokens/primitives.css`
+  - `src/components/effects/AppAuraBackground.tsx`
+  - `src/components/pricing/PricingSection.tsx`
+  - `src/pages/AccountBilling.tsx` (for matching translucent status surfaces if needed)
+  - `src/components/ui/dropdown-menu.tsx`
+  - `src/components/UserDropdown.tsx`
+- No backend or business-logic changes.
+- No raw color literals; all changes remain token-based and HSL-driven.
 
-No semantic-token changes; the aura still references `--gold` / `--primary`.
+## Review
 
-## 2. Dropdown menu hover & color (Issue #2)
-
-`src/components/UserDropdown.tsx`:
-
-- Remove the `text-primary focus:text-primary` override on the **Give Feedback** item so it inherits the same `text-foreground` / `focus:text-accent-foreground` as the other items. Keep the `MessageSquareHeart` icon; if a subtle accent is still desired, color only the icon (`text-gold`), not the label.
-
-For the "hover only works after re-opening" bug: this is the known Radix behavior where the first pointer position on open doesn't dispatch a `pointermove`, so no item gets focus until the user moves the cursor. Adding `modal={false}` to `<DropdownMenu>` and letting Radix manage focus normally is not enough on its own. The reliable fix is to pass `onCloseAutoFocus={(e) => e.preventDefault()}` on `<DropdownMenuContent>` *and* ensure no ancestor sets `pointer-events:none` while the menu is open. Concretely:
-
-- Add `modal={false}` to `<DropdownMenu>` in `UserDropdown.tsx`.
-- Add `onCloseAutoFocus={(e) => e.preventDefault()}` to `<DropdownMenuContent>`.
-- Verify in browser that the first hover after opening highlights the item.
-
-If the bug persists after this, the next step is to check whether `Sonner`/`Toaster` siblings are introducing `pointer-events` conflicts, but no change there yet.
-
-## 3. Hero CTA & disabled Email — layering vs. contrast (Issue #3)
-
-Confirmed via code read:
-
-- `Hero.tsx` CTA uses `<Button variant="hero">` → `bg-charcoal text-ivory` (opaque). Aura cannot render *above* it; what the user sees is the **adjacent ivory body bg taking the gold tint**, making the dark button feel "sunken into" a glowing field. Fix is contrast, not z-index:
-  - Add a soft surface ring around the CTA: wrap the existing Button in a div with `rounded-md ring-1 ring-charcoal/10` — no visual change to the button itself, just a subtle edge so it reads as a discrete control over the aura.
-  - No z-index change.
-- `AccountSettings.tsx` disabled Email field is already `bg-muted` after the previous pass, but `--muted` = `--brand-stone-200` (very light) and `text-stone` foreground is also light → low contrast on top of an aura tint. Fix:
-  - Switch the disabled value text from `text-stone` to `text-muted-foreground` (the dedicated paired token).
-  - Keep `bg-muted`; with the softer aura from §1 it will read correctly.
-
-No actual layering bug exists — `AppAuraBackground` is correctly fixed at `z-index: -1` inside the `#root` stacking context.
-
-## 4. Destructive button hover (Issue #4)
-
-`src/components/ui/button.tsx` `destructive` variant:
-
-```
-border border-destructive text-destructive
-hover:bg-destructive/90 hover:text-primary-foreground
-```
-
-`--primary-foreground` = `--neutral-ink-on-gold` (near-black). On hover the label becomes **dark text on dark red bg** — the exact bug the user reported on "Delete your account".
-
-Fix: use the dedicated paired token.
-
-```
-hover:bg-destructive hover:text-destructive-foreground
-```
-
-`--destructive-foreground` = `--neutral-white` (light) → white-on-red on hover. Single edit in `button.tsx`; affects every destructive button consistently.
-
-## 5. Interactive-state audit (Issue #5)
-
-Quick audit of the `buttonVariants` cva and ad-hoc button class strings for token-pairing mismatches. Findings to fix in this pass:
-
-| Location | Current | Issue | Fix |
-|---|---|---|---|
-| `button.tsx` `destructive` | `hover:text-primary-foreground` | wrong pair (gold-fg over red) | `hover:text-destructive-foreground` (see §4) |
-| `button.tsx` `hero` | `bg-charcoal text-ivory hover:bg-charcoal/90` | OK, but no focus ring color hint | leave (no user complaint) |
-| `button.tsx` `gold` | `border text-charcoal ... hover:bg-gold/80` | missing `bg-gold` and `border-gold` — relies on inherited border color | add `bg-gold border-gold` so resting state matches its name |
-| `UserDropdown` Give Feedback | `text-primary focus:text-primary` | inconsistent with siblings | remove override (see §2) |
-| `AccountSettings` disabled Email text | `text-stone` over `bg-muted` | unpaired tokens | `text-muted-foreground` (see §3) |
-
-No other components flagged in this pass; deeper audit (modals, badges, inputs focus states) is out of scope here and can be a follow-up if desired.
-
-## Files touched
-
-- `src/components/effects/AppAuraBackground.tsx` (alpha + stops + blur)
-- `src/components/UserDropdown.tsx` (modal=false, onCloseAutoFocus, drop text-primary override)
-- `src/components/Hero.tsx` (wrap CTA with ring)
-- `src/pages/AccountSettings.tsx` (disabled Email → text-muted-foreground)
-- `src/components/ui/button.tsx` (destructive hover, gold variant fill)
-
-No changes to `index.css`, `tokens/primitives.css`, business logic, i18n strings, or routing.
-
-## Verification
-
-After implementing: load `/`, `/account/settings`, `/pricing`; move cursor across the page to confirm body text remains legible against the softer aura; open the avatar dropdown and confirm the first hover highlights an item and "Give Feedback" matches the others; hover the destructive button on Account Settings to confirm white-on-red.
+The task "Fix pricing-page legibility at the component level" extends beyond just the pricing page itself; it addresses all instances across the platform featuring "weak text pairings"—such as text set in "stone" or low-opacity "charcoal"—like the phrase "Upgrade anytime for instant access. Downgrades take effect at your next billing date; keep your current benefits until then." These elements must all be rectified collectively to ensure usability.
