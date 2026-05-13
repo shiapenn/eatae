@@ -79,16 +79,18 @@ export function AppAuraBackground() {
         pointerEvents: "none",
         ["--aura-x" as string]: "50%",
         ["--aura-y" as string]: "50%",
+        filter: "blur(40px)",
         backgroundImage: `
           radial-gradient(circle at var(--aura-x) var(--aura-y),
             ${AURA_TOKENS.primaryCore} 0%,
-            ${AURA_TOKENS.primaryMid} 25%,
-            ${AURA_TOKENS.primarySoft} 50%,
+            ${AURA_TOKENS.primaryCore} 15%,
+            ${AURA_TOKENS.primaryMid} 40%,
+            ${AURA_TOKENS.primarySoft} 60%,
             transparent ${AURA_TOKENS.primaryEdgePct}
           ),
           radial-gradient(circle at var(--aura-x) var(--aura-y),
             ${AURA_TOKENS.secondaryCore} 0%,
-            ${AURA_TOKENS.secondaryMid} 35%,
+            ${AURA_TOKENS.secondaryMid} 30%,
             transparent ${AURA_TOKENS.secondaryEdgePct}
           )
         `,
