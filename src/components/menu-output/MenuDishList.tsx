@@ -59,11 +59,6 @@ export function MenuDishList({
                 >
                   {language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
                 </h3>
-                {language === "bilingual" && dish.nameCn && (
-                  <p className={cn("text-base sm:text-lg text-stone mt-1", fontClass)}>
-                    {dish.nameCn}
-                  </p>
-                )}
               </div>
               <span className={cn("text-lg sm:text-xl text-gold flex-shrink-0", fontClass)}>
                 {symbol}
