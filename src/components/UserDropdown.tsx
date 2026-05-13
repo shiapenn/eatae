@@ -33,11 +33,15 @@ export function UserDropdown({ user }: UserDropdownProps) {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none">
         <TierAvatarRing tier={tier} size={32} avatarUrl={avatarUrl} displayName={displayName} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
+      <DropdownMenuContent
+        align="end"
+        className="w-52"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         <DropdownMenuItem onClick={() => navigate("/account/settings")} className="cursor-pointer">
           <Settings className="w-4 h-4 mr-2" />
           {t.userMenu.accountSettings}
@@ -47,11 +51,8 @@ export function UserDropdown({ user }: UserDropdownProps) {
           {t.userMenu.billing}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => setFeedbackOpen(true)}
-          className="cursor-pointer text-primary focus:text-primary"
-        >
-          <MessageSquareHeart className="w-4 h-4 mr-2" />
+        <DropdownMenuItem onClick={() => setFeedbackOpen(true)} className="cursor-pointer">
+          <MessageSquareHeart className="w-4 h-4 mr-2 text-gold" />
           {t.userMenu.giveFeedback}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
