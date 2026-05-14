@@ -130,7 +130,7 @@ export function AppHeader({
                 onSignIn();
                 onNavigate?.();
               }}
-              className={`font-serif text-stone hover:text-charcoal text-sm h-9 ${vertical ? "w-full" : ""}`}
+              className={`font-serif text-sm h-9 ${vertical ? "w-full" : ""}`}
             >
               {t.header.logIn}
             </Button>
