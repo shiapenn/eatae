@@ -189,15 +189,34 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
           </p>
         </div>
 
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={handleDeleteClick}
-          disabled={!deletionState.enabled}
-          className="text-sm h-9 sm:h-10"
-        >
-          {t.deleteAccount?.button || "Delete your account"}
-        </Button>
+        {!deletionState.enabled && displayMessage ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0} className="inline-block">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDeleteClick}
+                  disabled
+                  className="text-sm h-9 sm:h-10 pointer-events-none"
+                >
+                  {t.deleteAccount?.button || "Delete your account"}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">{displayMessage}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={handleDeleteClick}
+            disabled={!deletionState.enabled}
+            className="text-sm h-9 sm:h-10"
+          >
+            {t.deleteAccount?.button || "Delete your account"}
+          </Button>
+        )}
       </div>
 
       <DeleteFeedbackDialog
