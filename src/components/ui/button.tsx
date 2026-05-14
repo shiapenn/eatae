@@ -7,20 +7,22 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99]",
         destructive:
-          "border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-[0.99] disabled:bg-destructive/30 disabled:text-destructive-foreground/70",
+        outline:
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground active:scale-[0.99]",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-[0.99]",
+        ghost: "hover:bg-accent hover:text-accent-foreground active:scale-[0.99]",
         link: "text-primary underline-offset-4 hover:underline",
         // Eatae custom variants
         hero: "bg-charcoal text-ivory font-serif text-base tracking-wide hover:bg-charcoal/90 hover:scale-[1.02] active:scale-[0.98]",
         gold: "bg-gold border border-gold text-charcoal font-serif text-base tracking-wide hover:bg-gold/80 hover:scale-[1.02] active:scale-[0.98]",
         minimal:
-          "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide",
+          "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide active:scale-[0.99]",
         elegant:
-          "bg-ivory text-charcoal border border-stone/30 hover:border-gold hover:shadow-sm font-serif tracking-wide",
+          "bg-ivory text-charcoal border border-stone/30 hover:border-gold hover:shadow-sm font-serif tracking-wide active:scale-[0.99]",
         // Unified icon-button (toolbar / action row icons)
         iconAction:
           "rounded-md text-stone hover:text-charcoal hover:bg-stone/10 active:bg-stone/20 disabled:hover:bg-transparent disabled:hover:text-stone",

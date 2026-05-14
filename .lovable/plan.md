@@ -1,113 +1,77 @@
-# Interaction Consistency Audit & Remediation Plan
+# Audit of Interaction Consistency Plan + Delete Account Regression Fix
 
-## 1. Findings (concrete inconsistencies)
+## A. Audit verdict against the original plan
 
-### A. Icon buttons in the same row disagree
-Menu Details action bar — three icons rendered side-by-side use three different hover languages:
-
-| Icon | File | Hover spec |
+| Plan item | Status | Notes |
 |---|---|---|
-| Thumbs up/down | `MenuFeedback.tsx:203,213` | `text-stone → text-foreground`, `bg-muted` |
-| Share | `ShareMenuPopover.tsx:66` | `text-stone → text-foreground`, `bg-muted` |
-| Re-generate | `menu-output/MenuActionsBar.tsx:97` | `text-stone → text-gold`, `bg-gold/5` |
+| Add `iconAction`, `navLink`, `linkMuted` variants | ✅ Done | Present in `button.tsx` |
+| Universal `active:scale-[0.99]` micro-press on remaining variants | ❌ **Missed** | Only `hero` / `gold` have press feedback; `default`, `secondary`, `outline`, `destructive`, `ghost`, `minimal`, `elegant` still lack it |
+| Adopt `iconAction` on Share / Regenerate / Feedback thumbs / close-X | ✅ Done | |
+| Replace ShareMenuPopover hand-rolled item buttons with `DropdownMenuItem` | ❌ **Missed** | Lines 79–102 still use raw `<button class="hover:bg-stone/5">`, so item-hover surface still diverges from `UserDropdown` (`bg-accent`) |
+| `AppHeader` Menu / Pricing → `navLink` | ✅ Done | |
+| Mobile Drawer nav items use `navLink` | ✅ Done | (rendered via shared `NavLinks` component) |
+| `LegalFooter` legal/support → `linkMuted asChild` | ✅ Done | |
+| `LanguageDropdown` trigger uses `linkMuted` | ✅ Done | |
+| Token cleanup: interactive copy → `text-stone`, helpers → `text-muted-foreground` | ⚠️ **Partial** | `LegalFooter` still uses `text-muted-foreground` for the bullet separators and copyright (acceptable: non-interactive), but `AppHeader` "Log in" ghost button still has hand-rolled `text-stone hover:text-charcoal` instead of leaning on `navLink` / a shared token. Acceptable but worth aligning. |
 
-Result: Re-generate flashes gold; Share/Feedback flash neutral. Visually fragmented in the same hitbox row.
+## B. Delete Account regression — root cause
 
-Other icon-button styles in the codebase also vary (some use `hover:text-charcoal`, some `hover:text-gold`, some no `bg`). There is **no shared `icon` variant** in `button.tsx` — every caller hand-rolls the classes.
+`DeleteAccountSection.tsx` was **not in the plan's modified-files list and was not edited**. The button is `variant="destructive"`. The existing `destructive` variant in `button.tsx` is:
 
-### B. Header nav buttons lack states
-`AppHeader.tsx:67–88` "Menu" / "Pricing" are bare `<button>` elements:
-- Active state = `text-foreground font-semibold` (font-weight shift causes 1px layout reflow).
-- No focus-visible ring, no active-press feedback, no underline/indicator, no padding hitbox beyond `py-2`.
-- Does not match the focus ring contract used by `<Button>` elsewhere.
-
-### C. Footer text links inconsistent with nav
-`LegalFooter.tsx` and `LanguageDropdown.tsx` use `text-muted-foreground hover:text-foreground` — different token than header (`text-stone hover:text-charcoal`). `text-stone` and `text-muted-foreground` actually resolve to the same HSL today, but two aliases for one purpose invites drift.
-
-Active state in footer = `text-primary font-medium` (gold + weight); active state in header = `text-foreground font-semibold` (ink + heavier weight). Two different "selected link" languages.
-
-### D. EN language selector
-`LanguageDropdown.tsx` is already a Radix `DropdownMenu` (chevron + items) — works correctly. Issue is purely visual parity: trigger uses `text-xs text-muted-foreground`, while neighboring footer links use the same color but no chevron. After unifying tokens (item C) it will read as the same family.
-
-### E. Button variants — micro-state coverage
-`button.tsx` audit:
-- `default`, `secondary`, `ghost`, `link`, `outline`: no `active:` scale, no explicit `disabled` color (relies on global `disabled:opacity-50`).
-- `hero`, `gold`, `minimal`, `elegant`: have hover but `hero`/`gold` are the only ones with `active:scale-[0.98]`. `minimal`/`elegant` and shadcn defaults have no press feedback.
-- Focus ring exists on the base (`focus-visible:ring-ring`) — good, keep.
-
-### F. Dropdown items
-`UserDropdown.tsx` items rely on shadcn `DropdownMenuItem` defaults (`focus:bg-accent focus:text-accent-foreground`). `ShareMenuPopover.tsx:78–101` re-implements its own item shell (`hover:bg-stone/5`) instead of using `DropdownMenuItem`. Two different item hover surfaces.
-
----
-
-## 2. Target system (single source of truth)
-
-### 2.1 Add three new `Button` variants in `src/components/ui/button.tsx`
-
-```ts
-// Icon button — used for Share, Regenerate, Feedback thumbs, future toolbar icons
-iconAction:
-  "text-stone hover:text-charcoal hover:bg-stone/10 active:bg-stone/20 " +
-  "disabled:text-stone/40 disabled:hover:bg-transparent rounded-md",
-
-// Header / footer text nav link
-navLink:
-  "h-9 px-2 font-serif text-sm text-stone hover:text-charcoal " +
-  "data-[active=true]:text-charcoal data-[active=true]:after:scale-x-100 " +
-  "relative after:absolute after:left-2 after:right-2 after:bottom-1 " +
-  "after:h-px after:bg-gold after:scale-x-0 after:origin-left " +
-  "after:transition-transform after:duration-200",
-
-// Inline secondary text link (legal footer items)
-linkMuted:
-  "h-auto p-0 text-xs text-stone hover:text-charcoal underline-offset-4 hover:underline " +
-  "data-[active=true]:text-gold data-[active=true]:font-medium",
+```
+border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground
 ```
 
-Add base micro-interaction to all variants: `active:scale-[0.99]` (skip on `link`/`linkMuted`/`navLink` since those don't translate). All variants already inherit `focus-visible:ring-ring` from base — keep.
+That is an **outline-only** style with no fill and no `disabled:` rule beyond the global `disabled:opacity-50 disabled:pointer-events-none`. Two problems combine:
 
-### 2.2 Adopt across the codebase
+1. **Visual ambiguity**: at rest the button is a faint red outline on ivory. With `disabled:opacity-50` it dims further; the user cannot tell "disabled by subscription" from "enabled but subtle". They report it as "not clickable" because it does not look interactive.
+2. **Real disabled path**: For any user whose `subscriptions.tier !== 'free'` and `status === 'active'` (or who is in a cancel-grace window), `calculateDeletionState` returns `enabled: false` → `disabled` is set → `pointer-events-none` is applied → genuinely unclickable. This is by design but indistinguishable from the visual issue above.
 
-| Component | Change |
-|---|---|
-| `ShareMenuPopover.tsx` | Trigger → `variant="iconAction" size="icon"`. Items → use `DropdownMenuItem` (drop the hand-rolled `<button>`). |
-| `MenuFeedback.tsx` (thumbs up/down) | → `variant="iconAction"`, keep selected/active overlay (gold tint when rated). |
-| `MenuActionsBar.tsx` (regenerate) | → `variant="iconAction"`. Removes the gold-on-hover anomaly. |
-| `MenuFeedback.tsx:270` (close X) | → `variant="iconAction" size="icon"` (small). |
-| `AppHeader.tsx` Menu/Pricing buttons | → `<Button variant="navLink" data-active={...}>`. Removes the font-weight reflow; gives focus-ring + animated underline. |
-| `LegalFooter.tsx` legal/support links | → `<Button asChild variant="linkMuted" data-active={...}>` wrapping `<Link>`. One token (`text-stone`) instead of `text-muted-foreground`. |
-| `LanguageDropdown.tsx` | Trigger uses `variant="linkMuted"` so chevron + label visually match neighboring footer links. |
-| `UserDropdown.tsx` | Already uses `DropdownMenuItem` — no code change; verify icon color is `currentColor` (it is). |
-| `Drawer` (mobile menu) nav buttons | Use `variant="navLink"` with vertical alignment override. |
+Either way the fix is the same: give the destructive variant an unambiguous filled appearance and an explicit disabled treatment, plus a small UX hint when the disabled-by-subscription path fires.
 
-### 2.3 Token cleanup
+## C. Remediation plan
 
-`text-muted-foreground` and `text-stone` currently resolve to the same value but live as two aliases. Decide once: **use `text-stone` for interactive text** (header, footer, nav, icon-buttons), reserve `text-muted-foreground` for non-interactive helper copy (form hints, captions). Rip-and-replace in the files touched above; no global token redefinition needed.
+### C1. Fix `destructive` variant (resolves Delete Account)
 
----
+In `src/components/ui/button.tsx`, replace the `destructive` line with a filled, accessible style and explicit disabled tokens:
 
-## 3. Verification checklist
+```ts
+destructive:
+  "bg-destructive text-destructive-foreground hover:bg-destructive/90 " +
+  "active:scale-[0.99] disabled:bg-destructive/30 disabled:text-destructive-foreground/70",
+```
 
-After implementation, sweep every page and confirm:
+This makes the enabled state obviously clickable and the disabled state obviously inert — so the Free-plan user sees a solid red button (clickable) and the active-subscriber sees a desaturated muted version (clearly not).
 
-1. Hover on Share, Regenerate, Thumbs-up, Thumbs-down in the Menu Details action row → identical color shift, identical bg pill, identical radius.
-2. Header Menu/Pricing → underline animates in on hover, persists when active; no font-weight jump.
-3. Footer Terms/Privacy/Cookies/AI Disclaimer/Refund/Support/EN → identical typography, identical hover color, identical underline behavior; active route highlighted in gold.
-4. Tab through every interactive element → consistent gold focus ring (`ring-ring`).
-5. Dropdown items (User menu, Share popover) → identical hover surface (`bg-accent`).
-6. Disabled buttons → no hover bg flash, no scale, opacity matches.
-7. Run `bunx vitest run` — snapshot/test suite still green.
+### C2. Add universal press feedback
 
----
+Append `active:scale-[0.99]` to: `default`, `secondary`, `outline`, `ghost`, `minimal`, `elegant`. Skip: `link`, `linkMuted`, `navLink`, `iconAction` (already has `active:bg-stone/20`).
 
-## 4. Files to modify
+### C3. Finish `ShareMenuPopover` item migration
 
-- `src/components/ui/button.tsx` — add `iconAction`, `navLink`, `linkMuted` variants + universal `active:scale`.
-- `src/components/ShareMenuPopover.tsx` — adopt `iconAction` + `DropdownMenuItem`.
-- `src/components/MenuFeedback.tsx` — adopt `iconAction` for thumbs and close.
-- `src/components/menu-output/MenuActionsBar.tsx` — adopt `iconAction` for regenerate; remove gold hover.
-- `src/components/AppHeader.tsx` — replace bare nav `<button>`s with `Button variant="navLink"`; same in mobile drawer.
-- `src/components/legal/LegalFooter.tsx` — links → `Button variant="linkMuted" asChild`.
-- `src/components/LanguageDropdown.tsx` — trigger → `linkMuted` styling.
+Replace the two raw `<button>` elements (lines 79–102) with `DropdownMenuItem` from `@/components/ui/dropdown-menu` so item-hover uses the shared `bg-accent` surface — matching `UserDropdown` exactly. Wrap the popover content body in a `DropdownMenu`-compatible structure or, simpler, refactor `ShareMenuPopover` to use `DropdownMenu` instead of `Popover` (preferred — it already behaves like a menu). Keep the `Tooltip` + `iconAction` trigger.
 
-No backend, i18n, schema, or business-logic changes. Pure presentation layer.
+### C4. Surface a tooltip on disabled Delete button
+
+In `DeleteAccountSection.tsx`, wrap the disabled Delete button in a `Tooltip` that shows `deletionState.message` when hovered/focused. The user discovers *why* it's not clickable instead of assuming a bug. Only attach the tooltip when `!deletionState.enabled && deletionState.message`.
+
+### C5. Token alignment in `AppHeader`
+
+Replace the hand-rolled "Log in" ghost button classes (`font-serif text-stone hover:text-charcoal text-sm h-9`) with `variant="navLink"` styling-by-default, or accept it as ghost but drop the redundant color overrides — `ghost` already inherits `hover:text-accent-foreground`. Cosmetic only.
+
+## D. Verification checklist
+
+1. `/account/settings` as Free-plan user → Delete button is solid red, hover darkens, click opens the feedback dialog.
+2. Same page as active Pro/Lite subscriber → button is muted red, cursor not-allowed, tooltip explains end-date.
+3. Press any `default`/`secondary`/`outline`/`ghost`/`minimal`/`elegant`/`destructive` button → 1px scale-down feedback.
+4. Open Share popover on Menu Details → item hover surface identical to User dropdown items.
+5. `bunx vitest run` — all 48 tests green.
+
+## E. Files to modify
+
+- `src/components/ui/button.tsx` — rewrite `destructive`, add `active:scale-[0.99]` to listed variants.
+- `src/components/account/DeleteAccountSection.tsx` — wrap disabled state in `Tooltip`.
+- `src/components/ShareMenuPopover.tsx` — convert items to `DropdownMenuItem` (or refactor container to `DropdownMenu`).
+- `src/components/AppHeader.tsx` — minor: drop redundant color overrides on Log-in ghost button.
+
+No backend, schema, i18n, or business-logic changes.

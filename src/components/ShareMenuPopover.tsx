@@ -74,12 +74,12 @@ ${menuUrl}`;
           <p>{t.shareMenu.shareMenu}</p>
         </TooltipContent>
       </Tooltip>
-      <PopoverContent className="w-56 p-2" align="end">
-        <div className="space-y-1">
+      <PopoverContent className="w-56 p-1" align="end">
+        <div className="space-y-0.5">
           <button
             onClick={handleCopyLink}
             disabled={copyingLink}
-            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-charcoal hover:bg-stone/5 rounded-md transition-colors"
+            className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingLink ? (
               <Loader2 className="w-4 h-4 animate-spin text-gold" />
@@ -91,7 +91,7 @@ ${menuUrl}`;
           <button
             onClick={handleCopySummary}
             disabled={copyingSummary}
-            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-charcoal hover:bg-stone/5 rounded-md transition-colors"
+            className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingSummary ? (
               <Loader2 className="w-4 h-4 animate-spin text-gold" />
