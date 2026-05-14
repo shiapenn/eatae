@@ -145,7 +145,8 @@ export function useNominatimSearch({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     onChange(newValue);
-    if (enabled && newValue.trim().length > 0) {
+    if (enabled) {
+      // Keep the panel open while typing or clearing so default suggestions stay visible.
       setShowSuggestions(true);
     }
   };

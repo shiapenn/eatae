@@ -316,7 +316,9 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   {t.form.budgetPerPerson}
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
+                  <span
+                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-end pl-4 pr-2 min-w-[3.5rem] text-stone font-medium tabular-nums"
+                  >
                     {currencySymbol}
                   </span>
                   <Input
@@ -336,7 +338,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                       if (input.budget > config.max)
                         setInput((prev) => ({ ...prev, budget: config.max }));
                     }}
-                    className="h-12 pl-10 w-full bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    className="h-12 pl-[3.75rem] pr-3 w-full text-right tabular-nums bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
                   />
                 </div>
               </div>

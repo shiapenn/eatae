@@ -44,7 +44,11 @@ export interface SelectedLocation {
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
   const { language, t } = useLanguage();
   const [, setSelectedLocation] = useState<SelectedLocation | null>(null);
-  const [useFallback, setUseFallback] = useState(false);
+  // Initialize fallback synchronously when no Google Places key is configured,
+  // so the Nominatim flow is active on first paint instead of after an effect.
+  const [useFallback, setUseFallback] = useState(
+    () => !import.meta.env.VITE_GOOGLE_PLACES_API_KEY
+  );
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -203,6 +207,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           value={value}
           onChange={nominatim.handleInputChange}
           onFocus={() => useFallback && nominatim.setShowSuggestions(true)}
+          onClick={() => useFallback && nominatim.setShowSuggestions(true)}
           onBlur={handleInputBlur}
           onCompositionStart={nominatim.handleCompositionStart}
           onCompositionUpdate={nominatim.handleCompositionUpdate}
@@ -240,29 +245,29 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             )}
           </button>
         </div>
-      </div>
 
-      {useFallback && nominatim.showSuggestions && nominatim.suggestions.length > 0 && (
-        <div className="absolute z-raised w-full mt-1 bg-ivory border border-stone/20 rounded-md shadow-lg max-h-56 overflow-auto">
-          {nominatim.isSearching && (
-            <div className="px-4 py-2.5 text-sm text-stone flex items-center gap-2 border-b border-stone/10">
-              <Loader2 className="w-4 h-4 animate-spin text-gold" />
-              {t.locationInput.searching}
-            </div>
-          )}
-          {nominatim.suggestions.map((s) => (
-            <button
-              key={`${s.label}-${s.countryCode ?? ""}`}
-              onClick={() => selectSuggestion(s)}
-              className="w-full px-4 py-2.5 text-left text-sm text-charcoal hover:bg-gold/10 transition-colors flex items-center gap-2"
-              type="button"
-            >
-              <Search className="w-3.5 h-3.5 text-stone" />
-              <span className="truncate">{s.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+        {useFallback && nominatim.showSuggestions && nominatim.suggestions.length > 0 && (
+          <div className="absolute left-0 right-0 top-full mt-1 z-raised bg-ivory border border-stone/20 rounded-md shadow-lg max-h-56 overflow-auto">
+            {nominatim.isSearching && (
+              <div className="px-4 py-2.5 text-sm text-stone flex items-center gap-2 border-b border-stone/10">
+                <Loader2 className="w-4 h-4 animate-spin text-gold" />
+                {t.locationInput.searching}
+              </div>
+            )}
+            {nominatim.suggestions.map((s) => (
+              <button
+                key={`${s.label}-${s.countryCode ?? ""}`}
+                onClick={() => selectSuggestion(s)}
+                className="w-full px-4 py-2.5 text-left text-sm text-charcoal hover:bg-gold/10 transition-colors flex items-center gap-2"
+                type="button"
+              >
+                <Search className="w-3.5 h-3.5 text-stone" />
+                <span className="truncate">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {!useFallback && !googleLoaded && !googleError && (
         <div className="text-xs text-stone flex items-center gap-1">
