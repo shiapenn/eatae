@@ -1,77 +1,51 @@
-# Audit of Interaction Consistency Plan + Delete Account Regression Fix
+# Step 1 — Location & Budget Fixes
 
-## A. Audit verdict against the original plan
+## 1. Location field — restore click-dropdown and live predictions
 
-| Plan item | Status | Notes |
-|---|---|---|
-| Add `iconAction`, `navLink`, `linkMuted` variants | ✅ Done | Present in `button.tsx` |
-| Universal `active:scale-[0.99]` micro-press on remaining variants | ❌ **Missed** | Only `hero` / `gold` have press feedback; `default`, `secondary`, `outline`, `destructive`, `ghost`, `minimal`, `elegant` still lack it |
-| Adopt `iconAction` on Share / Regenerate / Feedback thumbs / close-X | ✅ Done | |
-| Replace ShareMenuPopover hand-rolled item buttons with `DropdownMenuItem` | ❌ **Missed** | Lines 79–102 still use raw `<button class="hover:bg-stone/5">`, so item-hover surface still diverges from `UserDropdown` (`bg-accent`) |
-| `AppHeader` Menu / Pricing → `navLink` | ✅ Done | |
-| Mobile Drawer nav items use `navLink` | ✅ Done | (rendered via shared `NavLinks` component) |
-| `LegalFooter` legal/support → `linkMuted asChild` | ✅ Done | |
-| `LanguageDropdown` trigger uses `linkMuted` | ✅ Done | |
-| Token cleanup: interactive copy → `text-stone`, helpers → `text-muted-foreground` | ⚠️ **Partial** | `LegalFooter` still uses `text-muted-foreground` for the bullet separators and copyright (acceptable: non-interactive), but `AppHeader` "Log in" ghost button still has hand-rolled `text-stone hover:text-charcoal` instead of leaning on `navLink` / a shared token. Acceptable but worth aligning. |
-
-## B. Delete Account regression — root cause
-
-`DeleteAccountSection.tsx` was **not in the plan's modified-files list and was not edited**. The button is `variant="destructive"`. The existing `destructive` variant in `button.tsx` is:
-
-```
-border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground
-```
-
-That is an **outline-only** style with no fill and no `disabled:` rule beyond the global `disabled:opacity-50 disabled:pointer-events-none`. Two problems combine:
-
-1. **Visual ambiguity**: at rest the button is a faint red outline on ivory. With `disabled:opacity-50` it dims further; the user cannot tell "disabled by subscription" from "enabled but subtle". They report it as "not clickable" because it does not look interactive.
-2. **Real disabled path**: For any user whose `subscriptions.tier !== 'free'` and `status === 'active'` (or who is in a cancel-grace window), `calculateDeletionState` returns `enabled: false` → `disabled` is set → `pointer-events-none` is applied → genuinely unclickable. This is by design but indistinguishable from the visual issue above.
-
-Either way the fix is the same: give the destructive variant an unambiguous filled appearance and an explicit disabled treatment, plus a small UX hint when the disabled-by-subscription path fires.
-
-## C. Remediation plan
-
-### C1. Fix `destructive` variant (resolves Delete Account)
-
-In `src/components/ui/button.tsx`, replace the `destructive` line with a filled, accessible style and explicit disabled tokens:
-
+### Root cause
+`src/components/LocationInput.tsx` only opens the suggestions dropdown when `useFallback === true`:
 ```ts
-destructive:
-  "bg-destructive text-destructive-foreground hover:bg-destructive/90 " +
-  "active:scale-[0.99] disabled:bg-destructive/30 disabled:text-destructive-foreground/70",
+onFocus={() => useFallback && nominatim.setShowSuggestions(true)}
 ```
+`useFallback` is initialized to `false` and only flips to `true` inside an effect that reacts to `googleError`. Today `VITE_GOOGLE_PLACES_API_KEY` is **not present in `.env`**, so:
+- Google Places never loads (no autocomplete dropdown while typing).
+- `useGooglePlaces` does call `setError("Google Places API key not configured")`, which eventually flips `useFallback` — but only after the first render, and several focus paths still don't reliably re-open the panel (e.g. clicking before the effect commits, or after a clear).
 
-This makes the enabled state obviously clickable and the disabled state obviously inert — so the Free-plan user sees a solid red button (clickable) and the active-subscriber sees a desaturated muted version (clearly not).
+There is also a layout bug: the fallback dropdown is `absolute` with no `top` offset, so it anchors to the top of the `relative` container (overlapping the label) instead of dropping below the input.
 
-### C2. Add universal press feedback
+### Fix (frontend only, `src/components/LocationInput.tsx` + small touch-up in `useNominatimSearch.ts`)
+1. Initialize `useFallback` synchronously from `!import.meta.env.VITE_GOOGLE_PLACES_API_KEY`, so the Nominatim flow is active on first paint when no key is configured (current production state). Keep the existing `googleError` effect as a runtime safety net.
+2. In the `onFocus` handler, always open suggestions when `useFallback` is true — even if the input is empty — so the bilingual default city list reappears on click. Also re-open on `onClick` (covers focus-already-set cases after clearing).
+3. In the dropdown JSX, position with `top-full left-0 mt-1` (and remove the layout-breaking implicit anchoring) so the panel drops directly below the input regardless of the label height.
+4. `useNominatimSearch.handleInputChange`: keep current debounce, but also `setShowSuggestions(true)` when `enabled` is true even if input is cleared, so defaults stay visible while typing/erasing.
 
-Append `active:scale-[0.99]` to: `default`, `secondary`, `outline`, `ghost`, `minimal`, `elegant`. Skip: `link`, `linkMuted`, `navLink`, `iconAction` (already has `active:bg-stone/20`).
+No business logic, i18n keys, or backend code changes.
 
-### C3. Finish `ShareMenuPopover` item migration
+## 2. Budget per Person — symbol/value spacing
 
-Replace the two raw `<button>` elements (lines 79–102) with `DropdownMenuItem` from `@/components/ui/dropdown-menu` so item-hover uses the shared `bg-accent` surface — matching `UserDropdown` exactly. Wrap the popover content body in a `DropdownMenu`-compatible structure or, simpler, refactor `ShareMenuPopover` to use `DropdownMenu` instead of `Popover` (preferred — it already behaves like a menu). Keep the `Tooltip` + `iconAction` trigger.
+### Root cause
+`src/components/InputForm.tsx` (~line 318):
+```tsx
+<span className="absolute left-4 top-1/2 -translate-y-1/2 text-stone">
+  {currencySymbol}
+</span>
+<Input ... className="h-12 pl-10 ..." />
+```
+Padding (`pl-10` = 40px) is fixed, so multi-character codes like `COL$`, `MX$`, `R$`, `kr` collide with the value. The value also stays left-aligned, which makes large numbers (`15000`) press into the symbol.
 
-### C4. Surface a tooltip on disabled Delete button
+### Fix (frontend only, `src/components/InputForm.tsx`)
+1. Wrap the symbol in a measured container: change to `inline-flex` with `min-w-[3.25rem]` (room for up to ~5 glyphs) and `pr-2`, plus `pointer-events-none`, `tabular-nums`, `font-medium`.
+2. Bump the input padding from `pl-10` to `pl-[var(--budget-symbol-pad)]` with the CSS var defaulting to `3.5rem` (56px) — covers `COL$`, `MX$`, `kr`, `S/`, etc., while still snug for `$`.
+3. Right-align the numeric value via `text-right pr-3 tabular-nums` so the digits never crowd the symbol regardless of length, and visually balance with the Currency selector to the right.
+4. Verify at the current preview viewport (961×680) and a narrow mobile width (375) that nothing wraps or clips.
 
-In `DeleteAccountSection.tsx`, wrap the disabled Delete button in a `Tooltip` that shows `deletionState.message` when hovered/focused. The user discovers *why* it's not clickable instead of assuming a bug. Only attach the tooltip when `!deletionState.enabled && deletionState.message`.
+No changes to validation, currency detection, or token configuration.
 
-### C5. Token alignment in `AppHeader`
+## Files touched
+- `src/components/LocationInput.tsx` — initialize fallback synchronously, broaden focus/click open conditions, reposition dropdown with `top-full`.
+- `src/hooks/useNominatimSearch.ts` — minor: ensure `setShowSuggestions(true)` on focus/clear when fallback is enabled.
+- `src/components/InputForm.tsx` — restructure budget input symbol slot + right-align value.
 
-Replace the hand-rolled "Log in" ghost button classes (`font-serif text-stone hover:text-charcoal text-sm h-9`) with `variant="navLink"` styling-by-default, or accept it as ghost but drop the redundant color overrides — `ghost` already inherits `hover:text-accent-foreground`. Cosmetic only.
-
-## D. Verification checklist
-
-1. `/account/settings` as Free-plan user → Delete button is solid red, hover darkens, click opens the feedback dialog.
-2. Same page as active Pro/Lite subscriber → button is muted red, cursor not-allowed, tooltip explains end-date.
-3. Press any `default`/`secondary`/`outline`/`ghost`/`minimal`/`elegant`/`destructive` button → 1px scale-down feedback.
-4. Open Share popover on Menu Details → item hover surface identical to User dropdown items.
-5. `bunx vitest run` — all 48 tests green.
-
-## E. Files to modify
-
-- `src/components/ui/button.tsx` — rewrite `destructive`, add `active:scale-[0.99]` to listed variants.
-- `src/components/account/DeleteAccountSection.tsx` — wrap disabled state in `Tooltip`.
-- `src/components/ShareMenuPopover.tsx` — convert items to `DropdownMenuItem` (or refactor container to `DropdownMenu`).
-- `src/components/AppHeader.tsx` — minor: drop redundant color overrides on Log-in ghost button.
-
-No backend, schema, i18n, or business-logic changes.
+## Verification
+- Run `bunx vitest run` (existing 48 tests should remain green; no logic changes).
+- Manual: open `/` → Start → click Location (defaults appear), type "Bog" (Nominatim suggestions arrive), pick Colombia → Budget shows `COL$` with comfortable gap and right-aligned `15000`.

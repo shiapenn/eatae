@@ -44,7 +44,11 @@ export interface SelectedLocation {
 export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
   const { language, t } = useLanguage();
   const [, setSelectedLocation] = useState<SelectedLocation | null>(null);
-  const [useFallback, setUseFallback] = useState(false);
+  // Initialize fallback synchronously when no Google Places key is configured,
+  // so the Nominatim flow is active on first paint instead of after an effect.
+  const [useFallback, setUseFallback] = useState(
+    () => !import.meta.env.VITE_GOOGLE_PLACES_API_KEY
+  );
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
