@@ -317,7 +317,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 </Label>
                 <div className="relative">
                   <span
-                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-end pl-4 pr-2 min-w-[3.5rem] text-stone font-medium tabular-nums"
+                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-start pl-4 pr-2 min-w-[3.5rem] text-stone font-medium tabular-nums"
                   >
                     {currencySymbol}
                   </span>
