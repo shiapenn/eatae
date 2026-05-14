@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { LanguageDropdown } from "@/components/LanguageDropdown";
 
 type LegalDocType = "terms" | "privacy" | "cookies" | "ai-disclaimer" | "refund";
@@ -19,6 +19,24 @@ export function LegalFooter() {
 
   const isSupport = location.pathname === "/support";
 
+  const renderLink = (link: { key: string; path: string; label: string }) => (
+    <Button
+      asChild
+      variant="linkMuted"
+      data-active={location.pathname === link.path}
+    >
+      <Link to={link.path} aria-label={link.label}>
+        {link.label}
+      </Link>
+    </Button>
+  );
+
+  const renderSupport = () => (
+    <Button asChild variant="linkMuted" data-active={isSupport}>
+      <Link to="/support">{t.support.support}</Link>
+    </Button>
+  );
+
   return (
     <footer className="w-full border-t border-border/30 bg-background/70 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 py-4">
@@ -34,18 +52,7 @@ export function LegalFooter() {
           >
             {links.map((link, index) => (
               <span key={link.key} className="flex items-center">
-                <Link
-                  to={link.path}
-                  className={cn(
-                    "text-xs transition-colors",
-                    location.pathname === link.path
-                      ? "text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  aria-label={link.label}
-                >
-                  {link.label}
-                </Link>
+                {renderLink(link)}
                 {index < links.length - 1 && (
                   <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
                 )}
@@ -53,22 +60,8 @@ export function LegalFooter() {
             ))}
           </nav>
 
-          {/* Support link */}
-          <div className="flex items-center">
-            <Link
-              to="/support"
-              className={cn(
-                "text-xs transition-colors",
-                isSupport
-                  ? "text-primary font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t.support.support}
-            </Link>
-          </div>
+          {renderSupport()}
 
-          {/* Language Dropdown */}
           <LanguageDropdown />
         </div>
 
@@ -84,44 +77,16 @@ export function LegalFooter() {
           >
             {links.map((link, index) => (
               <span key={link.key} className="flex items-center">
-                <Link
-                  to={link.path}
-                  className={cn(
-                    "text-xs transition-colors",
-                    location.pathname === link.path
-                      ? "text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  aria-label={link.label}
-                >
-                  {link.label}
-                </Link>
+                {renderLink(link)}
                 {index < links.length - 1 && (
                   <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
                 )}
               </span>
             ))}
 
-            {/* Separator before Support */}
             <span className="mx-2 text-muted-foreground/50">|</span>
-
-            {/* Support link */}
-            <Link
-              to="/support"
-              className={cn(
-                "text-xs transition-colors",
-                isSupport
-                  ? "text-primary font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t.support.support}
-            </Link>
-
-            {/* Separator before Language */}
+            {renderSupport()}
             <span className="mx-2 text-muted-foreground/50">|</span>
-
-            {/* Language Dropdown */}
             <LanguageDropdown />
           </nav>
         </div>
