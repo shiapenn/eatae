@@ -196,21 +196,21 @@ export function MenuFeedbackIcons({ rating, onRatingClick, disabled }: MenuFeedb
   return (
     <>
       <Button
-        variant="ghost"
+        variant="iconAction"
         size="icon"
         onClick={() => onRatingClick("up")}
         disabled={disabled}
-        className="w-10 h-10 text-stone hover:text-foreground hover:bg-muted active:bg-muted/70 disabled:opacity-50"
+        className="w-10 h-10"
         aria-label={t.menuFeedback.thumbsUp}
       >
         <ThumbsUp className={cn("w-5 h-5", rating === "up" && "fill-gold text-gold")} />
       </Button>
       <Button
-        variant="ghost"
+        variant="iconAction"
         size="icon"
         onClick={() => onRatingClick("down")}
         disabled={disabled}
-        className="w-10 h-10 text-stone hover:text-foreground hover:bg-muted active:bg-muted/70 disabled:opacity-50"
+        className="w-10 h-10"
         aria-label={t.menuFeedback.thumbsDown}
       >
         <ThumbsDown className={cn("w-5 h-5", rating === "down" && "fill-gold text-gold")} />
@@ -265,13 +265,15 @@ export function FeedbackModule({
           <h4 className="font-serif text-base text-charcoal">{t.menuFeedback.title}</h4>
           <p className="text-xs text-muted-foreground mt-0.5">{t.menuFeedback.subtitle}</p>
         </div>
-        <button
+        <Button
+          variant="iconAction"
+          size="icon"
+          className="h-7 w-7"
           onClick={onClose}
-          className="p-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
           aria-label={t.menuFeedback.close}
         >
           <X className="w-4 h-4" />
-        </button>
+        </Button>
       </div>
 
       {/* Radio Options */}

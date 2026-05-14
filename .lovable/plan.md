@@ -1,66 +1,113 @@
-# Remove "Bilingual" menu language + recipe modal cleanup
+# Interaction Consistency Audit & Remediation Plan
 
-## Issue analysis
+## 1. Findings (concrete inconsistencies)
 
-### Q1 — Remove "Bilingual" from Menu Language
-The `language` field is currently typed `"en" | "cn" | "bilingual"` in 7 places (frontend types, PDF templates, edge function types, ExportPdfDialog). The selectable options are sourced from `LANGUAGES` in `src/types/menu.ts` and the labels live in `src/i18n/locales/{en,zh}.json` (`languages.bilingual`). To leave room for future single-select languages, we keep the existing `LANGUAGES` array shape (just drop the `"bilingual"` entry) and keep the `language` union as a string-literal union — adding a new language later is a one-line addition to both.
+### A. Icon buttons in the same row disagree
+Menu Details action bar — three icons rendered side-by-side use three different hover languages:
 
-### Q2 — Single-line title in Recipe modals
-`RecipeModal`, `RecipeTeaser`, and `RecipeAuthGate` all render an `<h2>{dish.name}` plus a second line `{dish.nameCn && <p>{dish.nameCn}</p>}`. Once Bilingual is gone, the title should follow the active menu language: show `dish.nameCn` when `input.language === "cn"`, otherwise `dish.name`. We thread the active `language` into the three modals (already available in `MenuModalsStack` via `input.language`).
+| Icon | File | Hover spec |
+|---|---|---|
+| Thumbs up/down | `MenuFeedback.tsx:203,213` | `text-stone → text-foreground`, `bg-muted` |
+| Share | `ShareMenuPopover.tsx:66` | `text-stone → text-foreground`, `bg-muted` |
+| Re-generate | `menu-output/MenuActionsBar.tsx:97` | `text-stone → text-gold`, `bg-gold/5` |
 
-### Q3 — Menu Details no longer renders both languages
-Two leftover bilingual branches:
-- `src/components/MenuOutput.tsx` lines 100–104 (carte blanche secondary `phraseCn` line under bilingual).
-- `src/components/menu-output/MenuDishList.tsx` lines 62–66 (per-dish `nameCn` secondary line under bilingual).
-Both branches become dead code and should be removed. `isChinese` in `MenuOutput` simplifies to `language === "cn"`.
+Result: Re-generate flashes gold; Share/Feedback flash neutral. Visually fragmented in the same hitbox row.
 
-### Q4 — RecipeTeaser hidden behind the header (Free plan only — confirmed)
-**Root cause:** `src/components/RecipeTeaser.tsx` line 33 uses `z-raised` (=10), while `AppHeader` is `z-sticky` (=150). The teaser's fixed-position container therefore sits **below** the header. `RecipeModal` (paid users) and `RecipeAuthGate` (guests) both correctly use `z-modal` (=500), so the bug is exclusive to the Free-tier authenticated path. Fix: change `z-raised` → `z-modal` in `RecipeTeaser.tsx`.
+Other icon-button styles in the codebase also vary (some use `hover:text-charcoal`, some `hover:text-gold`, some no `bg`). There is **no shared `icon` variant** in `button.tsx` — every caller hand-rolls the classes.
 
-The token scale (from `src/tokens/primitives.css`) is unchanged: base 0 / raised 10 / sticky 150 / dropdown 300 / overlay 400 / modal 500 / toast 600 / tooltip 700.
+### B. Header nav buttons lack states
+`AppHeader.tsx:67–88` "Menu" / "Pricing" are bare `<button>` elements:
+- Active state = `text-foreground font-semibold` (font-weight shift causes 1px layout reflow).
+- No focus-visible ring, no active-press feedback, no underline/indicator, no padding hitbox beyond `py-2`.
+- Does not match the focus ring contract used by `<Button>` elsewhere.
 
----
+### C. Footer text links inconsistent with nav
+`LegalFooter.tsx` and `LanguageDropdown.tsx` use `text-muted-foreground hover:text-foreground` — different token than header (`text-stone hover:text-charcoal`). `text-stone` and `text-muted-foreground` actually resolve to the same HSL today, but two aliases for one purpose invites drift.
 
-## Files to modify
+Active state in footer = `text-primary font-medium` (gold + weight); active state in header = `text-foreground font-semibold` (ink + heavier weight). Two different "selected link" languages.
 
-**Frontend types & options**
-- `src/types/menu.ts` — remove `"bilingual"` from `LANGUAGES` and from the `MenuInput.language` union (kept as string-literal union for future expansion).
-- `src/i18n/locales/en.json`, `src/i18n/locales/zh.json` — remove `languages.bilingual` key.
+### D. EN language selector
+`LanguageDropdown.tsx` is already a Radix `DropdownMenu` (chevron + items) — works correctly. Issue is purely visual parity: trigger uses `text-xs text-muted-foreground`, while neighboring footer links use the same color but no chevron. After unifying tokens (item C) it will read as the same family.
 
-**Menu rendering (Q3)**
-- `src/components/MenuOutput.tsx` — remove the bilingual `phraseCn` block; simplify `isChinese`/`fontClass`.
-- `src/components/menu-output/MenuDishList.tsx` — remove the bilingual secondary `nameCn` block; tighten `language` prop type.
+### E. Button variants — micro-state coverage
+`button.tsx` audit:
+- `default`, `secondary`, `ghost`, `link`, `outline`: no `active:` scale, no explicit `disabled` color (relies on global `disabled:opacity-50`).
+- `hero`, `gold`, `minimal`, `elegant`: have hover but `hero`/`gold` are the only ones with `active:scale-[0.98]`. `minimal`/`elegant` and shadcn defaults have no press feedback.
+- Focus ring exists on the base (`focus-visible:ring-ring`) — good, keep.
 
-**Recipe dialogs (Q2 + Q4)**
-- `src/components/RecipeModal.tsx` — accept `language` prop; render either `dish.name` or `dish.nameCn` (single line). Drop the `<p>{dish.nameCn}</p>` second line.
-- `src/components/RecipeTeaser.tsx` — same single-line title change; **change `z-raised` → `z-modal`** (Q4 fix).
-- `src/components/RecipeAuthGate.tsx` — same single-line title change.
-- `src/components/menu-output/MenuModalsStack.tsx` — pass `input.language` down to the three modals.
-
-**PDF export pipeline**
-- `src/lib/pdf/dishTemplate.ts` — drop `"bilingual"` from union; remove `isBilingual` branch (always treat as single-language).
-- `src/lib/pdf/menuTemplate.ts` — same: drop `isBilingual`, the carte-blanche bilingual block, and the per-dish bilingual name span.
-- `src/lib/pdf/pdfUtils.ts` — drop `"bilingual"` from the union and from the `bilingual: "Bilingual"` label map.
-- `src/components/ExportPdfDialog.tsx` — drop `"bilingual"` from the prop union.
-
-**Edge function (keeps wire-format aligned)**
-- `supabase/functions/generate-menu/types.ts` — drop `"bilingual"` from `MenuInput.language` union.
-- `supabase/functions/generate-menu/prompt-engineer.ts` — simplify the prompt's Language line to `Chinese only` / `English only` (removes the bilingual ternary).
-- `supabase/functions/generate-menu/menu-schema.ts` / `validation.ts` — verify and update the Zod enum to `["en","cn"]` if it currently lists `"bilingual"` (will check during implementation).
-
-**Compatibility note (no migration needed):** Existing saved menus that were generated with `language: "bilingual"` will still render — the rendering simply falls back to the English path because neither `=== "cn"` nor a bilingual branch matches. We won't widen runtime checks; the union is closed to `"en" | "cn"` going forward. If any existing saved menus need to keep showing bilingual content, that's out of scope for this change (the user accepted the removal).
-
-**Out of scope:** `src/hooks/useNominatimSearch.ts` and `src/components/LocationInput.tsx` mention "bilingual" only in comments referring to **location search** (English + Chinese place names) — unrelated to menu language. Left unchanged.
+### F. Dropdown items
+`UserDropdown.tsx` items rely on shadcn `DropdownMenuItem` defaults (`focus:bg-accent focus:text-accent-foreground`). `ShareMenuPopover.tsx:78–101` re-implements its own item shell (`hover:bg-stone/5`) instead of using `DropdownMenuItem`. Two different item hover surfaces.
 
 ---
 
-## Verification checklist
+## 2. Target system (single source of truth)
 
-1. Language `<Select>` in `InputForm` shows only English / 中文.
-2. Generated menu page no longer renders any second-language line under the carte-blanche heading or under any dish name.
-3. Clicking "View Recipe":
-   - English menu → modal title is one line, English.
-   - Chinese menu → modal title is one line, Chinese.
-4. Free-tier authenticated user sees the RecipeTeaser **above** the header (no clipping).
-5. PDF export for both `en` and `cn` renders single-language titles; no leftover commas/parenthetical CN names.
-6. Edge function call with `language: "en"` and `language: "cn"` succeeds; passing `"bilingual"` is rejected by the Zod validator.
+### 2.1 Add three new `Button` variants in `src/components/ui/button.tsx`
+
+```ts
+// Icon button — used for Share, Regenerate, Feedback thumbs, future toolbar icons
+iconAction:
+  "text-stone hover:text-charcoal hover:bg-stone/10 active:bg-stone/20 " +
+  "disabled:text-stone/40 disabled:hover:bg-transparent rounded-md",
+
+// Header / footer text nav link
+navLink:
+  "h-9 px-2 font-serif text-sm text-stone hover:text-charcoal " +
+  "data-[active=true]:text-charcoal data-[active=true]:after:scale-x-100 " +
+  "relative after:absolute after:left-2 after:right-2 after:bottom-1 " +
+  "after:h-px after:bg-gold after:scale-x-0 after:origin-left " +
+  "after:transition-transform after:duration-200",
+
+// Inline secondary text link (legal footer items)
+linkMuted:
+  "h-auto p-0 text-xs text-stone hover:text-charcoal underline-offset-4 hover:underline " +
+  "data-[active=true]:text-gold data-[active=true]:font-medium",
+```
+
+Add base micro-interaction to all variants: `active:scale-[0.99]` (skip on `link`/`linkMuted`/`navLink` since those don't translate). All variants already inherit `focus-visible:ring-ring` from base — keep.
+
+### 2.2 Adopt across the codebase
+
+| Component | Change |
+|---|---|
+| `ShareMenuPopover.tsx` | Trigger → `variant="iconAction" size="icon"`. Items → use `DropdownMenuItem` (drop the hand-rolled `<button>`). |
+| `MenuFeedback.tsx` (thumbs up/down) | → `variant="iconAction"`, keep selected/active overlay (gold tint when rated). |
+| `MenuActionsBar.tsx` (regenerate) | → `variant="iconAction"`. Removes the gold-on-hover anomaly. |
+| `MenuFeedback.tsx:270` (close X) | → `variant="iconAction" size="icon"` (small). |
+| `AppHeader.tsx` Menu/Pricing buttons | → `<Button variant="navLink" data-active={...}>`. Removes the font-weight reflow; gives focus-ring + animated underline. |
+| `LegalFooter.tsx` legal/support links | → `<Button asChild variant="linkMuted" data-active={...}>` wrapping `<Link>`. One token (`text-stone`) instead of `text-muted-foreground`. |
+| `LanguageDropdown.tsx` | Trigger uses `variant="linkMuted"` so chevron + label visually match neighboring footer links. |
+| `UserDropdown.tsx` | Already uses `DropdownMenuItem` — no code change; verify icon color is `currentColor` (it is). |
+| `Drawer` (mobile menu) nav buttons | Use `variant="navLink"` with vertical alignment override. |
+
+### 2.3 Token cleanup
+
+`text-muted-foreground` and `text-stone` currently resolve to the same value but live as two aliases. Decide once: **use `text-stone` for interactive text** (header, footer, nav, icon-buttons), reserve `text-muted-foreground` for non-interactive helper copy (form hints, captions). Rip-and-replace in the files touched above; no global token redefinition needed.
+
+---
+
+## 3. Verification checklist
+
+After implementation, sweep every page and confirm:
+
+1. Hover on Share, Regenerate, Thumbs-up, Thumbs-down in the Menu Details action row → identical color shift, identical bg pill, identical radius.
+2. Header Menu/Pricing → underline animates in on hover, persists when active; no font-weight jump.
+3. Footer Terms/Privacy/Cookies/AI Disclaimer/Refund/Support/EN → identical typography, identical hover color, identical underline behavior; active route highlighted in gold.
+4. Tab through every interactive element → consistent gold focus ring (`ring-ring`).
+5. Dropdown items (User menu, Share popover) → identical hover surface (`bg-accent`).
+6. Disabled buttons → no hover bg flash, no scale, opacity matches.
+7. Run `bunx vitest run` — snapshot/test suite still green.
+
+---
+
+## 4. Files to modify
+
+- `src/components/ui/button.tsx` — add `iconAction`, `navLink`, `linkMuted` variants + universal `active:scale`.
+- `src/components/ShareMenuPopover.tsx` — adopt `iconAction` + `DropdownMenuItem`.
+- `src/components/MenuFeedback.tsx` — adopt `iconAction` for thumbs and close.
+- `src/components/menu-output/MenuActionsBar.tsx` — adopt `iconAction` for regenerate; remove gold hover.
+- `src/components/AppHeader.tsx` — replace bare nav `<button>`s with `Button variant="navLink"`; same in mobile drawer.
+- `src/components/legal/LegalFooter.tsx` — links → `Button variant="linkMuted" asChild`.
+- `src/components/LanguageDropdown.tsx` — trigger → `linkMuted` styling.
+
+No backend, i18n, schema, or business-logic changes. Pure presentation layer.

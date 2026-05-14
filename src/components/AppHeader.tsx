@@ -62,30 +62,36 @@ export function AppHeader({
     }
   };
 
-  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
+  const NavLinks = ({
+    onNavigate,
+    vertical = false,
+  }: {
+    onNavigate?: () => void;
+    vertical?: boolean;
+  }) => (
     <>
-      <button
+      <Button
+        variant="navLink"
+        data-active={isMenuLibrary}
         onClick={() => {
           handleMenuClick();
           onNavigate?.();
         }}
-        className={`text-sm py-2 transition-colors ${
-          isMenuLibrary ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
-        }`}
+        className={vertical ? "justify-start w-full" : ""}
       >
         {t.header.menu}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="navLink"
+        data-active={isPricing}
         onClick={() => {
           navigate("/pricing");
           onNavigate?.();
         }}
-        className={`text-sm py-2 transition-colors ${
-          isPricing ? "text-foreground font-semibold" : "text-stone hover:text-charcoal"
-        }`}
+        className={vertical ? "justify-start w-full" : ""}
       >
         {t.header.pricing}
-      </button>
+      </Button>
     </>
   );
 
@@ -188,7 +194,7 @@ export function AppHeader({
                 <nav className="flex flex-col gap-2">
                   <DrawerClose asChild>
                     <div className="flex flex-col gap-2">
-                      <NavLinks onNavigate={() => {}} />
+                      <NavLinks onNavigate={() => {}} vertical />
                     </div>
                   </DrawerClose>
                 </nav>

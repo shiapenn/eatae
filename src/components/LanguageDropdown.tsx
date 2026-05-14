@@ -29,9 +29,10 @@ export function LanguageDropdown({ className }: LanguageDropdownProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors focus:outline-none",
+          "inline-flex items-center gap-1 font-serif text-xs text-stone hover:text-charcoal underline-offset-4 hover:underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm",
           className
         )}
+        aria-label="Language"
       >
         <span>{currentLang.key === "en" ? "EN" : "中文"}</span>
         <ChevronDown className="h-3 w-3" />

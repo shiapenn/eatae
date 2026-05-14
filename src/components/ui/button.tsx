@@ -21,6 +21,15 @@ const buttonVariants = cva(
           "bg-transparent text-charcoal border border-[hsl(var(--stone-border))] hover:border-gold hover:text-gold font-serif tracking-wide",
         elegant:
           "bg-ivory text-charcoal border border-stone/30 hover:border-gold hover:shadow-sm font-serif tracking-wide",
+        // Unified icon-button (toolbar / action row icons)
+        iconAction:
+          "rounded-md text-stone hover:text-charcoal hover:bg-stone/10 active:bg-stone/20 disabled:hover:bg-transparent disabled:hover:text-stone",
+        // Header / drawer text nav link with animated underline
+        navLink:
+          "relative h-9 px-2 font-serif text-sm text-stone hover:text-charcoal bg-transparent hover:bg-transparent data-[active=true]:text-charcoal after:absolute after:left-2 after:right-2 after:bottom-1 after:h-px after:bg-gold after:origin-left after:scale-x-0 hover:after:scale-x-100 data-[active=true]:after:scale-x-100 after:transition-transform after:duration-200",
+        // Inline secondary text link (footer legal items, language trigger)
+        linkMuted:
+          "h-auto p-0 font-serif text-xs text-stone hover:text-charcoal underline-offset-4 hover:underline data-[active=true]:text-gold data-[active=true]:font-medium bg-transparent hover:bg-transparent",
       },
       size: {
         default: "h-10 px-4 py-2",
