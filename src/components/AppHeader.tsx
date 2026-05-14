@@ -194,7 +194,7 @@ export function AppHeader({
                 <nav className="flex flex-col gap-2">
                   <DrawerClose asChild>
                     <div className="flex flex-col gap-2">
-                      <NavLinks onNavigate={() => {}} />
+                      <NavLinks onNavigate={() => {}} vertical />
                     </div>
                   </DrawerClose>
                 </nav>
