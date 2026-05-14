@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ShareMenuPopover } from "@/components/ShareMenuPopover";
 import { MenuFeedbackIcons, FeedbackModule, useMenuFeedback } from "@/components/MenuFeedback";
-import { cn } from "@/lib/utils";
+
 import { GeneratedMenu, MenuInput } from "@/types/menu";
 import { useLanguage } from "@/i18n/LanguageContext";
 
