@@ -92,11 +92,12 @@ export function MenuActionsBar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="iconAction"
                   size="icon"
-                  className={cn("w-10 h-10", "text-stone hover:text-gold hover:bg-gold/5")}
+                  className="w-10 h-10"
                   onClick={onRegenerate}
                   disabled={isRegenerating}
+                  aria-label={t.menuOutput.regenerateHint}
                 >
                   {isRegenerating ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
