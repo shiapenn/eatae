@@ -50,13 +50,18 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       currency: "USD",
       persons: 3,
       devices: [],
+      cookingMethods: [],
+      customCookingMethods: [],
       specialIngredient: "",
       language: "en",
       atmosphere: "standard",
       allergens: [],
       restrictions: [],
+      preferencesByCategory: {},
+      customPreferences: {},
     }
   );
+
 
   // Set default date to next Saturday if not provided
   useEffect(() => {
