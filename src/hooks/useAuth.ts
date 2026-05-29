@@ -25,8 +25,16 @@ interface UseAuthReturn {
 }
 
 const PROJECT_REF = import.meta.env.VITE_SUPABASE_PROJECT_ID as string | undefined;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const PROJECT_REF = (() => {
+  if (!SUPABASE_URL) return null;
+  try {
+    return new URL(SUPABASE_URL).hostname.split(".")[0] || null;
+  } catch {
+    return null;
+  }
+})();
 const STORAGE_KEY = PROJECT_REF ? `sb-${PROJECT_REF}-auth-token` : null;
-
 /**
  * Synchronously read the persisted Supabase session from localStorage.
  * Returns null if missing, malformed, or expired. Never throws.
