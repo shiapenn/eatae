@@ -300,7 +300,7 @@ export default function AccountSettings() {
               {/* Delete Account Section */}
               {user && <DeleteAccountSection userId={user.id} />}
             </div>
-          </div>
+          )}
         </div>
       </div>
 
