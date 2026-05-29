@@ -242,7 +242,8 @@ export function PreferencesAccordion({
                       {items.map((item) => {
                         const isSelected = selected.includes(item.id);
                         const isDisabled = conflictResult.disabled.has(item.id) && !isSelected;
-                        const isAutoAdded = conflictResult.autoAdded.has(item.id);
+                        // (autoAdded chips rendered separately below)
+
                         const hasWarning = conflictResult.warnings.some(
                           (w) => w.triggeredBy === item.id || w.conflictingWith.includes(item.id)
                         );
