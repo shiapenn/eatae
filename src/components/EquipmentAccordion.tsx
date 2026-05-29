@@ -75,8 +75,9 @@ export function EquipmentAccordion({
   // (legacy contract); we partition locally for Clear-by-category UX.
   // Initial hydration: any incoming flat entries land in the "other" bucket.
   const [customByCat, setCustomByCat] = useState<Record<string, string[]>>(() =>
-    customCookingMethods.length > 0 ? { other: [...customCookingMethods] } : {}
+    customCookingMethods.length > 0 ? ({ other: [...customCookingMethods] } as Record<string, string[]>) : {}
   );
+
 
   const flushCustom = useCallback(
     (next: Record<string, string[]>) => {
