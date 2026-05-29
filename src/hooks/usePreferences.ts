@@ -121,13 +121,19 @@ export function usePreferences() {
           .single();
 
         if (!error && data?.dietary_preferences) {
-          const migrated = migrateLegacy(data.dietary_preferences);
+          const raw = data.dietary_preferences;
+          const migrated = migrateLegacy(raw);
           setPreferences(migrated);
-          // Persist the migrated shape so future loads skip the fold-in.
-          void supabase
-            .from("profiles")
-            .update({ dietary_preferences: JSON.parse(JSON.stringify(migrated)) })
-            .eq("user_id", user.id);
+          // Only persist if the migration actually changed the shape — avoids
+          // a write-storm on every mount for already-migrated profiles.
+          const before = JSON.stringify(raw);
+          const after = JSON.stringify(migrated);
+          if (before !== after) {
+            void supabase
+              .from("profiles")
+              .update({ dietary_preferences: JSON.parse(after) })
+              .eq("user_id", user.id);
+          }
         }
       } else {
         const stored = localStorage.getItem(STORAGE_KEY);
@@ -135,7 +141,8 @@ export function usePreferences() {
           try {
             const migrated = migrateLegacy(JSON.parse(stored));
             setPreferences(migrated);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+            const after = JSON.stringify(migrated);
+            if (stored !== after) localStorage.setItem(STORAGE_KEY, after);
           } catch {
             // Invalid JSON, use defaults
           }
@@ -147,6 +154,7 @@ export function usePreferences() {
       setIsLoading(false);
     }
   };
+
 
   const savePreferences = useCallback(
     async (newPrefs: DietaryPreferences) => {

@@ -97,70 +97,57 @@ const loadingTranslations: TranslationSchema = enTranslations as TranslationSche
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SiteLanguage>(() => {
-    // Check localStorage first
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "en" || stored === "zh") {
       return stored;
     }
-    // Fallback to browser detection
     return detectBrowserLanguage();
   });
 
-  const [translations, setTranslations] = useState<TranslationSchema | null>(null);
-  const [englishTranslations, setEnglishTranslations] = useState<TranslationSchema | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Seed both translation slots synchronously with the bundled English file.
+  // English is statically imported, so first paint is already final-shape —
+  // no async commit flicker. Non-English languages overwrite `translations`
+  // when their JSON resolves; the English fallback stays in place.
+  const [translations, setTranslations] = useState<TranslationSchema>(loadingTranslations);
+  const [englishTranslations] = useState<TranslationSchema>(loadingTranslations);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Load translations when language changes
+  // Load non-English translations when language changes.
   useEffect(() => {
+    if (language === "en") {
+      setTranslations(loadingTranslations);
+      setIsLoading(false);
+      return;
+    }
+
     let cancelled = false;
+    setIsLoading(true);
 
-    const load = async () => {
-      setIsLoading(true);
-
-      try {
-        // Always ensure English is loaded first (for fallback)
-        if (!englishTranslations) {
-          const en = await loadTranslations("en");
-          if (!cancelled) {
-            setEnglishTranslations(en);
-          }
-        }
-
-        // Load the requested language
-        const loaded = await loadTranslations(language);
-        if (!cancelled) {
-          setTranslations(loaded);
-          setIsLoading(false);
-        }
-
-        // Preload other languages in the background for faster switching
-        preloadTranslations(["en", "zh"].filter((l) => l !== language) as SiteLanguage[]);
-      } catch (error) {
+    loadTranslations(language)
+      .then((loaded) => {
+        if (cancelled) return;
+        setTranslations(loaded);
+        setIsLoading(false);
+      })
+      .catch((error) => {
         console.error("[i18n] Failed to load translations:", error);
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    };
+        if (!cancelled) setIsLoading(false);
+      });
 
-    load();
+    // Preload alternates in background.
+    preloadTranslations(["en", "zh"].filter((l) => l !== language) as SiteLanguage[]);
 
     return () => {
       cancelled = true;
     };
-  }, [language, englishTranslations]);
+  }, [language]);
 
-  // Persist to localStorage whenever language changes
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, language);
   }, [language]);
 
-  // Keep <html lang="..."> in sync for SEO / accessibility / a11y tools
   useEffect(() => {
-    const langMap: Record<SiteLanguage, string> = {
-      en: "en",
-      zh: "zh-CN",
-    };
+    const langMap: Record<SiteLanguage, string> = { en: "en", zh: "zh-CN" };
     document.documentElement.lang = langMap[language] ?? "en";
   }, [language]);
 
@@ -168,19 +155,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLanguageState(lang);
   }, []);
 
-  // Create translations with fallback to English
   const t = useMemo(() => {
-    // During loading, return empty translations
-    if (!translations) {
-      return loadingTranslations;
-    }
-
-    // If already English or no English fallback available, return as-is
-    if (language === "en" || !englishTranslations) {
-      return translations;
-    }
-
-    // Wrap with fallback proxy
+    if (language === "en") return translations;
     return createFallbackProxy(translations, englishTranslations);
   }, [translations, englishTranslations, language]);
 
@@ -190,6 +166,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     </LanguageContext.Provider>
   );
 }
+
 
 export function useLanguage() {
   const context = useContext(LanguageContext);
