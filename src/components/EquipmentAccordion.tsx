@@ -1,18 +1,16 @@
 /**
  * EquipmentAccordion → Cooking Methods (Step 2 Expansion — Phase 4)
  *
- * Filename retained for one release for import safety. Internal model now
- * reads from `src/data/cooking-methods/*`. Grouped by category, supports
- * custom entries, and shares conflict evaluation with PreferencesAccordion.
- *
  * ## Modification Guide
  * - **Add a method or category**: Update the registries — UI auto-renders.
  * - **Paywall**: `isPremium` lives on each item and mirrors `PREMIUM_DEVICES`.
- * - **Custom entries**: Stored separately via `customCookingMethods`; not
- *   gated by `PREMIUM_DEVICES`.
+ * - **Custom entries**: Stored per category in local state for "Clear by
+ *   category" parity with PreferencesAccordion. The parent receives a flat
+ *   `string[]` to keep the Edge Function contract unchanged.
+ * - **Clear interaction**: Per-category Clear button (mirrors PreferencesAccordion).
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ChefHat, ChevronDown, ChevronRight, Crown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -23,7 +21,7 @@ import { COOKING_METHOD_CATEGORIES } from "@/data/cooking-methods/categories";
 import { COOKING_METHOD_ITEMS } from "@/data/cooking-methods/items";
 import { evaluate } from "@/lib/conflictEngine";
 
-// ── Legacy device data kept for the typical-equipment tooltip + paywall constants ──
+// ── Legacy device data kept for paywall constants and external callers ──
 export interface DeviceInfo {
   id: string;
   order: number;
@@ -41,6 +39,9 @@ export const DEVICE_DATA: DeviceInfo[] = COOKING_METHOD_ITEMS.map((m, idx) => ({
 export const DEVICES = COOKING_METHOD_ITEMS.map((m) => m.id);
 export const PREMIUM_DEVICES = COOKING_METHOD_ITEMS.filter((m) => m.isPremium).map((m) => m.id);
 
+// O(1) lookup: itemId → categoryId
+const ITEM_TO_CATEGORY = new Map(COOKING_METHOD_ITEMS.map((m) => [m.id, m.categoryId]));
+
 interface EquipmentAccordionProps {
   selectedDevices: string[];
   onDevicesChange: (devices: string[]) => void;
@@ -50,6 +51,10 @@ interface EquipmentAccordionProps {
   selectedPreferences?: string[];
   diningDate?: string;
 }
+
+/** Shared chip class — keeps EquipmentAccordion + PreferencesAccordion in lockstep. */
+const chipBase =
+  "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5";
 
 export function EquipmentAccordion({
   selectedDevices,
@@ -66,6 +71,21 @@ export function EquipmentAccordion({
   const [expanded, setExpanded] = useState(false);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
 
+  // Per-category custom buckets. The parent only sees a flat array
+  // (legacy contract); we partition locally for Clear-by-category UX.
+  // Initial hydration: any incoming flat entries land in the "other" bucket.
+  const [customByCat, setCustomByCat] = useState<Record<string, string[]>>(() =>
+    customCookingMethods.length > 0 ? { other: [...customCookingMethods] } : {}
+  );
+
+  const flushCustom = useCallback(
+    (next: Record<string, string[]>) => {
+      setCustomByCat(next);
+      onCustomCookingMethodsChange?.(Object.values(next).flat());
+    },
+    [onCustomCookingMethodsChange]
+  );
+
   const conflictResult = useMemo(
     () => evaluate(selectedPreferences, selectedDevices, undefined, undefined, diningDate),
     [selectedPreferences, selectedDevices, diningDate]
@@ -79,14 +99,30 @@ export function EquipmentAccordion({
     onDevicesChange(next);
   };
 
-  const clearAll = () => onDevicesChange([]);
-
-  const addCustom = (value: string) => {
-    if (customCookingMethods.includes(value)) return;
-    onCustomCookingMethodsChange?.([...customCookingMethods, value]);
+  const clearCategory = (categoryId: string) => {
+    // Drop canonical selections that belong to this category.
+    const next = selectedDevices.filter((id) => ITEM_TO_CATEGORY.get(id) !== categoryId);
+    if (next.length !== selectedDevices.length) onDevicesChange(next);
+    // Drop custom entries bucketed under this category.
+    if (customByCat[categoryId]?.length) {
+      const { [categoryId]: _drop, ...rest } = customByCat;
+      flushCustom(rest);
+    }
   };
-  const removeCustom = (value: string) =>
-    onCustomCookingMethodsChange?.(customCookingMethods.filter((v) => v !== value));
+
+  const addCustom = (categoryId: string, value: string) => {
+    const list = customByCat[categoryId] ?? [];
+    if (list.includes(value)) return;
+    flushCustom({ ...customByCat, [categoryId]: [...list, value] });
+  };
+
+  const removeCustom = (categoryId: string, value: string) => {
+    const list = (customByCat[categoryId] ?? []).filter((v) => v !== value);
+    const next = { ...customByCat };
+    if (list.length === 0) delete next[categoryId];
+    else next[categoryId] = list;
+    flushCustom(next);
+  };
 
   const getMethodLabel = (id: string): string => {
     const key = id as keyof typeof t.equipment;
@@ -103,7 +139,8 @@ export function EquipmentAccordion({
     return map;
   }, []);
 
-  const activeCount = selectedDevices.length + customCookingMethods.length;
+  const activeCount =
+    selectedDevices.length + Object.values(customByCat).reduce((n, a) => n + a.length, 0);
 
   return (
     <div>
@@ -128,26 +165,13 @@ export function EquipmentAccordion({
 
       {expanded && (
         <div className="pt-3 pl-6 animate-fade-up space-y-3">
-          <div className="flex items-center justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={clearAll}
-              className={cn(
-                "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
-                activeCount > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
-              )}
-            >
-              {prefT?.clear || "Clear"}
-            </Button>
-          </div>
-
           <TooltipProvider delayDuration={200}>
             {COOKING_METHOD_CATEGORIES.map((category) => {
               const items = itemsByCategory.get(category.id) ?? [];
               const isOpen = openCategory === category.id;
-              const subCount = items.filter((i) => selectedDevices.includes(i.id)).length;
+              const customs = customByCat[category.id] ?? [];
+              const canonicalCount = items.filter((i) => selectedDevices.includes(i.id)).length;
+              const subCount = canonicalCount + customs.length;
 
               return (
                 <div key={category.id} className="border border-stone/10 rounded-md">
@@ -170,7 +194,20 @@ export function EquipmentAccordion({
                   </button>
 
                   {isOpen && (
-                    <div className="px-3 pb-3 pt-1 animate-fade-up">
+                    <div className="px-3 pb-3 pt-1 space-y-2 animate-fade-up">
+                      {subCount > 0 && (
+                        <div className="flex justify-end">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => clearCategory(category.id)}
+                            className="text-xs text-stone hover:text-charcoal h-6 py-0 px-2"
+                          >
+                            {prefT?.clear ?? "Clear"}
+                          </Button>
+                        </div>
+                      )}
                       <div className="flex flex-wrap gap-2">
                         {items.map((m) => {
                           const isSelected = selectedDevices.includes(m.id);
@@ -192,7 +229,7 @@ export function EquipmentAccordion({
                                   disabled={isDisabled}
                                   onClick={() => toggleDevice(m.id)}
                                   className={cn(
-                                    "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5",
+                                    chipBase,
                                     isSelected
                                       ? "bg-charcoal text-ivory border-charcoal"
                                       : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
@@ -215,7 +252,7 @@ export function EquipmentAccordion({
                                 <div className="space-y-2">
                                   <p className="text-sm">{introduction}</p>
                                   {equipment && (
-                                    <p className="text-xs text-stone-light">
+                                    <p className="text-xs text-ivory/80">
                                       <span className="font-medium">
                                         {t.equipment?.typicalEquipment}:
                                       </span>{" "}
@@ -228,10 +265,25 @@ export function EquipmentAccordion({
                           );
                         })}
 
+                        {customs.map((entry) => (
+                          <button
+                            key={`custom-${category.id}-${entry}`}
+                            type="button"
+                            onClick={() => removeCustom(category.id, entry)}
+                            className={cn(
+                              chipBase,
+                              "bg-charcoal text-ivory border-charcoal"
+                            )}
+                          >
+                            {entry}
+                            <X className="w-3 h-3" />
+                          </button>
+                        ))}
+
                         <CustomChipInput
                           addLabel={cmT.addCustom ?? "+ Custom"}
                           placeholder={cmT.customPlaceholder ?? "Type and press Enter"}
-                          onAdd={addCustom}
+                          onAdd={(v) => addCustom(category.id, v)}
                         />
                       </div>
                     </div>
@@ -240,22 +292,6 @@ export function EquipmentAccordion({
               );
             })}
           </TooltipProvider>
-
-          {customCookingMethods.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              {customCookingMethods.map((entry) => (
-                <button
-                  key={`custom-${entry}`}
-                  type="button"
-                  onClick={() => removeCustom(entry)}
-                  className="px-3 py-1.5 text-sm rounded-full border bg-charcoal/90 text-ivory border-charcoal flex items-center gap-1.5"
-                >
-                  {entry}
-                  <X className="w-3 h-3" />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>

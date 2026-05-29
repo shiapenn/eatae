@@ -172,9 +172,10 @@ export function PreferencesAccordion({
                 return (
                   <div
                     key={`${key}-${i}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-warning-subtle border border-warning/40 text-warning-foreground text-xs"
+                    className="flex items-center gap-2 p-2 rounded-md bg-warning-subtle border border-warning/40 text-charcoal text-xs"
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-warning" />
+
                     <span className="flex-1">{formatWarning(w)}</span>
                     <button
                       type="button"
@@ -295,12 +296,13 @@ export function PreferencesAccordion({
                           key={`custom-${entry}`}
                           type="button"
                           onClick={() => removeCustom(category.id, entry)}
-                          className="px-3 py-1.5 text-sm rounded-full border bg-charcoal/90 text-ivory border-charcoal flex items-center gap-1.5"
+                          className="px-3 py-1.5 text-sm rounded-full border bg-charcoal text-ivory border-charcoal flex items-center gap-1.5"
                         >
                           {entry}
                           <X className="w-3 h-3" />
                         </button>
                       ))}
+
 
                       <CustomChipInput
                         addLabel={prefT.addCustom ?? "+ Custom"}
