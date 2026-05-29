@@ -25,17 +25,15 @@ function baseInput(overrides: Partial<MenuInput> = {}): MenuInput {
   };
 }
 
-Deno.test("legacy payload (devices + allergens + restrictions) still produces a valid system prompt", () => {
-  const input = baseInput({
-    devices: ["wok", "oven"],
-    allergens: ["peanuts"],
-    restrictions: ["vegan"],
-  });
+Deno.test("legacy devices field still flows into the prompt (backward compat)", () => {
+  // Note: legacy `allergens`/`restrictions` are hydrated into `preferencesByCategory`
+  // by the shim in `index.ts` before prompt-engineer runs. prompt-engineer itself
+  // only needs to honor the legacy `devices` field directly.
+  const input = baseInput({ devices: ["wok", "oven"] });
   const sys = getSystemPrompt(input);
   assert(sys.length > 0, "system prompt must not be empty");
-  assertStringIncludes(sys.toLowerCase(), "peanuts");
+  assertStringIncludes(sys.toLowerCase(), "wok");
 });
-
 Deno.test("new categorized payload renders enforcement wording per category", () => {
   const input = baseInput({
     cookingMethods: ["wok"],
