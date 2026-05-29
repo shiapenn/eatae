@@ -433,20 +433,27 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               />
             </div>
 
-            {/* Equipment Accordion */}
+            {/* Cooking Methods Accordion */}
             <EquipmentAccordion
-              selectedDevices={input.devices}
-              onDevicesChange={handleDevicesChange}
+              selectedDevices={input.cookingMethods ?? input.devices}
+              onDevicesChange={handleCookingMethodsChange}
+              customCookingMethods={input.customCookingMethods}
+              onCustomCookingMethodsChange={handleCustomCookingMethodsChange}
+              selectedPreferences={Object.values(input.preferencesByCategory ?? {}).flat()}
+              diningDate={input.date}
             />
 
-            {/* Preferences Accordion - Pass maxPreferences=3 for unauthenticated users AND free tier users */}
+            {/* Preferences Accordion */}
             <PreferencesAccordion
               onPreferencesChange={handlePreferencesChange}
               maxPreferences={
                 !user || (subscription.subscription?.tier || "free") === "free" ? 3 : -1
               }
               onLimitExceeded={handlePreferenceLimitExceeded}
+              selectedCookingMethods={input.cookingMethods ?? input.devices}
+              diningDate={input.date}
             />
+
 
             {/* Language */}
             <div className="space-y-3">
