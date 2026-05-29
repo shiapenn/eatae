@@ -182,7 +182,3 @@ export function evaluate(
 
   return { disabled, warnings, autoAdded };
 }
-
-
-  return { disabled, warnings, autoAdded };
-}
