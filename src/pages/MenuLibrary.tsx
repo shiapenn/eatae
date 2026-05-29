@@ -149,7 +149,11 @@ export default function MenuLibrary() {
             </Button>
           </div>
 
-          {menus.length === 0 ? (
+          {loading ? (
+            <div className="flex items-center justify-center py-24">
+              <Loader2 className="w-8 h-8 animate-spin text-gold" />
+            </div>
+          ) : menus.length === 0 ? (
             <div className="text-center py-24 px-8">
               <div className="relative inline-block mb-8">
                 <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
