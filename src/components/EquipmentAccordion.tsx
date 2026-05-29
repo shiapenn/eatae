@@ -1,11 +1,29 @@
-import { useState } from "react";
-import { ChefHat, ChevronDown, Crown } from "lucide-react";
+/**
+ * EquipmentAccordion → Cooking Methods (Step 2 Expansion — Phase 4)
+ *
+ * Filename retained for one release for import safety. Internal model now
+ * reads from `src/data/cooking-methods/*`. Grouped by category, supports
+ * custom entries, and shares conflict evaluation with PreferencesAccordion.
+ *
+ * ## Modification Guide
+ * - **Add a method or category**: Update the registries — UI auto-renders.
+ * - **Paywall**: `isPremium` lives on each item and mirrors `PREMIUM_DEVICES`.
+ * - **Custom entries**: Stored separately via `customCookingMethods`; not
+ *   gated by `PREMIUM_DEVICES`.
+ */
+
+import { useMemo, useState } from "react";
+import { ChefHat, ChevronDown, ChevronRight, Crown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CustomChipInput } from "@/components/ui/CustomChipInput";
+import { COOKING_METHOD_CATEGORIES } from "@/data/cooking-methods/categories";
+import { COOKING_METHOD_ITEMS } from "@/data/cooking-methods/items";
+import { evaluate } from "@/lib/conflictEngine";
 
-// Device data with order, category, and equipment
+// ── Legacy device data kept for the typical-equipment tooltip + paywall constants ──
 export interface DeviceInfo {
   id: string;
   order: number;
@@ -13,116 +31,82 @@ export interface DeviceInfo {
   typicalEquipment: string;
 }
 
-export const DEVICE_DATA: DeviceInfo[] = [
-  { id: "stir-frying", order: 1, category: "Basic", typicalEquipment: "Wok, Stir-fry Pan" },
-  { id: "boiling", order: 2, category: "Basic", typicalEquipment: "Pot, Saucepan" },
-  { id: "steaming", order: 3, category: "Basic", typicalEquipment: "Steamer, Bamboo Steamer" },
-  { id: "pan-frying", order: 4, category: "Basic", typicalEquipment: "Frying Pan, Skillet" },
-  { id: "simmering", order: 5, category: "Basic", typicalEquipment: "Pot, Saucepan" },
-  { id: "roasting", order: 6, category: "Basic", typicalEquipment: "Roasting Pan, Oven" },
-  { id: "baking", order: 7, category: "Basic", typicalEquipment: "Oven, Baking Tray" },
-  { id: "deep-frying", order: 8, category: "Basic", typicalEquipment: "Deep Fryer, Heavy Pot" },
-  { id: "sauteing", order: 9, category: "Basic", typicalEquipment: "Skillet, Frying Pan" },
-  { id: "shallow-fry", order: 10, category: "Basic", typicalEquipment: "Frying Pan, Skillet" },
-  { id: "grilling", order: 11, category: "Basic", typicalEquipment: "Grill, Skewers" },
-  { id: "gratin", order: 12, category: "Basic", typicalEquipment: "Baking Dish, Oven" },
-  { id: "braising", order: 13, category: "Basic", typicalEquipment: "Dutch Oven, Braising Pan" },
-  {
-    id: "pressure-cooking",
-    order: 14,
-    category: "Basic",
-    typicalEquipment: "Pressure Cooker, Instant Pot",
-  },
-  { id: "slow-cooking", order: 15, category: "Basic", typicalEquipment: "Slow Cooker, Crockpot" },
-  { id: "poaching", order: 16, category: "Basic", typicalEquipment: "Poaching Pan, Shallow Pan" },
-  { id: "blanching", order: 17, category: "Basic", typicalEquipment: "Pot, Ice Bath" },
-  { id: "microwaving", order: 18, category: "Basic", typicalEquipment: "Microwave Oven" },
-  { id: "convection-cooking", order: 19, category: "Basic", typicalEquipment: "Convection Oven" },
-  {
-    id: "induction-cooking",
-    order: 20,
-    category: "Basic",
-    typicalEquipment: "Induction Cooktop, Magnetic Pans",
-  },
-  {
-    id: "en-papillote",
-    order: 21,
-    category: "Basic",
-    typicalEquipment: "Parchment Paper, Baking Sheet",
-  },
-  { id: "broiling", order: 22, category: "Basic", typicalEquipment: "Broiler, Oven" },
-  {
-    id: "rice-sushi-prep",
-    order: 23,
-    category: "Premium",
-    typicalEquipment: "Rice Cooker, Bamboo Mat",
-  },
-  { id: "tempura", order: 24, category: "Premium", typicalEquipment: "Deep Fryer, Thermometer" },
-  { id: "tostada", order: 25, category: "Basic", typicalEquipment: "Frying Pan, Baking Sheet" },
-  { id: "coconut-milk-stew", order: 26, category: "Basic", typicalEquipment: "Pot, Stew Pot" },
-  { id: "wok-cooking", order: 27, category: "Basic", typicalEquipment: "Wok" },
-  { id: "char-grill", order: 28, category: "Basic", typicalEquipment: "Charcoal Grill, Grate" },
-  { id: "asado", order: 29, category: "Premium", typicalEquipment: "Grill, Asado Pit" },
-  { id: "claypot-cooking", order: 30, category: "Premium", typicalEquipment: "Clay Pot" },
-  { id: "fermentation", order: 31, category: "Premium", typicalEquipment: "Fermentation Jar" },
-  {
-    id: "canning-pickling",
-    order: 32,
-    category: "Premium",
-    typicalEquipment: "Canning Jars, Pressure Canner",
-  },
-  { id: "cold-brew", order: 33, category: "Basic", typicalEquipment: "Cold Brew Maker, Jar" },
-  { id: "smoking-hot", order: 34, category: "Premium", typicalEquipment: "Smoker" },
-  { id: "smoking-cold", order: 35, category: "Premium", typicalEquipment: "Cold Smoke Generator" },
-  { id: "sous-vide", order: 36, category: "Premium", typicalEquipment: "Immersion Circulator" },
-  { id: "flambe", order: 37, category: "Premium", typicalEquipment: "Flame-safe Pan, Lighter" },
-  {
-    id: "rotisserie-cooking",
-    order: 38,
-    category: "Premium",
-    typicalEquipment: "Rotisserie Grill",
-  },
-  { id: "shawarma", order: 39, category: "Premium", typicalEquipment: "Vertical Spit" },
-  { id: "tandoori", order: 40, category: "Premium", typicalEquipment: "Tandoor Oven" },
-  { id: "griddle-cooking", order: 41, category: "Basic", typicalEquipment: "Griddle" },
-];
+export const DEVICE_DATA: DeviceInfo[] = COOKING_METHOD_ITEMS.map((m, idx) => ({
+  id: m.id,
+  order: idx + 1,
+  category: m.isPremium ? "Premium" : "Basic",
+  typicalEquipment: "",
+}));
 
-// Get all device IDs in order
-export const DEVICES = DEVICE_DATA.sort((a, b) => a.order - b.order).map((d) => d.id);
-
-// Get premium device IDs
-export const PREMIUM_DEVICES = DEVICE_DATA.filter((d) => d.category === "Premium").map((d) => d.id);
+export const DEVICES = COOKING_METHOD_ITEMS.map((m) => m.id);
+export const PREMIUM_DEVICES = COOKING_METHOD_ITEMS.filter((m) => m.isPremium).map((m) => m.id);
 
 interface EquipmentAccordionProps {
   selectedDevices: string[];
   onDevicesChange: (devices: string[]) => void;
+  customCookingMethods?: string[];
+  onCustomCookingMethodsChange?: (entries: string[]) => void;
+  /** Pref selections from sibling PreferencesAccordion for cross-registry conflicts. */
+  selectedPreferences?: string[];
+  diningDate?: string;
 }
 
-export function EquipmentAccordion({ selectedDevices, onDevicesChange }: EquipmentAccordionProps) {
+export function EquipmentAccordion({
+  selectedDevices,
+  onDevicesChange,
+  customCookingMethods = [],
+  onCustomCookingMethodsChange,
+  selectedPreferences = [],
+  diningDate,
+}: EquipmentAccordionProps) {
   const { t } = useLanguage();
+  const cmT = (t as unknown as { cookingMethods?: Record<string, string> }).cookingMethods ?? {};
+  const prefT = t.preferences as Record<string, string>;
+
   const [expanded, setExpanded] = useState(false);
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
+
+  const conflictResult = useMemo(
+    () => evaluate(selectedPreferences, selectedDevices, undefined, undefined, diningDate),
+    [selectedPreferences, selectedDevices, diningDate]
+  );
 
   const toggleDevice = (deviceId: string) => {
-    const newDevices = selectedDevices.includes(deviceId)
+    if (conflictResult.disabled.has(deviceId) && !selectedDevices.includes(deviceId)) return;
+    const next = selectedDevices.includes(deviceId)
       ? selectedDevices.filter((d) => d !== deviceId)
       : [...selectedDevices, deviceId];
-    onDevicesChange(newDevices);
+    onDevicesChange(next);
   };
 
-  const clearDevices = () => {
-    onDevicesChange([]);
+  const clearAll = () => onDevicesChange([]);
+
+  const addCustom = (value: string) => {
+    if (customCookingMethods.includes(value)) return;
+    onCustomCookingMethodsChange?.([...customCookingMethods, value]);
+  };
+  const removeCustom = (value: string) =>
+    onCustomCookingMethodsChange?.(customCookingMethods.filter((v) => v !== value));
+
+  const getMethodLabel = (id: string): string => {
+    const key = id as keyof typeof t.equipment;
+    return t.equipment?.[key] || id;
   };
 
-  const getDeviceLabel = (deviceId: string): string => {
-    const key = deviceId as keyof typeof t.equipment;
-    return t.equipment?.[key] || deviceId;
-  };
+  const itemsByCategory = useMemo(() => {
+    const map = new Map<string, typeof COOKING_METHOD_ITEMS>();
+    for (const m of COOKING_METHOD_ITEMS) {
+      const arr = map.get(m.categoryId) ?? [];
+      arr.push(m);
+      map.set(m.categoryId, arr);
+    }
+    return map;
+  }, []);
 
-  const activeCount = selectedDevices.length;
+  const activeCount = selectedDevices.length + customCookingMethods.length;
 
   return (
     <div>
-      {/* Header - matching Preferences style with dropdown icon */}
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -132,7 +116,7 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
         <span className="text-sm font-medium">{t.form?.method || "Available Method"}</span>
         <span className="text-stone text-xs">
           {t.form?.equipmentOptional || "(optional)"}
-          {activeCount > 0 && ` • ${activeCount} ${t.preferences?.selected || "selected"}`}
+          {activeCount > 0 && ` • ${activeCount} ${prefT?.selected || "selected"}`}
         </span>
         <ChevronDown
           className={cn(
@@ -142,72 +126,136 @@ export function EquipmentAccordion({ selectedDevices, onDevicesChange }: Equipme
         />
       </button>
 
-      {/* Expanded Content */}
       {expanded && (
-        <div className="pt-3 pl-6 animate-fade-up">
-          <div className="flex items-center justify-between h-6 mb-2">
-            <span className="text-xs text-stone uppercase tracking-wider">
-              {(t.form as Record<string, string> | undefined)?.selectCookingMethods ||
-                "SELECT COOKING METHODS"}
-            </span>
+        <div className="pt-3 pl-6 animate-fade-up space-y-3">
+          <div className="flex items-center justify-end">
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={clearDevices}
+              onClick={clearAll}
               className={cn(
                 "text-xs text-stone hover:text-charcoal h-6 py-0 px-2 transition-opacity",
                 activeCount > 0 ? "opacity-100" : "opacity-0 pointer-events-none"
               )}
             >
-              {t.preferences?.clear || "Clear"}
+              {prefT?.clear || "Clear"}
             </Button>
           </div>
-          <TooltipProvider delayDuration={200}>
-            <div className="flex flex-wrap gap-2">
-              {DEVICE_DATA.sort((a, b) => a.order - b.order).map((device) => {
-                const isPremium = device.category === "Premium";
-                const isSelected = selectedDevices.includes(device.id);
-                const introKey = `${device.id}Intro` as keyof typeof t.equipment;
-                const equipKey = `${device.id}Equip` as keyof typeof t.equipment;
-                const introduction = t.equipment?.[introKey] || device.id;
-                const equipment = t.equipment?.[equipKey] || device.typicalEquipment;
 
-                return (
-                  <Tooltip key={device.id}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => toggleDevice(device.id)}
-                        className={cn(
-                          "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5",
-                          isSelected
-                            ? "bg-charcoal text-ivory border-charcoal"
-                            : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                        )}
-                        aria-pressed={isSelected}
-                      >
-                        {isPremium && <Crown className="w-3 h-3 text-gold" />}
-                        {getDeviceLabel(device.id)}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent
-                      side="top"
-                      className="max-w-xs p-3 bg-charcoal text-ivory border-charcoal"
-                    >
-                      <div className="space-y-2">
-                        <p className="text-sm">{introduction}</p>
-                        <p className="text-xs text-stone-light">
-                          <span className="font-medium">{t.equipment?.typicalEquipment}:</span>{" "}
-                          {equipment}
-                        </p>
+          <TooltipProvider delayDuration={200}>
+            {COOKING_METHOD_CATEGORIES.map((category) => {
+              const items = itemsByCategory.get(category.id) ?? [];
+              const isOpen = openCategory === category.id;
+              const subCount = items.filter((i) => selectedDevices.includes(i.id)).length;
+
+              return (
+                <div key={category.id} className="border border-stone/10 rounded-md">
+                  <button
+                    type="button"
+                    onClick={() => setOpenCategory(isOpen ? null : category.id)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-charcoal hover:bg-stone-light/40"
+                  >
+                    {isOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-stone" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-stone" />
+                    )}
+                    <span className="font-medium">{cmT[category.id] ?? category.id}</span>
+                    {subCount > 0 && (
+                      <span className="ml-auto text-xs text-stone">
+                        {subCount} {prefT?.selected ?? "selected"}
+                      </span>
+                    )}
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-3 pb-3 pt-1 animate-fade-up">
+                      <div className="flex flex-wrap gap-2">
+                        {items.map((m) => {
+                          const isSelected = selectedDevices.includes(m.id);
+                          const isDisabled =
+                            conflictResult.disabled.has(m.id) && !isSelected;
+                          const hasWarning = conflictResult.warnings.some(
+                            (w) => w.triggeredBy === m.id || w.conflictingWith.includes(m.id)
+                          );
+                          const introKey = `${m.id}Intro` as keyof typeof t.equipment;
+                          const equipKey = `${m.id}Equip` as keyof typeof t.equipment;
+                          const introduction = t.equipment?.[introKey] || m.id;
+                          const equipment = t.equipment?.[equipKey] || "";
+
+                          return (
+                            <Tooltip key={m.id}>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  disabled={isDisabled}
+                                  onClick={() => toggleDevice(m.id)}
+                                  className={cn(
+                                    "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5",
+                                    isSelected
+                                      ? "bg-charcoal text-ivory border-charcoal"
+                                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
+                                    isDisabled &&
+                                      "opacity-40 cursor-not-allowed hover:border-stone/30"
+                                  )}
+                                  aria-pressed={isSelected}
+                                >
+                                  {m.isPremium && <Crown className="w-3 h-3 text-gold" />}
+                                  {getMethodLabel(m.id)}
+                                  {hasWarning && !isDisabled && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-warning" />
+                                  )}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent
+                                side="top"
+                                className="max-w-xs p-3 bg-charcoal text-ivory border-charcoal"
+                              >
+                                <div className="space-y-2">
+                                  <p className="text-sm">{introduction}</p>
+                                  {equipment && (
+                                    <p className="text-xs text-stone-light">
+                                      <span className="font-medium">
+                                        {t.equipment?.typicalEquipment}:
+                                      </span>{" "}
+                                      {equipment}
+                                    </p>
+                                  )}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          );
+                        })}
+
+                        <CustomChipInput
+                          addLabel={cmT.addCustom ?? "+ Custom"}
+                          placeholder={cmT.customPlaceholder ?? "Type and press Enter"}
+                          onAdd={addCustom}
+                        />
                       </div>
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
-            </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </TooltipProvider>
+
+          {customCookingMethods.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-2">
+              {customCookingMethods.map((entry) => (
+                <button
+                  key={`custom-${entry}`}
+                  type="button"
+                  onClick={() => removeCustom(entry)}
+                  className="px-3 py-1.5 text-sm rounded-full border bg-charcoal/90 text-ivory border-charcoal flex items-center gap-1.5"
+                >
+                  {entry}
+                  <X className="w-3 h-3" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
