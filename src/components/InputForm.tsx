@@ -105,29 +105,29 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }));
   };
 
-  const handleDevicesChange = (newDevices: string[]) => {
+  const handleCookingMethodsChange = (newMethods: string[]) => {
     const currentTier = subscription.subscription?.tier || "free";
     const isAuthenticated = !!user;
-    const hasPremium = newDevices.some((d) => PREMIUM_DEVICES.includes(d));
+    const hasPremium = newMethods.some((d) => PREMIUM_DEVICES.includes(d));
 
     // For unauthenticated users OR free tier: HARD BLOCK premium equipment
-    // Treat guests the same as free-tier users to prevent bypass via post-login save
     if ((!isAuthenticated || currentTier === "free") && hasPremium) {
-      // Remove premium devices from selection
-      const filteredDevices = newDevices.filter((d) => !PREMIUM_DEVICES.includes(d));
-      setInput((prev) => ({ ...prev, devices: filteredDevices }));
-
-      // Trigger upgrade modal every time they try to select premium
+      const filtered = newMethods.filter((d) => !PREMIUM_DEVICES.includes(d));
+      setInput((prev) => ({ ...prev, devices: filtered, cookingMethods: filtered }));
       upgradeTriggers.triggerUpgrade("premium_equipment", {
         targetTier: "home_chef",
-        equipmentCount: newDevices.length,
+        equipmentCount: newMethods.length,
       });
       return;
     }
 
-    // Paid tier users: Allow all selections
-    setInput((prev) => ({ ...prev, devices: newDevices }));
+    // Mirror to legacy `devices` for backward compatibility.
+    setInput((prev) => ({ ...prev, devices: newMethods, cookingMethods: newMethods }));
   };
+
+  const handleCustomCookingMethodsChange = useCallback((entries: string[]) => {
+    setInput((prev) => ({ ...prev, customCookingMethods: entries }));
+  }, []);
 
   const handleAtmosphereChange = (value: string, option?: AtmosphereOption) => {
     setInput((prev) => ({
@@ -140,35 +140,56 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
             nameCn: option.nameCn,
             motif: option.motif,
             colorAccent: option.colorAccent,
-            // Include visual identity for PDF/web styling
             visualIdentity: option.visualIdentity,
           }
         : undefined,
     }));
   };
 
-  const handlePreferencesChange = useCallback((allergens: string[], restrictions: string[]) => {
-    // Update input for allowed selections (limit is enforced by PreferencesAccordion)
-    setInput((prev) => ({ ...prev, allergens, restrictions }));
-  }, []);
+  const handlePreferencesChange = useCallback(
+    (byCategory: Record<string, string[]>, custom: Record<string, string[]>) => {
+      // Derive legacy aliases for backward compatibility with saved menus + edge fallback.
+      const allergens = byCategory["allergens"] ?? [];
+      const restrictions: string[] = [];
+      for (const [cat, ids] of Object.entries(byCategory)) {
+        if (cat === "allergens") continue;
+        restrictions.push(...ids);
+      }
+      const ethicalDiet = byCategory["ethicalLifestyleDiets"]?.[0];
+      const spiceTolerance = byCategory["spiceTolerance"]?.[0];
+      setInput((prev) => ({
+        ...prev,
+        allergens,
+        restrictions,
+        preferencesByCategory: byCategory,
+        customPreferences: custom,
+        ethicalDiet,
+        spiceTolerance,
+      }));
+    },
+    []
+  );
 
-  // Handle when preference limit is exceeded (for unauthenticated users AND free tier users)
+  const totalActivePrefs = useMemo(() => {
+    const byCat = input.preferencesByCategory ?? {};
+    const custom = input.customPreferences ?? {};
+    return (
+      Object.values(byCat).reduce((n, ids) => n + ids.length, 0) +
+      Object.values(custom).reduce((n, ids) => n + ids.length, 0)
+    );
+  }, [input.preferencesByCategory, input.customPreferences]);
+
   const handlePreferenceLimitExceeded = useCallback(() => {
     const currentTier = subscription.subscription?.tier || "free";
-    // Trigger for both unauthenticated and free-tier users
     if (!user || currentTier === "free") {
       upgradeTriggers.triggerUpgrade("complex_preferences", {
         targetTier: "home_chef",
-        preferenceCount: (input.allergens?.length ?? 0) + (input.restrictions?.length ?? 0),
+        preferenceCount: totalActivePrefs,
       });
     }
-  }, [
-    user,
-    subscription.subscription?.tier,
-    upgradeTriggers,
-    input.allergens?.length,
-    input.restrictions?.length,
-  ]);
+  }, [user, subscription.subscription?.tier, upgradeTriggers, totalActivePrefs]);
+
+
 
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
