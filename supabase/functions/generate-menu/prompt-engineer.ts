@@ -376,19 +376,6 @@ function getDishCountInstruction(arrangement: TableArrangement, hasAtmosphere: b
   }
 }
 
-// ─── Prompt Templates ────────────────────────────────────────────
-
-const DIETARY_RULES = {
-  allergen: (text: string) =>
-    `**Allergen Safety**: Strictly avoid: ${text}. Provide safe substitutions.`,
-  religious: (text: string) =>
-    `**Religious Adherence**: Honor: ${text}. Strict compliance with all ritual food laws.`,
-  ethical: (text: string) =>
-    `**Ethical Alignment**: Follow: ${text}. No animal products if vegan; seafood only if pescatarian.`,
-  fasting: (text: string) =>
-    `**Fasting Observances**: Accommodate ${text}. Respect timing and specific dietary exclusions.`,
-};
-
 // ─── Public API ──────────────────────────────────────────────────
 
 export function getSystemPrompt(input: MenuInput): string {
@@ -398,12 +385,11 @@ export function getSystemPrompt(input: MenuInput): string {
     input.atmosphereData
   );
   const d = buildDietaryBlock(input);
-  // Compute arrangement once, reuse everywhere
+  const methods = getMethods(input);
   const arrangement = getTableArrangement(input.persons);
   const dishCountInstruction = getDishCountInstruction(arrangement, hasAtmosphere);
   const totalBudget = input.budget * input.persons;
 
-  // Validate budget reasonableness using PPP
   const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
 
@@ -428,7 +414,7 @@ export function getSystemPrompt(input: MenuInput): string {
       : "";
 
   const dietaryRules = d.hasAny
-    ? `\n## Rule 4: Dietary Compliance (CRITICAL)\n${DIETARY_RULES.allergen(d.allergensText)}\n${DIETARY_RULES.religious(d.religiousText)}\n${DIETARY_RULES.ethical(d.ethicalText)}\n${DIETARY_RULES.fasting(d.fastingText)}\n`
+    ? `\n## Rule 4: Dietary Compliance (CRITICAL)\nApply each category according to its enforcement level. Provide safe substitutions where needed.\n${d.rulesText}${d.customBlock}\n`
     : "\n## Rule 4: Dietary Compliance\nStandard menu; no restrictions.\n";
 
   return `# Role
@@ -437,7 +423,7 @@ Executive Chef of ${sanitizeForPrompt(input.location)}. World-class mastery. Ide
 # Context
 - **Location & Season**: ${sanitizeForPrompt(input.location)} on ${input.date}. Ingredients must be IN SEASON and LOCALLY AVAILABLE.
 - **Language**: ${input.language === "cn" ? "Chinese only" : "English only"}
-- **Equipment/Ingredient**: ${input.devices.join(", ")}; Special: ${sanitizeForPrompt(input.specialIngredient || "None")}
+- **Cooking Methods**: ${methods.length ? methods.join(", ") : "Chef's choice"}; Special: ${sanitizeForPrompt(input.specialIngredient || "None")}
 
 ${budgetContext}${tableContext}${atmosphereContext}
 
@@ -475,6 +461,7 @@ export function getUserPrompt(input: MenuInput): string {
     input.atmosphereData
   );
   const d = buildDietaryBlock(input);
+  const methods = getMethods(input);
   const totalBudget = input.budget * input.persons;
   const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
@@ -489,8 +476,9 @@ export function getUserPrompt(input: MenuInput): string {
 - **Sourcing**: Strictly local and seasonal for ${input.date} in ${sanitizeForPrompt(input.location)}.
 - **Budget Tier**: ${budgetTier.tier.toUpperCase()} (Purchasing power: ~$${budgetValidation.equivalentUSD.toFixed(0)} USD/person).
 - **Atmosphere**: ${hasAtmosphere ? `${input.atmosphereData?.name} (Apply Chinese Fusion style)` : "Standard"}.
-- **Dietary**: ${d.hasAny ? `Avoid ${d.allergensText}; Restrictions: ${d.restrictions.join(", ")}` : "None"}.
-- **Cooking Method/Special Ingredient**: ${input.devices.join(", ")} / ${input.specialIngredient || "Chef's choice"}.${tableInfo}
+- **Dietary**: ${d.hasAny ? d.summary : "None"}.
+- **Cooking Method/Special Ingredient**: ${methods.length ? methods.join(", ") : "Chef's choice"} / ${input.specialIngredient || "Chef's choice"}.${tableInfo}
 
 Follow JSON format. Break down costs with REAL ${sanitizeForPrompt(input.location)} local prices (not adjusted or inflated).`;
 }
+
