@@ -113,11 +113,18 @@ const Index = () => {
   // 3. One-shot history cleaner — once we've consumed the inbound nav state
   //    (read synchronously into `initial` above), wipe it so a manual refresh
   //    or browser-back doesn't re-trigger viewMenu / startInput flows.
-  //    Does NOT touch React state, so it cannot cause a second paint.
+  //    Uses window.history.replaceState directly to avoid dispatching a
+  //    React Router location update (which would re-render Index via
+  //    useLocation()). React Router v6 stores user state under .usr;
+  //    preserving the rest of history.state keeps Router's internal key intact.
   useEffect(() => {
-    const s = location.state as IndexNavState;
+    const s = (window.history.state?.usr ?? null) as IndexNavState;
     if (s && (s.viewMenu || s.startInput)) {
-      navigate(location.pathname, { replace: true, state: {} });
+      window.history.replaceState(
+        { ...window.history.state, usr: {} },
+        "",
+        window.location.pathname
+      );
     }
     // Mount-only — handles the inbound state we already consumed.
     // eslint-disable-next-line react-hooks/exhaustive-deps

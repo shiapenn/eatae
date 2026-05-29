@@ -24,9 +24,16 @@ interface UseAuthReturn {
   refetchWaitlistStatus: () => Promise<void>;
 }
 
-const PROJECT_REF = import.meta.env.VITE_SUPABASE_PROJECT_ID as string | undefined;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const PROJECT_REF = (() => {
+  if (!SUPABASE_URL) return null;
+  try {
+    return new URL(SUPABASE_URL).hostname.split(".")[0] || null;
+  } catch {
+    return null;
+  }
+})();
 const STORAGE_KEY = PROJECT_REF ? `sb-${PROJECT_REF}-auth-token` : null;
-
 /**
  * Synchronously read the persisted Supabase session from localStorage.
  * Returns null if missing, malformed, or expired. Never throws.
@@ -78,13 +85,18 @@ export function useAuth(): UseAuthReturn {
   };
 
   useEffect(() => {
-    // onAuthStateChange fires INITIAL_SESSION synchronously on subscribe,
-    // so we don't need a separate getSession() round-trip.
+    // onAuthStateChange fires INITIAL_SESSION asynchronously. Guard the
+    // state updates with identity checks so a refire with the same user
+    // doesn't trigger a spurious re-render after the optimistic seed.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
+      setSession((prev) =>
+        prev?.access_token === nextSession?.access_token ? prev : nextSession
+      );
+      setUser((prev) =>
+        prev?.id === nextSession?.user?.id ? prev : (nextSession?.user ?? null)
+      );
       setLoading(false);
 
       if (nextSession?.user?.id) {
