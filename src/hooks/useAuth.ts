@@ -24,7 +24,6 @@ interface UseAuthReturn {
   refetchWaitlistStatus: () => Promise<void>;
 }
 
-const PROJECT_REF = import.meta.env.VITE_SUPABASE_PROJECT_ID as string | undefined;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PROJECT_REF = (() => {
   if (!SUPABASE_URL) return null;
