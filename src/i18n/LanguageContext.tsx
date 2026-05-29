@@ -112,13 +112,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [englishTranslations] = useState<TranslationSchema>(loadingTranslations);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load non-English translations when language changes.
+  // Load non-English translations when language changes. For English the
+  // synchronously-imported bundle is already in state, so skip the effect
+  // entirely — no setState, no second paint.
   useEffect(() => {
-    if (language === "en") {
-      setTranslations(loadingTranslations);
-      setIsLoading(false);
-      return;
-    }
+    if (language === "en") return;
 
     let cancelled = false;
     setIsLoading(true);

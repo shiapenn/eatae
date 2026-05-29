@@ -105,7 +105,7 @@ export default function MenuView() {
   };
 
   const handleCreateNew = () => {
-    navigate("/");
+    navigate("/", { state: { startInput: true } });
   };
 
   // Check if current user owns this menu

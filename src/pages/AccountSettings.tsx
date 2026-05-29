@@ -154,14 +154,8 @@ export default function AccountSettings() {
     }
   };
 
-  if (authLoading || loading) {
-    return (
-      <main className="min-h-screen min-h-screen-dvh bg-transparent flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gold" />
-      </main>
-    );
-  }
-
+  // Auth is hydrated synchronously by useAuth; render the shell immediately
+  // and show an inline spinner only while the profile is loading.
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
       <AppHeader
@@ -176,6 +170,12 @@ export default function AccountSettings() {
           <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
             {t.userMenu?.accountSettings || "Account Settings"}
           </h1>
+
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-8 h-8 animate-spin text-gold" />
+            </div>
+          ) : (
 
           <div className="space-y-6">
             {/* Profile Picture Section */}
@@ -301,6 +301,7 @@ export default function AccountSettings() {
               {user && <DeleteAccountSection userId={user.id} />}
             </div>
           </div>
+          )}
         </div>
       </div>
 

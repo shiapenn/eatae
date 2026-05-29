@@ -206,13 +206,7 @@ export default function AccountBilling() {
     };
   }, [usage, limits, subscription?.tier]);
 
-  if (authLoading) {
-    return (
-      <main className="min-h-screen min-h-screen-dvh bg-transparent flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gold" />
-      </main>
-    );
-  }
+  // Auth is hydrated synchronously by useAuth — no full-screen gate needed.
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
