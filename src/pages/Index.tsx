@@ -23,18 +23,59 @@ import { LegalFooter } from "@/components/legal";
 
 type AppState = "hero" | "input" | "generating" | "output";
 
+type IndexNavState = {
+  viewMenu?: { menu_data: GeneratedMenu; input_data: MenuInput };
+  startInput?: boolean;
+  prefillInput?: MenuInput;
+} | null;
+
+/**
+ * Compute initial page state synchronously from `history.state` so the first
+ * paint already commits the correct screen (no hero → input flash on +Create,
+ * no hero → output flash when arriving from MenuLibrary).
+ */
+function deriveInitialState(navState: IndexNavState): {
+  appState: AppState;
+  menuInput: MenuInput | null;
+  generatedMenu: GeneratedMenu | null;
+  isFromLibrary: boolean;
+} {
+  if (navState?.viewMenu) {
+    return {
+      appState: "output",
+      menuInput: navState.viewMenu.input_data,
+      generatedMenu: navState.viewMenu.menu_data,
+      isFromLibrary: true,
+    };
+  }
+  if (navState?.startInput) {
+    return {
+      appState: "input",
+      menuInput: navState.prefillInput ?? null,
+      generatedMenu: null,
+      isFromLibrary: false,
+    };
+  }
+  return { appState: "hero", menuInput: null, generatedMenu: null, isFromLibrary: false };
+}
+
 const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { incrementMenuGeneration } = useSubscription(user);
 
-  // States
-  const [appState, setAppState] = useState<AppState>("hero");
-  const [menuInput, setMenuInput] = useState<MenuInput | null>(null);
-  const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
+  // Seed all route-driven state synchronously from history.state — mount-only.
+  // Subsequent same-route nav (e.g. another +Create click) re-mounts via the
+  // one-shot cleaner below, so re-reading on every render isn't needed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initial = useState(() => deriveInitialState(location.state as IndexNavState))[0];
+
+  const [appState, setAppState] = useState<AppState>(initial.appState);
+  const [menuInput, setMenuInput] = useState<MenuInput | null>(initial.menuInput);
+  const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(initial.generatedMenu);
   const [menuId, setMenuId] = useState<string | null>(null);
-  const [isFromLibrary, setIsFromLibrary] = useState(false);
+  const [isFromLibrary, setIsFromLibrary] = useState(initial.isFromLibrary);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
 
@@ -69,25 +110,18 @@ const Index = () => {
     }
   }, [user, generatedMenu]);
 
-  // 3. Handle Navigation State (Library view or Deep links)
+  // 3. One-shot history cleaner — once we've consumed the inbound nav state
+  //    (read synchronously into `initial` above), wipe it so a manual refresh
+  //    or browser-back doesn't re-trigger viewMenu / startInput flows.
+  //    Does NOT touch React state, so it cannot cause a second paint.
   useEffect(() => {
-    const state = location.state as {
-      viewMenu?: { menu_data: GeneratedMenu; input_data: MenuInput };
-      startInput?: boolean;
-    } | null;
-
-    if (state?.viewMenu) {
-      setGeneratedMenu(state.viewMenu.menu_data);
-      setMenuInput(state.viewMenu.input_data);
-      setIsFromLibrary(true);
-      setAppState("output");
-      // Clear state so refresh doesn't trigger library view again
-      navigate(location.pathname, { replace: true, state: {} });
-    } else if (state?.startInput) {
-      setAppState("input");
+    const s = location.state as IndexNavState;
+    if (s && (s.viewMenu || s.startInput)) {
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location, navigate]);
+    // Mount-only — handles the inbound state we already consumed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 4. Core Generation Logic
   const generateMenu = useCallback(
