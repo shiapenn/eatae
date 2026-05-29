@@ -1,75 +1,123 @@
-# Plan — Three fixes after Step 2 Expansion
+## Root cause analysis
 
-## 1. Unify "Clear" interaction on Cooking Methods
+The flicker and the "+Create → step 1 → bounce to homepage" are two symptoms of the **same systemic issue**: the app commits its first paint with placeholder/initial state, then runs effects that swap to the real state on the next paint. This is a two-paint pattern on every route.
 
-Make `EquipmentAccordion` match `PreferencesAccordion` semantics: no global Clear button; each open category gets its own Clear that wipes only that category's selections (canonical + custom).
+### A. Global page flicker — `useAuth` loading race
 
-Changes to `src/components/EquipmentAccordion.tsx`:
-- Remove the top-level Clear button (lines 131–144).
-- Replace `clearAll` with `clearCategory(categoryId)` — filters `selectedDevices` down to ids not in that category and clears that category's custom entries.
-- Inside the open-category panel (after line 173, before the chip grid), render the same right-aligned Clear button used by Preferences, only when `subCount + customCount > 0`.
-- Track customs per-category. Currently `customCookingMethods: string[]` is flat — switch to `Record<categoryId, string[]>` to support per-category clear. Add a one-shot migration in `InputForm.handleCustomCookingMethodsChange` so existing flat arrays load as `{ other: [...] }` (no DB change; payload only).
-  - Update `MenuInput.customCookingMethods` type and the edge function `types.ts` / migration shim to accept both shapes (string[] is folded into a single bucket).
+`useAuth()` always starts with `user = null` and `loading = true`. Then it asynchronously calls `supabase.auth.getSession()` and flips both. Every page that consumes it commits at least two paints:
 
-No new strings — reuse `prefT.clear` and `prefT.selected` (already wired).
+- **Index / Pricing / MenuView**: paint 1 shows `<AppHeader user={null}>` → "Log in / Create account" buttons. Paint 2 (after `getSession()` resolves ~30–80 ms later) replaces them with `<UserDropdown>` avatar. Visible header swap on every navigation.
+- **MenuLibrary / AccountSettings / AccountBilling**: gate the entire body on `if (authLoading || loading) return <Loader2 />`. Paint 1 is a full-screen spinner, paint 2 is the real page. This is the most obvious "double load" the user reports.
+- **LegalPage / Support**: `showAuthButtons={false}` but still pass `user`, so the avatar/no-avatar swap re-renders the header on first auth resolve.
 
-## 2. Token + consistency audit of new front-end code
+The previous round's fixes (synchronous `isMobile`, statically bundled English) closed two other flicker sources, which **revealed** this remaining one — now it's the only visible double-paint, so it looks worse than before.
 
-Targeted re-read of the four files added/edited this round:
+The Supabase JS client already persists the session in `localStorage["sb-<ref>-auth-token"]` synchronously. We can read it on the *initial* `useState` lazy initializer and avoid the spinner entirely.
 
-- `src/components/EquipmentAccordion.tsx`
-- `src/components/PreferencesAccordion.tsx`
-- `src/components/ui/CustomChipInput.tsx`
-- `src/hooks/usePreferences.ts`
+### B. "+Create → step 1 → back to homepage"
 
-Concrete fixes already identified:
+In `src/pages/Index.tsx` (effect 3, lines 73–90):
 
-1. **Conflict warning contrast** (PreferencesAccordion line 175): `bg-warning-subtle` + `text-warning-foreground` is wrong — `--warning-foreground` is ink-on-amber/white and unreadable on the subtle background. Switch to `text-charcoal`. Icon stays `text-warning`.
-2. **Tooltip body** (EquipmentAccordion line 218): `text-stone-light` on a `bg-charcoal` tooltip fails AA. Use `text-ivory/80` (semantic).
-3. **Custom chip selected style**: both accordions use `bg-charcoal/90` for custom chips while canonical selected chips use `bg-charcoal`. Make them identical (`bg-charcoal`) to avoid two visual "selected" treatments.
-4. **`text-warning-foreground` removal** from the warning row (item 1 above) is the only token correction; everything else already maps through semantic vars.
-5. **DRY**: extract the chip class string (`px-3 py-1.5 text-sm rounded-full border …`) into a single `chipClasses(state)` helper in `CustomChipInput.tsx` (or a sibling util) and reuse in both accordions — eliminates three copies and guarantees parity.
-6. **`usePreferences` write storm**: `loadPreferences` re-writes the migrated payload to Supabase on every mount even when unchanged. Gate the write behind a `wasMigrated` flag (only persist when the migrated shape differs from the loaded shape).
-7. **`PreferencesAccordion` upward sync** (lines 79–81): the `useEffect` fires `onPreferencesChange` on every render where `preferences.byCategory/custom` identities change — including the initial hydrate from Supabase, which then calls `setInput` in `InputForm` and causes a second paint. Wrap the parent callback in a `useRef`-stable identity (already memoized) and skip the first emit until `isLoading === false` to avoid the redundant write.
+```ts
+const [appState, setAppState] = useState<AppState>("hero");
 
-## 3. Diagnose & fix the global "page flicker on entry"
+useEffect(() => {
+  const state = location.state as { startInput?: boolean; viewMenu?: ... } | null;
+  if (state?.viewMenu) { ...; setAppState("output"); navigate(..., { replace, state: {} }); }
+  else if (state?.startInput) { setAppState("input"); navigate(..., { replace, state: {} }); }
+}, [location, navigate]);
+```
 
-The flicker is visible on every route, including pages untouched this round, which points to shared mount-time work rather than per-page code. Investigation will rank these candidates in order:
+When the user clicks +Create on `/menu`, `/pricing`, `/account/*` → `navigate("/", { state: { startInput: true } })`:
 
-| # | Suspect | Why it flickers | How to test |
-|---|---------|----------------|-------------|
-| A | `useIsMobile()` returns `false` on first render, then the effect runs synchronously and may flip to `true`. `AppHeader` renders **either** the desktop nav **or** the mobile drawer based on this value — so on mobile the desktop nav paints for one frame, then is replaced. | Add a `console.count("AppHeader render")` and view in mobile viewport. Confirms double-render. | 
-| B | `LanguageProvider` starts with synchronous English (`loadingTranslations`), then async `loadTranslations("en")` resolves and calls `setTranslations`, producing a second render with a new `t` reference. Every consumer (every page) re-renders once after mount. | DevTools React profiler: every page records two commits, second commit ~0–50ms after mount with identical output. |
-| C | Page sections use `opacity-0 animate-fade-up`. The class sets `opacity: 0` initially and the CSS animation fades to 1. If the animation is interrupted by an immediate re-render (caused by A or B), the element resets to `opacity: 0` and replays — visible flash. | Disable the animation locally and observe whether the flicker disappears. |
-| D | `usePreferences.loadPreferences` calls `setIsLoading(true)` on mount, then `setIsLoading(false)` after the network round-trip. `InputForm` does not gate on it, but if any future caller does, it flickers. Not the cause now but worth confirming. | Search for `usePreferences()` consumers (currently only `PreferencesAccordion`). |
+1. Index mounts with `appState = "hero"` → **first paint renders `<BookFlipContainer />`** (the hero / "homepage" book animation).
+2. Post-paint effect fires → `setAppState("input")` + `navigate("/", { replace, state: {} })` → second paint renders `<InputForm />`.
 
-### Most likely root cause
+The user perceives this as "I clicked +Create, briefly saw the homepage book, then got step 1". When combined with the auth-driven header swap happening at the same time, on a slower connection the order can look reversed ("step 1 flashed then I'm back on homepage"). Either way, the underlying defect is the same: **route intent is read post-paint instead of synchronously from `location.state` at mount.**
 
-**A + C in combination**, with B amplifying it on slow connections. `useIsMobile` initializes to `false` (`!!undefined`), so on mobile the desktop nav paints once, then the effect runs and the mobile drawer replaces it. On desktop the `t` reference change from B re-mounts elements whose `key` depends on translated strings (none today — but `animate-fade-up` re-triggers because Vite HMR + StrictMode double-invokes effects in dev).
+`MenuView.handleCreateNew` is also broken — it calls `navigate("/")` with no state, so +Create from a saved menu page lands on the hero instead of the input form.
 
-### Fix
+---
 
-1. `src/hooks/use-mobile.tsx` — initialize state with the real value synchronously:
-   ```ts
-   const [isMobile, setIsMobile] = useState(() =>
-     typeof window !== "undefined"
-       ? window.innerWidth < MOBILE_BREAKPOINT
-       : false
-   );
-   ```
-   Remove the `boolean | undefined` union and the `!!isMobile` cast. This kills the desktop-then-mobile flash on phones.
-2. `src/i18n/LanguageContext.tsx` — when `translations` is null, **and** the requested language is `en`, return the synchronously-imported `enTranslations` directly and skip the async load (it's already in the bundle). For non-English, keep the async path but seed `translations` with `enTranslations` so first paint is final-shape. Removes one commit per page.
-3. `src/index.css` — change `.animate-fade-up` to `animation-fill-mode: both` and remove `opacity: 0` from the inline `opacity-0` class on page sections; let the keyframe own the initial state. Prevents the fade from "restarting" if a re-render briefly re-applies the class. (Lower priority — only needed if 1 + 2 don't fully resolve.)
+## Plan
 
-### Verification method
+### 1. Synchronous auth hydration (kills the global flicker)
 
-- **Repro harness**: open each page (`/`, `/menu`, `/pricing`, `/account/settings`, `/account/billing`, `/legal/privacy`, `/support`) with React DevTools Profiler recording. Before the fix, each route shows ≥ 2 root commits within the first 100 ms with visibly identical DOM. After the fix, exactly 1 commit per route.
-- **Visual check**: load each page with browser throttling = "Fast 3G" and confirm no nav/header reshuffle.
-- **Mobile check**: emulate iPhone viewport; the mobile drawer button must be the only header control painted (no desktop nav frame).
-- **Automated**: add a Vitest snapshot test asserting `AppHeader` renders only the mobile branch when `useIsMobile()` is mocked to `true`, and only desktop when `false`, with no `undefined` intermediate.
+Rewrite `src/hooks/useAuth.ts` so initial state comes from the persisted Supabase session, not from a post-mount async fetch:
 
-## Out of scope
+- Add a small helper `getInitialSession()` that reads `localStorage["sb-<project-ref>-auth-token"]` (key derived from `VITE_SUPABASE_PROJECT_ID`), JSON-parses it, and returns `{ session, user }` or `null` synchronously. Wrapped in try/catch so a missing/corrupt token degrades to `null`.
+- Seed `useState` lazily:
+  ```ts
+  const initial = getInitialSession();
+  const [session, setSession] = useState(initial?.session ?? null);
+  const [user, setUser] = useState(initial?.user ?? null);
+  const [loading, setLoading] = useState(false); // never true on mount
+  ```
+- Keep `onAuthStateChange` for live updates (sign-in/out, token refresh). Drop the redundant `supabase.auth.getSession()` call — `onAuthStateChange` fires `INITIAL_SESSION` synchronously on subscribe and will reconcile if our optimistic read was stale.
+- `waitlistStatus` fetch stays async (it's data, not auth) but no longer blocks anything.
 
-- No backend / RLS / schema changes.
-- No new i18n keys.
-- No design-system token additions; only re-mapping existing semantic tokens.
+Result: every page mounts with the correct `user` on the **first** paint. No header swap, no spinner.
+
+### 2. Remove the full-screen spinner gates that no longer serve a purpose
+
+With auth synchronous, the `authLoading` branch is dead code. Remove the `if (authLoading || loading) return <Loader2 />` gate in:
+
+- `src/pages/MenuLibrary.tsx` — keep only the page-local `loading` (menu fetch) but render it as an in-place skeleton/spinner inside the existing layout, not a full-screen replacement of the page chrome.
+- `src/pages/AccountSettings.tsx` — same treatment.
+- `src/pages/AccountBilling.tsx` — same treatment.
+
+The header + page shell paint immediately on entry; only the data region shows a spinner. No double-paint of layout.
+
+### 3. Fix Index's route intent — read `location.state` synchronously
+
+Refactor `src/pages/Index.tsx`:
+
+- Compute `initialAppState` and `initialMenuInput` from `location.state` in a `useState` lazy initializer, so the very first render commits the correct screen:
+  ```ts
+  const initialState = useMemo(() => {
+    const s = location.state as { viewMenu?: ...; startInput?: boolean; prefillInput?: MenuInput } | null;
+    if (s?.viewMenu)  return { appState: "output", input: s.viewMenu.input_data, menu: s.viewMenu.menu_data, fromLib: true };
+    if (s?.startInput) return { appState: "input",  input: s.prefillInput ?? null, menu: null, fromLib: false };
+    return { appState: "hero", input: null, menu: null, fromLib: false };
+  }, []); // mount-only — subsequent nav handled separately
+  ```
+- Replace effect 3 with a **one-shot** effect that only clears the consumed `location.state` (`navigate(pathname, { replace: true, state: {} })`) — it no longer flips React state, so there's no second paint.
+- While here, wire `prefillInput` (currently sent by `MenuView.handleRegenerate` but never read) into the `InputForm` initial input.
+
+This eliminates the hero → input flash on every +Create click.
+
+### 4. Fix `MenuView.handleCreateNew`
+
+`src/pages/MenuView.tsx` line 107–109 currently does `navigate("/")` without state, so +Create from a saved menu drops the user on the hero. Change it to:
+
+```ts
+const handleCreateNew = () => navigate("/", { state: { startInput: true } });
+```
+
+Consistent with `MenuLibrary` / `Pricing` / `Account*`.
+
+### 5. Small LanguageProvider tidy
+
+`src/i18n/LanguageContext.tsx`: in the load-language effect, early-return without calling `setTranslations`/`setIsLoading` when `language === "en"` and state already equals `loadingTranslations`. Same-ref `setState` is a no-op today, but the explicit short-circuit makes the intent obvious and prevents future regressions if anyone refactors the seed.
+
+---
+
+## Files touched
+
+- `src/hooks/useAuth.ts` — synchronous session hydration, drop `getSession()` call, `loading` starts false.
+- `src/pages/Index.tsx` — lazy initializer for `appState` / `menuInput` / `generatedMenu` / `isFromLibrary` from `location.state`; effect becomes a one-shot history cleaner; honor `prefillInput`.
+- `src/pages/MenuView.tsx` — `handleCreateNew` navigates with `{ startInput: true }`.
+- `src/pages/MenuLibrary.tsx` — drop `authLoading` from the gate; render the local fetch spinner inline under `<AppHeader />`.
+- `src/pages/AccountSettings.tsx` — same.
+- `src/pages/AccountBilling.tsx` — same.
+- `src/i18n/LanguageContext.tsx` — explicit early-return for English in the load effect.
+
+No backend, schema, RLS, design-token, or i18n-string changes.
+
+## Verification
+
+1. **Visual** — hard-reload `/`, `/menu`, `/pricing`, `/menu/:id`, `/account/settings`, `/account/billing`, `/legal/terms` while signed in *and* while signed out. Header avatar / auth buttons appear on the **first** paint; no spinner-then-content swap.
+2. **+Create flow** — from `/menu`, `/pricing`, `/account/settings`, `/account/billing`, and `/menu/:id`, click +Create. Index should render `<InputForm />` immediately with no hero-book frame in between. URL should be `/` with `history.state === {}` after the one-shot cleaner runs.
+3. **React DevTools Profiler** — record a navigation to each page. Expect exactly **one** commit per page mount (excluding intentional data-fetch commits inside the body). Previously: 2–3 commits per mount.
+4. **Throttled network (Fast 3G)** — repeat #1; the synchronous seed should hold even when network is slow because we never wait on the network for auth on mount.
+5. **Existing tests** — `bun run test` (78 tests) must still pass; no test changes required.
