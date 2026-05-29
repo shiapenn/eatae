@@ -1,4 +1,15 @@
-// Optimized auth hook with waitlist status tracking
+// Optimized auth hook with synchronous session hydration.
+//
+// ## Modification Guide
+// - Initial `user` / `session` are seeded synchronously from the persisted
+//   Supabase token in localStorage (`sb-<project-ref>-auth-token`). This
+//   eliminates the "auth buttons → avatar" flicker that previously happened
+//   on every page mount while `supabase.auth.getSession()` resolved.
+// - `loading` therefore starts `false`. It is only set true while we're
+//   actively re-validating (we currently don't — `onAuthStateChange` fires
+//   `INITIAL_SESSION` synchronously and reconciles any stale optimistic read).
+// - To swap storage backends (e.g. cookies), update `readPersistedSession`
+//   below; the rest of the hook is storage-agnostic.
 
 import { useState, useEffect } from "react";
 import { User, Session } from "@supabase/supabase-js";
@@ -13,10 +24,37 @@ interface UseAuthReturn {
   refetchWaitlistStatus: () => Promise<void>;
 }
 
+const PROJECT_REF = import.meta.env.VITE_SUPABASE_PROJECT_ID as string | undefined;
+const STORAGE_KEY = PROJECT_REF ? `sb-${PROJECT_REF}-auth-token` : null;
+
+/**
+ * Synchronously read the persisted Supabase session from localStorage.
+ * Returns null if missing, malformed, or expired. Never throws.
+ */
+function readPersistedSession(): { session: Session; user: User } | null {
+  if (typeof window === "undefined" || !STORAGE_KEY) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Session> | null;
+    if (!parsed || !parsed.access_token || !parsed.user) return null;
+    // Treat clearly-expired tokens as no session so we don't paint a stale user.
+    if (typeof parsed.expires_at === "number" && parsed.expires_at * 1000 < Date.now()) {
+      return null;
+    }
+    return { session: parsed as Session, user: parsed.user as User };
+  } catch {
+    return null;
+  }
+}
+
 export function useAuth(): UseAuthReturn {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initial = readPersistedSession();
+  const [user, setUser] = useState<User | null>(initial?.user ?? null);
+  const [session, setSession] = useState<Session | null>(initial?.session ?? null);
+  // First paint is final-shape — no spinner needed. `onAuthStateChange`
+  // reconciles asynchronously if our optimistic read was stale.
+  const [loading, setLoading] = useState(false);
   const [waitlistStatus, setWaitlistStatus] = useState<string | null>(null);
   const [waitlistIntent, setWaitlistIntent] = useState<string[] | null>(null);
 
@@ -40,37 +78,32 @@ export function useAuth(): UseAuthReturn {
   };
 
   useEffect(() => {
-    // Set up auth state listener FIRST
+    // onAuthStateChange fires INITIAL_SESSION synchronously on subscribe,
+    // so we don't need a separate getSession() round-trip.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
       setLoading(false);
 
-      // Fetch waitlist status when user logs in
-      if (session?.user?.id) {
-        setTimeout(() => {
-          fetchWaitlistStatus(session.user.id);
-        }, 0);
+      if (nextSession?.user?.id) {
+        // Defer profile read so it never blocks the auth state commit.
+        setTimeout(() => fetchWaitlistStatus(nextSession.user.id), 0);
       } else {
         setWaitlistStatus(null);
         setWaitlistIntent(null);
       }
     });
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-
-      if (session?.user?.id) {
-        fetchWaitlistStatus(session.user.id);
-      }
-    });
+    // If we seeded optimistically from storage, kick off the waitlist fetch
+    // immediately so its UI doesn't wait for the next auth event.
+    if (initial?.user?.id) {
+      fetchWaitlistStatus(initial.user.id);
+    }
 
     return () => subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { user, session, loading, waitlistStatus, waitlistIntent, refetchWaitlistStatus };
