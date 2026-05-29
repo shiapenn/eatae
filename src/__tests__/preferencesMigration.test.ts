@@ -56,9 +56,9 @@ describe("preferencesMigration.migrateLegacy", () => {
 
   it("routes legacy restrictions via the taxonomy", () => {
     const out = migrateLegacy({ allergens: [], restrictions: ["vegan", "ramadan"] });
-    // vegan → ethicalLifestyleDiets, ramadan → religiousFastingObservances
+    // vegan → ethicalLifestyleDiets, ramadan → fastingPractices
     expect(out.byCategory.ethicalLifestyleDiets).toContain("vegan");
-    expect(out.byCategory.religiousFastingObservances).toContain("ramadan");
+    expect(out.byCategory.fastingPractices).toContain("ramadan");
   });
 
   it("is idempotent on already-migrated payloads", () => {
