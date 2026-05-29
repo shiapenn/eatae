@@ -40,8 +40,8 @@ export default function AccountBilling() {
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/");
+    if (!authLoading && user === null) {
+      navigate("/", { replace: true });
     }
   }, [user, authLoading, navigate]);
 
