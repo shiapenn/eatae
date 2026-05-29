@@ -76,9 +76,13 @@ export function PreferencesAccordion({
   );
 
   // Push conflict state up so parent (or sibling Equipment) can react if needed.
+  // Skip the initial emit while preferences are still loading to avoid a
+  // second paint in InputForm from the default empty hydrate.
   useEffect(() => {
+    if (isLoading) return;
     onPreferencesChange?.(preferences.byCategory, preferences.custom);
-  }, [preferences.byCategory, preferences.custom, onPreferencesChange]);
+  }, [isLoading, preferences.byCategory, preferences.custom, onPreferencesChange]);
+
 
   const getLabel = (key: string) => prefT[key] ?? key;
 
