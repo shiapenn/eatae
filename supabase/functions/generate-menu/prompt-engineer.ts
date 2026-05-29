@@ -9,15 +9,26 @@
 
 import type { MenuInput } from "./types.ts";
 import { PPP_ADJUSTMENTS, REGIONAL_PPP_FALLBACKS, COUNTRY_TO_REGION } from "./ppp-data.ts";
+import {
+  PREFERENCE_CATEGORIES,
+  DERIVED_RULE_EXPANSIONS,
+  type EnforcementLevel,
+} from "../_shared/taxonomy.ts";
 
 // ─── Sanitisation ────────────────────────────────────────────────
 
 export function sanitizeForPrompt(text: string): string {
   return text
     .replace(/\n{3,}/g, "\n\n")
-    .replace(/[<>]/g, "")
+    .replace(/[<>`]/g, "")
+    .replace(/```/g, "")
     .trim()
     .slice(0, 500);
+}
+
+/** Strict sanitizer for user-provided custom preference / method entries. */
+function sanitizeCustomEntry(text: string): string {
+  return text.replace(/[<>`]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 // ─── PPP Helpers ─────────────────────────────────────────────────
