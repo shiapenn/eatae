@@ -148,58 +148,28 @@ export function evaluate(
 
   // 3. Apply per-type behavior, honoring priority.
   for (const { type, trigger, target } of bestConflictPerPair.values()) {
+    const messageKey = `conflicts.${type}`;
     switch (type) {
       case "hardConstraint":
-        disabled.add(target);
-        break;
       case "medicalConflict":
-        disabled.add(target);
-        warnings.push({
-          triggeredBy: trigger,
-          conflictingWith: [target],
-          conflictType: type,
-          message: "conflicts.medical",
-        });
-        break;
-      case "religiousConflict":
-        warnings.push({
-          triggeredBy: trigger,
-          conflictingWith: [target],
-          conflictType: type,
-          message: "conflicts.religious",
-        });
-        break;
       case "ethicalConflict":
         disabled.add(target);
         warnings.push({
           triggeredBy: trigger,
           conflictingWith: [target],
           conflictType: type,
-          message: "conflicts.hard",
+          message: messageKey,
         });
         break;
+      case "religiousConflict":
       case "softPreference":
-        warnings.push({
-          triggeredBy: trigger,
-          conflictingWith: [target],
-          conflictType: type,
-          message: "conflicts.softPreference",
-        });
-        break;
       case "methodCompatibility":
-        warnings.push({
-          triggeredBy: trigger,
-          conflictingWith: [target],
-          conflictType: type,
-          message: "conflicts.method",
-        });
-        break;
       case "temporalConflict":
         warnings.push({
           triggeredBy: trigger,
           conflictingWith: [target],
           conflictType: type,
-          message: "conflicts.medical",
+          message: messageKey,
         });
         break;
       case "derivedRule":

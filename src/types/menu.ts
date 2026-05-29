@@ -16,14 +16,25 @@ export interface MenuInput {
   budget: number;
   currency: string;
   persons: number;
+  /** @deprecated Use `cookingMethods` — kept as permanent legacy alias for saved menus. */
   devices: string[];
   specialIngredient: string;
   language: "en" | "cn";
   atmosphere?: string;
   atmosphereData?: AtmosphereData;
+  /** @deprecated Use `preferencesByCategory.allergens` — legacy alias. */
   allergens?: string[];
+  /** @deprecated Use `preferencesByCategory` — legacy alias. */
   restrictions?: string[];
+  // ── Step 2 Expansion (Phase 4) ──
+  cookingMethods?: string[];
+  customCookingMethods?: string[];
+  preferencesByCategory?: Record<string, string[]>;
+  customPreferences?: Record<string, string[]>;
+  ethicalDiet?: string;
+  spiceTolerance?: string;
 }
+
 
 export interface Recipe {
   ingredients: string[];
