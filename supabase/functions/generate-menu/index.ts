@@ -15,6 +15,7 @@ import { checkAnonymousLimit, checkAuthenticatedLimit, getClientIP } from "./rat
 import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
 import { MenuResponseSchema } from "./menu-schema.ts";
+import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
 function logEvent(
@@ -154,6 +155,24 @@ serve(async (req) => {
     }
 
     const input = validation.data;
+
+    // 3b. Legacy → canonical shim:
+    // - Hydrate `preferencesByCategory` from legacy `allergens` / `restrictions`
+    //   when the new field is missing or empty.
+    // - Mirror `devices` → `cookingMethods` when the new field is absent.
+    const hasNewPrefs =
+      input.preferencesByCategory &&
+      Object.values(input.preferencesByCategory).some((arr) => arr && arr.length > 0);
+    if (!hasNewPrefs) {
+      input.preferencesByCategory = hydratePreferencesByCategory({
+        allergens: input.allergens,
+        restrictions: input.restrictions,
+      });
+    }
+    if (!input.cookingMethods || input.cookingMethods.length === 0) {
+      input.cookingMethods = [...(input.devices ?? [])];
+    }
+
 
     // 4. API key
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
