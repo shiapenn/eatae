@@ -25,12 +25,14 @@ const CONFLICT_TYPES = [
   "priorityOverride",
 ];
 
-const enPrefs = (en as any).preferences as Record<string, string>;
-const zhPrefs = (zh as any).preferences as Record<string, string>;
-const enMethods = (en as any).cookingMethods as Record<string, string>;
-const zhMethods = (zh as any).cookingMethods as Record<string, string>;
-const enConflicts = (en as any).conflicts as Record<string, string>;
-const zhConflicts = (zh as any).conflicts as Record<string, string>;
+type LabelMap = Record<string, string>;
+
+const enPrefs: LabelMap = en.preferences;
+const zhPrefs: LabelMap = zh.preferences;
+const enMethods: LabelMap = en.cookingMethods;
+const zhMethods: LabelMap = zh.cookingMethods;
+const enConflicts: LabelMap = en.conflicts;
+const zhConflicts: LabelMap = zh.conflicts;
 
 describe("i18n coverage — preferences", () => {
   it("each category id has EN + ZH labels", () => {
