@@ -107,7 +107,6 @@ export function usePreferences() {
 
   useEffect(() => {
     loadPreferences();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const loadPreferences = async () => {

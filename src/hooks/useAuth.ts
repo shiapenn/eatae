@@ -115,7 +115,6 @@ export function useAuth(): UseAuthReturn {
     }
 
     return () => subscription.unsubscribe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { user, session, loading, waitlistStatus, waitlistIntent, refetchWaitlistStatus };
