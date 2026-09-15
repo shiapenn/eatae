@@ -72,6 +72,38 @@ async function validateAuth(req: Request): Promise<{ userId: string | null }> {
   }
 }
 
+// ─── Tier quota (server-side, atomic) ────────────────────────────
+
+async function consumeMenuQuota(req: Request): Promise<{
+  allowed: boolean;
+  used?: number;
+  quota?: number;
+  tier?: string;
+}> {
+  const authHeader = req.headers.get("Authorization")!;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !supabaseAnonKey) return { allowed: false };
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const { data, error } = await supabase.rpc("consume_usage_quota", { p_kind: "menu" });
+  if (error) {
+    logEvent("error", "quota_check_failed", { message: error.message });
+    return { allowed: false };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    allowed: !!row?.allowed,
+    used: row?.used,
+    quota: row?.quota,
+    tier: row?.tier,
+  };
+}
+
 // ─── Error mapping ───────────────────────────────────────────────
 
 function getUserFriendlyError(error: unknown): { message: string; statusCode: number } {
