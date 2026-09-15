@@ -420,6 +420,15 @@ export type Database = {
       }
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
+      consume_usage_quota: {
+        Args: { p_kind: string }
+        Returns: {
+          allowed: boolean
+          quota: number
+          tier: string
+          used: number
+        }[]
+      }
       decrement_saved_menus: { Args: never; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_shared_menu: {
