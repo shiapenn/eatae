@@ -23,8 +23,15 @@ dist-ssr
 *.sln
 *.sw?
 
-# Package manager — project uses npm only
+# Environment files — never commit real secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Package manager — project uses Bun (bun.lock is the authoritative lockfile)
 bun.lockb
+package-lock.json
 .bun/
 
 # Vite cache
