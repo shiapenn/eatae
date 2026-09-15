@@ -68,7 +68,6 @@ const Index = () => {
   // Seed all route-driven state synchronously from history.state — mount-only.
   // Subsequent same-route nav (e.g. another +Create click) re-mounts via the
   // one-shot cleaner below, so re-reading on every render isn't needed.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useState(() => deriveInitialState(location.state as IndexNavState))[0];
 
   const [appState, setAppState] = useState<AppState>(initial.appState);
@@ -127,7 +126,6 @@ const Index = () => {
       );
     }
     // Mount-only — handles the inbound state we already consumed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 4. Core Generation Logic
