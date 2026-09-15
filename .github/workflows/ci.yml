@@ -10,48 +10,52 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: this workflow only reads the repository.
+# If a future job needs more (PR comments, artifact publishing), scope the
+# extra permission on that job rather than widening this block.
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Lint, Type-check, Test & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2
         with:
-          node-version: "20"
-          cache: "npm"
+          bun-version: latest
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Lint
-        run: npx eslint src --ext .ts,.tsx --max-warnings 0
+        run: bunx eslint src --ext .ts,.tsx --max-warnings 0
 
       - name: Check formatting
-        run: npm run format:check
+        run: bun run format:check
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: bunx tsc --noEmit
 
       - name: Unit tests
-        run: npm run test
+        run: bun run test
 
       - name: Build
-        run: npm run build
+        run: bun run build
 
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2
         with:
-          node-version: "20"
-          cache: "npm"
+          bun-version: latest
       - name: Install
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Audit
-        run: npm audit --audit-level=high
+        run: bun audit --audit-level=high
