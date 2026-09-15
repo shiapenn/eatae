@@ -257,7 +257,9 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     return limits?.pdfWatermarked ?? true;
   }, [user, limits]);
 
-  // Usage tracking - uses secure RPC functions to prevent client-side manipulation
+  // Usage tracking.
+  // Menu generation quota is consumed server-side inside the generate-menu edge
+  // function (atomic check-and-increment), so here we only mirror local state.
   const incrementMenuGeneration = useCallback(async () => {
     if (!user) {
       incrementGuestMenus();
@@ -265,27 +267,27 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     }
 
     if (!usage) return;
-
-    try {
-      const { error } = await supabase.rpc("increment_weekly_menus");
-      if (error) throw error;
-
-      setUsage((prev) => (prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null));
-    } catch (err) {
-      console.error("Error incrementing menu count:", err);
-    }
+    setUsage((prev) => (prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null));
   }, [user, usage]);
 
+  // PDF exports use an atomic server-side check-and-increment that refuses the
+  // export once the plan's weekly allowance is exhausted.
   const incrementPdfExport = useCallback(async () => {
     if (!user || !usage) return;
 
     try {
-      const { error } = await supabase.rpc("increment_weekly_pdfs");
+      const { data, error } = await supabase.rpc("consume_usage_quota", { p_kind: "pdf" });
       if (error) throw error;
 
-      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: prev.weeklyPdfs + 1 } : null));
+      const result = Array.isArray(data) ? data[0] : data;
+      if (!result?.allowed) {
+        throw new Error("PDF export quota exceeded");
+      }
+
+      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: result.used } : null));
     } catch (err) {
-      console.error("Error incrementing PDF count:", err);
+      console.error("Error recording PDF export:", err);
+      throw err;
     }
   }, [user, usage]);
 

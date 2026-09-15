@@ -72,6 +72,38 @@ async function validateAuth(req: Request): Promise<{ userId: string | null }> {
   }
 }
 
+// ─── Tier quota (server-side, atomic) ────────────────────────────
+
+async function consumeMenuQuota(req: Request): Promise<{
+  allowed: boolean;
+  used?: number;
+  quota?: number;
+  tier?: string;
+}> {
+  const authHeader = req.headers.get("Authorization")!;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !supabaseAnonKey) return { allowed: false };
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const { data, error } = await supabase.rpc("consume_usage_quota", { p_kind: "menu" });
+  if (error) {
+    logEvent("error", "quota_check_failed", { message: error.message });
+    return { allowed: false };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    allowed: !!row?.allowed,
+    used: row?.used,
+    quota: row?.quota,
+    tier: row?.tier,
+  };
+}
+
 // ─── Error mapping ───────────────────────────────────────────────
 
 function getUserFriendlyError(error: unknown): { message: string; statusCode: number } {
@@ -172,6 +204,26 @@ serve(async (req) => {
     if (!input.cookingMethods || input.cookingMethods.length === 0) {
       input.cookingMethods = [...(input.devices ?? [])];
     }
+
+    // 3c. Server-side tier quota enforcement (atomic check-and-increment).
+    if (isAuthenticated) {
+      const quota = await consumeMenuQuota(req);
+      if (!quota.allowed) {
+        logEvent("warn", "tier_quota_exceeded", { actor: logCtx, tier: quota.tier });
+        return new Response(
+          JSON.stringify({
+            error: "Weekly menu limit reached for your plan. Upgrade or try again next week.",
+            code: "quota_exceeded",
+            used: quota.used,
+            quota: quota.quota,
+            tier: quota.tier,
+          }),
+          { status: 429, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+
 
 
     // 4. API key
