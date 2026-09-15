@@ -173,6 +173,26 @@ serve(async (req) => {
       input.cookingMethods = [...(input.devices ?? [])];
     }
 
+    // 3c. Server-side tier quota enforcement (atomic check-and-increment).
+    if (isAuthenticated) {
+      const quota = await consumeMenuQuota(req);
+      if (!quota.allowed) {
+        logEvent("warn", "tier_quota_exceeded", { actor: logCtx, tier: quota.tier });
+        return new Response(
+          JSON.stringify({
+            error: "Weekly menu limit reached for your plan. Upgrade or try again next week.",
+            code: "quota_exceeded",
+            used: quota.used,
+            quota: quota.quota,
+            tier: quota.tier,
+          }),
+          { status: 429, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+
+
 
     // 4. API key
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
