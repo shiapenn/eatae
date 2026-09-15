@@ -12,7 +12,7 @@ Payments run through **Stripe** in test mode against a sandbox account, brokered
 
 ## Local Development
 
-Prerequisites: Node 20+, npm (or bun), and the Supabase CLI.
+Prerequisites: Node 20+, Bun (the authoritative package manager — `bun.lock` is committed), and the Supabase CLI.
 
 ```bash
 git clone <repo-url> eatae
@@ -102,7 +102,7 @@ End-to-end coverage of the Stripe checkout flow runs under Playwright in test mo
 
 ## Deployment
 
-Eatae uses Lovable's push-to-deploy model. Frontend changes go live after clicking **Update** in the Publish dialog; edge functions and database migrations deploy automatically on push. CI (`.github/workflows/ci.yml`) must be green before merging to `main` — it runs `npm run lint`, `npx tsc --noEmit`, and `npm run test`.
+Eatae uses Lovable's push-to-deploy model. Frontend changes go live after clicking **Update** in the Publish dialog; edge functions and database migrations deploy automatically on push. CI (`.github/workflows/ci.yml`) must be green before merging to `main` — it runs `bun run lint`, `bunx tsc --noEmit`, and `bun run test` on Bun.
 
 Inspect runtime behavior from the Supabase project dashboard (Edge Functions → Logs) and Sentry (browser errors).
 
