@@ -53,16 +53,54 @@ function sanitizeMenuForTemplate(menu: GeneratedMenu): MenuTemplateData {
   };
 }
 
+/** Sanitize an optional string field, preserving `undefined`. */
+function sOpt(value: string | null | undefined): string | undefined {
+  return value === null || value === undefined || value === "" ? undefined : s(value);
+}
+
+/**
+ * Sanitize the recipe sub-object. Every field below is interpolated into raw
+ * HTML by `buildDishHtml`, so all of it — not just the dish name/intro — must
+ * be stripped of markup first.
+ */
+function sanitizeRecipeForTemplate(
+  recipe: GeneratedMenu["dishes"][number]["recipe"]
+): DishTemplateDish["recipe"] {
+  if (!recipe) return undefined;
+
+  const ingredients = Array.isArray(recipe.ingredients)
+    ? recipe.ingredients.map((item) => s(String(item)))
+    : recipe.ingredients && typeof recipe.ingredients === "object"
+      ? Object.fromEntries(
+          Object.entries(recipe.ingredients).map(([name, qty]) => [
+            s(String(name)),
+            s(String(qty ?? "")),
+          ])
+        )
+      : undefined;
+
+  return {
+    ingredients,
+    steps: Array.isArray(recipe.steps) ? recipe.steps.map((step) => s(String(step))) : undefined,
+    tips: sOpt(recipe.tips),
+    cookingTime: sOpt(recipe.cookingTime),
+    servings:
+      recipe.servings === null || recipe.servings === undefined
+        ? undefined
+        : s(String(recipe.servings)),
+  };
+}
+
 function sanitizeDishForTemplate(dish: GeneratedMenu["dishes"][number]): DishTemplateDish {
   return {
     name: s(dish.name),
     nameCn: dish.nameCn ? s(dish.nameCn) : undefined,
     intro: s(dish.intro),
     cost: dish.cost,
-    harvestCoords: dish.harvestCoords,
-    harvestTime: dish.harvestTime,
-    flavorMolecule: dish.flavorMolecule,
-    recipe: dish.recipe,
+    harvestCoords: sOpt(dish.harvestCoords),
+    harvestTime: sOpt(dish.harvestTime),
+    flavorMolecule: sOpt(dish.flavorMolecule),
+    recipe: sanitizeRecipeForTemplate(dish.recipe),
   };
 }
 
