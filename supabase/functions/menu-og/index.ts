@@ -77,7 +77,7 @@ function htmlResponse(body: string, status = 200): Response {
   return new Response(body, {
     status,
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      "Content-Type": "text/html;charset=UTF-8",
       "X-Robots-Tag": "noindex, nofollow",
       "Cache-Control": "public, max-age=300",
       "Access-Control-Allow-Origin": "*",
