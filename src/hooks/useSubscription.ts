@@ -271,8 +271,6 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     setUsage((prev) => (prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null));
   }, [user, usage]);
 
-  }, [user, usage]);
-
   const refreshUsage = useCallback(async () => {
     await fetchData();
   }, [fetchData]);
