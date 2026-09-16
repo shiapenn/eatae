@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { LegalFooter } from "@/components/legal";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 interface SavedMenu {
   id: string;
@@ -120,6 +122,7 @@ export default function MenuLibrary() {
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+      <Seo meta={ROUTE_SEO.library} />
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}

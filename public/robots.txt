@@ -1,9 +1,18 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /menu
+Disallow: /menu/
+Disallow: /account
+Disallow: /admin
 
 User-agent: Bingbot
 Allow: /
+Disallow: /menu
+Disallow: /menu/
+Disallow: /account
+Disallow: /admin
 
+# Link-preview bots must stay allowed so shared menus render OG cards.
 User-agent: Twitterbot
 Allow: /
 
@@ -12,3 +21,9 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /menu
+Disallow: /menu/
+Disallow: /account
+Disallow: /admin
+
+Sitemap: https://eatae.xyz/sitemap.xml

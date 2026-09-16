@@ -25,8 +25,14 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
-      // Use permanent menu URL if available, otherwise use current URL
-      const menuUrl = menuId ? `${window.location.origin}/menu/${menuId}` : window.location.href;
+      // Share through the `menu-og` edge function: it serves real OG tags to
+      // link-preview bots (the SPA cannot) and redirects people to /menu/<id>.
+      const functionsBase = import.meta.env.VITE_SUPABASE_URL;
+      const menuUrl = menuId
+        ? functionsBase
+          ? `${functionsBase}/functions/v1/menu-og/${menuId}`
+          : `${window.location.origin}/menu/${menuId}`
+        : window.location.href;
 
       const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
 ${menuUrl}`;

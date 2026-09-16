@@ -16,6 +16,8 @@ import { LegalFooter } from "@/components/legal";
 import { DeleteAccountSection } from "@/components/account";
 import { ProfileAvatarUpload } from "@/components/account/ProfileAvatarUpload";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 // Constants
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -158,6 +160,7 @@ export default function AccountSettings() {
   // and show an inline spinner only while the profile is loading.
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+      <Seo meta={ROUTE_SEO.accountSettings} />
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}

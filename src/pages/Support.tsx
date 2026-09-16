@@ -8,6 +8,8 @@ import { LegalFooter } from "@/components/legal/LegalFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 export default function Support() {
   const { t } = useLanguage();
@@ -15,6 +17,7 @@ export default function Support() {
 
   return (
     <div className="min-h-screen min-h-screen-dvh flex flex-col bg-transparent">
+      <Seo meta={ROUTE_SEO.support} />
       <AppHeader user={user} showAuthButtons={false} />
 
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12 pt-20 sm:pt-24">

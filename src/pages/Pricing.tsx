@@ -15,6 +15,8 @@ import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 export default function Pricing() {
   const navigate = useNavigate();
@@ -169,6 +171,7 @@ export default function Pricing() {
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+      <Seo meta={ROUTE_SEO.pricing} />
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}
@@ -185,6 +188,7 @@ export default function Pricing() {
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
+            headingLevel="h1"
             dense
           />
         </div>

@@ -22,6 +22,8 @@ import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useEffect } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 export default function AccountBilling() {
   const navigate = useNavigate();
@@ -210,6 +212,7 @@ export default function AccountBilling() {
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+      <Seo meta={ROUTE_SEO.accountBilling} />
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}
