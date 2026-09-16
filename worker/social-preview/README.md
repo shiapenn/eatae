@@ -60,10 +60,17 @@ Lovable's Cloudflare account, which cannot host your workers.
 
 ## Deploy
 
+Command line:
+
 ```bash
 cd worker/social-preview
+bun run check      # bundle + smoke tests
 bunx wrangler deploy
 ```
+
+Dashboard (non-technical owner): follow `DEPLOY-DASHBOARD.md` and paste
+`dist/worker.bundled.js` into Cloudflare's code editor. Rebuild that file with
+`bun run bundle` after any source change — never edit it by hand.
 
 ## Verify
 
