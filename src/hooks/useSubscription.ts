@@ -254,9 +254,10 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         body: { kind: "pdf" },
       });
 
-      const result = (Array.isArray(data) ? data[0] : data) as
-        | { allowed?: boolean; used?: number }
-        | null;
+      const result = (Array.isArray(data) ? data[0] : data) as {
+        allowed?: boolean;
+        used?: number;
+      } | null;
 
       if (error && result?.allowed !== false) throw error;
       if (!result?.allowed) {
