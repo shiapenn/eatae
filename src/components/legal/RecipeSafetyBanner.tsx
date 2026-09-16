@@ -37,18 +37,13 @@ export function RecipeSafetyBanner({ className }: RecipeSafetyBannerProps) {
 
   return (
     <div
-      className={cn(
-        "w-full px-4 py-3 bg-warning-subtle border-b border-warning/40",
-        className
-      )}
+      className={cn("w-full px-4 py-3 bg-warning-subtle border-b border-warning/40", className)}
       role="alert"
     >
       <div className="flex items-start gap-3">
         <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
-          <h4 className="font-semibold text-warning-foreground text-sm">
-            {t.legal.safetyFirst}
-          </h4>
+          <h4 className="font-semibold text-warning-foreground text-sm">{t.legal.safetyFirst}</h4>
           <p className="text-xs text-warning-foreground/80 mt-1 leading-relaxed">
             {t.legal.safetyBannerText}
           </p>

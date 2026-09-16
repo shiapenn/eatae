@@ -53,8 +53,7 @@ interface EquipmentAccordionProps {
 }
 
 /** Shared chip class — keeps EquipmentAccordion + PreferencesAccordion in lockstep. */
-const chipBase =
-  "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5";
+const chipBase = "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5";
 
 export function EquipmentAccordion({
   selectedDevices,
@@ -75,9 +74,10 @@ export function EquipmentAccordion({
   // (legacy contract); we partition locally for Clear-by-category UX.
   // Initial hydration: any incoming flat entries land in the "other" bucket.
   const [customByCat, setCustomByCat] = useState<Record<string, string[]>>(() =>
-    customCookingMethods.length > 0 ? ({ other: [...customCookingMethods] } as Record<string, string[]>) : {}
+    customCookingMethods.length > 0
+      ? ({ other: [...customCookingMethods] } as Record<string, string[]>)
+      : {}
   );
-
 
   const flushCustom = useCallback(
     (next: Record<string, string[]>) => {
@@ -212,8 +212,7 @@ export function EquipmentAccordion({
                       <div className="flex flex-wrap gap-2">
                         {items.map((m) => {
                           const isSelected = selectedDevices.includes(m.id);
-                          const isDisabled =
-                            conflictResult.disabled.has(m.id) && !isSelected;
+                          const isDisabled = conflictResult.disabled.has(m.id) && !isSelected;
                           const hasWarning = conflictResult.warnings.some(
                             (w) => w.triggeredBy === m.id || w.conflictingWith.includes(m.id)
                           );
@@ -271,10 +270,7 @@ export function EquipmentAccordion({
                             key={`custom-${category.id}-${entry}`}
                             type="button"
                             onClick={() => removeCustom(category.id, entry)}
-                            className={cn(
-                              chipBase,
-                              "bg-charcoal text-ivory border-charcoal"
-                            )}
+                            className={cn(chipBase, "bg-charcoal text-ivory border-charcoal")}
                           >
                             {entry}
                             <X className="w-3 h-3" />

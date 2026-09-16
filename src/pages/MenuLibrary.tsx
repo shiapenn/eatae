@@ -243,9 +243,7 @@ export default function MenuLibrary() {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-stone">
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate max-w-44 sm:max-w-none">
-                          {menu.location}
-                        </span>
+                        <span className="truncate max-w-44 sm:max-w-none">{menu.location}</span>
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />

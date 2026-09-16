@@ -11,10 +11,7 @@
  */
 
 export type EnforcementLevel =
-  | "hardConstraint"
-  | "warning"
-  | "softPreference"
-  | "temporalConstraint";
+  "hardConstraint" | "warning" | "softPreference" | "temporalConstraint";
 
 export const PREFERENCE_CATEGORIES = [
   { id: "allergens", enforcementLevel: "hardConstraint", selectionMode: "multi" },

@@ -63,7 +63,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }
   );
 
-
   // Set default date to next Saturday if not provided
   useEffect(() => {
     if (!initialInput?.date) {
@@ -190,8 +189,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }
   }, [user, subscription.subscription?.tier, upgradeTriggers, totalActivePrefs]);
 
-
-
   // Handle upgrade from trigger modal
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
     if (tier !== "free") {
@@ -296,7 +293,11 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4 text-gold" />
-                        {input.date ? format(parseISO(input.date), "PPP") : <span>{t.form.date}</span>}
+                        {input.date ? (
+                          format(parseISO(input.date), "PPP")
+                        ) : (
+                          <span>{t.form.date}</span>
+                        )}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
@@ -343,9 +344,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   {t.form.budgetPerPerson}
                 </Label>
                 <div className="relative">
-                  <span
-                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-start pl-4 pr-2 min-w-[3.5rem] text-stone font-medium tabular-nums"
-                  >
+                  <span className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-start pl-4 pr-2 min-w-[3.5rem] text-stone font-medium tabular-nums">
                     {currencySymbol}
                   </span>
                   <Input
@@ -453,7 +452,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               selectedCookingMethods={input.cookingMethods ?? input.devices}
               diningDate={input.date}
             />
-
 
             {/* Language */}
             <div className="space-y-3">

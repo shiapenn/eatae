@@ -45,7 +45,12 @@ export const PREFERENCE_ITEMS: PreferenceItem[] = [
     conflictType: "medicalConflict",
     conflictsWith: ["vegan"],
   },
-  { id: "eggs", categoryId: "allergens", conflictType: "medicalConflict", conflictsWith: ["vegan"] },
+  {
+    id: "eggs",
+    categoryId: "allergens",
+    conflictType: "medicalConflict",
+    conflictsWith: ["vegan"],
+  },
   {
     id: "fish",
     categoryId: "allergens",

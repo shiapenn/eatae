@@ -56,7 +56,9 @@ export function PricingSection({
 
       {/* Annual Billing Optimization Banner - Trigger #18 */}
       {showAnnualOptimization && (
-        <Alert className={cn("max-w-2xl mx-auto border-gold/30 bg-card py-4", dense ? "mb-4" : "mb-8")}>
+        <Alert
+          className={cn("max-w-2xl mx-auto border-gold/30 bg-card py-4", dense ? "mb-4" : "mb-8")}
+        >
           <Sparkles className="h-4 w-4 text-gold" />
           <AlertDescription className="text-charcoal">
             <span className="font-medium">

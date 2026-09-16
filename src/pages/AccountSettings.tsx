@@ -176,131 +176,130 @@ export default function AccountSettings() {
               <Loader2 className="w-8 h-8 animate-spin text-gold" />
             </div>
           ) : (
+            <div className="space-y-6">
+              {/* Profile Picture Section */}
+              {user && (
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    {t.account?.profilePicture || "Profile Picture"}
+                  </Label>
+                  <ProfileAvatarUpload
+                    userId={user.id}
+                    avatarUrl={avatarUrl}
+                    tier={tier}
+                    onAvatarUpdated={() => refetchAvatar()}
+                  />
+                </div>
+              )}
 
-          <div className="space-y-6">
-            {/* Profile Picture Section */}
-            {user && (
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-charcoal text-sm">
-                  {t.account?.profilePicture || "Profile Picture"}
-                </Label>
-                <ProfileAvatarUpload
-                  userId={user.id}
-                  avatarUrl={avatarUrl}
-                  tier={tier}
-                  onAvatarUpdated={() => refetchAvatar()}
-                />
-              </div>
-            )}
-
-            {/* Profile Section */}
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-charcoal text-sm">
-                  <UserIcon className="w-4 h-4 text-gold" />
-                  {t.account?.displayName || "Display Name"}
-                </Label>
-                <Input
-                  type="text"
-                  placeholder={t.account?.displayNamePlaceholder || "Your display name"}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  maxLength={DISPLAY_NAME_MAX_LENGTH}
-                  className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                />
-                <p className="text-xs text-stone">
-                  {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
-                  {t.account?.characters || "characters"}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-charcoal text-sm">
-                  <Mail className="w-4 h-4 text-gold" />
-                  {t.account?.email || "Email"}
-                </Label>
-                <Input
-                  type="email"
-                  value={profile?.email || user?.email || ""}
-                  disabled
-                  className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
-                />
-                <p className="text-xs text-stone">
-                  {t.account?.emailCantChange || "Email cannot be changed"}
-                </p>
-              </div>
-
-              <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
-                <div>
-                  <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-gold" />
-                    {t.account?.setPassword || "Set password"}
-                  </h2>
-                  <p className="text-xs text-stone mt-1">
-                    {t.account?.setPasswordHint ||
-                      "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
+              {/* Profile Section */}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    <UserIcon className="w-4 h-4 text-gold" />
+                    {t.account?.displayName || "Display Name"}
+                  </Label>
+                  <Input
+                    type="text"
+                    placeholder={t.account?.displayNamePlaceholder || "Your display name"}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    maxLength={DISPLAY_NAME_MAX_LENGTH}
+                    className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  />
+                  <p className="text-xs text-stone">
+                    {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
+                    {t.account?.characters || "characters"}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-stone">
-                    {t.account?.newPassword || "New password"}
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    <Mail className="w-4 h-4 text-gold" />
+                    {t.account?.email || "Email"}
                   </Label>
                   <Input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                    placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
+                    type="email"
+                    value={profile?.email || user?.email || ""}
+                    disabled
+                    className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
                   />
+                  <p className="text-xs text-stone">
+                    {t.account?.emailCantChange || "Email cannot be changed"}
+                  </p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-xs text-stone">
-                    {t.account?.confirmPassword || "Confirm password"}
-                  </Label>
-                  <Input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                    placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
-                  />
+                <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
+                  <div>
+                    <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-gold" />
+                      {t.account?.setPassword || "Set password"}
+                    </h2>
+                    <p className="text-xs text-stone mt-1">
+                      {t.account?.setPasswordHint ||
+                        "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-stone">
+                      {t.account?.newPassword || "New password"}
+                    </Label>
+                    <Input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-stone">
+                      {t.account?.confirmPassword || "Confirm password"}
+                    </Label>
+                    <Input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
+                    />
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    onClick={handleUpdatePassword}
+                    disabled={updatingPassword}
+                    className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                  >
+                    {updatingPassword ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      t.account?.setPasswordBtn || "Set password"
+                    )}
+                  </Button>
                 </div>
 
                 <Button
-                  variant="outline"
-                  onClick={handleUpdatePassword}
-                  disabled={updatingPassword}
-                  className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                  variant="hero"
+                  size="lg"
+                  className="w-full h-11 sm:h-12"
+                  onClick={handleSave}
+                  disabled={saving}
                 >
-                  {updatingPassword ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
                   ) : (
-                    t.account?.setPasswordBtn || "Set password"
+                    <Save className="w-4 h-4 mr-2" />
                   )}
+                  {t.account?.saveChanges || "Save Changes"}
                 </Button>
+
+                {/* Delete Account Section */}
+                {user && <DeleteAccountSection userId={user.id} />}
               </div>
-
-              <Button
-                variant="hero"
-                size="lg"
-                className="w-full h-11 sm:h-12"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                {saving ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : (
-                  <Save className="w-4 h-4 mr-2" />
-                )}
-                {t.account?.saveChanges || "Save Changes"}
-              </Button>
-
-              {/* Delete Account Section */}
-              {user && <DeleteAccountSection userId={user.id} />}
             </div>
-          </div>
           )}
         </div>
       </div>

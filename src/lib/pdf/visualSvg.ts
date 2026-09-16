@@ -63,7 +63,7 @@
  */
 
 import { PatternId } from "@/data/design-tokens/patterns";
-import { TextureId }  from "@/data/design-tokens/textures";
+import { TextureId } from "@/data/design-tokens/textures";
 
 export const PAGE_BORDER_MARGIN = 24;
 
@@ -71,10 +71,10 @@ export const PAGE_BORDER_MARGIN = 24;
 // Shared helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE_OPACITY_LIGHT    = 0.07;
-const BASE_OPACITY_DARK     = 0.11;
+const BASE_OPACITY_LIGHT = 0.07;
+const BASE_OPACITY_DARK = 0.11;
 const TEXTURE_OPACITY_LIGHT = 0.055;
-const TEXTURE_OPACITY_DARK  = 0.085;
+const TEXTURE_OPACITY_DARK = 0.085;
 
 /**
  * Derive a desaturated watermark tint from a primary color string.
@@ -85,7 +85,7 @@ const TEXTURE_OPACITY_DARK  = 0.085;
  */
 function extractWatermarkColor(primaryColor: string): string {
   const match = primaryColor.match(/(\d+(?:\.\d+)?)/);
-  const hue   = match ? parseFloat(match[1]) : 35;
+  const hue = match ? parseFloat(match[1]) : 35;
   return `hsl(${hue}, 20%, 50%)`;
 }
 
@@ -110,12 +110,11 @@ interface PatternDef {
    * Geometry must be non-overlapping to prevent transparency compounding.
    */
   shapes: (c: string, op: number) => string;
-  width:  number;
+  width: number;
   height: number;
 }
 
 const PATTERN_DEFS: Record<string, PatternDef> = {
-
   // ── Cloud ──────────────────────────────────────────────────────────────────
   // Tile 120×80, geometric centre (60, 40). The closed path is constructed
   // so that x=60 is an exact axis of symmetry: every left-side control point
@@ -305,12 +304,15 @@ const PATTERN_DEFS: Record<string, PatternDef> = {
     height: 100,
     shapes: (c, op) => {
       const petalPath = "M50,18 C56,28 56,42 50,50 C44,42 44,28 50,18 Z";
-      const petals = [0, 72, 144, 216, 288].map(deg =>
-        `<path fill="${c}" fill-opacity="${op * 0.35}"
+      const petals = [0, 72, 144, 216, 288]
+        .map(
+          (deg) =>
+            `<path fill="${c}" fill-opacity="${op * 0.35}"
               stroke="${c}" stroke-opacity="${op * 0.85}" stroke-width="0.9"
               transform="rotate(${deg} 50 50)"
               d="${petalPath}"/>`
-      ).join("");
+        )
+        .join("");
       return `
         ${petals}
         <circle cx="50" cy="50" r="5"
@@ -329,10 +331,10 @@ const PATTERN_DEFS: Record<string, PatternDef> = {
     shapes: (c, op) => {
       const petals = Array.from({ length: 12 }, (_, i) => {
         const angle = (i * 30 * Math.PI) / 180;
-        const x1  = (Math.cos(angle) * 8).toFixed(2);
-        const y1  = (Math.sin(angle) * 8).toFixed(2);
-        const x2  = (Math.cos(angle) * 18).toFixed(2);
-        const y2  = (Math.sin(angle) * 18).toFixed(2);
+        const x1 = (Math.cos(angle) * 8).toFixed(2);
+        const y1 = (Math.sin(angle) * 8).toFixed(2);
+        const x2 = (Math.cos(angle) * 18).toFixed(2);
+        const y2 = (Math.sin(angle) * 18).toFixed(2);
         const px1 = (Math.cos(angle + 0.4) * 14).toFixed(2);
         const py1 = (Math.sin(angle + 0.4) * 14).toFixed(2);
         const px2 = (Math.cos(angle - 0.4) * 14).toFixed(2);
@@ -350,7 +352,6 @@ const PATTERN_DEFS: Record<string, PatternDef> = {
       `;
     },
   },
-
 };
 
 /**
@@ -358,17 +359,17 @@ const PATTERN_DEFS: Record<string, PatternDef> = {
  * Returns empty string for patternId "none" or unknown ids.
  */
 export function getInlinePatternSvg(
-  patternId:    PatternId,
+  patternId: PatternId,
   primaryColor: string,
-  variant:      "light" | "balanced" | "dark",
-  width:        number,
-  height:       number,
+  variant: "light" | "balanced" | "dark",
+  width: number,
+  height: number
 ): string {
   if (!patternId || patternId === "none") return "";
   const def = PATTERN_DEFS[patternId];
   if (!def) return "";
 
-  const op    = variant === "dark" ? BASE_OPACITY_DARK : BASE_OPACITY_LIGHT;
+  const op = variant === "dark" ? BASE_OPACITY_DARK : BASE_OPACITY_LIGHT;
   const color = extractWatermarkColor(primaryColor);
   const { width: pw, height: ph } = def;
 
@@ -418,9 +419,9 @@ import { TEXTURE_PNG_DATA } from "@/lib/pdf/texturePngData.generated";
  */
 export function getInlineTextureSvg(
   textureId: TextureId,
-  variant:   "light" | "balanced" | "dark",
-  width:     number,
-  height:    number,
+  variant: "light" | "balanced" | "dark",
+  width: number,
+  height: number
 ): string {
   if (!textureId || textureId === "none") return "";
   const def = TEXTURE_PNG_DATA[textureId];

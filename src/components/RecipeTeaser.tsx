@@ -16,7 +16,13 @@ interface RecipeTeaserProps {
   onMaybeLater: () => void;
 }
 
-export function RecipeTeaser({ dish, language, onClose, onUpgrade, onMaybeLater }: RecipeTeaserProps) {
+export function RecipeTeaser({
+  dish,
+  language,
+  onClose,
+  onUpgrade,
+  onMaybeLater,
+}: RecipeTeaserProps) {
   const { t } = useLanguage();
 
   if (!dish.recipe) return null;

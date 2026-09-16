@@ -41,14 +41,8 @@ function applyPaletteVars(el: HTMLElement, palette: ColorPalette, isDark: boolea
   el.style.setProperty("--ring", palette.primary);
   el.style.setProperty("--gold", palette.primary);
   el.style.setProperty("--secondary", palette.secondary);
-  el.style.setProperty(
-    "--background",
-    isDark ? palette.background.dark : palette.background.light,
-  );
-  el.style.setProperty(
-    "--foreground",
-    isDark ? palette.text.dark : palette.text.light,
-  );
+  el.style.setProperty("--background", isDark ? palette.background.dark : palette.background.light);
+  el.style.setProperty("--foreground", isDark ? palette.text.dark : palette.text.light);
 }
 
 function clearPaletteVars(el: HTMLElement) {
@@ -58,7 +52,7 @@ function clearPaletteVars(el: HTMLElement) {
 }
 
 export function useEventTheme<T extends HTMLElement = HTMLDivElement>(
-  paletteId: string | null | undefined,
+  paletteId: string | null | undefined
 ) {
   const ref = useRef<T | null>(null);
 
@@ -79,8 +73,7 @@ export function useEventTheme<T extends HTMLElement = HTMLDivElement>(
     }
 
     const isDark =
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark");
+      typeof document !== "undefined" && document.documentElement.classList.contains("dark");
 
     applyPaletteVars(el, palette, isDark);
 
