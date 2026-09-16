@@ -5,3 +5,5 @@ verify_jwt = false
 
 [functions.generate-menu]
 verify_jwt = false
+[functions.menu-og]
+verify_jwt = false

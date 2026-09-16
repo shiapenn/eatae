@@ -19,6 +19,8 @@ interface PricingSectionProps {
   compact?: boolean;
   dense?: boolean;
   isAuthenticated?: boolean;
+  /** Heading tag for the section title — pass "h1" on the dedicated /pricing page. */
+  headingLevel?: "h1" | "h2";
 }
 
 export function PricingSection({
@@ -28,6 +30,7 @@ export function PricingSection({
   compact = false,
   dense = false,
   isAuthenticated = false,
+  headingLevel: Heading = "h2",
 }: PricingSectionProps) {
   const { t } = useLanguage();
   // Default to annual billing
@@ -42,14 +45,14 @@ export function PricingSection({
       {/* Header */}
       {!compact && (
         <div className={cn("text-center", dense ? "mb-4" : "mb-8")}>
-          <h2
+          <Heading
             className={cn(
               "font-serif text-charcoal mb-3",
               dense ? "text-2xl md:text-3xl" : "text-3xl md:text-4xl"
             )}
           >
             {t.pricing.chooseYourPlan}
-          </h2>
+          </Heading>
           {!dense && <p className="text-stone max-w-xl mx-auto">{t.pricing.subtitle}</p>}
         </div>
       )}

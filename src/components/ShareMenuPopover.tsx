@@ -25,7 +25,11 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
-      // Use permanent menu URL if available, otherwise use current URL
+      // Share on the app's own domain. The `menu-og` edge function renders real
+      // OG tags for this menu, but the functions gateway forces
+      // `Content-Type: text/plain` + `nosniff`, so preview bots will not parse
+      // it — a branded, working link beats an unbranded, unparsed one.
+      // Accurate per-menu previews need SSR on the app domain.
       const menuUrl = menuId ? `${window.location.origin}/menu/${menuId}` : window.location.href;
 
       const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}

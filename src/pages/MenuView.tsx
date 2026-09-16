@@ -12,7 +12,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { GeneratedMenu, MenuInput } from "@/types/menu";
 import { MenuOutput } from "@/components/MenuOutput";
@@ -144,9 +145,14 @@ export default function MenuView() {
   if (error || !menuRecord) {
     return (
       <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
-        <Helmet>
-          <title>Menu Not Found | Eatae</title>
-        </Helmet>
+        <Seo
+          meta={{
+            ...ROUTE_SEO.sharedMenu,
+            title: t.menuView?.notFound
+              ? `${t.menuView.notFound} | Eatae`
+              : "Menu Not Found | Eatae",
+          }}
+        />
         <AppHeader
           user={user}
           onSignIn={() => openAuthModal("signin")}
@@ -182,16 +188,16 @@ export default function MenuView() {
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col transition-colors duration-500">
-      <Helmet>
-        <title>{ogTitle} | Eatae</title>
-        <meta property="og:title" content={ogTitle} />
-        <meta property="og:description" content={ogDescription} />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content={window.location.href} />
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content={ogTitle} />
-        <meta name="twitter:description" content={ogDescription} />
-      </Helmet>
+      {/* noindex: shared menus are access-by-link personal documents. Link-preview
+          bots get real og:* tags from the `menu-og` edge function instead. */}
+      <Seo
+        meta={{
+          ...ROUTE_SEO.sharedMenu,
+          title: `${ogTitle} | Eatae`,
+          description: ogDescription,
+        }}
+        path={menuId ? `/menu/${menuId}` : undefined}
+      />
 
       <AppHeader
         user={user}

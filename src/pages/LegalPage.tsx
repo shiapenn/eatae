@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
+import { Seo } from "@/components/Seo";
+import { LEGAL_SEO, ROUTE_SEO } from "@/config/seo";
 import {
   Select,
   SelectContent,
@@ -120,8 +122,14 @@ export default function LegalPage() {
     }
   };
 
+  const legalMeta = LEGAL_SEO[legalType];
+
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+      <Seo
+        meta={legalMeta ? { ...legalMeta } : ROUTE_SEO.notFound}
+        path={legalMeta ? `/legal/${legalType}` : undefined}
+      />
       <AppHeader user={user} showCreateButton={false} showAuthButtons={false} />
 
       <div className="flex-1 pt-20 pb-8 px-4 sm:px-6">

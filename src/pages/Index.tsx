@@ -20,6 +20,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getPendingMenuSave, clearPendingMenuSave } from "@/lib/pendingMenuSave";
 import { LegalFooter } from "@/components/legal";
+import { Seo } from "@/components/Seo";
+import { ROUTE_SEO } from "@/config/seo";
 
 type AppState = "hero" | "input" | "generating" | "output";
 
@@ -240,6 +242,8 @@ const Index = () => {
       }`}
     >
       {/* Header hidden only during active generation for clean focus */}
+      <Seo meta={ROUTE_SEO.home} />
+
       {!isGenerating && (
         <AppHeader
           user={user}

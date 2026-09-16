@@ -13,9 +13,9 @@ export function Manifesto({ onClose }: ManifestoProps) {
       {/* Manifesto content - English only, not translated */}
       <article className="w-full max-w-2xl mx-auto text-center my-auto">
         <header className="mb-3 xs:mb-4 sm:mb-6">
-          <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-2 xs:mb-3">
+          <h2 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-serif text-foreground tracking-tight mb-2 xs:mb-3">
             Manifesto
-          </h1>
+          </h2>
           <div className="w-10 sm:w-12 h-px bg-primary mx-auto" />
         </header>
 
