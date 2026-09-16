@@ -1,0 +1,11 @@
+{
+  "name": "eatae-social-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "esbuild src/dashboard-entry.ts --bundle --format=esm --target=es2022 --outfile=dist/worker.bundled.js --banner:js=\"/* eatae.xyz social-preview worker — GENERATED, do not edit. Source: worker/social-preview/src/*. Rebuild: bun run bundle */\"",
+    "test": "bun test/bundle.test.mjs",
+    "check": "bun run bundle && bun run test",
+    "deploy": "wrangler deploy"
+  }
+}
