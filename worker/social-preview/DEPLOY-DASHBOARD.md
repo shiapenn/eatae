@@ -9,6 +9,33 @@ account and showing as **Active**.
 
 ---
 
+## Part 0 — DNS pointing (required for the Worker to run at all)
+
+> **Why this matters:** this site is hosted on Lovable, which is itself behind
+> Cloudflare. When the domain pointed at Lovable's IP address directly
+> (an "A" record), Cloudflare skipped our Worker routes entirely — the Worker
+> was deployed correctly but never received a single request. The only setup
+> where the Worker actually fires is Lovable's documented "proxy" mode: both
+> addresses must be **proxied CNAME records pointing to the project's
+> lovable.app address**. This was applied on 16 Sep 2026 and verified working.
+
+Current correct DNS configuration for the `eatae.xyz` zone:
+
+| Type  | Name | Content                  | Proxy status |
+| ----- | ---- | ------------------------ | ------------ |
+| CNAME | @    | ibuildeatae.lovable.app  | Proxied      |
+| CNAME | www  | ibuildeatae.lovable.app  | Proxied      |
+
+If someone ever changes these back to the A record (`185.158.133.1`), the
+social previews will silently stop working again — the site will keep working,
+so nothing will look broken. Also enable **Settings → Domains → "Uses
+Cloudflare or similar proxy"** for the domain in the Lovable dashboard so
+Lovable's side expects this setup.
+
+The Worker Routes themselves stay exactly as described in Part 3.
+
+---
+
 ## Part 1 — Create the Worker
 
 1. Go to **https://dash.cloudflare.com** and sign in.
