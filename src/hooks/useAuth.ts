@@ -61,7 +61,12 @@ export function useAuth(): UseAuthReturn {
   const [session, setSession] = useState<Session | null>(initial?.session ?? null);
   // First paint is final-shape — no spinner needed. `onAuthStateChange`
   // reconciles asynchronously if our optimistic read was stale.
-  const [loading, setLoading] = useState(false);
+  // If the synchronous seed found a session, first paint is already final and
+  // no consumer needs to wait. If it did not, we cannot conclude "signed out"
+  // yet: on Lovable preview surfaces the session is brokered asynchronously
+  // from the editor over postMessage, so we stay `loading` until the first
+  // auth event (or the getSession fallback below) settles.
+  const [loading, setLoading] = useState(!initial);
   const [waitlistStatus, setWaitlistStatus] = useState<string | null>(null);
   const [waitlistIntent, setWaitlistIntent] = useState<string[] | null>(null);
 
