@@ -165,7 +165,6 @@ const Index = () => {
         }
         if (data?.error) throw new Error(data.error);
 
-
         if (data?.menu) {
           // Create draft menu in database and get ID for permanent URL
           const { data: savedMenu, error: saveError } = await supabase
@@ -216,7 +215,6 @@ const Index = () => {
         toast.error(error instanceof Error ? error.message : "Kitchen error. Please try again.");
         // Never leave a blank screen: only return to the menu if one exists.
         setAppState(isRegenerate && generatedMenu ? "output" : "input");
-
       }
     },
     [incrementMenuGeneration, user, navigate, generatedMenu]
