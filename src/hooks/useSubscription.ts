@@ -264,7 +264,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         throw new Error("PDF export quota exceeded");
       }
 
-      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: result.used } : null));
+      const used = result.used ?? usage.weeklyPdfs + 1;
+      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: used } : null));
     } catch (err) {
       console.error("Error recording PDF export:", err);
       throw err;
