@@ -121,8 +121,12 @@ export function useAuth(): UseAuthReturn {
     let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return;
-      setSession((prev) => (prev?.access_token === data.session?.access_token ? prev : data.session));
-      setUser((prev) => (prev?.id === data.session?.user?.id ? prev : (data.session?.user ?? null)));
+      setSession((prev) =>
+        prev?.access_token === data.session?.access_token ? prev : data.session
+      );
+      setUser((prev) =>
+        prev?.id === data.session?.user?.id ? prev : (data.session?.user ?? null)
+      );
       setLoading(false);
     });
 
