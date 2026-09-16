@@ -429,7 +429,6 @@ export type Database = {
           used: number
         }[]
       }
-      decrement_saved_menus: { Args: never; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_shared_menu: {
         Args: { p_menu_id: string }
@@ -462,9 +461,6 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
-      increment_saved_menus: { Args: never; Returns: undefined }
-      increment_weekly_menus: { Args: never; Returns: undefined }
-      increment_weekly_pdfs: { Args: never; Returns: undefined }
       reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
     }
     Enums: {

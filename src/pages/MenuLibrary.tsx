@@ -84,8 +84,7 @@ export default function MenuLibrary() {
 
       if (error) throw error;
 
-      // Decrement the usage counter to keep it in sync
-      await supabase.rpc("decrement_saved_menus");
+      // usage_counters.total_saved_menus is kept in sync by a database trigger.
 
       setMenus(menus.filter((m) => m.id !== id));
       toast.success("Menu deleted");
