@@ -86,8 +86,6 @@ export default function MenuLibrary() {
 
       // usage_counters.total_saved_menus is kept in sync by a database trigger.
 
-
-
       setMenus(menus.filter((m) => m.id !== id));
       toast.success("Menu deleted");
     } catch (error) {
