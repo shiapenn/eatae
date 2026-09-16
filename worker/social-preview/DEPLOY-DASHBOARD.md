@@ -114,3 +114,31 @@ bun run check   # rebuilds dist/worker.bundled.js and runs the smoke tests
 
 and paste the new `dist/worker.bundled.js` again (or run `bunx wrangler deploy`,
 which does not need the dashboard at all).
+
+---
+
+## Re-deploying an updated version (do this now)
+
+The Worker already exists in your account, so this is shorter than the first
+time. About 5 minutes.
+
+1. Go to **https://dash.cloudflare.com** and sign in.
+2. Left menu → **Compute (Workers)** → click **eatae-social-preview**.
+3. Click **Edit code** (or **Quick edit**).
+4. Click anywhere in the code, press **Ctrl + A** (Windows) or **Cmd + A**
+   (Mac), then **Delete**. The panel must be completely empty.
+5. Paste the new code I sent you (the full contents of
+   `dist/worker.bundled.js`) into the empty panel.
+6. Click **Deploy**, confirm **Save and deploy** if asked, then close the editor.
+7. Click the **Settings** tab → **Domains & Routes** → **+ Add** → **Route**.
+   - **Zone**: `eatae.xyz`
+   - **Route**: `eatae.xyz/menu/*`
+   - **Failure mode**: leave **Fail open**
+   Click **Add route**.
+8. Repeat step 7 once more with the route `www.eatae.xyz/menu/*`.
+9. Self-check: open `https://eatae.xyz/menu` in a browser — the menu library
+   must load normally. Open a menu from it — the menu must open normally.
+   Then paste that menu's link into a WhatsApp chat (do not send) — a title and
+   picture preview should appear within a few seconds.
+
+Tell me when steps 1–8 are done and I will run the formal checks.
