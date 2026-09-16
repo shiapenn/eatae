@@ -1,0 +1,75 @@
+/**
+ * Smoke test for the single-file dashboard bundle.
+ * Run: bun run test  (from worker/social-preview)
+ */
+import worker from "../dist/worker.bundled.js";
+
+const MENU_ID = "37ed7f40-a7f2-4429-a786-a288e35eccfd";
+const realFetch = globalThis.fetch;
+let passthroughHits = 0;
+
+globalThis.fetch = async (input) => {
+  const url = typeof input === "string" ? input : input.url;
+  if (url.includes("/shared-menu")) {
+    return new Response(
+      JSON.stringify({
+        menu: {
+          carte_blanche_phrase: "A Quiet Autumn Table",
+          location: "Kuala Lumpur",
+          dining_date: "2026-09-16",
+          menu_data: { dishes: [{ name: "Chilled Melon" }, { name: "Clay Pot Rice" }] },
+        },
+      }),
+      { headers: { "Content-Type": "application/json" } }
+    );
+  }
+  passthroughHits += 1;
+  return new Response("<html>SPA shell</html>", {
+    headers: { "Content-Type": "text/html" },
+  });
+};
+
+const results = [];
+function check(name, cond, extra = "") {
+  results.push(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? " — " + extra : ""}`);
+  if (!cond) process.exitCode = 1;
+}
+
+const get = (path, ua) =>
+  worker.fetch(new Request(`https://eatae.xyz${path}`, { headers: { "User-Agent": ua } }), {});
+
+// 1. bot on a registered route -> preview HTML
+let res = await get(`/menu/${MENU_ID}`, "facebookexternalhit/1.1");
+let body = await res.text();
+check("bot gets text/html", res.headers.get("content-type") === "text/html; charset=utf-8");
+check("bot gets worker marker", res.headers.get("x-social-preview") === "eatae-worker");
+check("og:title from menu data", body.includes('content="A Quiet Autumn Table | Eatae"'));
+check("og:description has dishes", body.includes("Clay Pot Rice"));
+check("noindex present", body.includes('content="noindex, nofollow"'));
+
+// 2. other bot UAs
+for (const ua of ["Twitterbot/1.0", "WhatsApp/2.23", "Slackbot-LinkExpanding 1.0"]) {
+  const r = await get(`/menu/${MENU_ID}`, ua);
+  check(`bot UA handled: ${ua}`, r.headers.get("x-social-preview") === "eatae-worker");
+}
+
+// 3. normal browser -> passthrough to SPA
+const before = passthroughHits;
+res = await get(
+  `/menu/${MENU_ID}`,
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/128 Safari/537.36"
+);
+check("browser passthrough", passthroughHits === before + 1 && !res.headers.get("x-social-preview"));
+
+// 4. bot on an unregistered route -> passthrough
+const before2 = passthroughHits;
+await get("/pricing", "Twitterbot/1.0");
+check("unregistered route passthrough", passthroughHits === before2 + 1);
+
+// 5. bot with a malformed id -> passthrough (validator rejects)
+const before3 = passthroughHits;
+await get("/menu/not-a-uuid", "Twitterbot/1.0");
+check("invalid id passthrough", passthroughHits === before3 + 1);
+
+globalThis.fetch = realFetch;
+console.log(results.join("\n"));
