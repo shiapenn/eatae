@@ -148,8 +148,23 @@ const Index = () => {
         // If a newer generation has started, ignore this result
         if (currentGenId !== generationIdRef.current) return;
 
-        if (error) throw error;
+        if (error) {
+          // supabase-js collapses non-2xx responses into a generic message.
+          // Read the real payload (e.g. quota_exceeded) from the raw response.
+          let message = error.message;
+          const ctx = (error as { context?: Response }).context;
+          if (ctx && typeof ctx.json === "function") {
+            try {
+              const body = await ctx.clone().json();
+              if (body?.error) message = body.error;
+            } catch {
+              /* keep generic message */
+            }
+          }
+          throw new Error(message);
+        }
         if (data?.error) throw new Error(data.error);
+
 
         if (data?.menu) {
           // Create draft menu in database and get ID for permanent URL
