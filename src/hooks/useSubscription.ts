@@ -158,38 +158,27 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       }
 
       if (usageData) {
-        // Check if we need to reset (new week) - uses secure RPC function
+        // Weekly counters are reset server-side inside consume_usage_quota();
+        // when the stored week is stale we simply display zeroes until then.
         const currentWeekStart = getWeekStart();
-        if (usageData.week_start_date !== currentWeekStart) {
-          // Reset counters for new week using secure RPC
-          await supabase.rpc("reset_weekly_counters_if_needed");
+        const isStaleWeek = usageData.week_start_date !== currentWeekStart;
 
-          // Refetch to get updated data
-          const { data: resetData } = await supabase
-            .from("usage_counters")
-            .select("*")
-            .eq("user_id", user.id)
-            .single();
-
-          if (resetData) {
-            setUsage({
-              weeklyMenus: resetData.weekly_menus,
-              weeklyPdfs: resetData.weekly_pdfs,
-              totalSavedMenus: resetData.total_saved_menus,
-              weekStartDate: resetData.week_start_date,
-            });
-          }
-        } else {
-          setUsage({
-            weeklyMenus: usageData.weekly_menus,
-            weeklyPdfs: usageData.weekly_pdfs,
-            totalSavedMenus: usageData.total_saved_menus,
-            weekStartDate: usageData.week_start_date,
-          });
-        }
+        setUsage({
+          weeklyMenus: isStaleWeek ? 0 : usageData.weekly_menus,
+          weeklyPdfs: isStaleWeek ? 0 : usageData.weekly_pdfs,
+          totalSavedMenus: usageData.total_saved_menus,
+          weekStartDate: currentWeekStart,
+        });
       } else {
-        // Create usage counters using secure RPC function (bypasses RLS)
-        await supabase.rpc("ensure_usage_counters_exist");
+        // Counters are created by the signup trigger and by the saved-menu
+        // trigger; until one exists, show an empty usage state.
+        setUsage({
+          weeklyMenus: 0,
+          weeklyPdfs: 0,
+          totalSavedMenus: 0,
+          weekStartDate: getWeekStart(),
+        });
+
 
         // Fetch the newly created record
         const { data: newUsage } = await supabase
