@@ -219,7 +219,7 @@ const Index = () => {
 
       }
     },
-    [incrementMenuGeneration, user, navigate]
+    [incrementMenuGeneration, user, navigate, generatedMenu]
   );
 
   // Handlers
