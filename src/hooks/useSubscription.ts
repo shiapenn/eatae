@@ -179,8 +179,6 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           weekStartDate: getWeekStart(),
         });
       }
-
-      }
     } catch (err) {
       console.error("Error fetching subscription data:", err);
       setError("Failed to load subscription data");
