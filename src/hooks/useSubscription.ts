@@ -248,15 +248,24 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     if (!user || !usage) return;
 
     try {
-      const { data, error } = await supabase.rpc("consume_usage_quota", { p_kind: "pdf" });
-      if (error) throw error;
+      // Quota is consumed by the `consume-quota` edge function; the database
+      // routine behind it is service-role only and cannot be called from here.
+      const { data, error } = await supabase.functions.invoke("consume-quota", {
+        body: { kind: "pdf" },
+      });
 
-      const result = Array.isArray(data) ? data[0] : data;
+      const result = (Array.isArray(data) ? data[0] : data) as {
+        allowed?: boolean;
+        used?: number;
+      } | null;
+
+      if (error && result?.allowed !== false) throw error;
       if (!result?.allowed) {
         throw new Error("PDF export quota exceeded");
       }
 
-      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: result.used } : null));
+      const used = result.used ?? usage.weeklyPdfs + 1;
+      setUsage((prev) => (prev ? { ...prev, weeklyPdfs: used } : null));
     } catch (err) {
       console.error("Error recording PDF export:", err);
       throw err;

@@ -60,17 +60,19 @@ export default function MenuView() {
 
     const fetchMenu = async () => {
       try {
-        const { data, error: fetchError } = await supabase.rpc("get_shared_menu", {
-          p_menu_id: menuId,
+        // Menu reads go through the `shared-menu` edge function: the underlying
+        // SECURITY DEFINER routine is service-role only and not client-callable.
+        const { data, error: fetchError } = await supabase.functions.invoke("shared-menu", {
+          body: { menuId },
         });
 
-        if (fetchError || !data || data.length === 0) {
+        if (fetchError || !data?.menu) {
           setError("Menu not found");
           if (fetchError) console.error("Fetch error:", fetchError);
           return;
         }
 
-        setMenuRecord(data[0] as unknown as SavedMenuRecord);
+        setMenuRecord(data.menu as SavedMenuRecord);
       } catch (err) {
         console.error("Error fetching menu:", err);
         setError("Failed to load menu");
@@ -92,9 +94,9 @@ export default function MenuView() {
   const handleMenuSaved = () => {
     // Refresh the menu record to update status
     if (menuId) {
-      supabase.rpc("get_shared_menu", { p_menu_id: menuId }).then(({ data }) => {
-        if (data && data.length > 0) {
-          setMenuRecord(data[0] as unknown as SavedMenuRecord);
+      supabase.functions.invoke("shared-menu", { body: { menuId } }).then(({ data }) => {
+        if (data?.menu) {
+          setMenuRecord(data.menu as SavedMenuRecord);
         }
       });
     }
