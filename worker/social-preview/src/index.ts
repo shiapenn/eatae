@@ -3,8 +3,9 @@
  *
  * Runs on the app's own domain so the HTML content type survives (the Supabase
  * functions gateway rewrites HTML to text/plain with nosniff; this domain does
- * not). Bots on a registered route get real OG tags; everything else is sent
- * straight to the SPA with a 302 and no other change.
+ * not). Bots on a registered route with a valid id get real OG tags; every
+ * other request is proxied to the origin unchanged (never redirected).
+
  *
  * ## Modification Guide
  * - **New shareable route**: edit `src/registry.ts` only.
