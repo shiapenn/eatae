@@ -3,7 +3,12 @@ dist/
 build/
 coverage/
 .vite-cache-v4/
+# Platform-generated files ('do not edit' banner) - regenerated on sync,
+# so any formatting fix here is silently reverted. Keep in sync with eslint.config.js.
 src/integrations/supabase/types.ts
+src/integrations/supabase/client.ts
+src/integrations/supabase/previewAuthStorage.ts
+src/integrations/lovable/index.ts
 src/i18n/locales/
 bun.lockb
 package-lock.json
