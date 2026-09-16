@@ -178,23 +178,8 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           totalSavedMenus: 0,
           weekStartDate: getWeekStart(),
         });
+      }
 
-
-        // Fetch the newly created record
-        const { data: newUsage } = await supabase
-          .from("usage_counters")
-          .select("*")
-          .eq("user_id", user.id)
-          .single();
-
-        if (newUsage) {
-          setUsage({
-            weeklyMenus: newUsage.weekly_menus,
-            weeklyPdfs: newUsage.weekly_pdfs,
-            totalSavedMenus: newUsage.total_saved_menus,
-            weekStartDate: newUsage.week_start_date,
-          });
-        }
       }
     } catch (err) {
       console.error("Error fetching subscription data:", err);
