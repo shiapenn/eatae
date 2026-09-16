@@ -7,6 +7,7 @@ import worker from "../dist/worker.bundled.js";
 const MENU_ID = "37ed7f40-a7f2-4429-a786-a288e35eccfd";
 const realFetch = globalThis.fetch;
 let passthroughHits = 0;
+let lastPassthroughUrl = null;
 
 globalThis.fetch = async (input) => {
   const url = typeof input === "string" ? input : input.url;
@@ -24,6 +25,7 @@ globalThis.fetch = async (input) => {
     );
   }
   passthroughHits += 1;
+  lastPassthroughUrl = url;
   return new Response("<html>SPA shell</html>", {
     headers: { "Content-Type": "text/html" },
   });
@@ -70,6 +72,59 @@ check("unregistered route passthrough", passthroughHits === before2 + 1);
 const before3 = passthroughHits;
 await get("/menu/not-a-uuid", "Twitterbot/1.0");
 check("invalid id passthrough", passthroughHits === before3 + 1);
+
+// 6. bare /menu (library page, no id) -> untouched passthrough, both UAs
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/128 Safari/537.36";
+for (const [label, ua] of [
+  ["browser", BROWSER_UA],
+  ["bot", "Twitterbot/1.0"],
+]) {
+  const before = passthroughHits;
+  const r = await get("/menu", ua);
+  check(
+    `bare /menu passthrough (${label})`,
+    passthroughHits === before + 1 && r.status === 200 && !r.headers.get("x-social-preview")
+  );
+  check(
+    `bare /menu URL untouched (${label})`,
+    lastPassthroughUrl === "https://eatae.xyz/menu",
+    lastPassthroughUrl
+  );
+}
+
+// 7. trailing slash /menu/ -> untouched passthrough
+{
+  const before = passthroughHits;
+  await get("/menu/", BROWSER_UA);
+  check(
+    "/menu/ passthrough URL untouched",
+    passthroughHits === before + 1 && lastPassthroughUrl === "https://eatae.xyz/menu/",
+    lastPassthroughUrl
+  );
+}
+
+// 8. no request is ever redirected, and no query param is ever added
+{
+  const before = passthroughHits;
+  const r = await get(`/menu/${MENU_ID}`, BROWSER_UA);
+  check(
+    "browser on valid id: no redirect, URL untouched",
+    r.status === 200 &&
+      passthroughHits === before + 1 &&
+      lastPassthroughUrl === `https://eatae.xyz/menu/${MENU_ID}`,
+    lastPassthroughUrl
+  );
+}
+{
+  const before = passthroughHits;
+  await get("/menu/not-a-uuid", BROWSER_UA);
+  check(
+    "invalid id browser: URL untouched",
+    passthroughHits === before + 1 && lastPassthroughUrl === "https://eatae.xyz/menu/not-a-uuid",
+    lastPassthroughUrl
+  );
+}
 
 globalThis.fetch = realFetch;
 console.log(results.join("\n"));
