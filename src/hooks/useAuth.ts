@@ -115,7 +115,21 @@ export function useAuth(): UseAuthReturn {
       fetchWaitlistStatus(initial.user.id);
     }
 
-    return () => subscription.unsubscribe();
+    // Safety net: if no auth event ever arrives (e.g. the preview broker times
+    // out), resolve `loading` from an explicit session read so route guards are
+    // never stuck waiting.
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      setSession((prev) => (prev?.access_token === data.session?.access_token ? prev : data.session));
+      setUser((prev) => (prev?.id === data.session?.user?.id ? prev : (data.session?.user ?? null)));
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   return { user, session, loading, waitlistStatus, waitlistIntent, refetchWaitlistStatus };
