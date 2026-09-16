@@ -16,6 +16,7 @@ export default tseslint.config(
       "src/integrations/supabase/client.ts",
       "src/integrations/supabase/previewAuthStorage.ts",
       "src/integrations/supabase/types.ts",
+      "src/integrations/lovable/index.ts",
     ],
   },
   {
