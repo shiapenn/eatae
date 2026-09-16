@@ -429,9 +429,38 @@ export type Database = {
           used: number
         }[]
       }
+      consume_usage_quota_for: {
+        Args: { p_kind: string; p_user: string }
+        Returns: {
+          allowed: boolean
+          quota: number
+          tier: string
+          used: number
+        }[]
+      }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_shared_menu: {
         Args: { p_menu_id: string }
+        Returns: {
+          budget: number
+          carte_blanche_phrase: string
+          carte_blanche_symbol: string
+          created_at: string
+          currency: string
+          diners: number
+          dining_date: string
+          id: string
+          input_data: Json
+          is_owner: boolean
+          location: string
+          menu_data: Json
+          menu_name: string
+          status: string
+          updated_at: string
+        }[]
+      }
+      get_shared_menu_for: {
+        Args: { p_menu_id: string; p_viewer?: string }
         Returns: {
           budget: number
           carte_blanche_phrase: string
