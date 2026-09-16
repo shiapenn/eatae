@@ -7,3 +7,11 @@ verify_jwt = false
 verify_jwt = false
 [functions.menu-og]
 verify_jwt = false
+
+# Public read of a shared menu; the optional user JWT is verified inside the function.
+[functions.shared-menu]
+verify_jwt = false
+
+# Requires a user JWT, which is validated inside the function.
+[functions.consume-quota]
+verify_jwt = false

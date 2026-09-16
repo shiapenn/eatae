@@ -115,16 +115,18 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/get_shared_menu`, {
+    // `get_shared_menu_for` is service-role only; it returns saved (public) menus
+    // and, with a viewer id, that viewer's own drafts. No viewer is passed here.
+    const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/get_shared_menu_for`, {
       method: "POST",
       headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ p_menu_id: menuId }),
+      body: JSON.stringify({ p_menu_id: menuId, p_viewer: null }),
     });
 
     if (!rpc.ok) {
