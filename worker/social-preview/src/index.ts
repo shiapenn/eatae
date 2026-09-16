@@ -17,26 +17,32 @@ import { isCrawler } from "./crawlers";
 import { htmlResponse, renderPreviewHtml } from "./html";
 import { matchRoute, type Env } from "./registry";
 
+/** Header marker so a passthrough subrequest never re-enters this worker. */
+const LOOP_HEADER = "x-eatae-spa";
+
 /**
- * Human path: hand the request back to the origin SPA. `?__spa=1` marks the
- * follow-up request so the worker never loops on itself.
+ * Human path: hand the request to the origin EXACTLY as received — same URL,
+ * same method, same body. No query params, no redirects, no rewriting: the
+ * request must behave as if this worker were not on the route at all. Loop
+ * protection uses an internal header, which the app never sees in its URL.
  */
 function passthrough(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  url.searchParams.set("__spa", "1");
-  return fetch(new Request(url.toString(), request));
+  const req = new Request(request);
+  req.headers.set(LOOP_HEADER, "1");
+  return fetch(req);
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.searchParams.has("__spa")) return fetch(request);
+    if (request.headers.has(LOOP_HEADER)) return fetch(request);
     if (request.method !== "GET" && request.method !== "HEAD") return fetch(request);
     if (!isCrawler(request.headers.get("User-Agent"))) return passthrough(request);
 
     const match = matchRoute(url.pathname);
     if (!match) return passthrough(request);
+
 
     const { route, params } = match;
 
