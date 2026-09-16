@@ -214,7 +214,9 @@ const Index = () => {
 
         console.error("Chef Error:", error);
         toast.error(error instanceof Error ? error.message : "Kitchen error. Please try again.");
-        setAppState(isRegenerate ? "output" : "input");
+        // Never leave a blank screen: only return to the menu if one exists.
+        setAppState(isRegenerate && generatedMenu ? "output" : "input");
+
       }
     },
     [incrementMenuGeneration, user, navigate]
