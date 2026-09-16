@@ -263,17 +263,14 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     }
   }, [user, usage]);
 
+  // The saved-menu cap is enforced by a database trigger on saved_menus, and
+  // usage_counters.total_saved_menus is synced by that same trigger. Here we
+  // only mirror the new value into local state.
   const incrementSavedMenus = useCallback(async () => {
     if (!user || !usage) return;
+    setUsage((prev) => (prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null));
+  }, [user, usage]);
 
-    try {
-      const { error } = await supabase.rpc("increment_saved_menus");
-      if (error) throw error;
-
-      setUsage((prev) => (prev ? { ...prev, totalSavedMenus: prev.totalSavedMenus + 1 } : null));
-    } catch (err) {
-      console.error("Error incrementing saved menus count:", err);
-    }
   }, [user, usage]);
 
   const refreshUsage = useCallback(async () => {
