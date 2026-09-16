@@ -154,7 +154,6 @@ export function usePreferences() {
     }
   };
 
-
   const savePreferences = useCallback(
     async (newPrefs: DietaryPreferences) => {
       setIsSaving(true);
@@ -236,15 +235,12 @@ export function usePreferences() {
     (allergens: string[]) => updateByCategory("allergens", allergens),
     [updateByCategory]
   );
-  const updateRestrictions = useCallback(
-    (_restrictions: string[]) => {
-      // No-op safe wrapper — legacy callers should migrate to updateByCategory.
-      if (typeof console !== "undefined") {
-        console.warn("[usePreferences] updateRestrictions is deprecated; use updateByCategory.");
-      }
-    },
-    []
-  );
+  const updateRestrictions = useCallback((_restrictions: string[]) => {
+    // No-op safe wrapper — legacy callers should migrate to updateByCategory.
+    if (typeof console !== "undefined") {
+      console.warn("[usePreferences] updateRestrictions is deprecated; use updateByCategory.");
+    }
+  }, []);
   const clearAllergens = useCallback(() => clearCategory("allergens"), [clearCategory]);
   const clearRestrictions = useCallback(() => {
     updatePrefs((prev) => {

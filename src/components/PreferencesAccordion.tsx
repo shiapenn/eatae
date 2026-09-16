@@ -20,10 +20,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { usePreferences } from "@/hooks/usePreferences";
 import { Button } from "@/components/ui/button";
 import { CustomChipInput } from "@/components/ui/CustomChipInput";
-import {
-  PREFERENCE_CATEGORIES,
-  type PreferenceCategoryId,
-} from "@/data/preferences/categories";
+import { PREFERENCE_CATEGORIES, type PreferenceCategoryId } from "@/data/preferences/categories";
 import { PREFERENCE_ITEMS } from "@/data/preferences/items";
 import { evaluate, type ConflictWarning } from "@/lib/conflictEngine";
 
@@ -83,7 +80,6 @@ export function PreferencesAccordion({
     onPreferencesChange?.(preferences.byCategory, preferences.custom);
   }, [isLoading, preferences.byCategory, preferences.custom, onPreferencesChange]);
 
-
   const getLabel = (key: string) => prefT[key] ?? key;
 
   const isAtLimit = maxPreferences !== -1 && activeCount >= maxPreferences;
@@ -132,7 +128,10 @@ export function PreferencesAccordion({
 
   const removeCustom = (categoryId: PreferenceCategoryId, value: string) => {
     const current = preferences.custom[categoryId] ?? [];
-    updateCustom(categoryId, current.filter((v) => v !== value));
+    updateCustom(
+      categoryId,
+      current.filter((v) => v !== value)
+    );
   };
 
   const formatWarning = (w: ConflictWarning) => {
@@ -183,9 +182,7 @@ export function PreferencesAccordion({
                     <span className="flex-1">{formatWarning(w)}</span>
                     <button
                       type="button"
-                      onClick={() =>
-                        setDismissedWarnings((prev) => new Set(prev).add(key))
-                      }
+                      onClick={() => setDismissedWarnings((prev) => new Set(prev).add(key))}
                       className="p-0.5 hover:bg-warning/20 rounded"
                       aria-label="Dismiss"
                     >
@@ -306,7 +303,6 @@ export function PreferencesAccordion({
                           <X className="w-3 h-3" />
                         </button>
                       ))}
-
 
                       <CustomChipInput
                         addLabel={prefT.addCustom ?? "+ Custom"}

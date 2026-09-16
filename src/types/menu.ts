@@ -35,7 +35,6 @@ export interface MenuInput {
   spiceTolerance?: string;
 }
 
-
 export interface Recipe {
   ingredients: string[];
   steps: string[];

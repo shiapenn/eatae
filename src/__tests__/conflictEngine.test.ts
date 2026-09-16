@@ -47,15 +47,15 @@ describe("conflictEngine.evaluate", () => {
     );
     // Outside: no temporal warning; Inside: may or may not depending on selection,
     // but at minimum the outside case must produce strictly fewer.
-    expect(outsideRamadanWarnings.length).toBeLessThanOrEqual(
-      insideRamadanWarnings.length
-    );
+    expect(outsideRamadanWarnings.length).toBeLessThanOrEqual(insideRamadanWarnings.length);
   });
 
   it("silently dedups when the same id is selected twice (redundancy)", () => {
     const { warnings } = evaluate(["vegan", "vegan"], []);
     // No extra warning for the duplicate — Set dedup is silent.
-    const dupWarnings = warnings.filter((w) => w.triggeredBy === "vegan" && w.conflictingWith[0] === "vegan");
+    const dupWarnings = warnings.filter(
+      (w) => w.triggeredBy === "vegan" && w.conflictingWith[0] === "vegan"
+    );
     expect(dupWarnings.length).toBe(0);
   });
 

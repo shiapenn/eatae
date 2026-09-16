@@ -91,12 +91,8 @@ export function useAuth(): UseAuthReturn {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession((prev) =>
-        prev?.access_token === nextSession?.access_token ? prev : nextSession
-      );
-      setUser((prev) =>
-        prev?.id === nextSession?.user?.id ? prev : (nextSession?.user ?? null)
-      );
+      setSession((prev) => (prev?.access_token === nextSession?.access_token ? prev : nextSession));
+      setUser((prev) => (prev?.id === nextSession?.user?.id ? prev : (nextSession?.user ?? null)));
       setLoading(false);
 
       if (nextSession?.user?.id) {

@@ -113,7 +113,10 @@ export function evaluate(
   const effectivePrefs = new Set<string>([...prefSet, ...autoAdded]);
 
   // Track best (highest-priority) conflict per (a,b) item pair for Priority Override.
-  const bestConflictPerPair = new Map<string, { type: ConflictType; trigger: string; target: string }>();
+  const bestConflictPerPair = new Map<
+    string,
+    { type: ConflictType; trigger: string; target: string }
+  >();
 
   const recordConflict = (trigger: string, target: string, type: ConflictType) => {
     const key = [trigger, target].sort().join("|");

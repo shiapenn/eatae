@@ -20,11 +20,7 @@ export function LegalFooter() {
   const isSupport = location.pathname === "/support";
 
   const renderLink = (link: { key: string; path: string; label: string }) => (
-    <Button
-      asChild
-      variant="linkMuted"
-      data-active={location.pathname === link.path}
-    >
+    <Button asChild variant="linkMuted" data-active={location.pathname === link.path}>
       <Link to={link.path} aria-label={link.label}>
         {link.label}
       </Link>

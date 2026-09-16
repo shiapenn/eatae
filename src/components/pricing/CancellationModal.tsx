@@ -166,7 +166,9 @@ export function CancellationModal({
             <div
               className={cn(
                 "rounded-md p-3 text-sm",
-                isRefundEligible ? "bg-success-subtle text-success-foreground" : "bg-muted text-stone"
+                isRefundEligible
+                  ? "bg-success-subtle text-success-foreground"
+                  : "bg-muted text-stone"
               )}
             >
               {isRefundEligible ? (
@@ -209,7 +211,10 @@ export function CancellationModal({
 
           {/* Policy link */}
           <p className="text-xs text-center text-stone">
-            <a href="/legal/refund" className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline">
+            <a
+              href="/legal/refund"
+              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
+            >
               {t.cancellation?.viewRefundPolicy || "View full Refund Policy"}
             </a>
           </p>
