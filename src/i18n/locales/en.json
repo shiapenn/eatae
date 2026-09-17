@@ -4,7 +4,8 @@
     "pricing": "Pricing",
     "create": "Create",
     "logIn": "Log in",
-    "createAccount": "Create account"
+    "createAccount": "Create account",
+    "openNav": "Open navigation menu"
   },
   "hero": {
     "tagline": "Balanced Dining, Anywhere You Are",
@@ -72,7 +73,8 @@
     "createFirst": "Create Your First Menu",
     "details": "Details",
     "basicMenu": "Basic Menu",
-    "perPerson": "/person"
+    "perPerson": "/person",
+    "deleteMenu": "Delete menu"
   },
   "account": {
     "title": "Account",
