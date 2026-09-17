@@ -50,7 +50,7 @@ export function MenuDishList({
 
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-2 sm:mb-3 gap-1 sm:gap-4">
               <div className="flex-1 min-w-0">
-                <h3
+                <h2
                   className={cn(
                     "text-xl sm:text-2xl md:text-3xl text-charcoal group-hover:text-gold transition-colors",
                     fontClass,
@@ -58,7 +58,7 @@ export function MenuDishList({
                   )}
                 >
                   {language === "cn" && dish.nameCn ? dish.nameCn : dish.name}
-                </h3>
+                </h2>
               </div>
               <span className={cn("text-lg sm:text-xl text-gold flex-shrink-0", fontClass)}>
                 {symbol}

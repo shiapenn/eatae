@@ -196,7 +196,7 @@ export default function MenuLibrary() {
                               {menu.carte_blanche_symbol}
                             </span>
                           )}
-                          <h3
+                          <h2
                             className={cn(
                               "text-base sm:text-xl text-charcoal truncate",
                               /[\u4e00-\u9fff]/.test(menu.menu_name)
@@ -205,7 +205,7 @@ export default function MenuLibrary() {
                             )}
                           >
                             {menu.menu_name}
-                          </h3>
+                          </h2>
                         </div>
                         {/* Show carte blanche phrase if different from menu_name */}
                         {menu.carte_blanche_phrase &&
@@ -232,6 +232,7 @@ export default function MenuLibrary() {
                         )}
                         onClick={(e) => handleDelete(menu.id, e)}
                         disabled={deletingId === menu.id}
+                        aria-label={t.library.deleteMenu}
                       >
                         {deletingId === menu.id ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
