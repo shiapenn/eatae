@@ -179,12 +179,7 @@ export function AppHeader({
         {isMobile && (
           <Drawer>
             <DrawerTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9"
-                aria-label={t.header.openNav}
-              >
+              <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={t.header.openNav}>
                 <Menu className="h-5 w-5 text-charcoal" />
               </Button>
             </DrawerTrigger>
