@@ -137,9 +137,9 @@ export function MenuOutput({
             <div className="bg-card rounded-lg p-5 sm:p-8 mb-8 sm:mb-12">
               <div className="flex items-center gap-2 mb-3 sm:mb-4">
                 <Info className="w-4 h-4 text-gold" />
-                <h4 className="text-xs sm:text-sm font-medium text-gold uppercase tracking-wider">
+                <h3 className="text-xs sm:text-sm font-medium text-gold uppercase tracking-wider">
                   {t.menuOutput.chefsNotes}
-                </h4>
+                </h3>
               </div>
               <div className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                 {menu.chefsNotes}
