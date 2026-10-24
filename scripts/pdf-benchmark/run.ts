@@ -19,8 +19,15 @@ import { FIXTURES } from "./fixtures";
 import { menuCardHtml, dishPackHtml, probeHtml } from "./renderHtml";
 import { ALL_RENDERERS } from "./renderers";
 import type { PdfRenderer } from "./renderers";
+import { RendererFailure } from "./requestPolicy";
 
 const OUT_DIR = new URL("./out", import.meta.url).pathname;
+const argNumber = (name: string, fallback: number) => {
+  const raw = process.argv.find(a => a.startsWith(`--${name}=`))?.split("=")[1];
+  const number = raw === undefined ? fallback : Number(raw);
+  if (!Number.isInteger(number) || number < 1 || number > 3) throw new Error(`Invalid ${name}: use 1–3`);
+  return number;
+};
 
 interface Row {
   renderer: string;
@@ -36,11 +43,21 @@ interface Row {
   expect_found?: boolean;
   cjk_found?: boolean;
   error?: string;
+  http_status?: number | null;
+  retry_after?: string | null;
+  blocked_requests?: number;
+  isolation_image?: string;
+  isolation_fetch?: string;
+  run?: number;
+  concurrency?: number;
 }
 
 function selectedRenderers(): PdfRenderer[] {
   const arg = process.argv.find((a) => a.startsWith("--renderers="));
-  const names = arg ? arg.slice("--renderers=".length).split(",") : ["local-chromium"];
+  const names = arg ? arg.slice("--renderers=".length).split(",") : ["browserless", "cloudflare-browser-rendering"];
+  if (names.includes("api2pdf") && !process.argv.includes("--both-preferred-failed"))
+    throw new Error("Api2Pdf requires documented failure of both preferred vendors and --both-preferred-failed");
+  if (names.some(name => !ALL_RENDERERS.some(r => r.name === name))) throw new Error("Unknown renderer");
   return ALL_RENDERERS.filter((r) => names.includes(r.name));
 }
 
@@ -59,10 +76,14 @@ async function main(): Promise<void> {
   mkdirSync(OUT_DIR, { recursive: true });
   const renderers = selectedRenderers();
   const rows: Row[] = [];
+  const runs = argNumber("runs", 2);
+  const concurrency = argNumber("concurrency", 1);
+  const observations: { renderer: string; state: string; run?: number; concurrency?: number; wall_ms?: number; errors?: number; http_429s?: number }[] = [];
 
   for (const renderer of renderers) {
     if (!renderer.available()) {
       console.log(`[skip] ${renderer.name}: credentials not set`);
+      observations.push({renderer: renderer.name, state: "credentials_missing"});
       continue;
     }
     const rendererDir = join(OUT_DIR, renderer.name);
@@ -80,11 +101,18 @@ async function main(): Promise<void> {
     }
     jobs.push({ fixture: "probe", artifact: "probe", html: probeHtml(), expect: "Renderer Probe", cjk: true });
 
-    for (const job of jobs) {
+    for (let run = 1; run <= runs; run++) {
+    const wallStart = performance.now();
+    const rowStart = rows.length;
+    let nextJob = 0;
+    let stop = false;
+    const worker = async () => {
+    while (nextJob < jobs.length && !stop) {
+    const job = jobs[nextJob++];
       const base = `${job.fixture}-${job.artifact}`;
       try {
-        const { pdf, latencyMs } = await renderer.render(job.html);
-        const pdfPath = join(rendererDir, `${base}.pdf`);
+        const { pdf, latencyMs, blockedRequests } = await renderer.render(job.html);
+        const pdfPath = join(rendererDir, `${base}-run${run}.pdf`);
         writeFileSync(pdfPath, pdf);
         const analysis = analyze(pdfPath, job.expect, job.cjk);
         rows.push({
@@ -101,6 +129,9 @@ async function main(): Promise<void> {
           expect_found: analysis.expect_found,
           cjk_found: analysis.cjk_found,
           error: analysis.error,
+          run, concurrency, blocked_requests: blockedRequests,
+          isolation_image: analysis.isolation_image,
+          isolation_fetch: analysis.isolation_fetch,
         });
         console.log(`[ok] ${renderer.name}/${base}: ${latencyMs} ms, ${pdf.length} B`);
       } catch (err) {
@@ -115,14 +146,26 @@ async function main(): Promise<void> {
           fonts_embedded: false,
           fonts_subsetted: false,
           text_chars: 0,
-          error: String(err),
+          error: err instanceof RendererFailure ? err.message : "Render or analysis failed (details withheld to protect credentials)",
+          http_status: err instanceof RendererFailure ? err.status : null,
+          retry_after: err instanceof RendererFailure ? err.retryAfter : null,
+          run, concurrency,
         });
-        console.log(`[fail] ${renderer.name}/${base}: ${String(err)}`);
+        console.log(`[fail] ${renderer.name}/${base}: ${err instanceof RendererFailure ? err.message : "render failed"}`);
+        // No retry loops or rate-limit exhaustion tests. Preserve first 4xx and stop.
+        if (err instanceof RendererFailure && err.status !== null && err.status >= 400 && err.status < 500) stop = true;
       }
+    }
+    };
+    await Promise.all(Array.from({length: concurrency}, worker));
+    const batch = rows.slice(rowStart);
+    observations.push({renderer: renderer.name, state: stop ? "stopped_after_4xx" : "completed", run, concurrency, wall_ms: Math.round(performance.now()-wallStart), errors: batch.filter(r=>r.error).length, http_429s: batch.filter(r=>r.http_status===429).length});
+    if (stop) break;
     }
   }
 
   writeFileSync(join(OUT_DIR, "report.json"), JSON.stringify(rows, null, 2));
+  writeFileSync(join(OUT_DIR, "observations.json"), JSON.stringify(observations, null, 2));
 
   const header = "| renderer | fixture | artifact | ms | KB | pages | A4 | fonts | subset | text | expect | cjk |";
   const sep = "|---|---|---|---|---|---|---|---|---|---|---|---|";
@@ -131,7 +174,7 @@ async function main(): Promise<void> {
       ? `| ${r.renderer} | ${r.fixture} | ${r.artifact} | — | — | — | — | — | — | — | ERROR: ${r.error.slice(0, 60)} | |`
       : `| ${r.renderer} | ${r.fixture} | ${r.artifact} | ${r.latency_ms} | ${(r.size_bytes / 1024).toFixed(0)} | ${r.pages} | ${r.a4 ? "✓" : "✗"} | ${r.fonts_embedded ? "✓" : "✗"} | ${r.fonts_subsetted ? "✓" : "✗"} | ${r.text_chars} | ${r.expect_found ? "✓" : "✗"} | ${r.cjk_found ? "✓" : "✗"} |`,
   );
-  const md = ["# PDF Renderer Benchmark Report", "", `Date: ${new Date().toISOString()}`, "", header, sep, ...lines, ""].join("\n");
+  const md = ["# PDF Renderer Benchmark Report", "", `Date: ${new Date().toISOString()}`, "", "Observed batches (not advertised quota limits):", "```json", JSON.stringify(observations,null,2), "```", "", "429s are recorded without automatic retries. Unattempted jobs are not passes. Probe FAILED markers alone are not proof of blocked egress: confirm provider request logs or instrumented-control evidence. Inspect every rendered page for textures, opacity, font fallback and clipping before selecting a vendor.", "", header, sep, ...lines, ""].join("\n");
   writeFileSync(join(OUT_DIR, "report.md"), md);
   console.log(`\nReport written to ${join(OUT_DIR, "report.md")}`);
 }

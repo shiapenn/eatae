@@ -5,6 +5,8 @@ import seeds from "@/data/monetization/phase1-seeds.json";
 import { COOKING_METHOD_ITEMS } from "@/data/cooking-methods/items";
 import { PREFERENCE_ITEMS } from "@/data/preferences/items";
 import { USAGE_LIMITS } from "@/config/usageLimits";
+import { PREMIUM_DEVICES as MENU_PREMIUM } from "@/types/menu";
+import { PREMIUM_DEVICES as TRIGGER_PREMIUM } from "@/config/upgradeTriggerMessages";
 import {
   createSettingsReader,
   requiredSetting,
@@ -14,6 +16,12 @@ import { emitServerEvent } from "../../supabase/functions/_shared/events";
 import baseline from "../../scripts/pdf-benchmark/before-baseline.json";
 
 describe("source-derived foundations", () => {
+  it("premium source lists agree and option IDs are unique", () => {
+    const premium = seeds.options.filter(row => row.tier_required === "subscription").map(row => row.option_id).sort();
+    expect(premium).toEqual([...MENU_PREMIUM].sort());
+    expect(premium).toEqual([...TRIGGER_PREMIUM].sort());
+    expect(new Set(seeds.options.map(row => row.option_id)).size).toBe(seeds.options.length);
+  });
   it("checked-in seeds match source extraction", () => expect(buildSeeds()).toEqual(seeds));
   it("catalog IDs exactly match both canonical item registries", () =>
     expect(seeds.options.map((row) => row.option_id).sort()).toEqual(
