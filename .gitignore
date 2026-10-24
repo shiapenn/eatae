@@ -36,3 +36,4 @@ package-lock.json
 
 # Vite cache
 .vite-cache-v4/
+scripts/pdf-benchmark/out/
