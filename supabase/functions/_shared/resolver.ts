@@ -43,39 +43,84 @@ export interface AccessRepository {
 export class AccessUnavailableError extends Error {}
 const boolean = (value: unknown): value is boolean => typeof value === "boolean";
 const unavailable = (): AccessDecision => ({
-  role: "unavailable", overview: false, recipe: "none", pdf: "none", pdfQuota: "none",
-  tier: "free", reason: "not_found",
+  role: "unavailable",
+  overview: false,
+  recipe: "none",
+  pdf: "none",
+  pdfQuota: "none",
+  tier: "free",
+  reason: "not_found",
 });
 export function createAccessResolver(repository: AccessRepository, now: () => number = Date.now) {
-  return async function resolveAccess(userId: string | null, menuId: string): Promise<AccessDecision> {
+  return async function resolveAccess(
+    userId: string | null,
+    menuId: string
+  ): Promise<AccessDecision> {
     try {
       const menu = await repository.menu(menuId);
       if (!menu || menu.id !== menuId || menu.status === "deleted") return unavailable();
       const owner = userId !== null && menu.ownerId === userId;
       if (!owner) {
         if (!menu.isShared || menu.status !== "saved") return unavailable();
-        return { role: userId ? "shared_viewer" : "guest", overview: true,
-          recipe: "none", pdf: "none", pdfQuota: "none", tier: "free", reason: "shared_overview" };
+        return {
+          role: userId ? "shared_viewer" : "guest",
+          overview: true,
+          recipe: "none",
+          pdf: "none",
+          pdfQuota: "none",
+          tier: "free",
+          reason: "shared_overview",
+        };
       }
       const settings = await repository.settings();
-      const subscriptionsEnabled = requiredSetting(settings, "offers.subscription.enabled", boolean);
+      const subscriptionsEnabled = requiredSetting(
+        settings,
+        "offers.subscription.enabled",
+        boolean
+      );
       const passesEnabled = requiredSetting(settings, "offers.menu_pass.enabled", boolean);
-      if (!subscriptionsEnabled && !passesEnabled) throw new SettingsUnavailableError("Invalid offer state");
+      if (!subscriptionsEnabled && !passesEnabled)
+        throw new SettingsUnavailableError("Invalid offer state");
       const purchase = await repository.purchase(userId, menuId);
       // Disabling new sales does not revoke an existing paid Menu Pass.
       if (purchase?.status === "paid" && purchase.userId === userId && purchase.menuId === menuId)
-        return { role: "owner", overview: true, recipe: "full", pdf: "clean",
-          pdfQuota: "unlimited", tier: "free", reason: "paid_menu" };
+        return {
+          role: "owner",
+          overview: true,
+          recipe: "full",
+          pdf: "clean",
+          pdfQuota: "unlimited",
+          tier: "free",
+          reason: "paid_menu",
+        };
       const subscription = subscriptionsEnabled ? await repository.subscription(userId) : null;
       const end = subscription?.currentPeriodEnd ? Date.parse(subscription.currentPeriodEnd) : null;
       // A known elapsed period cannot preserve benefits if reconciliation has fallen behind.
       const current = end === null || (Number.isFinite(end) && end > now());
-      if (subscription && current && (subscription.status === "active" || subscription.status === "trialing") &&
-        (subscription.tier === "home_chef" || subscription.tier === "pro_host"))
-        return { role: "owner", overview: true, recipe: "full", pdf: "clean",
-          pdfQuota: "tier", tier: subscription.tier, reason: "subscription" };
-      return { role: "owner", overview: true, recipe: "teaser", pdf: "none", pdfQuota: "none",
-        tier: "free", reason: "free_owner" };
+      if (
+        subscription &&
+        current &&
+        (subscription.status === "active" || subscription.status === "trialing") &&
+        (subscription.tier === "home_chef" || subscription.tier === "pro_host")
+      )
+        return {
+          role: "owner",
+          overview: true,
+          recipe: "full",
+          pdf: "clean",
+          pdfQuota: "tier",
+          tier: subscription.tier,
+          reason: "subscription",
+        };
+      return {
+        role: "owner",
+        overview: true,
+        recipe: "teaser",
+        pdf: "none",
+        pdfQuota: "none",
+        tier: "free",
+        reason: "free_owner",
+      };
     } catch {
       // Distinguish service failure from denial; callers must return retryable 503, no content.
       throw new AccessUnavailableError("Access verification temporarily unavailable");
