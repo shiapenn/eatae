@@ -5,10 +5,12 @@
  * - **Data Source**: Lovable AI Gateway at https://ai.gateway.lovable.dev
  * - **Rate Limits**: Configured in rate-limiter.ts.
  * - **Validation**: Zod schema in validation.ts.
+ * - **Quota**: quota.ts calls the service-only RPC with the verified JWT user id.
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
+import { corsHeaders as CORS_HEADERS } from "npm:@supabase/supabase-js@2/cors";
 
 import { validateInput } from "./validation.ts";
 import { checkAnonymousLimit, checkAuthenticatedLimit, getClientIP } from "./rate-limiter.ts";
@@ -16,6 +18,7 @@ import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
 import { MenuResponseSchema } from "./menu-schema.ts";
 import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
+import { consumeMenuQuota, MenuQuotaCheckError } from "./quota.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
 function logEvent(
@@ -36,12 +39,6 @@ function logEvent(
 }
 
 // ─── Constants ───────────────────────────────────────────────────
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
 
 const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const AI_MODEL = "google/gemini-2.5-flash";
@@ -74,34 +71,27 @@ async function validateAuth(req: Request): Promise<{ userId: string | null }> {
 
 // ─── Tier quota (server-side, atomic) ────────────────────────────
 
-async function consumeMenuQuota(req: Request): Promise<{
-  allowed: boolean;
-  used?: number;
-  quota?: number;
-  tier?: string;
-}> {
-  const authHeader = req.headers.get("Authorization")!;
+async function checkMenuQuota(verifiedUserId: string) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!supabaseUrl || !supabaseAnonKey) return { allowed: false };
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  const { data, error } = await supabase.rpc("consume_usage_quota", { p_kind: "menu" });
-  if (error) {
-    logEvent("error", "quota_check_failed", { message: error.message });
-    return { allowed: false };
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) {
+    throw new MenuQuotaCheckError("Quota service is not configured");
   }
 
-  const row = Array.isArray(data) ? data[0] : data;
-  return {
-    allowed: !!row?.allowed,
-    used: row?.used,
-    quota: row?.quota,
-    tier: row?.tier,
-  };
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    return await consumeMenuQuota(admin, verifiedUserId);
+  } catch (error) {
+    logEvent("error", "quota_check_failed", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    throw error instanceof MenuQuotaCheckError
+      ? error
+      : new MenuQuotaCheckError("Quota service request failed");
+  }
 }
 
 // ─── Error mapping ───────────────────────────────────────────────
@@ -110,6 +100,13 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
   logEvent("error", "internal_error", {
     message: error instanceof Error ? error.message : String(error),
   });
+
+  if (error instanceof MenuQuotaCheckError) {
+    return {
+      message: "Service temporarily unavailable. Please try again later.",
+      statusCode: 503,
+    };
+  }
 
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
@@ -143,8 +140,8 @@ serve(async (req) => {
   const clientIP = getClientIP(req);
 
   // 2. Rate limiting
-  const rateLimit = isAuthenticated
-    ? await checkAuthenticatedLimit(userId!)
+  const rateLimit = userId
+    ? await checkAuthenticatedLimit(userId)
     : await checkAnonymousLimit(clientIP);
 
   const logCtx = isAuthenticated ? `user:${userId}` : `ip:${clientIP}`;
@@ -206,8 +203,8 @@ serve(async (req) => {
     }
 
     // 3c. Server-side tier quota enforcement (atomic check-and-increment).
-    if (isAuthenticated) {
-      const quota = await consumeMenuQuota(req);
+    if (userId) {
+      const quota = await checkMenuQuota(userId);
       if (!quota.allowed) {
         logEvent("warn", "tier_quota_exceeded", { actor: logCtx, tier: quota.tier });
         return new Response(
@@ -222,9 +219,6 @@ serve(async (req) => {
         );
       }
     }
-
-
-
 
     // 4. API key
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -341,9 +335,15 @@ serve(async (req) => {
     });
   } catch (error) {
     const { message, statusCode } = getUserFriendlyError(error);
-    return new Response(JSON.stringify({ error: message }), {
-      status: statusCode,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error: message,
+        ...(error instanceof MenuQuotaCheckError ? { code: "quota_check_failed" } : {}),
+      }),
+      {
+        status: statusCode,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      }
+    );
   }
 });
