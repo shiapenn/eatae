@@ -24,7 +24,8 @@
 - [x] P1 Events foundation: service-only validated emitter and immutable additive persistence stamp. Actual generation-boundary model/latency/versions remain null until P3 orchestration (not fabricated).
 - [x] P1 Console implementation: read-only configured launch state/surface map, settings table and History/rollback; lazy admin EN/ZH.
 - [x] P1 admin flow verification: injected admin session confirmed; all 141 settings readable, temporary export-link TTL changed 1800→1799, audit actor/old/new values verified, History rollback restored 1800 and retained linked audit entries. Current six-state/seven-surface map renders; no uncaught errors in the successful rollback flow. No roles changed.
-- [ ] Additional P1 conflict-path verification: stale/null expected-version calls timed out through browser and direct HTTP without observed database activity; rejection behavior remains unverified end-to-end. Original setting remains restored. Investigate transport failure before declaring full Phase 1 exit.
+- [ ] P1 exit safeguards: verify conflict/no overwrite, both-off and active-subscriber guards, bilingual/placeholder/range validation, audit-only toggles, four typed rollbacks, non-admin rejection, and CI seed drift. Close only after all seven pass; use UI evidence plus automated database/RPC tests.
+- [ ] P2 resolver-first implementation and complete access test matrix before modifying generate-menu. Full P2 exit also requires captured unentitled network responses (including shared links) with no recipe leakage.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
