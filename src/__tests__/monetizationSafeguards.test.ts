@@ -7,7 +7,7 @@ it("recognizes a non-retryable edit conflict, not a service failure", () => {
   expect(isEditConflict({ code: "PT409" })).toBe(true);
   expect(isEditConflict({ code: "503" })).toBe(false);
 });
-describe.skipIf(!process.env.PGHOST || !process.env.PGPASSWORD)(
+describe.skipIf(process.env.EATAE_VERIFY_LIVE_SETTINGS !== "1")(
   "live Phase 1 database safeguards",
   () => {
     let results: string[] = [];
