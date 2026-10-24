@@ -24,7 +24,7 @@ export async function verifySafeguards() {
       };
       const update = async (key: string, value: unknown, version?: number, override = false) => {
         const row = await read(key);
-        const [next] = await tx`SELECT (public.update_setting(${key},${tx.json(value as never)},${version ?? row.version},'Phase 1 rollback-only safeguard test',${override})).*`;
+        const [next] = await tx`SELECT * FROM public.update_setting(${key},${tx.json(value as never)},${version ?? row.version},'Phase 1 rollback-only safeguard test',${override})`;
         return next;
       };
       const reject = async (call: () => Promise<unknown>, code: string, message: RegExp) => {
