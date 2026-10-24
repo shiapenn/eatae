@@ -73,14 +73,16 @@ export async function verifySafeguards() {
       assert.equal((await history(name))[0].id, entry.id);
       await change(name, true, undefined, true);
     }
-    const [testRow] = await sql`INSERT INTO public.subscriptions(user_id,tier,status) VALUES(gen_random_uuid(),'home_chef','active') RETURNING id`;
+    // Live guard must see the row, so commit test row; remove with privileged data tool after run.
+    const [testRow] = await sql`INSERT INTO public.subscriptions(user_id,tier,status,stripe_subscription_id) VALUES(gen_random_uuid(),'home_chef','active','eatae-safeguard-test') RETURNING id`;
     subscriberId = testRow.id;
+    console.log('Temporary test row id:', subscriberId);
     const toggle = await read("offers.subscription.enabled");
     const before = (await history(toggle.key)).length;
     rejected(await api.rpc("update_setting", { p_key: toggle.key, p_new_value: false, p_expected_version: toggle.version, p_reason: "Active subscriber guard" }), "P0001", /active_subscribers_require_override: [1-9]/);
     assert.equal((await read(toggle.key)).value, true); assert.equal((await history(toggle.key)).length, before);
     await change(toggle.key, false, undefined, true); await change(toggle.key, true, undefined, true);
-    await sql`DELETE FROM public.subscriptions WHERE id=${subscriberId}`; subscriberId = undefined;
+    subscriberId = undefined;
     results.push("2 PASS: both-off blocked in both directions; active test subscriber blocks without override and permits explicit override");
 
     const name = originals.get("offers.menu_pass.display_name");
@@ -133,7 +135,7 @@ export async function verifySafeguards() {
         if (original && JSON.stringify((await read(name)).value) !== JSON.stringify(original.value))
           await change(name, original.value, undefined, true);
       }
-      if (subscriberId) await sql`DELETE FROM public.subscriptions WHERE id=${subscriberId}`;
+      // Cleanup of synthetic subscription uses the privileged data tool; no DELETE grant is added.
     } finally { await sql.end(); }
   }
   return results;
