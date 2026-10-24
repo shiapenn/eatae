@@ -29,6 +29,13 @@
       "when": 1792838806698,
       "tag": "0003_phase1_event_validation_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792839108964,
+      "tag": "0004_phase1_contract_integrity",
+      "breakpoints": true
     }
   ]
 }
