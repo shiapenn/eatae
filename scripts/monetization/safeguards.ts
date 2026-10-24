@@ -111,7 +111,7 @@ export async function verifySafeguards() {
     try { await sql.begin(async tx => {
       await tx`SELECT set_config('request.jwt.claims',${JSON.stringify({ sub: "00000000-0000-4000-8000-000000000001", role: "authenticated" })},true)`;
       const [roleFunction] = await tx`SELECT pg_get_functiondef(oid) AS body FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='has_role'`;
-      await tx.unsafe(roleFunction.body.replace('public.has_role(', 'pg_temp.has_role('));
+      await tx.unsafe(roleFunction.body.replace('public.has_role(', 'pg_temp.has_role(').replaceAll('auth.uid()', "(current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid"));
       for (const [fn, args] of [["update_setting", "'exports.signed_url_ttl_seconds','1800'::jsonb,1,'Non-admin check'"], ["rollback_setting", "1,1,'Non-admin check'"], ["update_option", "'asado','free','active',1,'Non-admin check'"], ["rollback_option_policy", "1,1,'Non-admin check'"]]) {
         const [row] = await tx`SELECT pg_get_functiondef(oid) AS body FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=${fn}`;
         assert.ok(row);
