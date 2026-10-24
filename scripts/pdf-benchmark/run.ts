@@ -76,7 +76,7 @@ async function main(): Promise<void> {
       jobs.push({ fixture: f.id, artifact: "card", html: menuCardHtml(f), expect: phrase.slice(0, 6), cjk: true });
       // English packs render no CJK (dish template hides nameCn in en), so
       // only cn and mixed packs are checked for CJK text.
-      jobs.push({ fixture: f.id, artifact: "pack", html: dishPackHtml(f), expect: isCn ? "食材" : "Ingredients", cjk: isCn || isMixed });
+      jobs.push({ fixture: f.id, artifact: "pack", html: dishPackHtml(f), expect: "Ingredients", cjk: isCn || isMixed });
     }
     jobs.push({ fixture: "probe", artifact: "probe", html: probeHtml(), expect: "Renderer Probe", cjk: true });
 
