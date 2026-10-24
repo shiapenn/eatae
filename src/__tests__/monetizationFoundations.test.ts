@@ -49,7 +49,7 @@ describe("planned access map", () => {
   it("Menu Pass exports use no weekly quota", () => {
     const cell = overviewCell("menu_pass", "export", false);
     expect(cell.action).toBe("noQuota");
-    expect(cell.keys.some(key => key.endsWith("weekly_pdfs"))).toBe(false);
+    expect(cell.keys.some((key) => key.endsWith("weekly_pdfs"))).toBe(false);
   });
   it("disabled subscriptions resolve to free access in the launch map", () => {
     expect(overviewCell("home_chef", "menu", false).action).toBe("teaser");
