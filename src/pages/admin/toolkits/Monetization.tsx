@@ -34,6 +34,7 @@ import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { loadConsole, type SettingHistory } from "@/lib/monetization/settings";
 import { supabase } from "@/integrations/supabase/client";
+import { OVERVIEW_STATES, OVERVIEW_SURFACES, overviewCell } from "@/lib/monetization/overview";
 const display = (value: unknown, language: string): string => {
   if (value && typeof value === "object" && !Array.isArray(value) && language in value)
     return String((value as Record<string, unknown>)[language]);
@@ -105,6 +106,29 @@ export default function Monetization() {
           ) : (
             <>
               <TabsContent value="overview" className="space-y-8">
+                <section className="space-y-4">
+                  <h2 className="font-serif text-xl">{t.plannedMap}</h2>
+                  <p className="text-sm text-muted-foreground">{t.activationPending}</p>
+                  <Table>
+                    <TableHeader><TableRow><TableHead>{t.state}</TableHead>{OVERVIEW_SURFACES.map(surface=><TableHead key={surface}>{t.surfaceLabels[surface]}</TableHead>)}</TableRow></TableHeader>
+                    <TableBody>{OVERVIEW_STATES.map(state=><TableRow key={state}>
+                      <TableCell className="align-top whitespace-nowrap">{t.stateLabels[state]}</TableCell>
+                      {OVERVIEW_SURFACES.map(surface=>{
+                        const cell=overviewCell(state,surface,index.get("offers.subscription.enabled")?.value===true);
+                        return <TableCell key={surface} className="align-top min-w-44 max-w-64">
+                          <p className="font-medium mb-2">{t.actionLabels[cell.action as keyof typeof t.actionLabels]}</p>
+                          {cell.keys.map(key=><a key={key} className="block text-primary underline font-mono text-xs break-words mb-1" href={`#${key}`}>{key}: {display(index.get(key)?.value,language)}</a>)}
+                          {cell.triggers.map(trigger=>{
+                            const enabled=index.get(`triggers.${trigger}.enabled`)?.value===true;
+                            const configured=index.get(`triggers.${trigger}.offers`)?.value;
+                            const offers=Array.isArray(configured)?configured.filter(offer=>index.get(`offers.${offer}.enabled`)?.value===true):[];
+                            return <div key={trigger} className="text-xs mt-3"><a href={`#triggers.${trigger}.enabled`} className="text-primary underline">{t.triggerLabels[trigger]} · {enabled?t.enabled:t.disabled}</a><p>{t.shownOffers}: {enabled?offers.map(offer=>t.offerLabels[offer as keyof typeof t.offerLabels]).join(", ")||t.none:t.none}</p></div>;
+                          })}
+                        </TableCell>;
+                      })}
+                    </TableRow>)}</TableBody>
+                  </Table>
+                </section>
                 <section className="space-y-4">
                   <h2 className="font-serif text-xl">{t.map}</h2>
                   <Table>
