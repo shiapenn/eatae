@@ -35,6 +35,9 @@ jobs:
       - name: Verify (format, lint, type-check, tests, build)
         run: bun run verify
 
+      - name: Read-only monetization seed drift check
+        run: bun run scripts/monetization/checkSeeds.ts
+
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest

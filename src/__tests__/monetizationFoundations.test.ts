@@ -15,6 +15,7 @@ import {
 import { emitServerEvent } from "../../supabase/functions/_shared/events";
 import baseline from "../../scripts/pdf-benchmark/before-baseline.json";
 import { overviewCell } from "@/lib/monetization/overview";
+import { checkSeedParity } from "../../scripts/monetization/checkSeeds";
 
 describe("source-derived foundations", () => {
   it("premium source lists agree and option IDs are unique", () => {
@@ -27,6 +28,14 @@ describe("source-derived foundations", () => {
     expect(new Set(seeds.options.map((row) => row.option_id)).size).toBe(seeds.options.length);
   });
   it("checked-in seeds match source extraction", () => expect(buildSeeds()).toEqual(seeds));
+  it("CI parity gate fails on a changed seeded quota without rewriting the snapshot", () => {
+    const drift = structuredClone(seeds);
+    const quota = drift.settings.find((row) => row.key === "limits.free.weekly_menus");
+    if (!quota || typeof quota.value !== "number") throw new Error("Missing seeded quota");
+    quota.value += 1;
+    expect(() => checkSeedParity(drift)).toThrow("Monetization seed drift");
+    expect(() => checkSeedParity(seeds)).not.toThrow();
+  });
   it("catalog IDs exactly match both canonical item registries", () =>
     expect(seeds.options.map((row) => row.option_id).sort()).toEqual(
       [...COOKING_METHOD_ITEMS, ...PREFERENCE_ITEMS].map((row) => row.id).sort()
