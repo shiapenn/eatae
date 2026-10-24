@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-10-24",
+  "renderer": "local-chromium",
+  "source": "scripts/pdf-benchmark/out/report.json",
+  "recipePacks": [
+    { "fixture": "menu-03-en", "dishes": 3, "pages": 4 },
+    { "fixture": "menu-05-zh", "dishes": 5, "pages": 7 },
+    { "fixture": "menu-06-mixed", "dishes": 6, "pages": 8 },
+    { "fixture": "menu-08-en-long", "dishes": 8, "pages": 11 },
+    { "fixture": "menu-12-zh", "dishes": 12, "pages": 16 }
+  ],
+  "cards": { "pagesPerFixture": 1 },
+  "caveats": [
+    "Mixed pack has no extractable CJK; existing English dish template omits Chinese dish names.",
+    "No hosted vendor measurements or blocking evidence exist yet.",
+    "Type3 fonts embed vector glyph procedures; subset detection is not per-CJK-font verification."
+  ]
+}
