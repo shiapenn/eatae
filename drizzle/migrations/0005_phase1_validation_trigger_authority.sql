@@ -1,0 +1,2 @@
+ALTER FUNCTION public.validate_setting_mutation() SECURITY DEFINER;
+COMMENT ON FUNCTION public.validate_setting_mutation() IS 'Owned trigger validates inserted/updated rows via private validation helper without granting callers direct helper access; does not bypass update RPC authorization.';
