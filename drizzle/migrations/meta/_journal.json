@@ -43,6 +43,13 @@
       "when": 1792839220966,
       "tag": "0005_phase1_validation_trigger_authority",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792840191485,
+      "tag": "0006_phase1_nonretryable_edit_conflicts",
+      "breakpoints": true
     }
   ]
 }
