@@ -19,11 +19,12 @@
 
 ## Later phases (per plan section 8)
 
-- [x] P1 Settings implementation: 141 typed settings, public subset, admin-only RPCs, validation, append-only history/rollback, source-derived seeds and consistency tests. Public access and denied ordinary-user writes verified; admin write/rollback verification remains below.
+- [x] P1 Settings implementation: 141 typed settings, public subset, admin-only RPCs, validation, append-only history/rollback, source-derived seeds and consistency tests. Public access, denied ordinary-user writes and real admin update/history/UI rollback verified.
 - [x] P1 Options: 97 catalog IDs, versioned resolved policy, premium-ID consistency and immutable history; incompatible snapshot rollback rejects atomically.
 - [x] P1 Events foundation: service-only validated emitter and immutable additive persistence stamp. Actual generation-boundary model/latency/versions remain null until P3 orchestration (not fabricated).
 - [x] P1 Console implementation: read-only configured launch state/surface map, settings table and History/rollback; lazy admin EN/ZH.
-- [ ] P1 exit verification: actual administrator must sign into preview to verify settings changes, history and rollback through UI; session mint was denied. Do not grant test permissions. Phase 1 is not declared complete until this passes.
+- [x] P1 admin flow verification: injected admin session confirmed; all 141 settings readable, temporary export-link TTL changed 1800→1799, audit actor/old/new values verified, History rollback restored 1800 and retained linked audit entries. Current six-state/seven-surface map renders; no uncaught errors in the successful rollback flow. No roles changed.
+- [ ] Additional P1 conflict-path verification: stale/null expected-version calls timed out through browser and direct HTTP without observed database activity; rejection behavior remains unverified end-to-end. Original setting remains restored. Investigate transport failure before declaring full Phase 1 exit.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
