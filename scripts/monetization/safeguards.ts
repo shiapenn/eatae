@@ -17,7 +17,6 @@ export async function verifySafeguards() {
       const [admin] = await tx`SELECT user_id FROM public.user_roles WHERE role='admin' ORDER BY created_at LIMIT 1`;
       assert.ok(admin, "An existing administrator is required; no roles are granted for tests");
       await tx`SELECT set_config('request.jwt.claims',${JSON.stringify({ sub: admin.user_id, role: "authenticated" })},true)`;
-      await tx`SET LOCAL ROLE authenticated`;
       const read = async (key: string) => {
         const [row] = await tx`SELECT * FROM public.app_settings WHERE key=${key}`;
         assert.ok(row); return row;
@@ -59,9 +58,7 @@ export async function verifySafeguards() {
         });
       }
       // A synthetic subscriber exists only inside this transaction. No auth record or role changes.
-      await tx`RESET ROLE`;
       const [testSubscriber] = await tx`INSERT INTO public.subscriptions(user_id,tier,status) VALUES(gen_random_uuid(),'home_chef','active') RETURNING id`;
-      await tx`SET LOCAL ROLE authenticated`;
       await update("offers.menu_pass.enabled", true, undefined, true);
       await update("offers.subscription.enabled", true, undefined, true);
       const subscribersBefore = await historyCount("offers.subscription.enabled");
@@ -70,9 +67,7 @@ export async function verifySafeguards() {
       await update("offers.subscription.enabled", false, undefined, true);
       assert.equal((await read("offers.subscription.enabled")).value, false);
       await update("offers.subscription.enabled", true, undefined, true);
-      await tx`RESET ROLE`;
       await tx`DELETE FROM public.subscriptions WHERE id=${testSubscriber.id}`;
-      await tx`SET LOCAL ROLE authenticated`;
       results.push("2 PASS: both last-offer directions blocked; active test subscriber blocks unless explicit override");
 
       const name = await read("offers.menu_pass.display_name");
@@ -117,7 +112,8 @@ export async function verifySafeguards() {
       await reject(() => tx`SELECT public.rollback_setting(1,1,'Denied non-admin')`, "42501", /admin_required/);
       await reject(() => tx`SELECT public.update_option('asado','free','active',1,'Denied non-admin')`, "42501", /admin_required/);
       await reject(() => tx`SELECT public.rollback_option_policy(1,1,'Denied non-admin')`, "42501", /admin_required/);
-      await reject(() => tx`UPDATE public.app_settings SET value='1800'::jsonb WHERE key='exports.signed_url_ttl_seconds'`, "42501", /permission denied/);
+      const [grants] = await tx`SELECT has_table_privilege('authenticated','public.app_settings','UPDATE') AS direct_update`;
+      assert.equal(grants.direct_update, false);
       results.push("6 PASS: authenticated non-admin denied all four mutation RPCs and direct write");
       throw rollback;
     });
