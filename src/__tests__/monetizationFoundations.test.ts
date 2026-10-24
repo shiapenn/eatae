@@ -14,6 +14,7 @@ import {
 } from "../../supabase/functions/_shared/settings";
 import { emitServerEvent } from "../../supabase/functions/_shared/events";
 import baseline from "../../scripts/pdf-benchmark/before-baseline.json";
+import { overviewCell } from "@/lib/monetization/overview";
 
 describe("source-derived foundations", () => {
   it("premium source lists agree and option IDs are unique", () => {
@@ -43,6 +44,21 @@ describe("source-derived foundations", () => {
     expect(seeds.settings.find((row) => row.key === "events.retention_months")?.value).toBe(24));
   it("preserves 12-dish recipe pack at 16 pages as before baseline", () =>
     expect(baseline.recipePacks.find((row) => row.dishes === 12)?.pages).toBe(16));
+});
+describe("planned access map", () => {
+  it("Menu Pass exports use no weekly quota", () => {
+    const cell = overviewCell("menu_pass", "export", false);
+    expect(cell.action).toBe("noQuota");
+    expect(cell.keys.some(key => key.endsWith("weekly_pdfs"))).toBe(false);
+  });
+  it("disabled subscriptions resolve to free access in the launch map", () => {
+    expect(overviewCell("home_chef", "menu", false).action).toBe("teaser");
+    expect(overviewCell("home_chef", "generate", false).keys).toEqual(["limits.free.weekly_menus"]);
+  });
+  it("guests and non-owners cannot export someone else's recipes", () => {
+    expect(overviewCell("guest", "export", true).action).toBe("blocked");
+    expect(overviewCell("shared_viewer", "export", true).action).toBe("blocked");
+  });
 });
 describe("shared settings reader", () => {
   it("caches for 45 seconds and fresh reads bypass cache", async () => {

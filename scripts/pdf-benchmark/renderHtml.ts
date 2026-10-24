@@ -112,7 +112,7 @@ export function dishPackHtml(f: BenchmarkFixture): string {
  */
 export function probeHtml(): string {
   const svgPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><defs><pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="3" fill="rgba(120,80,30,0.35)"/></pattern></defs><rect width="120" height="120" fill="url(#p)"/></svg>`;
-  const svgDataUri = `url("data:image/svg+xml,${encodeURIComponent(svgPattern)}")`;
+  const svgDataUri = `url('data:image/svg+xml,${encodeURIComponent(svgPattern)}')`;
   const body = `
 <div style="width: 794px; height: 1123px; position: relative; background: linear-gradient(180deg, hsl(42,25%,96%) 0%, hsl(40,20%,92%) 100%); box-sizing: border-box; padding: 48px; font-family: 'Cormorant Garamond', Georgia, serif;">
   <div style="position: absolute; inset: 0; background-image: ${svgDataUri}; opacity: 0.5;"></div>
