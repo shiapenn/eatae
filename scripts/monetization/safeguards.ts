@@ -10,9 +10,8 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
 export async function verifySafeguards() {
-  const session = JSON.parse(process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON || readFileSync(`${process.env.HOME}/.cache/lovable-auth/session.json`, "utf8")).session;
   const injected = process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON;
-  const auth = injected ? JSON.parse(injected) : session;
+  const auth = injected ? JSON.parse(injected) : JSON.parse(readFileSync(`${process.env.HOME}/.cache/lovable-auth/session.json`, "utf8")).session;
   const url = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key || !auth?.access_token) throw new Error("Managed administrator session unavailable");
@@ -24,7 +23,7 @@ export async function verifySafeguards() {
     ssl: "require", max: 1 });
   const results: string[] = [];
   const originals = new Map<string, any>();
-  let subscriberId: string | undefined;
+  
   const read = async (name: string) => {
     const r = await api.from("app_settings").select("*").eq("key", name).single();
     assert.equal(r.error, null); assert.ok(r.data); return r.data;
@@ -73,16 +72,13 @@ export async function verifySafeguards() {
       assert.equal((await history(name))[0].id, entry.id);
       await change(name, true, undefined, true);
     }
-    // Live guard must see the row, so commit test row; remove with privileged data tool after run.
-    const [testRow] = await sql`INSERT INTO public.subscriptions(user_id,tier,status,stripe_subscription_id) VALUES(gen_random_uuid(),'home_chef','active','eatae-safeguard-test') RETURNING id`;
-    subscriberId = testRow.id;
-    console.log('Temporary test row id:', subscriberId);
+    const [testRow] = await sql`SELECT id FROM public.subscriptions WHERE stripe_subscription_id='eatae-safeguard-test' AND status='active' AND tier='home_chef' LIMIT 1`;
+    assert.ok(testRow, 'Create the tagged temporary subscriber with the privileged data tool before this suite; remove it afterwards');
     const toggle = await read("offers.subscription.enabled");
     const before = (await history(toggle.key)).length;
     rejected(await api.rpc("update_setting", { p_key: toggle.key, p_new_value: false, p_expected_version: toggle.version, p_reason: "Active subscriber guard" }), "P0001", /active_subscribers_require_override: [1-9]/);
     assert.equal((await read(toggle.key)).value, true); assert.equal((await history(toggle.key)).length, before);
     await change(toggle.key, false, undefined, true); await change(toggle.key, true, undefined, true);
-    subscriberId = undefined;
     results.push("2 PASS: both-off blocked in both directions; active test subscriber blocks without override and permits explicit override");
 
     const name = originals.get("offers.menu_pass.display_name");
@@ -114,10 +110,12 @@ export async function verifySafeguards() {
     const sentinel = new Error("rollback guard probes");
     try { await sql.begin(async tx => {
       await tx`SELECT set_config('request.jwt.claims',${JSON.stringify({ sub: "00000000-0000-4000-8000-000000000001", role: "authenticated" })},true)`;
+      const [roleFunction] = await tx`SELECT pg_get_functiondef(oid) AS body FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='has_role'`;
+      await tx.unsafe(roleFunction.body.replace('public.has_role(', 'pg_temp.has_role('));
       for (const [fn, args] of [["update_setting", "'exports.signed_url_ttl_seconds','1800'::jsonb,1,'Non-admin check'"], ["rollback_setting", "1,1,'Non-admin check'"], ["update_option", "'asado','free','active',1,'Non-admin check'"], ["rollback_option_policy", "1,1,'Non-admin check'"]]) {
         const [row] = await tx`SELECT pg_get_functiondef(oid) AS body FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=${fn}`;
         assert.ok(row);
-        await tx.unsafe(row.body.replace(`public.${fn}(`, `pg_temp.${fn}(`));
+        await tx.unsafe(row.body.replace(`public.${fn}(`, `pg_temp.${fn}(`).replace("public.has_role('admin')", "pg_temp.has_role('admin')"));
         let caught: any;
         try { await tx.savepoint(async s => { await s.unsafe(`SELECT pg_temp.${fn}(${args})`); }); } catch (e) { caught = e; }
         assert.equal(caught?.code, "42501"); assert.equal(caught?.message, "admin_required");
