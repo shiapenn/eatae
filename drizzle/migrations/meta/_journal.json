@@ -15,6 +15,13 @@
       "when": 1792838611753,
       "tag": "0001_monetization_phase1_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792838653984,
+      "tag": "0002_phase1_public_policy_isolation",
+      "breakpoints": true
     }
   ]
 }
