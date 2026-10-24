@@ -2,13 +2,20 @@
 
 ## Phase 0: Preparation (in progress)
 
-- [ ] Failing test reproducing the downgrade flaw (stale subscription state).
+- [x] Plan committed to `doc/eatae-monetization-modernization-plan.md` with the three confirmations applied (clone cap 20/day, 24-month event retention, vendor selected in Phase 0).
+- [x] Failing-test characterization of the downgrade flaw (`src/__tests__/subscriptionWebhook.flaw.test.ts`, `it.fails` — flips when Phase 4 lands the webhook).
+- [x] Reference fixture set + benchmark harness (`scripts/pdf-benchmark/`): 3/5/6/8/12 dishes, en/zh/mixed, card + recipe pack + fidelity probe per fixture.
+- [x] Local Chromium baseline captured: all 11 renders pass A4/page/font/text assertions; ~0.8–1.0 s per render; 152–488 KB per PDF.
+- [ ] Renderer vendor benchmark vs hosted candidates — **blocked on secrets**: `BROWSERLESS_API_KEY`, `API2PDF_API_KEY`, and `CF_ACCOUNT_ID` + `CF_API_TOKEN` (Browser Rendering permission) for Cloudflare.
 - [ ] Funnel baseline snapshot (test data).
 - [ ] Stripe test env: keys, test webhook endpoint + secret, dynamic payment methods (needs owner action in Stripe Dashboard).
-- [ ] Renderer vendor benchmark: Browserless.io vs Cloudflare Browser Rendering vs Api2Pdf. Fixtures 3/5/6/8/12 dishes (zh/en/mixed). Score: CJK font embedding/subsetting, print-background fidelity, outbound request blocking, latency/concurrency, cost per render, secret handling. Fidelity first, cost second. PdfRenderer interface stays swappable. (Needs vendor API keys — Browserless/Api2Pdf secrets from owner; Cloudflare via connected account.)
-- [ ] Reference fixture set + capture of today's raster outputs as comparison material.
 - [ ] Seed-extraction script (from current code constants).
 - [ ] Confirm edge plan tier (CPU/memory) for the export function.
+
+### Findings to carry into Phase 5
+
+- Recipe pages overflow one A4 page today (pack page counts exceed dish counts, e.g. 12 dishes → 16 pages). The recipe-page redesign and measured fit logic must fix this.
+- Headless-shell Chromium embeds fonts as Type3 (vector glyph procedures); full Chrome uses subsetted FontFile streams. `analyze.py` handles both.
 
 ## Later phases (per plan section 8)
 
