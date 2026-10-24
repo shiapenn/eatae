@@ -86,13 +86,14 @@ export function menuCardHtml(f: BenchmarkFixture): string {
 
 export function dishPackHtml(f: BenchmarkFixture): string {
   const pages = f.menu.dishes
-    .map((dish, i) =>
-      `<div class="pdf-page">${buildDishHtml({
-        dish,
-        dishIndex: i,
-        totalDishes: f.menu.dishes.length,
-        language: f.language,
-      })}</div>`,
+    .map(
+      (dish, i) =>
+        `<div class="pdf-page">${buildDishHtml({
+          dish,
+          dishIndex: i,
+          totalDishes: f.menu.dishes.length,
+          language: f.language,
+        })}</div>`
     )
     .join("\n");
   return shell(`Eatae benchmark — ${f.id} — pack`, pages);

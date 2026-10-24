@@ -9,9 +9,11 @@ export const REJECT_NETWORK_PATTERN =
 export function requestAllowed(raw: string): boolean {
   try {
     const url = new URL(raw);
-    return url.protocol === "data:" ||
+    return (
+      url.protocol === "data:" ||
       (url.protocol === "https:" &&
-        ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname));
+        ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname))
+    );
   } catch {
     return false;
   }
@@ -21,7 +23,7 @@ export class RendererFailure extends Error {
   constructor(
     readonly provider: string,
     readonly status: number | null,
-    readonly retryAfter: string | null = null,
+    readonly retryAfter: string | null = null
   ) {
     super(`${provider}: ${status === null ? "transport failure" : `HTTP ${status}`}`);
   }

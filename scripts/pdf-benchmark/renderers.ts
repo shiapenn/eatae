@@ -70,7 +70,10 @@ export class LocalChromiumRenderer implements PdfRenderer {
       await page.setContent(html, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       if (html.includes('id="isolation-status"'))
-        await page.waitForFunction(() => document.querySelector("#isolation-status")?.textContent?.includes("PENDING") === false);
+        await page.waitForFunction(
+          () =>
+            document.querySelector("#isolation-status")?.textContent?.includes("PENDING") === false
+        );
       const pdf = await page.pdf({
         format: PDF_OPTIONS.format,
         printBackground: PDF_OPTIONS.printBackground,
@@ -93,7 +96,10 @@ export class BrowserlessRenderer implements PdfRenderer {
     if (!token) throw new Error("Browserless credentials not configured");
     const base = process.env.BROWSERLESS_BASE_URL ?? "https://production-sfo.browserless.io";
     const endpoint = new URL("/pdf", base);
-    if (endpoint.protocol !== "https:" || !/^production-(sfo|lon|ams)\.browserless\.io$/.test(endpoint.hostname))
+    if (
+      endpoint.protocol !== "https:" ||
+      !/^production-(sfo|lon|ams)\.browserless\.io$/.test(endpoint.hostname)
+    )
       throw new Error("Use an official Browserless regional endpoint");
     endpoint.searchParams.set("token", token);
     const started = performance.now();
@@ -130,7 +136,8 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
     const token = process.env.CF_API_TOKEN;
     if (!accountId || !token) throw new Error("Cloudflare benchmark credentials not configured");
     const started = performance.now();
-    const pdf = await vendorPdf(this.name,
+    const pdf = await vendorPdf(
+      this.name,
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/pdf`,
       {
         method: "POST",
@@ -144,9 +151,14 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
           },
           rejectRequestPattern: [REJECT_NETWORK_PATTERN],
           gotoOptions: { waitUntil: "networkidle0" },
-          waitForSelector: { selector: html.includes('id="isolation-status"') ? "#isolation-status[data-ready]" : "body[data-fonts-ready]", timeout: 30000 },
+          waitForSelector: {
+            selector: html.includes('id="isolation-status"')
+              ? "#isolation-status[data-ready]"
+              : "body[data-fonts-ready]",
+            timeout: 30000,
+          },
         }),
-      },
+      }
     );
     return { pdf, latencyMs: Math.round(performance.now() - started) };
   }
@@ -179,10 +191,14 @@ export class Api2PdfRenderer implements PdfRenderer {
     });
     if (!res.ok) throw new Error(`api2pdf ${res.status}: ${await res.text()}`);
     const payload = (await res.json()) as { Success: boolean; FileUrl?: string; Error?: string };
-    if (!payload.Success || !payload.FileUrl) throw new Error(`api2pdf: ${payload.Error ?? "no FileUrl"}`);
+    if (!payload.Success || !payload.FileUrl)
+      throw new Error(`api2pdf: ${payload.Error ?? "no FileUrl"}`);
     const pdfRes = await fetch(payload.FileUrl);
     if (!pdfRes.ok) throw new Error(`api2pdf download ${pdfRes.status}`);
-    return { pdf: new Uint8Array(await pdfRes.arrayBuffer()), latencyMs: Math.round(performance.now() - started) };
+    return {
+      pdf: new Uint8Array(await pdfRes.arrayBuffer()),
+      latencyMs: Math.round(performance.now() - started),
+    };
   }
 }
 
