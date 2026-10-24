@@ -93,7 +93,9 @@ function makeFixture(
   count: number,
   opts: { phrase: string; phraseCn: string; location: string },
 ): BenchmarkFixture {
-  const dishes = DISH_POOL.slice(0, count);
+  const dishes = DISH_POOL.slice(0, count).map((dish) => id.includes("mixed")
+    ? { ...dish, name: `${dish.name} · ${dish.nameCn}` }
+    : dish);
   const totalCost = dishes.reduce((sum, d) => sum + d.cost, 0);
   return {
     id,

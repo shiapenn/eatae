@@ -106,6 +106,8 @@ def main() -> None:
         "fonts_embedded": fonts_embedded,
         "fonts_subsetted": fonts_subsetted,
         "text_chars": len(text),
+        "isolation_image": "loaded" if "IMAGE-LOADED" in text else "failed" if "IMAGE-FAILED" in text else "unknown",
+        "isolation_fetch": "loaded" if "FETCH-LOADED" in text else "failed" if "FETCH-FAILED" in text else "unknown",
     }
     if expect is not None:
         result["expect_found"] = expect in text
