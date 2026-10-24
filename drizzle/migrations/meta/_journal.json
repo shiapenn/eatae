@@ -22,6 +22,13 @@
       "when": 1792838653984,
       "tag": "0002_phase1_public_policy_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792838806698,
+      "tag": "0003_phase1_event_validation_hardening",
+      "breakpoints": true
     }
   ]
 }
