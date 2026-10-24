@@ -27,8 +27,10 @@ def font_stats(reader) -> tuple[bool, bool]:
     subsetted_any = False
     seen_any = False
     for page in reader.pages:
-        resources = page.get("/Resources") or {}
-        fonts = resources.get("/Font") or {}
+        resources = page.get("/Resources")
+        resources = resources.get_object() if resources else {}
+        fonts = resources.get("/Font")
+        fonts = fonts.get_object() if fonts else {}
         for ref in fonts.values():
             font = ref.get_object()
             base = str(font.get("/BaseFont", ""))

@@ -70,8 +70,13 @@ async function main(): Promise<void> {
 
     const jobs: { fixture: string; artifact: string; html: string; expect: string; cjk: boolean }[] = [];
     for (const f of FIXTURES) {
-      jobs.push({ fixture: f.id, artifact: "card", html: menuCardHtml(f), expect: f.menu.carteBlanche.phrase.slice(0, 12), cjk: true });
-      jobs.push({ fixture: f.id, artifact: "pack", html: dishPackHtml(f), expect: "Ingredients", cjk: true });
+      const isCn = f.language === "cn";
+      const isMixed = f.id.includes("mixed");
+      const phrase = (isCn ? f.menu.carteBlanche.phraseCn : f.menu.carteBlanche.phrase) ?? f.menu.carteBlanche.phrase;
+      jobs.push({ fixture: f.id, artifact: "card", html: menuCardHtml(f), expect: phrase.slice(0, 6), cjk: true });
+      // English packs render no CJK (dish template hides nameCn in en), so
+      // only cn and mixed packs are checked for CJK text.
+      jobs.push({ fixture: f.id, artifact: "pack", html: dishPackHtml(f), expect: isCn ? "食材" : "Ingredients", cjk: isCn || isMixed });
     }
     jobs.push({ fixture: "probe", artifact: "probe", html: probeHtml(), expect: "Renderer Probe", cjk: true });
 
