@@ -27,7 +27,8 @@ if (process.argv.includes("--apply")) {
         await tx`INSERT INTO public.app_settings(key,group_name,value_type,value,constraints,description,affects,is_public,audit_only) VALUES(${row.key},${row.group_name},${row.value_type},${tx.json(row.value as never)},${tx.json(row.constraints as never)},${tx.json(row.description)},${row.affects},${row.is_public},${row.audit_only}) ON CONFLICT(key) DO NOTHING`;
       let catalogChanged = false;
       for (const row of seeds.options) {
-        const inserted = await tx`INSERT INTO public.option_catalog(option_id,kind,tier_required,status,sort_order) VALUES(${row.option_id},${row.kind},${row.tier_required},${row.status},${row.sort_order}) ON CONFLICT(option_id) DO NOTHING RETURNING option_id`;
+        const inserted =
+          await tx`INSERT INTO public.option_catalog(option_id,kind,tier_required,status,sort_order) VALUES(${row.option_id},${row.kind},${row.tier_required},${row.status},${row.sort_order}) ON CONFLICT(option_id) DO NOTHING RETURNING option_id`;
         catalogChanged ||= inserted.length > 0;
       }
       const policies = await tx`SELECT version FROM public.option_policy_versions LIMIT 1`;

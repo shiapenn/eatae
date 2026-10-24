@@ -56,13 +56,50 @@
   "openNav": "Open toolkit navigation",
   "plannedMap": "Configured launch map",
   "activationPending": "Planned permissions; existing user access remains unchanged until activation.",
-  "stateLabels": {"guest":"Guest","free":"Free owner","menu_pass":"Menu Pass owner","home_chef":"Home Chef owner","pro_host":"Pro Host owner","shared_viewer":"Shared-menu viewer"},
-  "surfaceLabels": {"refine":"Refine","generate":"Generate","menu":"Menu","share":"Share","export":"Export","pricing":"Pricing","billing":"Billing"},
-  "actionLabels": {"available":"Available","formOnly":"Form only","restricted":"Restricted","loginRequired":"Sign-in required","weeklyLimit":"Weekly quota","overviewOnly":"Overview only","fullRecipe":"Full recipe","teaser":"Recipe teaser","clone":"Clone to account","shareLink":"Share link","blocked":"Blocked","noQuota":"Unlimited for this menu","offers":"Enabled offers","usage":"Usage and purchases"},
-  "triggerLabels": {"premium_equipment":"Premium method","complex_preferences":"Preference cap","menu_generation_limit":"Menu limit","recipe_access":"Recipe access","pdf_export":"PDF access","pdf_limit":"PDF limit"},
-  "offerLabels": {"menu_pass":"À la Carte","subscription":"Subscription"},
-  "shownOffers":"Offers",
-  "enabled":"Enabled",
-  "disabled":"Disabled",
-  "none":"None"
+  "stateLabels": {
+    "guest": "Guest",
+    "free": "Free owner",
+    "menu_pass": "Menu Pass owner",
+    "home_chef": "Home Chef owner",
+    "pro_host": "Pro Host owner",
+    "shared_viewer": "Shared-menu viewer"
+  },
+  "surfaceLabels": {
+    "refine": "Refine",
+    "generate": "Generate",
+    "menu": "Menu",
+    "share": "Share",
+    "export": "Export",
+    "pricing": "Pricing",
+    "billing": "Billing"
+  },
+  "actionLabels": {
+    "available": "Available",
+    "formOnly": "Form only",
+    "restricted": "Restricted",
+    "loginRequired": "Sign-in required",
+    "weeklyLimit": "Weekly quota",
+    "overviewOnly": "Overview only",
+    "fullRecipe": "Full recipe",
+    "teaser": "Recipe teaser",
+    "clone": "Clone to account",
+    "shareLink": "Share link",
+    "blocked": "Blocked",
+    "noQuota": "Unlimited for this menu",
+    "offers": "Enabled offers",
+    "usage": "Usage and purchases"
+  },
+  "triggerLabels": {
+    "premium_equipment": "Premium method",
+    "complex_preferences": "Preference cap",
+    "menu_generation_limit": "Menu limit",
+    "recipe_access": "Recipe access",
+    "pdf_export": "PDF access",
+    "pdf_limit": "PDF limit"
+  },
+  "offerLabels": { "menu_pass": "À la Carte", "subscription": "Subscription" },
+  "shownOffers": "Offers",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "none": "None"
 }

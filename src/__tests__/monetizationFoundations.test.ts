@@ -17,10 +17,13 @@ import baseline from "../../scripts/pdf-benchmark/before-baseline.json";
 
 describe("source-derived foundations", () => {
   it("premium source lists agree and option IDs are unique", () => {
-    const premium = seeds.options.filter(row => row.tier_required === "subscription").map(row => row.option_id).sort();
+    const premium = seeds.options
+      .filter((row) => row.tier_required === "subscription")
+      .map((row) => row.option_id)
+      .sort();
     expect(premium).toEqual([...MENU_PREMIUM].sort());
     expect(premium).toEqual([...TRIGGER_PREMIUM].sort());
-    expect(new Set(seeds.options.map(row => row.option_id)).size).toBe(seeds.options.length);
+    expect(new Set(seeds.options.map((row) => row.option_id)).size).toBe(seeds.options.length);
   });
   it("checked-in seeds match source extraction", () => expect(buildSeeds()).toEqual(seeds));
   it("catalog IDs exactly match both canonical item registries", () =>

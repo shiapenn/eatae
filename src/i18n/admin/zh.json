@@ -56,13 +56,50 @@
   "openNav": "打开工具箱导航",
   "plannedMap": "已配置的上线权限图",
   "activationPending": "计划权限；激活前现有用户权限保持不变。",
-  "stateLabels": {"guest":"访客","free":"免费菜单所有者","menu_pass":"通行证菜单所有者","home_chef":"家庭厨师菜单所有者","pro_host":"专业主理人菜单所有者","shared_viewer":"共享菜单浏览者"},
-  "surfaceLabels": {"refine":"偏好","generate":"生成","menu":"菜单","share":"分享","export":"导出","pricing":"定价","billing":"账单"},
-  "actionLabels": {"available":"可用","formOnly":"仅填写表单","restricted":"受限","loginRequired":"需要登录","weeklyLimit":"每周额度","overviewOnly":"仅概览","fullRecipe":"完整食谱","teaser":"食谱预览","clone":"复制到账户","shareLink":"分享链接","blocked":"不可用","noQuota":"此菜单不限次数","offers":"已启用方案","usage":"用量与购买"},
-  "triggerLabels": {"premium_equipment":"高级烹饪技法","complex_preferences":"偏好上限","menu_generation_limit":"菜单额度","recipe_access":"食谱访问","pdf_export":"PDF权限","pdf_limit":"PDF额度"},
-  "offerLabels": {"menu_pass":"单份菜单通行证","subscription":"订阅"},
-  "shownOffers":"方案",
-  "enabled":"已启用",
-  "disabled":"已停用",
-  "none":"无"
+  "stateLabels": {
+    "guest": "访客",
+    "free": "免费菜单所有者",
+    "menu_pass": "通行证菜单所有者",
+    "home_chef": "家庭厨师菜单所有者",
+    "pro_host": "专业主理人菜单所有者",
+    "shared_viewer": "共享菜单浏览者"
+  },
+  "surfaceLabels": {
+    "refine": "偏好",
+    "generate": "生成",
+    "menu": "菜单",
+    "share": "分享",
+    "export": "导出",
+    "pricing": "定价",
+    "billing": "账单"
+  },
+  "actionLabels": {
+    "available": "可用",
+    "formOnly": "仅填写表单",
+    "restricted": "受限",
+    "loginRequired": "需要登录",
+    "weeklyLimit": "每周额度",
+    "overviewOnly": "仅概览",
+    "fullRecipe": "完整食谱",
+    "teaser": "食谱预览",
+    "clone": "复制到账户",
+    "shareLink": "分享链接",
+    "blocked": "不可用",
+    "noQuota": "此菜单不限次数",
+    "offers": "已启用方案",
+    "usage": "用量与购买"
+  },
+  "triggerLabels": {
+    "premium_equipment": "高级烹饪技法",
+    "complex_preferences": "偏好上限",
+    "menu_generation_limit": "菜单额度",
+    "recipe_access": "食谱访问",
+    "pdf_export": "PDF权限",
+    "pdf_limit": "PDF额度"
+  },
+  "offerLabels": { "menu_pass": "单份菜单通行证", "subscription": "订阅" },
+  "shownOffers": "方案",
+  "enabled": "已启用",
+  "disabled": "已停用",
+  "none": "无"
 }
