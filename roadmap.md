@@ -6,7 +6,7 @@
 - [x] Failing-test characterization of the downgrade flaw (`src/__tests__/subscriptionWebhook.flaw.test.ts`, `it.fails` — flips when Phase 4 lands the webhook).
 - [x] Reference fixture set + benchmark harness (`scripts/pdf-benchmark/`): 3/5/6/8/12 dishes, en/zh/mixed, card + recipe pack + fidelity probe per fixture.
 - [x] Local Chromium baseline captured: all 11 renders pass A4/page/font/text assertions; ~0.8–1.0 s per render; 152–488 KB per PDF.
-- [ ] Renderer vendor benchmark vs hosted candidates — **blocked on secrets**: `BROWSERLESS_API_KEY`, `API2PDF_API_KEY`, and `CF_ACCOUNT_ID` + `CF_API_TOKEN` (Browser Rendering permission) for Cloudflare.
+- [ ] Renderer benchmark: Cloudflare Browser Rendering vs Browserless, full en/zh/mixed fixtures; Api2Pdf only if both fail. Await benchmark-only credentials; does not block Phase 1. Deliver vendor menu-card PDFs, latency/concurrency/429 observations and fidelity-first decision.
 - [ ] Funnel baseline snapshot (test data).
 - [ ] Stripe test env: keys, test webhook endpoint + secret, dynamic payment methods (needs owner action in Stripe Dashboard).
 - [ ] Seed-extraction script (from current code constants).
@@ -19,7 +19,10 @@
 
 ## Later phases (per plan section 8)
 
-- [ ] P1 Foundations: app_settings + history + RPCs, option_catalog, menu_events, console shell.
+- [ ] P1 Settings: typed rows, public subset, admin-only RPCs, validation, atomic history/rollback, source-derived seeds and consistency tests.
+- [ ] P1 Options: catalog, versioned resolved policy and source-ID consistency tests.
+- [ ] P1 Events: append-only server emitter and additive menu version fields.
+- [ ] P1 Console: read-only Overview map and History, authenticated browser verification.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
