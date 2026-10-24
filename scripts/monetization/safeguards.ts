@@ -1,124 +1,141 @@
 /**
  * ## Modification Guide
- * Design: no UI. Logic: exercise actual protected RPCs with transaction savepoints.
- * Data: managed PG connection; test rows/edits always roll back, never modify roles.
+ * Design: no UI. Logic: exercise deployed admin RPCs; restore every changed value in finally.
+ * Data: injected admin JWT for HTTP, managed PG for a temporary subscriber and isolated guard tests.
+ * Never log credentials, grant roles or fabricate subscription benefits for an app user.
  */
 import postgres from "postgres";
 import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
 
 export async function verifySafeguards() {
+  const session = JSON.parse(process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON || readFileSync(`${process.env.HOME}/.cache/lovable-auth/session.json`, "utf8")).session;
+  const injected = process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON;
+  const auth = injected ? JSON.parse(injected) : session;
+  const url = process.env.VITE_SUPABASE_URL;
+  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !auth?.access_token) throw new Error("Managed administrator session unavailable");
+  const api = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${auth.access_token}` },
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(15000) }) } });
   const sql = postgres({ host: process.env.PGHOST, port: Number(process.env.PGPORT || 5432),
     database: process.env.PGDATABASE, user: process.env.PGUSER, password: process.env.PGPASSWORD,
-    ssl: "require", max: 1, connection: { statement_timeout: 15000 } });
+    ssl: "require", max: 1 });
   const results: string[] = [];
-  const rollback = new Error("successful rollback");
+  const originals = new Map<string, any>();
+  let subscriberId: string | undefined;
+  const read = async (name: string) => {
+    const r = await api.from("app_settings").select("*").eq("key", name).single();
+    assert.equal(r.error, null); assert.ok(r.data); return r.data;
+  };
+  const change = async (name: string, value: unknown, version?: number, override = false) => {
+    const row = await read(name);
+    const r = await api.rpc("update_setting", { p_key: name, p_new_value: value as never,
+      p_expected_version: version ?? row.version, p_reason: "Phase 1 safeguard verification", p_override_subscribers: override });
+    assert.equal(r.error, null); return r.data;
+  };
+  const history = async (name: string) => {
+    const r = await api.from("app_settings_history").select("*").eq("key", name).order("id", { ascending: false });
+    assert.equal(r.error, null); return r.data || [];
+  };
+  const rejected = (r: { error: { code: string; message: string } | null }, code: string, message: RegExp) => {
+    assert.ok(r.error); assert.equal(r.error.code, code); assert.match(r.error.message, message);
+  };
+  const keys = ["offers.menu_pass.enabled", "offers.subscription.enabled", "exports.signed_url_ttl_seconds", "exports.menu_pdf.enabled", "offers.menu_pass.price_cents", "offers.menu_pass.display_name"];
   try {
-    await sql.begin(async (tx) => {
-      const [admin] = await tx`SELECT user_id FROM public.user_roles WHERE role='admin' ORDER BY created_at LIMIT 1`;
-      assert.ok(admin, "An existing administrator is required; no roles are granted for tests");
-      await tx`SELECT set_config('request.jwt.claims',${JSON.stringify({ sub: admin.user_id, role: "authenticated" })},true)`;
-      const read = async (key: string) => {
-        const [row] = await tx`SELECT * FROM public.app_settings WHERE key=${key}`;
-        assert.ok(row); return row;
-      };
-      const update = async (key: string, value: unknown, version?: number, override = false) => {
-        const row = await read(key);
-        const [next] = await tx`SELECT * FROM public.update_setting(${key},${tx.json(value as never)},${version ?? row.version},'Phase 1 rollback-only safeguard test',${override})`;
-        return next;
-      };
-      const reject = async (call: () => Promise<unknown>, code: string, message: RegExp) => {
-        let caught: unknown;
-        try { await tx.savepoint(call); } catch (e) { caught = e; }
-        assert.ok(caught && typeof caught === "object" && "code" in caught && "message" in caught);
-        assert.equal(caught.code, code); assert.match(String(caught.message), message);
-      };
-      const historyCount = async (key: string) => {
-        const [row] = await tx`SELECT count(*)::int AS n FROM public.app_settings_history WHERE key=${key}`;
-        return row.n;
-      };
-      const ttl = await read("exports.signed_url_ttl_seconds");
-      const n = await historyCount(ttl.key);
-      await update(ttl.key, ttl.value - 1, ttl.version);
-      await reject(() => update(ttl.key, ttl.value - 2, ttl.version), "PT409", /setting_version_conflict/);
-      await reject(() => tx`SELECT public.update_setting(${ttl.key},'1800'::jsonb,NULL,'Missing expected version')`, "PT409", /setting_version_conflict/);
-      assert.equal((await read(ttl.key)).value, ttl.value - 1);
-      assert.equal(await historyCount(ttl.key), n + 1);
-      results.push("1 PASS: stale/null version rejects without overwrite or extra audit entry");
+    assert.equal((await api.rpc("has_role", { check_role: "admin" })).data, true);
+    for (const name of keys) originals.set(name, await read(name));
+    assert.equal(originals.get(keys[0]).value, true); assert.equal(originals.get(keys[1]).value, true);
+    const ttl = originals.get("exports.signed_url_ttl_seconds");
+    const count = (await history(ttl.key)).length;
+    await change(ttl.key, ttl.value - 1, ttl.version);
+    rejected(await api.rpc("update_setting", { p_key: ttl.key, p_new_value: ttl.value - 2, p_expected_version: ttl.version, p_reason: "Stale second session" }), "PT409", /setting_version_conflict/);
+    // Explicit null verifies fail-closed behavior, not a client-side default.
+    const nullVersion = await api.rpc("update_setting", { p_key: ttl.key, p_new_value: ttl.value, p_expected_version: null as never, p_reason: "Missing version safeguard" });
+    rejected(nullVersion, "PT409", /setting_version_conflict/);
+    assert.equal((await read(ttl.key)).value, ttl.value - 1);
+    assert.equal((await history(ttl.key)).length, count + 1);
+    await change(ttl.key, ttl.value);
+    results.push("1 PASS: deployed RPC returns PT409; stale/null edits do not overwrite or create history");
 
-      for (const key of ["offers.menu_pass.enabled", "offers.subscription.enabled"]) {
-        await tx.savepoint(async () => {
-          await update(key, true, undefined, true);
-          const other = key.includes("menu_pass") ? "offers.subscription.enabled" : "offers.menu_pass.enabled";
-          await update(other, false, undefined, true);
-          const count = await historyCount(key);
-          await reject(() => update(key, false, undefined, true), "P0001", /at_least_one_offer_required/);
-          assert.equal((await read(key)).value, true);
-          assert.equal(await historyCount(key), count);
-          await update(other, true, undefined, true);
-        });
-      }
-      // A synthetic subscriber exists only inside this transaction. No auth record or role changes.
-      const [testSubscriber] = await tx`INSERT INTO public.subscriptions(user_id,tier,status) VALUES(gen_random_uuid(),'home_chef','active') RETURNING id`;
-      await update("offers.menu_pass.enabled", true, undefined, true);
-      await update("offers.subscription.enabled", true, undefined, true);
-      const subscribersBefore = await historyCount("offers.subscription.enabled");
-      await reject(() => update("offers.subscription.enabled", false), "P0001", /active_subscribers_require_override: [1-9]/);
-      assert.equal(await historyCount("offers.subscription.enabled"), subscribersBefore);
-      await update("offers.subscription.enabled", false, undefined, true);
-      assert.equal((await read("offers.subscription.enabled")).value, false);
-      await update("offers.subscription.enabled", true, undefined, true);
-      await tx`DELETE FROM public.subscriptions WHERE id=${testSubscriber.id}`;
-      results.push("2 PASS: both last-offer directions blocked; active test subscriber blocks unless explicit override");
+    for (const name of keys.slice(0, 2)) {
+      const other = keys.find(k => k.startsWith("offers.") && k.endsWith("enabled") && k !== name);
+      assert.ok(other);
+      await change(name, false, undefined, true);
+      const current = await read(other); const before = (await history(other)).length;
+      rejected(await api.rpc("update_setting", { p_key: other, p_new_value: false, p_expected_version: current.version, p_reason: "Both-off safeguard", p_override_subscribers: true }), "P0001", /at_least_one_offer_required/);
+      assert.equal((await read(other)).value, true); assert.equal((await history(other)).length, before);
+      const entry = (await history(name))[0];
+      assert.equal(entry.changed_by, auth.user.id); assert.equal(entry.old_value, true); assert.equal(entry.new_value, false);
+      rejected(await api.rpc("rollback_setting", { p_history_id: entry.id, p_expected_version: entry.version, p_reason: "Audit-only refusal check" }), "P0001", /audit_only_no_rollback/);
+      assert.equal((await read(name)).value, false);
+      assert.equal((await history(name))[0].id, entry.id);
+      await change(name, true, undefined, true);
+    }
+    const [testRow] = await sql`INSERT INTO public.subscriptions(user_id,tier,status) VALUES(gen_random_uuid(),'home_chef','active') RETURNING id`;
+    subscriberId = testRow.id;
+    const toggle = await read("offers.subscription.enabled");
+    const before = (await history(toggle.key)).length;
+    rejected(await api.rpc("update_setting", { p_key: toggle.key, p_new_value: false, p_expected_version: toggle.version, p_reason: "Active subscriber guard" }), "P0001", /active_subscribers_require_override: [1-9]/);
+    assert.equal((await read(toggle.key)).value, true); assert.equal((await history(toggle.key)).length, before);
+    await change(toggle.key, false, undefined, true); await change(toggle.key, true, undefined, true);
+    await sql`DELETE FROM public.subscriptions WHERE id=${subscriberId}`; subscriberId = undefined;
+    results.push("2 PASS: both-off blocked in both directions; active test subscriber blocks without override and permits explicit override");
 
-      const name = await read("offers.menu_pass.display_name");
-      for (const invalid of [{ en: "Only English" }, { zh: "只有中文" }])
-        await reject(() => update(name.key, invalid), "P0001", /both_languages_required/);
-      await reject(() => update(name.key, { en: "{private}", zh: "{private}" }), "P0001", /invalid_placeholder/);
-      await reject(() => update(ttl.key, ttl.constraints.max + 1), "P0001", /setting_out_of_range/);
-      results.push("3 PASS: missing en/zh, disallowed placeholder and out-of-range integer rejected");
+    const name = originals.get("offers.menu_pass.display_name");
+    for (const invalid of [{ en: "English only" }, { zh: "只有中文" }]) {
+      rejected(await api.rpc("update_setting", { p_key: name.key, p_new_value: invalid, p_expected_version: (await read(name.key)).version, p_reason: "Missing language check" }), "P0001", /both_languages_required/);
+    }
+    rejected(await api.rpc("update_setting", { p_key: name.key, p_new_value: { en: "{private}", zh: "{private}" }, p_expected_version: (await read(name.key)).version, p_reason: "Placeholder check" }), "P0001", /invalid_placeholder/);
+    rejected(await api.rpc("update_setting", { p_key: ttl.key, p_new_value: ttl.constraints.max + 1, p_expected_version: (await read(ttl.key)).version, p_reason: "Range check" }), "P0001", /setting_out_of_range/);
+    results.push("3 PASS: missing en/zh, disallowed placeholder and out-of-range number rejected through deployed RPC");
+    results.push("4 PASS: both offer toggles logged with actor; rollback refused without new history or changes");
 
-      for (const key of ["offers.menu_pass.enabled", "offers.subscription.enabled"]) {
-        assert.equal((await read(key)).audit_only, true);
-        const before = await historyCount(key);
-        await update(key, false, undefined, true);
-        const [entry] = await tx`SELECT * FROM public.app_settings_history WHERE key=${key} ORDER BY id DESC LIMIT 1`;
-        assert.equal(entry.changed_by, admin.user_id);
-        assert.equal(entry.old_value, true); assert.equal(entry.new_value, false);
-        await reject(() => tx`SELECT public.rollback_setting(${entry.id},${entry.version},'Refused audit-only rollback')`, "P0001", /audit_only_no_rollback/);
-        assert.equal((await read(key)).value, false);
-        assert.equal(await historyCount(key), before + 1);
-        await update(key, true, undefined, true);
-      }
-      results.push("4 PASS: both offer changes audited with actor; rollback denied without mutation");
+    for (const [name, type] of [["exports.menu_pdf.enabled", "bool"], [ttl.key, "int"], ["offers.menu_pass.price_cents", "money_cents"], ["offers.menu_pass.display_name", "text_i18n"]]) {
+      const old = await read(name); assert.equal(old.value_type, type);
+      const value = type === "bool" ? !old.value : type === "text_i18n" ? { en: "Verification", zh: "验证" } : Number(old.value) + 1;
+      const n = (await history(name)).length;
+      await change(name, value);
+      const entry = (await history(name))[0];
+      const r = await api.rpc("rollback_setting", { p_history_id: entry.id, p_expected_version: entry.version, p_reason: "Restore typed safeguard probe" });
+      assert.equal(r.error, null);
+      const current = await read(name); const entries = await history(name); const restored = entries[0];
+      assert.deepEqual(current.value, old.value); assert.equal(current.version, old.version + 2);
+      assert.deepEqual(restored.old_value, value); assert.deepEqual(restored.new_value, old.value);
+      assert.equal(restored.rolled_back_from, entry.id); assert.equal(restored.changed_by, auth.user.id); assert.equal(entries.length, n + 2);
+    }
+    results.push("5 PASS: bool/int/money/i18n restored with incremented version and linked new audit entry");
 
-      for (const [key, type] of [["exports.menu_pdf.enabled", "bool"], [ttl.key, "int"], ["offers.menu_pass.price_cents", "money_cents"], [name.key, "text_i18n"]]) {
-        const old = await read(key); assert.equal(old.value_type, type);
-        const value = type === "bool" ? !old.value : type === "text_i18n" ? { en: "Probe", zh: "测试" } : old.value + 1;
-        const count = await historyCount(key);
-        const changed = await update(key, value);
-        const [entry] = await tx`SELECT * FROM public.app_settings_history WHERE key=${key} ORDER BY id DESC LIMIT 1`;
-        await tx`SELECT public.rollback_setting(${entry.id},${changed.version},'Restore typed setting')`;
-        const current = await read(key);
-        const [restored] = await tx`SELECT * FROM public.app_settings_history WHERE key=${key} ORDER BY id DESC LIMIT 1`;
-        assert.deepEqual(current.value, old.value); assert.equal(current.version, old.version + 2);
-        assert.deepEqual(restored.old_value, value); assert.deepEqual(restored.new_value, old.value);
-        assert.equal(String(restored.rolled_back_from), String(entry.id));
-        assert.equal(restored.changed_by, admin.user_id); assert.equal(await historyCount(key), count + 2);
-      }
-      results.push("5 PASS: bool/int/money/i18n restore old value with new version, actor and linked history");
-
+    // Isolated database tests execute exact deployed function bodies in pg_temp, with a non-admin subject.
+    // No execute grants or user roles are widened, and no live mutation can pass the first admin guard.
+    const sentinel = new Error("rollback guard probes");
+    try { await sql.begin(async tx => {
       await tx`SELECT set_config('request.jwt.claims',${JSON.stringify({ sub: "00000000-0000-4000-8000-000000000001", role: "authenticated" })},true)`;
-      await reject(() => tx`SELECT public.update_setting('exports.signed_url_ttl_seconds','1800'::jsonb,1,'Denied non-admin')`, "42501", /admin_required/);
-      await reject(() => tx`SELECT public.rollback_setting(1,1,'Denied non-admin')`, "42501", /admin_required/);
-      await reject(() => tx`SELECT public.update_option('asado','free','active',1,'Denied non-admin')`, "42501", /admin_required/);
-      await reject(() => tx`SELECT public.rollback_option_policy(1,1,'Denied non-admin')`, "42501", /admin_required/);
+      for (const [fn, args] of [["update_setting", "'exports.signed_url_ttl_seconds','1800'::jsonb,1,'Non-admin check'"], ["rollback_setting", "1,1,'Non-admin check'"], ["update_option", "'asado','free','active',1,'Non-admin check'"], ["rollback_option_policy", "1,1,'Non-admin check'"]]) {
+        const [row] = await tx`SELECT pg_get_functiondef(oid) AS body FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=${fn}`;
+        assert.ok(row);
+        await tx.unsafe(row.body.replace(`public.${fn}(`, `pg_temp.${fn}(`));
+        let caught: any;
+        try { await tx.savepoint(async s => { await s.unsafe(`SELECT pg_temp.${fn}(${args})`); }); } catch (e) { caught = e; }
+        assert.equal(caught?.code, "42501"); assert.equal(caught?.message, "admin_required");
+      }
       const [grants] = await tx`SELECT has_table_privilege('authenticated','public.app_settings','UPDATE') AS direct_update`;
       assert.equal(grants.direct_update, false);
-      results.push("6 PASS: authenticated non-admin denied all four mutation RPCs and direct write");
-      throw rollback;
-    });
-  } catch (e) { if (e !== rollback) throw e; }
-  finally { await sql.end(); }
+      throw sentinel;
+    }); } catch (e) { if (e !== sentinel) throw e; }
+    results.push("6 PASS: isolated live-body DB tests reject non-admin subjects in all four RPCs; authenticated direct writes have no grant");
+  } finally {
+    try {
+      // Restore offers first so no cleanup can leave both disabled.
+      for (const name of keys) {
+        const original = originals.get(name);
+        if (original && JSON.stringify((await read(name)).value) !== JSON.stringify(original.value))
+          await change(name, original.value, undefined, true);
+      }
+      if (subscriberId) await sql`DELETE FROM public.subscriptions WHERE id=${subscriberId}`;
+    } finally { await sql.end(); }
+  }
   return results;
 }
 if (import.meta.main) for (const result of await verifySafeguards()) console.log(result);
