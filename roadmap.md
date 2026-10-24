@@ -1,6 +1,7 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
 ## Phase 0: Preparation (in progress)
+
 - [ ] Failing test reproducing the downgrade flaw (stale subscription state).
 - [ ] Funnel baseline snapshot (test data).
 - [ ] Stripe test env: keys, test webhook endpoint + secret, dynamic payment methods (needs owner action in Stripe Dashboard).
@@ -10,6 +11,7 @@
 - [ ] Confirm edge plan tier (CPU/memory) for the export function.
 
 ## Later phases (per plan section 8)
+
 - [ ] P1 Foundations: app_settings + history + RPCs, option_catalog, menu_events, console shell.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
