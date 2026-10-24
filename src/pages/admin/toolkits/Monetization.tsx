@@ -378,15 +378,22 @@ export default function Monetization() {
           <p className="font-mono text-xs break-words">{selected?.key}</p>
           {conflicted && (
             <div className="space-y-3">
-              <p role="alert" className="text-destructive">{t.conflict}</p>
-              <Button variant="outline" disabled={query.isFetching} onClick={async () => {
-                const result = await query.refetch();
-                const latest = result.data?.settings.find((row) => row.key === selected?.key);
-                if (!latest || result.isError) return;
-                setExpectedVersion(latest.version);
-                setConflicted(false);
-              }}>
-                <RefreshCw className="h-4 w-4" />{t.reloadLatest}
+              <p role="alert" className="text-destructive">
+                {t.conflict}
+              </p>
+              <Button
+                variant="outline"
+                disabled={query.isFetching}
+                onClick={async () => {
+                  const result = await query.refetch();
+                  const latest = result.data?.settings.find((row) => row.key === selected?.key);
+                  if (!latest || result.isError) return;
+                  setExpectedVersion(latest.version);
+                  setConflicted(false);
+                }}
+              >
+                <RefreshCw className="h-4 w-4" />
+                {t.reloadLatest}
               </Button>
             </div>
           )}
@@ -398,7 +405,10 @@ export default function Monetization() {
           />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{t.cancel}</AlertDialogCancel>
-            <Button disabled={busy || conflicted || expectedVersion === null || reason.trim().length < 3} onClick={rollback}>
+            <Button
+              disabled={busy || conflicted || expectedVersion === null || reason.trim().length < 3}
+              onClick={rollback}
+            >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.confirm}
             </Button>
