@@ -25,7 +25,12 @@ function repository(
   purchase: PurchaseFacts | null = null
 ): AccessRepository {
   return {
-    menu: vi.fn(async () => ({ id: menuId, ownerId: owner, isShared: true, status: "saved" as const })),
+    menu: vi.fn(async () => ({
+      id: menuId,
+      ownerId: owner,
+      isShared: true,
+      status: "saved" as const,
+    })),
     settings: vi.fn(async () => settings(true, true)),
     subscription: vi.fn(async () => subscription),
     purchase: vi.fn(async () => purchase),
