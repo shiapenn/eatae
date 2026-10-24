@@ -24,6 +24,7 @@ import { Navigate } from "react-router-dom";
 import { AdminAuthGuard } from "@/components/admin";
 import MenuDishReview from "./pages/admin/toolkits/MenuDishReview";
 import MenuFeedbackReview from "./pages/admin/toolkits/MenuFeedbackReview";
+import Monetization from "./pages/admin/toolkits/Monetization";
 
 // QueryClient instance for react-query.
 //
@@ -82,6 +83,10 @@ const App = () => (
                 <Route path="/support" element={<Support />} />
 
                 {/* Admin Routes - Protected */}
+                <Route
+                  path="/admin/toolkits/monetization"
+                  element={<AdminAuthGuard><Monetization /></AdminAuthGuard>}
+                />
                 <Route
                   path="/admin/toolkits/menu-dish-review"
                   element={

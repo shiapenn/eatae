@@ -11,29 +11,31 @@ import { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { FileText, MessageSquare, ChevronLeft, LogOut, Menu } from "lucide-react";
+import { FileText, MessageSquare, ChevronLeft, LogOut, Menu, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 
 // Toolkit navigation items - add new tools here
 const TOOLKIT_ITEMS = [
   {
     id: "menu-dish-review",
-    label: "Menu & Dish Review",
+    label: "dishReview",
     path: "/admin/toolkits/menu-dish-review",
     icon: FileText,
   },
   {
     id: "menu-feedback",
-    label: "Menu Feedback",
+    label: "feedbackReview",
     path: "/admin/toolkits/menu-feedback",
     icon: MessageSquare,
   },
-];
+  { id: "monetization", label: "monetization", path: "/admin/toolkits/monetization", icon: Settings2 },
+] as const;
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -44,10 +46,12 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const copy = useAdminLanguage();
+  if (!copy) return null;
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    toast.success("Signed out");
+    toast.success(copy.signedOut);
     navigate("/");
   };
 
@@ -57,14 +61,14 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       <div className="p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <img src={logo} alt="Eatae" className="h-6 w-auto" />
-          <span className="font-serif text-lg text-foreground">Admin</span>
+          <span className="font-serif text-lg text-foreground">{copy.admin}</span>
         </div>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
-          Toolkits
+          {copy.toolkits}
         </p>
         {TOOLKIT_ITEMS.map((item) => (
           <NavLink
@@ -81,7 +85,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
             }
           >
             <item.icon className="h-4 w-4" />
-            {item.label}
+            {copy[item.label]}
           </NavLink>
         ))}
       </nav>
@@ -98,7 +102,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           }}
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          Back to Eatae
+          {copy.back}
         </Button>
         <Button
           variant="ghost"
@@ -107,7 +111,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           onClick={handleSignOut}
         >
           <LogOut className="h-4 w-4 mr-2" />
-          Sign Out
+          {copy.signOut}
         </Button>
         <p className="text-xs text-muted-foreground truncate px-3">{user?.email}</p>
       </div>
@@ -132,7 +136,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               {isMobile && (
                 <Sheet>
                   <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9">
+                    <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={copy.openNav}>
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
