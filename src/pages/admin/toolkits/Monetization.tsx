@@ -33,6 +33,7 @@ import {
 import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { loadConsole, type SettingHistory } from "@/lib/monetization/settings";
+import { isEditConflict } from "@/lib/monetization/conflicts";
 import { supabase } from "@/integrations/supabase/client";
 import { OVERVIEW_STATES, OVERVIEW_SURFACES, overviewCell } from "@/lib/monetization/overview";
 const display = (value: unknown, language: string): string => {
@@ -52,6 +53,8 @@ export default function Monetization() {
   const [selected, setSelected] = useState<SettingHistory | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [expectedVersion, setExpectedVersion] = useState<number | null>(null);
+  const [conflicted, setConflicted] = useState(false);
   if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />;
   const settings = query.data?.settings ?? [];
   const index = new Map(settings.map((row) => [row.key, row]));
@@ -60,16 +63,17 @@ export default function Monetization() {
   const rollback = async () => {
     if (!selected) return;
     const current = index.get(selected.key);
-    if (!current) return;
+    if (!current || expectedVersion === null || conflicted) return;
     setBusy(true);
     const { error } = await supabase.rpc("rollback_setting", {
       p_history_id: selected.id,
-      p_expected_version: current.version,
+      p_expected_version: expectedVersion,
       p_reason: reason,
     });
     setBusy(false);
     if (error) {
-      toast.error(error.code === "40001" ? t.conflict : t.unavailable);
+      setConflicted(isEditConflict(error));
+      toast.error(isEditConflict(error) ? t.conflict : t.unavailable);
       return;
     }
     toast.success(t.restored);
@@ -339,6 +343,8 @@ export default function Monetization() {
                               title={t.rollback}
                               onClick={() => {
                                 setSelected(row);
+                                setExpectedVersion(index.get(row.key)?.version ?? null);
+                                setConflicted(false);
                                 setReason("");
                               }}
                             >
@@ -370,6 +376,20 @@ export default function Monetization() {
             <AlertDialogDescription>{t.rollbackDescription}</AlertDialogDescription>
           </AlertDialogHeader>
           <p className="font-mono text-xs break-words">{selected?.key}</p>
+          {conflicted && (
+            <div className="space-y-3">
+              <p role="alert" className="text-destructive">{t.conflict}</p>
+              <Button variant="outline" disabled={query.isFetching} onClick={async () => {
+                const result = await query.refetch();
+                const latest = result.data?.settings.find((row) => row.key === selected?.key);
+                if (!latest || result.isError) return;
+                setExpectedVersion(latest.version);
+                setConflicted(false);
+              }}>
+                <RefreshCw className="h-4 w-4" />{t.reloadLatest}
+              </Button>
+            </div>
+          )}
           <Input
             aria-label={t.rollbackReason}
             placeholder={t.rollbackReason}
@@ -378,7 +398,7 @@ export default function Monetization() {
           />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{t.cancel}</AlertDialogCancel>
-            <Button disabled={busy || reason.trim().length < 3} onClick={rollback}>
+            <Button disabled={busy || conflicted || expectedVersion === null || reason.trim().length < 3} onClick={rollback}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.confirm}
             </Button>
