@@ -1,0 +1,5680 @@
+{
+  "settings": [
+    {
+      "key": "catalog.policy_ref",
+      "group_name": "catalog",
+      "value_type": "ref",
+      "value": "option_policy_current",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "catalog.policy_ref",
+        "zh": "catalog.policy_ref"
+      },
+      "affects": [
+        "refine",
+        "generate"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.freeFeatures",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "5 menu generations/week • 10 saved menus • 2 clean PDFs/week",
+        "zh": "每周 5 次菜单生成 • 10 个保存菜单 • 每周 2 个无水印 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.freeFeatures",
+        "zh": "copy.billing.freeFeatures"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.homeChefFeatures",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "20 generations/week • 40 saved menus • 10 clean PDFs/week",
+        "zh": "每周 20 次生成 • 40 个保存菜单 • 每周 10 个无水印 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.homeChefFeatures",
+        "zh": "copy.billing.homeChefFeatures"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.menuGenerations",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Menu generations",
+        "zh": "菜单生成"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.menuGenerations",
+        "zh": "copy.billing.menuGenerations"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.nextRenewal",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Next renewal",
+        "zh": "下次续期"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.nextRenewal",
+        "zh": "copy.billing.nextRenewal"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.pdfExports",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "PDF exports",
+        "zh": "PDF 导出"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.pdfExports",
+        "zh": "copy.billing.pdfExports"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.proHostFeatures",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "50 generations/week • 100 saved menus • 20 clean PDFs/week • 3× speed",
+        "zh": "每周 50 次生成 • 100 个保存菜单 • 每周 20 个无水印 PDF • 3× 速度"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.proHostFeatures",
+        "zh": "copy.billing.proHostFeatures"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.resetsMonday",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Resets every Monday at 12am UTC",
+        "zh": "每周一凌晨 12 点 (UTC) 重置"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.resetsMonday",
+        "zh": "copy.billing.resetsMonday"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.savedMenus",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Saved menus",
+        "zh": "保存菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.savedMenus",
+        "zh": "copy.billing.savedMenus"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.storageLimits",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "STORAGE LIMITS",
+        "zh": "存储限制"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.storageLimits",
+        "zh": "copy.billing.storageLimits"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.storageNote",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Total saved menus across your account (does not reset)",
+        "zh": "您账户中的总保存菜单（不会重置）"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.storageNote",
+        "zh": "copy.billing.storageNote"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.thisWeek",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "this week",
+        "zh": "本周"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.thisWeek",
+        "zh": "copy.billing.thisWeek"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.total",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "total",
+        "zh": "总计"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.total",
+        "zh": "copy.billing.total"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.unlimited",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "unlimited",
+        "zh": "无限"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.unlimited",
+        "zh": "copy.billing.unlimited"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.usageThisWeek",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "USAGE THIS WEEK",
+        "zh": "本周使用情况"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.usageThisWeek",
+        "zh": "copy.billing.usageThisWeek"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.carteBlanche",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Carte Blanche",
+        "zh": "全权委托"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.carteBlanche",
+        "zh": "copy.export.carteBlanche"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.chooseTemplate",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Choose a Template",
+        "zh": "选择模板"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.chooseTemplate",
+        "zh": "copy.export.chooseTemplate"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Select a template and preview your menu before exporting as PDF.",
+        "zh": "选择模板并预览您的菜单，然后导出为 PDF。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.description",
+        "zh": "copy.export.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.export",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Export",
+        "zh": "导出"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.export",
+        "zh": "copy.export.export"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.exporting",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Exporting...",
+        "zh": "导出中..."
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.exporting",
+        "zh": "copy.export.exporting"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.generatedBy",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Generated by Eatae",
+        "zh": "由 Eatae 生成"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.generatedBy",
+        "zh": "copy.export.generatedBy"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.preview",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Preview",
+        "zh": "预览"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.preview",
+        "zh": "copy.export.preview"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.templates",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Templates",
+        "zh": "模板"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.templates",
+        "zh": "copy.export.templates"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Export PDF",
+        "zh": "导出 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.title",
+        "zh": "copy.export.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.export.totalPerPerson",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Total per person",
+        "zh": "每人总计"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.export.totalPerPerson",
+        "zh": "copy.export.totalPerPerson"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.andSave18",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "and save 18% on your",
+        "zh": "并节省18%的"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.andSave18",
+        "zh": "copy.pricing.andSave18"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.annual",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Annual",
+        "zh": "年付"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.annual",
+        "zh": "copy.pricing.annual"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.cancelAnytime",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Cancel anytime",
+        "zh": "随时取消"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.cancelAnytime",
+        "zh": "copy.pricing.cancelAnytime"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.chooseYourPlan",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Choose Your Plan",
+        "zh": "选择您的计划"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.chooseYourPlan",
+        "zh": "copy.pricing.chooseYourPlan"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.currentPlan",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Current Plan",
+        "zh": "当前计划"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.currentPlan",
+        "zh": "copy.pricing.currentPlan"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.currentPlanTooltip",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your current plan - manage billing in Account settings",
+        "zh": "您的当前计划 - 在账户设置中管理账单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.currentPlanTooltip",
+        "zh": "copy.pricing.currentPlanTooltip"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.downgradeTo",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Downgrade to",
+        "zh": "降级到"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.downgradeTo",
+        "zh": "copy.pricing.downgradeTo"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.freeMenusPerWeek",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "5 menu generations/week",
+        "zh": "每周 5 次菜单生成"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.freeMenusPerWeek",
+        "zh": "copy.pricing.features.freeMenusPerWeek"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.freeSavedMenus",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "10 saved menus",
+        "zh": "10 个保存菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.freeSavedMenus",
+        "zh": "copy.pricing.features.freeSavedMenus"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.fullRecipes",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Full recipes with techniques",
+        "zh": "包含技巧的完整食谱"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.fullRecipes",
+        "zh": "copy.pricing.features.fullRecipes"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.homeChefCleanPdfs",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "10 clean PDF exports/week",
+        "zh": "每周 10 个无水印 PDF 导出"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.homeChefCleanPdfs",
+        "zh": "copy.pricing.features.homeChefCleanPdfs"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.homeChefMenusPerWeek",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "20 menu generations/week",
+        "zh": "每周 20 次菜单生成"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.homeChefMenusPerWeek",
+        "zh": "copy.pricing.features.homeChefMenusPerWeek"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.homeChefSavedMenus",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "40 saved menus",
+        "zh": "40 个保存菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.homeChefSavedMenus",
+        "zh": "copy.pricing.features.homeChefSavedMenus"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.proHostCleanPdfs",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "20 clean PDF exports/week",
+        "zh": "每周 20 个无水印 PDF 导出"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.proHostCleanPdfs",
+        "zh": "copy.pricing.features.proHostCleanPdfs"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.proHostMenusPerWeek",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "50 menu generations/week",
+        "zh": "每周 50 次菜单生成"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.proHostMenusPerWeek",
+        "zh": "copy.pricing.features.proHostMenusPerWeek"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.proHostSavedMenus",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "100 saved menus",
+        "zh": "100 个保存菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.proHostSavedMenus",
+        "zh": "copy.pricing.features.proHostSavedMenus"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.teaserRecipes",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Teaser recipes (preview only)",
+        "zh": "食谱预览（仅展示）"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.teaserRecipes",
+        "zh": "copy.pricing.features.teaserRecipes"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.watermarkedPdf",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "2 watermarked PDFs/week",
+        "zh": "每周 2 个带水印 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.watermarkedPdf",
+        "zh": "copy.pricing.features.watermarkedPdf"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.getStarted",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Get Started",
+        "zh": "开始"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.getStarted",
+        "zh": "copy.pricing.getStarted"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.getStartedFree",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Get Started Free",
+        "zh": "免费开始"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.getStartedFree",
+        "zh": "copy.pricing.getStartedFree"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.manageSubscription",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Manage Subscription",
+        "zh": "管理订阅"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.manageSubscription",
+        "zh": "copy.pricing.manageSubscription"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.moneyBackGuarantee",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "30-day money-back guarantee",
+        "zh": "30天无条件退款"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.moneyBackGuarantee",
+        "zh": "copy.pricing.moneyBackGuarantee"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.month",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "month",
+        "zh": "月"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.month",
+        "zh": "copy.pricing.month"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.monthly",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Monthly",
+        "zh": "月付"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.monthly",
+        "zh": "copy.pricing.monthly"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.mostPopular",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "MOST POPULAR",
+        "zh": "最受欢迎"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.mostPopular",
+        "zh": "copy.pricing.mostPopular"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.orUpgradeToProHost",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Or upgrade to Pro Host annual for unlimited everything.",
+        "zh": "或升级到专业大厨年付享受无限一切。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.orUpgradeToProHost",
+        "zh": "copy.pricing.orUpgradeToProHost"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.perMonth",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "/month",
+        "zh": "/月"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.perMonth",
+        "zh": "copy.pricing.perMonth"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.questionsAboutBilling",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Questions about billing?",
+        "zh": "关于账单有疑问？"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.questionsAboutBilling",
+        "zh": "copy.pricing.questionsAboutBilling"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.refundPolicy",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "30-day refund policy",
+        "zh": "30天退款政策"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.refundPolicy",
+        "zh": "copy.pricing.refundPolicy"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.returnToMenu",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Return to your menu",
+        "zh": "返回您的菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.returnToMenu",
+        "zh": "copy.pricing.returnToMenu"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.save",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "SAVE",
+        "zh": "节省"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.save",
+        "zh": "copy.pricing.save"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.saveUpTo",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Save up to",
+        "zh": "最多节省"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.saveUpTo",
+        "zh": "copy.pricing.saveUpTo"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.securePayment",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Secure payment",
+        "zh": "安全支付"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.securePayment",
+        "zh": "copy.pricing.securePayment"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.selectPlan",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Select Plan",
+        "zh": "选择计划"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.selectPlan",
+        "zh": "copy.pricing.selectPlan"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.subscription",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "subscription",
+        "zh": "订阅"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.subscription",
+        "zh": "copy.pricing.subscription"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.subscriptionCanceled",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Subscription canceled",
+        "zh": "订阅已取消"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.subscriptionCanceled",
+        "zh": "copy.pricing.subscriptionCanceled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.subscriptionSuccess",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Subscription activated!",
+        "zh": "订阅已激活！"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.subscriptionSuccess",
+        "zh": "copy.pricing.subscriptionSuccess"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.subtitle",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Start free, upgrade when you're ready. All plans include menu generation and seasonal insights.",
+        "zh": "免费开始，准备好时升级。所有计划都包含菜单生成和季节洞察。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.subtitle",
+        "zh": "copy.pricing.subtitle"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.switchToAnnual",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Switch to annual billing",
+        "zh": "切换到年付"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.switchToAnnual",
+        "zh": "copy.pricing.switchToAnnual"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.tasteTheMagic",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Taste the magic of menus",
+        "zh": "感受菜单的魔力"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.tasteTheMagic",
+        "zh": "copy.pricing.tasteTheMagic"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.tiers.free",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Free",
+        "zh": "免费"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.tiers.free",
+        "zh": "copy.pricing.tiers.free"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.tiers.homeChef",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Home Chef",
+        "zh": "家庭小厨"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.tiers.homeChef",
+        "zh": "copy.pricing.tiers.homeChef"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.tiers.proHost",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Pro Host",
+        "zh": "专业大厨"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.tiers.proHost",
+        "zh": "copy.pricing.tiers.proHost"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.upgradeDowngradeNote",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then.",
+        "zh": "随时升级即时获得访问权限。降级将在下一个账单日期生效，在此之前保留当前权益。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.upgradeDowngradeNote",
+        "zh": "copy.pricing.upgradeDowngradeNote"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.upgradeTo",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade to",
+        "zh": "升级到"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.upgradeTo",
+        "zh": "copy.pricing.upgradeTo"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.view30DayRefundPolicy",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "View our 30-day refund policy",
+        "zh": "查看我30天退款政策"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.view30DayRefundPolicy",
+        "zh": "copy.pricing.view30DayRefundPolicy"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.year",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "year",
+        "zh": "年"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.year",
+        "zh": "copy.pricing.year"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.complex_preferences.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade for Full Compliance",
+        "zh": "升级获取完全合规"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.complex_preferences.cta",
+        "zh": "copy.trigger.complex_preferences.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.complex_preferences.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "You've configured advanced dietary requirements. Upgrade to ensure perfect compliance in every recipe.",
+        "zh": "您已配置高级饮食要求。升级以确保每道食谱都完美符合要求。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.complex_preferences.description",
+        "zh": "copy.trigger.complex_preferences.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.complex_preferences.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Advanced Dietary Needs",
+        "zh": "高级饮食需求"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.complex_preferences.title",
+        "zh": "copy.trigger.complex_preferences.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.menu_generation_limit.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade to Home Chef",
+        "zh": "升级到家庭小厨"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.menu_generation_limit.cta",
+        "zh": "copy.trigger.menu_generation_limit.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.menu_generation_limit.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "You've reached your 5 menu limit this week. Upgrade to Home Chef for 20 menu generations per week.",
+        "zh": "您本周已达到 5 个菜单限制。升级到家庭小厨每周可生成 20 个菜单。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.menu_generation_limit.description",
+        "zh": "copy.trigger.menu_generation_limit.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.menu_generation_limit.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Unlock More Menus",
+        "zh": "解锁更多菜单"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.menu_generation_limit.title",
+        "zh": "copy.trigger.menu_generation_limit.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_export.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade for More PDFs",
+        "zh": "升级获取更多 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_export.cta",
+        "zh": "copy.trigger.pdf_export.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_export.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "You've used your 2 weekly PDF exports. Upgrade to Home Chef for 10 clean exports per week.",
+        "zh": "您已使用完本周的 2 个 PDF 导出。升级到家庭小厨每周可导出 10 个无水印 PDF。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_export.description",
+        "zh": "copy.trigger.pdf_export.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_export.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Export More PDFs",
+        "zh": "导出更多 PDF"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_export.title",
+        "zh": "copy.trigger.pdf_export.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_limit.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade to Pro Host",
+        "zh": "升级到专业大厨"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_limit.cta",
+        "zh": "copy.trigger.pdf_limit.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_limit.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
+        "zh": "您本周已用完 10 个 PDF 导出。升级到专业大厨每周可导出 20 个。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_limit.description",
+        "zh": "copy.trigger.pdf_limit.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.pdf_limit.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Need More PDFs?",
+        "zh": "需要更多PDF？"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.pdf_limit.title",
+        "zh": "copy.trigger.pdf_limit.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.premium_equipment.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Upgrade for Pro Techniques",
+        "zh": "升级获取专业技巧"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.premium_equipment.cta",
+        "zh": "copy.trigger.premium_equipment.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.premium_equipment.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Professional equipment deserves professional recipes. Upgrade for technique-optimized menus.",
+        "zh": "专业设备值得专业食谱。升级获取技术优化菜单。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.premium_equipment.description",
+        "zh": "copy.trigger.premium_equipment.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.premium_equipment.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Professional Equipment Detected",
+        "zh": "检测到专业设备"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.premium_equipment.title",
+        "zh": "copy.trigger.premium_equipment.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.recipe_access.cta",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Unlock Full Recipes",
+        "zh": "解锁完整食谱"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.recipe_access.cta",
+        "zh": "copy.trigger.recipe_access.cta"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.recipe_access.description",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Get complete recipes with precise ingredients, step-by-step techniques, and chef's tips.",
+        "zh": "获取包含精确食材、分步技巧和主厨小贴士的完整食谱。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.recipe_access.description",
+        "zh": "copy.trigger.recipe_access.description"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.trigger.recipe_access.title",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Unlock Full Recipes",
+        "zh": "解锁完整食谱"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date"
+        ]
+      },
+      "description": {
+        "en": "copy.trigger.recipe_access.title",
+        "zh": "copy.trigger.recipe_access.title"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "events.retention_months",
+      "group_name": "events",
+      "value_type": "int",
+      "value": 24,
+      "constraints": {
+        "min": 1,
+        "max": 120
+      },
+      "description": {
+        "en": "events.retention_months",
+        "zh": "events.retention_months"
+      },
+      "affects": [
+        "privacy"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "exports.dish_pack.audience",
+      "group_name": "exports",
+      "value_type": "enum",
+      "value": "admin",
+      "constraints": {
+        "enum": [
+          "user",
+          "admin"
+        ]
+      },
+      "description": {
+        "en": "exports.dish_pack.audience",
+        "zh": "exports.dish_pack.audience"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.dish_pack.enabled",
+      "group_name": "exports",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "exports.dish_pack.enabled",
+        "zh": "exports.dish_pack.enabled"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_card.audience",
+      "group_name": "exports",
+      "value_type": "enum",
+      "value": "admin",
+      "constraints": {
+        "enum": [
+          "user",
+          "admin"
+        ]
+      },
+      "description": {
+        "en": "exports.menu_card.audience",
+        "zh": "exports.menu_card.audience"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_card.enabled",
+      "group_name": "exports",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "exports.menu_card.enabled",
+        "zh": "exports.menu_card.enabled"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_data.audience",
+      "group_name": "exports",
+      "value_type": "enum",
+      "value": "admin",
+      "constraints": {
+        "enum": [
+          "admin"
+        ]
+      },
+      "description": {
+        "en": "exports.menu_data.audience",
+        "zh": "exports.menu_data.audience"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_data.enabled",
+      "group_name": "exports",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "exports.menu_data.enabled",
+        "zh": "exports.menu_data.enabled"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_pdf.audience",
+      "group_name": "exports",
+      "value_type": "enum",
+      "value": "user",
+      "constraints": {
+        "enum": [
+          "user",
+          "admin"
+        ]
+      },
+      "description": {
+        "en": "exports.menu_pdf.audience",
+        "zh": "exports.menu_pdf.audience"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.menu_pdf.enabled",
+      "group_name": "exports",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "exports.menu_pdf.enabled",
+        "zh": "exports.menu_pdf.enabled"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "exports.retention_days",
+      "group_name": "exports",
+      "value_type": "int",
+      "value": 14,
+      "constraints": {
+        "min": 1,
+        "max": 90
+      },
+      "description": {
+        "en": "exports.retention_days",
+        "zh": "exports.retention_days"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "exports.signed_url_ttl_seconds",
+      "group_name": "exports",
+      "value_type": "int",
+      "value": 1800,
+      "constraints": {
+        "min": 60,
+        "max": 3600
+      },
+      "description": {
+        "en": "exports.signed_url_ttl_seconds",
+        "zh": "exports.signed_url_ttl_seconds"
+      },
+      "affects": [
+        "export"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "limits.free.weekly_menus",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 5,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.free.weekly_menus",
+        "zh": "limits.free.weekly_menus"
+      },
+      "affects": [
+        "generate",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "limits.free.weekly_pdfs",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 2,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.free.weekly_pdfs",
+        "zh": "limits.free.weekly_pdfs"
+      },
+      "affects": [
+        "export",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "limits.home_chef.weekly_menus",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 20,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.home_chef.weekly_menus",
+        "zh": "limits.home_chef.weekly_menus"
+      },
+      "affects": [
+        "generate",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "limits.home_chef.weekly_pdfs",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 10,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.home_chef.weekly_pdfs",
+        "zh": "limits.home_chef.weekly_pdfs"
+      },
+      "affects": [
+        "export",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "limits.pro_host.weekly_menus",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 50,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.pro_host.weekly_menus",
+        "zh": "limits.pro_host.weekly_menus"
+      },
+      "affects": [
+        "generate",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "limits.pro_host.weekly_pdfs",
+      "group_name": "limits",
+      "value_type": "int",
+      "value": 20,
+      "constraints": {
+        "min": 0,
+        "max": 10000
+      },
+      "description": {
+        "en": "limits.pro_host.weekly_pdfs",
+        "zh": "limits.pro_host.weekly_pdfs"
+      },
+      "affects": [
+        "export",
+        "billing"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "offers.menu_pass.currency",
+      "group_name": "offers",
+      "value_type": "enum",
+      "value": "USD",
+      "constraints": {
+        "enum": [
+          "USD"
+        ]
+      },
+      "description": {
+        "en": "offers.menu_pass.currency",
+        "zh": "offers.menu_pass.currency"
+      },
+      "affects": [
+        "pricing",
+        "checkout"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "offers.menu_pass.display_name",
+      "group_name": "offers",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "À la Carte",
+        "zh": "单份菜单通行证"
+      },
+      "constraints": {
+        "max_length": 100,
+        "placeholders": []
+      },
+      "description": {
+        "en": "offers.menu_pass.display_name",
+        "zh": "offers.menu_pass.display_name"
+      },
+      "affects": [
+        "pricing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "offers.menu_pass.enabled",
+      "group_name": "offers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "offers.menu_pass.enabled",
+        "zh": "offers.menu_pass.enabled"
+      },
+      "affects": [
+        "pricing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": true
+    },
+    {
+      "key": "offers.menu_pass.price_cents",
+      "group_name": "offers",
+      "value_type": "money_cents",
+      "value": 299,
+      "constraints": {
+        "min": 1,
+        "max": 100000
+      },
+      "description": {
+        "en": "offers.menu_pass.price_cents",
+        "zh": "offers.menu_pass.price_cents"
+      },
+      "affects": [
+        "pricing",
+        "checkout"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "offers.subscription.enabled",
+      "group_name": "offers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "offers.subscription.enabled",
+        "zh": "offers.subscription.enabled"
+      },
+      "affects": [
+        "pricing",
+        "paywall",
+        "generate",
+        "export"
+      ],
+      "is_public": true,
+      "audit_only": true
+    },
+    {
+      "key": "options.free_max_preferences",
+      "group_name": "options",
+      "value_type": "int",
+      "value": 3,
+      "constraints": {
+        "min": 0,
+        "max": 100
+      },
+      "description": {
+        "en": "options.free_max_preferences",
+        "zh": "options.free_max_preferences"
+      },
+      "affects": [
+        "refine"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "share.clone_daily_cap",
+      "group_name": "share",
+      "value_type": "int",
+      "value": 20,
+      "constraints": {
+        "min": 1,
+        "max": 1000
+      },
+      "description": {
+        "en": "share.clone_daily_cap",
+        "zh": "share.clone_daily_cap"
+      },
+      "affects": [
+        "share"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "share.clone_rate_limit",
+      "group_name": "share",
+      "value_type": "int",
+      "value": 10,
+      "constraints": {
+        "min": 1,
+        "max": 100
+      },
+      "description": {
+        "en": "share.clone_rate_limit",
+        "zh": "share.clone_rate_limit"
+      },
+      "affects": [
+        "share"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.annual_price_cents",
+      "group_name": "subscription",
+      "value_type": "money_cents",
+      "value": 7900,
+      "constraints": {
+        "min": 1,
+        "max": 100000,
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.annual_price_cents",
+        "zh": "subscription.home_chef.annual_price_cents"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.annual_price_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "price_1SpJQgFuRDRxvkau7J1ZCpaa",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.annual_price_id",
+        "zh": "subscription.home_chef.annual_price_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.annual_product_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "prod_TmtDWTm34RwJAJ",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.annual_product_id",
+        "zh": "subscription.home_chef.annual_product_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.monthly_price_cents",
+      "group_name": "subscription",
+      "value_type": "money_cents",
+      "value": 799,
+      "constraints": {
+        "min": 1,
+        "max": 100000,
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.monthly_price_cents",
+        "zh": "subscription.home_chef.monthly_price_cents"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.monthly_price_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "price_1SppmNFuRDRxvkauBoewejzW",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.monthly_price_id",
+        "zh": "subscription.home_chef.monthly_price_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.home_chef.monthly_product_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "prod_TmtDWTm34RwJAJ",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.home_chef.monthly_product_id",
+        "zh": "subscription.home_chef.monthly_product_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.annual_price_cents",
+      "group_name": "subscription",
+      "value_type": "money_cents",
+      "value": 16900,
+      "constraints": {
+        "min": 1,
+        "max": 100000,
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.annual_price_cents",
+        "zh": "subscription.pro_host.annual_price_cents"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.annual_price_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "price_1Sq5CUFuRDRxvkauXc93k8uR",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.annual_price_id",
+        "zh": "subscription.pro_host.annual_price_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.annual_product_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "prod_TmtDpomWQXSSRv",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.annual_product_id",
+        "zh": "subscription.pro_host.annual_product_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.monthly_price_cents",
+      "group_name": "subscription",
+      "value_type": "money_cents",
+      "value": 1699,
+      "constraints": {
+        "min": 1,
+        "max": 100000,
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.monthly_price_cents",
+        "zh": "subscription.pro_host.monthly_price_cents"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.monthly_price_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "price_1SpJQqFuRDRxvkauxrIM5saC",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.monthly_price_id",
+        "zh": "subscription.pro_host.monthly_price_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "subscription.pro_host.monthly_product_id",
+      "group_name": "subscription",
+      "value_type": "ref",
+      "value": "prod_TmtDpomWQXSSRv",
+      "constraints": {
+        "read_only": true
+      },
+      "description": {
+        "en": "subscription.pro_host.monthly_product_id",
+        "zh": "subscription.pro_host.monthly_product_id"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "teaser.ingredient_count",
+      "group_name": "teaser",
+      "value_type": "int",
+      "value": 2,
+      "constraints": {
+        "min": 0,
+        "max": 20
+      },
+      "description": {
+        "en": "teaser.ingredient_count",
+        "zh": "teaser.ingredient_count"
+      },
+      "affects": [
+        "recipe"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "teaser.step_count",
+      "group_name": "teaser",
+      "value_type": "int",
+      "value": 1,
+      "constraints": {
+        "min": 0,
+        "max": 20
+      },
+      "description": {
+        "en": "teaser.step_count",
+        "zh": "teaser.step_count"
+      },
+      "affects": [
+        "recipe"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.complex_preferences.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.complex_preferences.enabled",
+        "zh": "triggers.complex_preferences.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.complex_preferences.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.complex_preferences.offers",
+        "zh": "triggers.complex_preferences.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.menu_generation_limit.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.menu_generation_limit.enabled",
+        "zh": "triggers.menu_generation_limit.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.menu_generation_limit.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.menu_generation_limit.offers",
+        "zh": "triggers.menu_generation_limit.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.pdf_export.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.pdf_export.enabled",
+        "zh": "triggers.pdf_export.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.pdf_export.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.pdf_export.offers",
+        "zh": "triggers.pdf_export.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.pdf_limit.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.pdf_limit.enabled",
+        "zh": "triggers.pdf_limit.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.pdf_limit.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.pdf_limit.offers",
+        "zh": "triggers.pdf_limit.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.premium_equipment.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.premium_equipment.enabled",
+        "zh": "triggers.premium_equipment.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.premium_equipment.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.premium_equipment.offers",
+        "zh": "triggers.premium_equipment.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.recipe_access.enabled",
+      "group_name": "triggers",
+      "value_type": "bool",
+      "value": true,
+      "constraints": {},
+      "description": {
+        "en": "triggers.recipe_access.enabled",
+        "zh": "triggers.recipe_access.enabled"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "triggers.recipe_access.offers",
+      "group_name": "triggers",
+      "value_type": "enum_set",
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
+      "constraints": {
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
+      },
+      "description": {
+        "en": "triggers.recipe_access.offers",
+        "zh": "triggers.recipe_access.offers"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    }
+  ],
+  "options": [
+    {
+      "option_id": "asado",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 24
+    },
+    {
+      "option_id": "baking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 17
+    },
+    {
+      "option_id": "blanching",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 14
+    },
+    {
+      "option_id": "boiling",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 8
+    },
+    {
+      "option_id": "braising",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 28
+    },
+    {
+      "option_id": "broiling",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 21
+    },
+    {
+      "option_id": "buddhist",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 18
+    },
+    {
+      "option_id": "canning-pickling",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 31
+    },
+    {
+      "option_id": "celiacDisease",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 11
+    },
+    {
+      "option_id": "char-grill",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 23
+    },
+    {
+      "option_id": "claypot-cooking",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 29
+    },
+    {
+      "option_id": "coconut-milk-stew",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 15
+    },
+    {
+      "option_id": "cold-brew",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 40
+    },
+    {
+      "option_id": "convection-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 19
+    },
+    {
+      "option_id": "crunchyTexture",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 49
+    },
+    {
+      "option_id": "dairy",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 2
+    },
+    {
+      "option_id": "deep-frying",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 2
+    },
+    {
+      "option_id": "eggs",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 3
+    },
+    {
+      "option_id": "en-papillote",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 20
+    },
+    {
+      "option_id": "fermentation",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 30
+    },
+    {
+      "option_id": "fish",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 4
+    },
+    {
+      "option_id": "flambe",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 37
+    },
+    {
+      "option_id": "flexitarian",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 23
+    },
+    {
+      "option_id": "fodmapSensitive",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 13
+    },
+    {
+      "option_id": "gerdFriendly",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 29
+    },
+    {
+      "option_id": "gluten",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 6
+    },
+    {
+      "option_id": "glutenSensitivity",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 10
+    },
+    {
+      "option_id": "gratin",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 18
+    },
+    {
+      "option_id": "griddle-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 6
+    },
+    {
+      "option_id": "grilling",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 22
+    },
+    {
+      "option_id": "halal",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 14
+    },
+    {
+      "option_id": "heartHealth",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 45
+    },
+    {
+      "option_id": "highProtein",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 31
+    },
+    {
+      "option_id": "hindu",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 16
+    },
+    {
+      "option_id": "histamineIntolerance",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 12
+    },
+    {
+      "option_id": "induction-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 36
+    },
+    {
+      "option_id": "jain",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 17
+    },
+    {
+      "option_id": "keto",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 25
+    },
+    {
+      "option_id": "kosher",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 15
+    },
+    {
+      "option_id": "lactoseIntolerance",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 9
+    },
+    {
+      "option_id": "lent",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 42
+    },
+    {
+      "option_id": "lowCarb",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 26
+    },
+    {
+      "option_id": "lowFat",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 27
+    },
+    {
+      "option_id": "lowOdorFoods",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 50
+    },
+    {
+      "option_id": "lowSodium",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 28
+    },
+    {
+      "option_id": "microwaving",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 35
+    },
+    {
+      "option_id": "muscleGain",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 44
+    },
+    {
+      "option_id": "noAlcohol",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 37
+    },
+    {
+      "option_id": "noBeef",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 33
+    },
+    {
+      "option_id": "noGarlic",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 35
+    },
+    {
+      "option_id": "noOnion",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 36
+    },
+    {
+      "option_id": "noPork",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 32
+    },
+    {
+      "option_id": "noRawFoods",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 39
+    },
+    {
+      "option_id": "noSeafood",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 34
+    },
+    {
+      "option_id": "noSpicyFood",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 38
+    },
+    {
+      "option_id": "omad",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 41
+    },
+    {
+      "option_id": "organic",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 46
+    },
+    {
+      "option_id": "paleo",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 30
+    },
+    {
+      "option_id": "pan-frying",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 1
+    },
+    {
+      "option_id": "peanuts",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 0
+    },
+    {
+      "option_id": "pescatarian",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 21
+    },
+    {
+      "option_id": "plantBased",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 24
+    },
+    {
+      "option_id": "poaching",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 13
+    },
+    {
+      "option_id": "pollotarian",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 22
+    },
+    {
+      "option_id": "pressure-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 11
+    },
+    {
+      "option_id": "ramadan",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 40
+    },
+    {
+      "option_id": "rice-sushi-prep",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 38
+    },
+    {
+      "option_id": "roasting",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 16
+    },
+    {
+      "option_id": "rotisserie-cooking",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 27
+    },
+    {
+      "option_id": "sauteing",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 3
+    },
+    {
+      "option_id": "sesame",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 8
+    },
+    {
+      "option_id": "shallow-fry",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 4
+    },
+    {
+      "option_id": "shawarma",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 25
+    },
+    {
+      "option_id": "shellfish",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 5
+    },
+    {
+      "option_id": "simmering",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 9
+    },
+    {
+      "option_id": "slow-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 12
+    },
+    {
+      "option_id": "smoking-cold",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 33
+    },
+    {
+      "option_id": "smoking-hot",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 32
+    },
+    {
+      "option_id": "softTexture",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 48
+    },
+    {
+      "option_id": "sous-vide",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 34
+    },
+    {
+      "option_id": "soy",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 7
+    },
+    {
+      "option_id": "spiceHot",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 54
+    },
+    {
+      "option_id": "spiceMedium",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 53
+    },
+    {
+      "option_id": "spiceMild",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 52
+    },
+    {
+      "option_id": "spiceNone",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 51
+    },
+    {
+      "option_id": "spiceVeryHot",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 55
+    },
+    {
+      "option_id": "steaming",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 10
+    },
+    {
+      "option_id": "stir-frying",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 0
+    },
+    {
+      "option_id": "sustainableSeafood",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 47
+    },
+    {
+      "option_id": "tandoori",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 26
+    },
+    {
+      "option_id": "tempura",
+      "kind": "method",
+      "tier_required": "subscription",
+      "status": "active",
+      "sort_order": 5
+    },
+    {
+      "option_id": "tostada",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 39
+    },
+    {
+      "option_id": "treeNuts",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 1
+    },
+    {
+      "option_id": "vegan",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 19
+    },
+    {
+      "option_id": "vegetarian",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 20
+    },
+    {
+      "option_id": "weightLoss",
+      "kind": "preference",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 43
+    },
+    {
+      "option_id": "wok-cooking",
+      "kind": "method",
+      "tier_required": "free",
+      "status": "active",
+      "sort_order": 7
+    }
+  ]
+}

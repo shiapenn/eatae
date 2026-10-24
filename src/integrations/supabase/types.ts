@@ -14,6 +14,102 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          affects: string[]
+          audit_only: boolean
+          constraints: Json
+          description: Json
+          group_name: string
+          is_public: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+          value_type: string
+          version: number
+        }
+        Insert: {
+          affects?: string[]
+          audit_only?: boolean
+          constraints?: Json
+          description?: Json
+          group_name: string
+          is_public?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+          value_type: string
+          version?: number
+        }
+        Update: {
+          affects?: string[]
+          audit_only?: boolean
+          constraints?: Json
+          description?: Json
+          group_name?: string
+          is_public?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+          value_type?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      app_settings_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: number
+          key: string
+          new_value: Json
+          old_value: Json
+          reason: string
+          rolled_back_from: number | null
+          version: number
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          key: string
+          new_value: Json
+          old_value: Json
+          reason: string
+          rolled_back_from?: number | null
+          version: number
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          key?: string
+          new_value?: Json
+          old_value?: Json
+          reason?: string
+          rolled_back_from?: number | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_history_key_fkey"
+            columns: ["key"]
+            isOneToOne: false
+            referencedRelation: "app_settings"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "app_settings_history_rolled_back_from_fkey"
+            columns: ["rolled_back_from"]
+            isOneToOne: false
+            referencedRelation: "app_settings_history"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           browser_info: string | null
@@ -56,6 +152,42 @@ export type Database = {
         }
         Relationships: []
       }
+      menu_events: {
+        Row: {
+          anon_session_id: string | null
+          app_version: string
+          event_type: string
+          id: string
+          menu_id: string | null
+          occurred_at: string
+          props: Json
+          source: string
+          user_id: string | null
+        }
+        Insert: {
+          anon_session_id?: string | null
+          app_version: string
+          event_type: string
+          id?: string
+          menu_id?: string | null
+          occurred_at?: string
+          props?: Json
+          source: string
+          user_id?: string | null
+        }
+        Update: {
+          anon_session_id?: string | null
+          app_version?: string
+          event_type?: string
+          id?: string
+          menu_id?: string | null
+          occurred_at?: string
+          props?: Json
+          source?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       menu_feedback: {
         Row: {
           created_at: string
@@ -94,6 +226,84 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "saved_menus"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      option_catalog: {
+        Row: {
+          kind: string
+          notes: string
+          option_id: string
+          sort_order: number
+          status: string
+          tier_required: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          kind: string
+          notes?: string
+          option_id: string
+          sort_order?: number
+          status?: string
+          tier_required: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          kind?: string
+          notes?: string
+          option_id?: string
+          sort_order?: number
+          status?: string
+          tier_required?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      option_policy_versions: {
+        Row: {
+          catalog_snapshot: Json
+          created_at: string
+          created_by: string | null
+          policy: Json
+          reason: string
+          rolled_back_from: number | null
+          version: number
+        }
+        Insert: {
+          catalog_snapshot: Json
+          created_at?: string
+          created_by?: string | null
+          policy: Json
+          reason?: string
+          rolled_back_from?: number | null
+          version?: never
+        }
+        Update: {
+          catalog_snapshot?: Json
+          created_at?: string
+          created_by?: string | null
+          policy?: Json
+          reason?: string
+          rolled_back_from?: number | null
+          version?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "option_policy_versions_rolled_back_from_fkey"
+            columns: ["rolled_back_from"]
+            isOneToOne: false
+            referencedRelation: "option_policy_current"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "option_policy_versions_rolled_back_from_fkey"
+            columns: ["rolled_back_from"]
+            isOneToOne: false
+            referencedRelation: "option_policy_versions"
+            referencedColumns: ["version"]
           },
         ]
       }
@@ -219,6 +429,7 @@ export type Database = {
           currency: string
           diners: number
           dining_date: string
+          generation_meta: Json
           id: string
           input_data: Json
           location: string
@@ -236,6 +447,7 @@ export type Database = {
           currency: string
           diners: number
           dining_date: string
+          generation_meta?: Json
           id?: string
           input_data: Json
           location: string
@@ -253,6 +465,7 @@ export type Database = {
           currency?: string
           diners?: number
           dining_date?: string
+          generation_meta?: Json
           id?: string
           input_data?: Json
           location?: string
@@ -407,7 +620,14 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      option_policy_current: {
+        Row: {
+          created_at: string | null
+          policy: Json | null
+          version: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       check_rate_limit: {
@@ -437,6 +657,16 @@ export type Database = {
           tier: string
           used: number
         }[]
+      }
+      emit_menu_event: {
+        Args: {
+          p_app_version: string
+          p_event_type: string
+          p_menu_id: string
+          p_props: Json
+          p_user_id: string
+        }
+        Returns: string
       }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       get_shared_menu: {
@@ -490,7 +720,90 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      publish_option_policy: {
+        Args: { p_reason: string; p_rollback?: number }
+        Returns: number
+      }
       reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
+      rollback_option_policy: {
+        Args: {
+          p_expected_version: number
+          p_reason: string
+          p_version: number
+        }
+        Returns: number
+      }
+      rollback_setting: {
+        Args: {
+          p_expected_version: number
+          p_history_id: number
+          p_reason: string
+        }
+        Returns: {
+          affects: string[]
+          audit_only: boolean
+          constraints: Json
+          description: Json
+          group_name: string
+          is_public: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+          value_type: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_option: {
+        Args: {
+          p_expected_version: number
+          p_option_id: string
+          p_reason: string
+          p_status: string
+          p_tier: string
+        }
+        Returns: number
+      }
+      update_setting: {
+        Args: {
+          p_expected_version: number
+          p_key: string
+          p_new_value: Json
+          p_override_subscribers?: boolean
+          p_reason: string
+          p_rollback_from?: number
+        }
+        Returns: {
+          affects: string[]
+          audit_only: boolean
+          constraints: Json
+          description: Json
+          group_name: string
+          is_public: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+          value_type: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "app_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      validate_setting_value: {
+        Args: { p_constraints: Json; p_type: string; p_value: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       billing_cycle: "monthly" | "annual"

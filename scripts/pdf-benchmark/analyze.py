@@ -24,7 +24,7 @@ A4_W, A4_H = 595.28, 841.89
 
 def font_stats(reader) -> tuple[bool, bool]:
     embedded_all = True
-    subsetted_any = False
+    subsetted_all = True
     seen_any = False
     for page in reader.pages:
         resources = page.get("/Resources")
@@ -35,16 +35,15 @@ def font_stats(reader) -> tuple[bool, bool]:
             font = ref.get_object()
             base = str(font.get("/BaseFont", ""))
             seen_any = True
-            if re.search(r"/[A-Z]{6}\+", "/" + base):
-                subsetted_any = True
             # Type3 fonts (headless-shell Chromium) embed glyphs as vector
             # procedures in /CharProcs — embedded and subset by definition.
             if font.get("/Subtype") == "/Type3":
                 if not font.get("/CharProcs"):
                     embedded_all = False
-                else:
-                    subsetted_any = True
+                    subsetted_all = False
                 continue
+            if not re.search(r"/[A-Z]{6}\+", "/" + base):
+                subsetted_all = False
             descendant = font.get("/DescendantFonts")
             descriptors = []
             if descendant:
@@ -63,7 +62,7 @@ def font_stats(reader) -> tuple[bool, bool]:
             for desc in descriptors:
                 if not any(k in desc for k in ("/FontFile", "/FontFile2", "/FontFile3")):
                     embedded_all = False
-    return (embedded_all and seen_any), subsetted_any
+    return (embedded_all and seen_any), (subsetted_all and seen_any)
 
 
 def main() -> None:
@@ -106,6 +105,8 @@ def main() -> None:
         "fonts_embedded": fonts_embedded,
         "fonts_subsetted": fonts_subsetted,
         "text_chars": len(text),
+        "isolation_image": "loaded" if "IMAGE-LOADED" in text else "failed" if "IMAGE-FAILED" in text else "unknown",
+        "isolation_fetch": "loaded" if "FETCH-LOADED" in text else "failed" if "FETCH-FAILED" in text else "unknown",
     }
     if expect is not None:
         result["expect_found"] = expect in text

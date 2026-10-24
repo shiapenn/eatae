@@ -45,6 +45,7 @@ ${FONT_LINKS}
 </head>
 <body>
 ${body}
+<script>document.fonts.ready.then(() => document.body.setAttribute('data-fonts-ready', 'true'));</script>
 </body>
 </html>`;
 }
@@ -85,13 +86,14 @@ export function menuCardHtml(f: BenchmarkFixture): string {
 
 export function dishPackHtml(f: BenchmarkFixture): string {
   const pages = f.menu.dishes
-    .map((dish, i) =>
-      `<div class="pdf-page">${buildDishHtml({
-        dish,
-        dishIndex: i,
-        totalDishes: f.menu.dishes.length,
-        language: f.language,
-      })}</div>`,
+    .map(
+      (dish, i) =>
+        `<div class="pdf-page">${buildDishHtml({
+          dish,
+          dishIndex: i,
+          totalDishes: f.menu.dishes.length,
+          language: f.language,
+        })}</div>`
     )
     .join("\n");
   return shell(`Eatae benchmark — ${f.id} — pack`, pages);
@@ -104,12 +106,13 @@ export function dishPackHtml(f: BenchmarkFixture): string {
  *  - CJK embedding: mixed CJK/Latin text in all three brand fonts.
  *  - outbound request blocking: the <img> and fetch() below must NOT resolve
  *    when the renderer is configured to block outbound requests. The alt
- *    text "EXTERNAL-IMAGE-LOADED" appearing in extracted text is a failure
- *    signal reviewed manually alongside vendor request logs.
+ *    visible status records browser outcomes, not provider network logs.
+ *    A network failure can resemble blocking; provider/control evidence is
+ *    still required before marking network isolation verified.
  */
 export function probeHtml(): string {
   const svgPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><defs><pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="3" fill="rgba(120,80,30,0.35)"/></pattern></defs><rect width="120" height="120" fill="url(#p)"/></svg>`;
-  const svgDataUri = `url("data:image/svg+xml,${encodeURIComponent(svgPattern)}")`;
+  const svgDataUri = `url('data:image/svg+xml,${encodeURIComponent(svgPattern)}')`;
   const body = `
 <div style="width: 794px; height: 1123px; position: relative; background: linear-gradient(180deg, hsl(42,25%,96%) 0%, hsl(40,20%,92%) 100%); box-sizing: border-box; padding: 48px; font-family: 'Cormorant Garamond', Georgia, serif;">
   <div style="position: absolute; inset: 0; background-image: ${svgDataUri}; opacity: 0.5;"></div>
@@ -119,9 +122,22 @@ export function probeHtml(): string {
     <p style="font-family: 'DM Sans', sans-serif; font-size: 14px;">DM Sans latin — the quick brown fox jumps over the lazy dog 0123456789.</p>
     <p style="font-family: 'Noto Serif SC', serif; font-size: 14px;">Noto Serif SC — 霜降十二味，晨雾穿过杭州的桑林，季节在舌尖上化作记忆。</p>
     <p style="font-size: 14px;">Cormorant Garamond italic — <i>seasons dissolve into memory upon the tongue</i>.</p>
-    <img src="https://invalid.eatae-benchmark.example/should-not-load.png" alt="EXTERNAL-IMAGE-LOADED" width="40" height="40" />
+    <p id="isolation-status" style="font-family: 'DM Sans', sans-serif; font-size: 14px;">IMAGE-PENDING FETCH-PENDING</p>
   </div>
 </div>
-<script>fetch("https://invalid.eatae-benchmark.example/beacon").catch(() => {});</script>`;
+<script>
+const state = {image:'PENDING', fetch:'PENDING'};
+function update() {
+  const element=document.getElementById('isolation-status');
+  element.textContent='IMAGE-'+state.image+' FETCH-'+state.fetch;
+  if (state.image!=='PENDING' && state.fetch!=='PENDING') element.setAttribute('data-ready','true');
+}
+const image=new Image();
+image.onload=()=>{state.image='LOADED'; update();};
+image.onerror=()=>{state.image='FAILED'; update();};
+image.src='https://httpbin.org/image/png';
+fetch('https://example.com/', {mode:'no-cors'}).then(()=>{state.fetch='LOADED'; update();}).catch(()=>{state.fetch='FAILED'; update();});
+setTimeout(()=>{for(const key of ['image','fetch']) if(state[key]==='PENDING') state[key]='TIMEOUT'; update();},10000);
+</script>`;
   return shell("Eatae benchmark — probe", body);
 }

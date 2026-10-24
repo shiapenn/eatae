@@ -8,6 +8,41 @@
       "when": 1792814779150,
       "tag": "0000_fix_rate_limit_conflict_target",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792838611753,
+      "tag": "0001_monetization_phase1_foundations",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792838653984,
+      "tag": "0002_phase1_public_policy_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792838806698,
+      "tag": "0003_phase1_event_validation_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792839108964,
+      "tag": "0004_phase1_contract_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792839220966,
+      "tag": "0005_phase1_validation_trigger_authority",
+      "breakpoints": true
     }
   ]
 }
