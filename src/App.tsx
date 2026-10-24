@@ -85,7 +85,11 @@ const App = () => (
                 {/* Admin Routes - Protected */}
                 <Route
                   path="/admin/toolkits/monetization"
-                  element={<AdminAuthGuard><Monetization /></AdminAuthGuard>}
+                  element={
+                    <AdminAuthGuard>
+                      <Monetization />
+                    </AdminAuthGuard>
+                  }
                 />
                 <Route
                   path="/admin/toolkits/menu-dish-review"

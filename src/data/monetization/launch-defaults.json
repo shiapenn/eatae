@@ -1,24 +1,178 @@
 {
- "offers.menu_pass.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["pricing","paywall"],"auditOnly":true},
- "offers.subscription.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["pricing","paywall","generate","export"],"auditOnly":true},
- "offers.menu_pass.price_cents":{"type":"money_cents","value":299,"constraints":{"min":1,"max":100000},"public":true,"affects":["pricing","checkout"],"auditOnly":false},
- "offers.menu_pass.currency":{"type":"enum","value":"USD","constraints":{"enum":["USD"]},"public":true,"affects":["pricing","checkout"],"auditOnly":false},
- "offers.menu_pass.display_name":{"type":"text_i18n","value":{"en":"À la Carte","zh":"单份菜单通行证"},"constraints":{"max_length":100,"placeholders":[]},"public":true,"affects":["pricing","paywall"],"auditOnly":false},
- "teaser.ingredient_count":{"type":"int","value":2,"constraints":{"min":0,"max":20},"public":false,"affects":["recipe"],"auditOnly":false},
- "teaser.step_count":{"type":"int","value":1,"constraints":{"min":0,"max":20},"public":false,"affects":["recipe"],"auditOnly":false},
- "share.clone_rate_limit":{"type":"int","value":10,"constraints":{"min":1,"max":100},"public":false,"affects":["share"],"auditOnly":false},
- "share.clone_daily_cap":{"type":"int","value":20,"constraints":{"min":1,"max":1000},"public":false,"affects":["share"],"auditOnly":false},
- "events.retention_months":{"type":"int","value":24,"constraints":{"min":1,"max":120},"public":false,"affects":["privacy"],"auditOnly":false},
- "options.free_max_preferences":{"type":"int","value":3,"constraints":{"min":0,"max":100},"public":true,"affects":["refine"],"auditOnly":false},
- "catalog.policy_ref":{"type":"ref","value":"option_policy_current","constraints":{"read_only":true},"public":true,"affects":["refine","generate"],"auditOnly":false},
- "exports.signed_url_ttl_seconds":{"type":"int","value":1800,"constraints":{"min":60,"max":3600},"public":false,"affects":["export"],"auditOnly":false},
- "exports.retention_days":{"type":"int","value":14,"constraints":{"min":1,"max":90},"public":false,"affects":["export"],"auditOnly":false},
- "exports.menu_pdf.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["export"],"auditOnly":false},
- "exports.menu_pdf.audience":{"type":"enum","value":"user","constraints":{"enum":["user","admin"]},"public":true,"affects":["export"],"auditOnly":false},
- "exports.menu_card.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["export"],"auditOnly":false},
- "exports.menu_card.audience":{"type":"enum","value":"admin","constraints":{"enum":["user","admin"]},"public":true,"affects":["export"],"auditOnly":false},
- "exports.dish_pack.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["export"],"auditOnly":false},
- "exports.dish_pack.audience":{"type":"enum","value":"admin","constraints":{"enum":["user","admin"]},"public":true,"affects":["export"],"auditOnly":false},
- "exports.menu_data.enabled":{"type":"bool","value":true,"constraints":{},"public":true,"affects":["export"],"auditOnly":false},
- "exports.menu_data.audience":{"type":"enum","value":"admin","constraints":{"enum":["admin"]},"public":true,"affects":["export"],"auditOnly":false}
+  "offers.menu_pass.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["pricing", "paywall"],
+    "auditOnly": true
+  },
+  "offers.subscription.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["pricing", "paywall", "generate", "export"],
+    "auditOnly": true
+  },
+  "offers.menu_pass.price_cents": {
+    "type": "money_cents",
+    "value": 299,
+    "constraints": { "min": 1, "max": 100000 },
+    "public": true,
+    "affects": ["pricing", "checkout"],
+    "auditOnly": false
+  },
+  "offers.menu_pass.currency": {
+    "type": "enum",
+    "value": "USD",
+    "constraints": { "enum": ["USD"] },
+    "public": true,
+    "affects": ["pricing", "checkout"],
+    "auditOnly": false
+  },
+  "offers.menu_pass.display_name": {
+    "type": "text_i18n",
+    "value": { "en": "À la Carte", "zh": "单份菜单通行证" },
+    "constraints": { "max_length": 100, "placeholders": [] },
+    "public": true,
+    "affects": ["pricing", "paywall"],
+    "auditOnly": false
+  },
+  "teaser.ingredient_count": {
+    "type": "int",
+    "value": 2,
+    "constraints": { "min": 0, "max": 20 },
+    "public": false,
+    "affects": ["recipe"],
+    "auditOnly": false
+  },
+  "teaser.step_count": {
+    "type": "int",
+    "value": 1,
+    "constraints": { "min": 0, "max": 20 },
+    "public": false,
+    "affects": ["recipe"],
+    "auditOnly": false
+  },
+  "share.clone_rate_limit": {
+    "type": "int",
+    "value": 10,
+    "constraints": { "min": 1, "max": 100 },
+    "public": false,
+    "affects": ["share"],
+    "auditOnly": false
+  },
+  "share.clone_daily_cap": {
+    "type": "int",
+    "value": 20,
+    "constraints": { "min": 1, "max": 1000 },
+    "public": false,
+    "affects": ["share"],
+    "auditOnly": false
+  },
+  "events.retention_months": {
+    "type": "int",
+    "value": 24,
+    "constraints": { "min": 1, "max": 120 },
+    "public": false,
+    "affects": ["privacy"],
+    "auditOnly": false
+  },
+  "options.free_max_preferences": {
+    "type": "int",
+    "value": 3,
+    "constraints": { "min": 0, "max": 100 },
+    "public": true,
+    "affects": ["refine"],
+    "auditOnly": false
+  },
+  "catalog.policy_ref": {
+    "type": "ref",
+    "value": "option_policy_current",
+    "constraints": { "read_only": true },
+    "public": true,
+    "affects": ["refine", "generate"],
+    "auditOnly": false
+  },
+  "exports.signed_url_ttl_seconds": {
+    "type": "int",
+    "value": 1800,
+    "constraints": { "min": 60, "max": 3600 },
+    "public": false,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.retention_days": {
+    "type": "int",
+    "value": 14,
+    "constraints": { "min": 1, "max": 90 },
+    "public": false,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_pdf.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_pdf.audience": {
+    "type": "enum",
+    "value": "user",
+    "constraints": { "enum": ["user", "admin"] },
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_card.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_card.audience": {
+    "type": "enum",
+    "value": "admin",
+    "constraints": { "enum": ["user", "admin"] },
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.dish_pack.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.dish_pack.audience": {
+    "type": "enum",
+    "value": "admin",
+    "constraints": { "enum": ["user", "admin"] },
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_data.enabled": {
+    "type": "bool",
+    "value": true,
+    "constraints": {},
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  },
+  "exports.menu_data.audience": {
+    "type": "enum",
+    "value": "admin",
+    "constraints": { "enum": ["admin"] },
+    "public": true,
+    "affects": ["export"],
+    "auditOnly": false
+  }
 }

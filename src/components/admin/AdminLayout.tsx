@@ -34,7 +34,12 @@ const TOOLKIT_ITEMS = [
     path: "/admin/toolkits/menu-feedback",
     icon: MessageSquare,
   },
-  { id: "monetization", label: "monetization", path: "/admin/toolkits/monetization", icon: Settings2 },
+  {
+    id: "monetization",
+    label: "monetization",
+    path: "/admin/toolkits/monetization",
+    icon: Settings2,
+  },
 ] as const;
 
 interface AdminLayoutProps {
@@ -136,7 +141,12 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               {isMobile && (
                 <Sheet>
                   <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={copy.openNav}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      aria-label={copy.openNav}
+                    >
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
