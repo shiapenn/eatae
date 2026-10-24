@@ -23,7 +23,7 @@
 - [x] P1 Options: 97 catalog IDs, versioned resolved policy, premium-ID consistency and immutable history; incompatible snapshot rollback rejects atomically.
 - [x] P1 Events foundation: service-only validated emitter and immutable additive persistence stamp. Actual generation-boundary model/latency/versions remain null until P3 orchestration (not fabricated).
 - [x] P1 Console implementation: read-only configured launch state/surface map, settings table and History/rollback; lazy admin EN/ZH.
-- [ ] P1 exit verification: actual administrator must sign into preview to verify settings changes, history and rollback through UI; session mint was denied. Do not grant test permissions. Phase 1 is not declared complete until this passes.
+- [ ] P1 exit verification: administrator has signed into preview; verify actual admin settings access, a reversible setting update, history and UI rollback. Do not grant test permissions. Phase 1 is not declared complete until this passes.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
