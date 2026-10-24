@@ -25,7 +25,7 @@ function repository(
   purchase: PurchaseFacts | null = null
 ): AccessRepository {
   return {
-    menu: vi.fn(async () => ({ id: menuId, ownerId: owner, isShared: true, status: "saved" })),
+    menu: vi.fn(async () => ({ id: menuId, ownerId: owner, isShared: true, status: "saved" as const })),
     settings: vi.fn(async () => settings(true, true)),
     subscription: vi.fn(async () => subscription),
     purchase: vi.fn(async () => purchase),
@@ -60,7 +60,7 @@ describe("resolver complete state × menu × offer matrix", () => {
             id: menuId,
             ownerId: own ? owner : "someone_else",
             isShared: menu !== "other_private",
-            status: "saved",
+            status: "saved" as const,
           }));
           repo.settings = async () => settings(sub, pass);
           const access = await createAccessResolver(repo, () => now)(userId, menuId);
