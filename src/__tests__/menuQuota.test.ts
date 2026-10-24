@@ -39,15 +39,17 @@ describe("menu generation quota", () => {
     );
   });
 
-  it.each([null, [], [{ allowed: false }], [{ allowed: "false", used: 5, quota: 5, tier: "free" }]])(
-    "rejects a missing or malformed quota result (%j)",
-    async (data) => {
-      const rpc = vi.fn().mockResolvedValue({ data, error: null });
-      await expect(consumeMenuQuota({ rpc }, verifiedUserId)).rejects.toBeInstanceOf(
-        MenuQuotaCheckError
-      );
-    }
-  );
+  it.each([
+    null,
+    [],
+    [{ allowed: false }],
+    [{ allowed: "false", used: 5, quota: 5, tier: "free" }],
+  ])("rejects a missing or malformed quota result (%j)", async (data) => {
+    const rpc = vi.fn().mockResolvedValue({ data, error: null });
+    await expect(consumeMenuQuota({ rpc }, verifiedUserId)).rejects.toBeInstanceOf(
+      MenuQuotaCheckError
+    );
+  });
 
   it("never consumes quota without a verified user", async () => {
     const rpc = vi.fn();

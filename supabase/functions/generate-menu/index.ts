@@ -220,9 +220,6 @@ serve(async (req) => {
       }
     }
 
-
-
-
     // 4. API key
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
@@ -338,12 +335,15 @@ serve(async (req) => {
     });
   } catch (error) {
     const { message, statusCode } = getUserFriendlyError(error);
-    return new Response(JSON.stringify({
-      error: message,
-      ...(error instanceof MenuQuotaCheckError ? { code: "quota_check_failed" } : {}),
-    }), {
-      status: statusCode,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error: message,
+        ...(error instanceof MenuQuotaCheckError ? { code: "quota_check_failed" } : {}),
+      }),
+      {
+        status: statusCode,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      }
+    );
   }
 });
