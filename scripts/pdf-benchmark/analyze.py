@@ -37,6 +37,14 @@ def font_stats(reader) -> tuple[bool, bool]:
             seen_any = True
             if re.search(r"/[A-Z]{6}\+", "/" + base):
                 subsetted_any = True
+            # Type3 fonts (headless-shell Chromium) embed glyphs as vector
+            # procedures in /CharProcs — embedded and subset by definition.
+            if font.get("/Subtype") == "/Type3":
+                if not font.get("/CharProcs"):
+                    embedded_all = False
+                else:
+                    subsetted_any = True
+                continue
             descendant = font.get("/DescendantFonts")
             descriptors = []
             if descendant:
