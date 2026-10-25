@@ -4,8 +4,16 @@ import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-
 import { menuContent } from "../_shared/menu-content-service.ts";
 Deno.serve(async (req) => {
   const cors = buildCorsHeaders(req);
-  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status,
-    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store", Vary: "Authorization, Origin" } });
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: {
+        ...cors,
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        Vary: "Authorization, Origin",
+      },
+    });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   try {

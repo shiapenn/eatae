@@ -149,7 +149,10 @@ export function useMenuOutputActions({
   const handleExportPDF = async () => {
     if (user && menuId) {
       const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
-      if (error || !data?.access) { toast.error(t.messages.somethingWentWrong); return; }
+      if (error || !data?.access) {
+        toast.error(t.messages.somethingWentWrong);
+        return;
+      }
       if (data.access.pdf !== "clean") {
         upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" });
         return;
@@ -160,20 +163,19 @@ export function useMenuOutputActions({
       setPendingAction("export_pdf");
       return;
     }
-    if (isOwner && subscription.usage && subscription.limits) {
-      const currentTier = subscription.subscription?.tier || "free";
-      if (
-        upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)
-      ) {
-        const targetTier = upgradeTriggers.getTargetTier("pdf_export_limit", currentTier);
-        upgradeTriggers.triggerUpgrade(
-          currentTier === "home_chef" ? "pdf_capacity_reached" : "pdf_export_limit",
-          { targetTier }
-        );
-        return;
-      }
-    }
     setShowExportPdfDialog(true);
+  };
+
+  const authorizeExport = async (): Promise<boolean> => {
+    if (!user || !menuId || !isOwner) return false;
+    const { data, error } = await supabase.functions.invoke("authorize-menu-export", {
+      body: { menuId },
+    });
+    if (error || data?.allowed !== true) {
+      toast.error(t.messages.somethingWentWrong);
+      return false;
+    }
+    return true;
   };
 
   const handleRegenerate = () => {
@@ -222,11 +224,17 @@ export function useMenuOutputActions({
     setSelectedDish(null);
     const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
     if (error || !data?.content || data.content.mode === "none") {
-      toast.error(t.messages.somethingWentWrong); return;
+      toast.error(t.messages.somethingWentWrong);
+      return;
     }
     const index = menu.dishes.indexOf(dish);
-    const content = data.content.dishes.find((entry: { dish_index: number }) => entry.dish_index === index);
-    if (!content) { toast.error(t.messages.somethingWentWrong); return; }
+    const content = data.content.dishes.find(
+      (entry: { dish_index: number }) => entry.dish_index === index
+    );
+    if (!content) {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     setShowRecipeTeaser(data.content.mode === "teaser");
     setShowRecipeAuthGate(false);
     setSelectedDish({ ...dish, recipe: content.recipe });
@@ -284,6 +292,7 @@ export function useMenuOutputActions({
     canSave: hasUnsavedChanges && !menuSavedThisSession,
     // actions
     handleExportPDF,
+    authorizeExport,
     handleRegenerate,
     handleAuthFromRefreshGate,
     handleSaveMenu,

@@ -7,8 +7,8 @@
  * - **Export Options**: Extend AdminExportDialog component
  *
  * ## Data Source
- * - Fetches from: Supabase `saved_menus` table
- * - RLS: Requires admin email policy for full access
+ * - Fetches from: admin-menu-content, verified JWT and protected role RPC
+ * - Recipes: server-only repository; never direct client table reads
  */
 
 import { useState } from "react";
@@ -106,11 +106,13 @@ export default function MenuDishReview() {
     }
 
     try {
-      const { data, error: fetchError } = await supabase
-        .from("saved_menus")
-        .select("*")
-        .eq("id", menuId)
-        .single();
+      const { data: response, error: fetchError } = await supabase.functions.invoke(
+        "admin-menu-content",
+        {
+          body: { menuId },
+        }
+      );
+      const data = response?.menu as MenuRecord | undefined;
 
       if (fetchError) {
         if (fetchError.code === "PGRST116") {
@@ -121,6 +123,10 @@ export default function MenuDishReview() {
         return;
       }
 
+      if (!data) {
+        setError("Menu not found. Please check the ID and try again.");
+        return;
+      }
       setMenuRecord({
         ...data,
         menu_data: data.menu_data as unknown as GeneratedMenu,

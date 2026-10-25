@@ -86,8 +86,14 @@ describe("resolver complete state × menu × offer matrix", () => {
 describe("resolver failure and identity boundaries", () => {
   for (const status of ["past_due", "canceled"] as const) {
     it(`${status} is free immediately, even with a future paid period; no grace logic`, async () => {
-      const access = await createAccessResolver(repository({ tier: "pro_host", status,
-        currentPeriodEnd: new Date(now + 86400000).toISOString() }), () => now)(owner, menuId);
+      const access = await createAccessResolver(
+        repository({
+          tier: "pro_host",
+          status,
+          currentPeriodEnd: new Date(now + 86400000).toISOString(),
+        }),
+        () => now
+      )(owner, menuId);
       expect(access.tier).toBe("free");
       expect(access.recipe).toBe("teaser");
       expect(access.pdf).toBe("none");
@@ -95,7 +101,9 @@ describe("resolver failure and identity boundaries", () => {
   }
   for (const status of ["active", "trialing"] as const) {
     it(`only current ${status} subscription grants subscriber access`, async () => {
-      const access = await createAccessResolver(repository({ tier: "home_chef", status, currentPeriodEnd: null }))(owner, menuId);
+      const access = await createAccessResolver(
+        repository({ tier: "home_chef", status, currentPeriodEnd: null })
+      )(owner, menuId);
       expect(access.recipe).toBe("full");
       expect(access.tier).toBe("home_chef");
     });

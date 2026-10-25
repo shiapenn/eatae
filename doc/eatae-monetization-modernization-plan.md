@@ -1,6 +1,6 @@
 # Eatae Monetization Modernization Plan
 
-**Status:** Approved — Phase 1 verified; Phase 2 resolver-first start implemented, remaining protection work open; hosted benchmark awaits owner credentials | **Date:** 2026-10-24
+**Status:** Approved — Phase 1 accepted; Phase 2 protection implemented, other-user raw capture awaits selected account sign-in; hosted benchmark awaits owner credentials | **Date:** 2026-10-25
 
 > **How to read this document.** Sections 1 to 3 explain why and what. Section 4 is the product design (what users and operators experience). Section 5 is the technical design. Section 6 summarizes the data model, section 7 lists the settings, and section 8 gives the execution sequence. Sections 9 to 11 cover acceptance, risks and open items. Appendices hold the decision log and a glossary.
 
@@ -720,6 +720,9 @@ Dependencies are shown in brackets. Each phase has exit criteria. Development us
 
 | Topic | Decision |
 |---|---|
+| Phase 1 deployed follow-up | All four protected RPC body hashes match latest repository migrations, with security-definer/fixed-search-path/execute grants verified read-only. Repeatable definition query and real non-admin session HTTP script added. Seed parity remains a separate standard CI step and passes; free PDF seed deliberately changes to 0 for Phase 2 activation. |
+| Phase 2 implementation and evidence | Protected recipe storage/service repository, resolver content endpoint, labeled bounded teaser, atomic overview-only generation, owner-client update, explicit sharing/clone, shared-only previews, premium policy enforcement and settings-driven quotas implemented in order. Live generation HTTP 200 and four stored recipes; owner direct recipe read denied; anonymous share contains overview only; free-owner response is teaser; tagged synthetic Menu Pass grants full recipe and was removed afterwards. Current UI verified using cache-bypassed modules because unversioned sandbox modules were stale. Phase 2 remains open: other logged-in user capture requires selected account sign-in, since workspace permissions refused session minting. |
+| Approved purge execution | Before deletion: saved_menus 112, menu_feedback 4, usage_counters 3, payment_contexts 0, menu_events 0. Data tools require data deletion rather than schema migration. Menu deletion recreated three zeroed counters, removed separately; all affected tables verified empty before generation QA. Settings 141, history 118, catalog 97, policy versions 1, roles 1, subscriptions 4 retained. Phase 2 free-PDF activation later added one deliberate audit entry, not a purge change. |
 | Existing test data | Truncated before schema changes. No backfill. |
 | Free-user PDF | Fully blocked. No watermark preview. |
 | Paid PDF | One A4 file: menu card plus a recipe page per dish. |

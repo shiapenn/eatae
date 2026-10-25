@@ -197,8 +197,12 @@ const Index = () => {
 
   useEffect(() => {
     if (!user) return;
-    const stored = localStorage.getItem("eatae_pending_generation_input");
-    const pending = pendingGenerationRef.current ?? (stored ? JSON.parse(stored) as MenuInput : null);
+    let restored: MenuInput | null = null;
+    try {
+      const stored = localStorage.getItem("eatae_pending_generation_input");
+      restored = stored ? JSON.parse(stored) as MenuInput : null;
+    } catch { localStorage.removeItem("eatae_pending_generation_input"); }
+    const pending = pendingGenerationRef.current ?? restored;
     if (!pending) return;
     pendingGenerationRef.current = null;
     localStorage.removeItem("eatae_pending_generation_input");

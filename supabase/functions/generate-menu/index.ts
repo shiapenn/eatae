@@ -22,6 +22,8 @@ import { consumeMenuQuota, MenuQuotaCheckError } from "./quota.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
 import { effectiveTier, enforceOptionPolicy } from "../_shared/option-policy.ts";
+import { RepositoryUnavailableError } from "../_shared/menu-repository.ts";
+import { SettingsUnavailableError } from "../_shared/settings.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
 function logEvent(
@@ -104,7 +106,7 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
     message: error instanceof Error ? error.message : String(error),
   });
 
-  if (error instanceof MenuQuotaCheckError) {
+  if (error instanceof MenuQuotaCheckError || error instanceof RepositoryUnavailableError || error instanceof SettingsUnavailableError) {
     return {
       message: "Service temporarily unavailable. Please try again later.",
       statusCode: 503,

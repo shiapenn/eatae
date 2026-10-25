@@ -4195,7 +4195,7 @@
       "key": "limits.free.weekly_pdfs",
       "group_name": "limits",
       "value_type": "int",
-      "value": 2,
+      "value": 0,
       "constraints": {
         "min": 0,
         "max": 10000

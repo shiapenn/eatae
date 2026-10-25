@@ -2,17 +2,15 @@
  * shared-menu — public read endpoint for a single menu by id.
  *
  * ## Modification Guide
- * - **Data source**: `get_shared_menu_for(p_menu_id, p_viewer)` in the database.
- *   That function is SECURITY DEFINER and executable by `service_role` only, so
- *   clients cannot call it directly — this function is the single entry point.
- * - **Auth**: the Authorization header is optional. When present it is verified
- *   and the resolved user id is passed as `p_viewer`, which unlocks the owner's
- *   own draft menus and the `is_owner` flag. Never trust a client-supplied id.
+ * - **Data source**: service repository, shared resolver and overview whitelist.
+ * - **Auth**: intentionally public overview only; requires explicit saved sharing.
+ *   Owner draft/recipe reads use menu-content, never this endpoint.
  * - **CORS**: shared helper in `../_shared/cors.ts`.
  */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { sharedOverview } from "../_shared/menu-contract.ts";
+import { createAccessResolver } from "../_shared/resolver.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,8 +33,11 @@ Deno.serve(async (req) => {
     }
 
     const { repository } = serverEnvironment();
+    const access = await createAccessResolver(repository)(null, menuId);
+    if (!access.overview) return json({ error: "Menu not found" }, 404);
     const row = await repository.record(menuId);
-    if (!row || row.is_shared !== true || row.status !== "saved") return json({ error: "Menu not found" }, 404);
+    if (!row || row.is_shared !== true || row.status !== "saved")
+      return json({ error: "Menu not found" }, 404);
     return json({ menu: sharedOverview(row) });
   } catch (err) {
     return json({ error: "content_unavailable" }, 503);
