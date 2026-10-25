@@ -1,4 +1,10 @@
-# Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
+# Monetization Modernization (docs/eatae-monetization-modernization-plan.md)
+
+## Documentation handover (no product changes)
+
+- [x] Audit repository, migrations, live settings/seeds, auth redirects and CI configuration; reconcile local revision `1ec26c5` against historical run `83cb701`.
+- [x] Move the plan into `docs/`, create the two-file handover, fix references and add same-commit maintenance/checklist rules.
+- [ ] Verify the resulting GitHub commit and all three CI jobs: GitHub connection was declined; Lovable controls commits/sync. Current verified base is `1ec26c5`, not a claimed handover commit.
 
 ## Blocking preview regressions (before further Phase 3 evidence)
 
@@ -22,7 +28,7 @@
 
 ## Phase 0: Preparation (in progress)
 
-- [x] Plan saved to `doc/eatae-monetization-modernization-plan.md` with the three confirmations applied (clone cap 20/day, 24-month event retention, vendor selected in Phase 0).
+- [x] Plan saved to `docs/eatae-monetization-modernization-plan.md` with the three confirmations applied (clone cap 20/day, 24-month event retention, vendor selected in Phase 0).
 - [x] Failing-test characterization of the downgrade flaw (`src/__tests__/subscriptionWebhook.flaw.test.ts`, `it.fails` — flips when Phase 4 lands the webhook).
 - [x] Reference fixture set + benchmark harness (`scripts/pdf-benchmark/`): 3/5/6/8/12 dishes, en/zh/mixed, card + recipe pack + fidelity probe per fixture.
 - [x] Local Chromium baseline captured: all 11 renders pass A4/page/font/text assertions; ~0.8–1.0 s per render; 152–488 KB per PDF.
