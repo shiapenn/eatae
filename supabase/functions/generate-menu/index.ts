@@ -28,6 +28,7 @@ import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
 import { effectiveTier, enforceOptionPolicy } from "../_shared/option-policy.ts";
 import { RepositoryUnavailableError } from "../_shared/menu-repository.ts";
+import { failureReference } from "../_shared/failure.ts";
 import { SettingsUnavailableError } from "../_shared/settings.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
@@ -305,9 +306,15 @@ serve(async (req) => {
       error instanceof GenerationFailure
         ? { message: error.code, statusCode: error.status }
         : getUserFriendlyError(error);
+    const reference = failureReference("menu_generation_failed", error, {
+      status: statusCode,
+      code: message,
+      origin: req.headers.get("Origin"),
+    });
     return new Response(
       JSON.stringify({
         error: message,
+        reference,
         ...(error instanceof MenuQuotaCheckError ? { code: "quota_check_failed" } : {}),
       }),
       {

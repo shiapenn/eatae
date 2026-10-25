@@ -23,6 +23,7 @@ import {
   PENDING_CLONE_KEY,
   type PendingGeneration,
 } from "@/lib/pendingGeneration";
+import { readServiceFailure, shouldRetainGenerationRequest } from "@/lib/serviceErrors";
 import { Button } from "@/components/ui/button";
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
@@ -139,35 +140,35 @@ const Index = () => {
         // If a newer generation has started, ignore this result
         if (currentGenId !== generationIdRef.current) return;
 
-        if (error) {
-          // supabase-js collapses non-2xx responses into a generic message.
-          // Read the real payload (e.g. quota_exceeded) from the raw response.
-          let message = error.message;
-          const ctx = (error as { context?: Response }).context;
-          if (ctx && typeof ctx.json === "function") {
-            try {
-              const body = await ctx.clone().json();
-              if (body?.error) message = body.error;
-            } catch {
-              /* keep generic message */
-            }
-          }
-          // A timeout/503 can follow a committed menu; retry with the same ID.
-          if (
-            (ctx && ctx.status < 500) ||
-            message === "generation_failed" ||
-            message === "generation_abandoned"
-          )
+        if (error || data?.error) {
+          // supabase-js collapses non-2xx responses; read the real payload.
+          const failure = await readServiceFailure(error, data);
+          if (currentGenId !== generationIdRef.current) return;
+          // Refunded service/model failures and ambiguous transport failures keep the
+          // request ID so Retry re-claims the same request; everything else is terminal.
+          if (!shouldRetainGenerationRequest(failure.status, failure.code))
             clearPendingGeneration(requestId);
-          throw new Error(
-            message === "quota_exceeded"
+          const base =
+            failure.kind === "limit_reached"
               ? t.messages.weeklyLimitReached
-              : message === "premium_option_restricted"
+              : failure.code === "premium_option_restricted"
                 ? t.messages.premiumOptionRestricted
-                : t.messages.failedToGenerateMenu
+                : failure.kind === "rate_limited"
+                  ? t.messages.generationRateLimited
+                  : failure.kind === "unavailable"
+                    ? t.messages.generationUnavailable
+                    : t.messages.failedToGenerateMenu;
+          console.error("Menu generation failed", {
+            status: failure.status,
+            code: failure.code,
+            reference: failure.reference,
+          });
+          throw new Error(
+            failure.kind === "unavailable"
+              ? `${base} ${t.messages.errorReference.replace("{{ref}}", failure.reference)}`
+              : base
           );
         }
-        if (data?.error) throw new Error(data.error);
 
         if (data?.menu) {
           if (typeof data.menuId !== "string") throw new Error(t.messages.somethingWentWrong);
@@ -189,13 +190,7 @@ const Index = () => {
         if (activeRequestRef.current === requestId) activeRequestRef.current = null;
       }
     },
-    [
-      navigate,
-      t.messages.somethingWentWrong,
-      t.messages.weeklyLimitReached,
-      t.messages.failedToGenerateMenu,
-      t.messages.premiumOptionRestricted,
-    ]
+    [navigate, t.messages]
   );
 
   useEffect(() => {

@@ -15,6 +15,21 @@ import { useState, useEffect } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
+// Free-tier profile/plan/usage defaults, created idempotently once per signed-in user per
+// page load. Every server path also treats a missing row as free, so a failure here is
+// non-blocking and only logged.
+const ensuredAccounts = new Set<string>();
+function ensureAccountRows(userId: string) {
+  if (ensuredAccounts.has(userId)) return;
+  ensuredAccounts.add(userId);
+  void supabase.rpc("ensure_account_rows").then(({ error }) => {
+    if (error) {
+      ensuredAccounts.delete(userId);
+      console.warn("Account defaults could not be confirmed", { code: error.code });
+    }
+  });
+}
+
 interface UseAuthReturn {
   user: User | null;
   session: Session | null;
@@ -102,7 +117,11 @@ export function useAuth(): UseAuthReturn {
 
       if (nextSession?.user?.id) {
         // Defer profile read so it never blocks the auth state commit.
-        setTimeout(() => fetchWaitlistStatus(nextSession.user.id), 0);
+        const userId = nextSession.user.id;
+        setTimeout(() => {
+          ensureAccountRows(userId);
+          fetchWaitlistStatus(userId);
+        }, 0);
       } else {
         setWaitlistStatus(null);
         setWaitlistIntent(null);
@@ -112,6 +131,7 @@ export function useAuth(): UseAuthReturn {
     // If we seeded optimistically from storage, kick off the waitlist fetch
     // immediately so its UI doesn't wait for the next auth event.
     if (initial?.user?.id) {
+      ensureAccountRows(initial.user.id);
       fetchWaitlistStatus(initial.user.id);
     }
 

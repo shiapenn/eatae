@@ -211,7 +211,10 @@
     "passwordTooShort": "Password must be at least 6 characters",
     "displayNameTooLong": "Display name must be 30 characters or less",
     "weeklyLimitReached": "Weekly menu limit reached. Try again after the Monday UTC reset or choose another plan.",
-    "premiumOptionRestricted": "Your selection includes options available on paid plans (premium cooking methods, custom entries or more than 3 preferences). Remove some or upgrade."
+    "premiumOptionRestricted": "Your selection includes options available on paid plans (premium cooking methods, custom entries or more than 3 preferences). Remove some or upgrade.",
+    "generationUnavailable": "Menu creation is temporarily unavailable. Your weekly allowance was not used. Please try again.",
+    "generationRateLimited": "Too many menu requests in a short time. Please wait a few minutes and try again.",
+    "errorReference": "Reference: {{ref}}"
   },
   "recipeTeaser": {
     "teaserLabel": "Recipe teaser · preview only",
@@ -1037,6 +1040,8 @@
     "unavailableDescription": "Your menu could not be loaded. Please try again; your saved menu has not been removed.",
     "notFound": "Menu Not Found",
     "notFoundDescription": "This menu may have been deleted or the link is invalid.",
-    "createNew": "Create a New Menu"
+    "createNew": "Create a New Menu",
+    "reference": "Reference: {{ref}}",
+    "connectionFailed": "This page could not reach the menu service. Check your connection and try again; your saved menu has not been removed."
   }
 }

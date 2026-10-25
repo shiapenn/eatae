@@ -159,6 +159,7 @@ export type Database = {
           input_hash: string
           menu_id: string | null
           provenance: Json
+          quota_charged_at: string | null
           quota_counted: boolean
           quota_result: Json | null
           request_id: string
@@ -173,6 +174,7 @@ export type Database = {
           input_hash: string
           menu_id?: string | null
           provenance?: Json
+          quota_charged_at?: string | null
           quota_counted?: boolean
           quota_result?: Json | null
           request_id: string
@@ -187,6 +189,7 @@ export type Database = {
           input_hash?: string
           menu_id?: string | null
           provenance?: Json
+          quota_charged_at?: string | null
           quota_counted?: boolean
           quota_result?: Json | null
           request_id?: string
@@ -826,6 +829,8 @@ export type Database = {
         }
         Returns: string
       }
+      ensure_account_rows: { Args: never; Returns: undefined }
+      ensure_account_rows_for: { Args: { p_user: string }; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
       fail_generation_request: {
         Args: { p_request: string; p_user: string }
@@ -916,6 +921,10 @@ export type Database = {
       publish_option_policy: {
         Args: { p_reason: string; p_rollback?: number }
         Returns: number
+      }
+      refund_generation_quota: {
+        Args: { p_request: string; p_user: string }
+        Returns: boolean
       }
       reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
       rollback_option_policy: {

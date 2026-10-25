@@ -2,6 +2,8 @@
  * ## Modification Guide
  * Design: replies contain overview only; recipes never enter replay responses.
  * Logic: the database atomically claims the request and quota; never reclaim a pending ID.
+ *   A service/model failure is refunded by fail_generation_request and the same ID may be
+ *   retried (the database re-claims it); only a saved menu keeps its weekly unit.
  * Data: begin/finish/fail_generation_request, using a verified JWT subject only.
  */
 import { object, type JsonObject } from "./menu-contract.ts";
@@ -88,8 +90,9 @@ export async function runGeneration(args: {
     );
     return { status: 200, body: { menu: generated.overview, menuId: saved.id } };
   } catch (error) {
-    // Best effort marks failures terminal. If transport fails, leave pending;
-    // cleanup marks it failed rather than permitting duplicate AI/quota work.
+    // Best effort refunds and marks the claim failed (retryable under the same ID).
+    // If transport fails, leave pending; expiry refunds it rather than permitting
+    // duplicate AI/quota work while a generation might still be running.
     try {
       await store.fail(userId, requestId);
     } catch {

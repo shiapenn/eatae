@@ -211,7 +211,10 @@
     "passwordTooShort": "密码至少需要6个字符",
     "displayNameTooLong": "显示名称不能超过30个字符",
     "weeklyLimitReached": "本周菜单额度已用完。请在周一 UTC 重置后重试，或选择其他方案。",
-    "premiumOptionRestricted": "所选内容包含付费方案专属选项（高级烹饪方式、自定义条目或超过 3 项偏好）。请减少选择或升级方案。"
+    "premiumOptionRestricted": "所选内容包含付费方案专属选项（高级烹饪方式、自定义条目或超过 3 项偏好）。请减少选择或升级方案。",
+    "generationUnavailable": "菜单生成暂时不可用，本周额度未被扣除。请重试。",
+    "generationRateLimited": "短时间内请求过多，请稍等几分钟后重试。",
+    "errorReference": "参考编号：{{ref}}"
   },
   "recipeTeaser": {
     "teaserLabel": "食谱预览 · 非完整食谱",
@@ -955,6 +958,8 @@
     "unavailableDescription": "暂时无法加载您的菜单。请重试；已保存的菜单并未被删除。",
     "notFound": "菜单未找到",
     "notFoundDescription": "此菜单可能已被删除或链接无效。",
-    "createNew": "创建新菜单"
+    "createNew": "创建新菜单",
+    "reference": "参考编号：{{ref}}",
+    "connectionFailed": "此页面无法连接菜单服务。请检查网络后重试；已保存的菜单并未被删除。"
   }
 }
