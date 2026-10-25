@@ -4,7 +4,8 @@
 
 - [x] Audit repository, migrations, live settings/seeds, auth redirects and CI configuration; reconcile local revision `1ec26c5` against historical run `83cb701`.
 - [x] Move the plan into `docs/`, create the two-file handover, fix references and add same-commit maintenance/checklist rules.
-- [ ] Verify the resulting GitHub commit and all three CI jobs: GitHub connection was declined; Lovable controls commits/sync. Current verified base is `1ec26c5`, not a claimed handover commit.
+- [x] Documentation/package formatting, zero-warning ESLint, source/seed parity and tests pass: 284 passed, 1 expected failure, 7 skipped (292 total); plan byte-identical, no product code changed.
+- [ ] Verify hosted GitHub main and all three CI jobs: authorization declined. Local merge `0d422a1` includes move and handover, followed by formatting `4dad821`; intermediate platform commits exist, one external push cannot be asserted.
 
 ## Blocking preview regressions (before further Phase 3 evidence)
 
