@@ -12,6 +12,7 @@ import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { sharedOverview } from "../_shared/menu-contract.ts";
 import { createAccessResolver } from "../_shared/resolver.ts";
 import { failureReference } from "../_shared/failure.ts";
+import { PUBLIC_BASE_URL_KEY, publicSiteBase } from "../_shared/public-site.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,7 +40,14 @@ Deno.serve(async (req) => {
     const row = await repository.record(menuId);
     if (!row || row.is_shared !== true || row.status !== "saved")
       return json({ error: "Menu not found" }, 404);
-    return json({ menu: sharedOverview(row) });
+    const settings = await repository.settings();
+    return json({
+      menu: sharedOverview(row),
+      publicBaseUrl: publicSiteBase(
+        settings.get(PUBLIC_BASE_URL_KEY)?.value,
+        req.headers.get("Origin") || req.url
+      ),
+    });
   } catch (err) {
     const reference = failureReference("shared_menu_failed", err, {
       origin: req.headers.get("Origin"),

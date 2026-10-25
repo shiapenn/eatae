@@ -7,6 +7,7 @@ import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import { PUBLIC_BASE_URL_KEY, sharedMenuUrl } from "../../supabase/functions/_shared/public-site";
 
 interface ShareMenuPopoverProps {
   menu: GeneratedMenu;
@@ -29,12 +30,13 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
       if (!menuId) throw new Error("Menu required");
       const { error } = await supabase.rpc("set_menu_shared", { p_menu: menuId });
       if (error) throw error;
-      // Share on the app's own domain. The `menu-og` edge function renders real
-      // OG tags for this menu, but the functions gateway forces
-      // `Content-Type: text/plain` + `nosniff`, so preview bots will not parse
-      // it — a branded, working link beats an unbranded, unparsed one.
-      // Accurate per-menu previews need SSR on the app domain.
-      const menuUrl = menuId ? `${window.location.origin}/menu/${menuId}` : window.location.href;
+      const { data } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", PUBLIC_BASE_URL_KEY)
+        .eq("is_public", true)
+        .maybeSingle();
+      const menuUrl = sharedMenuUrl(data?.value, window.location.origin, menuId);
 
       const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
 ${menuUrl}`;
@@ -71,7 +73,7 @@ ${menuUrl}`;
             <Button
               variant="outline"
               size="lg"
-              className="gap-2"
+              className="w-full gap-2"
               aria-label={t.shareMenu.shareMenu}
             >
               <Share2 className="w-4 h-4" />

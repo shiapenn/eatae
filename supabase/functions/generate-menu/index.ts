@@ -10,7 +10,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
-import { corsHeaders as CORS_HEADERS } from "npm:@supabase/supabase-js@2/cors";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
 import { validateInput } from "./validation.ts";
 import {
@@ -120,6 +120,7 @@ function getUserFriendlyError(error: unknown): { message: string; statusCode: nu
 // ─── Main handler ────────────────────────────────────────────────
 
 serve(async (req) => {
+  const CORS_HEADERS = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: CORS_HEADERS });
   }

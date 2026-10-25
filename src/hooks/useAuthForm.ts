@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { signupRedirect } from "../../supabase/functions/_shared/public-site";
 
 export type AuthMode = "signin" | "signup";
 export type AuthStep = "email" | "password" | "check-email";
@@ -117,7 +118,7 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
       const { error } = await supabase.auth.signUp({
         email: normalizedEmail,
         password,
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: signupRedirect(window.location.origin) },
       });
       if (error) {
         toast.error(error.message);
