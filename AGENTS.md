@@ -15,3 +15,5 @@
 - Generated menu persistence is atomic and service-only: overview whitelists enter saved_menus, recipes enter client-inaccessible menu_recipes, and clients read recipe/teaser content exclusively through the fresh server resolver.
 - Public menu reads require explicit is_shared consent, omit input_data and owner identifiers, and clone recipes server-side without transferring purchases; no client ownership or recipe writes.
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
+- Administrator recipe review uses a separate JWT/role-authorized server reader; ordinary content never gains admin-based entitlement overrides.
+- Shared clones construct input only from public fields, never copy source private context; export authorization resolves current menu access and consumes tier quota before download, skipping quota for Menu Pass.

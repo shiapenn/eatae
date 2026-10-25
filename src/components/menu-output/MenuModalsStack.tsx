@@ -47,6 +47,7 @@ interface MenuModalsStackProps {
   upgradeTriggers: MenuActions["upgradeTriggers"];
   subscription: MenuActions["subscription"];
   handleAuthFromGate: () => void;
+  authorizeExport: MenuActions["authorizeExport"];
   handleAuthFromPdfPreview: () => void;
   handleAuthFromRefreshGate: () => void;
   handleGuestRegenerateFromGate: () => void;
@@ -77,6 +78,7 @@ export function MenuModalsStack({
   upgradeTriggers,
   subscription,
   handleAuthFromGate,
+  authorizeExport,
   handleAuthFromPdfPreview,
   handleAuthFromRefreshGate,
   handleGuestRegenerateFromGate,
@@ -116,7 +118,8 @@ export function MenuModalsStack({
         menu={menu}
         input={input}
         currencySymbol={symbol}
-        onExportSuccess={() => subscription.incrementPdfExport()}
+        authorizeExport={authorizeExport}
+        onExportSuccess={() => { void subscription.refreshUsage(); }}
       />
 
       <UpgradeTriggerModal

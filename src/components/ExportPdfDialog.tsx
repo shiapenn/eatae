@@ -29,6 +29,7 @@ import { getDynamicSizing } from "@/lib/pdf/renderSpec";
 import { exportToPdf } from "@/lib/pdf/pdfExporter";
 import { A4_HEIGHT, A4_WIDTH } from "@/lib/pdf/types";
 import { buildMenuHtml, type MenuTemplateInput } from "@/lib/pdf/menuTemplate";
+import { runAuthorizedExport } from "@/lib/pdf/authorizedExport";
 
 interface MenuData {
   carteBlanche: { phrase: string; phraseCn?: string; symbol: string };
@@ -57,6 +58,7 @@ interface ExportPdfDialogProps {
   menu: MenuData;
   input: InputData;
   currencySymbol: string;
+  authorizeExport: () => Promise<boolean>;
   onExportSuccess?: () => void;
 }
 
@@ -106,6 +108,7 @@ export function ExportPdfDialog({
   menu,
   input,
   currencySymbol,
+  authorizeExport,
   onExportSuccess,
 }: ExportPdfDialogProps) {
   const { t } = useLanguage();
@@ -213,7 +216,7 @@ export function ExportPdfDialog({
       }
 
       const filename = generateSafeFilename(input.location, input.date, input.language);
-      await exportToPdf(contentElement, filename);
+      if (!(await runAuthorizedExport(authorizeExport, () => exportToPdf(contentElement, filename)))) return;
 
       cleanupTempContainer(tempContainer);
       tempContainer = null;

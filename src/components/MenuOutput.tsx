@@ -205,6 +205,7 @@ export function MenuOutput({
         upgradeTriggers={actions.upgradeTriggers}
         subscription={actions.subscription}
         handleAuthFromGate={actions.handleAuthFromGate}
+        authorizeExport={actions.authorizeExport}
         handleAuthFromPdfPreview={actions.handleAuthFromPdfPreview}
         handleAuthFromRefreshGate={actions.handleAuthFromRefreshGate}
         handleGuestRegenerateFromGate={actions.handleGuestRegenerateFromGate}

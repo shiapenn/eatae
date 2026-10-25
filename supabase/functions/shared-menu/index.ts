@@ -2,12 +2,9 @@
  * shared-menu — public read endpoint for a single menu by id.
  *
  * ## Modification Guide
- * - **Data source**: `get_shared_menu_for(p_menu_id, p_viewer)` in the database.
- *   That function is SECURITY DEFINER and executable by `service_role` only, so
- *   clients cannot call it directly — this function is the single entry point.
- * - **Auth**: the Authorization header is optional. When present it is verified
- *   and the resolved user id is passed as `p_viewer`, which unlocks the owner's
- *   own draft menus and the `is_owner` flag. Never trust a client-supplied id.
+ * - **Data source**: service repository, shared resolver and overview whitelist.
+ * - **Auth**: intentionally public overview only; requires explicit saved sharing.
+ *   Owner draft/recipe reads use menu-content, never this endpoint.
  * - **CORS**: shared helper in `../_shared/cors.ts`.
  */
 import { buildCorsHeaders } from "../_shared/cors.ts";
