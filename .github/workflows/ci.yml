@@ -38,6 +38,30 @@ jobs:
       - name: Read-only monetization seed drift check
         run: bun run scripts/monetization/checkSeeds.ts
 
+  database-safeguards:
+    name: Launch-path database safeguards (disposable Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: eatae_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Replay migrations and run launch-path suite
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eatae_test
+        run: bun run test:db
+
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
