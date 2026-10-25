@@ -157,7 +157,8 @@ const Index = () => {
             (ctx && ctx.status < 500) ||
             message === "generation_failed" ||
             message === "generation_abandoned"
-          ) clearPendingGeneration(requestId);
+          )
+            clearPendingGeneration(requestId);
           throw new Error(
             message === "quota_exceeded"
               ? t.messages.weeklyLimitReached
@@ -307,11 +308,17 @@ const Index = () => {
             {generationError && (
               <div role="alert" className="mx-auto w-full max-w-2xl px-4 pt-6 text-destructive">
                 <p>{generationError}</p>
-                <Button variant="outline" size="sm" onClick={() => {
-                  const pending = readPendingGeneration();
-                  if (pending) void generateMenu(pending);
-                  else if (menuInput) handleGenerate(menuInput);
-                }}>{t.common.retry}</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const pending = readPendingGeneration();
+                    if (pending) void generateMenu(pending);
+                    else if (menuInput) handleGenerate(menuInput);
+                  }}
+                >
+                  {t.common.retry}
+                </Button>
               </div>
             )}
             <InputForm onGenerate={handleGenerate} initialInput={menuInput} />

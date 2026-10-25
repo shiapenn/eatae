@@ -37,7 +37,9 @@ export default defineConfig(({ mode }) => ({
                   }
                   servedMtimes.set(file, mtime);
                 }
-              } catch { /* Missing paths are handled by Vite normally. */ }
+              } catch {
+                /* Missing paths are handled by Vite normally. */
+              }
             }
           }
           next();

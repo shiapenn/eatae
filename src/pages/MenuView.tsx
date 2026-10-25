@@ -95,7 +95,9 @@ export default function MenuView() {
     };
 
     fetchMenu();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [menuId, user?.id, authLoading, retryCount]);
 
   const openAuthModal = (mode: "signin" | "signup") => {
@@ -165,9 +167,15 @@ export default function MenuView() {
               {error === "unavailable" ? t.menuView.unavailable : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {error === "unavailable" ? t.menuView.unavailableDescription : t.menuView.notFoundDescription}
+              {error === "unavailable"
+                ? t.menuView.unavailableDescription
+                : t.menuView.notFoundDescription}
             </p>
-            <Button data-testid="retry-menu" variant="outline" onClick={() => setRetryCount((count) => count + 1)}>
+            <Button
+              data-testid="retry-menu"
+              variant="outline"
+              onClick={() => setRetryCount((count) => count + 1)}
+            >
               {t.common.retry}
             </Button>
             <Button variant="hero" onClick={() => navigate("/")}>
