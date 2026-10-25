@@ -12,7 +12,7 @@ export interface MenuAccessFacts {
   id: string;
   ownerId: string | null;
   isShared: boolean;
-  status: "draft" | "saved" | "deleted";
+  status: "saved" | "deleted";
 }
 export interface SubscriptionFacts {
   tier: Tier;
@@ -58,7 +58,7 @@ export function createAccessResolver(repository: AccessRepository, now: () => nu
   ): Promise<AccessDecision> {
     try {
       const menu = await repository.menu(menuId);
-      if (!menu || menu.id !== menuId || menu.status === "deleted") return unavailable();
+      if (!menu || menu.id !== menuId || menu.status !== "saved") return unavailable();
       const owner = userId !== null && menu.ownerId === userId;
       if (!owner) {
         if (!menu.isShared || menu.status !== "saved") return unavailable();

@@ -54,7 +54,7 @@ export class MenuRepository implements AccessRepository {
   async menu(menuId: string): Promise<MenuAccessFacts | null> {
     const row = await this.record(menuId);
     if (!row) return null;
-    if (row.status !== "saved" && row.status !== "draft" && row.status !== "deleted")
+    if (row.status !== "saved" && row.status !== "deleted")
       throw new RepositoryUnavailableError("Invalid menu status");
     return {
       id: String(row.id),

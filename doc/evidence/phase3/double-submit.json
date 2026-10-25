@@ -1,0 +1,211 @@
+{
+  "requestId": "ed626f4a-7bd8-46e7-ba79-a6b75440926e",
+  "replies": [
+    {
+      "status": 202,
+      "body": {
+        "pending": true,
+        "requestId": "ed626f4a-7bd8-46e7-ba79-a6b75440926e"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "menu": {
+          "carteBlanche": {
+            "phrase": "Autumn Gold Jiangnan Elegance",
+            "phraseCn": "江南秋金赋",
+            "symbol": "🦀"
+          },
+          "manifesto": [
+            "Late autumn fog descends upon the Huangpu, signaling the zenith of freshwater sweetness.",
+            "Crab roe crystallizes into amber fat, tempered by aged Shaoxing wine and wild ginger.",
+            "Every grain, root, and broth captures the fleeting bounty of seasonal Jiangnan soil."
+          ],
+          "dishes": [
+            {
+              "name": "Aged Shaoxing Infused Female Hairy Crab",
+              "nameCn": "熟醉太湖母蟹",
+              "cost": 98,
+              "intro": "Steamed female crabs steeped in ten-year Huadiao, rock sugar, and dried plum. Rich, unctuous golden roe.",
+              "harvestCoords": "Taihu Lake Basin, Jiangsu/Shanghai Border",
+              "harvestTime": "Peak Autumn (November)",
+              "flavorMolecule": "Trimethylamine oxide & Succinic acid",
+              "unitCost": "3 Female Hairy Crabs (125g each @ 28 CNY) + Aged Shaoxing wine, spices, rock sugar (14 CNY) = 98 CNY"
+            },
+            {
+              "name": "Braised Chongming Grass Duck with Roasted Chestnuts and Taro",
+              "nameCn": "崇明麻鸭板栗煨芋艿",
+              "cost": 78,
+              "intro": "Succulent island grass duck braised tender with buttery Fengxian chestnuts and slippery aromatic taro.",
+              "harvestCoords": "Chongming Island, Shanghai",
+              "harvestTime": "Autumn Harvest",
+              "flavorMolecule": "2-Methyl-3-furanthiol",
+              "unitCost": "Chongming grass duck half (650g @ 48 CNY) + Shelled Fengxian chestnuts & taro (24 CNY) + Scallion oil & aromatics (6 CNY) = 78 CNY"
+            },
+            {
+              "name": "Steamed Wild Yellow Croaker with Aged Winter Greens and Jinhua Ham",
+              "nameCn": "雪菜火腿蒸小黄鱼",
+              "cost": 74,
+              "intro": "Silky Zhoushan yellow croakers steamed atop artisanal fermented winter greens and shaved aged ham broth.",
+              "harvestCoords": "Zhoushan / East China Sea Coastal Landing",
+              "harvestTime": "Late Autumn",
+              "flavorMolecule": "Inosine monophosphate (IMP)",
+              "unitCost": "3 Whole Yellow Croakers (approx. 180g each @ 54 CNY) + Aged Jinhua ham slices (12 CNY) + Pickled winter greens & lard (8 CNY) = 74 CNY"
+            },
+            {
+              "name": "Wok-Tossed Shanghai Tacai with Autumn Ginkgo in Capon Stock",
+              "nameCn": "鸡汤白果塌棵菜",
+              "cost": 36,
+              "intro": "First-frost crinkled Tacai greens tossed over high flame with fresh ginkgo nuts and golden chicken essence.",
+              "harvestCoords": "Jiading District Outskirts, Shanghai",
+              "harvestTime": "First Frost Season (Early November)",
+              "flavorMolecule": "Sulforaphane & Glutamic acid",
+              "unitCost": "First-frost Tacai greens (500g @ 16 CNY) + Fresh Jiading ginkgo nuts (14 CNY) + Rendered chicken stock (6 CNY) = 36 CNY"
+            }
+          ],
+          "totalCost": 286,
+          "chefsNotes": "Total expenditure is 286 CNY out of the 300 CNY allocation (95.3% budget utilization). Menu anchors around the November 1 pinnacle of female Jiangnan hairy crab and early-frost Tacai, leveraging peak regional terroir at fair wet-market wholesale prices.",
+          "tableArrangement": ""
+        },
+        "menuId": "6d118e8a-6dc8-48e8-abec-0b9a6c7b16a3"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "menu": {
+          "dishes": [
+            {
+              "cost": 98,
+              "name": "Aged Shaoxing Infused Female Hairy Crab",
+              "intro": "Steamed female crabs steeped in ten-year Huadiao, rock sugar, and dried plum. Rich, unctuous golden roe.",
+              "nameCn": "熟醉太湖母蟹",
+              "unitCost": "3 Female Hairy Crabs (125g each @ 28 CNY) + Aged Shaoxing wine, spices, rock sugar (14 CNY) = 98 CNY",
+              "harvestTime": "Peak Autumn (November)",
+              "harvestCoords": "Taihu Lake Basin, Jiangsu/Shanghai Border",
+              "flavorMolecule": "Trimethylamine oxide & Succinic acid"
+            },
+            {
+              "cost": 78,
+              "name": "Braised Chongming Grass Duck with Roasted Chestnuts and Taro",
+              "intro": "Succulent island grass duck braised tender with buttery Fengxian chestnuts and slippery aromatic taro.",
+              "nameCn": "崇明麻鸭板栗煨芋艿",
+              "unitCost": "Chongming grass duck half (650g @ 48 CNY) + Shelled Fengxian chestnuts & taro (24 CNY) + Scallion oil & aromatics (6 CNY) = 78 CNY",
+              "harvestTime": "Autumn Harvest",
+              "harvestCoords": "Chongming Island, Shanghai",
+              "flavorMolecule": "2-Methyl-3-furanthiol"
+            },
+            {
+              "cost": 74,
+              "name": "Steamed Wild Yellow Croaker with Aged Winter Greens and Jinhua Ham",
+              "intro": "Silky Zhoushan yellow croakers steamed atop artisanal fermented winter greens and shaved aged ham broth.",
+              "nameCn": "雪菜火腿蒸小黄鱼",
+              "unitCost": "3 Whole Yellow Croakers (approx. 180g each @ 54 CNY) + Aged Jinhua ham slices (12 CNY) + Pickled winter greens & lard (8 CNY) = 74 CNY",
+              "harvestTime": "Late Autumn",
+              "harvestCoords": "Zhoushan / East China Sea Coastal Landing",
+              "flavorMolecule": "Inosine monophosphate (IMP)"
+            },
+            {
+              "cost": 36,
+              "name": "Wok-Tossed Shanghai Tacai with Autumn Ginkgo in Capon Stock",
+              "intro": "First-frost crinkled Tacai greens tossed over high flame with fresh ginkgo nuts and golden chicken essence.",
+              "nameCn": "鸡汤白果塌棵菜",
+              "unitCost": "First-frost Tacai greens (500g @ 16 CNY) + Fresh Jiading ginkgo nuts (14 CNY) + Rendered chicken stock (6 CNY) = 36 CNY",
+              "harvestTime": "First Frost Season (Early November)",
+              "harvestCoords": "Jiading District Outskirts, Shanghai",
+              "flavorMolecule": "Sulforaphane & Glutamic acid"
+            }
+          ],
+          "manifesto": [
+            "Late autumn fog descends upon the Huangpu, signaling the zenith of freshwater sweetness.",
+            "Crab roe crystallizes into amber fat, tempered by aged Shaoxing wine and wild ginger.",
+            "Every grain, root, and broth captures the fleeting bounty of seasonal Jiangnan soil."
+          ],
+          "totalCost": 286,
+          "chefsNotes": "Total expenditure is 286 CNY out of the 300 CNY allocation (95.3% budget utilization). Menu anchors around the November 1 pinnacle of female Jiangnan hairy crab and early-frost Tacai, leveraging peak regional terroir at fair wet-market wholesale prices.",
+          "carteBlanche": {
+            "phrase": "Autumn Gold Jiangnan Elegance",
+            "symbol": "🦀",
+            "phraseCn": "江南秋金赋"
+          },
+          "tableArrangement": ""
+        },
+        "menuId": "6d118e8a-6dc8-48e8-abec-0b9a6c7b16a3"
+      }
+    }
+  ],
+  "replay": {
+    "status": 200,
+    "body": {
+      "menu": {
+        "dishes": [
+          {
+            "cost": 98,
+            "name": "Aged Shaoxing Infused Female Hairy Crab",
+            "intro": "Steamed female crabs steeped in ten-year Huadiao, rock sugar, and dried plum. Rich, unctuous golden roe.",
+            "nameCn": "熟醉太湖母蟹",
+            "unitCost": "3 Female Hairy Crabs (125g each @ 28 CNY) + Aged Shaoxing wine, spices, rock sugar (14 CNY) = 98 CNY",
+            "harvestTime": "Peak Autumn (November)",
+            "harvestCoords": "Taihu Lake Basin, Jiangsu/Shanghai Border",
+            "flavorMolecule": "Trimethylamine oxide & Succinic acid"
+          },
+          {
+            "cost": 78,
+            "name": "Braised Chongming Grass Duck with Roasted Chestnuts and Taro",
+            "intro": "Succulent island grass duck braised tender with buttery Fengxian chestnuts and slippery aromatic taro.",
+            "nameCn": "崇明麻鸭板栗煨芋艿",
+            "unitCost": "Chongming grass duck half (650g @ 48 CNY) + Shelled Fengxian chestnuts & taro (24 CNY) + Scallion oil & aromatics (6 CNY) = 78 CNY",
+            "harvestTime": "Autumn Harvest",
+            "harvestCoords": "Chongming Island, Shanghai",
+            "flavorMolecule": "2-Methyl-3-furanthiol"
+          },
+          {
+            "cost": 74,
+            "name": "Steamed Wild Yellow Croaker with Aged Winter Greens and Jinhua Ham",
+            "intro": "Silky Zhoushan yellow croakers steamed atop artisanal fermented winter greens and shaved aged ham broth.",
+            "nameCn": "雪菜火腿蒸小黄鱼",
+            "unitCost": "3 Whole Yellow Croakers (approx. 180g each @ 54 CNY) + Aged Jinhua ham slices (12 CNY) + Pickled winter greens & lard (8 CNY) = 74 CNY",
+            "harvestTime": "Late Autumn",
+            "harvestCoords": "Zhoushan / East China Sea Coastal Landing",
+            "flavorMolecule": "Inosine monophosphate (IMP)"
+          },
+          {
+            "cost": 36,
+            "name": "Wok-Tossed Shanghai Tacai with Autumn Ginkgo in Capon Stock",
+            "intro": "First-frost crinkled Tacai greens tossed over high flame with fresh ginkgo nuts and golden chicken essence.",
+            "nameCn": "鸡汤白果塌棵菜",
+            "unitCost": "First-frost Tacai greens (500g @ 16 CNY) + Fresh Jiading ginkgo nuts (14 CNY) + Rendered chicken stock (6 CNY) = 36 CNY",
+            "harvestTime": "First Frost Season (Early November)",
+            "harvestCoords": "Jiading District Outskirts, Shanghai",
+            "flavorMolecule": "Sulforaphane & Glutamic acid"
+          }
+        ],
+        "manifesto": [
+          "Late autumn fog descends upon the Huangpu, signaling the zenith of freshwater sweetness.",
+          "Crab roe crystallizes into amber fat, tempered by aged Shaoxing wine and wild ginger.",
+          "Every grain, root, and broth captures the fleeting bounty of seasonal Jiangnan soil."
+        ],
+        "totalCost": 286,
+        "chefsNotes": "Total expenditure is 286 CNY out of the 300 CNY allocation (95.3% budget utilization). Menu anchors around the November 1 pinnacle of female Jiangnan hairy crab and early-frost Tacai, leveraging peak regional terroir at fair wet-market wholesale prices.",
+        "carteBlanche": {
+          "phrase": "Autumn Gold Jiangnan Elegance",
+          "symbol": "🦀",
+          "phraseCn": "江南秋金赋"
+        },
+        "tableArrangement": ""
+      },
+      "menuId": "6d118e8a-6dc8-48e8-abec-0b9a6c7b16a3"
+    }
+  },
+  "before": null,
+  "after": {
+    "weekly_menus": 1
+  },
+  "rows": [
+    {
+      "id": "6d118e8a-6dc8-48e8-abec-0b9a6c7b16a3",
+      "status": "saved"
+    }
+  ]
+}
