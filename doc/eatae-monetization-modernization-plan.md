@@ -589,6 +589,7 @@ Deleted in a dedicated phase, verified with reference-check tooling and a passin
 | `limits.<tier>.weekly_pdfs` | int | free 0, home_chef 10, pro_host 20 | |
 | `teaser.ingredient_count`, `teaser.step_count` | int | 2, 1 | server-side teaser size |
 | `share.clone_rate_limit`, `share.clone_daily_cap` | int | 10 per 10 min, 20 per day | |
+| `generation.request_pending_expiry_minutes` | int | 10 | non-public, 1–60; cleanup and lazy replay terminalize pending requests, never recycle IDs |
 | `exports.<type>.enabled` | bool | true | per export type |
 | `exports.<type>.audience` | enum | menu_pdf: user; others: admin | user or admin |
 | `exports.signed_url_ttl_seconds` | int | 1800 | |
@@ -629,7 +630,7 @@ Dependencies are shown in brackets. Each phase has exit criteria. Development us
 
 **Phase 3: Menu lifecycle and guest retirement** [P2]
 - `user_id NOT NULL`, login gate at Generate with resume and generating animation, idempotent `generation_requests`, auto-save, clone-on-save, share flow, menu page redesign (owner and shared views), remove Save and Regenerate.
-- Current status (2026-10-25): implementation deployed; atomic duplicate submission/replay and clone-limit checks pass, current-source two-tab animation/resume and shared Save/readback pass. 226 tests pass, seed/format/lint and automatic preview build OK. Exit remains open: actual signup/email-confirmation-link delivery and unmodified updated-preview verification. Browser UI checks substituted current source modules because normal localhost persisted stale pre-edit transforms; services were live, not mocked. Details: `doc/eatae-phase3-verification.md`.
+- Current status (2026-10-25): stamped unmodified-preview location EN/ZH, all listed owner menus, actual saved generation after session return, fourth-preference blocking, failure recovery and shared Save/readback pass. Configurable pending expiry verified live (old request 503, recent request 202, no quota consumed). 230 tests pass; seed/format/lint and automatic preview build OK. Exit remains open for the owner's actual signup/email-confirmation test and privileged live charged-failure/daily-clone-boundary probes. The repeatable rollback runner cannot execute service-only functions with the sandbox role; no grants widened. Evidence archive starts at v1; details: `doc/eatae-phase3-verification.md`.
 - *Exit:* guests cannot generate. Double submissions generate once. Shared-link soft wall and clone flow work. No guest code paths remain in the app flow.
 
 **Phase 4: Payments** [P1; can run in parallel with P2 and P3]
