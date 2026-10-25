@@ -1,16 +1,16 @@
-// Optimized Version 2
-// Improvements:
-// 1. Added AbortController support for cleanup
-// 2. Optimized history state handling (preventing "back button" traps)
-// 3. Strengthened generation logic with retry awareness
-// 4. Refined header visibility logic for smoother transitions
+/**
+ * ## Modification Guide
+ * Design: form, animation and sign-in use existing localized controls.
+ * Logic: localStorage retains one request ID through login, tabs and transport failures.
+ * Data: generate-menu owns quota and durable request authority; cancel stops this view, not server persistence.
+ */
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BookFlipContainer } from "@/components/BookFlipContainer";
 import { InputForm } from "@/components/InputForm";
 import { GeneratingState } from "@/components/GeneratingState";
-import { MenuInput, GeneratedMenu } from "@/types/menu";
+import { MenuInput } from "@/types/menu";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AuthModal } from "@/components/AuthModal";
@@ -29,7 +29,7 @@ import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import { useLanguage } from "@/i18n/LanguageContext";
 
-type AppState = "hero" | "input" | "generating" | "output";
+type AppState = "hero" | "input" | "generating";
 
 type IndexNavState = {
   startInput?: boolean;
@@ -44,18 +44,14 @@ type IndexNavState = {
 function deriveInitialState(navState: IndexNavState): {
   appState: AppState;
   menuInput: MenuInput | null;
-  generatedMenu: GeneratedMenu | null;
-  isFromLibrary: boolean;
 } {
   if (navState?.startInput) {
     return {
       appState: "input",
       menuInput: navState.prefillInput ?? null,
-      generatedMenu: null,
-      isFromLibrary: false,
     };
   }
-  return { appState: "hero", menuInput: null, generatedMenu: null, isFromLibrary: false };
+  return { appState: "hero", menuInput: null };
 }
 
 const Index = () => {
@@ -153,7 +149,8 @@ const Index = () => {
               /* keep generic message */
             }
           }
-          throw new Error(message);
+          if (ctx) clearPendingGeneration(requestId);
+          throw new Error(message === "quota_exceeded" ? t.messages.weeklyLimitReached : t.messages.failedToGenerateMenu);
         }
         if (data?.error) throw new Error(data.error);
 
@@ -170,13 +167,12 @@ const Index = () => {
         console.error("Chef Error:", error);
         toast.error(error instanceof Error ? error.message : t.messages.somethingWentWrong);
         // Never leave a blank screen: only return to the menu if one exists.
-        clearPendingGeneration(requestId);
         setAppState("input");
       } finally {
         if (activeRequestRef.current === requestId) activeRequestRef.current = null;
       }
     },
-    [navigate, t.messages.somethingWentWrong]
+    [navigate, t.messages.somethingWentWrong, t.messages.weeklyLimitReached, t.messages.failedToGenerateMenu]
   );
 
   useEffect(() => {
@@ -268,7 +264,7 @@ const Index = () => {
           onSignIn={() => openAuthModal("signin")}
           onSignUp={() => openAuthModal("signup")}
           onCreateNew={handleCreateNew}
-          showCreateButton={appState === "output"}
+          showCreateButton={false}
           showAuthButtons={true}
           onMenuClick={() => openAuthModal("signup")}
         />

@@ -209,7 +209,8 @@
     "failedToSendMagicLink": "发送魔法链接失败",
     "passwordsDoNotMatch": "密码不匹配",
     "passwordTooShort": "密码至少需要6个字符",
-    "displayNameTooLong": "显示名称不能超过30个字符"
+    "displayNameTooLong": "显示名称不能超过30个字符",
+    "weeklyLimitReached": "本周菜单额度已用完。请在周一 UTC 重置后重试，或选择其他方案。"
   },
   "recipeTeaser": {
     "teaserLabel": "食谱预览 · 非完整食谱",

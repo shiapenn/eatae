@@ -40,6 +40,14 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     setPassword("");
   }, [open, defaultMode]);
 
+  useEffect(() => {
+    if (!open) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) onClose();
+    });
+    return () => subscription.unsubscribe();
+  }, [open, onClose]);
+
   const handleGoogleAuth = async () => {
     setLoading(true);
     try {

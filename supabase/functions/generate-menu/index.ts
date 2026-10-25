@@ -3,9 +3,9 @@
  * - **Design Tweak**: Visual / prompt tokens live in prompt-engineer.ts.
  * - **Logic Swap**: Replace AI model or gateway URL below.
  * - **Data Source**: Lovable AI Gateway at https://ai.gateway.lovable.dev
- * - **Rate Limits**: Configured in rate-limiter.ts.
+ * - **Rate Limits**: Atomic begin_generation_request, before quota and only for a new ID.
  * - **Validation**: Zod schema in validation.ts.
- * - **Quota**: quota.ts calls the service-only RPC with the verified JWT user id.
+ * - **Quota**: begin_generation_request consumes service-only quota with the verified JWT subject.
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -230,6 +230,7 @@ serve(async (req) => {
 
         const response = await fetch(AI_GATEWAY_URL, {
           method: "POST",
+          signal: AbortSignal.timeout(90000),
           headers: {
             Authorization: `Bearer ${LOVABLE_API_KEY}`,
             "Content-Type": "application/json",
