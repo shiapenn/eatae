@@ -7,8 +7,8 @@
  * - **Export Options**: Extend AdminExportDialog component
  *
  * ## Data Source
- * - Fetches from: Supabase `saved_menus` table
- * - RLS: Requires admin email policy for full access
+ * - Fetches from: admin-menu-content, verified JWT and protected role RPC
+ * - Recipes: server-only repository; never direct client table reads
  */
 
 import { useState } from "react";

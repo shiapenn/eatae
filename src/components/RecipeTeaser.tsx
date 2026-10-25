@@ -51,7 +51,9 @@ export function RecipeTeaser({
             <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
             <p className="text-sm text-muted-foreground">{t.recipeTeaser.teaserLabel}</p>
           </div>
-          <button
+          <Button
+            variant="iconAction"
+            size="icon"
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
           >
@@ -64,7 +66,7 @@ export function RecipeTeaser({
                 d="M6 18L18 6M6 6l12 12"
               />
             </svg>
-          </button>
+          </Button>
         </div>
 
         {/* AI Safety Banner */}

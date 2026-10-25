@@ -4,7 +4,7 @@
  * ## Modification Guide
  * - **Design Tweak**: Update tokens in index.css or tailwind.config.ts
  * - **Logic Swap**: Modify the useMenuData hook for different data sources
- * - **Data Source**: Fetches from saved_menus table via Supabase client
+ * - **Data Source**: menu-content endpoint, server resolver and overview projection
  *
  * This page displays a shared menu accessible via permanent URL.
  * Guest access is allowed for viewing; interactive actions require auth.
@@ -64,9 +64,11 @@ export default function MenuView() {
     }
 
     const fetchMenu = async () => {
+      setLoading(true);
+      setError(null);
+      setMenuRecord(null);
       try {
-        // Menu reads go through the `shared-menu` edge function: the underlying
-        // SECURITY DEFINER routine is service-role only and not client-callable.
+        // Fresh server authorization; no client recipe-table access.
         const { data, error: fetchError } = await supabase.functions.invoke("menu-content", {
           body: { menuId },
         });

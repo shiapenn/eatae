@@ -29,7 +29,7 @@ function repo(paid: boolean, subscriber = false) {
       ? { tier: "home_chef" as const, status: "active" as const, currentPeriodEnd: null }
       : null
   );
-  repository.request = vi.fn(async () => ({ allowed: true, used: 1, quota: 10 }));
+  vi.spyOn(repository, "request").mockResolvedValue({ allowed: true, used: 1, quota: 10 });
   return repository;
 }
 describe("Phase 2 pre-download export authorization", () => {
@@ -61,7 +61,7 @@ describe("Phase 2 pre-download export authorization", () => {
   });
   it("quota exhaustion denies before download", async () => {
     const repository = repo(false, true);
-    repository.request = vi.fn(async () => ({ allowed: false, used: 10, quota: 10 }));
+    vi.mocked(repository.request).mockResolvedValue({ allowed: false, used: 10, quota: 10 });
     const render = vi.fn(async () => {});
     expect(
       await runAuthorizedExport(
@@ -81,9 +81,7 @@ describe("Phase 2 pre-download export authorization", () => {
   });
   it("quota transport failure propagates rather than granting export", async () => {
     const repository = repo(false, true);
-    repository.request = vi.fn(async () => {
-      throw new Error("unavailable");
-    });
+    vi.mocked(repository.request).mockRejectedValue(new Error("unavailable"));
     await expect(authorizeMenuExport(repository, "owner", "menu")).rejects.toThrow("unavailable");
   });
   it("successful authorization finishes before download", async () => {
