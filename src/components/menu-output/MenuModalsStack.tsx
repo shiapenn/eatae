@@ -8,6 +8,7 @@ import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import type { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
+import { supabase } from "@/integrations/supabase/client";
 type MenuActions = ReturnType<typeof useMenuOutputActions>;
 export function MenuModalsStack({
   menu,
@@ -31,8 +32,7 @@ export function MenuModalsStack({
           if (!open && !user) {
             // Auth can close before the parent receives the session event.
             // Do not discard Save intent in that brief signed-out render.
-            void import("@/integrations/supabase/client").then(async ({ supabase }) => {
-              const { data } = await supabase.auth.getSession();
+            void supabase.auth.getSession().then(({ data }) => {
               if (!data.session) localStorage.removeItem(PENDING_CLONE_KEY);
             });
           }
