@@ -21,6 +21,7 @@ import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
 import { consumeMenuQuota, MenuQuotaCheckError } from "./quota.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
+import { effectiveTier, enforceOptionPolicy } from "../_shared/option-policy.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
 function logEvent(
@@ -207,6 +208,17 @@ serve(async (req) => {
       input.cookingMethods = [...(input.devices ?? [])];
     }
 
+    const { repository } = serverEnvironment();
+    const [settings, subscription, policies] = await Promise.all([
+      repository.settings(), repository.subscription(userId), repository.policy(),
+    ]);
+    const policy = policies[0];
+    if (!policy) throw new MenuQuotaCheckError("Option policy unavailable");
+    const restricted = enforceOptionPolicy(input, policy.policy, effectiveTier(settings, subscription));
+    if (restricted) return new Response(JSON.stringify({ error: restricted, code: restricted }), {
+      status: 403, headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    });
+
     // 3c. Server-side tier quota enforcement (atomic check-and-increment).
     if (userId) {
       const quota = await checkMenuQuota(userId);
@@ -334,7 +346,6 @@ serve(async (req) => {
 
     const generated = schemaResult.data;
     const { overview: menu, recipes } = splitGeneratedMenu(generated);
-    const { repository } = serverEnvironment();
     const persisted = await repository.persist(userId, input, menu, recipes);
     logEvent("info", "menu_generation_succeeded", { dishCount: menu.dishes.length });
 

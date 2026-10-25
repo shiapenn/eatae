@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN definition:=pg_get_functiondef('public.clone_shared_menu(uuid)'::regprocedure); definition:=replace(definition,'share.clone_rate_limit_10m','share.clone_rate_limit'); EXECUTE definition; END $$;
