@@ -731,6 +731,7 @@ export type Database = {
       }
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
+      clone_shared_menu: { Args: { p_source: string }; Returns: string }
       consume_usage_quota: {
         Args: { p_kind: string }
         Returns: {
@@ -760,6 +761,16 @@ export type Database = {
         Returns: string
       }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      get_effective_limits: {
+        Args: never
+        Returns: {
+          can_view_full_recipes: boolean
+          pdf_watermarked: boolean
+          saved_menu_limit: number
+          weekly_menu_limit: number
+          weekly_pdf_limit: number
+        }[]
+      }
       get_shared_menu: {
         Args: { p_menu_id: string }
         Returns: {
@@ -811,6 +822,15 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      persist_generated_menu: {
+        Args: {
+          p_input: Json
+          p_overview: Json
+          p_recipes: Json
+          p_user: string
+        }
+        Returns: Json
+      }
       publish_option_policy: {
         Args: { p_reason: string; p_rollback?: number }
         Returns: number
@@ -851,6 +871,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_menu_shared: { Args: { p_menu: string }; Returns: boolean }
       update_option: {
         Args: {
           p_expected_version: number

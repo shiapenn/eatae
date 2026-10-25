@@ -64,6 +64,34 @@
       "when": 1792889494311,
       "tag": "0008_phase2_protected_recipe_repository",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792890072191,
+      "tag": "0009_phase2_atomic_overview_persistence",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792890142084,
+      "tag": "0010_phase2_explicit_share_and_clone",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792890184482,
+      "tag": "0011_phase2_clone_setting_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792890216228,
+      "tag": "0012_phase2_settings_driven_quotas",
+      "breakpoints": true
     }
   ]
 }

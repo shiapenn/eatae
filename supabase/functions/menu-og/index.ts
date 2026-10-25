@@ -115,8 +115,9 @@ Deno.serve(async (req) => {
   const target = `${SITE_URL}/menu/${menuId}`;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceKey) throw new Error("configuration_unavailable");
 
     // `get_shared_menu_for` is service-role only; it returns saved (public) menus
     // and, with a viewer id, that viewer's own drafts. No viewer is passed here.
@@ -131,7 +132,7 @@ Deno.serve(async (req) => {
     });
 
     if (!rpc.ok) {
-      console.error(`[MENU-OG] RPC failed [${rpc.status}]: ${await rpc.text()}`);
+      console.error(`[MENU-OG] read unavailable [${rpc.status}]`);
       throw new Error("rpc_failed");
     }
 

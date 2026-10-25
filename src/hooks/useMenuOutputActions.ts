@@ -23,6 +23,7 @@ interface UseMenuOutputActionsArgs {
   isFromLibrary: boolean;
   menuId?: string;
   menuStatus?: MenuStatus;
+  isOwner?: boolean;
 }
 
 /**
@@ -39,6 +40,7 @@ export function useMenuOutputActions({
   isFromLibrary,
   menuId,
   menuStatus,
+  isOwner = true,
 }: UseMenuOutputActionsArgs) {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -62,35 +64,24 @@ export function useMenuOutputActions({
   const [menuSavedThisSession, setMenuSavedThisSession] = useState(isFromLibrary);
 
   const performSave = async (userId: string) => {
+    if (user?.id !== userId) return;
     setIsSaving(true);
     try {
       if (menuId && menuStatus === "draft") {
         const { error } = await supabase
           .from("saved_menus")
           .update({
-            user_id: userId,
             status: "saved" as const,
           })
           .eq("id", menuId);
         if (error) throw error;
-      } else {
-        const { error } = await supabase.from("saved_menus").insert({
-          user_id: userId,
-          menu_name: menu.carteBlanche.phrase,
-          carte_blanche_phrase: menu.carteBlanche.phrase,
-          carte_blanche_symbol: menu.carteBlanche.symbol,
-          dining_date: input.date,
-          diners: input.persons,
-          location: input.location,
-          budget: input.budget,
-          currency: input.currency,
-          // Supabase Json type does not narrow to GeneratedMenu/MenuInput shapes;
-          // cast through unknown to satisfy the generated insert type.
-          menu_data: menu as unknown as never,
-          input_data: input as unknown as never,
-          status: "saved" as const,
-        });
+      } else if (menuId && !isOwner) {
+        const { data, error } = await supabase.rpc("clone_shared_menu", { p_source: menuId });
         if (error) throw error;
+        navigate(`/menu/${data}`);
+        return;
+      } else {
+        throw new Error("Server-persisted menu required");
       }
 
       await subscription.incrementSavedMenus();
@@ -155,13 +146,21 @@ export function useMenuOutputActions({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasUnsavedChanges, menuSavedThisSession]);
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
+    if (user && menuId) {
+      const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
+      if (error || !data?.access) { toast.error(t.messages.somethingWentWrong); return; }
+      if (data.access.pdf !== "clean") {
+        upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" });
+        return;
+      }
+    }
     if (!user) {
       setShowWatermarkedPreview(true);
       setPendingAction("export_pdf");
       return;
     }
-    if (subscription.usage && subscription.limits) {
+    if (isOwner && subscription.usage && subscription.limits) {
       const currentTier = subscription.subscription?.tier || "free";
       if (
         upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)
@@ -218,22 +217,19 @@ export function useMenuOutputActions({
     await performSave(user.id);
   };
 
-  const handleViewRecipe = (dish: Dish) => {
-    setSelectedDish(dish);
-    if (!user) {
-      setShowRecipeAuthGate(true);
-      setShowRecipeTeaser(false);
-      setPendingAction("view_recipe");
-      return;
+  const handleViewRecipe = async (dish: Dish) => {
+    if (!user || !menuId || !isOwner) return;
+    setSelectedDish(null);
+    const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
+    if (error || !data?.content || data.content.mode === "none") {
+      toast.error(t.messages.somethingWentWrong); return;
     }
-    const currentTier = subscription.subscription?.tier || "free";
-    if (currentTier === "free") {
-      setShowRecipeTeaser(true);
-      setShowRecipeAuthGate(false);
-      return;
-    }
-    setShowRecipeTeaser(false);
+    const index = menu.dishes.indexOf(dish);
+    const content = data.content.dishes.find((entry: { dish_index: number }) => entry.dish_index === index);
+    if (!content) { toast.error(t.messages.somethingWentWrong); return; }
+    setShowRecipeTeaser(data.content.mode === "teaser");
     setShowRecipeAuthGate(false);
+    setSelectedDish({ ...dish, recipe: content.recipe });
   };
 
   const handleAuthFromGate = () => {

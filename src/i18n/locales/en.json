@@ -224,6 +224,7 @@
     "leave": "Leave Anyway"
   },
   "recipeTeaser": {
+    "teaserLabel": "Recipe teaser · preview only",
     "techniquePreview": "Technique Preview",
     "plusPlating": "...plus plating logic, pairing, and memory integration.",
     "fullIngredients": "Full Ingredients",

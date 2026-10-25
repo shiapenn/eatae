@@ -19,6 +19,9 @@ import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
 import { MenuResponseSchema } from "./menu-schema.ts";
 import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
 import { consumeMenuQuota, MenuQuotaCheckError } from "./quota.ts";
+import { serverEnvironment } from "../_shared/menu-runtime.ts";
+import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
+import { effectiveTier, enforceOptionPolicy } from "../_shared/option-policy.ts";
 
 // ─── Structured logging ──────────────────────────────────────────
 function logEvent(
@@ -136,6 +139,9 @@ serve(async (req) => {
 
   // 1. Auth (optional)
   const { userId } = await validateAuth(req);
+  if (!userId) return new Response(JSON.stringify({ error: "authentication_required", code: "authentication_required" }), {
+    status: 401, headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+  });
   const isAuthenticated = !!userId;
   const clientIP = getClientIP(req);
 
@@ -202,6 +208,17 @@ serve(async (req) => {
       input.cookingMethods = [...(input.devices ?? [])];
     }
 
+    const { repository } = serverEnvironment();
+    const [settings, subscription, policies] = await Promise.all([
+      repository.settings(), repository.subscription(userId), repository.policy(),
+    ]);
+    const policy = policies[0];
+    if (!policy) throw new MenuQuotaCheckError("Option policy unavailable");
+    const restricted = enforceOptionPolicy(input, policy.policy, effectiveTier(settings, subscription));
+    if (restricted) return new Response(JSON.stringify({ error: restricted, code: restricted }), {
+      status: 403, headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    });
+
     // 3c. Server-side tier quota enforcement (atomic check-and-increment).
     if (userId) {
       const quota = await checkMenuQuota(userId);
@@ -258,7 +275,7 @@ serve(async (req) => {
       const errorText = await response.text();
       logEvent("error", "ai_gateway_error", {
         status: response.status,
-        body: errorText.slice(0, 500),
+        responseBytes: errorText.length,
       });
 
       if (response.status === 429) {
@@ -327,11 +344,13 @@ serve(async (req) => {
       );
     }
 
-    const menu = schemaResult.data;
+    const generated = schemaResult.data;
+    const { overview: menu, recipes } = splitGeneratedMenu(generated);
+    const persisted = await repository.persist(userId, input, menu, recipes);
     logEvent("info", "menu_generation_succeeded", { dishCount: menu.dishes.length });
 
-    return new Response(JSON.stringify({ menu }), {
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    return new Response(JSON.stringify({ menu, menuId: persisted.id }), {
+      headers: { ...CORS_HEADERS, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   } catch (error) {
     const { message, statusCode } = getUserFriendlyError(error);

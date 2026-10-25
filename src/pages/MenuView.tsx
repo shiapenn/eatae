@@ -31,6 +31,10 @@ interface SavedMenuRecord {
   id: string;
   menu_data: GeneratedMenu;
   input_data: MenuInput;
+  currency: string;
+  diners: number;
+  language: MenuInput["language"];
+  is_shared: boolean;
   status: MenuStatus;
   carte_blanche_phrase: string;
   location: string;
@@ -41,7 +45,7 @@ interface SavedMenuRecord {
 export default function MenuView() {
   const { menuId } = useParams<{ menuId: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
 
   const [loading, setLoading] = useState(true);
@@ -52,6 +56,7 @@ export default function MenuView() {
 
   // Fetch menu data
   useEffect(() => {
+    if (authLoading) return;
     if (!menuId) {
       setError("Menu not found");
       setLoading(false);
@@ -62,7 +67,7 @@ export default function MenuView() {
       try {
         // Menu reads go through the `shared-menu` edge function: the underlying
         // SECURITY DEFINER routine is service-role only and not client-callable.
-        const { data, error: fetchError } = await supabase.functions.invoke("shared-menu", {
+        const { data, error: fetchError } = await supabase.functions.invoke("menu-content", {
           body: { menuId },
         });
 
@@ -82,7 +87,7 @@ export default function MenuView() {
     };
 
     fetchMenu();
-  }, [menuId]);
+  }, [menuId, user?.id, authLoading]);
 
   const handleRegenerate = () => {
     // Navigate to home with the input to regenerate
@@ -94,7 +99,7 @@ export default function MenuView() {
   const handleMenuSaved = () => {
     // Refresh the menu record to update status
     if (menuId) {
-      supabase.functions.invoke("shared-menu", { body: { menuId } }).then(({ data }) => {
+      supabase.functions.invoke("menu-content", { body: { menuId } }).then(({ data }) => {
         if (data?.menu) {
           setMenuRecord(data.menu as SavedMenuRecord);
         }
@@ -214,7 +219,11 @@ export default function MenuView() {
       <div className="flex-1 flex flex-col pt-16">
         <MenuOutput
           menu={menuRecord.menu_data}
-          input={menuRecord.input_data}
+          input={menuRecord.input_data ?? {
+            location: menuRecord.location, date: menuRecord.dining_date,
+            persons: menuRecord.diners, currency: menuRecord.currency,
+            language: menuRecord.language, budget: 0, devices: [], specialIngredient: "",
+          }}
           onRegenerate={handleRegenerate}
           user={user}
           isFromLibrary={isSaved && isOwner}
@@ -222,6 +231,7 @@ export default function MenuView() {
           menuId={menuId}
           menuStatus={menuRecord.status}
           menuOwnerId={isOwner ? user?.id : null}
+          isOwner={isOwner}
         />
       </div>
 

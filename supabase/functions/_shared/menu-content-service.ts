@@ -6,7 +6,7 @@
  */
 import { createAccessResolver } from "./resolver.ts";
 import { requiredSetting } from "./settings.ts";
-import { buildTeaser, overviewOnly, recipeOnly, sharedOverview } from "./menu-contract.ts";
+import { buildTeaser, recipeOnly, sharedOverview } from "./menu-contract.ts";
 import type { MenuRepository } from "./menu-repository.ts";
 const count = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 export async function menuContent(repository: MenuRepository, viewer: string | null, menuId: string) {

@@ -9,7 +9,6 @@ import {
   Subscription,
   UsageCounters,
   TierLimits,
-  getTierConfig,
 } from "@/types/subscription";
 import { GUEST_LIMITS } from "@/config/usageLimits";
 
@@ -85,12 +84,14 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   const [usage, setUsage] = useState<UsageCounters | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [limits, setLimits] = useState<TierLimits | null>(null);
 
   // Fetch subscription and usage data
   const fetchData = useCallback(async () => {
     if (!user) {
       setSubscription(null);
       setUsage(null);
+      setLimits(null);
       setLoading(false);
       return;
     }
@@ -99,6 +100,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
     setError(null);
 
     try {
+      const resolved = await supabase.rpc("get_effective_limits");
+      const current = resolved.data?.[0];
+      if (resolved.error || !current) throw new Error("Limits unavailable");
+      setLimits({ weeklyMenuLimit: current.weekly_menu_limit, weeklyPdfLimit: current.weekly_pdf_limit,
+        savedMenuLimit: current.saved_menu_limit, canViewFullRecipes: current.can_view_full_recipes,
+        pdfWatermarked: current.pdf_watermarked });
       // Fetch subscription
       const { data: subData, error: subError } = await supabase
         .from("subscriptions")
@@ -180,6 +187,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         });
       }
     } catch (err) {
+      setLimits(null);
       console.error("Error fetching subscription data:", err);
       setError("Failed to load subscription data");
     } finally {
@@ -192,7 +200,6 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   }, [fetchData]);
 
   // Get current tier limits
-  const limits: TierLimits | null = subscription ? getTierConfig(subscription.tier).limits : null;
 
   // Limit checks
   const canGenerateMenu = useCallback((): boolean => {
@@ -200,7 +207,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       const guestUsage = getGuestUsage();
       return guestUsage.weeklyMenus < GUEST_LIMITS.weeklyMenuLimit;
     }
-    if (!limits || !usage) return true;
+    if (!limits || !usage) return false;
     if (limits.weeklyMenuLimit === -1) return true;
     return usage.weeklyMenus < limits.weeklyMenuLimit;
   }, [user, limits, usage]);

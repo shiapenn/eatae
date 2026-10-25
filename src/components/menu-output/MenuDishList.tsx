@@ -13,6 +13,7 @@ interface MenuDishListProps {
   symbol: string;
   fontClass: string;
   onViewRecipe: (dish: Dish) => void;
+  showRecipes?: boolean;
 }
 
 export function MenuDishList({
@@ -21,6 +22,7 @@ export function MenuDishList({
   symbol,
   fontClass,
   onViewRecipe,
+  showRecipes = true,
 }: MenuDishListProps) {
   const { t } = useLanguage();
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export function MenuDishList({
               {dish.intro}
             </p>
 
-            {dish.recipe && (
+            {showRecipes && (
               <Button
                 variant="hero"
                 size="sm"
