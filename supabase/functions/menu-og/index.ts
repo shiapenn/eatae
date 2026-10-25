@@ -106,21 +106,21 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const menuId = url.pathname.split("/").filter(Boolean).pop() ?? "";
 
-  if (!UUID_RE.test(menuId)) {
-    return htmlResponse(
-      renderHtml({
-        image,
-        title: "Menu Not Found | Eatae",
-        description: "This menu link is invalid or the menu has been deleted.",
-        canonical: `${SITE_URL}/`,
-        redirect: `${SITE_URL}/`,
-      }),
-      cors,
-      404
-    );
-  }
+    if (!UUID_RE.test(menuId)) {
+      return htmlResponse(
+        renderHtml({
+          image,
+          title: "Menu Not Found | Eatae",
+          description: "This menu link is invalid or the menu has been deleted.",
+          canonical: `${SITE_URL}/`,
+          redirect: `${SITE_URL}/`,
+        }),
+        cors,
+        404
+      );
+    }
 
-  const target = `${SITE_URL}/menu/${menuId}`;
+    const target = `${SITE_URL}/menu/${menuId}`;
 
     const record = await repository.record(menuId);
     const rows = record?.is_shared === true && record.status === "saved" ? [record] : [];
