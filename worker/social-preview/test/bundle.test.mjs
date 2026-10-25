@@ -5,6 +5,7 @@
 import worker from "../dist/worker.bundled.js";
 
 const MENU_ID = "37ed7f40-a7f2-4429-a786-a288e35eccfd";
+const UNSHARED_ID = "8640e7e8-bdda-4941-a8d2-2776051b3a2d";
 const realFetch = globalThis.fetch;
 let passthroughHits = 0;
 let lastPassthroughUrl = null;
@@ -12,6 +13,13 @@ let lastPassthroughUrl = null;
 globalThis.fetch = async (input) => {
   const url = typeof input === "string" ? input : input.url;
   if (url.includes("/shared-menu")) {
+    const body = JSON.parse(input.body);
+    if (body.menuId === UNSHARED_ID) {
+      return new Response(JSON.stringify({ error: "shared_menu_not_found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     return new Response(
       JSON.stringify({
         menu: {
