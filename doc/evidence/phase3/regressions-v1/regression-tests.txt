@@ -1,0 +1,56 @@
+$ vitest run src/__tests__/previewRegressions.test.tsx src/__tests__/googlePlacesRecovery.test.tsx src/__tests__/inputFormPremiumRegression.test.tsx "src/__tests__/phase3Generation.test.ts"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:18:32). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/dev-server[39m
+
+ [32m✓[39m src/__tests__/phase3Generation.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+[90mstderr[2m | src/__tests__/googlePlacesRecovery.test.tsx[2m > [22m[2mGoogle location SDK recovery[2m > [22m[2mshares one in-flight script and restores manual input after SDK auth failure
+[22m[39mWarning: The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | src/__tests__/googlePlacesRecovery.test.tsx[2m > [22m[2mGoogle location SDK recovery[2m > [22m[2mshares one in-flight script and restores manual input after SDK auth failure
+[22m[39mWarning: The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | src/__tests__/googlePlacesRecovery.test.tsx[2m > [22m[2mGoogle location SDK recovery[2m > [22m[2mshares one in-flight script and restores manual input after SDK auth failure
+[22m[39mWarning: The current testing environment is not configured to support act(...)
+Warning: The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | src/__tests__/googlePlacesRecovery.test.tsx[2m > [22m[2mGoogle location SDK recovery[2m > [22m[2mshares one in-flight script and restores manual input after SDK auth failure
+[22m[39mGoogle Places unavailable; manual location search remains enabled
+Warning: The current testing environment is not configured to support act(...)
+Warning: The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | src/__tests__/googlePlacesRecovery.test.tsx[2m > [22m[2mGoogle location SDK recovery[2m > [22m[2mshares one in-flight script and restores manual input after SDK auth failure
+[22m[39mWarning: The current testing environment is not configured to support act(...)
+
+ [32m✓[39m src/__tests__/googlePlacesRecovery.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 66[2mms[22m[39m
+[90mstderr[2m | src/__tests__/previewRegressions.test.tsx[2m > [22m[2mpreview request recovery[2m > [22m[2mdoes not automatically resubmit a failed generation when language changes
+[22m[39mChef Error: Error: Failed to generate menu. Please try again.
+    at [90m/dev-server/[39msrc/pages/Index.tsx:162:17
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)[39m
+
+[90mstderr[2m | src/__tests__/previewRegressions.test.tsx[2m > [22m[2mpreview request recovery[2m > [22m[2mkeeps a recoverable retry action for an owner content service failure
+[22m[39mFetch error: {
+  context: Response {
+    status: [33m503[39m,
+    statusText: [32m''[39m,
+    headers: Headers { [32m'content-type'[39m: [32m'text/plain;charset=UTF-8'[39m },
+    body: ReadableStream { locked: [33mfalse[39m, state: [32m'readable'[39m, supportsBYOB: [33mtrue[39m },
+    bodyUsed: [33mfalse[39m,
+    ok: [33mfalse[39m,
+    redirected: [33mfalse[39m,
+    type: [32m'default'[39m,
+    url: [32m''[39m
+  }
+}
+
+ [32m✓[39m src/__tests__/previewRegressions.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m src/__tests__/inputFormPremiumRegression.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 242[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 04:05:26
+[2m   Duration [22m 1.37s[2m (transform 369ms, setup 386ms, import 783ms, tests 380ms, environment 1.99s)[22m
+

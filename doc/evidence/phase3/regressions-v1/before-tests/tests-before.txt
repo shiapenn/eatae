@@ -1,0 +1,69 @@
+$ vitest run src/__tests__/previewRegressions.test.tsx
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:18:32). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/dev-server[39m
+
+[90mstderr[2m | src/__tests__/previewRegressions.test.tsx[2m > [22m[2mpreview request recovery[2m > [22m[2mdoes not automatically resubmit a failed generation when language changes
+[22m[39mChef Error: Error: Failed to generate menu. Please try again.
+    at [90m/dev-server/[39msrc/pages/Index.tsx:154:17
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)[39m
+
+[90mstderr[2m | src/__tests__/previewRegressions.test.tsx[2m > [22m[2mpreview request recovery[2m > [22m[2mdoes not automatically resubmit a failed generation when language changes
+[22m[39mChef Error: Error: 生成菜单失败。请重试。
+    at [90m/dev-server/[39msrc/pages/Index.tsx:154:17
+
+[90mstderr[2m | src/__tests__/previewRegressions.test.tsx[2m > [22m[2mpreview request recovery[2m > [22m[2mkeeps a recoverable retry action for an owner content service failure
+[22m[39mFetch error: {
+  context: Response {
+    status: [33m503[39m,
+    statusText: [32m''[39m,
+    headers: Headers { [32m'content-type'[39m: [32m'text/plain;charset=UTF-8'[39m },
+    body: ReadableStream { locked: [33mfalse[39m, state: [32m'readable'[39m, supportsBYOB: [33mtrue[39m },
+    bodyUsed: [33mfalse[39m,
+    ok: [33mfalse[39m,
+    redirected: [33mfalse[39m,
+    type: [32m'default'[39m,
+    url: [32m''[39m
+  }
+}
+
+ [31m❯[39m src/__tests__/previewRegressions.test.tsx [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 52[2mms[22m[39m
+[31m     [31m×[31m does not automatically resubmit a failed generation when language changes[39m[32m 39[2mms[22m[39m
+[31m     [31m×[31m keeps a recoverable retry action for an owner content service failure[39m[32m 12[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/__tests__/previewRegressions.test.tsx[2m > [22mpreview request recovery[2m > [22mdoes not automatically resubmit a failed generation when language changes
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called 1 times, but got 2 times[39m
+[36m [2m❯[22m src/__tests__/previewRegressions.test.tsx:[2m48:26[22m[39m
+    [90m 46|[39m     state[33m.[39mlocale [33m=[39m [32m"zh"[39m[33m;[39m
+    [90m 47|[39m     [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m root[33m.[39m[34mrender[39m([34mcreateElement[39m([33mIndex[39m)))[33m;[39m
+    [90m 48|[39m     [34mexpect[39m(state[33m.[39minvoke)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m1[39m)[33m;[39m
+    [90m   |[39m                          [31m^[39m
+    [90m 49|[39m   })[33m;[39m
+    [90m 50|[39m   it("keeps a recoverable retry action for an owner content service fa…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/__tests__/previewRegressions.test.tsx[2m > [22mpreview request recovery[2m > [22mkeeps a recoverable retry action for an owner content service failure
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m src/__tests__/previewRegressions.test.tsx:[2m53:71[22m[39m
+    [90m 51|[39m     state.invoke.mockResolvedValue({ error: { context: new Response("{…
+    [90m 52|[39m     [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m root[33m.[39m[34mrender[39m([34mcreateElement[39m([33mMenuView[39m)))[33m;[39m
+    [90m 53|[39m     expect(container.querySelector('[data-testid="retry-menu"]')).not.…
+    [90m   |[39m                                                                       [31m^[39m
+    [90m 54|[39m     state.invoke.mockResolvedValue({ data: { menu: { is_owner: true, m…
+    [90m 55|[39m     await act(async () => container.querySelector<HTMLButtonElement>('…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m   Start at [22m 03:49:27
+[2m   Duration [22m 955ms[2m (transform 118ms, setup 84ms, import 226ms, tests 52ms, environment 466ms)[22m
+
+error: script "test" exited with code 1

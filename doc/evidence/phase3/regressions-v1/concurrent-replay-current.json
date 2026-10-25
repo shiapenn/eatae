@@ -1,0 +1,42 @@
+{
+  "stamp": "Eatae \u00b7 20261025-regression-v2",
+  "requestId": "4617f6dc-0663-45b1-a962-1559069ea4f7",
+  "before": {
+    "usage": [
+      {
+        "weekly_menus": 5
+      }
+    ],
+    "rows": [
+      {
+        "id": "b4f13b0b-c53f-4567-83f4-95e563eef229",
+        "status": "saved",
+        "user_id": "259591b2-d13f-4020-8d7b-e89d4668f4da"
+      }
+    ]
+  },
+  "double": [
+    {
+      "status": 200,
+      "body": "{\"menu\":{\"dishes\":[{\"cost\":130,\"name\":\"Chilled Huadiao-Steeped Chongming Hairy Crabs\",\"intro\":\"Velvety late-October female crab roe infused with 10-year Shaoxing Huadiao, dried plum, and aged citrus peel.\",\"nameCn\":\"\u5341\u5e74\u9648\u917f\u719f\u9189\u5d07\u660e\u6bcd\u87f9\",\"unitCost\":\"3x Live female crabs (150g ea, \u00a5108) + 10-Year Huadiao, dried plum, rock sugar, citrus peel (\u00a522) = \u00a5130\",\"harvestTime\":\"Late Autumn (Peak Roe Maturation)\",\"harvestCoords\":\"Chongming Island, Shanghai (31.62\u00b0 N, 121.40\u00b0 E)\",\"flavorMolecule\":\"2-Methylbutanal & Esters\"},{\"cost\":48,\"name\":\"Chongming Duck & Red Taro Simmered with Jinhua Ham\",\"intro\":\"Free-range duck slowly clarified with melting Chongming red-flesh taro and salt-cured artisanal ham.\",\"nameCn\":\"\u91d1\u534e\u706b\u817f\u5d07\u660e\u7ea2\u9999\u828b\u7172\u8349\u9e2d\",\"unitCost\":\"Pasture-raised duck cuts (400g, \u00a525) + Chongming red taro (350g, \u00a59) + Jinhua aged ham (40g, \u00a510) + Aromatics (\u00a54) = \u00a548\",\"harvestTime\":\"Autumn Harvest\",\"harvestCoords\":\"Sanxing Town, Chongming, Shanghai (31.71\u00b0 N, 121.28\u00b0 E)\",\"flavorMolecule\":\"Guanylic Acid & Octanal\"},{\"cost\":72,\"name\":\"Wok-Glazed Berkshire Pork Belly with Taihu Jiaobai & Chestnuts\",\"intro\":\"Tender braised black pork belly glistening in amber reduction, nestled with tender water bamboo and sweet chestnuts.\",\"nameCn\":\"\u592a\u6e56\u832d\u767d\u8fc1\u897f\u677f\u6817\u7ea2\u70e7\u9ed1\u732a\u8089\",\"unitCost\":\"Local black pork belly (450g, \u00a542) + Taihu water bamboo (250g, \u00a511) + Autumn chestnuts (150g, \u00a512) + Seasoning glaze (\u00a57) = \u00a572\",\"harvestTime\":\"Mid-to-Late Autumn\",\"harvestCoords\":\"Qingpu District, Shanghai (31.15\u00b0 N, 121.12\u00b0 E)\",\"flavorMolecule\":\"Furaneol & Pyrazines\"},{\"cost\":35,\"name\":\"Poached Osmanthus Rice Dumplings in Sweet Fermented Broth\",\"intro\":\"Soft artisanal glutinous pearls bobbing in sweet rice wine broth, perfumed with fresh Jinshan osmanthus syrup.\",\"nameCn\":\"\u91d1\u5c71\u4e39\u6842\u9152\u917f\u624b\u6413\u5706\u5b50\",\"unitCost\":\"Artisanal fermented rice wine (200g, \u00a58) + Jinshan osmanthus blossom honey (\u00a514) + Hand-milled glutinous rice flour (\u00a510) + Goji (\u00a53) = \u00a535\",\"harvestTime\":\"Autumn Bloom\",\"harvestCoords\":\"Fengjing, Jinshan, Shanghai (30.89\u00b0 N, 121.01\u00b0 E)\",\"flavorMolecule\":\"Beta-Ionone & Linalool\"}],\"manifesto\":[\"Late October Jiangnan whispers through chilled waters and golden reeds.\",\"Hairy crab roe reaches its zenith, met by fragrant river roots and orchard embers.\",\"A symphony of precision heat, aged Huadiao, and sweet osmanthus blossoms.\"],\"totalCost\":285,\"chefsNotes\":\"Designed specifically for October 31st in Shanghai, this menu celebrates the climax of the autumn harvest. The total expenditure of 285 CNY strictly utilizes 95% of the 300 CNY budget, sourcing authentic ingredients from Chongming, Taihu, and Jinshan wet markets at actual municipal retail rates.\",\"carteBlanche\":{\"phrase\":\"Autumn River Mists\",\"symbol\":\"\ud83e\udd80\",\"phraseCn\":\"\u79cb\u6c5f\u665a\u96fe\"},\"tableArrangement\":\"\"},\"menuId\":\"b4f13b0b-c53f-4567-83f4-95e563eef229\"}"
+    },
+    {
+      "status": 200,
+      "body": "{\"menu\":{\"dishes\":[{\"cost\":130,\"name\":\"Chilled Huadiao-Steeped Chongming Hairy Crabs\",\"intro\":\"Velvety late-October female crab roe infused with 10-year Shaoxing Huadiao, dried plum, and aged citrus peel.\",\"nameCn\":\"\u5341\u5e74\u9648\u917f\u719f\u9189\u5d07\u660e\u6bcd\u87f9\",\"unitCost\":\"3x Live female crabs (150g ea, \u00a5108) + 10-Year Huadiao, dried plum, rock sugar, citrus peel (\u00a522) = \u00a5130\",\"harvestTime\":\"Late Autumn (Peak Roe Maturation)\",\"harvestCoords\":\"Chongming Island, Shanghai (31.62\u00b0 N, 121.40\u00b0 E)\",\"flavorMolecule\":\"2-Methylbutanal & Esters\"},{\"cost\":48,\"name\":\"Chongming Duck & Red Taro Simmered with Jinhua Ham\",\"intro\":\"Free-range duck slowly clarified with melting Chongming red-flesh taro and salt-cured artisanal ham.\",\"nameCn\":\"\u91d1\u534e\u706b\u817f\u5d07\u660e\u7ea2\u9999\u828b\u7172\u8349\u9e2d\",\"unitCost\":\"Pasture-raised duck cuts (400g, \u00a525) + Chongming red taro (350g, \u00a59) + Jinhua aged ham (40g, \u00a510) + Aromatics (\u00a54) = \u00a548\",\"harvestTime\":\"Autumn Harvest\",\"harvestCoords\":\"Sanxing Town, Chongming, Shanghai (31.71\u00b0 N, 121.28\u00b0 E)\",\"flavorMolecule\":\"Guanylic Acid & Octanal\"},{\"cost\":72,\"name\":\"Wok-Glazed Berkshire Pork Belly with Taihu Jiaobai & Chestnuts\",\"intro\":\"Tender braised black pork belly glistening in amber reduction, nestled with tender water bamboo and sweet chestnuts.\",\"nameCn\":\"\u592a\u6e56\u832d\u767d\u8fc1\u897f\u677f\u6817\u7ea2\u70e7\u9ed1\u732a\u8089\",\"unitCost\":\"Local black pork belly (450g, \u00a542) + Taihu water bamboo (250g, \u00a511) + Autumn chestnuts (150g, \u00a512) + Seasoning glaze (\u00a57) = \u00a572\",\"harvestTime\":\"Mid-to-Late Autumn\",\"harvestCoords\":\"Qingpu District, Shanghai (31.15\u00b0 N, 121.12\u00b0 E)\",\"flavorMolecule\":\"Furaneol & Pyrazines\"},{\"cost\":35,\"name\":\"Poached Osmanthus Rice Dumplings in Sweet Fermented Broth\",\"intro\":\"Soft artisanal glutinous pearls bobbing in sweet rice wine broth, perfumed with fresh Jinshan osmanthus syrup.\",\"nameCn\":\"\u91d1\u5c71\u4e39\u6842\u9152\u917f\u624b\u6413\u5706\u5b50\",\"unitCost\":\"Artisanal fermented rice wine (200g, \u00a58) + Jinshan osmanthus blossom honey (\u00a514) + Hand-milled glutinous rice flour (\u00a510) + Goji (\u00a53) = \u00a535\",\"harvestTime\":\"Autumn Bloom\",\"harvestCoords\":\"Fengjing, Jinshan, Shanghai (30.89\u00b0 N, 121.01\u00b0 E)\",\"flavorMolecule\":\"Beta-Ionone & Linalool\"}],\"manifesto\":[\"Late October Jiangnan whispers through chilled waters and golden reeds.\",\"Hairy crab roe reaches its zenith, met by fragrant river roots and orchard embers.\",\"A symphony of precision heat, aged Huadiao, and sweet osmanthus blossoms.\"],\"totalCost\":285,\"chefsNotes\":\"Designed specifically for October 31st in Shanghai, this menu celebrates the climax of the autumn harvest. The total expenditure of 285 CNY strictly utilizes 95% of the 300 CNY budget, sourcing authentic ingredients from Chongming, Taihu, and Jinshan wet markets at actual municipal retail rates.\",\"carteBlanche\":{\"phrase\":\"Autumn River Mists\",\"symbol\":\"\ud83e\udd80\",\"phraseCn\":\"\u79cb\u6c5f\u665a\u96fe\"},\"tableArrangement\":\"\"},\"menuId\":\"b4f13b0b-c53f-4567-83f4-95e563eef229\"}"
+    }
+  ],
+  "after": {
+    "usage": [
+      {
+        "weekly_menus": 5
+      }
+    ],
+    "rows": [
+      {
+        "id": "b4f13b0b-c53f-4567-83f4-95e563eef229",
+        "status": "saved",
+        "user_id": "259591b2-d13f-4020-8d7b-e89d4668f4da"
+      }
+    ]
+  }
+}

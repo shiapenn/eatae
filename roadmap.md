@@ -1,5 +1,16 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Blocking preview regressions (before further Phase 3 evidence)
+
+- [x] Visible v1/v2 build stamps verified on the unmodified preview; no browser module substitution in this regression evidence set.
+- [x] Location detect/typing EN/ZH passes with editable bilingual fallback after Google ApiNotActivatedMapError; repeated SDK loading fixed and failing-before/passing-after regression retained. Reported Home redirect/React exception did not reproduce.
+- [x] All three listed original/generated menus open with owner menu-content HTTP 200; added retry for service failures previously mislabeled Not Found. Full universal 404 did not reproduce on current source.
+- [x] Logged-out Generate → auth session return → animation → actual saved menu verified; fourth preference prompts upgrade with zero generate requests. Actual signup/email delivery still awaits owner.
+- [x] Forced 503 leaves enabled form and explicit Retry; locale change no longer replays failed requests. Regression tests fail before and pass after.
+- [x] Raw anonymous 401, row counts/NOT NULL, replay captures, guest reference output, owner/shared/clone/disclosure screenshots, configurable 10-minute pending expiry live 503/202 checks, v1 archive and email steps recorded.
+- [ ] Live charged-failure and twenty-per-day boundary probes: managed sandbox role lacks service-only RPC execution; repeatable opt-in rollback runner retained, do not widen production grants.
+- [ ] Phase 3 acceptance waits for the owner's actual email-confirmation test. No publishing, Phase 4 or checkout sessions.
+
 ## Phase 0: Preparation (in progress)
 
 - [x] Plan saved to `doc/eatae-monetization-modernization-plan.md` with the three confirmations applied (clone cap 20/day, 24-month event retention, vendor selected in Phase 0).
@@ -50,7 +61,7 @@
 - [x] P3 server exit captures: concurrent duplicate submission 200/202 then same 200 result; second tab and double-return replay same menu/usage 1; fresh two-tab localStorage resume creates one menu and usage 1→2. Anonymous HTTP 401. Clone attempts 1–10 succeed; 11th rejects clone_rate_limit. No retired guest components/limits/storage/translation references remain.
 - [x] P3 confirmation-return session handling: actual selected session established in another browser tab resumes original and return tab to the same newly saved menu; no runtime errors. This tests session broadcast, not delivery/clicking of a real confirmation email.
 - [x] P3 regression gates: 226 tests pass, one expected Phase 4 failure, six opt-in skips; format/lint/standard seed parity and automatic preview build OK. Sanitized captures and screenshots retained in doc/evidence/phase3; verification limits documented.
-- [ ] P3 exit closure: normal preview still serves stale pre-edit source despite automatic build OK; current-source modules were substituted only for browser checks, all service calls were live. Actual signup/email-link delivery must be exercised with a newly confirmed account before Phase 3 is accepted. No signup credential or email link is available in this session.
+- [ ] P3 exit closure: stamped unmodified preview checks now pass; actual signup/email-link delivery awaits owner's test, and live charged-failure/daily-boundary verification awaits privileged execution. Keep Phase 3 open; no Phase 4 or checkout.
 - [x] Pre-P4 key report: existing key is test, webhook secret absent. No checkout sessions created; owner will add test endpoint/secret after Phase 4 stripe-webhook deployment.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
 - [ ] P5 Export platform: export-menu, renderer adapter, private bucket, templates, visual regression.

@@ -1,8 +1,51 @@
 # Eatae — Phase 3 verification
 
-**Status: implementation deployed; exit remains open for an actual signup/email-confirmation-link flow and an unmodified preview check.** No Phase 4 checkout sessions were created.
+**Status: Phase 3 OPEN. Stamped, unmodified-preview checks pass; actual email-confirmation test and two privileged live safeguards remain outstanding.** No publishing, Phase 4 preparation or checkout sessions.
 
-## Verified
+## Blocking regression report (2026-10-25)
+
+Build stamps verified before interaction: `Eatae · 20261025-regression-v1` (first reproduction and real successful generation) and `Eatae · 20261025-regression-v2` (final location/menu/recovery/clone checks). Every included screenshot contains its actual stamp; network records identify the same stamp. No source substitution was used for these checks. Google and public geocoding calls were real; only explicitly named forced-outage requests were intercepted.
+
+| Bug | Reproduction, cause and attribution | Fix and regression |
+|---|---|---|
+| 1 Location | Real console: `Google Maps JavaScript API error: ApiNotActivatedMapError`. Google disabled the host input on activation failure. `useGooglePlaces.ts` removed/reloaded the SDK whenever fresh callback/array dependencies changed during typing, producing `You have included the Google Maps JavaScript API multiple times on this page`. This predates Phase 3; no location-based route guard was found. The reported Home redirect and `Oops` React exception did **not** reproduce; captured `pageerror` list is empty, so no invented exception stack is claimed. | One page-lifetime SDK promise, stable callbacks, auth-failure event restores editing and bilingual fallback. `googlePlacesRecovery.test.tsx` failed before (script identity replaced), passes after. EN/ZH typing and real geolocation/reverse lookup stay on form with enabled input. External Google activation remains unavailable; fallback works. |
+| 2 All menus Not Found | With current stamp, all three library cards opened: `b4f13b0b…`, `0a859e2c…`, `6d118e8a…`; menu-content HTTP 200 and live owner rows exist, status saved, including two unshared menus. Universal 404 did not reproduce. Confirmed defect: MenuView mapped **any** service failure to Not Found, inherited from earlier reader changes, not the Phase 3 status migration. | MenuView now separates 404 from unavailable/503, offers Retry and ignores stale effects. `previewRegressions.test.tsx` owner outage test failed before (no retry), passes after; forced 503 → Retry → live 200 verified. |
+| 3 Fresh generation Not Found | Independently generated through signed-out form → auth modal → restored ordinary-account session → animation → live generate-menu HTTP 200 → `/menu/b4f13b0b-c53f-4567-83f4-95e563eef229`. Database saved it with `user_id=259591b2-d13f-4020-8d7b-e89d4668f4da` and the matching request ID. Reported Not Found did not reproduce on stamped source. Found Phase 3 regression: a retained failed request auto-replayed when locale changed. | Index resumes once per mounted ID, preserves ambiguous IDs for explicit Retry, shows a persistent recoverable alert and enabled form. Before test made two requests on locale change; after one. Same rule tested in real browser with forced 503, no pageerror. App error boundary also provides localized Retry. |
+
+Fourth preference: real ordinary free account selected Peanuts, Tree nuts, Soy, then attempted Sesame; **Advanced Dietary Needs** prompt appeared and zero generate-menu requests were sent. Restored four-preference submission is additionally covered by `inputFormPremiumRegression.test.tsx`.
+
+Preview freshness: source writes were missed by Vite's native watcher. Serve-only mtime invalidation plus polling now serve actual source; v2 stamp and all browser checks were verified without module interception. This is local preview configuration, not a published change.
+
+## Remaining safeguards and behavior
+
+- **Duplicates:** prior fresh concurrent claim returned 200/202 and one menu/one unit; retained historical raw captures. New v2 concurrent replay and `phase3Replay.ts` real second-tab/double-return calls return the same menu, one request-linked row and unchanged usage (5). These are replay probes, not a fresh AI run; earlier fresh tests remain separately labeled.
+- **Failure quota:** current contract charges one unit once a request is claimed, even if AI fails. Pre-claim auth/options/service rejection consumes nothing; replaying failed IDs consumes nothing extra. `phase3Generation.test.ts` asserts menus 0/quota 1. Live charged-failure test is **BLOCKED**: sandbox database role cannot execute service-only begin/fail RPCs. Opt-in `phase3Safeguards.ts` executes actual deployed functions in rollback-only transactions; its permission-denied output is included, not marked passed. No production grants widened.
+- **Stuck requests:** added live setting `generation.request_pending_expiry_minutes=10`, bounds 1–60. Migration 0016 uses it both in cleanup and lazy same-ID replay, retaining tombstones. Live tagged old/recent probes returned 503 generation_abandoned / 202 pending, unchanged quota. Two uncharged probe rows were removed afterward; count is zero. No scheduled cleanup job was found by the privileged read tool; lazy replay no longer depends on it. Charged tombstone expiry remains covered by the blocked privileged runner, not claimed live-passed.
+- **Cancel:** stops local polling/navigation, closes the animation and restores the form; clears local pending request. It does not abort server AI or undo claimed quota. If the server already started, success remains saved in My Menus; submitting again is a new request and may consume another unit. This behavior is unchanged and explicitly documented.
+- **Unauthenticated generation:** exact no-token, anon-key-only and anon-key-bearer requests each return 401 authentication_required. No recipes or menus created.
+- **Live schema/counts after probes:** user_id nullable = NO; 6 saved, 14 soft-deleted menus, five succeeded charged generation requests. Ordinary test account has four saved menus after the new shared clone. See raw database JSON for IDs and timestamps.
+- **Clone settings:** daily cap 20, short cap 10 with deployed RPC's 600-second window. Previous real HTTP calls 1–10 succeeded, 11th returned clone_rate_limit; retained raw capture. Current Save/login/clone readback succeeds at `/menu/ebc9741d-7dbc-4527-b6f5-8cd03e646089`, no new generation quota. **Live 20th→21st daily boundary is not re-proven**: rollback runner blocked by service privileges; no fabricated pass. Settings and function are live; daily usage currently 13.
+- **Guest reference check:** zero retired generation components/constants/keys; raw command/output included. Anonymous public resolver roles and dining guests are intentional, not guest-generation paths.
+- **Owner/shared:** v2 owner Export primary/Share secondary, shared Save only, login→clone owner controls and Share location/date disclosure screenshots are included.
+
+## Owner email-confirmation test
+
+1. Use a signed-out private browser on the preview; confirm the visible v2 stamp.
+2. Fill the menu form with no more than three free preferences; click Generate Menu.
+3. In the sign-in window, choose Create your account with an email you can receive and accept the terms.
+4. Keep the original tab open. Open the actual confirmation-email link in a second tab in the same browser.
+5. Confirm generation resumes automatically, then both tabs open the same saved menu; My Menus contains one new menu.
+6. Send the stamp, approximate time and result; do not paste the confirmation URL, password or token. If it fails, capture the visible message.
+
+The current ordinary account's five weekly units are already used, so use a genuinely new account for this confirmation test. Actual email delivery/clicking remains owner-run; session restoration is not its substitute.
+
+## Evidence v1
+
+`Eatae-Phase-3-Evidence_v1.zip` contains this report, stamped browser captures, sanitized exact request/response bodies, before/after tests, live schema/settings, anonymous rejections, guest check and clearly labeled historical Phase 3 captures. Phase 2 remains v3. No passwords, tokens, authorization headers or credential-bearing URLs are included. Console captures retain known preview ref warnings and the external Google activation error; they are not mislabeled as uncaught application failures.
+
+Quality: 230 tests passed, one expected Phase 4 webhook failure, seven opt-in skips; formatting/lint/standard seed parity and automatic build OK. Full verify command was not run manually because it invokes a prohibited manual build/typecheck; its constituent permitted gates and automatic build were checked.
+
+## Historical verification (before this regression request)
 
 - Migration 0014 exists in the live schema: owner-required menus, saved default, retired-draft constraint, generation_requests owner-only SELECT, service-only writes/claim/finish/fail functions.
 - Atomic claim performs global authenticated rate limiting and weekly quota consumption only for a new `(user_id, request_id)`. Duplicate/pending/rejected/failed IDs cannot consume again. Failures never become false quota paywalls.
@@ -15,13 +58,13 @@
 - Confirmation-session return: establishing the selected real session in a second tab resumes both original and return tab to one newly saved menu. **This is session-broadcast verification, not delivery or clicking of an actual confirmation email.**
 - Guest generation controls, components, GUEST_LIMITS, usage storage, pending-save storage and guest translation keys removed. Anonymous resolver/admin categories are intentional public-read/denial states, not guest generation paths. Legacy cleanup-draft-menus endpoint name is retained for schedule compatibility; it now terminalizes abandoned generation requests and cleans expired payment contexts, not drafts. Durable tombstones are not deleted.
 
-## Evidence and limits
+## Historical evidence and limits (superseded preview limitation)
 
 Sanitized exact response JSON and screenshots are retained under `doc/evidence/phase3/`. They contain no authorization/session values. The ordinary Playwright run exercised deployed generation and clone services. For the new page UI, localhost was persistently serving pre-edit transformed modules despite successful automatic preview builds and fresh reads. Those UI checks substituted TypeScript-transpiled **current source modules only**, leaving all service requests unmocked. This is explicitly not an unmodified preview end-to-end pass.
 
 The cross-tab tests establish the requesting user's managed real session using the available secure session injection. No passwords, signup account or confirmation email link were available; actual signup and email-link completion are not marked passed. Phase 3 remains open until that flow and the unmodified updated preview can be exercised.
 
-## Quality gates
+## Historical quality gates
 
 Final suite: 226 tests passed, one expected Phase 4 webhook failure and six opt-in live skips. Format, lint, standard seed parity and automatic preview build passed. The retired-draft resolver case was removed with the retired draft contract; the final resolver suite has 97 tests. Repeatable deployed replay captures use `scripts/monetization/phase3Replay.ts` and refuse new request IDs.
 

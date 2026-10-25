@@ -1,0 +1,28 @@
+810 |   }
+811 | 
+812 |   function ErrorResponse(x) {
+813 |     if (query) {
+814 |       (query.cursorFn || query.describeFirst) && write(Sync)
+815 |       errorResponse = Errors.postgres(parseError(x))
+                                   ^
+PostgresError: permission denied for function begin_generation_request
+ severity_local: "ERROR",
+   severity: "ERROR",
+       file: "aclchk.c",
+    routine: "aclcheck_error",
+       code: "42501"
+
+      at ErrorResponse (/persist/node_modules/postgres/src/connection.js:815:30)
+      at handle (/persist/node_modules/postgres/src/connection.js:488:7)
+      at data (/persist/node_modules/postgres/src/connection.js:324:9)
+      at emit (node:events:100:22)
+      at addChunk (internal:streams/readable:267:47)
+      at readableAddChunkPushByteMode (internal:streams/readable:245:18)
+      at pushDataToSocket (node:net:360:21)
+      at data (node:net:863:74)
+      at cachedError (/persist/node_modules/postgres/src/query.js:170:27)
+      at new Query (/persist/node_modules/postgres/src/query.js:36:24)
+      at sql (/persist/node_modules/postgres/src/index.js:112:15)
+      at /dev-server/scripts/monetization/phase3Safeguards.ts:34:17
+
+Bun v1.4.4 (Linux x64)

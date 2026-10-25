@@ -6,8 +6,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Button } from "@/components/ui/button";
 import { HelmetProvider } from "react-helmet-async";
 import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
+import { BuildStamp } from "@/components/BuildStamp";
 
 import Index from "./pages/Index";
 import MenuView from "./pages/MenuView";
@@ -49,81 +52,91 @@ const queryClient = new QueryClient({
   },
 });
 
-const ErrorFallback = () => (
-  <div
-    role="alert"
-    className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center"
-  >
-    <div>
-      <h1 className="text-xl font-semibold mb-2">Something went wrong</h1>
-      <p className="text-muted-foreground">Please refresh the page to continue.</p>
+const ErrorFallback = ({ resetError }: { resetError: () => void }) => {
+  const { t } = useLanguage();
+  return (
+    <div
+      role="alert"
+      className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center"
+    >
+      <div>
+        <h1 className="text-xl font-semibold mb-2">{t.messages.somethingWentWrong}</h1>
+        <Button variant="outline" onClick={resetError}>
+          {t.common.retry}
+        </Button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const App = () => (
-  <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
+  <>
+    <BuildStamp />
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
-          <TooltipProvider>
-            <AppAuraBackground />
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/menu/:menuId" element={<MenuView />} />
-                <Route path="/menu" element={<MenuLibrary />} />
-                <Route path="/account" element={<Navigate to="/account/settings" replace />} />
-                <Route path="/account/settings" element={<AccountSettings />} />
-                <Route path="/account/billing" element={<AccountBilling />} />
-                <Route path="/pricing" element={<Pricing />} />
-                <Route path="/legal/:type" element={<LegalPage />} />
-                <Route path="/support" element={<Support />} />
+          <Sentry.ErrorBoundary
+            fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}
+          >
+            <TooltipProvider>
+              <AppAuraBackground />
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/menu/:menuId" element={<MenuView />} />
+                  <Route path="/menu" element={<MenuLibrary />} />
+                  <Route path="/account" element={<Navigate to="/account/settings" replace />} />
+                  <Route path="/account/settings" element={<AccountSettings />} />
+                  <Route path="/account/billing" element={<AccountBilling />} />
+                  <Route path="/pricing" element={<Pricing />} />
+                  <Route path="/legal/:type" element={<LegalPage />} />
+                  <Route path="/support" element={<Support />} />
 
-                {/* Admin Routes - Protected */}
-                <Route
-                  path="/admin/toolkits/monetization"
-                  element={
-                    <AdminAuthGuard>
-                      <Monetization />
-                    </AdminAuthGuard>
-                  }
-                />
-                <Route
-                  path="/admin/toolkits/menu-dish-review"
-                  element={
-                    <AdminAuthGuard>
-                      <MenuDishReview />
-                    </AdminAuthGuard>
-                  }
-                />
-                <Route
-                  path="/admin/toolkits/menu-feedback"
-                  element={
-                    <AdminAuthGuard>
-                      <MenuFeedbackReview />
-                    </AdminAuthGuard>
-                  }
-                />
-                <Route
-                  path="/admin"
-                  element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
-                />
-                <Route
-                  path="/admin/toolkits"
-                  element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
-                />
+                  {/* Admin Routes - Protected */}
+                  <Route
+                    path="/admin/toolkits/monetization"
+                    element={
+                      <AdminAuthGuard>
+                        <Monetization />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin/toolkits/menu-dish-review"
+                    element={
+                      <AdminAuthGuard>
+                        <MenuDishReview />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin/toolkits/menu-feedback"
+                    element={
+                      <AdminAuthGuard>
+                        <MenuFeedbackReview />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
+                  />
+                  <Route
+                    path="/admin/toolkits"
+                    element={<Navigate to="/admin/toolkits/menu-dish-review" replace />}
+                  />
 
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </TooltipProvider>
+          </Sentry.ErrorBoundary>
         </LanguageProvider>
       </QueryClientProvider>
     </HelmetProvider>
-  </Sentry.ErrorBoundary>
+  </>
 );
 
 export default App;

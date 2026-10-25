@@ -842,6 +842,7 @@ export type Database = {
         }
         Returns: Json
       }
+      generation_pending_expiry_minutes: { Args: never; Returns: number }
       get_effective_limits: {
         Args: never
         Returns: {
