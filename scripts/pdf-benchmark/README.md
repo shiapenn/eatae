@@ -7,12 +7,12 @@ platform (plan §5.9.3, §8 Phase 0). Fidelity first, cost second. The
 
 ## Candidates
 
-| Renderer | Env secrets | Notes |
-|---|---|---|
-| `local-chromium` | none | Playwright baseline. Fidelity reference, **not a candidate**. |
-| `browserless` | `BROWSERLESS_API_KEY` | Hosted Chrome `/pdf` endpoint. |
+| Renderer                       | Env secrets                     | Notes                                                                                       |
+| ------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `local-chromium`               | none                            | Playwright baseline. Fidelity reference, **not a candidate**.                               |
+| `browserless`                  | `BROWSERLESS_API_KEY`           | Hosted Chrome `/pdf` endpoint.                                                              |
 | `cloudflare-browser-rendering` | `CF_ACCOUNT_ID`, `CF_API_TOKEN` | Dedicated account-scoped Browser Rendering Write token only. No DNS or Workers permissions. |
-| `api2pdf` | `API2PDF_API_KEY` | Fallback only after both preferred vendors fail; never selected by default. |
+| `api2pdf`                      | `API2PDF_API_KEY`               | Fallback only after both preferred vendors fail; never selected by default.                 |
 
 ## Run
 
@@ -86,6 +86,7 @@ unpaced HTTP 429 with Retry-After 10. These are single-concurrency observations,
 not a measured concurrency ceiling or proof of all advertised account limits.
 
 Sources:
+
 - https://developers.cloudflare.com/browser-rendering/platform/limits/
 - https://developers.cloudflare.com/browser-rendering/platform/pricing/
 - https://www.browserless.io/pricing.md
