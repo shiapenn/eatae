@@ -30,8 +30,6 @@ export interface PreviewRoute<TData = unknown> {
   validate?: Record<string, (value: string) => boolean>;
   fetch: (params: Record<string, string>, env: Env) => Promise<TData | null>;
   template: (data: TData, ctx: { params: Record<string, string>; env: Env }) => OgPayload;
-  /** Title/description used when `fetch` returns null. */
-  fallback?: (ctx: { params: Record<string, string>; env: Env }) => OgPayload;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,14 +91,6 @@ const sharedMenuRoute: PreviewRoute<SharedMenuRow> = {
       image: defaultImage(env),
       url: `${env.SITE_URL}/menu/${params.id}`,
       type: "article",
-    };
-  },
-  fallback({ params, env }) {
-    return {
-      title: "Menu Not Found | Eatae",
-      description: "This menu may have been deleted or the link is invalid.",
-      image: defaultImage(env),
-      url: `${env.SITE_URL}/menu/${params.id}`,
     };
   },
 };
