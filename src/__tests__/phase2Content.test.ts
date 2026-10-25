@@ -57,7 +57,9 @@ describe("current server option policy", () => {
   it("subscription-off and past-due grant no premium option benefits", () => {
     const settings = new Map([["offers.subscription.enabled", { key: "offers.subscription.enabled", value: false, version: 1 }]]);
     expect(effectiveTier(settings, { tier: "pro_host", status: "active", currentPeriodEnd: null })).toBe("free");
-    settings.get("offers.subscription.enabled").value = true;
+    const toggle = settings.get("offers.subscription.enabled");
+    if (!toggle) throw new Error("Missing offer toggle");
+    toggle.value = true;
     expect(effectiveTier(settings, { tier: "pro_host", status: "past_due", currentPeriodEnd: null })).toBe("free");
   });
 });

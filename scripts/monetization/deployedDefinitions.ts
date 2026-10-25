@@ -12,7 +12,7 @@ export interface Definition { name: string; definition: string; }
 export function normalizedDefinition(definition: string): string {
   return definition.replace(/--[^\n]*/g, "").replace(/\$[a-zA-Z_]*\$/g, "$$")
     .replace(/\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION/i, "CREATE FUNCTION")
-    .replaceAll("'40001'", "'PT409'")
+    .replace(/'40001'/g, "'PT409'")
     .replace(/\bpublic\.(app_settings|bigint)\b/g, "$1")
     .replace(/SET search_path\s*(?:=|TO)\s*'?public'?/gi, "SET search_path public")
     .replace(/\s+/g, "").replace(/;$/, "").toLowerCase();
@@ -38,7 +38,7 @@ export function deployedDefinitionQuery(): string {
   const expected = repositoryDefinitions().map(({ name, definition }) => {
     const match = definition.match(/AS\s+(\$[a-zA-Z_]*\$)([\s\S]*?)\1/i);
     if (!match) throw new Error(`Missing body ${name}`);
-    const body = match[2].replaceAll("'40001'", "'PT409'").replace(/\s+/g, "");
+    const body = match[2].replace(/'40001'/g, "'PT409'").replace(/\s+/g, "");
     const hash = createHash("md5").update(body).digest("hex");
     return `('${name}','${hash}')`;
   });

@@ -35,7 +35,7 @@ export interface TierUsageLimits {
 export const USAGE_LIMITS: Record<SubscriptionTier, TierUsageLimits> = {
   free: {
     weeklyMenuLimit: 5,
-    weeklyPdfLimit: 2,
+    weeklyPdfLimit: 0,
     savedMenuLimit: 10,
     canViewFullRecipes: false,
     pdfWatermarked: true,
