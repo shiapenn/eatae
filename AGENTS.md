@@ -17,3 +17,6 @@
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
 - Administrator recipe review uses a separate JWT/role-authorized server reader; ordinary content never gains admin-based entitlement overrides.
 - Shared clones construct input only from public fields, never copy source private context; export authorization resolves current menu access and consumes tier quota before download, skipping quota for Menu Pass.
+- Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; terminal and abandoned IDs remain tombstones so duplicate tabs never re-run AI or quota.
+- Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
+- Production PDF rendering uses a swappable primary/fallback interface with queued pacing, Retry-After handling and fallback on primary throttling/timeouts; typography and exact-page validation belong to Phase 5.
