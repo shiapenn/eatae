@@ -134,5 +134,26 @@ for (const [label, ua] of [
   );
 }
 
+// 9. bot on a valid-UUID menu whose endpoint 404s (unshared/deleted) -> passthrough
+{
+  const before = passthroughHits;
+  const r = await get(`/menu/${UNSHARED_ID}`, "facebookexternalhit/1.1");
+  const b = await r.text();
+  check(
+    "unshared menu: bot passthrough, no worker preview",
+    passthroughHits === before + 1 &&
+      r.status === 200 &&
+      !r.headers.get("x-social-preview") &&
+      b.includes("SPA shell") &&
+      !b.includes("Menu Not Found"),
+    lastPassthroughUrl
+  );
+  check(
+    "unshared menu: URL untouched",
+    lastPassthroughUrl === `https://eatae.xyz/menu/${UNSHARED_ID}`,
+    lastPassthroughUrl
+  );
+}
+
 globalThis.fetch = realFetch;
 console.log(results.join("\n"));
