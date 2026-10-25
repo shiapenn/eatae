@@ -22,11 +22,11 @@ import type { PdfRenderer } from "./renderers";
 import { RendererFailure } from "./requestPolicy";
 
 const OUT_DIR = new URL("./out", import.meta.url).pathname;
-const argNumber = (name: string, fallback: number, max = 3) => {
+const argNumber = (name: string, fallback: number, max = 3, min = 1) => {
   const raw = process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
   const number = raw === undefined ? fallback : Number(raw);
-  if (!Number.isInteger(number) || number < 1 || number > max)
-    throw new Error(`Invalid ${name}: use 1–${max}`);
+  if (!Number.isInteger(number) || number < min || number > max)
+    throw new Error(`Invalid ${name}: use ${min}–${max}`);
   return number;
 };
 
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
   const concurrency = argNumber("concurrency", 1);
   // Pacing between jobs (ms) to respect observed per-minute rate limits.
   // This is not a retry loop: every job still runs at most once per run.
-  const delayMs = argNumber("delay-ms", 1, 60000) - 1;
+  const delayMs = argNumber("delay-ms", 0, 60000, 0);
   const observations: {
     renderer: string;
     state: string;
