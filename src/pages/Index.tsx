@@ -149,7 +149,8 @@ const Index = () => {
               /* keep generic message */
             }
           }
-          if (ctx) clearPendingGeneration(requestId);
+          // A timeout/503 can follow a committed menu; retry with the same ID.
+          if (ctx && ctx.status < 500) clearPendingGeneration(requestId);
           throw new Error(
             message === "quota_exceeded"
               ? t.messages.weeklyLimitReached

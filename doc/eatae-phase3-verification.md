@@ -23,7 +23,7 @@ The cross-tab tests establish the requesting user's managed real session using t
 
 ## Quality gates
 
-227 tests passed before final retired-draft type cleanup; one expected Phase 4 webhook failure and six opt-in live skips. Format, lint, standard seed parity and automatic preview build passed. Exact final test count is recorded in roadmap after the final suite.
+Final suite: 227 tests passed, one expected Phase 4 webhook failure and six opt-in live skips. Format, lint, standard seed parity and automatic preview build passed.
 
 ## Follow-ups completed
 
