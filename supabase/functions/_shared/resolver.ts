@@ -5,7 +5,7 @@
  * Data: inject a server-only repository; userId MUST be from a verified JWT.
  * Read current ownership, purchase and subscription on every call; never cache access.
  */
-import { requiredSetting, SettingsUnavailableError, type SettingsRow } from "./settings";
+import { requiredSetting, SettingsUnavailableError, type SettingsRow } from "./settings.ts";
 
 export type Tier = "free" | "home_chef" | "pro_host";
 export interface MenuAccessFacts {
