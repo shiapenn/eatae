@@ -6,7 +6,7 @@
 - [x] Failing-test characterization of the downgrade flaw (`src/__tests__/subscriptionWebhook.flaw.test.ts`, `it.fails` — flips when Phase 4 lands the webhook).
 - [x] Reference fixture set + benchmark harness (`scripts/pdf-benchmark/`): 3/5/6/8/12 dishes, en/zh/mixed, card + recipe pack + fidelity probe per fixture.
 - [x] Local Chromium baseline captured: all 11 renders pass A4/page/font/text assertions; ~0.8–1.0 s per render; 152–488 KB per PDF.
-- [ ] Renderer benchmark: Cloudflare Browser Rendering vs Browserless, full en/zh/mixed fixtures; Api2Pdf only if both fail. Await benchmark-only credentials; does not block Phase 1. Deliver vendor menu-card PDFs, latency/concurrency/429 observations and fidelity-first decision.
+- [x] Renderer benchmark completed and owner reviewed: Cloudflare Browser Run primary, Browserless fallback; hosted outputs and observations retained, Phase 5 fixes recorded below.
 - [ ] Funnel baseline snapshot (test data).
 - [ ] Stripe test env: keys, test webhook endpoint + secret, dynamic payment methods (needs owner action in Stripe Dashboard).
 - [x] Seed-extraction script (from current code constants); idempotent, preserves operator values, CI seed diff and premium-ID parity tests.
@@ -43,12 +43,14 @@
 - [x] Hosted PDF benchmark reviewed: Cloudflare Browser Run primary, Browserless interface-compatible fallback. Cloudflare about 3.5× faster, one unpaced 429/Retry-After 10; owner will move to Workers Paid before launch. Phase 5 adapter must queue/pace, honor Retry-After and fall back on 429/timeout.
 - [x] Record Phase 5 acceptance: no WenQuanYiZenHei/system fallback glyphs, self-hosted intended fonts/static TrueType weights, production contrast comparison and explicit exact A4. No renderer/font changes in Phase 3.
 - [x] Benchmark questions: English recipe pages intentionally select English names while cards include Chinese subtitles; 4/7/8/11/16 page packs are old layout overflow, identical across vendors.
-- [ ] Correct verification stale benchmark/version wording and retain evidence archive v3.
-- [ ] Verify location/date visible before Share and explicit public-preview disclosure.
+- [x] Corrected verification stale benchmark/version wording; updated archive README and verification file in place at v3, all original raw captures byte-identical.
+- [x] Current-source browser verification: location/date visible above the menu, Share explicitly discloses public-preview fields; owner Export primary/Share secondary with no Save, shared Save signs in then clones. Auth-close timing fixed and rechecked, no runtime errors.
 - [x] Pre-P4 Stripe check: STRIPE_SECRET_KEY is a TEST key; STRIPE_WEBHOOK_SECRET is absent. No checkout sessions until owner confirms test webhook secret in place.
 - [x] P3 implementation: service-only atomic generation_requests claim/quota, user_id NOT NULL and retired-draft constraint, automatic save, durable replay/tombstones, form/request resume, cancel link, owner Export/Share/Purchased and shared login-clone; guest components/usage/keys/translations retired. Live double submission/replay produced one saved menu and weekly usage 1; guest endpoint HTTP 401.
-- [ ] P3 exit evidence: double submit / second tab / double OAuth return → one menu + one quota unit; guest generation rejected server-side; generate-login-resume with email confirmation in another tab; clone rate limit applies; reference check shows no guest code paths.
-- [ ] Pre-P4: report whether existing STRIPE_SECRET_KEY is test or live; no checkout sessions until test key + test STRIPE_WEBHOOK_SECRET confirmed.
+- [x] P3 server exit captures: concurrent duplicate submission 200/202 then same 200 result; second tab and double-return replay same menu/usage 1; fresh two-tab localStorage resume creates one menu and usage 1→2. Anonymous HTTP 401. Clone attempts 1–10 succeed; 11th rejects clone_rate_limit. No retired guest components/limits/storage/translation references remain.
+- [x] P3 confirmation-return session handling: actual selected session established in another browser tab resumes original and return tab to the same newly saved menu; no runtime errors. This tests session broadcast, not delivery/clicking of a real confirmation email.
+- [ ] P3 exit closure: normal preview still serves stale pre-edit source despite automatic build OK; current-source modules were substituted only for browser checks, all service calls were live. Actual signup/email-link delivery must be exercised with a newly confirmed account before Phase 3 is accepted. No signup credential or email link is available in this session.
+- [x] Pre-P4 key report: existing key is test, webhook secret absent. No checkout sessions created; owner will add test endpoint/secret after Phase 4 stripe-webhook deployment.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
 - [ ] P5 Export platform: export-menu, renderer adapter, private bucket, templates, visual regression.
 - [ ] P6 Paywall & surfaces.

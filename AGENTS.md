@@ -9,7 +9,7 @@
 - The runtime-independent access resolver is the only per-menu entitlement decision; inject verified identities and fresh server facts, prioritize owner paid purchases, deny non-owner recipes, and treat service failures as unavailable rather than access grants.
 - Live settings integration tests require an explicit opt-in and a tagged temporary subscriber provisioned and removed by privileged data tools; ordinary CI runs pure drift and resolver tests without mutating hosted settings.
 - Shared settings/event adapters remain runtime-independent and fail closed; events accept only allowlisted scalar metadata, never recipes or raw form input.
-- Persistence-time generation metadata is server-stamped and explicitly distinguishes unavailable generation-time measurements; generation orchestration will own complete provenance when moved server-side.
+- Generation provenance is server-stamped from request-bound model, settings/policy versions and measured latency at atomic persistence; clones and non-request rows explicitly retain unavailable generation-time measurements.
 - Admin monetization shell reuses existing table, tabs, dialog and button primitives and lazy admin locale resources; Phase 7 adds editing and guided Stripe price sync.
 - Benchmark renderer adapters share exact font-origin exceptions, preserve HTTP/Retry-After observations without automatic 4xx retries, and never log credential-bearing URLs or raw transport errors; production Phase 5 replaces font exceptions with embedded fonts.
 - Generated menu persistence is atomic and service-only: overview whitelists enter saved_menus, recipes enter client-inaccessible menu_recipes, and clients read recipe/teaser content exclusively through the fresh server resolver.
