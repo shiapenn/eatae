@@ -136,8 +136,12 @@ SELECT set_config('request.jwt.claim.sub', :other, true);
 SELECT t.raises(format('SELECT set_menu_shared(%L)', :'menu1'), 'non-owner cannot share someone else''s menu');
 SELECT set_config('request.jwt.claim.sub', :new, true);
 SELECT t.ok(set_menu_shared(:'menu1'), 'owner shares their menu');
-SELECT set_config('request.jwt.claim.sub', :other, true);
+SELECT t.raises(format('SELECT * FROM get_shared_menu_for(%L,%L)', :'menu1', :new), 'signed-in user cannot call the service shared reader');
+RESET ROLE; SET ROLE service_role;
 SELECT t.ok((SELECT input_data IS NULL AND budget IS NULL AND NOT is_owner FROM get_shared_menu_for(:'menu1', :other)), 'shared read hides private input from other users');
+SELECT t.ok((SELECT input_data IS NULL FROM get_shared_menu_for(:'menu1', NULL)), 'shared read hides private input from anonymous visitors');
+RESET ROLE; SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :other, true);
 SELECT clone_shared_menu(:'menu1') AS clone1 \gset
 RESET ROLE;
 SELECT t.ok((SELECT user_id=:other AND source_menu_id=:'menu1' AND budget=0 AND NOT (input_data ? 'specialIngredient') FROM saved_menus WHERE id=:'clone1'), 'clone is owned by the cloner and copies only public fields');
