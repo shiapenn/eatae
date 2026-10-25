@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { statSync } from "node:fs";
@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => ({
     {
       name: "eatae-source-freshness",
       apply: "serve",
-      configureServer(server) {
+      configureServer(server: ViteDevServer) {
         const servedMtimes = new Map<string, number>();
         server.middlewares.use((req, _res, next) => {
           const pathname = req.url?.split("?")[0];
