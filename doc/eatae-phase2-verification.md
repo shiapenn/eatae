@@ -1,12 +1,12 @@
 # Eatae — Phase 2 verification
 
-**Status: implementation complete; Phase 2 acceptance remains OPEN.**
+**Status: implementation and all required Phase 2 exit checks complete; submitted for product-owner acceptance.**
 
-The outstanding exit requirement is a raw shared-link response using the selected real ordinary-user account. Session minting for that account was refused by workspace permissions; no different account was substituted. Sign in as that account in the preview and request the remaining check. No passwords or tokens should be sent in chat.
+The selected ordinary-user account is now signed in. Its real identity was verified against auth, confirmed different from the menu owner and confirmed non-admin before any checks. The remaining raw shared-link and direct recipe-read captures passed; no different account was substituted and no roles or subscriptions were changed.
 
 ## Phase 1 follow-ups
 
-**Deployed RPC definition safeguard: PASS (the accepted minimum).** A fresh read-only comparison confirmed all four deployed bodies match repository migration bodies, including their administrator guards: `update_setting`, `rollback_setting`, `update_option`, `rollback_option_policy`. All are SECURITY DEFINER with a fixed public search path. Authenticated EXECUTE is intentionally allowed; the internal administrator guard decides writes. This is definition parity, not a live ordinary-user rejection claim.
+**Deployed RPC safeguard: PASS through a real ordinary-user session.** `nonAdminRpc.ts` successfully exercised the actual deployed `update_setting`, `rollback_setting`, `update_option` and `rollback_option_policy`: each returned SQLSTATE 42501 / `admin_required`. Separate raw HTTP captures show HTTP 403 for all four, without writes. Earlier deployed-body parity also passed: all four bodies match the repository, SECURITY DEFINER and fixed public search path. Authenticated EXECUTE is intentionally allowed; the internal administrator guard decides writes.
 
 Repeatable checks remain in `scripts/monetization/deployedDefinitions.ts` and `scripts/monetization/nonAdminRpc.ts`. The real-user script first verifies the token with auth and refuses an administrator session.
 
@@ -34,7 +34,7 @@ All named cases below are in `src/__tests__/resolver.test.ts` and passed:
 | Subscription offer off grants no tier benefits | `subscription toggle off grants no tier benefits and does not query subscription`; subscription-off matrix cases |
 | Existing Menu Pass remains honored with new sales off | `honors existing Menu Pass while new Menu Pass sales are off`; purchased-menu matrix cases |
 
-`phase2Content.test.ts` exercises actual server projections, labeled bounded teaser, paid full recipes, and no recipe repository calls for anonymous/other shared viewers. Automated other-viewer tests do not replace the outstanding real-session raw capture.
+`phase2Content.test.ts` exercises actual server projections, labeled bounded teaser, paid full recipes, and no recipe repository calls for anonymous/other shared viewers. These tests are now supplemented by real ordinary-user HTTP and browser captures.
 
 ## Raw response evidence
 
@@ -47,7 +47,7 @@ The accompanying archive contains response status, selected response headers and
 | Direct owner recipe table query | `owner-recipes.http` | HTTP 403; permission denied |
 | Anonymous shared endpoint | `anon-shared-menu.http` | HTTP 200; shared whitelist, no private input or recipe objects |
 | Anonymous shared browser content | `anon-shared-browser-content.http` | HTTP 200; content mode `none`, dishes empty |
-| Another logged-in user shared link | **NOT CAPTURED** | Blocked by selected account session availability |
+| Another logged-in user shared link | `other-user-shared-menu.http`, `other-user-menu-content.http`, `other-user-browser-content.http` | HTTP 200; shared whitelist; role shared_viewer, content mode none, dishes empty |
 | Free owner | `free-owner-content.http` | HTTP 200; mode `teaser`, `is_teaser: true`, bounded content |
 | Menu Pass owner | `paid-owner-content.http` | HTTP 200; mode `full`, full protected recipe |
 | Direct anon-key REST recipe attempt | `anon-rest-recipes.http` | HTTP 401; SQL permission-denied code 42501 |
@@ -57,10 +57,13 @@ The paid capture used one clearly tagged synthetic ledger purchase, not a Stripe
 
 Additional captures cover public-only clone input, admin-authorized recipes, anonymous admin denial, free export denial (403), paid export authorization (200, unlimited), and shared/private social-preview results (200/404). The functions gateway still returns crawler HTML as plain text; this known hosting constraint is not a recipe authorization failure.
 
+New ordinary-user captures also include `other-user-admin-menu-content.http` and `other-user-rest-recipes.http`, both HTTP 403, plus `non-admin-update_setting.http`, `non-admin-rollback_setting.http`, `non-admin-update_option.http` and `non-admin-rollback_option_policy.http`, each HTTP 403 / `admin_required`.
+
 ## Browser evidence
 
 - Owner menu rendered, View Recipe fetched server content, and the visible label reads **Recipe teaser · preview only**.
 - Anonymous shared page rendered all overview dishes with no recipe controls.
+- Real signed-in ordinary-user shared page rendered all overview dishes with no recipe/export controls; menu-content returned shared_viewer / none / empty dishes and there were no uncaught runtime errors.
 - Free Export PDF showed the existing access dialog; direct export authorization rejected with HTTP 403.
 - Synthetic Menu Pass owner downloaded a 996,031-byte legacy menu-card PDF only after HTTP 200 unlimited authorization. No weekly PDF quota was consumed by that authorization.
 - Administrator menu search returned HTTP 200 and opened the existing export dialog; no uncaught errors.
@@ -94,7 +97,7 @@ QA afterwards created one original menu and one unshared clone: current totals a
 
 ## Remaining work
 
-**Phase 2 acceptance:** obtain the selected ordinary-user session through preview sign-in, run `scripts/monetization/phase2OtherUser.ts`, attach its raw captures, and only then close the phase. The script is read-only, verifies the authenticated identity differs from the owner and is non-admin, and captures shared/content/admin/REST responses without credentials. Phase 1's real non-admin RPC script can run with the same selected session.
+**Phase 2 verification is complete.** Both repeatable real-user scripts passed with the selected signed-in account; all required raw captures are included in version 2. The capture script was corrected to assert the admin denial body has no menu/content, rather than treating an expected missing menu as a script failure. No application access rule was changed. Product-owner acceptance and instructions for the next phase remain separate from verification.
 
 **Hosted benchmark:** await confirmation that `BROWSERLESS_API_KEY`, `CF_ACCOUNT_ID` and `CF_API_TOKEN` are present. No hosted run or vendor PDFs are claimed. Cloudflare versus Browserless, full Chinese/mixed fixtures, fidelity first, remains unchanged.
 
