@@ -18,6 +18,7 @@
 - Administrator recipe review uses a separate JWT/role-authorized server reader; ordinary content never gains admin-based entitlement overrides.
 - Shared clones construct input only from public fields, never copy source private context; export authorization resolves current menu access and consumes tier quota before download, skipping quota for Menu Pass.
 - Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; terminal and abandoned IDs remain tombstones so duplicate tabs never re-run AI or quota.
+- Pending request expiry reads an operator setting in cleanup and same-ID replay; terminalization preserves quota and tombstones and never depends on a scheduled cleanup to unblock retry.
 - Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.

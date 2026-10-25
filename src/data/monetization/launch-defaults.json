@@ -55,6 +55,14 @@
     "affects": ["recipe"],
     "auditOnly": false
   },
+  "generation.request_pending_expiry_minutes": {
+    "type": "int",
+    "value": 10,
+    "constraints": { "min": 1, "max": 60 },
+    "public": false,
+    "affects": ["generate-menu", "cleanup-draft-menus"],
+    "auditOnly": false
+  },
   "share.clone_rate_limit": {
     "type": "int",
     "value": 10,
