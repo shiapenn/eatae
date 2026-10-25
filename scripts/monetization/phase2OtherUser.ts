@@ -51,6 +51,13 @@ export async function captureOtherUser() {
     );
     assert.equal(response.status, endpoint === "admin-menu-content" ? 403 : 200);
     const result = JSON.parse(body);
+    if (endpoint === "admin-menu-content") {
+      assert.equal(result.error, "admin_required");
+      assert.equal(result.menu, undefined);
+      assert.equal(result.content, undefined);
+      continue;
+    }
+    assert.ok(result.menu, "Public read must return a menu overview");
     assert.ok(!JSON.stringify(result.menu).includes('"recipe"'));
     if (endpoint === "menu-content") {
       assert.equal(result.content.mode, "none");
