@@ -84,6 +84,9 @@ async function main(): Promise<void> {
   const rows: Row[] = [];
   const runs = argNumber("runs", 2);
   const concurrency = argNumber("concurrency", 1);
+  // Pacing between jobs (ms) to respect observed per-minute rate limits.
+  // This is not a retry loop: every job still runs at most once per run.
+  const delayMs = argNumber("delay-ms", 1, 60000) - 1;
   const observations: {
     renderer: string;
     state: string;
