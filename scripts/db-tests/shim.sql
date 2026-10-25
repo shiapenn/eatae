@@ -29,3 +29,8 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS
 $$ SELECT string_to_array(name, '/') $$;
 GRANT USAGE ON SCHEMA public, auth, extensions, storage TO anon, authenticated, service_role;
+-- Hosted default privileges (row-level rules and explicit REVOKEs then restrict access).
+-- Mirrors the hosted pg_default_acl so replayed grants equal the hosted grants.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
