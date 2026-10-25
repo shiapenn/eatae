@@ -731,6 +731,7 @@ export type Database = {
       }
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
+      clone_shared_menu: { Args: { p_source: string }; Returns: string }
       consume_usage_quota: {
         Args: { p_kind: string }
         Returns: {
@@ -860,6 +861,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_menu_shared: { Args: { p_menu: string }; Returns: boolean }
       update_option: {
         Args: {
           p_expected_version: number
