@@ -8,8 +8,8 @@
  *   No new worker, no new function, no changes to `index.ts`.
  * - **Data source**: fetchers call public backend endpoints only. Never put a
  *   service-role key in a worker — it ships to the edge.
- * - **Graceful degradation**: return `null` from `fetch` and the worker serves a
- *   neutral "not found" preview instead of failing the request.
+ * - **Graceful degradation**: return `null` from `fetch` and the worker passes
+ *   the request through to the app unchanged — never an empty or broken preview.
  */
 
 import type { OgPayload } from "./html";
@@ -30,8 +30,6 @@ export interface PreviewRoute<TData = unknown> {
   validate?: Record<string, (value: string) => boolean>;
   fetch: (params: Record<string, string>, env: Env) => Promise<TData | null>;
   template: (data: TData, ctx: { params: Record<string, string>; env: Env }) => OgPayload;
-  /** Title/description used when `fetch` returns null. */
-  fallback?: (ctx: { params: Record<string, string>; env: Env }) => OgPayload;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,14 +91,6 @@ const sharedMenuRoute: PreviewRoute<SharedMenuRow> = {
       image: defaultImage(env),
       url: `${env.SITE_URL}/menu/${params.id}`,
       type: "article",
-    };
-  },
-  fallback({ params, env }) {
-    return {
-      title: "Menu Not Found | Eatae",
-      description: "This menu may have been deleted or the link is invalid.",
-      image: defaultImage(env),
-      url: `${env.SITE_URL}/menu/${params.id}`,
     };
   },
 };

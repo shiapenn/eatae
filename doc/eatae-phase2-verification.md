@@ -1,8 +1,12 @@
 # Eatae — Phase 2 verification
 
-**Status: implementation and all required Phase 2 exit checks complete; submitted for product-owner acceptance.**
+**Status: Phase 2 accepted by the product owner. On acceptance review, the other-user captures were re-run fresh with the signed-in ordinary account (2026-10-25) and are included in evidence version 3.**
 
-The selected ordinary-user account is now signed in. Its real identity was verified against auth, confirmed different from the menu owner and confirmed non-admin before any checks. The remaining raw shared-link and direct recipe-read captures passed; no different account was substituted and no roles or subscriptions were changed.
+The selected ordinary-user account is signed in. Its real identity was verified against auth, confirmed different from the menu owner and confirmed non-admin before any checks. All shared-link, `menu-content`, admin-reader and direct REST recipe-read captures were re-run against the live deployment with this session and passed; no different account was substituted and no roles or subscriptions were changed.
+
+Two acceptance checks were added:
+1. **No non-owner path returns `input_data`.** Every non-owner capture (other-user and anonymous shared-menu/menu-content, both `menu-og` previews) was scanned and contains no `input_data`. The clone RPC response returns the clone's own safe input to the clone owner — an owner path — and contains only public whitelist fields.
+2. **Clones are built from the public whitelist only.** Migration 0013 constructs the clone input from public columns (location, date, diners, currency, language) with neutral defaults (budget 0, empty devices, empty special ingredient). Verified live: the source owner's input held budget 100 plus private fields (allergens, atmosphere, restrictions, cooking methods, custom preferences); the clone holds budget 0 and none of the private fields.
 
 ## Phase 1 follow-ups
 

@@ -5,13 +5,22 @@
 import worker from "../dist/worker.bundled.js";
 
 const MENU_ID = "37ed7f40-a7f2-4429-a786-a288e35eccfd";
+const UNSHARED_ID = "8640e7e8-bdda-4941-a8d2-2776051b3a2d";
 const realFetch = globalThis.fetch;
 let passthroughHits = 0;
 let lastPassthroughUrl = null;
 
-globalThis.fetch = async (input) => {
+globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : input.url;
   if (url.includes("/shared-menu")) {
+    const rawBody = init?.body ?? (typeof input === "string" ? undefined : input.body);
+    const body = JSON.parse(rawBody ?? "{}");
+    if (body.menuId === UNSHARED_ID) {
+      return new Response(JSON.stringify({ error: "shared_menu_not_found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     return new Response(
       JSON.stringify({
         menu: {
@@ -122,6 +131,27 @@ for (const [label, ua] of [
   check(
     "invalid id browser: URL untouched",
     passthroughHits === before + 1 && lastPassthroughUrl === "https://eatae.xyz/menu/not-a-uuid",
+    lastPassthroughUrl
+  );
+}
+
+// 9. bot on a valid-UUID menu whose endpoint 404s (unshared/deleted) -> passthrough
+{
+  const before = passthroughHits;
+  const r = await get(`/menu/${UNSHARED_ID}`, "facebookexternalhit/1.1");
+  const b = await r.text();
+  check(
+    "unshared menu: bot passthrough, no worker preview",
+    passthroughHits === before + 1 &&
+      r.status === 200 &&
+      !r.headers.get("x-social-preview") &&
+      b.includes("SPA shell") &&
+      !b.includes("Menu Not Found"),
+    lastPassthroughUrl
+  );
+  check(
+    "unshared menu: URL untouched",
+    lastPassthroughUrl === `https://eatae.xyz/menu/${UNSHARED_ID}`,
     lastPassthroughUrl
   );
 }

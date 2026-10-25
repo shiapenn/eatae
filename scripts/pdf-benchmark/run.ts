@@ -22,11 +22,11 @@ import type { PdfRenderer } from "./renderers";
 import { RendererFailure } from "./requestPolicy";
 
 const OUT_DIR = new URL("./out", import.meta.url).pathname;
-const argNumber = (name: string, fallback: number) => {
+const argNumber = (name: string, fallback: number, max = 3, min = 1) => {
   const raw = process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
   const number = raw === undefined ? fallback : Number(raw);
-  if (!Number.isInteger(number) || number < 1 || number > 3)
-    throw new Error(`Invalid ${name}: use 1–3`);
+  if (!Number.isInteger(number) || number < min || number > max)
+    throw new Error(`Invalid ${name}: use ${min}–${max}`);
   return number;
 };
 
@@ -84,6 +84,9 @@ async function main(): Promise<void> {
   const rows: Row[] = [];
   const runs = argNumber("runs", 2);
   const concurrency = argNumber("concurrency", 1);
+  // Pacing between jobs (ms) to respect observed per-minute rate limits.
+  // This is not a retry loop: every job still runs at most once per run.
+  const delayMs = argNumber("delay-ms", 0, 60000, 0);
   const observations: {
     renderer: string;
     state: string;
@@ -149,6 +152,8 @@ async function main(): Promise<void> {
       const worker = async () => {
         while (nextJob < jobs.length && !stop) {
           const job = jobs[nextJob++];
+          if (delayMs > 0 && nextJob > 1)
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
           const base = `${job.fixture}-${job.artifact}`;
           try {
             const { pdf, latencyMs, blockedRequests } = await renderer.render(job.html);

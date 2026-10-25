@@ -95,7 +95,13 @@ def main() -> None:
 
         text = extract_text(path) or ""
     except Exception:
-        text = ""
+        # pdfminer is optional; pypdf extraction is the fallback. Some Skia
+        # PDFs space-separate every glyph, so matching below normalizes
+        # whitespace rather than requiring exact substrings.
+        try:
+            text = "\n".join((p.extract_text() or "") for p in reader.pages)
+        except Exception:
+            text = ""
 
     result = {
         "file": path,
@@ -109,7 +115,8 @@ def main() -> None:
         "isolation_fetch": "loaded" if "FETCH-LOADED" in text else "failed" if "FETCH-FAILED" in text else "unknown",
     }
     if expect is not None:
-        result["expect_found"] = expect in text
+        compact = re.sub(r"\s+", "", text)
+        result["expect_found"] = expect in text or re.sub(r"\s+", "", expect) in compact
     if expect_cjk:
         result["cjk_found"] = bool(re.search(r"[\u4e00-\u9fff]", text))
     print(json.dumps(result, ensure_ascii=False))
