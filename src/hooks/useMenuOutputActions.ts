@@ -56,8 +56,13 @@ export function useMenuOutputActions({
   }, [user, menuId, isOwner, navigate, t.messages.failedToSaveMenu]);
 
   useEffect(() => {
+    if (user && isOwner && menuId && localStorage.getItem(PENDING_CLONE_KEY) === menuId) {
+      localStorage.removeItem(PENDING_CLONE_KEY);
+      setShowAuthModal(false);
+      return;
+    }
     if (user && menuId && localStorage.getItem(PENDING_CLONE_KEY) === menuId) void performClone();
-  }, [user, menuId, performClone]);
+  }, [user, menuId, isOwner, performClone]);
 
   const handleSaveMenu = () => {
     if (!menuId || isOwner) return;
