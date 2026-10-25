@@ -1,5 +1,15 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Blocking preview regressions (before further Phase 3 evidence)
+
+- [ ] Verify visible build stamp on the unmodified preview before every browser check; keep stamp in captures.
+- [ ] Reproduce/fix location detect and typing in EN/ZH with console/network evidence and regression tests.
+- [ ] Reproduce/fix all library menu reads and fresh generated-menu reads for the ordinary owner.
+- [ ] Verify logged-out Generate → sign-in → animation → saved menu; four free preferences must never invoke generation.
+- [ ] Verify forced failures leave a recoverable, enabled form; add regression tests.
+- [ ] Complete Phase 3 raw safeguards, settings, clone/share screenshots, v1 archive and email-confirmation instructions.
+- [ ] Phase 3 acceptance waits for the owner's actual email-confirmation test. No publishing, Phase 4 or checkout sessions.
+
 ## Phase 0: Preparation (in progress)
 
 - [x] Plan saved to `doc/eatae-monetization-modernization-plan.md` with the three confirmations applied (clone cap 20/day, 24-month event retention, vendor selected in Phase 0).

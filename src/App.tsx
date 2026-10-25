@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { HelmetProvider } from "react-helmet-async";
 import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
+import { BuildStamp } from "@/components/BuildStamp";
 
 import Index from "./pages/Index";
 import MenuView from "./pages/MenuView";
@@ -62,6 +63,8 @@ const ErrorFallback = () => (
 );
 
 const App = () => (
+  <>
+  <BuildStamp />
   <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
@@ -124,6 +127,7 @@ const App = () => (
       </QueryClientProvider>
     </HelmetProvider>
   </Sentry.ErrorBoundary>
+  </>
 );
 
 export default App;
