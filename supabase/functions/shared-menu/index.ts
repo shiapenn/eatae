@@ -11,6 +11,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { sharedOverview } from "../_shared/menu-contract.ts";
 import { createAccessResolver } from "../_shared/resolver.ts";
+import { failureReference } from "../_shared/failure.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,6 +41,9 @@ Deno.serve(async (req) => {
       return json({ error: "Menu not found" }, 404);
     return json({ menu: sharedOverview(row) });
   } catch (err) {
-    return json({ error: "content_unavailable" }, 503);
+    const reference = failureReference("shared_menu_failed", err, {
+      origin: req.headers.get("Origin"),
+    });
+    return json({ error: "content_unavailable", reference }, 503);
   }
 });

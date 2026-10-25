@@ -1,7 +1,8 @@
-/** ## Modification Guide: contracts in menu-content-service; auth in menu-runtime; visual copy in lazy locales. */
+/** ## Modification Guide: contracts in menu-content-service; auth in menu-runtime; visual copy in lazy locales; failures carry a logged reference (failure.ts). */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
 import { menuContent } from "../_shared/menu-content-service.ts";
+import { failureReference } from "../_shared/failure.ts";
 Deno.serve(async (req) => {
   const cors = buildCorsHeaders(req);
   const json = (data: unknown, status = 200) =>
@@ -16,14 +17,22 @@ Deno.serve(async (req) => {
     });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  let menuId: unknown = null;
+  let viewerPresent = false;
   try {
-    const { menuId } = await req.json();
+    ({ menuId } = await req.json());
     if (!validMenuId(menuId)) return json({ error: "invalid_menu_id" }, 400);
     const { url, anonKey, repository } = serverEnvironment();
     const viewer = await verifiedViewer(req, url, anonKey);
+    viewerPresent = viewer !== null;
     const content = await menuContent(repository, viewer, menuId);
     return content ? json(content) : json({ error: "not_found" }, 404);
-  } catch {
-    return json({ error: "content_unavailable", code: "service_unavailable" }, 503);
+  } catch (error) {
+    const reference = failureReference("menu_content_failed", error, {
+      menu_id: typeof menuId === "string" ? menuId : null,
+      viewer_present: viewerPresent,
+      origin: req.headers.get("Origin"),
+    });
+    return json({ error: "content_unavailable", code: "service_unavailable", reference }, 503);
   }
 });

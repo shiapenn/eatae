@@ -1,7 +1,8 @@
-/** ## Modification Guide: current access/quota logic is in the runtime-independent export-authorization module; never render before approval. */
+/** ## Modification Guide: current access/quota logic is in the runtime-independent export-authorization module; never render before approval; failures carry a logged reference. */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
 import { authorizeMenuExport } from "../_shared/export-authorization.ts";
+import { failureReference } from "../_shared/failure.ts";
 Deno.serve(async (req) => {
   const cors = buildCorsHeaders(req);
   const json = (body: unknown, status = 200) =>
@@ -19,7 +20,10 @@ Deno.serve(async (req) => {
     if (!validMenuId(menuId)) return json({ allowed: false, error: "invalid_menu_id" }, 400);
     const result = await authorizeMenuExport(repository, viewer, menuId);
     return json(result.body, result.status);
-  } catch {
-    return json({ allowed: false, error: "export_unavailable" }, 503);
+  } catch (error) {
+    const reference = failureReference("menu_export_authorization_failed", error, {
+      origin: req.headers.get("Origin"),
+    });
+    return json({ allowed: false, error: "export_unavailable", reference }, 503);
   }
 });
