@@ -11,16 +11,30 @@ import { describe, expect, it, vi } from "vitest";
 import { MenuRepository } from "../../supabase/functions/_shared/menu-repository";
 import { menuContent } from "../../supabase/functions/_shared/menu-content-service";
 import { authorizeMenuExport } from "../../supabase/functions/_shared/export-authorization";
-import { runGeneration, type GenerationStore } from "../../supabase/functions/_shared/generation-service";
+import {
+  runGeneration,
+  type GenerationStore,
+} from "../../supabase/functions/_shared/generation-service";
 import { AccessUnavailableError } from "../../supabase/functions/_shared/resolver";
 import { isAllowedOrigin } from "../../supabase/functions/_shared/cors";
 import { classifyServiceFailure, shouldRetainGenerationRequest } from "../lib/serviceErrors";
 
 type Persona = "new" | "free_used" | "weekly_limit" | "active_sub" | "canceled_sub" | "admin";
-const PERSONAS: Persona[] = ["new", "free_used", "weekly_limit", "active_sub", "canceled_sub", "admin"];
+const PERSONAS: Persona[] = [
+  "new",
+  "free_used",
+  "weekly_limit",
+  "active_sub",
+  "canceled_sub",
+  "admin",
+];
 const MENU = "11111111-1111-4111-8111-111111111111";
 const REQUEST = "22222222-2222-4222-8222-222222222222";
-const RECIPE = { ingredients: ["a", "b", "c", "SECRET_INGREDIENT"], steps: ["s1", "SECRET_STEP"], tips: "SECRET_TIP" };
+const RECIPE = {
+  ingredients: ["a", "b", "c", "SECRET_INGREDIENT"],
+  steps: ["s1", "SECRET_STEP"],
+  tips: "SECRET_TIP",
+};
 const setting = (key: string, value: unknown) => [key, { key, value, version: 1 }] as const;
 
 function repositoryFor(persona: Persona, opts: { shared?: boolean; failSettings?: boolean } = {}) {
@@ -38,7 +52,12 @@ function repositoryFor(persona: Persona, opts: { shared?: boolean; failSettings?
     is_shared: opts.shared ?? false,
     budget: 120,
     input_data: { language: "en", private: "PRIVATE_INPUT" },
-    menu_data: { carteBlanche: { phrase: "P" }, manifesto: ["m"], dishes: [{ name: "d" }], totalCost: 5 },
+    menu_data: {
+      carteBlanche: { phrase: "P" },
+      manifesto: ["m"],
+      dishes: [{ name: "d" }],
+      totalCost: 5,
+    },
   }));
   repository.recipes = vi.fn(async () => [{ dish_index: 0, recipe: RECIPE }]);
   repository.settings = vi.fn(async () => {
@@ -70,7 +89,12 @@ function storeFor(persona: Persona): GenerationStore & { menus: number } {
     menus: 0,
     begin: vi.fn(async () =>
       persona === "weekly_limit"
-        ? { state: "rejected", error: "quota_exceeded", statusCode: 429, quota: { used: 3, quota: 3 } }
+        ? {
+            state: "rejected",
+            error: "quota_exceeded",
+            statusCode: 429,
+            quota: { used: 3, quota: 3 },
+          }
         : { state: "started" }
     ),
     finish: vi.fn(async () => {
@@ -91,7 +115,10 @@ const generate = (persona: Persona, store = storeFor(persona)) =>
     inputHash: "h".repeat(64),
     provenance: {},
     store,
-    generate: async () => ({ overview: { dishes: [{}] }, recipes: [{ dish_index: 0, recipe: RECIPE }] }),
+    generate: async () => ({
+      overview: { dishes: [{}] },
+      recipes: [{ dish_index: 0, recipe: RECIPE }],
+    }),
   });
 
 describe.each(PERSONAS)("launch path: %s", (persona) => {
@@ -121,7 +148,11 @@ describe.each(PERSONAS)("launch path: %s", (persona) => {
   });
 
   it("another signed-in user on the shared link: overview only", async () => {
-    const content = await menuContent(repositoryFor(persona, { shared: true }), "someone-else", MENU);
+    const content = await menuContent(
+      repositoryFor(persona, { shared: true }),
+      "someone-else",
+      MENU
+    );
     expect(content?.access.role).toBe("shared_viewer");
     expect(JSON.stringify(content)).not.toMatch(/SECRET|PRIVATE_INPUT/);
   });

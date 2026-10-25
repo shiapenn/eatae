@@ -10,12 +10,7 @@
  * - Data: reads only the error body fields `error`, `code` and `reference`.
  */
 export type ServiceFailureKind =
-  | "not_found"
-  | "limit_reached"
-  | "rate_limited"
-  | "restricted"
-  | "invalid"
-  | "unavailable";
+  "not_found" | "limit_reached" | "rate_limited" | "restricted" | "invalid" | "unavailable";
 
 export interface ServiceFailure {
   kind: ServiceFailureKind;
