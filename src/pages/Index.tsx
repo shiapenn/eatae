@@ -71,10 +71,12 @@ const Index = () => {
   const [menuInput, setMenuInput] = useState<MenuInput | null>(initial.menuInput);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   // Refs for managing async operations safely
   const generationIdRef = useRef<number>(0);
   const activeRequestRef = useRef<string | null>(null);
+  const autoResumedRequestRef = useRef<string | null>(null);
 
   // 1. Handle OAuth Redirect Errors & Params
   useEffect(() => {
@@ -119,6 +121,7 @@ const Index = () => {
       const currentGenId = ++generationIdRef.current;
 
       setMenuInput(input);
+      setGenerationError(null);
       setAppState("generating");
       window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -150,7 +153,11 @@ const Index = () => {
             }
           }
           // A timeout/503 can follow a committed menu; retry with the same ID.
-          if (ctx && ctx.status < 500) clearPendingGeneration(requestId);
+          if (
+            (ctx && ctx.status < 500) ||
+            message === "generation_failed" ||
+            message === "generation_abandoned"
+          ) clearPendingGeneration(requestId);
           throw new Error(
             message === "quota_exceeded"
               ? t.messages.weeklyLimitReached
@@ -172,7 +179,9 @@ const Index = () => {
         if (currentGenId !== generationIdRef.current) return;
 
         console.error("Chef Error:", error);
-        toast.error(error instanceof Error ? error.message : t.messages.somethingWentWrong);
+        const message = error instanceof Error ? error.message : t.messages.somethingWentWrong;
+        setGenerationError(message);
+        toast.error(message);
         // Never leave a blank screen: only return to the menu if one exists.
         setAppState("input");
       } finally {
@@ -184,6 +193,7 @@ const Index = () => {
       t.messages.somethingWentWrong,
       t.messages.weeklyLimitReached,
       t.messages.failedToGenerateMenu,
+      t.messages.premiumOptionRestricted,
     ]
   );
 
@@ -196,6 +206,10 @@ const Index = () => {
     }
     const pending = readPendingGeneration();
     if (!pending || !user) return;
+    // Resume once per mounted request. Locale/profile rerenders must not replay
+    // an ambiguous failure; only an explicit Retry may do that.
+    if (autoResumedRequestRef.current === pending.requestId) return;
+    autoResumedRequestRef.current = pending.requestId;
     setShowAuthModal(false);
     void generateMenu(pending);
   }, [user, authLoading, generateMenu, navigate]);
@@ -226,6 +240,7 @@ const Index = () => {
       return;
     }
     setMenuInput(input);
+    setGenerationError(null);
     if (!user) {
       setAuthModalMode("signin");
       setShowAuthModal(true);
@@ -243,6 +258,7 @@ const Index = () => {
     }
     activeRequestRef.current = null;
     setShowAuthModal(false);
+    setGenerationError(null);
     setAppState("input");
   };
 
@@ -285,7 +301,21 @@ const Index = () => {
       <div className={`flex-1 flex flex-col min-h-0 ${!isGenerating ? "pt-16" : ""}`}>
         {appState === "hero" && <BookFlipContainer onStart={handleStart} />}
 
-        {appState === "input" && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
+        {appState === "input" && (
+          <>
+            {generationError && (
+              <div role="alert" className="mx-auto w-full max-w-2xl px-4 pt-6 text-destructive">
+                <p>{generationError}</p>
+                <Button variant="outline" size="sm" onClick={() => {
+                  const pending = readPendingGeneration();
+                  if (pending) void generateMenu(pending);
+                  else if (menuInput) handleGenerate(menuInput);
+                }}>{t.common.retry}</Button>
+              </div>
+            )}
+            <InputForm onGenerate={handleGenerate} initialInput={menuInput} />
+          </>
+        )}
 
         {appState === "generating" && (
           <div>

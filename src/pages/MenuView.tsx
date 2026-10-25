@@ -49,7 +49,8 @@ export default function MenuView() {
   const { t } = useLanguage();
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"not_found" | "unavailable" | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
   const [purchased, setPurchased] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -59,11 +60,12 @@ export default function MenuView() {
   useEffect(() => {
     if (authLoading) return;
     if (!menuId) {
-      setError("Menu not found");
+      setError("not_found");
       setLoading(false);
       return;
     }
 
+    let cancelled = false;
     const fetchMenu = async () => {
       setLoading(true);
       setError(null);
@@ -74,8 +76,10 @@ export default function MenuView() {
           body: { menuId },
         });
 
+        if (cancelled) return;
         if (fetchError || !data?.menu) {
-          setError("Menu not found");
+          const status = (fetchError as { context?: Response } | null)?.context?.status;
+          setError(status === 404 || data?.error === "not_found" ? "not_found" : "unavailable");
           if (fetchError) console.error("Fetch error:", fetchError);
           return;
         }
@@ -84,14 +88,15 @@ export default function MenuView() {
         setPurchased(data.access?.reason === "paid_menu");
       } catch (err) {
         console.error("Error fetching menu:", err);
-        setError("Failed to load menu");
+        if (!cancelled) setError("unavailable");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchMenu();
-  }, [menuId, user?.id, authLoading]);
+    return () => { cancelled = true; };
+  }, [menuId, user?.id, authLoading, retryCount]);
 
   const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);
@@ -157,12 +162,14 @@ export default function MenuView() {
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
             <h1 className="text-2xl font-serif text-charcoal">
-              {t.menuView?.notFound || "Menu Not Found"}
+              {error === "unavailable" ? t.menuView.unavailable : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {t.menuView?.notFoundDescription ||
-                "This menu may have been deleted or the link is invalid."}
+              {error === "unavailable" ? t.menuView.unavailableDescription : t.menuView.notFoundDescription}
             </p>
+            <Button data-testid="retry-menu" variant="outline" onClick={() => setRetryCount((count) => count + 1)}>
+              {t.common.retry}
+            </Button>
             <Button variant="hero" onClick={() => navigate("/")}>
               {t.menuView?.createNew || "Create a New Menu"}
             </Button>

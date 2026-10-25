@@ -768,6 +768,7 @@
     "switchToMonthly": "Switch to Monthly"
   },
   "common": {
+    "retry": "Try again",
     "cancel": "Cancel",
     "processing": "Processing...",
     "confirm": "Confirm",
@@ -1032,6 +1033,8 @@
     "close": "Close"
   },
   "menuView": {
+    "unavailable": "Menu temporarily unavailable",
+    "unavailableDescription": "Your menu could not be loaded. Please try again; your saved menu has not been removed.",
     "notFound": "Menu Not Found",
     "notFoundDescription": "This menu may have been deleted or the link is invalid.",
     "createNew": "Create a New Menu"

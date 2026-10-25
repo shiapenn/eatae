@@ -686,6 +686,7 @@
     "switchToMonthly": "切换到月付"
   },
   "common": {
+    "retry": "重试",
     "cancel": "取消",
     "processing": "处理中...",
     "confirm": "确认",
@@ -950,6 +951,8 @@
     "close": "关闭"
   },
   "menuView": {
+    "unavailable": "菜单暂时无法加载",
+    "unavailableDescription": "暂时无法加载您的菜单。请重试；已保存的菜单并未被删除。",
     "notFound": "菜单未找到",
     "notFoundDescription": "此菜单可能已被删除或链接无效。",
     "createNew": "创建新菜单"
