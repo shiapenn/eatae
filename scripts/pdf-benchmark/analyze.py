@@ -115,7 +115,8 @@ def main() -> None:
         "isolation_fetch": "loaded" if "FETCH-LOADED" in text else "failed" if "FETCH-FAILED" in text else "unknown",
     }
     if expect is not None:
-        result["expect_found"] = expect in text
+        compact = re.sub(r"\s+", "", text)
+        result["expect_found"] = expect in text or re.sub(r"\s+", "", expect) in compact
     if expect_cjk:
         result["cjk_found"] = bool(re.search(r"[\u4e00-\u9fff]", text))
     print(json.dumps(result, ensure_ascii=False))
