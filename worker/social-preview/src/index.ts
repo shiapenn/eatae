@@ -49,11 +49,9 @@ export default {
 
     try {
       const data = await route.fetch(params, env);
-      if (data == null) {
-        const fallback = route.fallback?.({ params, env });
-        if (!fallback) return passthrough(request);
-        return htmlResponse(renderPreviewHtml(fallback), 404);
-      }
+      // Resource gone or not public (e.g. an unshared menu): hand the request
+      // to the app exactly as received. Never serve an empty or broken preview.
+      if (data == null) return passthrough(request);
       return htmlResponse(renderPreviewHtml(route.template(data, { params, env })));
     } catch (err) {
       console.error("[social-preview] failed:", err);

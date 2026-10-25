@@ -8,8 +8,8 @@
  *   No new worker, no new function, no changes to `index.ts`.
  * - **Data source**: fetchers call public backend endpoints only. Never put a
  *   service-role key in a worker — it ships to the edge.
- * - **Graceful degradation**: return `null` from `fetch` and the worker serves a
- *   neutral "not found" preview instead of failing the request.
+ * - **Graceful degradation**: return `null` from `fetch` and the worker passes
+ *   the request through to the app unchanged — never an empty or broken preview.
  */
 
 import type { OgPayload } from "./html";
