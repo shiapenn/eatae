@@ -41,7 +41,6 @@ function getLanguageCode(lang: SiteLanguage): string {
 
 // Track script loading state globally
 let scriptLoadPromise: Promise<void> | null = null;
-let currentScriptLanguage: string | null = null;
 let sdkUnavailable = false;
 
 async function loadGooglePlacesScript(language: string, apiKey: string): Promise<void> {
@@ -53,7 +52,6 @@ async function loadGooglePlacesScript(language: string, apiKey: string): Promise
 
   // Create new script loading promise
   if (!scriptLoadPromise) {
-    currentScriptLanguage = language;
     scriptLoadPromise = new Promise((resolve, reject) => {
       const fail = () => {
         sdkUnavailable = true;
@@ -96,6 +94,7 @@ export function useGooglePlaces({
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const listenerRef = useRef<google.maps.MapsEventListener | null>(null);
   const lastLanguageRef = useRef<SiteLanguage | null>(null);
+  const recoveryObserverRef = useRef<MutationObserver | null>(null);
   const selectRef = useRef(onPlaceSelect);
   selectRef.current = onPlaceSelect;
   const typesRef = useRef(types);
@@ -205,7 +204,7 @@ export function useGooglePlaces({
       if (input) {
         // The Google auth-error handler disables the host input asynchronously.
         // Reassert manual editing after that handler as well as immediately.
-        const enable = () => { input.disabled = false; input.removeAttribute("disabled"); };
+        const enable = () => { if (input.hasAttribute("disabled")) input.removeAttribute("disabled"); };
         enable();
         const observer = new MutationObserver(enable);
         observer.observe(input, { attributes: true, attributeFilter: ["disabled"] });
