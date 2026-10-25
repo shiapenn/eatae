@@ -22,11 +22,11 @@ import type { PdfRenderer } from "./renderers";
 import { RendererFailure } from "./requestPolicy";
 
 const OUT_DIR = new URL("./out", import.meta.url).pathname;
-const argNumber = (name: string, fallback: number) => {
+const argNumber = (name: string, fallback: number, max = 3) => {
   const raw = process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
   const number = raw === undefined ? fallback : Number(raw);
-  if (!Number.isInteger(number) || number < 1 || number > 3)
-    throw new Error(`Invalid ${name}: use 1–3`);
+  if (!Number.isInteger(number) || number < 1 || number > max)
+    throw new Error(`Invalid ${name}: use 1–${max}`);
   return number;
 };
 
