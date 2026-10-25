@@ -1,4 +1,12 @@
 {
+  "sharing.public_base_url": {
+    "type": "ref",
+    "value": "https://eatae.xyz",
+    "constraints": {},
+    "public": true,
+    "affects": ["share", "menu-og", "worker"],
+    "auditOnly": false
+  },
   "offers.menu_pass.enabled": {
     "type": "bool",
     "value": true,
