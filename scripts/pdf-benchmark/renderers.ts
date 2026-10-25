@@ -7,7 +7,8 @@
  *
  * Secrets come from the environment only — never hardcode keys:
  *  - BROWSERLESS_API_KEY
- *  - CF_ACCOUNT_ID + CF_API_TOKEN (Browser Rendering Write only)
+ *  - CF_ACCOUNT_ID + CF_API_TOKEN (Browser Run - Edit only; the product was
+ *    renamed from "Browser Rendering" and the endpoint is now /browser-run/pdf)
  *  - API2PDF_API_KEY
  */
 
@@ -138,7 +139,7 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
     const started = performance.now();
     const pdf = await vendorPdf(
       this.name,
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/pdf`,
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-run/pdf`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
