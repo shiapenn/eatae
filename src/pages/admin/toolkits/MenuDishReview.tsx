@@ -106,9 +106,12 @@ export default function MenuDishReview() {
     }
 
     try {
-      const { data: response, error: fetchError } = await supabase.functions.invoke("admin-menu-content", {
-        body: { menuId },
-      });
+      const { data: response, error: fetchError } = await supabase.functions.invoke(
+        "admin-menu-content",
+        {
+          body: { menuId },
+        }
+      );
       const data = response?.menu as MenuRecord | undefined;
 
       if (fetchError) {
@@ -120,7 +123,10 @@ export default function MenuDishReview() {
         return;
       }
 
-      if (!data) { setError("Menu not found. Please check the ID and try again."); return; }
+      if (!data) {
+        setError("Menu not found. Please check the ID and try again.");
+        return;
+      }
       setMenuRecord({
         ...data,
         menu_data: data.menu_data as unknown as GeneratedMenu,
