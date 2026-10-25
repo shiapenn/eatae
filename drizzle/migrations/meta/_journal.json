@@ -57,6 +57,13 @@
       "when": 1792840457039,
       "tag": "0007_phase1_explicit_rpc_only_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792889494311,
+      "tag": "0008_phase2_protected_recipe_repository",
+      "breakpoints": true
     }
   ]
 }

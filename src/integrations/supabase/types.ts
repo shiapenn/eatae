@@ -229,6 +229,91 @@ export type Database = {
           },
         ]
       }
+      menu_purchases: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          menu_id: string | null
+          provider: string
+          provider_payment_ref: string | null
+          provider_session_id: string
+          refund_id: string | null
+          refund_reason: string | null
+          settings_version: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          menu_id?: string | null
+          provider?: string
+          provider_payment_ref?: string | null
+          provider_session_id: string
+          refund_id?: string | null
+          refund_reason?: string | null
+          settings_version?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          menu_id?: string | null
+          provider?: string
+          provider_payment_ref?: string | null
+          provider_session_id?: string
+          refund_id?: string | null
+          refund_reason?: string | null
+          settings_version?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_purchases_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menu_recipes: {
+        Row: {
+          dish_index: number
+          menu_id: string
+          recipe: Json
+        }
+        Insert: {
+          dish_index: number
+          menu_id: string
+          recipe?: Json
+        }
+        Update: {
+          dish_index?: number
+          menu_id?: string
+          recipe?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_recipes_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       option_catalog: {
         Row: {
           kind: string
@@ -432,9 +517,11 @@ export type Database = {
           generation_meta: Json
           id: string
           input_data: Json
+          is_shared: boolean
           location: string
           menu_data: Json
           menu_name: string
+          source_menu_id: string | null
           status: Database["public"]["Enums"]["menu_status"]
           updated_at: string
           user_id: string | null
@@ -450,9 +537,11 @@ export type Database = {
           generation_meta?: Json
           id?: string
           input_data: Json
+          is_shared?: boolean
           location: string
           menu_data: Json
           menu_name: string
+          source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
           user_id?: string | null
@@ -468,9 +557,11 @@ export type Database = {
           generation_meta?: Json
           id?: string
           input_data?: Json
+          is_shared?: boolean
           location?: string
           menu_data?: Json
           menu_name?: string
+          source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
           user_id?: string | null
