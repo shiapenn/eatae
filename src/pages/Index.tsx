@@ -154,7 +154,9 @@ const Index = () => {
           throw new Error(
             message === "quota_exceeded"
               ? t.messages.weeklyLimitReached
-              : t.messages.failedToGenerateMenu
+              : message === "premium_option_restricted"
+                ? t.messages.premiumOptionRestricted
+                : t.messages.failedToGenerateMenu
           );
         }
         if (data?.error) throw new Error(data.error);
