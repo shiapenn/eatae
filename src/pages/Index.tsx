@@ -22,6 +22,7 @@ import { getPendingMenuSave, clearPendingMenuSave } from "@/lib/pendingMenuSave"
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 type AppState = "hero" | "input" | "generating" | "output";
 
@@ -65,6 +66,7 @@ const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { incrementMenuGeneration } = useSubscription(user);
 
   // Seed all route-driven state synchronously from history.state — mount-only.
@@ -82,6 +84,7 @@ const Index = () => {
 
   // Refs for managing async operations safely
   const generationIdRef = useRef<number>(0);
+  const pendingGenerationRef = useRef<MenuInput | null>(null);
 
   // 1. Handle OAuth Redirect Errors & Params
   useEffect(() => {
@@ -166,36 +169,8 @@ const Index = () => {
         if (data?.error) throw new Error(data.error);
 
         if (data?.menu) {
-          // Create draft menu in database and get ID for permanent URL
-          const { data: savedMenu, error: saveError } = await supabase
-            .from("saved_menus")
-            .insert({
-              user_id: user?.id || null,
-              menu_name: data.menu.carteBlanche.phrase,
-              carte_blanche_phrase: data.menu.carteBlanche.phrase,
-              carte_blanche_symbol: data.menu.carteBlanche.symbol,
-              dining_date: input.date,
-              diners: input.persons,
-              location: input.location,
-              budget: input.budget,
-              currency: input.currency,
-              menu_data: data.menu as unknown as never,
-              input_data: input as unknown as never,
-              status: "draft" as const,
-            })
-            .select("id")
-            .single();
-
-          if (saveError) {
-            console.warn("Failed to create draft menu:", saveError);
-            // Continue without redirect - show menu inline
-            setGeneratedMenu(data.menu);
-            setMenuId(null);
-            setAppState("output");
-          } else {
-            // Navigate to the permanent menu URL
-            navigate(`/menu/${savedMenu.id}`, { replace: true });
-          }
+          if (typeof data.menuId !== "string") throw new Error(t.messages.somethingWentWrong);
+          navigate(`/menu/${data.menuId}`, { replace: true });
 
           // Track usage (subscription logic)
           try {
@@ -217,8 +192,19 @@ const Index = () => {
         setAppState(isRegenerate && generatedMenu ? "output" : "input");
       }
     },
-    [incrementMenuGeneration, user, navigate, generatedMenu]
+    [incrementMenuGeneration, navigate, generatedMenu, t.messages.somethingWentWrong]
   );
+
+  useEffect(() => {
+    if (!user) return;
+    const stored = localStorage.getItem("eatae_pending_generation_input");
+    const pending = pendingGenerationRef.current ?? (stored ? JSON.parse(stored) as MenuInput : null);
+    if (!pending) return;
+    pendingGenerationRef.current = null;
+    localStorage.removeItem("eatae_pending_generation_input");
+    setShowAuthModal(false);
+    void generateMenu(pending);
+  }, [user, generateMenu]);
 
   // Handlers
   const handleStart = () => {
@@ -226,7 +212,16 @@ const Index = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleGenerate = (input: MenuInput) => generateMenu(input, false);
+  const handleGenerate = (input: MenuInput) => {
+    if (!user) {
+      pendingGenerationRef.current = input;
+      localStorage.setItem("eatae_pending_generation_input", JSON.stringify(input));
+      setAuthModalMode("signin");
+      setShowAuthModal(true);
+      return;
+    }
+    void generateMenu(input, false);
+  };
 
   const handleRegenerate = () => {
     if (menuInput) generateMenu(menuInput, true);

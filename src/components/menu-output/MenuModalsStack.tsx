@@ -141,8 +141,7 @@ export function MenuModalsStack({
       {selectedDish &&
         user &&
         !showRecipeTeaser &&
-        !showRecipeAuthGate &&
-        subscription.canViewFullRecipes() && (
+        !showRecipeAuthGate && (
           <RecipeModal
             dish={selectedDish}
             language={input.language}

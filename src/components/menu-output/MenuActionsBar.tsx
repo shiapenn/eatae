@@ -21,6 +21,7 @@ interface MenuActionsBarProps {
   onRegenerate: () => void;
   feedbackState: ReturnType<typeof useMenuFeedback>;
   canCollectMenuFeedback: boolean;
+  isOwner?: boolean;
 }
 
 export function MenuActionsBar({
@@ -37,6 +38,7 @@ export function MenuActionsBar({
   onRegenerate,
   feedbackState,
   canCollectMenuFeedback,
+  isOwner = true,
 }: MenuActionsBarProps) {
   const { t } = useLanguage();
 
@@ -68,7 +70,7 @@ export function MenuActionsBar({
             </TooltipContent>
           )}
         </Tooltip>
-        <Button
+        {isOwner && <Button
           variant="outline"
           size="lg"
           className="w-full border-stone/20 hover:border-gold font-serif gap-2"
@@ -76,7 +78,7 @@ export function MenuActionsBar({
         >
           <Download className="w-4 h-4" />
           {t.menuOutput.exportPdf}
-        </Button>
+        </Button>}
       </div>
 
       <div className="flex flex-col items-center gap-4">
@@ -87,7 +89,7 @@ export function MenuActionsBar({
               onRatingClick={feedbackState.handleRatingClick}
             />
           )}
-          <ShareMenuPopover menu={menu} input={input} menuId={menuId} />
+          {isOwner && <ShareMenuPopover menu={menu} input={input} menuId={menuId} />}
           {!(user && menuSavedThisSession) && (
             <Tooltip>
               <TooltipTrigger asChild>

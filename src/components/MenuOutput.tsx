@@ -42,6 +42,7 @@ interface MenuOutputProps {
   menuId?: string;
   menuStatus?: MenuStatus;
   menuOwnerId?: string | null;
+  isOwner?: boolean;
 }
 
 export function MenuOutput({
@@ -54,6 +55,7 @@ export function MenuOutput({
   menuId,
   menuStatus,
   menuOwnerId: _menuOwnerId,
+  isOwner = true,
 }: MenuOutputProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -69,6 +71,7 @@ export function MenuOutput({
     isFromLibrary,
     menuId,
     menuStatus,
+    isOwner,
   });
 
   const feedbackState = useMenuFeedback(menuId ?? "");
@@ -122,6 +125,7 @@ export function MenuOutput({
           symbol={symbol}
           fontClass={fontClass}
           onViewRecipe={actions.handleViewRecipe}
+          showRecipes={isOwner && Boolean(menuId && user)}
         />
 
         <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
@@ -162,6 +166,7 @@ export function MenuOutput({
           onRegenerate={actions.handleRegenerate}
           feedbackState={feedbackState}
           canCollectMenuFeedback={canCollectMenuFeedback}
+          isOwner={isOwner}
         />
 
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">

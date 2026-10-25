@@ -33,10 +33,10 @@ export function RecipeTeaser({
   const ingredientsArray = Array.isArray(dish.recipe.ingredients)
     ? dish.recipe.ingredients
     : Object.entries(dish.recipe.ingredients).map(([name, qty]) => `${qty} ${name}`);
-  const teaserIngredients = ingredientsArray.slice(0, 2);
+  const teaserIngredients = ingredientsArray;
 
-  const teaserStep = dish.recipe.steps[0];
-  const hasMoreContent = ingredientsArray.length > 2 || dish.recipe.steps.length > 1;
+  const teaserSteps = dish.recipe.steps;
+  const hasMoreContent = true;
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
@@ -47,7 +47,8 @@ export function RecipeTeaser({
       <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
         {/* Header */}
         <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
-          <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
+          <div><h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
+            <p className="text-sm text-muted-foreground">{t.recipeTeaser.teaserLabel}</p></div>
           <button
             onClick={onClose}
             className="p-2 text-stone hover:text-charcoal transition-colors"
@@ -107,12 +108,12 @@ export function RecipeTeaser({
           {/* Teaser step - first step only */}
           <div>
             <h3 className="text-lg font-serif text-charcoal mb-3">{t.recipeModal.instructions}</h3>
-            <div className="flex gap-4">
+            {teaserSteps.map((teaserStep, index) => <div key={index} className="flex gap-4">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
-                1
+                {index + 1}
               </span>
               <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">{teaserStep}</p>
-            </div>
+            </div>)}
           </div>
 
           {/* Blurred preview indicator - shows there's more content */}

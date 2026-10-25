@@ -224,6 +224,7 @@
     "leave": "仍然离开"
   },
   "recipeTeaser": {
+    "teaserLabel": "食谱预览 · 非完整食谱",
     "techniquePreview": "技法预览",
     "plusPlating": "...还有摆盘逻辑、搭配和记忆融合。",
     "fullIngredients": "完整食材",
