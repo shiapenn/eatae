@@ -51,15 +51,11 @@ export function isAllowedOrigin(origin: string): boolean {
 export function resolveOrigin(req: Request): string {
   const origin = req.headers.get("Origin") ?? "";
   if (isAllowedOrigin(origin)) return origin;
-  if (origin)
-    console.warn(JSON.stringify({ level: "warn", event: "cors_origin_refused", origin }));
+  if (origin) console.warn(JSON.stringify({ level: "warn", event: "cors_origin_refused", origin }));
   return ALLOWED_ORIGINS[0];
 }
 
-export function buildCorsHeaders(
-  req: Request,
-  methods = "POST, OPTIONS"
-): Record<string, string> {
+export function buildCorsHeaders(req: Request, methods = "POST, OPTIONS"): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": resolveOrigin(req),
     "Access-Control-Allow-Headers": ALLOWED_HEADERS,

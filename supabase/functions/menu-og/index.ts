@@ -9,14 +9,13 @@
  *
  * ## Modification Guide
  * - **Design tweak**: edit `renderHtml` below — it is deliberately dependency-free.
- * - **Logic swap**: menu data comes from the public `get_shared_menu` RPC (the same
- *   RLS-checked path the app uses); swap the RPC name if the contract changes.
- * - **Data source**: called as `/functions/v1/menu-og/<menuId>`; the share link in
- *   `src/components/ShareMenuPopover.tsx` points here.
+ * - **Logic swap**: shared public overview comes from the service repository.
+ * - **Data source**: app_settings sharing.public_base_url is shared with Share and Worker.
  */
 
-const SITE_URL = "https://eatae.xyz";
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { serverEnvironment } from "../_shared/menu-runtime.ts";
+import { PUBLIC_BASE_URL_KEY, publicSiteBase } from "../_shared/public-site.ts";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function escapeHtml(value: string): string {
@@ -33,6 +32,7 @@ function renderHtml(opts: {
   description: string;
   canonical: string;
   redirect: string;
+  image: string;
 }): string {
   const title = escapeHtml(opts.title);
   const description = escapeHtml(opts.description);
@@ -54,14 +54,14 @@ function renderHtml(opts: {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${url}" />
-    <meta property="og:image" content="${DEFAULT_IMAGE}" />
+    <meta property="og:image" content="${escapeHtml(opts.image)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
-    <meta name="twitter:image" content="${DEFAULT_IMAGE}" />
+    <meta name="twitter:image" content="${escapeHtml(opts.image)}" />
 
     <meta http-equiv="refresh" content="0; url=${redirect}" />
   </head>
@@ -73,41 +73,47 @@ function renderHtml(opts: {
 `;
 }
 
-function htmlResponse(body: string, status = 200): Response {
+function htmlResponse(body: string, cors: Record<string, string>, status = 200): Response {
   return new Response(body, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      
+
       "X-Robots-Tag": "noindex, nofollow",
       "Cache-Control": "public, max-age=300",
-      "Access-Control-Allow-Origin": "*",
+      ...cors,
     },
   });
 }
 
 Deno.serve(async (req) => {
+  const cors = buildCorsHeaders(req, "GET, OPTIONS");
   if (req.method === "OPTIONS") {
     return new Response(null, {
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-      },
+      headers: cors,
     });
   }
 
+  const { repository } = serverEnvironment();
+  const settings = await repository.settings();
+  const SITE_URL = publicSiteBase(
+    settings.get(PUBLIC_BASE_URL_KEY)?.value,
+    req.headers.get("Origin") || req.url
+  );
+  const image = `${SITE_URL}/og-image.jpg`;
   const url = new URL(req.url);
   const menuId = url.pathname.split("/").filter(Boolean).pop() ?? "";
 
   if (!UUID_RE.test(menuId)) {
     return htmlResponse(
       renderHtml({
+        image,
         title: "Menu Not Found | Eatae",
         description: "This menu link is invalid or the menu has been deleted.",
         canonical: `${SITE_URL}/`,
         redirect: `${SITE_URL}/`,
       }),
+      cors,
       404
     );
   }
@@ -115,47 +121,29 @@ Deno.serve(async (req) => {
   const target = `${SITE_URL}/menu/${menuId}`;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceKey) throw new Error("configuration_unavailable");
-
-    // `get_shared_menu_for` is service-role only; it returns saved (public) menus
-    // and, with a viewer id, that viewer's own drafts. No viewer is passed here.
-    const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/get_shared_menu_for`, {
-      method: "POST",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ p_menu_id: menuId, p_viewer: null }),
-    });
-
-    if (!rpc.ok) {
-      console.error(`[MENU-OG] read unavailable [${rpc.status}]`);
-      throw new Error("rpc_failed");
-    }
-
-    const rows = (await rpc.json()) as Array<{
-      carte_blanche_phrase?: string | null;
-      location?: string | null;
-      dining_date?: string | null;
-      menu_data?: { dishes?: Array<{ name?: string }> } | null;
-    }>;
+    const record = await repository.record(menuId);
+    const rows = record?.is_shared === true && record.status === "saved" ? [record] : [];
 
     if (!Array.isArray(rows) || rows.length === 0) {
       return htmlResponse(
         renderHtml({
+          image,
           title: "Menu Not Found | Eatae",
           description: "This menu may have been deleted or the link is invalid.",
           canonical: target,
           redirect: target,
         }),
+        cors,
         404
       );
     }
 
-    const row = rows[0];
+    const row = rows[0] as {
+      carte_blanche_phrase?: string;
+      location?: string;
+      dining_date?: string;
+      menu_data?: { dishes?: Array<{ name?: string }> };
+    };
     const phrase = (row.carte_blanche_phrase || "Shared Menu").trim();
     const dateLabel = row.dining_date
       ? new Date(row.dining_date).toLocaleDateString("en-US", {
@@ -178,21 +166,25 @@ Deno.serve(async (req) => {
 
     return htmlResponse(
       renderHtml({
+        image,
         title: `${phrase} | Eatae`,
         description,
         canonical: target,
         redirect: target,
-      })
+      }),
+      cors
     );
   } catch (err) {
     console.error("[MENU-OG] error:", err);
     return htmlResponse(
       renderHtml({
+        image,
         title: "Shared Menu | Eatae",
         description: "A personalised menu crafted with Eatae.",
         canonical: target,
         redirect: target,
-      })
+      }),
+      cors
     );
   }
 });
