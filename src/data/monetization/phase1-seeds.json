@@ -3923,6 +3923,20 @@
       "audit_only": false
     },
     {
+      "key": "sharing.public_base_url",
+      "group_name": "sharing",
+      "value_type": "ref",
+      "value": "https://eatae.xyz",
+      "constraints": {},
+      "description": {
+        "en": "sharing.public_base_url",
+        "zh": "sharing.public_base_url"
+      },
+      "affects": ["share", "menu-og", "worker"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "subscription.home_chef.annual_price_cents",
       "group_name": "subscription",
       "value_type": "money_cents",
