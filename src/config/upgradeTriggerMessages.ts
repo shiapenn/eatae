@@ -16,11 +16,7 @@ export type UpgradeTriggerType =
   // Home Chef → Pro Host triggers
   | "pdf_capacity_reached"
   | "saved_menus_capacity"
-  | "professional_pattern"
-  // Auth-required triggers (for guests)
-  | "auth_required_recipe"
-  | "auth_required_save"
-  | "auth_required_pdf";
+  | "professional_pattern";
 
 export type TargetTier = "home_chef" | "pro_host";
 
@@ -259,70 +255,6 @@ export const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage>
     ctaText: "Go Pro Host",
     ctaKey: "upgradeTriggers.proPattern.cta",
     refundNote: true,
-  },
-  auth_required_recipe: {
-    title: "Unlock Full Recipes",
-    titleKey: "upgradeTriggers.authRecipe.title",
-    description:
-      "Create a free account to view complete recipes with ingredients and step-by-step instructions.",
-    descriptionKey: "upgradeTriggers.authRecipe.description",
-    valueProps: [
-      "Full ingredient lists with measurements",
-      "Step-by-step cooking instructions",
-      "Chef's tips and techniques",
-      "Save recipes to your collection",
-    ],
-    valuePropKeys: [
-      "upgradeTriggers.authRecipe.prop1",
-      "upgradeTriggers.authRecipe.prop2",
-      "upgradeTriggers.authRecipe.prop3",
-      "upgradeTriggers.authRecipe.prop4",
-    ],
-    ctaText: "Create Free Account",
-    ctaKey: "upgradeTriggers.authRecipe.cta",
-    refundNote: false,
-  },
-  auth_required_save: {
-    title: "Save Your Menus",
-    titleKey: "upgradeTriggers.authSave.title",
-    description: "Create a free account to save menus and access them anytime.",
-    descriptionKey: "upgradeTriggers.authSave.description",
-    valueProps: [
-      "Save menus to your collection",
-      "Access from any device",
-      "Share with friends and family",
-      "Build your recipe library",
-    ],
-    valuePropKeys: [
-      "upgradeTriggers.authSave.prop1",
-      "upgradeTriggers.authSave.prop2",
-      "upgradeTriggers.authSave.prop3",
-      "upgradeTriggers.authSave.prop4",
-    ],
-    ctaText: "Create Free Account",
-    ctaKey: "upgradeTriggers.authSave.cta",
-    refundNote: false,
-  },
-  auth_required_pdf: {
-    title: "Export Full PDF",
-    titleKey: "upgradeTriggers.authPdf.title",
-    description: "Create a free account to export PDFs with professional formatting.",
-    descriptionKey: "upgradeTriggers.authPdf.description",
-    valueProps: [
-      "Professional A4 templates",
-      "All dishes with full details",
-      "Print-ready formatting",
-      "Share as digital menu cards",
-    ],
-    valuePropKeys: [
-      "upgradeTriggers.authPdf.prop1",
-      "upgradeTriggers.authPdf.prop2",
-      "upgradeTriggers.authPdf.prop3",
-      "upgradeTriggers.authPdf.prop4",
-    ],
-    ctaText: "Create Free Account",
-    ctaKey: "upgradeTriggers.authPdf.cta",
-    refundNote: false,
   },
 };
 

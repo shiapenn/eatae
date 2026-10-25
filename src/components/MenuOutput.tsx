@@ -67,8 +67,18 @@ export function MenuOutput({
         </header>
 
         <div className="text-center mb-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
-          <span>{input.location}</span><span>{new Date(`${input.date}T12:00:00`).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US")}</span>
-          {purchased && <span className="inline-flex items-center gap-1 text-gold"><BadgeCheck className="w-4 h-4" />{t.menuOutput.purchased}</span>}
+          <span>{input.location}</span>
+          <span>
+            {new Date(`${input.date}T12:00:00`).toLocaleDateString(
+              language === "zh" ? "zh-CN" : "en-US"
+            )}
+          </span>
+          {purchased && (
+            <span className="inline-flex items-center gap-1 text-gold">
+              <BadgeCheck className="w-4 h-4" />
+              {t.menuOutput.purchased}
+            </span>
+          )}
         </div>
         <div className="text-center mb-12 sm:mb-20 opacity-0 animate-fade-up stagger-1">
           <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">

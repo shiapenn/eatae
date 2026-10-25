@@ -16,7 +16,13 @@ import { toast } from "sonner";
 import { AuthModal } from "@/components/AuthModal";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
-import { readPendingGeneration, writePendingGeneration, clearPendingGeneration, PENDING_CLONE_KEY, type PendingGeneration } from "@/lib/pendingGeneration";
+import {
+  readPendingGeneration,
+  writePendingGeneration,
+  clearPendingGeneration,
+  PENDING_CLONE_KEY,
+  type PendingGeneration,
+} from "@/lib/pendingGeneration";
 import { Button } from "@/components/ui/button";
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
@@ -26,7 +32,6 @@ import { useLanguage } from "@/i18n/LanguageContext";
 type AppState = "hero" | "input" | "generating" | "output";
 
 type IndexNavState = {
-  viewMenu?: { menu_data: GeneratedMenu; input_data: MenuInput };
   startInput?: boolean;
   prefillInput?: MenuInput;
 } | null;
@@ -42,14 +47,6 @@ function deriveInitialState(navState: IndexNavState): {
   generatedMenu: GeneratedMenu | null;
   isFromLibrary: boolean;
 } {
-  if (navState?.viewMenu) {
-    return {
-      appState: "output",
-      menuInput: navState.viewMenu.input_data,
-      generatedMenu: navState.viewMenu.menu_data,
-      isFromLibrary: true,
-    };
-  }
   if (navState?.startInput) {
     return {
       appState: "input",
@@ -72,7 +69,9 @@ const Index = () => {
   // one-shot cleaner below, so re-reading on every render isn't needed.
   const initial = useState(() => deriveInitialState(location.state as IndexNavState))[0];
 
-  const [appState, setAppState] = useState<AppState>(() => readPendingGeneration() ? "generating" : initial.appState);
+  const [appState, setAppState] = useState<AppState>(() =>
+    readPendingGeneration() ? "generating" : initial.appState
+  );
   const [menuInput, setMenuInput] = useState<MenuInput | null>(initial.menuInput);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
@@ -104,7 +103,7 @@ const Index = () => {
   //    preserving the rest of history.state keeps Router's internal key intact.
   useEffect(() => {
     const s = (window.history.state?.usr ?? null) as IndexNavState;
-    if (s && (s.viewMenu || s.startInput)) {
+    if (s && s.startInput) {
       window.history.replaceState(
         { ...window.history.state, usr: {} },
         "",
@@ -128,7 +127,9 @@ const Index = () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       try {
-        let result = await supabase.functions.invoke("generate-menu", { body: { input, requestId } });
+        let result = await supabase.functions.invoke("generate-menu", {
+          body: { input, requestId },
+        });
         while (result.data?.pending === true && currentGenId === generationIdRef.current) {
           await new Promise((resolve) => setTimeout(resolve, 2000));
           if (currentGenId !== generationIdRef.current) return;
@@ -181,7 +182,10 @@ const Index = () => {
   useEffect(() => {
     if (authLoading) return;
     const source = localStorage.getItem(PENDING_CLONE_KEY);
-    if (user && source) { navigate(`/menu/${source}`, { replace: true }); return; }
+    if (user && source) {
+      navigate(`/menu/${source}`, { replace: true });
+      return;
+    }
     const pending = readPendingGeneration();
     if (!pending || !user) return;
     setShowAuthModal(false);
@@ -192,7 +196,12 @@ const Index = () => {
     if (!authLoading && !user && readPendingGeneration()) setShowAuthModal(true);
   }, [user, authLoading]);
 
-  useEffect(() => () => { generationIdRef.current++; }, []);
+  useEffect(
+    () => () => {
+      generationIdRef.current++;
+    },
+    []
+  );
 
   // Handlers
   const handleStart = () => {
@@ -202,7 +211,12 @@ const Index = () => {
 
   const handleGenerate = (input: MenuInput) => {
     let pending: PendingGeneration;
-    try { pending = writePendingGeneration(input); } catch { toast.error(t.messages.somethingWentWrong); return; }
+    try {
+      pending = writePendingGeneration(input);
+    } catch {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     setMenuInput(input);
     if (!user) {
       setAuthModalMode("signin");
@@ -215,7 +229,10 @@ const Index = () => {
   const handleCancel = () => {
     generationIdRef.current++;
     const pending = readPendingGeneration();
-    if (pending) { setMenuInput(pending.input); clearPendingGeneration(pending.requestId); }
+    if (pending) {
+      setMenuInput(pending.input);
+      clearPendingGeneration(pending.requestId);
+    }
     activeRequestRef.current = null;
     setShowAuthModal(false);
     setAppState("input");
@@ -265,7 +282,11 @@ const Index = () => {
         {appState === "generating" && (
           <div>
             <GeneratingState onComplete={() => {}} />
-            <div className="fixed bottom-8 inset-x-0 text-center"><Button variant="link" size="sm" onClick={handleCancel}>{t.generating.cancel}</Button></div>
+            <div className="fixed bottom-8 inset-x-0 text-center">
+              <Button variant="link" size="sm" onClick={handleCancel}>
+                {t.generating.cancel}
+              </Button>
+            </div>
           </div>
         )}
       </div>

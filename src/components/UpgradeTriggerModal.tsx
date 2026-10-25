@@ -29,8 +29,6 @@ interface UpgradeTriggerModalProps {
   message: UpgradeTriggerMessage | null;
   currentTier: SubscriptionTier;
   onUpgrade: (tier: SubscriptionTier, isAnnual: boolean) => void;
-  onSignUp?: () => void;
-  isGuest?: boolean;
 }
 
 // Icons for different trigger types
@@ -45,9 +43,6 @@ const TRIGGER_ICONS: Partial<Record<UpgradeTriggerType, React.ReactNode>> = {
   pdf_capacity_reached: <Crown className="w-6 h-6" />,
   saved_menus_capacity: <Shield className="w-6 h-6" />,
   professional_pattern: <Crown className="w-6 h-6" />,
-  auth_required_recipe: <Sparkles className="w-6 h-6" />,
-  auth_required_save: <Shield className="w-6 h-6" />,
-  auth_required_pdf: <Crown className="w-6 h-6" />,
 };
 
 // Limit trigger types that should show "wait for reset" when at top tier
@@ -66,8 +61,6 @@ export function UpgradeTriggerModal({
   message,
   currentTier,
   onUpgrade,
-  onSignUp,
-  isGuest: _isGuest = false,
 }: UpgradeTriggerModalProps) {
   const { t, language: _language } = useLanguage();
   const [isAnnual, setIsAnnual] = useState(true); // Default to annual billing
@@ -76,7 +69,6 @@ export function UpgradeTriggerModal({
 
   const targetTier = context.targetTier;
   const targetConfig = getTierConfig(targetTier);
-  const isAuthTrigger = context.type.startsWith("auth_required_");
 
   // Detect if user is already at max tier and hitting a limit
   const isTopTierLimitReached =
@@ -146,11 +138,7 @@ export function UpgradeTriggerModal({
   const savingsPercent = targetConfig.annualSavingsPercent;
 
   const handleUpgrade = () => {
-    if (isAuthTrigger && onSignUp) {
-      onSignUp();
-    } else {
-      onUpgrade(targetTier, isAnnual);
-    }
+    onUpgrade(targetTier, isAnnual);
     onOpenChange(false);
   };
 
@@ -186,7 +174,7 @@ export function UpgradeTriggerModal({
           </ul>
 
           {/* Pricing toggle (only for paid upgrade triggers) */}
-          {!isAuthTrigger && (
+          {
             <div className="bg-muted/30 rounded-lg p-4 space-y-3">
               {/* Billing toggle */}
               <div className="flex items-center justify-center gap-2">
@@ -236,16 +224,7 @@ export function UpgradeTriggerModal({
                 )}
               </div>
             </div>
-          )}
-
-          {/* Free badge for auth triggers */}
-          {isAuthTrigger && (
-            <div className="flex items-center justify-center gap-2 py-2">
-              <span className="text-xs font-medium text-foreground bg-gold/10 px-3 py-1 rounded-full">
-                {t.authGate?.freeForever || "Free forever"}
-              </span>
-            </div>
-          )}
+          }
         </div>
 
         <div className="space-y-3">
@@ -259,11 +238,11 @@ export function UpgradeTriggerModal({
             className="w-full text-stone hover:text-charcoal"
             onClick={handleMaybeLater}
           >
-            {t.authGate?.maybeLater || "Maybe later"}
+            {t.upgradeTriggers.maybeLater}
           </Button>
 
           {/* Refund note */}
-          {message.refundNote && !isAuthTrigger && (
+          {message.refundNote && (
             <p className="text-xs text-center text-stone/70">
               {t.pricing?.moneyBackGuarantee || "30-day money-back guarantee"}
             </p>

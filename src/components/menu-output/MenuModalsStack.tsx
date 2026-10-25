@@ -9,26 +9,76 @@ import { RecipeTeaser } from "@/components/RecipeTeaser";
 import type { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
 type MenuActions = ReturnType<typeof useMenuOutputActions>;
-export function MenuModalsStack({ menu, input, symbol, user, actions }: {
-  menu: GeneratedMenu; input: MenuInput; symbol: string; user: User | null; actions: MenuActions;
+export function MenuModalsStack({
+  menu,
+  input,
+  symbol,
+  user,
+  actions,
+}: {
+  menu: GeneratedMenu;
+  input: MenuInput;
+  symbol: string;
+  user: User | null;
+  actions: MenuActions;
 }) {
-  return <>
-    <AuthModal open={actions.showAuthModal} onOpenChange={(open) => {
-      actions.setShowAuthModal(open);
-      if (!open && !user) localStorage.removeItem(PENDING_CLONE_KEY);
-    }} defaultMode="signin" />
-    <ExportPdfDialog open={actions.showExportPdfDialog} onOpenChange={actions.setShowExportPdfDialog}
-      menu={menu} input={input} currencySymbol={symbol} authorizeExport={actions.authorizeExport}
-      onExportSuccess={() => { void actions.subscription.refreshUsage(); }} />
-    <UpgradeTriggerModal open={actions.upgradeTriggers.showUpgradeModal}
-      onOpenChange={(open) => !open && actions.upgradeTriggers.closeUpgradeModal()}
-      context={actions.upgradeTriggers.triggerContext} message={actions.upgradeTriggers.triggerMessage}
-      currentTier={actions.subscription.subscription?.tier || "free"} onUpgrade={actions.handleUpgradeFromTrigger} />
-    {actions.selectedDish && user && !actions.showRecipeTeaser && <RecipeModal dish={actions.selectedDish}
-      language={input.language} onClose={() => actions.setSelectedDish(null)} />}
-    {actions.selectedDish && actions.showRecipeTeaser && user && <RecipeTeaser dish={actions.selectedDish}
-      language={input.language} onClose={() => { actions.setShowRecipeTeaser(false); actions.setSelectedDish(null); }}
-      onUpgrade={() => { actions.setShowRecipeTeaser(false); actions.setSelectedDish(null); actions.upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" }); }}
-      onMaybeLater={() => { actions.setShowRecipeTeaser(false); actions.setSelectedDish(null); }} />}
-  </>;
+  return (
+    <>
+      <AuthModal
+        open={actions.showAuthModal}
+        onOpenChange={(open) => {
+          actions.setShowAuthModal(open);
+          if (!open && !user) localStorage.removeItem(PENDING_CLONE_KEY);
+        }}
+        defaultMode="signin"
+      />
+      <ExportPdfDialog
+        open={actions.showExportPdfDialog}
+        onOpenChange={actions.setShowExportPdfDialog}
+        menu={menu}
+        input={input}
+        currencySymbol={symbol}
+        authorizeExport={actions.authorizeExport}
+        onExportSuccess={() => {
+          void actions.subscription.refreshUsage();
+        }}
+      />
+      <UpgradeTriggerModal
+        open={actions.upgradeTriggers.showUpgradeModal}
+        onOpenChange={(open) => !open && actions.upgradeTriggers.closeUpgradeModal()}
+        context={actions.upgradeTriggers.triggerContext}
+        message={actions.upgradeTriggers.triggerMessage}
+        currentTier={actions.subscription.subscription?.tier || "free"}
+        onUpgrade={actions.handleUpgradeFromTrigger}
+      />
+      {actions.selectedDish && user && !actions.showRecipeTeaser && (
+        <RecipeModal
+          dish={actions.selectedDish}
+          language={input.language}
+          onClose={() => actions.setSelectedDish(null)}
+        />
+      )}
+      {actions.selectedDish && actions.showRecipeTeaser && user && (
+        <RecipeTeaser
+          dish={actions.selectedDish}
+          language={input.language}
+          onClose={() => {
+            actions.setShowRecipeTeaser(false);
+            actions.setSelectedDish(null);
+          }}
+          onUpgrade={() => {
+            actions.setShowRecipeTeaser(false);
+            actions.setSelectedDish(null);
+            actions.upgradeTriggers.triggerUpgrade("recipe_access_limit", {
+              targetTier: "home_chef",
+            });
+          }}
+          onMaybeLater={() => {
+            actions.setShowRecipeTeaser(false);
+            actions.setSelectedDish(null);
+          }}
+        />
+      )}
+    </>
+  );
 }

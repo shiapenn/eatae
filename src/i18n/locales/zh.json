@@ -13,7 +13,6 @@
     "cta": "定制您的时令融合菜单",
     "trust1": "风土驱动食材",
     "trust2": "精准时令",
-    "trust3": "先创建，后决定",
     "flipTooltip": "阅读我们的故事"
   },
   "form": {
@@ -49,7 +48,8 @@
     "step2": "计算风味分子...",
     "step3": "优化预算分配...",
     "step4": "撰写您的叙事...",
-    "step5": "完成菜单组合..."
+    "step5": "完成菜单组合...",
+    "cancel": "取消"
   },
   "menuOutput": {
     "carteBlanche": "全权委托",
@@ -57,11 +57,9 @@
     "chefsNotes": "主厨笔记",
     "viewRecipe": "查看食谱",
     "saveMenu": "保存菜单",
-    "saved": "已保存",
     "exportPdf": "导出 PDF",
-    "regenerateHint": "使用相同输入重新生成",
-    "alreadySaved": "已保存。重新生成以保存新版本。",
-    "footerGenerated": "由 Eatae 生成"
+    "footerGenerated": "由 Eatae 生成",
+    "purchased": "已购买"
   },
   "library": {
     "title": "我的菜单",
@@ -190,7 +188,6 @@
     "failedToSaveMenu": "保存菜单失败",
     "failedToLoadMenus": "加载菜单失败",
     "failedToDeleteMenu": "删除菜单失败",
-    "menuRegenerated": "菜单已重新生成！",
     "failedToGenerateMenu": "生成菜单失败。请重试。",
     "signedOut": "已成功退出登录",
     "profileUpdated": "个人资料已更新",
@@ -198,13 +195,10 @@
     "failedToUpdateProfile": "更新个人资料失败",
     "passwordSet": "密码已设置。您现在可以使用邮箱和密码登录。",
     "failedToSetPassword": "设置密码失败",
-    "welcomeBack": "欢迎回来！点击“保存菜单”来保存您的菜单。",
-    "signedInClickSave": "已登录！再次点击“保存菜单”来保存。",
     "linkCopied": "链接已复制",
     "summaryCopied": "摘要已复制",
     "failedToCopyLink": "复制链接失败",
     "failedToCopySummary": "复制摘要失败",
-    "samplePdfDownloaded": "示例 PDF 已下载！",
     "failedToExportPdf": "导出 PDF 失败",
     "pleaseEnterEmail": "请输入您的邮箱",
     "pleaseEnterValidEmail": "请输入有效的邮箱",
@@ -216,12 +210,6 @@
     "passwordsDoNotMatch": "密码不匹配",
     "passwordTooShort": "密码至少需要6个字符",
     "displayNameTooLong": "显示名称不能超过30个字符"
-  },
-  "unsavedAlert": {
-    "title": "未保存的更改",
-    "description": "您的菜单有未保存的更改。确定要离开而不保存吗？",
-    "stay": "留下并保存",
-    "leave": "仍然离开"
   },
   "recipeTeaser": {
     "teaserLabel": "食谱预览 · 非完整食谱",
@@ -257,24 +245,6 @@
     "carteBlanche": "全权委托",
     "totalPerPerson": "每人总计",
     "generatedBy": "由 Eatae 生成"
-  },
-  "samplePdf": {
-    "title": "示例 PDF 预览",
-    "subtitle": "下载包含1道菜的预览",
-    "sampleIncludes": "示例包含：",
-    "carteBlanche": "全权委托",
-    "manifesto": "宣言",
-    "oneDishPreview": "1道菜预览",
-    "fullDishes": "完整菜品",
-    "costBreakdown": "成本明细",
-    "chefsNotes": "主厨笔记",
-    "downloadSamplePdf": "下载示例 PDF",
-    "wantFullPdf": "想要完整 PDF？",
-    "allDishesBreakdownTemplates": "所有菜品、成本明细和精美模板。",
-    "youreOnTheList": "您已在名单上！",
-    "fullAccessComingSoon": "完整访问即将开放。",
-    "earlyAccessPdf": "保证早期访问完整 PDF 导出。",
-    "reserveSpot": "预留位置"
   },
   "waitlist": {
     "chefFullRecipe": "主厨完整食谱",
@@ -313,7 +283,8 @@
     "diners": "用餐人数",
     "date": "日期",
     "budget": "预算",
-    "dishes": "菜品"
+    "dishes": "菜品",
+    "previewDisclosure": "公开链接和预览会显示您的用餐地点和日期。"
   },
   "atmosphere": {
     "seasonalAtmosphere": "季节氛围",
@@ -570,28 +541,6 @@
     "iAm16OrOlder": "我确认我已年满16岁",
     "pleaseAcceptTerms": "请接受条款以继续"
   },
-  "authGate": {
-    "freeForever": "永久免费",
-    "signUpToUnlock": "免费创建账户解锁",
-    "continueAsGuest": "以访客身份继续",
-    "signUpToSeeFullRecipe": "免费创建账户查看完整食谱",
-    "pdfPreviewTitle": "PDF 导出预览",
-    "pdfPreviewDescription": "查看您的菜单 PDF 效果",
-    "samplePreview": "示例预览",
-    "fullVersionIncludes": "完整版包含：",
-    "allDishes": "所有菜品及完整描述",
-    "elegantTemplates": "多种精美模板设计",
-    "costBreakdown": "主厨笔记和成本明细",
-    "printReady": "可打印 A4 格式",
-    "signUpForFullPdf": "免费创建账户获取完整 PDF",
-    "maybeLater": "稍后再说",
-    "ctaViewRecipe": "创建账户查看完整食谱",
-    "ctaSaveMenu": "创建账户保存此菜单",
-    "ctaExportPdf": "创建账户导出清晰PDF",
-    "ctaRegenerate": "创建账户刷新菜单",
-    "alreadyHaveAccount": "已有账户？",
-    "logIn": "登录"
-  },
   "navigation": {
     "loginToViewMenus": "登录以查看您的菜单",
     "createAccountToViewMenus": "免费创建账户以查看您的菜单",
@@ -837,42 +786,6 @@
       "prop4": "高频用户最佳价值",
       "cta": "升级到专业大厨"
     },
-    "authRecipe": {
-      "title": "解锁完整食谱",
-      "description": "创建免费账户查看完整食谱，包含食材和逐步说明。",
-      "prop1": "完整食材表及用量",
-      "prop2": "逐步烹饪说明",
-      "prop3": "大厨技巧和诀窍",
-      "prop4": "保存食谱到您的收藏",
-      "cta": "创建免费账户"
-    },
-    "authSave": {
-      "title": "保存您的菜单",
-      "description": "创建免费账户保存菜单，随时访问。",
-      "prop1": "保存菜单到您的收藏",
-      "prop2": "从任何设备访问",
-      "prop3": "与亲友分享",
-      "prop4": "建立您的食谱库",
-      "cta": "创建免费账户"
-    },
-    "authPdf": {
-      "title": "导出完整PDF",
-      "description": "创建免费账户导出专业格式的PDF。",
-      "prop1": "专业A4模板",
-      "prop2": "所有菜品完整详情",
-      "prop3": "打印就绪格式",
-      "prop4": "分享数字菜单卡",
-      "cta": "创建免费账户"
-    },
-    "authRegenerate": {
-      "title": "刷新您的菜单",
-      "description": "创建免费账户生成新菜单变体并跟踪使用情况。",
-      "prop1": "生成无限菜单变体",
-      "prop2": "跟踪您的每周使用情况",
-      "prop3": "保存您喜爱的菜单",
-      "prop4": "访问完整食谱和技巧",
-      "cta": "创建免费账户"
-    },
     "proHostPdfLimit": {
       "title": "哎呀！您本周的额度已用完。",
       "description": "别担心，慢慢来！您的额度将于每周一凌晨12点（UTC）重置。加油，下周再来！",
@@ -985,42 +898,6 @@
       "prop4": "高频用户最佳价值",
       "cta": "升级到专业大厨"
     },
-    "authRecipe": {
-      "title": "解锁完整食谱",
-      "description": "创建免费账户查看完整食谱，包含食材和逐步说明。",
-      "prop1": "完整食材表及用量",
-      "prop2": "逐步烹饪说明",
-      "prop3": "大厨技巧和诀窍",
-      "prop4": "保存食谱到您的收藏",
-      "cta": "创建免费账户"
-    },
-    "authSave": {
-      "title": "保存您的菜单",
-      "description": "创建免费账户保存菜单，随时访问。",
-      "prop1": "保存菜单到您的收藏",
-      "prop2": "从任何设备访问",
-      "prop3": "与亲友分享",
-      "prop4": "建立您的食谱库",
-      "cta": "创建免费账户"
-    },
-    "authPdf": {
-      "title": "导出完整PDF",
-      "description": "创建免费账户导出专业格式的PDF。",
-      "prop1": "专业A4模板",
-      "prop2": "所有菜品完整详情",
-      "prop3": "打印就绪格式",
-      "prop4": "分享数字菜单卡",
-      "cta": "创建免费账户"
-    },
-    "authRegenerate": {
-      "title": "刷新您的菜单",
-      "description": "创建免费账户生成新菜单变体并跟踪使用情况。",
-      "prop1": "生成无限菜单变体",
-      "prop2": "跟踪您的每周使用情况",
-      "prop3": "保存您喜爱的菜单",
-      "prop4": "访问完整食谱和技巧",
-      "cta": "创建免费账户"
-    },
     "proHostPdfLimit": {
       "title": "哎呀！您本周的额度已用完。",
       "description": "别担心，慢慢来！您的额度将于每周一凌晨12点（UTC）重置。加油，下周再来！",
@@ -1073,10 +950,6 @@
   "menuView": {
     "notFound": "菜单未找到",
     "notFoundDescription": "此菜单可能已被删除或链接无效。",
-    "createNew": "创建新菜单",
-    "draftMenu": "草稿菜单",
-    "saveToKeep": "保存此菜单以永久保留",
-    "claimMenu": "认领此菜单",
-    "claimDescription": "登录以将此菜单保存到您的收藏中"
+    "createNew": "创建新菜单"
   }
 }

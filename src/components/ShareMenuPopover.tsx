@@ -74,7 +74,8 @@ ${menuUrl}`;
               className="gap-2"
               aria-label={t.shareMenu.shareMenu}
             >
-              <Share2 className="w-4 h-4" />{t.shareMenu.shareMenu}
+              <Share2 className="w-4 h-4" />
+              {t.shareMenu.shareMenu}
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>

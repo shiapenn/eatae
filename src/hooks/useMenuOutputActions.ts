@@ -16,8 +16,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
 
-export function useMenuOutputActions({ menu, user, menuId, isOwner = true }: {
-  menu: GeneratedMenu; user: User | null; menuId?: string; isOwner?: boolean;
+export function useMenuOutputActions({
+  menu,
+  user,
+  menuId,
+  isOwner = true,
+}: {
+  menu: GeneratedMenu;
+  user: User | null;
+  menuId?: string;
+  isOwner?: boolean;
 }) {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -31,15 +39,20 @@ export function useMenuOutputActions({ menu, user, menuId, isOwner = true }: {
   const saving = useRef(false);
   const performClone = useCallback(async () => {
     if (!user || !menuId || isOwner || saving.current) return;
-    saving.current = true; setIsSaving(true);
+    saving.current = true;
+    setIsSaving(true);
     try {
       const { data, error } = await supabase.rpc("clone_shared_menu", { p_source: menuId });
       if (error || typeof data !== "string") throw error ?? new Error("clone_failed");
       localStorage.removeItem(PENDING_CLONE_KEY);
       setShowAuthModal(false);
       navigate(`/menu/${data}`, { replace: true });
-    } catch { toast.error(t.messages.failedToSaveMenu); }
-    finally { saving.current = false; setIsSaving(false); }
+    } catch {
+      toast.error(t.messages.failedToSaveMenu);
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
   }, [user, menuId, isOwner, navigate, t.messages.failedToSaveMenu]);
 
   useEffect(() => {
@@ -49,41 +62,78 @@ export function useMenuOutputActions({ menu, user, menuId, isOwner = true }: {
   const handleSaveMenu = () => {
     if (!menuId || isOwner) return;
     if (!user) {
-      try { localStorage.setItem(PENDING_CLONE_KEY, menuId); }
-      catch { toast.error(t.messages.somethingWentWrong); return; }
-      setShowAuthModal(true); return;
+      try {
+        localStorage.setItem(PENDING_CLONE_KEY, menuId);
+      } catch {
+        toast.error(t.messages.somethingWentWrong);
+        return;
+      }
+      setShowAuthModal(true);
+      return;
     }
     void performClone();
   };
   const handleExportPDF = async () => {
     if (!user || !menuId || !isOwner) return;
     const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
-    if (error || !data?.access) { toast.error(t.messages.somethingWentWrong); return; }
+    if (error || !data?.access) {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     if (data.access.pdf !== "clean") {
-      upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" }); return;
+      upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" });
+      return;
     }
     setShowExportPdfDialog(true);
   };
   const authorizeExport = async (): Promise<boolean> => {
     if (!user || !menuId || !isOwner) return false;
-    const { data, error } = await supabase.functions.invoke("authorize-menu-export", { body: { menuId } });
-    if (error || data?.allowed !== true) { toast.error(t.messages.somethingWentWrong); return false; }
+    const { data, error } = await supabase.functions.invoke("authorize-menu-export", {
+      body: { menuId },
+    });
+    if (error || data?.allowed !== true) {
+      toast.error(t.messages.somethingWentWrong);
+      return false;
+    }
     return true;
   };
   const handleViewRecipe = async (dish: Dish) => {
     if (!user || !menuId || !isOwner) return;
     setSelectedDish(null);
     const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
-    if (error || !data?.content || data.content.mode === "none") { toast.error(t.messages.somethingWentWrong); return; }
+    if (error || !data?.content || data.content.mode === "none") {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     const index = menu.dishes.indexOf(dish);
-    const content = data.content.dishes.find((entry: { dish_index: number }) => entry.dish_index === index);
-    if (!content) { toast.error(t.messages.somethingWentWrong); return; }
+    const content = data.content.dishes.find(
+      (entry: { dish_index: number }) => entry.dish_index === index
+    );
+    if (!content) {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     setShowRecipeTeaser(data.content.mode === "teaser");
     setSelectedDish({ ...dish, recipe: content.recipe });
   };
-  const handleUpgradeFromTrigger = (_tier: SubscriptionTier, _isAnnual: boolean) => navigate("/pricing");
-  return { subscription, upgradeTriggers, selectedDish, setSelectedDish, showRecipeTeaser,
-    setShowRecipeTeaser, isSaving, showAuthModal, setShowAuthModal, showExportPdfDialog,
-    setShowExportPdfDialog, handleExportPDF, authorizeExport, handleSaveMenu, handleViewRecipe,
-    handleUpgradeFromTrigger };
+  const handleUpgradeFromTrigger = (_tier: SubscriptionTier, _isAnnual: boolean) =>
+    navigate("/pricing");
+  return {
+    subscription,
+    upgradeTriggers,
+    selectedDish,
+    setSelectedDish,
+    showRecipeTeaser,
+    setShowRecipeTeaser,
+    isSaving,
+    showAuthModal,
+    setShowAuthModal,
+    showExportPdfDialog,
+    setShowExportPdfDialog,
+    handleExportPDF,
+    authorizeExport,
+    handleSaveMenu,
+    handleViewRecipe,
+    handleUpgradeFromTrigger,
+  };
 }

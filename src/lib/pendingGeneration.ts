@@ -7,13 +7,26 @@
 import type { MenuInput } from "@/types/menu";
 export const PENDING_GENERATION_KEY = "eatae_generation_request_v1";
 export const PENDING_CLONE_KEY = "eatae_shared_save_v1";
-export interface PendingGeneration { requestId: string; input: MenuInput; createdAt: number }
+export interface PendingGeneration {
+  requestId: string;
+  input: MenuInput;
+  createdAt: number;
+}
 export function readPendingGeneration(): PendingGeneration | null {
   try {
     const value = JSON.parse(localStorage.getItem(PENDING_GENERATION_KEY) ?? "null");
-    if (!value || typeof value.requestId !== "string" || typeof value.createdAt !== "number" || !value.input || typeof value.input.location !== "string") return null;
+    if (
+      !value ||
+      typeof value.requestId !== "string" ||
+      typeof value.createdAt !== "number" ||
+      !value.input ||
+      typeof value.input.location !== "string"
+    )
+      return null;
     return value as PendingGeneration;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 export function writePendingGeneration(input: MenuInput): PendingGeneration {
   const existing = readPendingGeneration();
@@ -23,5 +36,6 @@ export function writePendingGeneration(input: MenuInput): PendingGeneration {
   return pending;
 }
 export function clearPendingGeneration(requestId: string) {
-  if (readPendingGeneration()?.requestId === requestId) localStorage.removeItem(PENDING_GENERATION_KEY);
+  if (readPendingGeneration()?.requestId === requestId)
+    localStorage.removeItem(PENDING_GENERATION_KEY);
 }
