@@ -152,6 +152,59 @@ export type Database = {
         }
         Relationships: []
       }
+      generation_requests: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          input_hash: string
+          menu_id: string | null
+          provenance: Json
+          quota_counted: boolean
+          quota_result: Json | null
+          request_id: string
+          response_status: number | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          input_hash: string
+          menu_id?: string | null
+          provenance?: Json
+          quota_counted?: boolean
+          quota_result?: Json | null
+          request_id: string
+          response_status?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          input_hash?: string
+          menu_id?: string | null
+          provenance?: Json
+          quota_counted?: boolean
+          quota_result?: Json | null
+          request_id?: string
+          response_status?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generation_requests_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_events: {
         Row: {
           anon_session_id: string | null
@@ -515,6 +568,7 @@ export type Database = {
           diners: number
           dining_date: string
           generation_meta: Json
+          generation_request_id: string | null
           id: string
           input_data: Json
           is_shared: boolean
@@ -524,7 +578,7 @@ export type Database = {
           source_menu_id: string | null
           status: Database["public"]["Enums"]["menu_status"]
           updated_at: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           budget: number
@@ -535,6 +589,7 @@ export type Database = {
           diners: number
           dining_date: string
           generation_meta?: Json
+          generation_request_id?: string | null
           id?: string
           input_data: Json
           is_shared?: boolean
@@ -544,7 +599,7 @@ export type Database = {
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           budget?: number
@@ -555,6 +610,7 @@ export type Database = {
           diners?: number
           dining_date?: string
           generation_meta?: Json
+          generation_request_id?: string | null
           id?: string
           input_data?: Json
           is_shared?: boolean
@@ -564,7 +620,7 @@ export type Database = {
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -721,6 +777,15 @@ export type Database = {
       }
     }
     Functions: {
+      begin_generation_request: {
+        Args: {
+          p_input_hash: string
+          p_provenance: Json
+          p_request: string
+          p_user: string
+        }
+        Returns: Json
+      }
       check_rate_limit: {
         Args: { p_key: string; p_max_count: number; p_window_seconds: number }
         Returns: {
@@ -731,6 +796,7 @@ export type Database = {
       }
       cleanup_expired_payment_contexts: { Args: never; Returns: undefined }
       cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
+      cleanup_generation_requests: { Args: never; Returns: number }
       clone_shared_menu: { Args: { p_source: string }; Returns: string }
       consume_usage_quota: {
         Args: { p_kind: string }
@@ -761,6 +827,21 @@ export type Database = {
         Returns: string
       }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      fail_generation_request: {
+        Args: { p_request: string; p_user: string }
+        Returns: undefined
+      }
+      finish_generation_request: {
+        Args: {
+          p_input: Json
+          p_latency: number
+          p_overview: Json
+          p_recipes: Json
+          p_request: string
+          p_user: string
+        }
+        Returns: Json
+      }
       get_effective_limits: {
         Args: never
         Returns: {
