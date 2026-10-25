@@ -95,7 +95,13 @@ def main() -> None:
 
         text = extract_text(path) or ""
     except Exception:
-        text = ""
+        # pdfminer is optional; pypdf extraction is the fallback. Some Skia
+        # PDFs space-separate every glyph, so matching below normalizes
+        # whitespace rather than requiring exact substrings.
+        try:
+            text = "\n".join((p.extract_text() or "") for p in reader.pages)
+        except Exception:
+            text = ""
 
     result = {
         "file": path,
