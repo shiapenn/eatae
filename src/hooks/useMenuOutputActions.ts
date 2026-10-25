@@ -64,6 +64,7 @@ export function useMenuOutputActions({
   const [menuSavedThisSession, setMenuSavedThisSession] = useState(isFromLibrary);
 
   const performSave = async (userId: string) => {
+    if (user?.id !== userId) return;
     setIsSaving(true);
     try {
       if (menuId && menuStatus === "draft") {
@@ -159,7 +160,7 @@ export function useMenuOutputActions({
       setPendingAction("export_pdf");
       return;
     }
-    if (subscription.usage && subscription.limits) {
+    if (isOwner && subscription.usage && subscription.limits) {
       const currentTier = subscription.subscription?.tier || "free";
       if (
         upgradeTriggers.checkPdfExportLimit(subscription.usage, subscription.limits, currentTier)

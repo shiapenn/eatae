@@ -90,7 +90,7 @@ export function MenuActionsBar({
             />
           )}
           {isOwner && <ShareMenuPopover menu={menu} input={input} menuId={menuId} />}
-          {!(user && menuSavedThisSession) && (
+          {isOwner && !(user && menuSavedThisSession) && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

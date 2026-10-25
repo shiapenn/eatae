@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ShareMenuPopoverProps {
   menu: GeneratedMenu;
@@ -25,6 +26,9 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const handleCopyLink = async () => {
     setCopyingLink(true);
     try {
+      if (!menuId) throw new Error("Menu required");
+      const { error } = await supabase.rpc("set_menu_shared", { p_menu: menuId });
+      if (error) throw error;
       // Share on the app's own domain. The `menu-og` edge function renders real
       // OG tags for this menu, but the functions gateway forces
       // `Content-Type: text/plain` + `nosniff`, so preview bots will not parse
