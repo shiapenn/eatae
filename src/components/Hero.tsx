@@ -41,7 +41,7 @@ export function Hero({ onStart }: HeroProps) {
         </div>
 
         {/* Trust indicators */}
-        <div className="mt-6 sm:mt-10 w-full max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 lg:gap-10 text-xs sm:text-sm text-stone opacity-0 animate-fade-up stagger-4">
+        <div className="mt-6 sm:mt-10 w-full max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6 lg:gap-10 text-xs sm:text-sm text-stone opacity-0 animate-fade-up stagger-4">
           <span className="flex items-center justify-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
             {t.hero.trust1}
@@ -49,10 +49,6 @@ export function Hero({ onStart }: HeroProps) {
           <span className="flex items-center justify-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
             {t.hero.trust2}
-          </span>
-          <span className="flex items-center justify-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
-            {t.hero.trust3}
           </span>
         </div>
       </div>

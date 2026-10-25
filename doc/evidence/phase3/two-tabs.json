@@ -1,0 +1,30 @@
+{
+  "before": {
+    "weekly_menus": 1
+  },
+  "after": {
+    "usage": {
+      "weekly_menus": 2
+    },
+    "menus": [
+      {
+        "id": "daf57cbb-83d8-42f8-a2c9-135f0692551a",
+        "status": "saved",
+        "generation_meta": {
+          "model": "google/gemini-2.5-flash",
+          "language": "en",
+          "input_hash": "12a86c6d8eb27bf3550929a3a73c887d",
+          "latency_ms": 33655,
+          "stamp_source": "generation",
+          "settings_version": "catalog.policy_ref:1,copy.billing.freeFeatures:1,copy.billing.homeChefFeatures:1,copy.billing.menuGenerations:1,copy.billing.nextRenewal:1,copy.billing.pdfExports:1,copy.billing.proHostFeatures:1,copy.billing.resetsMonday:1,copy.billing.savedMenus:1,copy.billing.storageLimits:1,copy.billing.storageNote:1,copy.billing.thisWeek:1,copy.billing.total:1,copy.billing.unlimited:1,copy.billing.usageThisWeek:1,copy.export.carteBlanche:1,copy.export.chooseTemplate:1,copy.export.description:1,copy.export.export:1,copy.export.exporting:1,copy.export.generatedBy:1,copy.export.preview:1,copy.export.templates:1,copy.export.title:1,copy.export.totalPerPerson:1,copy.pricing.andSave18:1,copy.pricing.annual:1,copy.pricing.cancelAnytime:1,copy.pricing.chooseYourPlan:1,copy.pricing.currentPlan:1,copy.pricing.currentPlanTooltip:1,copy.pricing.downgradeTo:1,copy.pricing.features.freeMenusPerWeek:1,copy.pricing.features.freeSavedMenus:1,copy.pricing.features.fullRecipes:1,copy.pricing.features.homeChefCleanPdfs:1,copy.pricing.features.homeChefMenusPerWeek:1,copy.pricing.features.homeChefSavedMenus:1,copy.pricing.features.proHostCleanPdfs:1,copy.pricing.features.proHostMenusPerWeek:1,copy.pricing.features.proHostSavedMenus:1,copy.pricing.features.teaserRecipes:1,copy.pricing.features.watermarkedPdf:1,copy.pricing.getStarted:1,copy.pricing.getStartedFree:1,copy.pricing.manageSubscription:1,copy.pricing.moneyBackGuarantee:1,copy.pricing.month:1,copy.pricing.monthly:1,copy.pricing.mostPopular:1,copy.pricing.orUpgradeToProHost:1,copy.pricing.perMonth:1,copy.pricing.questionsAboutBilling:1,copy.pricing.refundPolicy:1,copy.pricing.returnToMenu:1,copy.pricing.save:1,copy.pricing.saveUpTo:1,copy.pricing.securePayment:1,copy.pricing.selectPlan:1,copy.pricing.subscription:1,copy.pricing.subscriptionCanceled:1,copy.pricing.subscriptionSuccess:1,copy.pricing.subtitle:1,copy.pricing.switchToAnnual:1,copy.pricing.tasteTheMagic:1,copy.pricing.tiers.free:1,copy.pricing.tiers.homeChef:1,copy.pricing.tiers.proHost:1,copy.pricing.upgradeDowngradeNote:1,copy.pricing.upgradeTo:1,copy.pricing.view30DayRefundPolicy:1,copy.pricing.year:1,copy.trigger.complex_preferences.cta:1,copy.trigger.complex_preferences.description:1,copy.trigger.complex_preferences.title:1,copy.trigger.menu_generation_limit.cta:1,copy.trigger.menu_generation_limit.description:1,copy.trigger.menu_generation_limit.title:1,copy.trigger.pdf_export.cta:1,copy.trigger.pdf_export.description:1,copy.trigger.pdf_export.title:1,copy.trigger.pdf_limit.cta:1,copy.trigger.pdf_limit.description:1,copy.trigger.pdf_limit.title:1,copy.trigger.premium_equipment.cta:1,copy.trigger.premium_equipment.description:1,copy.trigger.premium_equipment.title:1,copy.trigger.recipe_access.cta:1,copy.trigger.recipe_access.description:1,copy.trigger.recipe_access.title:1,events.retention_months:1,exports.dish_pack.audience:1,exports.dish_pack.enabled:1,exports.menu_card.audience:1,exports.menu_card.enabled:1,exports.menu_data.audience:1,exports.menu_data.enabled:1,exports.menu_pdf.audience:1,exports.menu_pdf.enabled:13,exports.retention_days:1,exports.signed_url_ttl_seconds:41,limits.free.weekly_menus:1,limits.free.weekly_pdfs:2,limits.home_chef.weekly_menus:1,limits.home_chef.weekly_pdfs:1,limits.pro_host.weekly_menus:1,limits.pro_host.weekly_pdfs:1,offers.menu_pass.currency:1,offers.menu_pass.display_name:13,offers.menu_pass.enabled:15,offers.menu_pass.price_cents:13,offers.subscription.enabled:29,options.free_max_preferences:1,share.clone_daily_cap:1,share.clone_rate_limit:1,subscription.home_chef.annual_price_cents:1,subscription.home_chef.annual_price_id:1,subscription.home_chef.annual_product_id:1,subscription.home_chef.monthly_price_cents:1,subscription.home_chef.monthly_price_id:1,subscription.home_chef.monthly_product_id:1,subscription.pro_host.annual_price_cents:1,subscription.pro_host.annual_price_id:1,subscription.pro_host.annual_product_id:1,subscription.pro_host.monthly_price_cents:1,subscription.pro_host.monthly_price_id:1,subscription.pro_host.monthly_product_id:1,teaser.ingredient_count:1,teaser.step_count:1,triggers.complex_preferences.enabled:1,triggers.complex_preferences.offers:1,triggers.menu_generation_limit.enabled:1,triggers.menu_generation_limit.offers:1,triggers.pdf_export.enabled:1,triggers.pdf_export.offers:1,triggers.pdf_limit.enabled:1,triggers.pdf_limit.offers:1,triggers.premium_equipment.enabled:1,triggers.premium_equipment.offers:1,triggers.recipe_access.enabled:1,triggers.recipe_access.offers:1",
+          "generator_version": "phase3",
+          "option_policy_version": 1,
+          "persistence_settings_version": "bec6e80f29e41b82c6b24f360ac59213",
+          "persistence_option_policy_version": 1
+        }
+      }
+    ]
+  },
+  "requestId": "91941668-cc40-4fc0-a154-0e835e164cb8",
+  "url": "http://localhost:8080/menu/daf57cbb-83d8-42f8-a2c9-135f0692551a"
+}

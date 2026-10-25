@@ -27,7 +27,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
-import { useStripeSubscription } from "@/hooks/useStripeSubscription";
+import { useNavigate } from "react-router-dom";
 import { SubscriptionTier } from "@/types/subscription";
 
 interface InputFormProps {
@@ -40,7 +40,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   const { user } = useAuth();
   const subscription = useSubscription(user);
   const upgradeTriggers = useUpgradeTriggers();
-  const { createCheckout } = useStripeSubscription(user);
+  const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
   const [input, setInput] = useState<MenuInput>(
@@ -190,11 +190,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   }, [user, subscription.subscription?.tier, upgradeTriggers, totalActivePrefs]);
 
   // Handle upgrade from trigger modal
-  const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
-    if (tier !== "free") {
-      await createCheckout(tier, isAnnual ? "annual" : "monthly");
-    }
-  };
+  const handleUpgradeFromTrigger = (_tier: SubscriptionTier, _isAnnual: boolean) =>
+    navigate("/pricing");
 
   const handleSubmit = () => {
     // Check menu generation limit before generating
@@ -519,7 +516,6 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         message={upgradeTriggers.triggerMessage}
         currentTier={subscription.subscription?.tier || "free"}
         onUpgrade={handleUpgradeFromTrigger}
-        isGuest={!user}
       />
     </section>
   );

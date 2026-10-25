@@ -7,9 +7,7 @@
 // - Dish list: `src/components/menu-output/MenuDishList.tsx`.
 // - Action bar: `src/components/menu-output/MenuActionsBar.tsx`.
 // - All overlay modals: `src/components/menu-output/MenuModalsStack.tsx`.
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Info, AlertTriangle } from "lucide-react";
+import { Info, BadgeCheck } from "lucide-react";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { useMenuFeedback } from "@/components/MenuFeedback";
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
@@ -19,63 +17,28 @@ import { MenuModalsStack } from "@/components/menu-output/MenuModalsStack";
 import { cn } from "@/lib/utils";
 import { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/i18n/LanguageContext";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
-type MenuStatus = "draft" | "saved";
-
 interface MenuOutputProps {
   menu: GeneratedMenu;
   input: MenuInput;
-  onRegenerate: () => void;
   user: User | null;
-  isFromLibrary?: boolean;
-  onMenuSaved?: () => void;
   menuId?: string;
-  menuStatus?: MenuStatus;
-  menuOwnerId?: string | null;
   isOwner?: boolean;
+  purchased?: boolean;
 }
 
 export function MenuOutput({
   menu,
   input,
-  onRegenerate,
   user,
-  isFromLibrary = false,
-  onMenuSaved,
   menuId,
-  menuStatus,
-  menuOwnerId: _menuOwnerId,
   isOwner = true,
+  purchased = false,
 }: MenuOutputProps) {
-  const navigate = useNavigate();
-  const { t } = useLanguage();
-  const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
-
-  const actions = useMenuOutputActions({
-    menu,
-    input,
-    user,
-    onRegenerate,
-    onMenuSaved,
-    isFromLibrary,
-    menuId,
-    menuStatus,
-    isOwner,
-  });
+  const { t, language } = useLanguage();
+  const actions = useMenuOutputActions({ menu, user, menuId, isOwner });
 
   const feedbackState = useMenuFeedback(menuId ?? "");
-  const canCollectMenuFeedback = Boolean(user && menuId);
+  const canCollectMenuFeedback = Boolean(user && menuId && isOwner);
 
   const currency = CURRENCIES.find((c) => c.code === input.currency);
   const symbol = currency?.symbol || "$";
@@ -103,6 +66,20 @@ export function MenuOutput({
           <p className="text-gold text-base sm:text-lg">{menu.carteBlanche.symbol}</p>
         </header>
 
+        <div className="text-center mb-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+          <span>{input.location}</span>
+          <span>
+            {new Date(`${input.date}T12:00:00`).toLocaleDateString(
+              language === "zh" ? "zh-CN" : "en-US"
+            )}
+          </span>
+          {purchased && (
+            <span className="inline-flex items-center gap-1 text-foreground">
+              <BadgeCheck className="w-4 h-4" />
+              {t.menuOutput.purchased}
+            </span>
+          )}
+        </div>
         <div className="text-center mb-12 sm:mb-20 opacity-0 animate-fade-up stagger-1">
           <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">
             {menu.manifesto.map((line, i) => (
@@ -156,14 +133,9 @@ export function MenuOutput({
           menu={menu}
           input={input}
           menuId={menuId}
-          user={user}
           isSaving={actions.isSaving}
-          canSave={actions.canSave}
-          menuSavedThisSession={actions.menuSavedThisSession}
-          isRegenerating={actions.isRegenerating}
           onSave={actions.handleSaveMenu}
           onExport={actions.handleExportPDF}
-          onRegenerate={actions.handleRegenerate}
           feedbackState={feedbackState}
           canCollectMenuFeedback={canCollectMenuFeedback}
           isOwner={isOwner}
@@ -181,63 +153,7 @@ export function MenuOutput({
         </footer>
       </div>
 
-      <MenuModalsStack
-        menu={menu}
-        input={input}
-        symbol={symbol}
-        user={user}
-        selectedDish={actions.selectedDish}
-        setSelectedDish={actions.setSelectedDish}
-        showAuthModal={actions.showAuthModal}
-        setShowAuthModal={actions.setShowAuthModal}
-        setPendingAction={actions.setPendingAction}
-        showExportPdfDialog={actions.showExportPdfDialog}
-        setShowExportPdfDialog={actions.setShowExportPdfDialog}
-        showWatermarkedPreview={actions.showWatermarkedPreview}
-        setShowWatermarkedPreview={actions.setShowWatermarkedPreview}
-        showRecipeTeaser={actions.showRecipeTeaser}
-        setShowRecipeTeaser={actions.setShowRecipeTeaser}
-        showRecipeAuthGate={actions.showRecipeAuthGate}
-        setShowRecipeAuthGate={actions.setShowRecipeAuthGate}
-        showRefreshAuthGate={actions.showRefreshAuthGate}
-        setShowRefreshAuthGate={actions.setShowRefreshAuthGate}
-        authGate={actions.authGate}
-        upgradeTriggers={actions.upgradeTriggers}
-        subscription={actions.subscription}
-        handleAuthFromGate={actions.handleAuthFromGate}
-        authorizeExport={actions.authorizeExport}
-        handleAuthFromPdfPreview={actions.handleAuthFromPdfPreview}
-        handleAuthFromRefreshGate={actions.handleAuthFromRefreshGate}
-        handleGuestRegenerateFromGate={actions.handleGuestRegenerateFromGate}
-        handleUpgradeFromTrigger={actions.handleUpgradeFromTrigger}
-      />
-
-      <AlertDialog open={showUnsavedAlert} onOpenChange={setShowUnsavedAlert}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-gold" />
-              {t.unsavedAlert.title}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t.unsavedAlert.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingNavigation(null)}>
-              {t.unsavedAlert.stay}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingNavigation) {
-                  navigate(pendingNavigation);
-                }
-                setShowUnsavedAlert(false);
-              }}
-            >
-              {t.unsavedAlert.leave}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <MenuModalsStack menu={menu} input={input} symbol={symbol} user={user} actions={actions} />
     </section>
   );
 }

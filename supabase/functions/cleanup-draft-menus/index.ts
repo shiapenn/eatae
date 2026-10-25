@@ -1,41 +1,13 @@
 /**
- * Cleanup Edge Function
- *
- * Handles periodic cleanup of:
- * - Abandoned draft menus (older than 7 days with no user)
- * - Expired payment contexts (past expires_at timestamp)
- *
  * ## Modification Guide
- * - **Draft Retention**: Adjust DRAFT_RETENTION_HOURS constant
- * - **Schedule**: Configure via Supabase cron job (see below)
- * - **Data Source**: Queries saved_menus and payment_contexts tables
- *
- * ## Cron Setup
- * Run this SQL in Supabase to schedule daily cleanup at 3 AM UTC:
- *
- * select cron.schedule(
- *   'cleanup-draft-menus-daily',
- *   '0 3 * * *',
- *   $$
- *   select net.http_post(
- *     url:='https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/cleanup-draft-menus',
- *     headers:='{"Content-Type": "application/json", "Authorization": "Bearer YOUR_ANON_KEY"}'::jsonb,
- *     body:='{}'::jsonb
- *   ) as request_id;
- *   $$
- * );
+ * Logic: the legacy scheduled endpoint now fails abandoned generation requests;
+ * retain idempotency tombstones so old tabs cannot restart AI or consume quota.
+ * Data: cleanup_generation_requests RPC and expired payment contexts; cron secret required.
  */
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-// Draft menus older than this will be deleted (168 hours = 7 days)
-const DRAFT_RETENTION_HOURS = 168;
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -85,45 +57,21 @@ serve(async (req) => {
 
     if (contextError) {
       console.error("Payment context cleanup error:", contextError);
-      // Continue with draft cleanup even if this fails
+      // Continue with request cleanup even if this fails
     }
 
     const expiredContextCount = expiredContexts?.length || 0;
     console.log(`Deleted ${expiredContextCount} expired payment contexts`);
 
-    // ========================================
-    // 2. Cleanup abandoned draft menus
-    // ========================================
-    // Calculate cutoff timestamp
-    const cutoffDate = new Date();
-    cutoffDate.setHours(cutoffDate.getHours() - DRAFT_RETENTION_HOURS);
-    const cutoffTimestamp = cutoffDate.toISOString();
-
-    console.log(`Cleaning up draft menus older than ${cutoffTimestamp}`);
-
-    // Delete draft menus that are older than the retention period and have no user_id
-    const { data, error, count } = await supabase
-      .from("saved_menus")
-      .delete()
-      .eq("status", "draft")
-      .is("user_id", null)
-      .lt("created_at", cutoffTimestamp)
-      .select("id");
-
-    if (error) {
-      console.error("Draft menu cleanup error:", error);
-      throw error;
-    }
-
-    const deletedDraftCount = data?.length || 0;
-    console.log(`Deleted ${deletedDraftCount} abandoned draft menus`);
-
+    const { data: failedRequests, error: cleanupError } = await supabase.rpc(
+      "cleanup_generation_requests"
+    );
+    if (cleanupError) throw cleanupError;
     return new Response(
       JSON.stringify({
         success: true,
-        deletedDraftMenus: deletedDraftCount,
+        failedGenerationRequests: failedRequests,
         deletedPaymentContexts: expiredContextCount,
-        cutoff: cutoffTimestamp,
       }),
       {
         status: 200,

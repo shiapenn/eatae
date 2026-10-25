@@ -74,7 +74,7 @@ color. Gold on the default `--background` (ivory-50, L≈0.957) yields
 
 When in doubt, use `text-foreground` (charcoal) for the text and apply
 gold as a `border-`, `ring-`, or `bg-gold/10` tint instead. See the
-contrast remediation in `AuthModal.tsx` and `RecipeAuthGate.tsx` for
+contrast remediation in `AuthModal.tsx` for
 the canonical pattern (`text-foreground` link with optional gold accent).
 
 ## Z-index scale invariant

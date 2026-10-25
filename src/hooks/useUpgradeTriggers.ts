@@ -56,7 +56,6 @@ export interface UseUpgradeTriggersReturn {
   triggerUpgrade: (type: UpgradeTriggerType, context?: Partial<UpgradeTriggerContext>) => void;
   closeUpgradeModal: () => void;
   getTargetTier: (type: UpgradeTriggerType, currentTier: SubscriptionTier) => TargetTier;
-  isAuthRequired: (type: UpgradeTriggerType) => boolean;
 }
 
 export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
@@ -84,10 +83,6 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
     },
     []
   );
-
-  const isAuthRequired = useCallback((type: UpgradeTriggerType): boolean => {
-    return type.startsWith("auth_required_");
-  }, []);
 
   const checkMenuGenerationLimit = useCallback(
     (usage: UsageCounters, limits: TierLimits, _tier: SubscriptionTier): boolean => {
@@ -175,6 +170,5 @@ export function useUpgradeTriggers(): UseUpgradeTriggersReturn {
     triggerUpgrade,
     closeUpgradeModal,
     getTargetTier,
-    isAuthRequired,
   };
 }

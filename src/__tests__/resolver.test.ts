@@ -180,14 +180,14 @@ describe("resolver failure and identity boundaries", () => {
       ).recipe
     ).toBe("teaser");
   });
-  for (const status of ["draft", "deleted"] as const) {
+  for (const status of ["deleted"] as const) {
     it(`non-owner cannot read a ${status} menu even with is_shared`, async () => {
       const repo = repository();
       repo.menu = async () => ({ id: menuId, ownerId: owner, isShared: true, status });
       expect((await createAccessResolver(repo)("other", menuId)).overview).toBe(false);
     });
   }
-  it("owner may read own draft but never deleted content", async () => {
+  it("owner cannot read deleted content", async () => {
     const repo = repository();
     repo.menu = async () => ({ id: menuId, ownerId: owner, isShared: false, status: "deleted" });
     expect((await createAccessResolver(repo)(owner, menuId)).recipe).toBe("none");

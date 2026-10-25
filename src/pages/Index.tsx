@@ -1,33 +1,37 @@
-// Optimized Version 2
-// Improvements:
-// 1. Added AbortController support for cleanup
-// 2. Optimized history state handling (preventing "back button" traps)
-// 3. Strengthened generation logic with retry awareness
-// 4. Refined header visibility logic for smoother transitions
+/**
+ * ## Modification Guide
+ * Design: form, animation and sign-in use existing localized controls.
+ * Logic: localStorage retains one request ID through login, tabs and transport failures.
+ * Data: generate-menu owns quota and durable request authority; cancel stops this view, not server persistence.
+ */
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BookFlipContainer } from "@/components/BookFlipContainer";
 import { InputForm } from "@/components/InputForm";
 import { GeneratingState } from "@/components/GeneratingState";
-import { MenuOutput } from "@/components/MenuOutput";
-import { MenuInput, GeneratedMenu } from "@/types/menu";
+import { MenuInput } from "@/types/menu";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AuthModal } from "@/components/AuthModal";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
-import { useSubscription } from "@/hooks/useSubscription";
-import { getPendingMenuSave, clearPendingMenuSave } from "@/lib/pendingMenuSave";
+import {
+  readPendingGeneration,
+  writePendingGeneration,
+  clearPendingGeneration,
+  PENDING_CLONE_KEY,
+  type PendingGeneration,
+} from "@/lib/pendingGeneration";
+import { Button } from "@/components/ui/button";
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import { useLanguage } from "@/i18n/LanguageContext";
 
-type AppState = "hero" | "input" | "generating" | "output";
+type AppState = "hero" | "input" | "generating";
 
 type IndexNavState = {
-  viewMenu?: { menu_data: GeneratedMenu; input_data: MenuInput };
   startInput?: boolean;
   prefillInput?: MenuInput;
 } | null;
@@ -40,51 +44,37 @@ type IndexNavState = {
 function deriveInitialState(navState: IndexNavState): {
   appState: AppState;
   menuInput: MenuInput | null;
-  generatedMenu: GeneratedMenu | null;
-  isFromLibrary: boolean;
 } {
-  if (navState?.viewMenu) {
-    return {
-      appState: "output",
-      menuInput: navState.viewMenu.input_data,
-      generatedMenu: navState.viewMenu.menu_data,
-      isFromLibrary: true,
-    };
-  }
   if (navState?.startInput) {
     return {
       appState: "input",
       menuInput: navState.prefillInput ?? null,
-      generatedMenu: null,
-      isFromLibrary: false,
     };
   }
-  return { appState: "hero", menuInput: null, generatedMenu: null, isFromLibrary: false };
+  return { appState: "hero", menuInput: null };
 }
 
 const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
-  const { incrementMenuGeneration } = useSubscription(user);
 
   // Seed all route-driven state synchronously from history.state — mount-only.
   // Subsequent same-route nav (e.g. another +Create click) re-mounts via the
   // one-shot cleaner below, so re-reading on every render isn't needed.
   const initial = useState(() => deriveInitialState(location.state as IndexNavState))[0];
 
-  const [appState, setAppState] = useState<AppState>(initial.appState);
+  const [appState, setAppState] = useState<AppState>(() =>
+    readPendingGeneration() ? "generating" : initial.appState
+  );
   const [menuInput, setMenuInput] = useState<MenuInput | null>(initial.menuInput);
-  const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(initial.generatedMenu);
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [isFromLibrary, setIsFromLibrary] = useState(initial.isFromLibrary);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
 
   // Refs for managing async operations safely
   const generationIdRef = useRef<number>(0);
-  const pendingGenerationRef = useRef<MenuInput | null>(null);
+  const activeRequestRef = useRef<string | null>(null);
 
   // 1. Handle OAuth Redirect Errors & Params
   useEffect(() => {
@@ -100,20 +90,6 @@ const Index = () => {
     }
   }, [navigate]);
 
-  // 2. Restore Pending Menu (After Login)
-  useEffect(() => {
-    if (!user) return;
-
-    const pending = getPendingMenuSave();
-    if (pending && !generatedMenu) {
-      setMenuInput(pending.input);
-      setGeneratedMenu(pending.menu);
-      setAppState("output");
-      toast.success("Your menu is ready to save!");
-      clearPendingMenuSave();
-    }
-  }, [user, generatedMenu]);
-
   // 3. One-shot history cleaner — once we've consumed the inbound nav state
   //    (read synchronously into `initial` above), wipe it so a manual refresh
   //    or browser-back doesn't re-trigger viewMenu / startInput flows.
@@ -123,7 +99,7 @@ const Index = () => {
   //    preserving the rest of history.state keeps Router's internal key intact.
   useEffect(() => {
     const s = (window.history.state?.usr ?? null) as IndexNavState;
-    if (s && (s.viewMenu || s.startInput)) {
+    if (s && s.startInput) {
       window.history.replaceState(
         { ...window.history.state, usr: {} },
         "",
@@ -135,7 +111,10 @@ const Index = () => {
 
   // 4. Core Generation Logic
   const generateMenu = useCallback(
-    async (input: MenuInput, isRegenerate = false) => {
+    async (pending: PendingGeneration) => {
+      if (activeRequestRef.current === pending.requestId) return;
+      activeRequestRef.current = pending.requestId;
+      const { input, requestId } = pending;
       // Track unique generation ID to prevent race conditions
       const currentGenId = ++generationIdRef.current;
 
@@ -144,9 +123,15 @@ const Index = () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       try {
-        const { data, error } = await supabase.functions.invoke("generate-menu", {
-          body: { input },
+        let result = await supabase.functions.invoke("generate-menu", {
+          body: { input, requestId },
         });
+        while (result.data?.pending === true && currentGenId === generationIdRef.current) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          if (currentGenId !== generationIdRef.current) return;
+          result = await supabase.functions.invoke("generate-menu", { body: { input, requestId } });
+        }
+        const { data, error } = result;
 
         // If a newer generation has started, ignore this result
         if (currentGenId !== generationIdRef.current) return;
@@ -164,53 +149,65 @@ const Index = () => {
               /* keep generic message */
             }
           }
-          throw new Error(message);
+          // A timeout/503 can follow a committed menu; retry with the same ID.
+          if (ctx && ctx.status < 500) clearPendingGeneration(requestId);
+          throw new Error(
+            message === "quota_exceeded"
+              ? t.messages.weeklyLimitReached
+              : t.messages.failedToGenerateMenu
+          );
         }
         if (data?.error) throw new Error(data.error);
 
         if (data?.menu) {
           if (typeof data.menuId !== "string") throw new Error(t.messages.somethingWentWrong);
+          clearPendingGeneration(requestId);
           navigate(`/menu/${data.menuId}`, { replace: true });
-
-          // Track usage (subscription logic)
-          try {
-            await incrementMenuGeneration();
-          } catch (subErr) {
-            console.warn("Subscription tracking failed:", subErr);
-          }
-
-          if (isRegenerate) toast.success("New menu variant ready!");
         } else {
-          throw new Error("Incomplete response from the chef.");
+          throw new Error(t.messages.somethingWentWrong);
         }
       } catch (error) {
         if (currentGenId !== generationIdRef.current) return;
 
         console.error("Chef Error:", error);
-        toast.error(error instanceof Error ? error.message : "Kitchen error. Please try again.");
+        toast.error(error instanceof Error ? error.message : t.messages.somethingWentWrong);
         // Never leave a blank screen: only return to the menu if one exists.
-        setAppState(isRegenerate && generatedMenu ? "output" : "input");
+        setAppState("input");
+      } finally {
+        if (activeRequestRef.current === requestId) activeRequestRef.current = null;
       }
     },
-    [incrementMenuGeneration, navigate, generatedMenu, t.messages.somethingWentWrong]
+    [
+      navigate,
+      t.messages.somethingWentWrong,
+      t.messages.weeklyLimitReached,
+      t.messages.failedToGenerateMenu,
+    ]
   );
 
   useEffect(() => {
-    if (!user) return;
-    let restored: MenuInput | null = null;
-    try {
-      const stored = localStorage.getItem("eatae_pending_generation_input");
-      restored = stored ? (JSON.parse(stored) as MenuInput) : null;
-    } catch {
-      localStorage.removeItem("eatae_pending_generation_input");
+    if (authLoading) return;
+    const source = localStorage.getItem(PENDING_CLONE_KEY);
+    if (user && source) {
+      navigate(`/menu/${source}`, { replace: true });
+      return;
     }
-    const pending = pendingGenerationRef.current ?? restored;
-    if (!pending) return;
-    pendingGenerationRef.current = null;
-    localStorage.removeItem("eatae_pending_generation_input");
+    const pending = readPendingGeneration();
+    if (!pending || !user) return;
     setShowAuthModal(false);
     void generateMenu(pending);
-  }, [user, generateMenu]);
+  }, [user, authLoading, generateMenu, navigate]);
+
+  useEffect(() => {
+    if (!authLoading && !user && readPendingGeneration()) setShowAuthModal(true);
+  }, [user, authLoading]);
+
+  useEffect(
+    () => () => {
+      generationIdRef.current++;
+    },
+    []
+  );
 
   // Handlers
   const handleStart = () => {
@@ -219,25 +216,36 @@ const Index = () => {
   };
 
   const handleGenerate = (input: MenuInput) => {
+    let pending: PendingGeneration;
+    try {
+      pending = writePendingGeneration(input);
+    } catch {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
+    setMenuInput(input);
     if (!user) {
-      pendingGenerationRef.current = input;
-      localStorage.setItem("eatae_pending_generation_input", JSON.stringify(input));
       setAuthModalMode("signin");
       setShowAuthModal(true);
       return;
     }
-    void generateMenu(input, false);
+    void generateMenu(pending);
   };
 
-  const handleRegenerate = () => {
-    if (menuInput) generateMenu(menuInput, true);
+  const handleCancel = () => {
+    generationIdRef.current++;
+    const pending = readPendingGeneration();
+    if (pending) {
+      setMenuInput(pending.input);
+      clearPendingGeneration(pending.requestId);
+    }
+    activeRequestRef.current = null;
+    setShowAuthModal(false);
+    setAppState("input");
   };
 
   const handleCreateNew = () => {
     setMenuInput(null);
-    setGeneratedMenu(null);
-    setMenuId(null);
-    setIsFromLibrary(false);
     setAppState("input");
   };
 
@@ -266,7 +274,7 @@ const Index = () => {
           onSignIn={() => openAuthModal("signin")}
           onSignUp={() => openAuthModal("signup")}
           onCreateNew={handleCreateNew}
-          showCreateButton={appState === "output"}
+          showCreateButton={false}
           showAuthButtons={true}
           onMenuClick={() => openAuthModal("signup")}
         />
@@ -277,20 +285,15 @@ const Index = () => {
 
         {appState === "input" && <InputForm onGenerate={handleGenerate} initialInput={menuInput} />}
 
-        {appState === "generating" && <GeneratingState onComplete={() => {}} />}
-
-        {appState === "output" && menuInput && generatedMenu && (
-          <MenuOutput
-            menu={generatedMenu}
-            input={menuInput}
-            onRegenerate={handleRegenerate}
-            user={user}
-            isFromLibrary={isFromLibrary}
-            onMenuSaved={() => setIsFromLibrary(true)}
-            menuId={menuId || undefined}
-            menuStatus={menuId ? "draft" : undefined}
-            menuOwnerId={user?.id || null}
-          />
+        {appState === "generating" && (
+          <div>
+            <GeneratingState onComplete={() => {}} />
+            <div className="fixed bottom-8 inset-x-0 text-center">
+              <Button variant="link" size="sm" onClick={handleCancel}>
+                {t.generating.cancel}
+              </Button>
+            </div>
+          </div>
         )}
       </div>
 

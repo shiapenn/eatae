@@ -56,15 +56,6 @@ export const USAGE_LIMITS: Record<SubscriptionTier, TierUsageLimits> = {
   },
 };
 
-// Guest (unauthenticated) limits — separate from free tier
-export const GUEST_LIMITS: TierUsageLimits = {
-  weeklyMenuLimit: 5,
-  weeklyPdfLimit: 0,
-  savedMenuLimit: 0,
-  canViewFullRecipes: false,
-  pdfWatermarked: true,
-};
-
 // ─── Helpers ─────────────────────────────────────────────────────
 
 /** Get limits for a tier (defaults to free). */
