@@ -36,7 +36,8 @@ Deno.serve(async (req) => {
     const access = await createAccessResolver(repository)(null, menuId);
     if (!access.overview) return json({ error: "Menu not found" }, 404);
     const row = await repository.record(menuId);
-    if (!row || row.is_shared !== true || row.status !== "saved") return json({ error: "Menu not found" }, 404);
+    if (!row || row.is_shared !== true || row.status !== "saved")
+      return json({ error: "Menu not found" }, 404);
     return json({ menu: sharedOverview(row) });
   } catch (err) {
     return json({ error: "content_unavailable" }, 503);

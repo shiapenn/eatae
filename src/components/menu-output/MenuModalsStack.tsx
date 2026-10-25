@@ -119,7 +119,9 @@ export function MenuModalsStack({
         input={input}
         currencySymbol={symbol}
         authorizeExport={authorizeExport}
-        onExportSuccess={() => { void subscription.refreshUsage(); }}
+        onExportSuccess={() => {
+          void subscription.refreshUsage();
+        }}
       />
 
       <UpgradeTriggerModal

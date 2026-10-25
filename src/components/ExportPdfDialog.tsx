@@ -216,7 +216,10 @@ export function ExportPdfDialog({
       }
 
       const filename = generateSafeFilename(input.location, input.date, input.language);
-      if (!(await runAuthorizedExport(authorizeExport, () => exportToPdf(contentElement, filename)))) return;
+      if (
+        !(await runAuthorizedExport(authorizeExport, () => exportToPdf(contentElement, filename)))
+      )
+        return;
 
       cleanupTempContainer(tempContainer);
       tempContainer = null;

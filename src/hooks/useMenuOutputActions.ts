@@ -168,7 +168,9 @@ export function useMenuOutputActions({
 
   const authorizeExport = async (): Promise<boolean> => {
     if (!user || !menuId || !isOwner) return false;
-    const { data, error } = await supabase.functions.invoke("authorize-menu-export", { body: { menuId } });
+    const { data, error } = await supabase.functions.invoke("authorize-menu-export", {
+      body: { menuId },
+    });
     if (error || data?.allowed !== true) {
       toast.error(t.messages.somethingWentWrong);
       return false;
