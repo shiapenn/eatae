@@ -10,10 +10,11 @@ const realFetch = globalThis.fetch;
 let passthroughHits = 0;
 let lastPassthroughUrl = null;
 
-globalThis.fetch = async (input) => {
+globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : input.url;
   if (url.includes("/shared-menu")) {
-    const body = JSON.parse(input.body);
+    const rawBody = init?.body ?? (typeof input === "string" ? undefined : input.body);
+    const body = JSON.parse(rawBody ?? "{}");
     if (body.menuId === UNSHARED_ID) {
       return new Response(JSON.stringify({ error: "shared_menu_not_found" }), {
         status: 404,
