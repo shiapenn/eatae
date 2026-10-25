@@ -16,6 +16,7 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
 import { PUBLIC_BASE_URL_KEY, publicSiteBase } from "../_shared/public-site.ts";
+import { failureReference } from "../_shared/failure.ts";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function escapeHtml(value: string): string {
@@ -94,33 +95,33 @@ Deno.serve(async (req) => {
     });
   }
 
-  const { repository } = serverEnvironment();
-  const settings = await repository.settings();
-  const SITE_URL = publicSiteBase(
-    settings.get(PUBLIC_BASE_URL_KEY)?.value,
-    req.headers.get("Origin") || req.url
-  );
-  const image = `${SITE_URL}/og-image.jpg`;
-  const url = new URL(req.url);
-  const menuId = url.pathname.split("/").filter(Boolean).pop() ?? "";
-
-  if (!UUID_RE.test(menuId)) {
-    return htmlResponse(
-      renderHtml({
-        image,
-        title: "Menu Not Found | Eatae",
-        description: "This menu link is invalid or the menu has been deleted.",
-        canonical: `${SITE_URL}/`,
-        redirect: `${SITE_URL}/`,
-      }),
-      cors,
-      404
-    );
-  }
-
-  const target = `${SITE_URL}/menu/${menuId}`;
-
   try {
+    const { repository } = serverEnvironment();
+    const settings = await repository.settings();
+    const SITE_URL = publicSiteBase(
+      settings.get(PUBLIC_BASE_URL_KEY)?.value,
+      req.headers.get("Origin") || req.url
+    );
+    const image = `${SITE_URL}/og-image.jpg`;
+    const url = new URL(req.url);
+    const menuId = url.pathname.split("/").filter(Boolean).pop() ?? "";
+
+    if (!UUID_RE.test(menuId)) {
+      return htmlResponse(
+        renderHtml({
+          image,
+          title: "Menu Not Found | Eatae",
+          description: "This menu link is invalid or the menu has been deleted.",
+          canonical: `${SITE_URL}/`,
+          redirect: `${SITE_URL}/`,
+        }),
+        cors,
+        404
+      );
+    }
+
+    const target = `${SITE_URL}/menu/${menuId}`;
+
     const record = await repository.record(menuId);
     const rows = record?.is_shared === true && record.status === "saved" ? [record] : [];
 
@@ -175,16 +176,10 @@ Deno.serve(async (req) => {
       cors
     );
   } catch (err) {
-    console.error("[MENU-OG] error:", err);
-    return htmlResponse(
-      renderHtml({
-        image,
-        title: "Shared Menu | Eatae",
-        description: "A personalised menu crafted with Eatae.",
-        canonical: target,
-        redirect: target,
-      }),
-      cors
-    );
+    const reference = failureReference("menu_og_failed", err);
+    return new Response(JSON.stringify({ error: "content_unavailable", reference }), {
+      status: 503,
+      headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
   }
 });

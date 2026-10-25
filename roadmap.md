@@ -4,11 +4,12 @@
 
 ## Phase 3 fixed finish (one batch; no publishing)
 
-- [ ] Format AGENTS.md; check available quality gates and read hosted CI if accessible.
-- [ ] Current-origin signup redirect; report hosted Site URL and redirect allowlist.
-- [ ] One public sharing base setting across Share, menu-og and Worker; one edge origin policy.
-- [ ] Restore stacked Export/Share and horizontal ratings from history; two stamped layout screenshots only.
-- [ ] Add a short verification delta and report old-live compatibility; no archive rebuild, Phase 4 or checkout.
+- [x] Format AGENTS.md; real GitHub run 21 passes format, ESLint, type-check, 284 tests, build and seed parity; all three jobs succeed.
+- [x] Current-origin signup redirect; hosted Site URL and redirect allowlist recorded in the verification delta.
+- [x] One public sharing base setting across Share, menu-og and refreshed Worker; all 14 edge entrypoints share one origin policy. Worker deployment remains owner-managed.
+- [x] Restore stacked Export/Share and horizontal ratings from history; two stamped layout screenshots only.
+- [x] Add a short verification delta and report old-live compatibility; no archive rebuild, Phase 4 or checkout.
+- [ ] Await owner's publishing decision and one real published-site email confirmation test; no further implementation in this finish.
 
 - [x] Visible v1/v2 build stamps verified on the unmodified preview; no browser module substitution in this regression evidence set.
 - [x] Location detect/typing EN/ZH passes with editable bilingual fallback after Google ApiNotActivatedMapError; repeated SDK loading fixed and failing-before/passing-after regression retained. Reported Home redirect/React exception did not reproduce.
