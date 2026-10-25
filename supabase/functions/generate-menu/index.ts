@@ -136,6 +136,9 @@ serve(async (req) => {
   try {
     // 3. Parse & validate
     const body = await req.json();
+    // Legacy clients (cached/published builds before Phase 3) omit requestId.
+    // Mint one server-side so they still work; they simply lose cross-tab dedupe.
+    if (body && body.requestId === undefined) body.requestId = crypto.randomUUID();
     if (!validRequestId(body.requestId))
       return new Response(JSON.stringify({ error: "invalid_request_id" }), {
         status: 400,
