@@ -761,6 +761,16 @@ export type Database = {
         Returns: string
       }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      get_effective_limits: {
+        Args: never
+        Returns: {
+          can_view_full_recipes: boolean
+          pdf_watermarked: boolean
+          saved_menu_limit: number
+          weekly_menu_limit: number
+          weekly_pdf_limit: number
+        }[]
+      }
       get_shared_menu: {
         Args: { p_menu_id: string }
         Returns: {

@@ -85,6 +85,13 @@
       "when": 1792890184482,
       "tag": "0011_phase2_clone_setting_key",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792890216228,
+      "tag": "0012_phase2_settings_driven_quotas",
+      "breakpoints": true
     }
   ]
 }
