@@ -64,6 +64,13 @@
       "when": 1792889494311,
       "tag": "0008_phase2_protected_recipe_repository",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792890072191,
+      "tag": "0009_phase2_atomic_overview_persistence",
+      "breakpoints": true
     }
   ]
 }

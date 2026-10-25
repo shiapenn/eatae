@@ -811,6 +811,15 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      persist_generated_menu: {
+        Args: {
+          p_input: Json
+          p_overview: Json
+          p_recipes: Json
+          p_user: string
+        }
+        Returns: Json
+      }
       publish_option_policy: {
         Args: { p_reason: string; p_rollback?: number }
         Returns: number
