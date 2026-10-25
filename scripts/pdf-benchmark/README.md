@@ -107,5 +107,5 @@ production queuing/pacing, Retry-After and 429/timeout fallback are Phase 5 work
 ## Decision record
 
 When the benchmark is complete, record the chosen vendor and measured
-numbers in `docs/eatae-monetization-modernization-plan.md` (Appendix A,
+numbers in `doc/eatae-monetization-modernization-plan.md` (Appendix A,
 "Rendering vendor" row) and mark the Phase 0 roadmap item done.
