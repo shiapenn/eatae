@@ -80,9 +80,10 @@ includes 10 browser-hours/month, then $0.09/additional browser hour, with
 These published Browser Run figures are not proof of the PDF REST endpoint's
 account-specific limits. Browserless advertises 1,000 units/month and two
 concurrent sessions on Free; one unit is up to 30 seconds, rounded up.
-No hosted limits, latency, concurrency behavior or 429s have been observed
-because benchmark credentials are not configured. Re-check provider/account
-limits when running; distinguish observed rejections from advertised quotas.
+Hosted run completed 2026-10-25: Browserless 11/11 at 2167–4563 ms;
+Cloudflare Browser Run 11/11 at 494–2353 ms with 21-second pacing, plus one
+unpaced HTTP 429 with Retry-After 10. These are single-concurrency observations,
+not a measured concurrency ceiling or proof of all advertised account limits.
 
 Sources:
 - https://developers.cloudflare.com/browser-rendering/platform/limits/
@@ -99,7 +100,8 @@ Chinese in its rendered English-name field; this corrects the test input,
 not the old baseline. Do not mistake these page counts for successful fit.
 Before sharing vendor PDFs, rasterize and inspect every page, deliver all
 five menu cards per vendor, and record the fidelity-first selection in the
-plan decision log. Selection is pending; Phase 1 proceeds independently.
+plan decision log. Owner selected Cloudflare primary and Browserless fallback;
+production queuing/pacing, Retry-After and 429/timeout fallback are Phase 5 work.
 
 ## Decision record
 
