@@ -4172,6 +4172,26 @@
       "audit_only": false
     },
     {
+      "key": "generation.request_pending_expiry_minutes",
+      "group_name": "generation",
+      "value_type": "int",
+      "value": 10,
+      "constraints": {
+        "min": 1,
+        "max": 60
+      },
+      "description": {
+        "en": "generation.request_pending_expiry_minutes",
+        "zh": "generation.request_pending_expiry_minutes"
+      },
+      "affects": [
+        "generate-menu",
+        "cleanup-draft-menus"
+      ],
+      "is_public": false,
+      "audit_only": false
+    },
+    {
       "key": "limits.free.weekly_menus",
       "group_name": "limits",
       "value_type": "int",
