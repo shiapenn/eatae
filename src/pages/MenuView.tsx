@@ -7,7 +7,7 @@
  * - **Data Source**: menu-content endpoint, server resolver and overview projection
  *
  * This page displays a shared menu accessible via permanent URL.
- * Guest access is allowed for viewing; interactive actions require auth.
+ * Anonymous access is read-only; Save signs in then clones.
  */
 
 import { useEffect, useState } from "react";
@@ -25,7 +25,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type MenuStatus = "draft" | "saved";
+type MenuStatus = "saved";
 
 interface SavedMenuRecord {
   id: string;
@@ -51,6 +51,7 @@ export default function MenuView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
+  const [purchased, setPurchased] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
 
@@ -80,6 +81,7 @@ export default function MenuView() {
         }
 
         setMenuRecord(data.menu as SavedMenuRecord);
+        setPurchased(data.access?.reason === "paid_menu");
       } catch (err) {
         console.error("Error fetching menu:", err);
         setError("Failed to load menu");
@@ -90,24 +92,6 @@ export default function MenuView() {
 
     fetchMenu();
   }, [menuId, user?.id, authLoading]);
-
-  const handleRegenerate = () => {
-    // Navigate to home with the input to regenerate
-    if (menuRecord) {
-      navigate("/", { state: { startInput: true, prefillInput: menuRecord.input_data } });
-    }
-  };
-
-  const handleMenuSaved = () => {
-    // Refresh the menu record to update status
-    if (menuId) {
-      supabase.functions.invoke("menu-content", { body: { menuId } }).then(({ data }) => {
-        if (data?.menu) {
-          setMenuRecord(data.menu as SavedMenuRecord);
-        }
-      });
-    }
-  };
 
   const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);
@@ -120,7 +104,6 @@ export default function MenuView() {
 
   // Check if current user owns this menu
   const isOwner = menuRecord?.is_owner ?? false;
-  const isSaved = menuRecord?.status === "saved";
 
   // OG meta data
   const ogTitle = menuRecord?.carte_blanche_phrase || "Shared Menu";
@@ -233,13 +216,9 @@ export default function MenuView() {
               specialIngredient: "",
             }
           }
-          onRegenerate={handleRegenerate}
           user={user}
-          isFromLibrary={isSaved && isOwner}
-          onMenuSaved={handleMenuSaved}
           menuId={menuId}
-          menuStatus={menuRecord.status}
-          menuOwnerId={isOwner ? user?.id : null}
+          purchased={purchased}
           isOwner={isOwner}
         />
       </div>

@@ -69,12 +69,12 @@ ${menuUrl}`;
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
             <Button
-              variant="iconAction"
-              size="icon"
-              className="w-10 h-10"
+              variant="outline"
+              size="lg"
+              className="gap-2"
               aria-label={t.shareMenu.shareMenu}
             >
-              <Share2 className="w-5 h-5" />
+              <Share2 className="w-4 h-4" />{t.shareMenu.shareMenu}
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
@@ -82,7 +82,8 @@ ${menuUrl}`;
           <p>{t.shareMenu.shareMenu}</p>
         </TooltipContent>
       </Tooltip>
-      <PopoverContent className="w-56 p-1" align="end">
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] p-3" align="end">
+        <p className="text-sm text-muted-foreground mb-3">{t.shareMenu.previewDisclosure}</p>
         <div className="space-y-0.5">
           <Button
             variant="ghost"
