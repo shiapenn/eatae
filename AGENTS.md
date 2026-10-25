@@ -21,4 +21,5 @@
 - Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
+- Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
 - Production PDF rendering uses a swappable primary/fallback interface with queued pacing, Retry-After handling and fallback on primary throttling/timeouts; typography and exact-page validation belong to Phase 5.

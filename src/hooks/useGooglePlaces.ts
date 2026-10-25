@@ -1,5 +1,9 @@
-// Google Places Autocomplete Hook with i18n support
-// Dynamically loads Google Maps script and reinitializes on language change
+/**
+ * ## Modification Guide
+ * Design: LocationInput owns tokens and the editable fallback.
+ * Logic: share one page-lifetime SDK promise; SDK failure restores manual entry.
+ * Data: Google Places; Nominatim supplies bilingual fallback after SDK failure.
+ */
 
 /// <reference types="google.maps" />
 
