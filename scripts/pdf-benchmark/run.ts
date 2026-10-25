@@ -152,6 +152,8 @@ async function main(): Promise<void> {
       const worker = async () => {
         while (nextJob < jobs.length && !stop) {
           const job = jobs[nextJob++];
+          if (delayMs > 0 && nextJob > 1)
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
           const base = `${job.fixture}-${job.artifact}`;
           try {
             const { pdf, latencyMs, blockedRequests } = await renderer.render(job.html);
