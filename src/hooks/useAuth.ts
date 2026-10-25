@@ -131,6 +131,7 @@ export function useAuth(): UseAuthReturn {
     // If we seeded optimistically from storage, kick off the waitlist fetch
     // immediately so its UI doesn't wait for the next auth event.
     if (initial?.user?.id) {
+      ensureAccountRows(initial.user.id);
       fetchWaitlistStatus(initial.user.id);
     }
 
