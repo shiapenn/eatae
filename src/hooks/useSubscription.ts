@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, Subscription, UsageCounters, TierLimits } from "@/types/subscription";
-import { GUEST_LIMITS } from "@/config/usageLimits";
 
 interface UseSubscriptionReturn {
   subscription: Subscription | null;
@@ -28,42 +27,6 @@ interface UseSubscriptionReturn {
   getUpgradeReason: (action: "menu" | "pdf" | "save" | "recipe") => string | null;
 }
 
-// Guest usage tracking (stored in localStorage)
-const GUEST_USAGE_KEY = "eatae_guest_usage";
-
-interface GuestUsage {
-  weeklyMenus: number;
-  weekStartDate: string;
-}
-
-function getGuestUsage(): GuestUsage {
-  try {
-    const stored = localStorage.getItem(GUEST_USAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored) as GuestUsage;
-      // Check if we need to reset (new week)
-      const weekStart = getWeekStart();
-      if (parsed.weekStartDate !== weekStart) {
-        const reset: GuestUsage = { weeklyMenus: 0, weekStartDate: weekStart };
-        localStorage.setItem(GUEST_USAGE_KEY, JSON.stringify(reset));
-        return reset;
-      }
-      return parsed;
-    }
-  } catch {
-    // ignore corrupt localStorage entry; fall through to fresh init below
-  }
-  const initial: GuestUsage = { weeklyMenus: 0, weekStartDate: getWeekStart() };
-  localStorage.setItem(GUEST_USAGE_KEY, JSON.stringify(initial));
-  return initial;
-}
-
-function incrementGuestMenus(): void {
-  const usage = getGuestUsage();
-  usage.weeklyMenus += 1;
-  localStorage.setItem(GUEST_USAGE_KEY, JSON.stringify(usage));
-}
-
 function getWeekStart(): string {
   const now = new Date();
   const day = now.getUTCDay();
@@ -71,8 +34,6 @@ function getWeekStart(): string {
   const monday = new Date(now.setUTCDate(diff));
   return monday.toISOString().split("T")[0];
 }
-
-// Guest limits imported from central config (@/config/usageLimits)
 
 export function useSubscription(user: User | null): UseSubscriptionReturn {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -202,28 +163,22 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
 
   // Limit checks
   const canGenerateMenu = useCallback((): boolean => {
-    if (!user) {
-      const guestUsage = getGuestUsage();
-      return guestUsage.weeklyMenus < GUEST_LIMITS.weeklyMenuLimit;
-    }
+    if (!user) return false;
     if (!limits || !usage) return false;
     if (limits.weeklyMenuLimit === -1) return true;
     return usage.weeklyMenus < limits.weeklyMenuLimit;
   }, [user, limits, usage]);
 
   const canExportPdf = useCallback((): boolean => {
-    if (!user) return false; // Guests can't export real PDFs
+    if (!user) return false;
     if (!limits || !usage) return false;
     if (limits.weeklyPdfLimit === -1) return true;
     return usage.weeklyPdfs < limits.weeklyPdfLimit;
   }, [user, limits, usage]);
 
   const canSaveMenu = useCallback((): boolean => {
-    if (!user) return false; // Guests can't save
-    if (!limits || !usage) return false;
-    if (limits.savedMenuLimit === -1) return true;
-    return usage.totalSavedMenus < limits.savedMenuLimit;
-  }, [user, limits, usage]);
+    return Boolean(user);
+  }, [user]);
 
   const canViewFullRecipes = useCallback((): boolean => {
     if (!user) return false;
@@ -239,10 +194,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   // Menu generation quota is consumed server-side inside the generate-menu edge
   // function (atomic check-and-increment), so here we only mirror local state.
   const incrementMenuGeneration = useCallback(async () => {
-    if (!user) {
-      incrementGuestMenus();
-      return;
-    }
+    if (!user) return;
 
     if (!usage) return;
     setUsage((prev) => (prev ? { ...prev, weeklyMenus: prev.weeklyMenus + 1 } : null));
@@ -293,23 +245,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
   // Upgrade reasons
   const getUpgradeReason = useCallback(
     (action: "menu" | "pdf" | "save" | "recipe"): string | null => {
-      if (!user) {
-        switch (action) {
-          case "menu": {
-            const guestUsage = getGuestUsage();
-            if (guestUsage.weeklyMenus >= GUEST_LIMITS.weeklyMenuLimit) {
-              return "You've reached your weekly menu limit. Sign up for free to continue!";
-            }
-            return null;
-          }
-          case "pdf":
-            return "Create a free account to export PDFs";
-          case "save":
-            return "Create a free account to save menus";
-          case "recipe":
-            return "Create a free account to view full recipes";
-        }
-      }
+      if (!user) return null;
 
       if (!limits || !usage) return null;
 
