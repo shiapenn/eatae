@@ -111,6 +111,15 @@ export class MenuRepository implements AccessRepository {
       limit: "1",
     });
   }
+  async begin(userId: string, requestId: string, hash: string, provenance: JsonObject) {
+    return object(await this.request("rpc/begin_generation_request", { method: "POST", body: JSON.stringify({ p_user: userId, p_request: requestId, p_input_hash: hash, p_provenance: provenance }) }));
+  }
+  async finish(userId: string, requestId: string, input: unknown, overview: unknown, recipes: unknown, latency: number) {
+    return object(await this.request("rpc/finish_generation_request", { method: "POST", body: JSON.stringify({ p_user: userId, p_request: requestId, p_input: input, p_overview: overview, p_recipes: recipes, p_latency: latency }) }));
+  }
+  fail(userId: string, requestId: string) {
+    return this.request("rpc/fail_generation_request", { method: "POST", body: JSON.stringify({ p_user: userId, p_request: requestId }) });
+  }
   async persist(userId: string | null, input: unknown, overview: unknown, recipes: unknown) {
     const result = await this.request<unknown>("rpc/persist_generated_menu", {
       method: "POST",
