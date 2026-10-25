@@ -143,9 +143,8 @@ SELECT t.ok((SELECT input_data IS NULL FROM get_shared_menu_for(:'menu1', NULL))
 RESET ROLE; SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :other, true);
 SELECT clone_shared_menu(:'menu1') AS clone1 \gset
-RESET ROLE; SELECT user_id, source_menu_id, budget, input_data FROM saved_menus WHERE id=:'clone1'; SET ROLE authenticated;
 RESET ROLE;
-SELECT t.ok((SELECT user_id=:other AND source_menu_id=:'menu1' AND budget=0 AND NOT (input_data ? 'specialIngredient') FROM saved_menus WHERE id=:'clone1'), 'clone is owned by the cloner and copies only public fields');
+SELECT t.ok((SELECT user_id=:other AND source_menu_id=:'menu1' AND budget=0 AND input_data->>'specialIngredient'='' AND position('PRIVATE_NOTE' in input_data::text)=0 FROM saved_menus WHERE id=:'clone1'), 'clone is owned by the cloner and copies only public fields');
 SELECT t.ok((SELECT count(*) FROM menu_recipes WHERE menu_id=:'clone1')=1, 'clone receives recipes server-side');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :other, true);
