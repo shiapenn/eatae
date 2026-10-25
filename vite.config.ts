@@ -5,12 +5,13 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  // Fresh cache - rebuilt at 2026-01-05 for manifesto feature
   cacheDir: ".vite-cache-v4",
-  optimizeDeps: { force: true },
   server: {
     host: "::",
     port: 8080,
+    // Workspace file updates do not reliably emit native filesystem events.
+    // Polling invalidates Vite's transformed-module cache on real source changes.
+    watch: { usePolling: true, interval: 250 },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
