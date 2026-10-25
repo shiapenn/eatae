@@ -1,0 +1,9 @@
+Build-Stamp: Eatae · 20261025-regression-v2
+POST /functions/v1/generate-menu
+Auth-mode: anon-key-only (credentials omitted)
+Request: {"requestId": "8e712954-e2e8-4d20-be62-6b20e9ca1ac7", "input": {"location": "Shanghai", "date": "2026-11-01", "persons": 3, "budget": 100, "currency": "CNY", "language": "en", "devices": [], "specialIngredient": ""}}
+
+HTTP 401
+Content-Type: application/json
+
+{"error":"authentication_required","code":"authentication_required"}
