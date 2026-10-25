@@ -3,7 +3,10 @@ import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
-afterEach(() => { vi.unstubAllEnvs(); document.getElementById("google-places-script")?.remove(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  document.getElementById("google-places-script")?.remove();
+});
 describe("Google location SDK recovery", () => {
   it("shares one in-flight script and restores manual input after SDK auth failure", async () => {
     vi.stubEnv("VITE_GOOGLE_PLACES_API_KEY", "public-test-key");
@@ -14,7 +17,8 @@ describe("Google location SDK recovery", () => {
       error = useGooglePlaces({ inputRef, onPlaceSelect: () => {}, types: ["(cities)"] }).error;
       return createElement("input", { ref: inputRef });
     }
-    const host = document.createElement("div"); document.body.append(host);
+    const host = document.createElement("div");
+    document.body.append(host);
     const root = createRoot(host);
     await act(async () => root.render(createElement(Harness)));
     const original = document.getElementById("google-places-script");
@@ -27,6 +31,7 @@ describe("Google location SDK recovery", () => {
     await act(async () => sdkWindow.gm_authFailure?.());
     expect(error).not.toBeNull();
     expect(input.disabled).toBe(false);
-    await act(async () => root.unmount()); host.remove();
+    await act(async () => root.unmount());
+    host.remove();
   });
 });

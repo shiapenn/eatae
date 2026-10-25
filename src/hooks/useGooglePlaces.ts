@@ -204,7 +204,9 @@ export function useGooglePlaces({
       if (input) {
         // The Google auth-error handler disables the host input asynchronously.
         // Reassert manual editing after that handler as well as immediately.
-        const enable = () => { if (input.hasAttribute("disabled")) input.removeAttribute("disabled"); };
+        const enable = () => {
+          if (input.hasAttribute("disabled")) input.removeAttribute("disabled");
+        };
         enable();
         const observer = new MutationObserver(enable);
         observer.observe(input, { attributes: true, attributeFilter: ["disabled"] });
