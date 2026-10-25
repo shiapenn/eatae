@@ -14,25 +14,41 @@ export async function captureOtherUser() {
   const menuId = process.env.EATAE_PHASE2_MENU_ID;
   const owner = process.env.EATAE_PHASE2_OWNER_ID;
   const dir = process.env.EATAE_PHASE2_CAPTURE_DIR;
-  if (!file || !url || !key || !menuId || !owner || !dir) throw new Error("Selected session, menu/owner IDs and output directory required");
+  if (!file || !url || !key || !menuId || !owner || !dir)
+    throw new Error("Selected session, menu/owner IDs and output directory required");
   const stored = JSON.parse(readFileSync(file, "utf8"));
   const session = stored.session ?? stored;
   const token = session.access_token;
   assert.equal(typeof token, "string");
-  const headers = { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const headers = {
+    apikey: key,
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
   const userResponse = await fetch(`${url}/auth/v1/user`, { headers });
   assert.equal(userResponse.status, 200);
   const user = await userResponse.json();
   assert.notEqual(user.id, owner, "Must be a real other user's token, not the menu owner");
-  const role = await fetch(`${url}/rest/v1/rpc/has_role`, { method: "POST", headers, body: JSON.stringify({ check_role: "admin" }) });
+  const role = await fetch(`${url}/rest/v1/rpc/has_role`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ check_role: "admin" }),
+  });
   assert.equal(role.status, 200);
   assert.equal(await role.json(), false, "Must use an ordinary account");
   mkdirSync(dir, { recursive: true });
   for (const endpoint of ["shared-menu", "menu-content", "admin-menu-content"]) {
-    const response = await fetch(`${url}/functions/v1/${endpoint}`, { method: "POST", headers, body: JSON.stringify({ menuId }) });
+    const response = await fetch(`${url}/functions/v1/${endpoint}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ menuId }),
+    });
     const body = await response.text();
     assert.ok(!body.includes(token) && !body.includes(key));
-    writeFileSync(join(dir, `other-user-${endpoint}.http`), `HTTP ${response.status}\nContent-Type: ${response.headers.get("Content-Type")}\n\n${body}`);
+    writeFileSync(
+      join(dir, `other-user-${endpoint}.http`),
+      `HTTP ${response.status}\nContent-Type: ${response.headers.get("Content-Type")}\n\n${body}`
+    );
     assert.equal(response.status, endpoint === "admin-menu-content" ? 403 : 200);
     const result = JSON.parse(body);
     assert.ok(!JSON.stringify(result.menu).includes('"recipe"'));
@@ -41,11 +57,18 @@ export async function captureOtherUser() {
       assert.deepEqual(result.content.dishes, []);
     }
   }
-  const rest = await fetch(`${url}/rest/v1/menu_recipes?select=*&menu_id=eq.${menuId}`, { headers });
+  const rest = await fetch(`${url}/rest/v1/menu_recipes?select=*&menu_id=eq.${menuId}`, {
+    headers,
+  });
   const body = await rest.text();
   assert.ok(!body.includes(token) && !body.includes(key));
-  writeFileSync(join(dir, "other-user-rest-recipes.http"), `HTTP ${rest.status}\nContent-Type: ${rest.headers.get("Content-Type")}\n\n${body}`);
+  writeFileSync(
+    join(dir, "other-user-rest-recipes.http"),
+    `HTTP ${rest.status}\nContent-Type: ${rest.headers.get("Content-Type")}\n\n${body}`
+  );
   assert.equal(rest.status, 403);
-  console.log("Real other-user shared overview, recipe withholding, admin denial and direct REST denial passed.");
+  console.log(
+    "Real other-user shared overview, recipe withholding, admin denial and direct REST denial passed."
+  );
 }
 if (import.meta.main) await captureOtherUser();
