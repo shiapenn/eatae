@@ -10,6 +10,7 @@ declare global {
   interface Window {
     google?: typeof google;
     initGooglePlaces?: () => void;
+    gm_authFailure?: () => void;
   }
 }
 
@@ -31,6 +32,8 @@ interface UseGooglePlacesOptions {
 }
 
 const SCRIPT_ID = "google-places-script";
+const FAILURE_EVENT = "eatae-google-places-unavailable";
+const DEFAULT_TYPES = ["(cities)"];
 
 function getLanguageCode(lang: SiteLanguage): string {
   return lang === "zh" ? "zh-CN" : "en";
@@ -39,42 +42,40 @@ function getLanguageCode(lang: SiteLanguage): string {
 // Track script loading state globally
 let scriptLoadPromise: Promise<void> | null = null;
 let currentScriptLanguage: string | null = null;
+let sdkUnavailable = false;
 
 async function loadGooglePlacesScript(language: string, apiKey: string): Promise<void> {
-  // If already loaded with same language, return
-  if (window.google?.maps?.places && currentScriptLanguage === language) {
-    return;
-  }
-
-  // Remove existing script if language changed
-  const existingScript = document.getElementById(SCRIPT_ID);
-  if (existingScript) {
-    existingScript.remove();
-    // Clear Google Maps from window to force reload
-    if (window.google?.maps) {
-      delete (window as unknown as { google: { maps?: unknown } }).google.maps;
-    }
-    scriptLoadPromise = null;
-  }
+  if (sdkUnavailable) throw new Error("Google Places unavailable");
+  // Google registers global custom elements: removing/reloading the SDK on a
+  // form render or language change is unsafe. Share one page-lifetime load.
+  if (window.google?.maps?.places) return;
+  if (scriptLoadPromise) return scriptLoadPromise;
 
   // Create new script loading promise
-  if (!scriptLoadPromise || currentScriptLanguage !== language) {
+  if (!scriptLoadPromise) {
     currentScriptLanguage = language;
     scriptLoadPromise = new Promise((resolve, reject) => {
+      const fail = () => {
+        sdkUnavailable = true;
+        window.dispatchEvent(new Event(FAILURE_EVENT));
+        reject(new Error("Google Places unavailable"));
+      };
+      window.gm_authFailure = fail;
+      const timeout = window.setTimeout(fail, 10000);
       const script = document.createElement("script");
       script.id = SCRIPT_ID;
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&language=${language}&callback=initGooglePlaces`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&language=${language}&loading=async&callback=initGooglePlaces`;
       script.async = true;
       script.defer = true;
 
       window.initGooglePlaces = () => {
+        window.clearTimeout(timeout);
         resolve();
       };
 
       script.onerror = () => {
-        scriptLoadPromise = null;
-        currentScriptLanguage = null;
-        reject(new Error("Failed to load Google Places API"));
+        window.clearTimeout(timeout);
+        fail();
       };
 
       document.head.appendChild(script);
@@ -87,7 +88,7 @@ async function loadGooglePlacesScript(language: string, apiKey: string): Promise
 export function useGooglePlaces({
   inputRef,
   onPlaceSelect,
-  types = ["(cities)"],
+  types = DEFAULT_TYPES,
 }: UseGooglePlacesOptions) {
   const { language } = useLanguage();
   const [isLoaded, setIsLoaded] = useState(false);
@@ -95,6 +96,10 @@ export function useGooglePlaces({
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const listenerRef = useRef<google.maps.MapsEventListener | null>(null);
   const lastLanguageRef = useRef<SiteLanguage | null>(null);
+  const selectRef = useRef(onPlaceSelect);
+  selectRef.current = onPlaceSelect;
+  const typesRef = useRef(types);
+  typesRef.current = types;
 
   // Extract place details from Google Places result
   const extractPlaceDetails = useCallback(
@@ -150,6 +155,7 @@ export function useGooglePlaces({
     try {
       const langCode = getLanguageCode(language);
       await loadGooglePlacesScript(langCode, apiKey);
+      if (sdkUnavailable || !inputRef.current) return;
 
       // Clean up previous autocomplete instance
       if (listenerRef.current) {
@@ -161,16 +167,16 @@ export function useGooglePlaces({
       // but we can create a new one which replaces the old
       if (window.google?.maps?.places) {
         const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
-          types,
+          types: typesRef.current,
           fields: ["formatted_address", "place_id", "name", "address_components", "geometry"],
         });
 
         listenerRef.current = autocomplete.addListener("place_changed", () => {
           const place = autocomplete.getPlace();
-          if (place && onPlaceSelect) {
+          if (place && selectRef.current) {
             const details = extractPlaceDetails(place);
             if (details) {
-              onPlaceSelect(details);
+              selectRef.current(details);
             }
           }
         });
@@ -181,11 +187,39 @@ export function useGooglePlaces({
         lastLanguageRef.current = language;
       }
     } catch (err) {
-      console.error("Failed to initialize Google Places:", err);
+      console.warn("Google Places unavailable; manual location search remains enabled");
       setError(err instanceof Error ? err.message : "Failed to load Google Places");
       setIsLoaded(false);
     }
-  }, [inputRef, language, types, onPlaceSelect, extractPlaceDetails]);
+  }, [inputRef, language, extractPlaceDetails]);
+
+  useEffect(() => {
+    const recover = () => {
+      setError("Google Places unavailable");
+      setIsLoaded(false);
+      if (listenerRef.current) {
+        window.google?.maps?.event.removeListener(listenerRef.current);
+        listenerRef.current = null;
+      }
+      const input = inputRef.current;
+      if (input) {
+        // The Google auth-error handler disables the host input asynchronously.
+        // Reassert manual editing after that handler as well as immediately.
+        const enable = () => { input.disabled = false; input.removeAttribute("disabled"); };
+        enable();
+        const observer = new MutationObserver(enable);
+        observer.observe(input, { attributes: true, attributeFilter: ["disabled"] });
+        recoveryObserverRef.current?.disconnect();
+        recoveryObserverRef.current = observer;
+      }
+    };
+    window.addEventListener(FAILURE_EVENT, recover);
+    if (sdkUnavailable) recover();
+    return () => {
+      window.removeEventListener(FAILURE_EVENT, recover);
+      recoveryObserverRef.current?.disconnect();
+    };
+  }, [inputRef]);
 
   // Initialize on mount and reinitialize on language change
   useEffect(() => {
