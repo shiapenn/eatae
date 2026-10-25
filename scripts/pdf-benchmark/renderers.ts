@@ -146,7 +146,8 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
         body: JSON.stringify({
           html,
           pdfOptions: {
-            format: PDF_OPTIONS.format,
+            // Browser Run requires lowercase paper formats ("a4", not "A4").
+            format: PDF_OPTIONS.format.toLowerCase(),
             printBackground: PDF_OPTIONS.printBackground,
             margin: { top: "0", right: "0", bottom: "0", left: "0" },
           },
