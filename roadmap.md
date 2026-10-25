@@ -38,7 +38,12 @@
 - [x] P2 current verification: 219 passing tests, one expected-failure Phase 4 characterization, six opt-in live tests skipped; formatting, lint, standard seed check and preview build pass. Free-owner teaser, anonymous page and admin reader/export dialog visually verified; no runtime errors in paid-download/admin flows.
 - [x] P2 exit other-user capture: injected real selected ordinary-user identity verified non-admin and different from owner. Shared-menu/content HTTP 200, mode none/empty recipes; admin reader and direct recipe REST HTTP 403. Browser shared page renders all overview dishes without recipe/export controls and no runtime errors. Raw captures added to version 2 evidence.
 - [x] P2 implementation and exit verification complete: all required raw captures supplied, 219 tests pass, seed/format/lint and automatic preview build green. Submitted for product-owner acceptance; no role, subscription or purchase changes in ordinary-user verification.
-- [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
+- [ ] P2 acceptance follow-ups: re-run phase2OtherUser.ts + nonAdminRpc.ts with signed-in ordinary user, add raw captures to evidence v3; confirm no non-owner path returns input_data (clone RPC, menu-og); confirm clone built from public whitelist only; update verification file + plan status.
+- [ ] Worker menu-og 404 handling: verify passthrough on 404, name files/functions, crawler-UA test on one shared + one unshared menu.
+- [ ] Hosted PDF benchmark: Cloudflare Browser Run vs Browserless, full fixture set, one run per fixture, no retries, report 429s; deliver zh + mixed menu-card PDFs from both vendors; record results in plan decision log; no vendor selection until owner review.
+- [ ] P3 Lifecycle & guest retirement (plan 5.6): user_id NOT NULL, login gate + localStorage resume, idempotent generation_requests (user_id, request_id), auto-save/retire draft, owner menu page (Export primary, Share secondary, Purchased badge, no Save/Regenerate), shared view (overview + Save=login-then-clone), guest removal (components, GUEST_LIMITS, localStorage keys, i18n keys).
+- [ ] P3 exit evidence: double submit / second tab / double OAuth return → one menu + one quota unit; guest generation rejected server-side; generate-login-resume with email confirmation in another tab; clone rate limit applies; reference check shows no guest code paths.
+- [ ] Pre-P4: report whether existing STRIPE_SECRET_KEY is test or live; no checkout sessions until test key + test STRIPE_WEBHOOK_SECRET confirmed.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.
 - [ ] P5 Export platform: export-menu, renderer adapter, private bucket, templates, visual regression.
 - [ ] P6 Paywall & surfaces.
