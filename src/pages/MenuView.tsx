@@ -24,6 +24,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 
 type MenuStatus = "saved";
 
@@ -50,6 +51,7 @@ export default function MenuView() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"not_found" | "unavailable" | null>(null);
+  const [failure, setFailure] = useState<ServiceFailure | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
   const [purchased, setPurchased] = useState(false);
@@ -69,6 +71,7 @@ export default function MenuView() {
     const fetchMenu = async () => {
       setLoading(true);
       setError(null);
+      setFailure(null);
       setMenuRecord(null);
       try {
         // Fresh server authorization; no client recipe-table access.
@@ -78,17 +81,28 @@ export default function MenuView() {
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {
-          const status = (fetchError as { context?: Response } | null)?.context?.status;
-          setError(status === 404 || data?.error === "not_found" ? "not_found" : "unavailable");
-          if (fetchError) console.error("Fetch error:", fetchError);
+          const result = await readServiceFailure(fetchError, data);
+          if (cancelled) return;
+          setFailure(result);
+          setError(result.kind === "not_found" ? "not_found" : "unavailable");
+          // Reference only: never log tokens or menu content.
+          console.error("Menu load failed", {
+            status: result.status,
+            code: result.code,
+            reference: result.reference,
+          });
           return;
         }
 
         setMenuRecord(data.menu as SavedMenuRecord);
         setPurchased(data.access?.reason === "paid_menu");
       } catch (err) {
-        console.error("Error fetching menu:", err);
-        if (!cancelled) setError("unavailable");
+        const result = await readServiceFailure(err);
+        console.error("Menu load failed", { reference: result.reference });
+        if (!cancelled) {
+          setFailure(result);
+          setError("unavailable");
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -167,10 +181,17 @@ export default function MenuView() {
               {error === "unavailable" ? t.menuView.unavailable : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {error === "unavailable"
-                ? t.menuView.unavailableDescription
-                : t.menuView.notFoundDescription}
+              {error !== "unavailable"
+                ? t.menuView.notFoundDescription
+                : failure?.transport
+                  ? t.menuView.connectionFailed
+                  : t.menuView.unavailableDescription}
             </p>
+            {error === "unavailable" && failure?.reference && (
+              <p data-testid="menu-error-reference" className="text-xs text-muted-foreground">
+                {t.menuView.reference.replace("{{ref}}", failure.reference)}
+              </p>
+            )}
             <Button
               data-testid="retry-menu"
               variant="outline"
