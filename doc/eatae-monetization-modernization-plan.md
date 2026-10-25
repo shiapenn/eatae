@@ -629,6 +629,7 @@ Dependencies are shown in brackets. Each phase has exit criteria. Development us
 
 **Phase 3: Menu lifecycle and guest retirement** [P2]
 - `user_id NOT NULL`, login gate at Generate with resume and generating animation, idempotent `generation_requests`, auto-save, clone-on-save, share flow, menu page redesign (owner and shared views), remove Save and Regenerate.
+- Current status (2026-10-25): implementation deployed; atomic duplicate submission/replay and clone-limit checks pass, current-source two-tab animation/resume and shared Save/readback pass. 226 tests pass, seed/format/lint and automatic preview build OK. Exit remains open: actual signup/email-confirmation-link delivery and unmodified updated-preview verification. Browser UI checks substituted current source modules because normal localhost persisted stale pre-edit transforms; services were live, not mocked. Details: `doc/eatae-phase3-verification.md`.
 - *Exit:* guests cannot generate. Double submissions generate once. Shared-link soft wall and clone flow work. No guest code paths remain in the app flow.
 
 **Phase 4: Payments** [P1; can run in parallel with P2 and P3]

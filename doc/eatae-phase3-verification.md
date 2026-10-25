@@ -23,7 +23,7 @@ The cross-tab tests establish the requesting user's managed real session using t
 
 ## Quality gates
 
-Final suite: 227 tests passed, one expected Phase 4 webhook failure and six opt-in live skips. Format, lint, standard seed parity and automatic preview build passed.
+Final suite: 226 tests passed, one expected Phase 4 webhook failure and six opt-in live skips. Format, lint, standard seed parity and automatic preview build passed. The retired-draft resolver case was removed with the retired draft contract; the final resolver suite has 97 tests. Repeatable deployed replay captures use `scripts/monetization/phase3Replay.ts` and refuse new request IDs.
 
 ## Follow-ups completed
 
