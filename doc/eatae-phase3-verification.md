@@ -71,3 +71,22 @@ Final suite: 226 tests passed, one expected Phase 4 webhook failure and six opt-
 ## Follow-ups completed
 
 Phase 2 verification and archive README corrected at **v3**, original raw captures byte-identical. Cloudflare primary/Browserless fallback and Phase 5 intended static fonts/no fallback/exact A4 criteria recorded in the decision log; no renderer typography was changed. Worker v2 deployment and unshared crawler test are owner-managed. Existing Stripe key is test; webhook secret is absent, and no checkout sessions were created.
+## Launch-path investigation — build `Eatae · 20261025-launch-path-v3`
+
+**Report:** a second, lightly used account saw "Menu temporarily unavailable" when creating or opening menus (about 04:20–04:40 UTC, 2026-10-25). Hosted logs for that window hold no request entries, so the original response cannot be recovered.
+
+**Root cause (reproduced in a real browser):** the in-editor preview runs at `https://<project-uuid>.lovableproject.com`. The shared origin allowlist accepted only `*.lovable.app`, so the menu, share and export services answered with the wrong origin. The browser blocked the response, and the page showed "temporarily unavailable". Menu creation still worked because the generator uses a permissive origin policy, which matches the report: create succeeds, open fails. An unlisted origin reproduces the exact screen, and the editor origin now loads the menu. Phase 3 did not introduce this; the allowlist predates it.
+
+**Missing rows:** live data showed one account without a usage row; it was not the cause. All accounts now get free defaults on signup, on sign-in and inside generation claims; existing gaps were backfilled.
+
+**Changes**
+- The origin allowlist accepts UUID-shaped `lovableproject.com` editor hosts and logs refused origins. Look-alike hosts are still rejected (tested).
+- Service failures return a reference that is logged under the same ID. Pages separate Not Found, Limit reached, Too many requests and Temporarily unavailable (with reference, or a `C-` reference for connection failures).
+- A model or service generation failure refunds its unit (only from the week it was charged), and the same request ID retries. Expired claims refund too. Only saved menus keep quota.
+
+**Evidence**
+- `src/__tests__/launchPathMatrix.test.ts`: 47 checks across 6 personas × generate, open, anonymous and other-user shared link, unshared, export and outage, plus failure-state and origin tests.
+- `scripts/db-tests/` (`bun run test:db`, CI job "Launch-path database safeguards"): replays all 62 migrations into a disposable Postgres. Replayed functions (40), table grants (19), function grants (43) and policies (44) were verified identical to hosted. 44 checks run: missing rows, limits per persona, refund and same-ID retry, expiry, cross-week refund, weekly limit, anonymous rejection, share, clone privacy and daily cap, export quota, and service-only grants.
+- Browser on the editor origin, with the test account's plan and usage rows deleted first: rows recreated (204), generate 200, open 200 (free owner teaser), listed in My Menus, export showed the plan prompt (403 restricted, not an error), share 200, anonymous shared link 200 with overview only. Before sharing, the link returned 404 Not Found.
+
+**Not verified:** a genuinely new email signup (needs email confirmation by the owner); the shared link as a second signed-in user in the browser (covered by the automated suites); a server-side reference appearing in hosted logs for a live 503.

@@ -17,10 +17,14 @@
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
 - Administrator recipe review uses a separate JWT/role-authorized server reader; ordinary content never gains admin-based entitlement overrides.
 - Shared clones construct input only from public fields, never copy source private context; export authorization resolves current menu access and consumes tier quota before download, skipping quota for Menu Pass.
-- Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; terminal and abandoned IDs remain tombstones so duplicate tabs never re-run AI or quota.
-- Pending request expiry reads an operator setting in cleanup and same-ID replay; terminalization preserves quota and tombstones and never depends on a scheduled cleanup to unblock retry.
+- Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; succeeded, rejected and in-flight IDs replay, while service/model failures refund their unit and the same ID re-claims, so only saved menus keep quota and duplicate tabs never double-run AI.
+- Pending request expiry reads an operator setting in cleanup and same-ID replay; expiry refunds the claim's own week only and never depends on a scheduled cleanup to unblock retry.
+- Every account gets free-tier profile/plan/usage rows on signup, lazily on sign-in and inside generation claims; every server reader also treats a missing row as free, so absent rows can never cause unavailability.
 - Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
 - Production PDF rendering uses a swappable primary/fallback interface with queued pacing, Retry-After handling and fallback on primary throttling/timeouts; typography and exact-page validation belong to Phase 5.
+
+- Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.
+- Privileged database safeguards run against a disposable Postgres that replays every repository migration over a shim mirroring hosted roles and default privileges; replayed functions, grants and policies were verified identical to hosted, so no hosted grant is widened for tests.

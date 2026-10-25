@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "bash scripts/db-tests/run.sh",
     "test:coverage": "vitest run --coverage",
     "prepare": "husky || true",
     "generate:textures": "tsx scripts/generateTexturePng.ts"
