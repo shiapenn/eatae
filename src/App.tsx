@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Button } from "@/components/ui/button";
 import { HelmetProvider } from "react-helmet-async";
 import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
 import { BuildStamp } from "@/components/BuildStamp";
@@ -50,25 +52,28 @@ const queryClient = new QueryClient({
   },
 });
 
-const ErrorFallback = () => (
+const ErrorFallback = ({ resetError }: { resetError: () => void }) => {
+  const { t } = useLanguage();
+  return (
   <div
     role="alert"
     className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center"
   >
     <div>
-      <h1 className="text-xl font-semibold mb-2">Something went wrong</h1>
-      <p className="text-muted-foreground">Please refresh the page to continue.</p>
+      <h1 className="text-xl font-semibold mb-2">{t.messages.somethingWentWrong}</h1>
+      <Button variant="outline" onClick={resetError}>{t.common.retry}</Button>
     </div>
   </div>
-);
+  );
+};
 
 const App = () => (
   <>
   <BuildStamp />
-  <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
+          <Sentry.ErrorBoundary fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}>
           <TooltipProvider>
             <AppAuraBackground />
             <Toaster />
@@ -123,10 +128,10 @@ const App = () => (
               </Routes>
             </BrowserRouter>
           </TooltipProvider>
+          </Sentry.ErrorBoundary>
         </LanguageProvider>
       </QueryClientProvider>
     </HelmetProvider>
-  </Sentry.ErrorBoundary>
   </>
 );
 

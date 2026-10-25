@@ -246,6 +246,7 @@ const Index = () => {
       setShowAuthModal(true);
       return;
     }
+    autoResumedRequestRef.current = pending.requestId;
     void generateMenu(pending);
   };
 

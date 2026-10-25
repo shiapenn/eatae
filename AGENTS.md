@@ -19,4 +19,6 @@
 - Shared clones construct input only from public fields, never copy source private context; export authorization resolves current menu access and consumes tier quota before download, skipping quota for Menu Pass.
 - Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; terminal and abandoned IDs remain tombstones so duplicate tabs never re-run AI or quota.
 - Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
+- Preview source watching uses filesystem polling because workspace writes do not reliably emit native events; validate a visible source stamp before evidence, never substitute browser modules.
+- Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Production PDF rendering uses a swappable primary/fallback interface with queued pacing, Retry-After handling and fallback on primary throttling/timeouts; typography and exact-page validation belong to Phase 5.
