@@ -29,10 +29,10 @@ export function MenuActionsBar({
   const { t } = useLanguage();
   return (
     <div className="space-y-4 pt-8">
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3">
         {isOwner ? (
           <>
-            <Button variant="hero" size="lg" className="flex-1 gap-2" onClick={onExport}>
+            <Button variant="hero" size="lg" className="w-full gap-2" onClick={onExport}>
               <Download className="w-4 h-4" />
               {t.menuOutput.exportPdf}
             </Button>
@@ -53,10 +53,12 @@ export function MenuActionsBar({
       </div>
       {canCollectMenuFeedback && (
         <div className="flex flex-col items-center gap-4">
-          <MenuFeedbackIcons
-            rating={feedbackState.rating}
-            onRatingClick={feedbackState.handleRatingClick}
-          />
+          <div className="flex items-center justify-center gap-2">
+            <MenuFeedbackIcons
+              rating={feedbackState.rating}
+              onRatingClick={feedbackState.handleRatingClick}
+            />
+          </div>
           <FeedbackModule
             show={feedbackState.showFeedbackModule}
             onClose={feedbackState.handleCloseFeedbackModule}

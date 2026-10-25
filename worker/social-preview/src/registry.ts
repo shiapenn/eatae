@@ -13,6 +13,7 @@
  */
 
 import type { OgPayload } from "./html";
+import { publicSiteBase } from "../../../supabase/functions/_shared/public-site";
 
 export interface Env {
   /** Base URL of the backend functions host, no trailing slash. */
@@ -41,6 +42,7 @@ const defaultImage = (env: Env) => `${env.SITE_URL}/og-image.jpg`;
 /* ------------------------------------------------------------------ */
 
 interface SharedMenuRow {
+  publicBaseUrl?: string;
   carte_blanche_phrase?: string | null;
   location?: string | null;
   dining_date?: string | null;
@@ -61,10 +63,11 @@ const sharedMenuRoute: PreviewRoute<SharedMenuRow> = {
       body: JSON.stringify({ menuId: params.id }),
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { menu?: SharedMenuRow };
-    return body.menu ?? null;
+    const body = (await res.json()) as { menu?: SharedMenuRow; publicBaseUrl?: string };
+    return body.menu ? { ...body.menu, publicBaseUrl: body.publicBaseUrl } : null;
   },
   template(row, { params, env }) {
+    const siteUrl = publicSiteBase(row.publicBaseUrl, env.SITE_URL);
     const phrase = (row.carte_blanche_phrase || "Shared Menu").trim();
     const dateLabel = row.dining_date
       ? new Date(row.dining_date).toLocaleDateString("en-US", {
@@ -88,8 +91,8 @@ const sharedMenuRoute: PreviewRoute<SharedMenuRow> = {
     return {
       title: `${phrase} | Eatae`,
       description,
-      image: defaultImage(env),
-      url: `${env.SITE_URL}/menu/${params.id}`,
+      image: defaultImage({ ...env, SITE_URL: siteUrl }),
+      url: `${siteUrl}/menu/${params.id}`,
       type: "article",
     };
   },

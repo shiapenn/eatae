@@ -28,3 +28,4 @@
 
 - Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.
 - Privileged database safeguards run against a disposable Postgres that replays every repository migration over a shim mirroring hosted roles and default privileges; replayed functions, grants and policies were verified identical to hosted, so no hosted grant is widened for tests.
+- Public share URLs and crawler metadata resolve the same public app_settings key through a runtime-independent URL helper; current origin is only a fallback, while signup confirmation always returns to its own origin.

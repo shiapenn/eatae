@@ -2,7 +2,7 @@
  * Shared CORS helper for authenticated edge functions.
  *
  * ## Modification Guide
- * - Add production hostnames to ALLOWED_ORIGINS.
+ * - Add production hostnames here only; every function imports this helper.
  * - Lovable preview surfaces are matched by regex: published/preview
  *   `*.lovable.app` hosts and the in-editor `<project-uuid>.lovableproject.com`
  *   frame (optionally `-dev` / `id-preview--` prefixed). Only UUID-shaped
@@ -51,16 +51,15 @@ export function isAllowedOrigin(origin: string): boolean {
 export function resolveOrigin(req: Request): string {
   const origin = req.headers.get("Origin") ?? "";
   if (isAllowedOrigin(origin)) return origin;
-  if (origin)
-    console.warn(JSON.stringify({ level: "warn", event: "cors_origin_refused", origin }));
+  if (origin) console.warn(JSON.stringify({ level: "warn", event: "cors_origin_refused", origin }));
   return ALLOWED_ORIGINS[0];
 }
 
-export function buildCorsHeaders(req: Request): Record<string, string> {
+export function buildCorsHeaders(req: Request, methods = "POST, OPTIONS"): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": resolveOrigin(req),
     "Access-Control-Allow-Headers": ALLOWED_HEADERS,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": methods,
     Vary: "Origin",
   };
 }
