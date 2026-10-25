@@ -138,16 +138,13 @@ export function MenuModalsStack({
         onSignUp={handleAuthFromPdfPreview}
       />
 
-      {selectedDish &&
-        user &&
-        !showRecipeTeaser &&
-        !showRecipeAuthGate && (
-          <RecipeModal
-            dish={selectedDish}
-            language={input.language}
-            onClose={() => setSelectedDish(null)}
-          />
-        )}
+      {selectedDish && user && !showRecipeTeaser && !showRecipeAuthGate && (
+        <RecipeModal
+          dish={selectedDish}
+          language={input.language}
+          onClose={() => setSelectedDish(null)}
+        />
+      )}
 
       {selectedDish && showRecipeAuthGate && !user && (
         <RecipeAuthGate

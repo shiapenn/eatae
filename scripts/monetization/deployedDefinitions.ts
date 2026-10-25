@@ -7,24 +7,43 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
-export const protectedRpcs = ["update_setting", "rollback_setting", "update_option", "rollback_option_policy"] as const;
-export interface Definition { name: string; definition: string; }
+export const protectedRpcs = [
+  "update_setting",
+  "rollback_setting",
+  "update_option",
+  "rollback_option_policy",
+] as const;
+export interface Definition {
+  name: string;
+  definition: string;
+}
 export function normalizedDefinition(definition: string): string {
-  return definition.replace(/--[^\n]*/g, "").replace(/\$[a-zA-Z_]*\$/g, "$$")
+  return definition
+    .replace(/--[^\n]*/g, "")
+    .replace(/\$[a-zA-Z_]*\$/g, "$$")
     .replace(/\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION/i, "CREATE FUNCTION")
     .replace(/'40001'/g, "'PT409'")
     .replace(/\bpublic\.(app_settings|bigint)\b/g, "$1")
     .replace(/SET search_path\s*(?:=|TO)\s*'?public'?/gi, "SET search_path public")
-    .replace(/\s+/g, "").replace(/;$/, "").toLowerCase();
+    .replace(/\s+/g, "")
+    .replace(/;$/, "")
+    .toLowerCase();
 }
 export function repositoryDefinitions(): Definition[] {
   const directory = resolve(process.cwd(), "drizzle/migrations");
-  const files = readdirSync(directory).filter((f) => f.endsWith(".sql")).sort();
+  const files = readdirSync(directory)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   const definitions = new Map<string, string>();
   for (const file of files) {
     const sql = readFileSync(resolve(directory, file), "utf8");
     for (const name of protectedRpcs) {
-      const match = sql.match(new RegExp(`CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+public\\.${name}\\([\\s\\S]*?AS\\s+(\\$[a-zA-Z_]*\\$)([\\s\\S]*?)\\1\\s*;`, "i"));
+      const match = sql.match(
+        new RegExp(
+          `CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+public\\.${name}\\([\\s\\S]*?AS\\s+(\\$[a-zA-Z_]*\\$)([\\s\\S]*?)\\1\\s*;`,
+          "i"
+        )
+      );
       if (match) definitions.set(name, match[0]);
     }
   }
@@ -59,5 +78,6 @@ if (import.meta.main) {
     process.exit(0);
   }
   if (!path) throw new Error("Provide the read-query JSON export of deployed definitions");
-  for (const result of verifyDeployedDefinitions(JSON.parse(readFileSync(path, "utf8")))) console.log(result);
+  for (const result of verifyDeployedDefinitions(JSON.parse(readFileSync(path, "utf8"))))
+    console.log(result);
 }

@@ -219,11 +219,18 @@ export default function MenuView() {
       <div className="flex-1 flex flex-col pt-16">
         <MenuOutput
           menu={menuRecord.menu_data}
-          input={menuRecord.input_data ?? {
-            location: menuRecord.location, date: menuRecord.dining_date,
-            persons: menuRecord.diners, currency: menuRecord.currency,
-            language: menuRecord.language, budget: 0, devices: [], specialIngredient: "",
-          }}
+          input={
+            menuRecord.input_data ?? {
+              location: menuRecord.location,
+              date: menuRecord.dining_date,
+              persons: menuRecord.diners,
+              currency: menuRecord.currency,
+              language: menuRecord.language,
+              budget: 0,
+              devices: [],
+              specialIngredient: "",
+            }
+          }
           onRegenerate={handleRegenerate}
           user={user}
           isFromLibrary={isSaved && isOwner}

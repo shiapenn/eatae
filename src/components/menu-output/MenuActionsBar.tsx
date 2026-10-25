@@ -70,15 +70,17 @@ export function MenuActionsBar({
             </TooltipContent>
           )}
         </Tooltip>
-        {isOwner && <Button
-          variant="outline"
-          size="lg"
-          className="w-full border-stone/20 hover:border-gold font-serif gap-2"
-          onClick={onExport}
-        >
-          <Download className="w-4 h-4" />
-          {t.menuOutput.exportPdf}
-        </Button>}
+        {isOwner && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full border-stone/20 hover:border-gold font-serif gap-2"
+            onClick={onExport}
+          >
+            <Download className="w-4 h-4" />
+            {t.menuOutput.exportPdf}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col items-center gap-4">

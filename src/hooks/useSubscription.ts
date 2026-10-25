@@ -4,12 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  SubscriptionTier,
-  Subscription,
-  UsageCounters,
-  TierLimits,
-} from "@/types/subscription";
+import { SubscriptionTier, Subscription, UsageCounters, TierLimits } from "@/types/subscription";
 import { GUEST_LIMITS } from "@/config/usageLimits";
 
 interface UseSubscriptionReturn {
@@ -103,9 +98,13 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       const resolved = await supabase.rpc("get_effective_limits");
       const current = resolved.data?.[0];
       if (resolved.error || !current) throw new Error("Limits unavailable");
-      setLimits({ weeklyMenuLimit: current.weekly_menu_limit, weeklyPdfLimit: current.weekly_pdf_limit,
-        savedMenuLimit: current.saved_menu_limit, canViewFullRecipes: current.can_view_full_recipes,
-        pdfWatermarked: current.pdf_watermarked });
+      setLimits({
+        weeklyMenuLimit: current.weekly_menu_limit,
+        weeklyPdfLimit: current.weekly_pdf_limit,
+        savedMenuLimit: current.saved_menu_limit,
+        canViewFullRecipes: current.can_view_full_recipes,
+        pdfWatermarked: current.pdf_watermarked,
+      });
       // Fetch subscription
       const { data: subData, error: subError } = await supabase
         .from("subscriptions")

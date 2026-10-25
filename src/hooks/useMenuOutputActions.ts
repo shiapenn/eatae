@@ -149,7 +149,10 @@ export function useMenuOutputActions({
   const handleExportPDF = async () => {
     if (user && menuId) {
       const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
-      if (error || !data?.access) { toast.error(t.messages.somethingWentWrong); return; }
+      if (error || !data?.access) {
+        toast.error(t.messages.somethingWentWrong);
+        return;
+      }
       if (data.access.pdf !== "clean") {
         upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" });
         return;
@@ -222,11 +225,17 @@ export function useMenuOutputActions({
     setSelectedDish(null);
     const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
     if (error || !data?.content || data.content.mode === "none") {
-      toast.error(t.messages.somethingWentWrong); return;
+      toast.error(t.messages.somethingWentWrong);
+      return;
     }
     const index = menu.dishes.indexOf(dish);
-    const content = data.content.dishes.find((entry: { dish_index: number }) => entry.dish_index === index);
-    if (!content) { toast.error(t.messages.somethingWentWrong); return; }
+    const content = data.content.dishes.find(
+      (entry: { dish_index: number }) => entry.dish_index === index
+    );
+    if (!content) {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
     setShowRecipeTeaser(data.content.mode === "teaser");
     setShowRecipeAuthGate(false);
     setSelectedDish({ ...dish, recipe: content.recipe });
