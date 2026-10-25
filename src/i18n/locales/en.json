@@ -210,7 +210,8 @@
     "passwordsDoNotMatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 6 characters",
     "displayNameTooLong": "Display name must be 30 characters or less",
-    "weeklyLimitReached": "Weekly menu limit reached. Try again after the Monday UTC reset or choose another plan."
+    "weeklyLimitReached": "Weekly menu limit reached. Try again after the Monday UTC reset or choose another plan.",
+    "premiumOptionRestricted": "Your selection includes options available on paid plans (premium cooking methods, custom entries or more than 3 preferences). Remove some or upgrade."
   },
   "recipeTeaser": {
     "teaserLabel": "Recipe teaser · preview only",

@@ -216,6 +216,23 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
       }
     }
 
+    // Mirror the server's free-tier option rule so users see the upgrade prompt
+    // instead of a rejected request (server remains the authority).
+    if (currentTier === "free") {
+      const methods = input.cookingMethods ?? input.devices ?? [];
+      if (methods.some((d) => PREMIUM_DEVICES.includes(d))) {
+        upgradeTriggers.triggerUpgrade("premium_equipment", {
+          targetTier: "home_chef",
+          equipmentCount: methods.length,
+        });
+        return;
+      }
+      if ((input.customCookingMethods?.length ?? 0) > 0 || totalActivePrefs > 3) {
+        handlePreferenceLimitExceeded();
+        return;
+      }
+    }
+
     onGenerate(input);
   };
 

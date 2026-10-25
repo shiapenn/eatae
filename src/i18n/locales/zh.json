@@ -210,7 +210,8 @@
     "passwordsDoNotMatch": "密码不匹配",
     "passwordTooShort": "密码至少需要6个字符",
     "displayNameTooLong": "显示名称不能超过30个字符",
-    "weeklyLimitReached": "本周菜单额度已用完。请在周一 UTC 重置后重试，或选择其他方案。"
+    "weeklyLimitReached": "本周菜单额度已用完。请在周一 UTC 重置后重试，或选择其他方案。",
+    "premiumOptionRestricted": "所选内容包含付费方案专属选项（高级烹饪方式、自定义条目或超过 3 项偏好）。请减少选择或升级方案。"
   },
   "recipeTeaser": {
     "teaserLabel": "食谱预览 · 非完整食谱",
