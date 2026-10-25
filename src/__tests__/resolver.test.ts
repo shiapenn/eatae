@@ -84,6 +84,30 @@ describe("resolver complete state × menu × offer matrix", () => {
       }
 });
 describe("resolver failure and identity boundaries", () => {
+  for (const status of ["past_due", "canceled"] as const) {
+    it(`${status} is free immediately, even with a future paid period; no grace logic`, async () => {
+      const access = await createAccessResolver(repository({ tier: "pro_host", status,
+        currentPeriodEnd: new Date(now + 86400000).toISOString() }), () => now)(owner, menuId);
+      expect(access.tier).toBe("free");
+      expect(access.recipe).toBe("teaser");
+      expect(access.pdf).toBe("none");
+    });
+  }
+  for (const status of ["active", "trialing"] as const) {
+    it(`only current ${status} subscription grants subscriber access`, async () => {
+      const access = await createAccessResolver(repository({ tier: "home_chef", status, currentPeriodEnd: null }))(owner, menuId);
+      expect(access.recipe).toBe("full");
+      expect(access.tier).toBe("home_chef");
+    });
+  }
+  it("subscription toggle off grants no tier benefits and does not query subscription", async () => {
+    const repo = repository({ tier: "pro_host", status: "active", currentPeriodEnd: null });
+    repo.settings = async () => settings(false, true);
+    const access = await createAccessResolver(repo)(owner, menuId);
+    expect(access.recipe).toBe("teaser");
+    expect(access.tier).toBe("free");
+    expect(repo.subscription).not.toHaveBeenCalled();
+  });
   it("honors existing Menu Pass while new Menu Pass sales are off", async () => {
     const repo = repository(null, { userId: owner, menuId, status: "paid" });
     repo.settings = async () => settings(true, false);
