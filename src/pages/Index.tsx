@@ -150,7 +150,11 @@ const Index = () => {
             }
           }
           if (ctx) clearPendingGeneration(requestId);
-          throw new Error(message === "quota_exceeded" ? t.messages.weeklyLimitReached : t.messages.failedToGenerateMenu);
+          throw new Error(
+            message === "quota_exceeded"
+              ? t.messages.weeklyLimitReached
+              : t.messages.failedToGenerateMenu
+          );
         }
         if (data?.error) throw new Error(data.error);
 
@@ -172,7 +176,12 @@ const Index = () => {
         if (activeRequestRef.current === requestId) activeRequestRef.current = null;
       }
     },
-    [navigate, t.messages.somethingWentWrong, t.messages.weeklyLimitReached, t.messages.failedToGenerateMenu]
+    [
+      navigate,
+      t.messages.somethingWentWrong,
+      t.messages.weeklyLimitReached,
+      t.messages.failedToGenerateMenu,
+    ]
   );
 
   useEffect(() => {
