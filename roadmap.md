@@ -26,15 +26,15 @@
 - [x] P1 admin flow verification: injected admin session confirmed; all 141 settings readable, temporary export-link TTL changed 1800→1799, audit actor/old/new values verified, History rollback restored 1800 and retained linked audit entries. Current six-state/seven-surface map renders; no uncaught errors in the successful rollback flow. No roles changed.
 - [x] P1 exit safeguards: all seven PASS. Two independent browser contexts verified HTTP 409/no overwrite/clear conflict/reload; deployed RPC tests covered both-off, active tagged subscriber/override, validation, audit-only toggles and four rollbacks; isolated current-body database tests covered non-admin writes. Seed gate passes and regression deliberately proves drift rejection. Values restored; temporary subscriber removed.
 - [x] P2 resolver-first implementation and complete access test matrix before modifying generate-menu: shared server resolver and 93 tests pass; no generation changes made yet.
-- [ ] P1 follow-up: repeatable deployed RPC non-admin verification (real session or deployed definition parity); retain standard CI seed drift step.
-- [ ] P2.1 Server repository and menu_recipes with no client reads.
-- [ ] P2.2 Resolver-backed menu-content with server-built, labeled teaser.
-- [ ] P2.3 Overview-only generate-menu/owner reads and matching client update.
-- [ ] P2.4 Whitelisted shared-menu, explicit is_shared/Share and shared-only menu-og.
-- [ ] P2.5 Premium-option enforcement using option_policy_current.
-- [ ] P2.6 Settings-driven quota consolidation.
-- [ ] Approved test-data purge: exact table/count inventory first; exclude settings/history/catalog/roles/subscriptions; report post-purge counts.
-- [ ] P2 exit: raw sanitized captures for generation, owner direct table reads, anon/other-user share, free-owner teaser, paid-owner full content and anon/token direct recipe REST denial. Do not close before all pass.
+- [x] P1 follow-up: four deployed RPC body hashes match latest repo migrations; security-definer/search path/execute grants verified. Repeatable deployed-definition query and real-session HTTP script added; standard CI seed drift retained and passes.
+- [x] P2.1 Server repository and menu_recipes with no client reads; no client grants/policies. Minimal purchase ledger supports resolver facts; payment fulfillment remains Phase 4.
+- [x] P2.2 Resolver-backed menu-content with server-built, labeled teaser; free-owner UI and raw response verified.
+- [x] P2.3 Overview-only generate-menu/owner reads and matching client update; real generation captured HTTP 200, four protected recipes stored. Admin review uses separate authorized server reader.
+- [x] P2.4 Whitelisted shared-menu, explicit is_shared/Share and shared-only menu-og; server clone preserves recipe separation and no purchase transfer.
+- [x] P2.5 Premium-option enforcement using option_policy_current before quota consumption; canonical/legacy aliases covered.
+- [x] P2.6 Settings-driven quota consolidation and effective-limits RPC; free weekly PDFs activated to 0 with one audit entry, no static runtime quota fallback.
+- [x] Approved test-data purge: inventory 112 menus/4 ratings/3 counters/0 contexts/0 events; all affected tables verified empty. Menu deletion recreated zeroed counters, removed separately. Settings/history/catalog/roles/subscriptions were not deleted. Verification subsequently generated one new menu.
+- [ ] P2 exit other-user capture: user selected info.shiapenn@gmail.com; workspace lacks permission to mint that session. Await account sign-in via preview. Other raw captures completed: generation, owner direct table/recipe denial, anon share, free teaser, synthetic Menu Pass full recipe, anon REST denial. Synthetic purchase removed. Phase 2 not accepted/closed.
 - [ ] P2 Entitlement & content protection: resolver, menu_recipes, RLS lockdown.
 - [ ] P3 Lifecycle & guest retirement: login gate, idempotent generation, auto-save, clone-on-save.
 - [ ] P4 Payments: ledger, webhooks, fulfill, subscription sync.

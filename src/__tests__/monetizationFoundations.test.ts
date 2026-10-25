@@ -49,6 +49,8 @@ describe("source-derived foundations", () => {
   });
   it("clone daily cap defaults to 20", () =>
     expect(seeds.settings.find((row) => row.key === "share.clone_daily_cap")?.value).toBe(20));
+  it("Phase 2 free PDF allowance is zero", () =>
+    expect(seeds.settings.find((row) => row.key === "limits.free.weekly_pdfs")?.value).toBe(0));
   it("event retention defaults to 24 months", () =>
     expect(seeds.settings.find((row) => row.key === "events.retention_months")?.value).toBe(24));
   it("preserves 12-dish recipe pack at 16 pages as before baseline", () =>
