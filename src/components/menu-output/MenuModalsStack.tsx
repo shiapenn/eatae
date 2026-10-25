@@ -28,7 +28,14 @@ export function MenuModalsStack({
         open={actions.showAuthModal}
         onOpenChange={(open) => {
           actions.setShowAuthModal(open);
-          if (!open && !user) localStorage.removeItem(PENDING_CLONE_KEY);
+          if (!open && !user) {
+            // Auth can close before the parent receives the session event.
+            // Do not discard Save intent in that brief signed-out render.
+            void import("@/integrations/supabase/client").then(async ({ supabase }) => {
+              const { data } = await supabase.auth.getSession();
+              if (!data.session) localStorage.removeItem(PENDING_CLONE_KEY);
+            });
+          }
         }}
         defaultMode="signin"
       />
