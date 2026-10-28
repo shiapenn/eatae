@@ -38,7 +38,7 @@
   "state": "用户状态",
   "generate": "每周菜单",
   "pdf": "每周PDF",
-  "options": "技法 / 偏好",
+  "options": "高级选项",
   "free": "免费",
   "home_chef": "家庭厨师",
   "pro_host": "专业主理人",
@@ -98,7 +98,10 @@
     "pdf_export": "PDF权限",
     "pdf_limit": "PDF额度"
   },
-  "offerLabels": { "menu_pass": "单份菜单通行证", "subscription": "订阅" },
+  "offerLabels": {
+    "menu_pass": "单份菜单通行证",
+    "subscription": "订阅"
+  },
   "shownOffers": "方案",
   "enabled": "已启用",
   "disabled": "已停用",
@@ -140,7 +143,6 @@
   "format": "格式",
   "type": "类型",
   "testExport": "测试导出",
-  "options": "高级选项",
   "purchases": "购买记录",
   "exports": "导出记录",
   "method": "烹饪技法",
@@ -170,5 +172,7 @@
   "synced": "价格已成功与 Stripe 同步",
   "titleLabel": "标题",
   "descLabel": "描述",
-  "ctaLabel": "操作按钮"
+  "ctaLabel": "操作按钮",
+  "changeReasonRequired": "原因至少需要 3 个字符",
+  "tier": "等级"
 }

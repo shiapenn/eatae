@@ -38,7 +38,7 @@
   "state": "User state",
   "generate": "Weekly menus",
   "pdf": "Weekly PDFs",
-  "options": "Methods / preferences",
+  "options": "Options",
   "free": "Free",
   "home_chef": "Home Chef",
   "pro_host": "Pro Host",
@@ -98,7 +98,10 @@
     "pdf_export": "PDF access",
     "pdf_limit": "PDF limit"
   },
-  "offerLabels": { "menu_pass": "À la Carte", "subscription": "Subscription" },
+  "offerLabels": {
+    "menu_pass": "À la Carte",
+    "subscription": "Subscription"
+  },
   "shownOffers": "Offers",
   "enabled": "Enabled",
   "disabled": "Disabled",
@@ -140,7 +143,6 @@
   "format": "Format",
   "type": "Type",
   "testExport": "Test Export",
-  "options": "Options",
   "purchases": "Purchases",
   "exports": "Exports",
   "method": "Cooking Method",
@@ -170,5 +172,7 @@
   "synced": "Price synced with Stripe successfully",
   "titleLabel": "Title",
   "descLabel": "Description",
-  "ctaLabel": "CTA Button"
+  "ctaLabel": "CTA Button",
+  "changeReasonRequired": "Reason must be at least 3 characters",
+  "tier": "Tier"
 }

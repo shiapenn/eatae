@@ -110,7 +110,8 @@
     "savedMenus": "保存菜单",
     "thisWeek": "本周",
     "total": "总计",
-    "unlimited": "无限"
+    "unlimited": "无限",
+    "notIncluded": "不包含"
   },
   "auth": {
     "startCrafting": "开始创作。",
