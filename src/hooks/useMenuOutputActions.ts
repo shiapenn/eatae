@@ -11,6 +11,7 @@ import type { User } from "@supabase/supabase-js";
 import type { GeneratedMenu, Dish } from "@/types/menu";
 import type { SubscriptionTier } from "@/types/subscription";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -30,6 +31,7 @@ export function useMenuOutputActions({
   const navigate = useNavigate();
   const { t } = useLanguage();
   const subscription = useSubscription(user);
+  const stripeSubscription = useStripeSubscription(user);
   const upgradeTriggers = useUpgradeTriggers();
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [showRecipeTeaser, setShowRecipeTeaser] = useState(false);
@@ -125,11 +127,21 @@ export function useMenuOutputActions({
     setShowRecipeTeaser(data.content.mode === "teaser");
     setSelectedDish({ ...dish, recipe: content.recipe });
   };
-  const handleUpgradeFromTrigger = (_tier: SubscriptionTier, _isAnnual: boolean) =>
-    navigate("/pricing");
+  const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    const targetTier = tier === "free" ? "home_chef" : tier;
+    await stripeSubscription.createCheckout(targetTier, isAnnual ? "annual" : "monthly");
+  };
   const handlePurchaseMenuPass = async (targetMenuId?: string) => {
     const id = targetMenuId || menuId;
-    if (!id || !user) return;
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (!id) return;
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: {
@@ -141,8 +153,20 @@ export function useMenuOutputActions({
         },
       });
       if (error || data?.error || !data?.url) {
-        console.error("[BUY-MENU-PASS] create-checkout failed:", error || data?.error);
-        toast.error(t.messages.somethingWentWrong);
+        let serverError: string | undefined = data?.error;
+        if (!serverError && error && typeof error === "object" && "context" in error) {
+          try {
+            const body = await (error as { context: Response }).context.json();
+            serverError = body?.error || body?.message;
+          } catch {
+            // context read optional
+          }
+        }
+        console.error(
+          "[BUY-MENU-PASS] create-checkout failed:",
+          serverError || error || data?.error
+        );
+        toast.error(serverError || t.messages.somethingWentWrong);
         return;
       }
       window.location.href = data.url;

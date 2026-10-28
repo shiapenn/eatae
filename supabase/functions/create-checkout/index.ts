@@ -68,6 +68,14 @@ serve(async (req) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
 
+    // Check if customer already exists in Stripe
+    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    let customerId: string | undefined;
+    if (customers.data.length > 0) {
+      customerId = customers.data[0].id;
+      logStep("Existing customer found", { customerId });
+    }
+
     // MENU PASS MODE (One-time per-menu purchase)
     if (mode === "payment" || (menuId && !tier)) {
       if (!menuId) {
@@ -163,7 +171,8 @@ serve(async (req) => {
       }
 
       const session = await stripe.checkout.sessions.create({
-        customer_email: user.email,
+        customer: customerId,
+        customer_email: customerId ? undefined : user.email,
         mode: "payment",
         line_items: [
           {
@@ -230,16 +239,7 @@ serve(async (req) => {
       throw new Error(`Invalid billing cycle: ${billingCycle}`);
     }
     logStep("Target price determined", { targetPriceId });
-    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
-
-    // Check if customer already exists
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId: string | undefined;
-
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
-      logStep("Existing customer found", { customerId });
-
+    if (customerId) {
       // Check for active subscription
       const subscriptions = await stripe.subscriptions.list({
         customer: customerId,

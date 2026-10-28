@@ -85,14 +85,18 @@ ${menuUrl}`;
           <p>{t.shareMenu.shareMenu}</p>
         </TooltipContent>
       </Tooltip>
-      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] p-3" align="end">
+      <PopoverContent
+        className="w-72 max-w-[calc(100vw-2rem)] p-3"
+        align="end"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <p className="text-sm text-muted-foreground mb-3">{t.shareMenu.previewDisclosure}</p>
         <div className="space-y-0.5">
           <Button
             variant="ghost"
             onClick={handleCopyLink}
             disabled={copyingLink}
-            className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
+            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingLink ? (
               <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
@@ -105,7 +109,7 @@ ${menuUrl}`;
             variant="ghost"
             onClick={handleCopySummary}
             disabled={copyingSummary}
-            className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
+            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingSummary ? (
               <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
