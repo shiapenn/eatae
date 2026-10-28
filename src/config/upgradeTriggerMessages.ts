@@ -45,7 +45,7 @@ export interface UpgradeTriggerMessage {
   refundNote?: boolean;
 }
 
-export const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage> = {
+export const TRIGGER_MESSAGES = {
   menu_generation_limit: {
     title: "Unlock More Menus",
     titleKey: "upgradeTriggers.menuLimit.title",
@@ -260,7 +260,7 @@ export const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage>
     ctaKey: "upgradeTriggers.proPattern.cta",
     refundNote: true,
   },
-};
+} as Record<UpgradeTriggerType, UpgradeTriggerMessage>;
 
 // Aliases for canonical triggers
 TRIGGER_MESSAGES.recipe_access = TRIGGER_MESSAGES.recipe_access_limit;

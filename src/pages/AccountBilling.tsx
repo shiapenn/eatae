@@ -60,6 +60,7 @@ export default function AccountBilling() {
   // Load user's purchased menus
   useEffect(() => {
     if (!user) return;
+    const userId = user.id;
     let active = true;
     async function loadPurchases() {
       try {
@@ -68,7 +69,7 @@ export default function AccountBilling() {
           .select(
             "id, menu_id, amount_cents, currency, status, created_at, saved_menus(carte_blanche_phrase)"
           )
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .eq("status", "paid")
           .order("created_at", { ascending: false });
 

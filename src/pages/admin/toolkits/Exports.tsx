@@ -1,3 +1,4 @@
+import type { SupabaseClient as UntypedClient } from "@supabase/supabase-js";
 /**
  * Exports Telemetry Toolkit (Phase 7).
  *
@@ -51,7 +52,7 @@ interface ExportJobRow {
 }
 
 async function loadExportJobs() {
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as unknown as UntypedClient)
     .from("export_jobs")
     .select("*")
     .order("created_at", { ascending: false })
