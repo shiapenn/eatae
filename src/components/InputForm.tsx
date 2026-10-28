@@ -18,7 +18,7 @@ import { LocationInput } from "@/components/LocationInput";
 import { SeasonalAtmosphereSelector } from "@/components/SeasonalAtmosphereSelector";
 import { PreferencesAccordion } from "@/components/PreferencesAccordion";
 import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccordion";
-import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
+import { PaywallModal } from "@/components/pricing";
 import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation } from "@/types/menu";
 import { AtmosphereOption } from "@/data/cultural-events";
 import { getBudgetConfigForCurrency } from "@/config/budgetLimits";
@@ -525,14 +525,14 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         )}
       </div>
 
-      {/* Upgrade Trigger Modal */}
-      <UpgradeTriggerModal
+      {/* Paywall Modal */}
+      <PaywallModal
         open={upgradeTriggers.showUpgradeModal}
         onOpenChange={(open) => !open && upgradeTriggers.closeUpgradeModal()}
-        context={upgradeTriggers.triggerContext}
-        message={upgradeTriggers.triggerMessage}
+        triggerId={upgradeTriggers.triggerContext?.type}
         currentTier={subscription.subscription?.tier || "free"}
-        onUpgrade={handleUpgradeFromTrigger}
+        targetTier={upgradeTriggers.triggerContext?.targetTier || "home_chef"}
+        onUpgradeSubscription={handleUpgradeFromTrigger}
       />
     </section>
   );

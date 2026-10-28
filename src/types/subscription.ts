@@ -58,15 +58,8 @@ export const TIER_CONFIGS: TierConfig[] = [
     features: [
       "Teaser recipes (preview only)",
       `${USAGE_LIMITS.free.weeklyMenuLimit} menu generations/week`,
-      `${USAGE_LIMITS.free.weeklyPdfLimit} watermarked PDFs/week`,
-      `${USAGE_LIMITS.free.savedMenuLimit} saved menus`,
     ],
-    featuresKeys: [
-      "pricing.features.teaserRecipes",
-      "pricing.features.freeMenusPerWeek",
-      "pricing.features.watermarkedPdf",
-      "pricing.features.freeSavedMenus",
-    ],
+    featuresKeys: ["pricing.features.teaserRecipes", "pricing.features.freeMenusPerWeek"],
   },
   {
     id: "home_chef",
@@ -81,13 +74,13 @@ export const TIER_CONFIGS: TierConfig[] = [
       "Full recipes with techniques",
       `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean PDF exports/week`,
-      `${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus`,
+      "Premium methods & preferences",
     ],
     featuresKeys: [
       "pricing.features.fullRecipes",
       "pricing.features.homeChefMenusPerWeek",
       "pricing.features.homeChefCleanPdfs",
-      "pricing.features.homeChefSavedMenus",
+      "pricing.features.premiumOptions",
     ],
   },
   {
@@ -102,13 +95,15 @@ export const TIER_CONFIGS: TierConfig[] = [
       "Full recipes with techniques",
       `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports/week`,
-      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
+      "Premium methods & preferences",
+      "3× generation speed",
     ],
     featuresKeys: [
       "pricing.features.fullRecipes",
       "pricing.features.proHostMenusPerWeek",
       "pricing.features.proHostCleanPdfs",
-      "pricing.features.proHostSavedMenus",
+      "pricing.features.premiumOptions",
+      "pricing.features.proHostSpeed",
     ],
   },
 ];

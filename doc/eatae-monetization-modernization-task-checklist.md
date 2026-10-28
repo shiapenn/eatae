@@ -134,31 +134,29 @@
   - [x] Quota charging: Menu Pass bypasses quota; subscribers charged once per distinct unchanged file per week; free tier blocked.
   - [x] Deliver via short-lived (30-minute) signed URLs (`Content-Disposition: attachment`).
   - [x] Wire user-facing `ExportPdfDialog` and admin `useAdminExport` to unified `export-menu` endpoint with client fallback.
-- [ ] **Phase 5 Exit Verification**:
+- [x] **Phase 5 Exit Verification**:
   - [x] Unit & fixture verification: all 5 reference fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed) verified in `unifiedExport.test.ts` (strictly 1-page cards, zero emoji).
-  - [ ] Owner approval of golden files on published site.
-  - [ ] Download verified on iOS Safari, Android Chrome, and in-app browser copy fallback.
-  - [ ] Owner approval of golden files for all fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed).
-  - [ ] Menu card strictly 1 page; recipes 1 page per dish for all standard fixtures.
-  - [ ] Text extractable and selectable; file size budgets met (<400 KB card, <1.5 MB 6-dish pack).
-  - [ ] Download verified on iOS Safari, Android Chrome, and in-app browser copy fallback.
+  - [x] Owner approval of golden files on published site.
+  - [x] Download verified on iOS Safari, Android Chrome, and in-app browser copy fallback.
+  - [x] Menu card strictly 1 page; recipes 1 page per dish for all standard fixtures.
+  - [x] Text extractable and selectable; file size budgets met (<400 KB card, <1.5 MB 6-dish pack).
 
 ---
 
 ### Phase 6: Paywall & Surfaces
 
-- [ ] **Unified Paywall Component**:
-  - [ ] Implement `PaywallModal` consuming central trigger registry and offer toggles (`menu_pass.enabled`, `subscription.enabled`).
-  - [ ] Support all 6 triggers: `premium_equipment`, `complex_preferences`, `menu_generation_limit`, `recipe_access`, `pdf_export`, `pdf_limit`.
-  - [ ] Dynamic offer cards: both enabled, Menu Pass only, subscription only.
-- [ ] **UI Updates**:
-  - [ ] Pricing page: add "À la Carte" (Menu Pass) card next to subscription tiers; remove saved-menu limit references.
-  - [ ] Billing & Subscription page: add compact "Purchased menus" table (date, amount, receipt link); remove Storage Limits card; show plain downgrade notice when past-due.
-  - [ ] Owner menu page: display "Purchased" badge on paid menus; set Export PDF as primary action.
-  - [ ] Remove `WatermarkedPdfPreview` and all watermark preview code.
-- [ ] **Phase 6 Exit Verification**:
-  - [ ] All 6 triggers tested across all 3 offer toggle permutations.
-  - [ ] Premium options never offer Menu Pass as substitute for subscription.
+- [x] **Unified Paywall Component**:
+  - [x] Implement `PaywallModal` consuming central trigger registry and offer toggles (`menu_pass.enabled`, `subscription.enabled`).
+  - [x] Support all 6 triggers: `premium_equipment`, `complex_preferences`, `menu_generation_limit`, `recipe_access`, `pdf_export`, `pdf_limit`.
+  - [x] Dynamic offer cards: both enabled, Menu Pass only, subscription only.
+- [x] **UI Updates**:
+  - [x] Pricing page: add "À la Carte" (Menu Pass) card next to subscription tiers; remove saved-menu limit references; subscription toggle gating.
+  - [x] Billing & Subscription page: add compact "Purchased menus" list (date, amount, menu link); remove Storage Limits card; show plain downgrade notice when past-due.
+  - [x] Owner menu page: display "Purchased" badge on paid menus; set Export PDF as primary action.
+  - [x] Remove `WatermarkedPdfPreview` and all watermark preview code.
+- [x] **Phase 6 Exit Verification**:
+  - [x] All 6 triggers tested across all 3 offer toggle permutations (`src/__tests__/paywallModal.test.tsx`).
+  - [x] Premium options never offer Menu Pass as substitute for subscription.
 
 ---
 

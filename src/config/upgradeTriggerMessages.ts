@@ -5,15 +5,18 @@ import { USAGE_LIMITS } from "@/config/usageLimits";
 import { UsageCounters } from "@/types/subscription";
 
 export type UpgradeTriggerType =
-  // Free → Home Chef triggers
+  // Canonical Phase 6 triggers
   | "menu_generation_limit"
+  | "recipe_access"
+  | "pdf_export"
+  | "pdf_limit"
+  | "complex_preferences"
+  | "premium_equipment"
+  // Legacy aliases
   | "recipe_access_limit"
   | "pdf_export_limit"
   | "saved_menus_limit"
-  | "complex_preferences"
-  | "premium_equipment"
   | "power_user_detection"
-  // Home Chef → Pro Host triggers
   | "pdf_capacity_reached"
   | "saved_menus_capacity"
   | "professional_pattern";
@@ -23,6 +26,7 @@ export type TargetTier = "home_chef" | "pro_host";
 export interface UpgradeTriggerContext {
   type: UpgradeTriggerType;
   targetTier: TargetTier;
+  menuId?: string;
   currentUsage?: Partial<UsageCounters>;
   currentLimit?: number;
   preferenceCount?: number;
@@ -257,6 +261,11 @@ export const TRIGGER_MESSAGES: Record<UpgradeTriggerType, UpgradeTriggerMessage>
     refundNote: true,
   },
 };
+
+// Aliases for canonical triggers
+TRIGGER_MESSAGES.recipe_access = TRIGGER_MESSAGES.recipe_access_limit;
+TRIGGER_MESSAGES.pdf_export = TRIGGER_MESSAGES.pdf_export_limit;
+TRIGGER_MESSAGES.pdf_limit = TRIGGER_MESSAGES.pdf_capacity_reached;
 
 // Premium devices from Eatae_Cooking_Device.xlsx (Category=Premium)
 export const PREMIUM_DEVICES = [

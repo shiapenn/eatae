@@ -28,8 +28,20 @@ function UsageBar({
   max,
   unit,
   unlimitedLabel = "unlimited",
+  notIncludedLabel = "Not included",
   compact,
-}: UsageBarProps) {
+}: UsageBarProps & { notIncludedLabel?: string }) {
+  if (max === 0) {
+    return (
+      <div className={cn("space-y-1", compact ? "text-xs" : "text-sm")}>
+        <div className="flex justify-between">
+          <span className="text-stone">{label}</span>
+          <span className="text-stone font-medium">{notIncludedLabel}</span>
+        </div>
+      </div>
+    );
+  }
+
   const isUnlimited = max === -1;
   const percentage = isUnlimited ? 0 : Math.min((current / max) * 100, 100);
   const isNearLimit = !isUnlimited && percentage >= 80;
@@ -88,6 +100,7 @@ export function UsageDisplay({
         max={limits.weeklyPdfLimit}
         unit={t.billing?.thisWeek || "this week"}
         unlimitedLabel={t.billing?.unlimited || "unlimited"}
+        notIncludedLabel={t.billing?.notIncluded || "Not included"}
         compact={compact}
       />
       {/* Saved menus is NOT a weekly limit - show only when not weekly-only mode */}

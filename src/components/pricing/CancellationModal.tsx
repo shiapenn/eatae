@@ -89,7 +89,7 @@ export function CancellationModal({
     }
     return (
       t.cancellation?.afterThatFreePlan ||
-      "After that, your account will switch to the Free Plan (5 generations/week, 10 saved menus, watermarked PDFs)."
+      "After that, your account will switch to the Free Plan (5 generations/week, preview recipes)."
     );
   };
 

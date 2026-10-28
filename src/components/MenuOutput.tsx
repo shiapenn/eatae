@@ -74,8 +74,11 @@ export function MenuOutput({
             )}
           </span>
           {purchased && (
-            <span className="inline-flex items-center gap-1 text-foreground">
-              <BadgeCheck className="w-4 h-4" />
+            <span
+              data-testid="menu-purchased-badge"
+              className="inline-flex items-center gap-1 text-xs font-medium text-gold bg-gold/10 border border-gold/20 px-2.5 py-0.5 rounded-full"
+            >
+              <BadgeCheck className="w-3.5 h-3.5 text-gold" />
               {t.menuOutput.purchased}
             </span>
           )}

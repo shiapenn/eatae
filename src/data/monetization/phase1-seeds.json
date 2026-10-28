@@ -1645,6 +1645,50 @@
       "audit_only": false
     },
     {
+      "key": "copy.pricing.features.premiumOptions",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Premium methods & preferences",
+        "zh": "高级烹饪方式与偏好定制"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.premiumOptions",
+        "zh": "copy.pricing.features.premiumOptions"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.pricing.features.proHostCleanPdfs",
       "group_name": "copy",
       "value_type": "text_i18n",
@@ -1771,6 +1815,50 @@
       "description": {
         "en": "copy.pricing.features.proHostSavedMenus",
         "zh": "copy.pricing.features.proHostSavedMenus"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.pricing.features.proHostSpeed",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "3× generation speed",
+        "zh": "3 倍生成速度"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.pricing.features.proHostSpeed",
+        "zh": "copy.pricing.features.proHostSpeed"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,

@@ -86,7 +86,11 @@ export function useMenuOutputActions({
       return;
     }
     if (data.access.pdf !== "clean") {
-      upgradeTriggers.triggerUpgrade("recipe_access_limit", { targetTier: "home_chef" });
+      const isSubscriber = subscription.subscription?.tier !== "free";
+      upgradeTriggers.triggerUpgrade(isSubscriber ? "pdf_limit" : "pdf_export", {
+        targetTier: isSubscriber ? "pro_host" : "home_chef",
+        menuId,
+      });
       return;
     }
     setShowExportPdfDialog(true);
@@ -123,6 +127,27 @@ export function useMenuOutputActions({
   };
   const handleUpgradeFromTrigger = (_tier: SubscriptionTier, _isAnnual: boolean) =>
     navigate("/pricing");
+  const handlePurchaseMenuPass = async (targetMenuId?: string) => {
+    const id = targetMenuId || menuId;
+    if (!id || !user) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: {
+          mode: "payment",
+          item_type: "menu_pass",
+          menu_id: id,
+          returnUrl: `${window.location.origin}/menu/${id}?purchase=pending`,
+        },
+      });
+      if (error || !data?.url) {
+        toast.error(t.messages.somethingWentWrong);
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      toast.error(t.messages.somethingWentWrong);
+    }
+  };
   return {
     subscription,
     upgradeTriggers,
@@ -140,6 +165,7 @@ export function useMenuOutputActions({
     handleSaveMenu,
     handleViewRecipe,
     handleUpgradeFromTrigger,
+    handlePurchaseMenuPass,
     menuId,
   };
 }

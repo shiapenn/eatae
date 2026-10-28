@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 import { AuthModal } from "@/components/AuthModal";
 import { ExportPdfDialog } from "@/components/ExportPdfDialog";
-import { UpgradeTriggerModal } from "@/components/UpgradeTriggerModal";
+import { PaywallModal } from "@/components/pricing";
 import { RecipeModal } from "@/components/RecipeModal";
 import { RecipeTeaser } from "@/components/RecipeTeaser";
 import type { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
@@ -51,13 +51,15 @@ export function MenuModalsStack({
           void actions.subscription.refreshUsage();
         }}
       />
-      <UpgradeTriggerModal
+      <PaywallModal
         open={actions.upgradeTriggers.showUpgradeModal}
         onOpenChange={(open) => !open && actions.upgradeTriggers.closeUpgradeModal()}
-        context={actions.upgradeTriggers.triggerContext}
-        message={actions.upgradeTriggers.triggerMessage}
+        triggerId={actions.upgradeTriggers.triggerContext?.type}
+        menuId={actions.menuId ?? actions.upgradeTriggers.triggerContext?.menuId ?? undefined}
         currentTier={actions.subscription.subscription?.tier || "free"}
-        onUpgrade={actions.handleUpgradeFromTrigger}
+        targetTier={actions.upgradeTriggers.triggerContext?.targetTier || "home_chef"}
+        onUpgradeSubscription={actions.handleUpgradeFromTrigger}
+        onPurchaseMenuPass={actions.handlePurchaseMenuPass}
       />
       {actions.selectedDish && user && !actions.showRecipeTeaser && (
         <RecipeModal
@@ -77,8 +79,9 @@ export function MenuModalsStack({
           onUpgrade={() => {
             actions.setShowRecipeTeaser(false);
             actions.setSelectedDish(null);
-            actions.upgradeTriggers.triggerUpgrade("recipe_access_limit", {
+            actions.upgradeTriggers.triggerUpgrade("recipe_access", {
               targetTier: "home_chef",
+              menuId: actions.menuId ?? undefined,
             });
           }}
           onMaybeLater={() => {

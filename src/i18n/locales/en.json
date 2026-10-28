@@ -692,7 +692,9 @@
       "homeChefSavedMenus": "40 saved menus",
       "proHostMenusPerWeek": "50 menu generations/week",
       "proHostCleanPdfs": "20 clean PDF exports/week",
-      "proHostSavedMenus": "100 saved menus"
+      "proHostSavedMenus": "100 saved menus",
+      "premiumOptions": "Premium methods & preferences",
+      "proHostSpeed": "3× generation speed"
     },
     "getStartedFree": "Get Started Free",
     "upgradeTo": "Upgrade to",

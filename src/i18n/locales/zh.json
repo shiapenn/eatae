@@ -610,7 +610,9 @@
       "homeChefSavedMenus": "40 个保存菜单",
       "proHostMenusPerWeek": "每周 50 次菜单生成",
       "proHostCleanPdfs": "每周 20 个无水印 PDF 导出",
-      "proHostSavedMenus": "100 个保存菜单"
+      "proHostSavedMenus": "100 个保存菜单",
+      "premiumOptions": "高级烹饪方式与偏好定制",
+      "proHostSpeed": "3 倍生成速度"
     },
     "getStartedFree": "免费开始",
     "upgradeTo": "升级到",

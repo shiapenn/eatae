@@ -1,29 +1,34 @@
 // Account Billing & Subscription Page
-// Subscription management, usage tracking, and storage limits
-// Updated: 2026-01-16 - Fixed Change Plan modal flows per spec
+// Subscription management, usage tracking, and purchase ledger
+// Updated: 2026-10-28 - Phase 6: Removed Storage Limits, added Purchased Menus list, past-due notice
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, AlertCircle, ShoppingBag } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { LegalFooter } from "@/components/legal";
-import {
-  UsageDisplay,
-  TotalLimitsDisplay,
-  CancellationModal,
-  ChangePlanModal,
-} from "@/components/pricing";
+import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useEffect } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
+import { supabase } from "@/integrations/supabase/client";
+
+interface MenuPurchaseItem {
+  id: string;
+  menu_id: string | null;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  menu_title?: string;
+}
 
 export default function AccountBilling() {
   const navigate = useNavigate();
@@ -36,10 +41,14 @@ export default function AccountBilling() {
     stripeStatus,
     isLoading: stripeLoading,
   } = useStripeSubscription(user);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isZh = language === "zh";
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
+
+  const [purchases, setPurchases] = useState<MenuPurchaseItem[]>([]);
+  const [purchasesLoading, setPurchasesLoading] = useState(true);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -47,6 +56,55 @@ export default function AccountBilling() {
       navigate("/", { replace: true });
     }
   }, [user, authLoading, navigate]);
+
+  // Load user's purchased menus
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function loadPurchases() {
+      try {
+        const { data, error } = await supabase
+          .from("menu_purchases")
+          .select(
+            "id, menu_id, amount_cents, currency, status, created_at, saved_menus(carte_blanche_phrase)"
+          )
+          .eq("user_id", user.id)
+          .eq("status", "paid")
+          .order("created_at", { ascending: false });
+
+        if (!error && data && active) {
+          const rows = data as Array<{
+            id: string;
+            menu_id: string | null;
+            amount_cents: number;
+            currency: string;
+            status: string;
+            created_at: string;
+            saved_menus?: { carte_blanche_phrase?: string } | null;
+          }>;
+          setPurchases(
+            rows.map((row) => ({
+              id: row.id,
+              menu_id: row.menu_id,
+              amount_cents: row.amount_cents,
+              currency: row.currency,
+              status: row.status,
+              created_at: row.created_at,
+              menu_title: row.saved_menus?.carte_blanche_phrase || undefined,
+            }))
+          );
+        }
+      } catch {
+        // Fall back gracefully
+      } finally {
+        if (active) setPurchasesLoading(false);
+      }
+    }
+    void loadPurchases();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Check if returning from Stripe customer portal or checkout redirect
   useEffect(() => {
@@ -79,11 +137,6 @@ export default function AccountBilling() {
     }
   }, [checkSubscription, refreshUsage, navigate]);
 
-  /**
-   * Handle Cancel Subscription:
-   * - Uses subscription_cancel flow with flow_data
-   * - Redirects to Stripe Customer Portal cancellation page
-   */
   const handleCancelSubscription = async () => {
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
     sessionStorage.setItem("stripe_portal_active", Date.now().toString());
@@ -94,16 +147,6 @@ export default function AccountBilling() {
     setShowCancelModal(false);
   };
 
-  /**
-   * Handle Change Plan per spec:
-   *
-   * 4.1 Free Plan User:
-   * 4.1.1 Select paid tier -> createCheckout (new subscription)
-   *
-   * 4.2 Home Chef / Pro Host Plan User:
-   * 4.2.1 Change to another paid tier -> subscription_update_confirm + Target Price ID (Customer Portal)
-   * 4.2.2 Change to Free -> subscription_cancel (Customer Portal)
-   */
   const handleChangePlan = async (
     tier: SubscriptionTier,
     billingCycle: BillingCycle,
@@ -112,7 +155,6 @@ export default function AccountBilling() {
     const currentTier = subscription?.tier || "free";
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
 
-    // 4.x.x: If downgrading to free, use subscription_cancel flow (Customer Portal)
     if (tier === "free") {
       sessionStorage.setItem("stripe_portal_active", Date.now().toString());
       await openCustomerPortal(window.location.origin + "/account/billing", {
@@ -122,15 +164,11 @@ export default function AccountBilling() {
       return;
     }
 
-    // 4.1.1: Free user upgrading to paid tier - createCheckout (new subscription)
     if (currentTier === "free") {
       await createCheckout(tier as Exclude<SubscriptionTier, "free">, billingCycle);
       return;
     }
 
-    // 4.2.1 / 4.3.1: Paid tier changing to another paid tier
-    // Use subscription_update_confirm with flow_data via Customer Portal
-    // For interval downgrades (Annual→Monthly), pass the flag for portal to handle at period end
     if (subscriptionId) {
       const targetPriceId = getStripePriceId(
         tier as Exclude<SubscriptionTier, "free">,
@@ -144,13 +182,16 @@ export default function AccountBilling() {
         isIntervalDowngrade,
       });
     } else {
-      // Fallback: use createCheckout if no subscriptionId available
       await createCheckout(tier as Exclude<SubscriptionTier, "free">, billingCycle);
     }
   };
 
   const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
   const isPaidTier = subscription && subscription.tier !== "free";
+
+  // Check if subscription access was lost due to past_due or cancellation
+  const isPastDue = subscription?.status === "past_due" || stripeStatus?.status === "past_due";
+  const isCanceled = subscription?.status === "canceled" || stripeStatus?.status === "canceled";
 
   // Get current plan summary text
   const getPlanSummary = () => {
@@ -160,7 +201,7 @@ export default function AccountBilling() {
         price: t.pricing?.tasteTheMagic || "Forever free",
         features:
           t.billing?.freeFeatures ||
-          "5 menu generations/week \u2022 10 saved menus \u2022 2 clean PDFs/week",
+          (isZh ? "每周 5 份菜单生成 • 食谱预览" : "5 menu generations/week • Preview recipes"),
       };
     }
 
@@ -182,7 +223,9 @@ export default function AccountBilling() {
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
         features:
           t.billing?.homeChefFeatures ||
-          "20 generations/week \u2022 40 saved menus \u2022 10 clean PDFs/week",
+          (isZh
+            ? "每周 20 份菜单 • 每周 10 份高清 PDF • 高级烹饪选项"
+            : "20 generations/week • 10 clean PDFs/week • Premium options"),
       };
     }
 
@@ -193,7 +236,9 @@ export default function AccountBilling() {
         renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
         features:
           t.billing?.proHostFeatures ||
-          "50 generations/week \u2022 100 saved menus \u2022 20 clean PDFs/week \u2022 3\u00D7 speed",
+          (isZh
+            ? "每周 50 份菜单 • 每周 20 份高清 PDF • 高级烹饪选项 • 3倍生成速度"
+            : "50 generations/week • 20 clean PDFs/week • Premium options • 3× speed"),
       };
     }
 
@@ -202,7 +247,7 @@ export default function AccountBilling() {
 
   const planSummary = getPlanSummary();
 
-  // Trigger #13: Account Dashboard Usage - Check if approaching limits (80%+)
+  // Usage warning (menus & PDFs only, no saved menus)
   const usageWarning = useMemo(() => {
     if (!usage || !limits) return null;
 
@@ -218,18 +263,10 @@ export default function AccountBilling() {
     }
 
     // Weekly PDFs at 80%+
-    if (limits.weeklyPdfLimit !== -1) {
+    if (limits.weeklyPdfLimit !== -1 && limits.weeklyPdfLimit > 0) {
       const pdfPercent = (usage.weeklyPdfs / limits.weeklyPdfLimit) * 100;
       if (pdfPercent >= 80 && pdfPercent < 100) {
         warnings.push(`PDF exports (${Math.round(pdfPercent)}%)`);
-      }
-    }
-
-    // Saved menus at 80%+
-    if (limits.savedMenuLimit !== -1) {
-      const savedPercent = (usage.totalSavedMenus / limits.savedMenuLimit) * 100;
-      if (savedPercent >= 80 && savedPercent < 100) {
-        warnings.push(`saved menus (${Math.round(savedPercent)}%)`);
       }
     }
 
@@ -242,8 +279,6 @@ export default function AccountBilling() {
       upgradeTo: tier === "free" ? "Home Chef" : tier === "home_chef" ? "Pro Host" : null,
     };
   }, [usage, limits, subscription?.tier]);
-
-  // Auth is hydrated synchronously by useAuth — no full-screen gate needed.
 
   return (
     <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
@@ -262,6 +297,46 @@ export default function AccountBilling() {
           </h1>
 
           <div className="space-y-6">
+            {/* Status alerts for past_due or canceled subscriptions */}
+            {isPastDue && (
+              <Alert variant="destructive" className="border-destructive/30">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>{isZh ? "订阅扣费失败" : "Payment Past Due"}</AlertTitle>
+                <AlertDescription className="space-y-2">
+                  <p>
+                    {isZh
+                      ? "您的订阅扣费未能成功完成。请更新支付方式以恢复完整食谱查看与高清 PDF 导出权益。"
+                      : "Your subscription payment could not be processed. Please update your payment method to restore full access."}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => openCustomerPortal(window.location.origin + "/account/billing")}
+                  >
+                    {isZh ? "更新支付方式" : "Update Payment Method"}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {isCanceled && (
+              <Alert className="border-gold/30 bg-card">
+                <AlertCircle className="h-4 w-4 text-gold" />
+                <AlertTitle>{isZh ? "订阅已取消" : "Subscription Canceled"}</AlertTitle>
+                <AlertDescription className="space-y-2">
+                  <p>
+                    {isZh
+                      ? "您的会员订阅已取消，账户当前已转为免费方案。您可随时重新订阅。"
+                      : "Your subscription was canceled and your account has reverted to the Free plan."}
+                  </p>
+                  <Button size="sm" variant="outline" onClick={() => setShowChangePlanModal(true)}>
+                    {isZh ? "重新订阅" : "Reactivate Subscription"}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
             {/* Current Plan Summary */}
             <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -321,7 +396,7 @@ export default function AccountBilling() {
               )}
             </div>
 
-            {/* Usage Warning Banner - Trigger #13 */}
+            {/* Usage Warning Banner */}
             {usageWarning && usageWarning.upgradeTo && (
               <Alert className="border-gold/30 bg-card">
                 <AlertCircle className="h-4 w-4 text-gold" />
@@ -352,19 +427,66 @@ export default function AccountBilling() {
               </div>
             )}
 
-            {/* Total Limits Section - Saved menus is a hard limit, not weekly */}
-            {usage && limits && (
-              <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
-                <h2 className="text-lg font-medium text-charcoal">
-                  {t.billing?.storageLimits || "STORAGE LIMITS"}
-                </h2>
-                <TotalLimitsDisplay usage={usage} limits={limits} />
-                <p className="text-xs text-stone">
-                  {t.billing?.storageNote ||
-                    "Total saved menus across your account (does not reset)"}
-                </p>
+            {/* Purchased Menus Section (Replaces legacy Storage Limits) */}
+            <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-gold" />
+                  <h2 className="text-lg font-medium text-charcoal">
+                    {isZh ? "已购菜单" : "PURCHASED MENUS"}
+                  </h2>
+                </div>
+                {purchases.length > 0 && (
+                  <span className="text-xs text-stone">
+                    {purchases.length}{" "}
+                    {purchases.length === 1 ? (isZh ? "份" : "menu") : isZh ? "份" : "menus"}
+                  </span>
+                )}
               </div>
-            )}
+
+              {purchasesLoading ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-5 h-5 animate-spin text-gold" />
+                </div>
+              ) : purchases.length === 0 ? (
+                <p className="text-sm text-stone">
+                  {isZh
+                    ? "暂无单份购买的菜单。您可在任何菜单中通过单份通行证永久解锁。"
+                    : "No à la carte menu purchases yet."}
+                </p>
+              ) : (
+                <div className="divide-y divide-stone/10 text-sm">
+                  {purchases.map((purchase) => (
+                    <div
+                      key={purchase.id}
+                      className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="font-medium text-charcoal truncate">
+                          {purchase.menu_title || (isZh ? "菜单通行证" : "Menu Pass")}
+                        </p>
+                        <p className="text-xs text-stone">
+                          {new Date(purchase.created_at).toLocaleDateString()} • $
+                          {(purchase.amount_cents / 100).toFixed(2)} {purchase.currency}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {purchase.menu_id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-gold hover:text-gold/80"
+                            onClick={() => navigate(`/menu/${purchase.menu_id}`)}
+                          >
+                            {isZh ? "查看菜单 →" : "View Menu →"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
