@@ -60,9 +60,153 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     // Parse request body
-    const { tier, billingCycle, contextId, returnUrl, upgradeMode } = await req.json();
-    logStep("Request parsed", { tier, billingCycle, contextId, upgradeMode });
+    const body = await req.json();
+    const { mode, menuId, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    logStep("Request parsed", { mode, menuId, tier, billingCycle, contextId, upgradeMode });
 
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
+
+    // MENU PASS MODE (One-time per-menu purchase)
+    if (mode === "payment" || (menuId && !tier)) {
+      if (!menuId) {
+        throw new Error("Missing menuId for Menu Pass payment");
+      }
+
+      const serviceClient = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      );
+
+      // Verify ownership
+      const { data: menuData, error: menuError } = await serviceClient
+        .from("saved_menus")
+        .select("id, user_id, status")
+        .eq("id", menuId)
+        .single();
+
+      if (menuError || !menuData || menuData.user_id !== user.id) {
+        return new Response(
+          JSON.stringify({ error: "Menu Pass can only be purchased for your own saved menu" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Check if already paid
+      const { data: existingPaid } = await serviceClient
+        .from("menu_purchases")
+        .select("id")
+        .eq("menu_id", menuId)
+        .eq("status", "paid")
+        .limit(1);
+
+      if (existingPaid && existingPaid.length > 0) {
+        return new Response(
+          JSON.stringify({ error: "Menu is already unlocked with a Menu Pass" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Read settings
+      const { data: settingsRows } = await serviceClient
+        .from("app_settings")
+        .select("key, value")
+        .in("key", [
+          "offers.menu_pass.enabled",
+          "offers.menu_pass.price_cents",
+          "offers.menu_pass.currency",
+        ]);
+
+      const settingsMap = new Map((settingsRows || []).map((r) => [r.key, r.value]));
+      const isPassEnabled = settingsMap.get("offers.menu_pass.enabled") !== false;
+      if (!isPassEnabled) {
+        return new Response(
+          JSON.stringify({ error: "Menu Pass purchases are currently disabled" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const priceCents =
+        typeof settingsMap.get("offers.menu_pass.price_cents") === "number"
+          ? (settingsMap.get("offers.menu_pass.price_cents") as number)
+          : 299;
+      const currency =
+        typeof settingsMap.get("offers.menu_pass.currency") === "string"
+          ? (settingsMap.get("offers.menu_pass.currency") as string).toLowerCase()
+          : "usd";
+
+      // Check for recent pending session to reuse
+      const { data: recentPending } = await serviceClient
+        .from("menu_purchases")
+        .select("id, provider_session_id, created_at")
+        .eq("menu_id", menuId)
+        .eq("user_id", user.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (recentPending && recentPending.length > 0) {
+        const pendingSessionId = recentPending[0].provider_session_id;
+        try {
+          const existingSession = await stripe.checkout.sessions.retrieve(pendingSessionId);
+          if (existingSession.status === "open" && existingSession.url) {
+            logStep("Reusing recent open checkout session", { sessionId: pendingSessionId });
+            return new Response(JSON.stringify({ url: existingSession.url }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            });
+          }
+        } catch {
+          // Session expired or not retrievable; proceed to create fresh session
+        }
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        customer_email: user.email,
+        mode: "payment",
+        line_items: [
+          {
+            price_data: {
+              currency,
+              unit_amount: priceCents,
+              product_data: {
+                name: "Eatae À la Carte — Menu Pass",
+                description:
+                  "Permanent access to full recipes and clean vector PDF export for this menu",
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        metadata: {
+          type: "menu_unlock",
+          menuId: menuId,
+          userId: user.id,
+        },
+        success_url: returnUrl || `${origin}/menu/${menuId}?purchase=pending`,
+        cancel_url: `${origin}/menu/${menuId}`,
+      });
+
+      // Record pending purchase
+      await serviceClient.from("menu_purchases").insert({
+        user_id: user.id,
+        menu_id: menuId,
+        provider: "stripe",
+        provider_session_id: session.id,
+        amount_cents: priceCents,
+        currency: currency.toUpperCase(),
+        status: "pending",
+      });
+
+      logStep("Menu Pass checkout session created", { sessionId: session.id, url: session.url });
+
+      return new Response(JSON.stringify({ url: session.url }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
+    // SUBSCRIPTION MODE
     if (!tier || !billingCycle) {
       throw new Error("Missing tier or billingCycle");
     }
@@ -81,8 +225,6 @@ serve(async (req) => {
       throw new Error(`Invalid billing cycle: ${billingCycle}`);
     }
     logStep("Target price determined", { targetPriceId });
-
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
 
     // Check if customer already exists

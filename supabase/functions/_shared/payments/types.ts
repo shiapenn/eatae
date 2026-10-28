@@ -1,0 +1,62 @@
+/**
+ * Payment provider abstraction types (Phase 4).
+ * Runtime-independent interface for checkout creation, webhook normalization, and refunds.
+ */
+
+export type CheckoutKind = "menu_pass" | "subscription";
+
+export interface CreateCheckoutOptions {
+  userId: string;
+  email: string;
+  kind: CheckoutKind;
+  menuId?: string;
+  amountCents?: number;
+  currency?: string;
+  description?: string;
+  priceId?: string;
+  metadata?: Record<string, string>;
+  successUrl: string;
+  cancelUrl: string;
+  customerId?: string;
+}
+
+export interface CheckoutResult {
+  sessionId: string;
+  url: string | null;
+}
+
+export type NormalizedEventType =
+  | "checkout.completed"
+  | "checkout.failed"
+  | "charge.refunded"
+  | "charge.disputed"
+  | "subscription.updated"
+  | "subscription.deleted"
+  | "unknown";
+
+export interface NormalizedWebhookEvent {
+  id: string; // provider event ID (e.g. evt_...)
+  type: NormalizedEventType;
+  rawType: string;
+  data: {
+    sessionId?: string;
+    paymentRef?: string; // e.g. payment_intent
+    amountCents?: number;
+    currency?: string;
+    customerId?: string;
+    subscriptionId?: string;
+    subscriptionStatus?: string;
+    subscriptionTier?: string;
+    currentPeriodEnd?: string | null;
+    metadata?: Record<string, string>;
+    refundId?: string;
+    refundReason?: string;
+  };
+}
+
+export interface PaymentProvider {
+  name: string;
+  createCheckout(options: CreateCheckoutOptions): Promise<CheckoutResult>;
+  parseWebhook(payload: string, signature: string, secret: string): Promise<NormalizedWebhookEvent>;
+  refund?(paymentRef: string, reason?: string): Promise<{ refundId: string }>;
+}

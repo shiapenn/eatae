@@ -14,8 +14,8 @@
 import { existsSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
-describe("subscription state sync (downgrade flaw)", () => {
-  it.fails("has a server-side stripe-webhook function keeping subscriptions current", () => {
+describe("subscription state sync (downgrade flaw resolved in Phase 4)", () => {
+  it("has a server-side stripe-webhook function keeping subscriptions current", () => {
     expect(existsSync("supabase/functions/stripe-webhook/index.ts")).toBe(true);
   });
 });

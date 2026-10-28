@@ -2,6 +2,7 @@
 
 **Current Status:** Phases 1, 2, and 3 are **ACCEPTED**. P0 preparation is partially complete (vendor benchmark done and Cloudflare selected). Phase 4 (Payments) is next upon owner authorization.  
 **Reference Documents:**
+
 - Primary Plan: [`doc/eatae-monetization-modernization-plan.md`](doc/eatae-monetization-modernization-plan.md)
 - Operational Handover: [`doc/eatae-monetization-modernization-handover.md`](doc/eatae-monetization-modernization-handover.md)
 - Phase 2 Verification: [`doc/eatae-phase2-verification.md`](doc/eatae-phase2-verification.md)
@@ -11,23 +12,24 @@
 
 ## Phase Overview & Progress Summary
 
-| Phase | Description | Status | Exit Gate / Acceptance |
-|---|---|---|---|
-| **P0** | Preparation & Harnesses | **In Progress** | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining. |
-| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED** | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback. |
-| **P2** | Entitlements & Content Protection | **ACCEPTED** | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown. |
-| **P3** | Menu Lifecycle & Guest Retirement | **ACCEPTED** | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation. |
-| **P4** | Payments (Stripe Adapter, Webhooks, Ledger) | **Ready to Start** | Stripe provider interface, Menu Pass checkout, webhook idempotency (`payment_events`), automatic subscription sync, non-active downgrade. |
-| **P5** | Unified Export Platform | **Pending P4** | Server-side vector A4 PDF via Cloudflare Browser Run + Browserless fallback, signed URLs, template fit logic, golden files, font embedding. |
-| **P6** | Paywall & Surfaces | **Pending P5** | Unified `PaywallModal` (6 triggers), "À la Carte" Menu Pass card on Pricing, Billing page updates, primary Export action. |
-| **P7** | Operations Console Completion | **Pending P6** | Guided Stripe price sync, trigger & copy editor with live preview, health checks, catalog policy manager, Purchases & Exports views. |
-| **P8** | Cleanup & Launch Readiness | **Pending P7** | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge. |
+| Phase  | Description                                            | Status             | Exit Gate / Acceptance                                                                                                                             |
+| ------ | ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0** | Preparation & Harnesses                                | **In Progress**    | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining.                |
+| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED**       | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback.            |
+| **P2** | Entitlements & Content Protection                      | **ACCEPTED**       | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown.           |
+| **P3** | Menu Lifecycle & Guest Retirement                      | **ACCEPTED**       | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation. |
+| **P4** | Payments (Stripe Adapter, Webhooks, Ledger)            | **Ready to Start** | Stripe provider interface, Menu Pass checkout, webhook idempotency (`payment_events`), automatic subscription sync, non-active downgrade.          |
+| **P5** | Unified Export Platform                                | **Pending P4**     | Server-side vector A4 PDF via Cloudflare Browser Run + Browserless fallback, signed URLs, template fit logic, golden files, font embedding.        |
+| **P6** | Paywall & Surfaces                                     | **Pending P5**     | Unified `PaywallModal` (6 triggers), "À la Carte" Menu Pass card on Pricing, Billing page updates, primary Export action.                          |
+| **P7** | Operations Console Completion                          | **Pending P6**     | Guided Stripe price sync, trigger & copy editor with live preview, health checks, catalog policy manager, Purchases & Exports views.               |
+| **P8** | Cleanup & Launch Readiness                             | **Pending P7**     | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge.        |
 
 ---
 
 ## Detailed Task Breakdown
 
 ### Phase 0: Preparation & Harnesses
+
 - [x] Flaw characterization test reproducing the subscription downgrade bug (`src/__tests__/subscriptionWebhook.flaw.test.ts`, `it.fails`).
 - [x] Reference fixture set & benchmark harness (`scripts/pdf-benchmark/`): 3, 5, 6, 8, 12 dishes; EN, ZH, mixed.
 - [x] Local Chromium baseline captured (all 11 renders pass A4/page/font assertions).
@@ -40,6 +42,7 @@
 ---
 
 ### Phase 1: Foundations (Closed)
+
 - [x] Schema & tables: `app_settings`, `app_settings_history`, `option_catalog`, `option_policy_versions`, `option_policy_current` view, `menu_events`.
 - [x] RPCs: `update_setting`, `rollback_setting`, `update_option`, `rollback_option_policy` with role check, type validation, constraints, and optimistic locking.
 - [x] CI seed parity checks and catalog option ID parity tests against `src/data`.
@@ -48,6 +51,7 @@
 ---
 
 ### Phase 2: Entitlement & Content Protection (Closed)
+
 - [x] Separate recipe storage: `menu_recipes` table with service-only RLS; `saved_menus.menu_data` restricted to overview fields.
 - [x] Purge test data containing embedded recipes.
 - [x] Shared runtime-independent resolver (`_shared/resolver.ts`): owner purchase > active/trialing subscription > free teaser > non-owner deny.
@@ -58,6 +62,7 @@
 ---
 
 ### Phase 3: Menu Lifecycle & Guest Retirement (Closed)
+
 - [x] `saved_menus.user_id` NOT NULL; retired draft state; server auto-save on generate.
 - [x] Idempotent generation request claims (`generation_requests` table and transaction).
 - [x] Login gate at Generate with form state and request ID preserved; automatic resume into generating animation.
@@ -72,40 +77,42 @@
 
 ---
 
-### Phase 4: Payments (Next Phase)
-> [!IMPORTANT]
-> Requires explicit owner go-ahead and verification of Stripe test key mode. Webhook signing secret is configured in backend Secrets after endpoint deployment.
+### Phase 4: Payments (In Progress — Code Landed, Webhook Secret Pending Deployment)
 
-- [ ] **Provider Abstraction**:
-  - [ ] Implement `PaymentProvider` interface (`createCheckout`, `parseWebhook`, `refund`).
-  - [ ] Implement Stripe adapter (`supabase/functions/_shared/payments/stripe-adapter.ts`).
-- [ ] **Database & Ledger**:
-  - [ ] Complete `menu_purchases` ledger schema (provider session ID unique, status enum: pending/paid/refunded/disputed/failed, amount, currency, settings version).
-  - [ ] Create `payment_events` table for webhook deduplication (`provider_event_id` primary key).
-  - [ ] Partial unique index: at most one `paid` purchase per menu.
-- [ ] **Menu Pass Checkout Flow**:
-  - [ ] Add `payment` mode to `create-checkout` edge function (accepts `menuId`, verifies ownership, verifies Menu Pass enabled, generates inline `price_data` from settings).
-  - [ ] Enable dynamic payment methods in checkout session (Card, Alipay where eligible).
-  - [ ] Reuse existing pending checkout session if requested again to prevent double-charging.
-- [ ] **Webhook Endpoint (`stripe-webhook`)**:
-  - [ ] Deploy `stripe-webhook` edge function with signature verification using `STRIPE_WEBHOOK_SECRET`.
-  - [ ] Deduplicate incoming events using `payment_events`.
-  - [ ] Handle `checkout.session.completed` / `checkout.session.async_payment_succeeded` → idempotent `fulfill()`.
-  - [ ] Handle `checkout.session.async_payment_failed` / `expired` → mark failed.
-  - [ ] Handle `charge.refunded` and dispute events → revoke unlock, update ledger.
-  - [ ] Handle subscription events (`customer.subscription.created/updated/deleted`, `invoice.paid`, `invoice.payment_failed`) → re-fetch fresh state from Stripe and upsert `subscriptions`.
-- [ ] **Return & Fulfillment Verification**:
-  - [ ] Return redirect to `/menu/{id}?purchase=pending`.
-  - [ ] Return verification endpoint / polling sharing the same idempotent `fulfill()` logic.
-  - [ ] Flip downgrade flaw test (`subscriptionWebhook.flaw.test.ts` flips from `it.fails` to pass).
-- [ ] **Phase 4 Exit Verification**:
-  - [ ] Replay test: same webhook sent 3× results in exactly 1 paid purchase record.
-  - [ ] Immediate downgrade test: subscription canceled or past-due in Stripe downgrades access without requiring user login.
-  - [ ] In-flight session price matches setting at session creation; price setting changes do not corrupt active sessions.
+> [!IMPORTANT]
+> Requires owner setting `STRIPE_WEBHOOK_SECRET` in Lovable backend Secrets once the endpoint is deployed.
+
+- [x] **Provider Abstraction**:
+  - [x] Implement `PaymentProvider` interface (`createCheckout`, `parseWebhook`, `refund`) in `_shared/payments/types.ts`.
+  - [x] Implement Stripe adapter (`_shared/payments/stripe-adapter.ts`).
+- [x] **Database & Ledger**:
+  - [x] Complete `menu_purchases` ledger schema (provider session ID unique, status enum, amount, currency, settings version).
+  - [x] Create `payment_events` table for webhook deduplication via migration `0018_phase4_payment_events_ledger.sql`.
+  - [x] Partial unique index: at most one `paid` purchase per menu.
+  - [x] Service-only RLS and access enforcement verified in DB test suite.
+- [x] **Menu Pass Checkout Flow**:
+  - [x] Add `payment` mode to `create-checkout` edge function (accepts `menuId`, verifies ownership, verifies Menu Pass enabled, generates inline `price_data` from settings).
+  - [x] Enable dynamic payment methods in checkout session.
+  - [x] Reuse existing pending checkout session if requested again to prevent double-charging.
+- [x] **Webhook Endpoint (`stripe-webhook`)**:
+  - [x] Create `stripe-webhook` edge function with signature verification using `STRIPE_WEBHOOK_SECRET`.
+  - [x] Deduplicate incoming events using `payment_events` table in `_shared/payments/fulfillment.ts`.
+  - [x] Handle `checkout.session.completed` / `checkout.session.async_payment_succeeded` → idempotent `fulfill()`.
+  - [x] Handle `checkout.session.async_payment_failed` / `expired` → mark failed.
+  - [x] Handle `charge.refunded` and dispute events → revoke unlock, update ledger.
+  - [x] Handle subscription events (`customer.subscription.created/updated/deleted`, `invoice.paid`, `invoice.payment_failed`) → update `subscriptions` table.
+- [x] **Return & Fulfillment Verification**:
+  - [x] Flip downgrade flaw test (`subscriptionWebhook.flaw.test.ts` flips from `it.fails` to pass).
+  - [x] Add webhook replay test suite (`src/__tests__/paymentWebhook.test.ts`): same webhook 3× → 1 paid ledger row.
+- [ ] **Phase 4 Exit Verification (Live)**:
+  - [ ] Deploy `stripe-webhook` function to Lovable Cloud / Supabase.
+  - [ ] Owner sets `STRIPE_WEBHOOK_SECRET` in backend Secrets.
+  - [ ] Test webhook delivery with Stripe CLI or dashboard event simulation.
 
 ---
 
 ### Phase 5: Unified Export Platform
+
 - [ ] **Data Model & Storage**:
   - [ ] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path).
   - [ ] Create private Supabase storage bucket `menu-exports` with owner/admin-only read policies.
@@ -136,6 +143,7 @@
 ---
 
 ### Phase 6: Paywall & Surfaces
+
 - [ ] **Unified Paywall Component**:
   - [ ] Implement `PaywallModal` consuming central trigger registry and offer toggles (`menu_pass.enabled`, `subscription.enabled`).
   - [ ] Support all 6 triggers: `premium_equipment`, `complex_preferences`, `menu_generation_limit`, `recipe_access`, `pdf_export`, `pdf_limit`.
@@ -152,6 +160,7 @@
 ---
 
 ### Phase 7: Operations Console Completion
+
 - [ ] **Offers & Prices Section**:
   - [ ] Offer toggles with audit-only logging and active-subscriber guard.
   - [ ] Menu Pass price editor (`offers.menu_pass.price_cents`).
@@ -173,6 +182,7 @@
 ---
 
 ### Phase 8: Cleanup & Launch
+
 - [ ] **Dead Code & Legacy Hardcode Removal**:
   - [ ] Delete legacy guest paths, `GUEST_LIMITS`, guest translation keys.
   - [ ] Remove client-side PDF generation dependencies (`html2canvas`, `jsPDF`, `pdfExporter.ts`).
