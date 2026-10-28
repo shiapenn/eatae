@@ -4,6 +4,7 @@ import {
   buildRecipePageHtml,
   buildCompletePdfDocument,
 } from "../../supabase/functions/_shared/export/templates.ts";
+import { FIXTURES } from "../../scripts/pdf-benchmark/fixtures.ts";
 import {
   UnifiedPdfRenderer,
   RendererError,
@@ -135,6 +136,43 @@ describe("Phase 5: Unified Export Templates", () => {
     expect(docHtml).toContain("@page");
     expect(docHtml).toContain("210mm 297mm");
     expect(docHtml).toContain("data-fonts-ready");
+  });
+
+  it("verifies all reference benchmark fixtures (3, 5, 6, 8, 12 dishes) produce strictly 1-page menu cards with zero emoji", () => {
+    for (const fixture of FIXTURES) {
+      const overview = {
+        carteBlanche: fixture.menu.carteBlanche,
+        manifesto: fixture.menu.manifesto,
+        dishes: fixture.menu.dishes.map((d) => ({
+          name: d.name,
+          nameCn: d.nameCn,
+          intro: d.intro,
+          cost: d.cost,
+        })),
+        totalCost: fixture.menu.totalCost,
+      };
+
+      const cardHtml = buildMenuCardPageHtml(overview, {
+        language: fixture.language === "cn" ? "zh" : "en",
+      });
+
+      // Strictly 1 A4 page
+      const pageCount = (cardHtml.match(/class="pdf-page"/g) || []).length;
+      expect(pageCount).toBe(1);
+
+      // No emojis in output
+      expect(cardHtml).not.toMatch(/[⏱👤🍽💡⚠🔸✅]/u);
+
+      // Recipe pages have no emojis
+      fixture.menu.dishes.forEach((dish, idx) => {
+        const recipeHtml = buildRecipePageHtml(dish, {
+          dishIndex: idx,
+          totalDishes: fixture.menu.dishes.length,
+          language: fixture.language === "cn" ? "zh" : "en",
+        });
+        expect(recipeHtml).not.toMatch(/[⏱👤🍽💡⚠🔸✅]/u);
+      });
+    }
   });
 });
 

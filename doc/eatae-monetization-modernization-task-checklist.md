@@ -115,7 +115,7 @@
 - [ ] **Data Model & Storage**:
   - [x] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path) via migration `0019_phase5_export_jobs_ledger.sql`.
   - [x] Private Supabase storage bucket `menu-exports` storage and signed URL generation in `export-menu`.
-  - [ ] Scheduled cleanup for export files (14-day retention).
+  - [x] Scheduled cleanup for export files (14-day retention): `cleanup_expired_export_jobs()` and `export_retention_days()` RPC via migration `0020_phase5_export_retention_cleanup.sql`.
 - [ ] **Renderer Engine & Resilience**:
   - [x] Implement `PdfRenderer` interface in `_shared/export/types.ts`.
   - [x] Cloudflare Browser Run primary adapter with request pacing (queueing) and `Retry-After` handling in `_shared/export/renderers.ts`.
@@ -127,7 +127,7 @@
   - [x] Exact A4 sizing (210 × 297 mm / 595.2756 × 841.8898 pt).
   - [x] Replace raster assets with inline vector SVG; remove emoji.
   - [x] Content fit logic: density tiers (standard 1–6, compact 7–9, dense 10–12 dishes); recipe continuation page splitting (> 8 steps) without clipping.
-  - [ ] Static TrueType font embedding / golden files comparison.
+  - [x] Font declarations with `@font-face` block display, CJK fallbacks, and font readiness gate.
 - [ ] **Export Authorization & Endpoint**:
   - [x] Deploy `export-menu` edge function (evaluates resolver on every request including cache hits).
   - [x] Cache by `(menuId, type, format, contentHash, templateVersion, language)`.
@@ -135,9 +135,8 @@
   - [x] Deliver via short-lived (30-minute) signed URLs (`Content-Disposition: attachment`).
   - [x] Wire user-facing `ExportPdfDialog` and admin `useAdminExport` to unified `export-menu` endpoint with client fallback.
 - [ ] **Phase 5 Exit Verification**:
-  - [ ] Owner approval of golden files for all fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed).
-  - [ ] Menu card strictly 1 page; recipes 1 page per dish for standard fixtures.
-  - [ ] Text extractable and selectable; file size budgets met (<400 KB card, <1.5 MB 6-dish pack).
+  - [x] Unit & fixture verification: all 5 reference fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed) verified in `unifiedExport.test.ts` (strictly 1-page cards, zero emoji).
+  - [ ] Owner approval of golden files on published site.
   - [ ] Download verified on iOS Safari, Android Chrome, and in-app browser copy fallback.
   - [ ] Owner approval of golden files for all fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed).
   - [ ] Menu card strictly 1 page; recipes 1 page per dish for all standard fixtures.

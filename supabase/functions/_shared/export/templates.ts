@@ -60,8 +60,29 @@ const COMMON_CSS = `
     page-break-after: auto;
     break-after: auto;
   }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: block;
+    src: local('Cormorant Garamond'), local('CormorantGaramond-Regular');
+  }
+  @font-face {
+    font-family: 'Noto Serif SC';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: block;
+    src: local('Noto Serif SC'), local('NotoSerifSC-Regular');
+  }
+  @font-face {
+    font-family: 'DM Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: block;
+    src: local('DM Sans'), local('DMSans-Regular');
+  }
   .serif {
-    font-family: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+    font-family: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
   }
   .hairline-border {
     border: 1px solid #E5DFD5;
