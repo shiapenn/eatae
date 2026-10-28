@@ -167,13 +167,12 @@ export function CancellationModal({
               className={cn(
                 "rounded-md p-3 text-sm",
                 isRefundEligible
-                  ? "bg-success-subtle text-success-foreground"
-                  : "bg-muted text-stone"
+                  ? "bg-gold/5 border border-gold/20 text-charcoal"
+                  : "bg-muted/50 text-stone"
               )}
             >
               {isRefundEligible ? (
                 <p>
-                  ✅{" "}
                   {t.cancellation?.eligibleForRefund ||
                     "You're eligible for a full refund. We'll process it within 5-7 business days."}
                 </p>

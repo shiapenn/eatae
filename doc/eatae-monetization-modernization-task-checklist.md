@@ -1,6 +1,6 @@
 # Eatae Monetization Modernization — Task Checklist
 
-**Current Status:** Phases 1, 2, and 3 are **ACCEPTED**. P0 preparation is partially complete (vendor benchmark done and Cloudflare selected). Phase 4 (Payments) is next upon owner authorization.  
+**Current Status:** Phases 1, 2, 3, and 4 are **ACCEPTED**. P0 preparation is partially complete (vendor benchmark done and Cloudflare selected). Phase 5 (Unified Export Platform) is **IN PROGRESS** with owner authorization.  
 **Reference Documents:**
 
 - Primary Plan: [`doc/eatae-monetization-modernization-plan.md`](doc/eatae-monetization-modernization-plan.md)
@@ -12,17 +12,17 @@
 
 ## Phase Overview & Progress Summary
 
-| Phase  | Description                                            | Status             | Exit Gate / Acceptance                                                                                                                             |
-| ------ | ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** | Preparation & Harnesses                                | **In Progress**    | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining.                |
-| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED**       | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback.            |
-| **P2** | Entitlements & Content Protection                      | **ACCEPTED**       | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown.           |
-| **P3** | Menu Lifecycle & Guest Retirement                      | **ACCEPTED**       | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation. |
-| **P4** | Payments (Stripe Adapter, Webhooks, Ledger)            | **Ready to Start** | Stripe provider interface, Menu Pass checkout, webhook idempotency (`payment_events`), automatic subscription sync, non-active downgrade.          |
-| **P5** | Unified Export Platform                                | **Pending P4**     | Server-side vector A4 PDF via Cloudflare Browser Run + Browserless fallback, signed URLs, template fit logic, golden files, font embedding.        |
-| **P6** | Paywall & Surfaces                                     | **Pending P5**     | Unified `PaywallModal` (6 triggers), "À la Carte" Menu Pass card on Pricing, Billing page updates, primary Export action.                          |
-| **P7** | Operations Console Completion                          | **Pending P6**     | Guided Stripe price sync, trigger & copy editor with live preview, health checks, catalog policy manager, Purchases & Exports views.               |
-| **P8** | Cleanup & Launch Readiness                             | **Pending P7**     | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge.        |
+| Phase  | Description                                            | Status          | Exit Gate / Acceptance                                                                                                                             |
+| ------ | ------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0** | Preparation & Harnesses                                | **In Progress** | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining.                |
+| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED**    | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback.            |
+| **P2** | Entitlements & Content Protection                      | **ACCEPTED**    | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown.           |
+| **P3** | Menu Lifecycle & Guest Retirement                      | **ACCEPTED**    | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation. |
+| **P4** | Payments (Stripe Adapter, Webhooks, Ledger)            | **ACCEPTED**    | Verified by owner on published site 2026-10-28 (`25a0a99` / `0c5cc63`): webhook deduplication, Menu Pass checkout, subscription sync, no flicker.  |
+| **P5** | Unified Export Platform                                | **In Progress** | Server-side vector A4 PDF via Cloudflare Browser Run + Browserless fallback, signed URLs, template fit logic, golden files, font embedding.        |
+| **P6** | Paywall & Surfaces                                     | **Pending P5**  | Unified `PaywallModal` (6 triggers), "À la Carte" Menu Pass card on Pricing, Billing page updates, primary Export action.                          |
+| **P7** | Operations Console Completion                          | **Pending P6**  | Guided Stripe price sync, trigger & copy editor with live preview, health checks, catalog policy manager, Purchases & Exports views.               |
+| **P8** | Cleanup & Launch Readiness                             | **Pending P7**  | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge.        |
 
 ---
 
@@ -77,10 +77,7 @@
 
 ---
 
-### Phase 4: Payments (In Progress — Code Landed, Webhook Secret Pending Deployment)
-
-> [!IMPORTANT]
-> Requires owner setting `STRIPE_WEBHOOK_SECRET` in Lovable backend Secrets once the endpoint is deployed.
+### Phase 4: Payments (Accepted)
 
 - [x] **Provider Abstraction**:
   - [x] Implement `PaymentProvider` interface (`createCheckout`, `parseWebhook`, `refund`) in `_shared/payments/types.ts`.
@@ -104,35 +101,37 @@
 - [x] **Return & Fulfillment Verification**:
   - [x] Flip downgrade flaw test (`subscriptionWebhook.flaw.test.ts` flips from `it.fails` to pass).
   - [x] Add webhook replay test suite (`src/__tests__/paymentWebhook.test.ts`): same webhook 3× → 1 paid ledger row.
-- [ ] **Phase 4 Exit Verification (Live)**:
-  - [ ] Deploy `stripe-webhook` function to Lovable Cloud / Supabase.
-  - [ ] Owner sets `STRIPE_WEBHOOK_SECRET` in backend Secrets.
-  - [ ] Test webhook delivery with Stripe CLI or dashboard event simulation.
+  - [x] Resolve post-checkout return & navigation issues: active in-memory subscription caching in `useSubscription`, `PricingCard` loading state, auto-refresh on window focus/visibility, post-checkout polling in `Pricing` and `AccountBilling`.
+- [x] **Phase 4 Exit Verification (Live)**:
+  - [x] Deploy `stripe-webhook` function to Lovable Cloud / Supabase.
+  - [x] Owner sets `STRIPE_WEBHOOK_SECRET` in backend Secrets.
+  - [x] Test webhook delivery with Stripe sandbox payments (Menu Pass and Subscription verified by owner).
+  - [x] Owner verified post-checkout auto-refresh, button updates, zero flicker on published site (`Eatae · 20261028-phase4-checkout-v1`). Phase 4 accepted.
 
 ---
 
-### Phase 5: Unified Export Platform
+### Phase 5: Unified Export Platform (In Progress)
 
 - [ ] **Data Model & Storage**:
-  - [ ] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path).
+  - [x] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path) via migration `0019_phase5_export_jobs_ledger.sql`.
   - [ ] Create private Supabase storage bucket `menu-exports` with owner/admin-only read policies.
   - [ ] Scheduled cleanup for export files (14-day retention).
 - [ ] **Renderer Engine & Resilience**:
-  - [ ] Implement `PdfRenderer` interface.
-  - [ ] Cloudflare Browser Run primary adapter with request pacing (queueing) and `Retry-After` handling.
-  - [ ] Browserless fallback adapter on Cloudflare 429 / timeout.
-  - [ ] Fail-safe error handling: failed render consumes zero quota and returns recoverable reference.
+  - [x] Implement `PdfRenderer` interface in `_shared/export/types.ts`.
+  - [x] Cloudflare Browser Run primary adapter with request pacing (queueing) and `Retry-After` handling in `_shared/export/renderers.ts`.
+  - [x] Browserless fallback adapter on Cloudflare 429 / timeout in `_shared/export/renderers.ts`.
+  - [x] Fail-safe error handling: failed render consumes zero quota and returns recoverable reference.
 - [ ] **Templates & Typography (Vector PDF)**:
-  - [ ] Refactor templates into pure HTML builders (`buildMenuHtml`, `buildRecipePageHtml`).
+  - [x] Refactor templates into pure HTML builders (`buildMenuCardPageHtml`, `buildRecipePageHtml`, `buildCompletePdfDocument`).
   - [ ] Self-host / inline fonts (Cormorant Garamond, DM Sans, Noto Serif SC) — eliminate `WenQuanYiZenHei` fallbacks.
   - [ ] Static TrueType font embedding (prevent Type 3 vector outline fonts).
-  - [ ] Exact A4 sizing (210 × 297 mm / 595.2756 × 841.8898 pt).
-  - [ ] Replace raster assets with inline vector SVG; remove emoji.
+  - [x] Exact A4 sizing (210 × 297 mm / 595.2756 × 841.8898 pt).
+  - [x] Replace raster assets with inline vector SVG; remove emoji.
   - [ ] Content fit logic: density tiers (standard, compact, dense) based on measured height; continuation page fallback without clipping.
 - [ ] **Export Authorization & Endpoint**:
-  - [ ] Deploy `export-menu` edge function (evaluates resolver on every request including cache hits).
-  - [ ] Cache by `(menuId, type, format, contentHash, templateVersion, language)`.
-  - [ ] Quota charging: Menu Pass bypasses quota; subscribers charged once per distinct unchanged file per week; free tier blocked.
+  - [x] Deploy `export-menu` edge function (evaluates resolver on every request including cache hits).
+  - [x] Cache by `(menuId, type, format, contentHash, templateVersion, language)`.
+  - [x] Quota charging: Menu Pass bypasses quota; subscribers charged once per distinct unchanged file per week; free tier blocked.
   - [ ] Deliver via short-lived (30-minute) signed URLs (`Content-Disposition: attachment`).
 - [ ] **Phase 5 Exit Verification**:
   - [ ] Owner approval of golden files for all fixtures (3, 5, 6, 8, 12 dishes; EN, ZH, mixed).
