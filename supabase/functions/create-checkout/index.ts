@@ -61,7 +61,8 @@ serve(async (req) => {
 
     // Parse request body
     const body = await req.json();
-    const { mode, menuId, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    const { mode, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    const menuId: string | undefined = body.menuId ?? body.menu_id;
     logStep("Request parsed", { mode, menuId, tier, billingCycle, contextId, upgradeMode });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });

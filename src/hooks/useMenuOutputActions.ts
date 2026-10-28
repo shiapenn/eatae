@@ -135,7 +135,7 @@ export function useMenuOutputActions({
         body: {
           mode: "payment",
           item_type: "menu_pass",
-          menu_id: id,
+          menuId: id,
           returnUrl: `${window.location.origin}/menu/${id}?purchase=pending`,
         },
       });
