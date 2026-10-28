@@ -61,7 +61,8 @@ serve(async (req) => {
 
     // Parse request body
     const body = await req.json();
-    const { mode, menuId, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    const { mode, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    const menuId: string | undefined = body.menuId ?? body.menu_id;
     logStep("Request parsed", { mode, menuId, tier, billingCycle, contextId, upgradeMode });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
@@ -208,7 +209,11 @@ serve(async (req) => {
 
     // SUBSCRIPTION MODE
     if (!tier || !billingCycle) {
-      throw new Error("Missing tier or billingCycle");
+      logStep("ERROR", { message: "Missing tier or billingCycle" });
+      return new Response(
+        JSON.stringify({ error: "Missing tier or billingCycle", code: "invalid_request" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (tier === "free") {

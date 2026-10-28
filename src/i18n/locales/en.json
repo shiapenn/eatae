@@ -110,7 +110,8 @@
     "savedMenus": "Saved menus",
     "thisWeek": "this week",
     "total": "total",
-    "unlimited": "unlimited"
+    "unlimited": "unlimited",
+    "notIncluded": "Not included"
   },
   "auth": {
     "startCrafting": "Start Crafting.",

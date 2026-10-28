@@ -5,14 +5,14 @@ import type { Setting } from "@/lib/monetization/settings";
 
 describe("Monetization Health Diagnostics", () => {
   it("passes all checks on default checked-in seeds", () => {
-    const results = runHealthDiagnostics(seeds.settings as Setting[]);
+    const results = runHealthDiagnostics(seeds.settings as unknown as Setting[]);
     const errors = results.filter((r) => r.status === "error");
     expect(errors).toHaveLength(0);
     expect(results.every((r) => r.status === "pass")).toBe(true);
   });
 
   it("detects when both offers are disabled", () => {
-    const testSettings = structuredClone(seeds.settings) as Setting[];
+    const testSettings = structuredClone(seeds.settings) as unknown as Setting[];
     const pass = testSettings.find((s) => s.key === "offers.menu_pass.enabled");
     const sub = testSettings.find((s) => s.key === "offers.subscription.enabled");
     if (pass) pass.value = false;
@@ -24,7 +24,7 @@ describe("Monetization Health Diagnostics", () => {
   });
 
   it("warns when subscription offer is paused", () => {
-    const testSettings = structuredClone(seeds.settings) as Setting[];
+    const testSettings = structuredClone(seeds.settings) as unknown as Setting[];
     const sub = testSettings.find((s) => s.key === "offers.subscription.enabled");
     if (sub) sub.value = false;
 
@@ -34,7 +34,7 @@ describe("Monetization Health Diagnostics", () => {
   });
 
   it("detects missing translation or invalid placeholder", () => {
-    const testSettings = structuredClone(seeds.settings) as Setting[];
+    const testSettings = structuredClone(seeds.settings) as unknown as Setting[];
     const copy = testSettings.find((s) => s.key === "copy.trigger.menu_generation_limit.title");
     if (copy) {
       (copy.value as { en: string; zh: string }).zh = "";
@@ -53,7 +53,7 @@ describe("Monetization Health Diagnostics", () => {
   });
 
   it("detects non-monotonic quotas or non-zero free PDF quota", () => {
-    const testSettings = structuredClone(seeds.settings) as Setting[];
+    const testSettings = structuredClone(seeds.settings) as unknown as Setting[];
     const freePdf = testSettings.find((s) => s.key === "limits.free.weekly_pdfs");
     if (freePdf) freePdf.value = 2;
 
