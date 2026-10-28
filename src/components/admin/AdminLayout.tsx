@@ -11,7 +11,17 @@ import { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { FileText, MessageSquare, ChevronLeft, LogOut, Menu, Settings2 } from "lucide-react";
+import {
+  FileText,
+  MessageSquare,
+  ChevronLeft,
+  LogOut,
+  Menu,
+  Settings2,
+  SlidersHorizontal,
+  CreditCard,
+  FileDown,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +49,24 @@ const TOOLKIT_ITEMS = [
     label: "monetization",
     path: "/admin/toolkits/monetization",
     icon: Settings2,
+  },
+  {
+    id: "options",
+    label: "optionsToolkit",
+    path: "/admin/toolkits/options",
+    icon: SlidersHorizontal,
+  },
+  {
+    id: "purchases",
+    label: "purchasesToolkit",
+    path: "/admin/toolkits/purchases",
+    icon: CreditCard,
+  },
+  {
+    id: "exports",
+    label: "exportsToolkit",
+    path: "/admin/toolkits/exports",
+    icon: FileDown,
   },
 ] as const;
 

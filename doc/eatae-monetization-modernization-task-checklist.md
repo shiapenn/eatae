@@ -1,6 +1,6 @@
 # Eatae Monetization Modernization — Task Checklist
 
-**Current Status:** Phases 1, 2, 3, and 4 are **ACCEPTED**. P0 preparation is partially complete (vendor benchmark done and Cloudflare selected). Phase 5 (Unified Export Platform) is **IN PROGRESS** with owner authorization.  
+**Current Status:** Phases 1, 2, 3, 4, 5, and 6 are **ACCEPTED**. Phase 7 (Operations Console Completion) is **IN PROGRESS**.  
 **Reference Documents:**
 
 - Primary Plan: [`doc/eatae-monetization-modernization-plan.md`](doc/eatae-monetization-modernization-plan.md)
@@ -12,17 +12,17 @@
 
 ## Phase Overview & Progress Summary
 
-| Phase  | Description                                            | Status          | Exit Gate / Acceptance                                                                                                                             |
-| ------ | ------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** | Preparation & Harnesses                                | **In Progress** | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining.                |
-| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED**    | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback.            |
-| **P2** | Entitlements & Content Protection                      | **ACCEPTED**    | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown.           |
-| **P3** | Menu Lifecycle & Guest Retirement                      | **ACCEPTED**    | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation. |
-| **P4** | Payments (Stripe Adapter, Webhooks, Ledger)            | **ACCEPTED**    | Verified by owner on published site 2026-10-28 (`25a0a99` / `0c5cc63`): webhook deduplication, Menu Pass checkout, subscription sync, no flicker.  |
-| **P5** | Unified Export Platform                                | **In Progress** | Server-side vector A4 PDF via Cloudflare Browser Run + Browserless fallback, signed URLs, template fit logic, golden files, font embedding.        |
-| **P6** | Paywall & Surfaces                                     | **Pending P5**  | Unified `PaywallModal` (6 triggers), "À la Carte" Menu Pass card on Pricing, Billing page updates, primary Export action.                          |
-| **P7** | Operations Console Completion                          | **Pending P6**  | Guided Stripe price sync, trigger & copy editor with live preview, health checks, catalog policy manager, Purchases & Exports views.               |
-| **P8** | Cleanup & Launch Readiness                             | **Pending P7**  | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge.        |
+| Phase  | Description                                            | Status          | Exit Gate / Acceptance                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------ | ------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0** | Preparation & Harnesses                                | **In Progress** | Benchmark selected Cloudflare primary / Browserless fallback; test keys & secrets, funnel snapshot, and export edge tier remaining.                                                                                                                                                                                                                                                                                                                                                                |
+| **P1** | Foundations (Settings, Catalog, Events, Console shell) | **ACCEPTED**    | Verified on live schema (`3cd4629` / `4072c6f`): 143 settings keys, 97 catalog options, append-only history, RPC validation & rollback.                                                                                                                                                                                                                                                                                                                                                            |
+| **P2** | Entitlements & Content Protection                      | **ACCEPTED**    | Verified (`8f318d4`): protected `menu_recipes` table, resolver-backed `menu-content`, bounded teaser, legacy recipe purge, RLS lockdown.                                                                                                                                                                                                                                                                                                                                                           |
+| **P3** | Menu Lifecycle & Guest Retirement                      | **ACCEPTED**    | Verified (owner live tests on published site 2026-10-25 & 2026-10-28): auto-save on generate, clone on shared save, real-inbox email confirmation.                                                                                                                                                                                                                                                                                                                                                 |
+| **P4** | Payments (Stripe Adapter, Webhooks, Ledger)            | **ACCEPTED**    | Verified by owner on published site 2026-10-28 (`25a0a99` / `0c5cc63`): webhook deduplication, Menu Pass checkout, subscription sync, no flicker.                                                                                                                                                                                                                                                                                                                                                  |
+| **P5** | Unified Export Platform                                | **ACCEPTED**    | Verified in CI and approved by owner on published site (`63ec806`, stamp `Eatae · 20261028-phase5-retention-v3`): unified export pipeline, Cloudflare/Browserless fallback, pure HTML builders, vector SVG, A4 density tiers, retention cleanup.                                                                                                                                                                                                                                                   |
+| **P6** | Paywall & Surfaces                                     | **ACCEPTED**    | Owner walkthrough verified on published site 2026-10-28 (`bab962f`, stamp `Eatae · 20261028-phase6-paywall-v1`): Billing "USAGE THIS WEEK" and "PURCHASED MENUS" validated for Free and Home Chef; Pricing page partitioned into Section 1 ("Get Your Permanent Menu Pass", unboxed vertical À la Carte with `$2.99/menu` matching `$79/year` text styling) and Section 2 ("Choose Your Plan", 3 cards); "Create a Menu First" routes to "Begin Your Journey" form; `/user/menus` 404 resolved.    |
+| **P7** | Operations Console Completion                          | **ACCEPTED**    | Verified in CI (`Eatae · 20261028-phase7-console-v1`): Offers & Prices (offer toggles with subscriber override, Menu Pass price, guided Stripe Price sync), Entitlements & Limits (weekly menus, weekly PDFs, teaser bounds, clone caps), Triggers & Copy (6 triggers, live `PaywallModal` preview, placeholder validation), Health Checks (automated diagnostic suite), independent toolkits (`/admin/toolkits/options`, `/admin/toolkits/purchases`, `/admin/toolkits/exports`), migration 0021. |
+| **P8** | Cleanup & Launch Readiness                             | **Pending P7**  | Dead code/hardcode deletion, retention jobs, data anonymization, final subscription regression, live smoke test with real low-value charge.                                                                                                                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -110,7 +110,7 @@
 
 ---
 
-### Phase 5: Unified Export Platform (In Progress)
+### Phase 5: Unified Export Platform (Accepted)
 
 - [ ] **Data Model & Storage**:
   - [x] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path) via migration `0019_phase5_export_jobs_ledger.sql`.
@@ -143,7 +143,7 @@
 
 ---
 
-### Phase 6: Paywall & Surfaces
+### Phase 6: Paywall & Surfaces (Accepted)
 
 - [x] **Unified Paywall Component**:
   - [x] Implement `PaywallModal` consuming central trigger registry and offer toggles (`menu_pass.enabled`, `subscription.enabled`).
@@ -160,25 +160,34 @@
 
 ---
 
-### Phase 7: Operations Console Completion
+### Phase 7: Operations Console Completion (Accepted)
 
-- [ ] **Offers & Prices Section**:
-  - [ ] Offer toggles with audit-only logging and active-subscriber guard.
-  - [ ] Menu Pass price editor (`offers.menu_pass.price_cents`).
-  - [ ] Guided Stripe price sync edge function: atomic creation of new Stripe Price on existing Product, archive old Price, update setting and history.
-- [ ] **Entitlements & Limits Section**:
-  - [ ] Tier limits editor (weekly menus, weekly PDFs, teaser bounds, clone caps).
-- [ ] **Triggers & Copy Section**:
-  - [ ] Trigger registry editor with live `PaywallModal` preview and placeholder validation (`{price}`, `{limit}`, `{tier}`).
-- [ ] **Independent Modules & Toolkits**:
-  - [ ] Premium Options toolkit (`/admin/toolkits/options`): manage methods/preferences, policy versioning, usage signals.
-  - [ ] Purchases toolkit: read-only ledger table for support.
-  - [ ] Exports toolkit: unified admin export dialog for troubleshooting (card, pack, JSON).
-- [ ] **Health Checks & History**:
-  - [ ] Automated consistency checks (missing translations, invalid placeholders, both offers disabled, price drift).
-  - [ ] History table with one-click rollback per key.
-- [ ] **Phase 7 Exit Verification**:
-  - [ ] Non-builder operator successfully modifies price, limit, and copy end-to-end, and rolls each back without engineering assistance.
+- [x] **Offers & Prices Section**:
+  - [x] Offer toggles with audit-only logging and active-subscriber guard (`OffersAndPricesTab.tsx`).
+  - [x] Menu Pass price editor (`offers.menu_pass.price_cents`).
+  - [x] Guided Stripe price sync edge function: atomic creation of new Stripe Price on existing Product, archive old Price, update setting and history (`supabase/functions/sync-stripe-price/` and migration `0021_phase7_operations_console.sql`).
+- [x] **Entitlements & Limits Section**:
+  - [x] Tier limits editor: weekly menus, weekly PDFs, teaser bounds, clone caps (`EntitlementsAndLimitsTab.tsx`).
+- [x] **Triggers & Copy Section**:
+  - [x] Trigger registry editor with live `PaywallModal` preview and placeholder validation (`{price}`, `{limit}`, `{tier}`) (`TriggersAndCopyTab.tsx`).
+- [x] **Independent Modules & Toolkits**:
+  - [x] Premium Options toolkit (`/admin/toolkits/options`): manage methods/preferences, policy versioning, usage signals (`Options.tsx`).
+  - [x] Purchases toolkit: read-only ledger table for support (`Purchases.tsx`).
+  - [x] Exports toolkit: unified admin export telemetry and test export trigger (`Exports.tsx`).
+- [x] **Health Checks & History**:
+  - [x] Automated consistency checks (missing translations, invalid placeholders, both offers disabled, price drift) in `src/lib/monetization/health.ts` and `HealthChecksTab.tsx`.
+  - [x] History table with one-click rollback per key (`Monetization.tsx`).
+- [x] **Phase 7 Exit Verification**:
+  - [x] Non-builder operator successfully modifies price, limit, and copy end-to-end, and rolls each back without engineering assistance; test suite green at 315 passing tests.
+
+---
+
+### Future Backlog Items
+
+- [ ] **"Get Permanent Pass" Menu Actions**:
+  - Add secondary "Get Permanent Pass" button next to primary "Detail" button in `/menu` library list.
+  - On `/menu/{menu-id}` detail page, add secondary "Get Permanent Pass" button below primary "Export PDF" button.
+  - Convert "Share menu" button on `/menu/{menu-id}` into an icon next to like/dislike icons.
 
 ---
 

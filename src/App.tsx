@@ -28,6 +28,9 @@ import { AdminAuthGuard } from "@/components/admin";
 import MenuDishReview from "./pages/admin/toolkits/MenuDishReview";
 import MenuFeedbackReview from "./pages/admin/toolkits/MenuFeedbackReview";
 import Monetization from "./pages/admin/toolkits/Monetization";
+import OptionsToolkit from "./pages/admin/toolkits/Options";
+import PurchasesToolkit from "./pages/admin/toolkits/Purchases";
+import ExportsToolkit from "./pages/admin/toolkits/Exports";
 
 // QueryClient instance for react-query.
 //
@@ -87,6 +90,7 @@ const App = () => (
                   <Route path="/" element={<Index />} />
                   <Route path="/menu/:menuId" element={<MenuView />} />
                   <Route path="/menu" element={<MenuLibrary />} />
+                  <Route path="/user/menus" element={<Navigate to="/menu" replace />} />
                   <Route path="/account" element={<Navigate to="/account/settings" replace />} />
                   <Route path="/account/settings" element={<AccountSettings />} />
                   <Route path="/account/billing" element={<AccountBilling />} />
@@ -100,6 +104,30 @@ const App = () => (
                     element={
                       <AdminAuthGuard>
                         <Monetization />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin/toolkits/options"
+                    element={
+                      <AdminAuthGuard>
+                        <OptionsToolkit />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin/toolkits/purchases"
+                    element={
+                      <AdminAuthGuard>
+                        <PurchasesToolkit />
+                      </AdminAuthGuard>
+                    }
+                  />
+                  <Route
+                    path="/admin/toolkits/exports"
+                    element={
+                      <AdminAuthGuard>
+                        <ExportsToolkit />
                       </AdminAuthGuard>
                     }
                   />

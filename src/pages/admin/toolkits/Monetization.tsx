@@ -36,6 +36,10 @@ import { loadConsole, type SettingHistory } from "@/lib/monetization/settings";
 import { isEditConflict } from "@/lib/monetization/conflicts";
 import { supabase } from "@/integrations/supabase/client";
 import { OVERVIEW_STATES, OVERVIEW_SURFACES, overviewCell } from "@/lib/monetization/overview";
+import { OffersAndPricesTab } from "./components/OffersAndPricesTab";
+import { EntitlementsAndLimitsTab } from "./components/EntitlementsAndLimitsTab";
+import { TriggersAndCopyTab } from "./components/TriggersAndCopyTab";
+import { HealthChecksTab } from "./components/HealthChecksTab";
 const display = (value: unknown, language: string): string => {
   if (value && typeof value === "object" && !Array.isArray(value) && language in value)
     return String((value as Record<string, unknown>)[language]);
@@ -86,8 +90,12 @@ export default function Monetization() {
       <div className="flex items-center justify-between gap-4 mb-6">
         <Tabs defaultValue="overview" className="w-full min-w-0">
           <div className="flex items-center justify-between gap-4 mb-4">
-            <TabsList>
+            <TabsList className="flex flex-wrap h-auto gap-1">
               <TabsTrigger value="overview">{t.overview}</TabsTrigger>
+              <TabsTrigger value="offersAndPrices">{t.offersAndPrices}</TabsTrigger>
+              <TabsTrigger value="entitlementsAndLimits">{t.entitlementsAndLimits}</TabsTrigger>
+              <TabsTrigger value="triggersAndCopy">{t.triggersAndCopy}</TabsTrigger>
+              <TabsTrigger value="healthChecks">{t.healthChecks}</TabsTrigger>
               <TabsTrigger value="history">{t.history}</TabsTrigger>
             </TabsList>
             <Button
@@ -294,6 +302,33 @@ export default function Monetization() {
                     </TableBody>
                   </Table>
                 </section>
+              </TabsContent>
+              <TabsContent value="offersAndPrices">
+                <OffersAndPricesTab
+                  settings={settings}
+                  index={index}
+                  language={language}
+                  onRefresh={() => query.refetch()}
+                />
+              </TabsContent>
+              <TabsContent value="entitlementsAndLimits">
+                <EntitlementsAndLimitsTab
+                  settings={settings}
+                  index={index}
+                  language={language}
+                  onRefresh={() => query.refetch()}
+                />
+              </TabsContent>
+              <TabsContent value="triggersAndCopy">
+                <TriggersAndCopyTab
+                  settings={settings}
+                  index={index}
+                  language={language}
+                  onRefresh={() => query.refetch()}
+                />
+              </TabsContent>
+              <TabsContent value="healthChecks">
+                <HealthChecksTab settings={settings} onRefresh={() => query.refetch()} />
               </TabsContent>
               <TabsContent value="history">
                 <Table>
