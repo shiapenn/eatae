@@ -6,7 +6,7 @@
 - [x] Keep the plan and two-file handover in `doc/`, fix references and add same-commit maintenance/checklist rules.
 - [x] Correct the documentation location: move both modernization documents into `doc/`, remove the empty superseded directory and update affected references; no product changes.
 - [x] Documentation/package formatting, zero-warning ESLint, source/seed parity and tests pass: 284 passed, 1 expected failure, 7 skipped (292 total); plan byte-identical, no product code changed.
-- [ ] Verify hosted GitHub main and all three CI jobs: authorization declined. Local merge `0d422a1` includes move and handover, followed by formatting `4dad821`; intermediate platform commits exist, one external push cannot be asserted.
+- [x] Verify hosted GitHub main and all three CI jobs: verified on commit `ef8fe2c` (run [40172795191](https://github.com/shiapenn/eatae/actions/runs/40172795191) passed all three jobs).
 
 ## Blocking preview regressions (before further Phase 3 evidence)
 
