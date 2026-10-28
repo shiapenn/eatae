@@ -17,7 +17,7 @@
 - [x] One public sharing base setting across Share, menu-og and refreshed Worker; all 14 edge entrypoints share one origin policy. Worker deployment remains owner-managed.
 - [x] Restore stacked Export/Share and horizontal ratings from history; two stamped layout screenshots only.
 - [x] Add a short verification delta and report old-live compatibility; no archive rebuild, Phase 4 or checkout.
-- [ ] Await owner's publishing decision and one real published-site email confirmation test; no further implementation in this finish.
+- [x] Await owner's publishing decision and one real published-site email confirmation test: PASSED (verified on published site 2026-10-28, stamp `Eatae · 20261025-phase3-finish-v4`).
 
 - [x] Visible v1/v2 build stamps verified on the unmodified preview; no browser module substitution in this regression evidence set.
 - [x] Location detect/typing EN/ZH passes with editable bilingual fallback after Google ApiNotActivatedMapError; repeated SDK loading fixed and failing-before/passing-after regression retained. Reported Home redirect/React exception did not reproduce.
@@ -26,7 +26,7 @@
 - [x] Forced 503 leaves enabled form and explicit Retry; locale change no longer replays failed requests. Regression tests fail before and pass after.
 - [x] Raw anonymous 401, row counts/NOT NULL, replay captures, guest reference output, owner/shared/clone/disclosure screenshots, configurable 10-minute pending expiry live 503/202 checks, v1 archive and email steps recorded.
 - [ ] Live charged-failure and twenty-per-day boundary probes: managed sandbox role lacks service-only RPC execution; repeatable opt-in rollback runner retained, do not widen production grants.
-- [ ] Phase 3 acceptance waits for the owner's actual email-confirmation test. No publishing, Phase 4 or checkout sessions.
+- [x] Phase 3 acceptance: PASSED & ACCEPTED (2026-10-28). Owner verified real-inbox confirmation, session return, and auto-generation on published site.
 
 ## Phase 0: Preparation (in progress)
 
