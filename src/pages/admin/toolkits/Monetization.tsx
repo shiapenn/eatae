@@ -21,6 +21,13 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -117,191 +124,278 @@ export default function Monetization() {
             </p>
           ) : (
             <>
-              <TabsContent value="overview" className="space-y-8">
-                <section className="space-y-4">
-                  <h2 className="font-serif text-xl">{t.plannedMap}</h2>
-                  <p className="text-sm text-muted-foreground">{t.activationPending}</p>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t.state}</TableHead>
-                        {OVERVIEW_SURFACES.map((surface) => (
-                          <TableHead key={surface}>{t.surfaceLabels[surface]}</TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {OVERVIEW_STATES.map((state) => (
-                        <TableRow key={state}>
-                          <TableCell className="align-top whitespace-nowrap">
-                            {t.stateLabels[state]}
-                          </TableCell>
-                          {OVERVIEW_SURFACES.map((surface) => {
-                            const cell = overviewCell(
-                              state,
-                              surface,
-                              index.get("offers.subscription.enabled")?.value === true
-                            );
-                            return (
-                              <TableCell key={surface} className="align-top min-w-44 max-w-64">
-                                <p className="font-medium mb-2">
-                                  {t.actionLabels[cell.action as keyof typeof t.actionLabels]}
-                                </p>
-                                {cell.keys.map((key) => (
-                                  <a
-                                    key={key}
-                                    className="block text-primary underline font-mono text-xs break-words mb-1"
-                                    href={`#${key}`}
-                                  >
-                                    {key}: {display(index.get(key)?.value, language)}
-                                  </a>
-                                ))}
-                                {cell.triggers.map((trigger) => {
-                                  const enabled =
-                                    index.get(`triggers.${trigger}.enabled`)?.value === true;
-                                  const configured = index.get(`triggers.${trigger}.offers`)?.value;
-                                  const offers = Array.isArray(configured)
-                                    ? configured.filter(
-                                        (offer) =>
-                                          index.get(`offers.${offer}.enabled`)?.value === true
-                                      )
-                                    : [];
+              <TabsContent value="overview" className="space-y-6">
+                {/* 1. At-a-Glance Executive KPI Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <Card className="p-4 bg-card border-border">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                      Active Offers
+                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-charcoal font-medium">À la Carte:</span>
+                        <Badge
+                          variant={
+                            index.get("offers.menu_pass.enabled")?.value === true
+                              ? "default"
+                              : "secondary"
+                          }
+                        >
+                          {index.get("offers.menu_pass.enabled")?.value === true
+                            ? `$${(Number(index.get("offers.menu_pass.price_cents")?.value ?? 299) / 100).toFixed(2)}`
+                            : t.disabled}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-charcoal font-medium">Subscriptions:</span>
+                        <Badge
+                          variant={
+                            index.get("offers.subscription.enabled")?.value === true
+                              ? "default"
+                              : "secondary"
+                          }
+                        >
+                          {index.get("offers.subscription.enabled")?.value === true
+                            ? t.enabled
+                            : t.disabled}
+                        </Badge>
+                      </div>
+                    </div>
+                  </Card>
+
+                  <Card className="p-4 bg-card border-border">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                      Free Tier Policy
+                    </p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-2xl font-serif text-charcoal">
+                        {String(index.get("limits.free.weekly_menus")?.value ?? 5)}{" "}
+                        <span className="text-xs text-muted-foreground font-sans">menus/wk</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        PDF Exports: {String(index.get("limits.free.weekly_pdfs")?.value ?? 0)}/wk •
+                        Teasers active
+                      </p>
+                    </div>
+                  </Card>
+
+                  <Card className="p-4 bg-card border-border">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                      Paid Tier Allowances
+                    </p>
+                    <div className="mt-2 space-y-1 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">{t.home_chef}:</span>
+                        <span className="font-mono text-xs">
+                          {String(index.get("limits.home_chef.weekly_menus")?.value ?? 20)}m /{" "}
+                          {String(index.get("limits.home_chef.weekly_pdfs")?.value ?? 10)}pdf
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">{t.pro_host}:</span>
+                        <span className="font-mono text-xs">
+                          {String(index.get("limits.pro_host.weekly_menus")?.value ?? 50)}m /{" "}
+                          {String(index.get("limits.pro_host.weekly_pdfs")?.value ?? 20)}pdf
+                        </span>
+                      </div>
+                    </div>
+                  </Card>
+
+                  <Card className="p-4 bg-card border-border">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                      Options Policy
+                    </p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-2xl font-serif text-charcoal">
+                        v{query.data?.policy.version}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {policy?.premiumIds?.length ?? 0} premium options • Max{" "}
+                        {policy?.freeMaxPrefs ?? 1} free prefs
+                      </p>
+                    </div>
+                  </Card>
+                </div>
+
+                {/* 2. Primary Decision Matrix: Tier Entitlements */}
+                <Card className="border-border">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg font-serif">{t.map}</CardTitle>
+                    <CardDescription>
+                      Effective operational entitlements resolved across active subscription tiers.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {[t.state, t.generate, t.pdf, t.options].map((label) => (
+                            <TableHead key={label}>{label}</TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(["free", "home_chef", "pro_host"] as const).map((tier) => {
+                          const effective =
+                            index.get("offers.subscription.enabled")?.value === false
+                              ? "free"
+                              : tier;
+                          return (
+                            <TableRow key={tier}>
+                              <TableCell className="font-medium text-charcoal">{t[tier]}</TableCell>
+                              <TableCell>
+                                <span className="font-mono text-sm">
+                                  {display(
+                                    index.get(`limits.${effective}.weekly_menus`)?.value,
+                                    language
+                                  )}{" "}
+                                  menus/wk
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span className="font-mono text-sm">
+                                  {display(
+                                    index.get(`limits.${effective}.weekly_pdfs`)?.value,
+                                    language
+                                  )}{" "}
+                                  PDFs/wk
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                {effective === "free"
+                                  ? `${t.locked} · max ${policy?.freeMaxPrefs ?? "—"} prefs`
+                                  : t.unlimited}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+
+                {/* 3. Deep Reference & Raw Details (Collapsible Accordion) */}
+                <Accordion type="multiple" className="w-full space-y-2">
+                  <AccordionItem value="launch-map" className="border rounded-lg px-4 bg-card">
+                    <AccordionTrigger className="hover:no-underline py-3">
+                      <div className="text-left">
+                        <span className="font-medium text-sm text-charcoal">{t.plannedMap}</span>
+                        <p className="text-xs text-muted-foreground font-normal mt-0.5">
+                          Architectural reference: Runtime-independent resolver access matrix across
+                          user states and surfaces
+                        </p>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-2 pb-4">
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>{t.state}</TableHead>
+                              {OVERVIEW_SURFACES.map((surface) => (
+                                <TableHead key={surface}>{t.surfaceLabels[surface]}</TableHead>
+                              ))}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {OVERVIEW_STATES.map((state) => (
+                              <TableRow key={state}>
+                                <TableCell className="align-top whitespace-nowrap font-medium">
+                                  {t.stateLabels[state]}
+                                </TableCell>
+                                {OVERVIEW_SURFACES.map((surface) => {
+                                  const cell = overviewCell(
+                                    state,
+                                    surface,
+                                    index.get("offers.subscription.enabled")?.value === true
+                                  );
                                   return (
-                                    <div key={trigger} className="text-xs mt-3">
-                                      <a
-                                        href={`#triggers.${trigger}.enabled`}
-                                        className="text-primary underline"
-                                      >
-                                        {t.triggerLabels[trigger]} ·{" "}
-                                        {enabled ? t.enabled : t.disabled}
-                                      </a>
-                                      <p>
-                                        {t.shownOffers}:{" "}
-                                        {enabled
-                                          ? offers
-                                              .map(
-                                                (offer) =>
-                                                  t.offerLabels[offer as keyof typeof t.offerLabels]
-                                              )
-                                              .join(", ") || t.none
-                                          : t.none}
+                                    <TableCell
+                                      key={surface}
+                                      className="align-top min-w-44 max-w-64"
+                                    >
+                                      <p className="font-medium mb-1 text-xs">
+                                        {t.actionLabels[cell.action as keyof typeof t.actionLabels]}
                                       </p>
-                                    </div>
+                                      {cell.keys.map((key) => (
+                                        <p
+                                          key={key}
+                                          className="font-mono text-[11px] text-muted-foreground truncate mb-0.5"
+                                        >
+                                          {key}: {display(index.get(key)?.value, language)}
+                                        </p>
+                                      ))}
+                                    </TableCell>
                                   );
                                 })}
-                              </TableCell>
-                            );
-                          })}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </section>
-                <section className="space-y-4">
-                  <h2 className="font-serif text-xl">{t.map}</h2>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        {[t.state, t.generate, t.pdf, t.options].map((label) => (
-                          <TableHead key={label}>{label}</TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {(["free", "home_chef", "pro_host"] as const).map((tier) => {
-                        const effective =
-                          index.get("offers.subscription.enabled")?.value === false ? "free" : tier;
-                        return (
-                          <TableRow key={tier}>
-                            <TableCell>{t[tier]}</TableCell>
-                            <TableCell>
-                              <a
-                                className="text-primary underline"
-                                href={`#limits.${effective}.weekly_menus`}
-                              >
-                                {display(
-                                  index.get(`limits.${effective}.weekly_menus`)?.value,
-                                  language
-                                )}
-                              </a>
-                            </TableCell>
-                            <TableCell>
-                              <a
-                                className="text-primary underline"
-                                href={`#limits.${effective}.weekly_pdfs`}
-                              >
-                                {display(
-                                  index.get(`limits.${effective}.weekly_pdfs`)?.value,
-                                  language
-                                )}
-                              </a>
-                            </TableCell>
-                            <TableCell>
-                              {effective === "free"
-                                ? `${t.locked} · ${policy?.freeMaxPrefs ?? "—"}`
-                                : t.unlimited}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                  <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                    <span>
-                      {t.policy}: {query.data?.policy.version}
-                    </span>
-                    <span>
-                      {t.premiumOptions}: {policy?.premiumIds?.length ?? "—"}
-                    </span>
-                    <span>
-                      {t.preferenceCap}: {policy?.freeMaxPrefs ?? "—"}
-                    </span>
-                  </div>
-                </section>
-                <section className="space-y-4">
-                  <Input
-                    aria-label={t.filters}
-                    placeholder={t.filters}
-                    value={filter}
-                    onChange={(event) => setFilter(event.target.value)}
-                    className="max-w-sm"
-                  />
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        {[t.setting, t.value, t.surfaces, t.rules, t.scope, t.version].map(
-                          (label) => (
-                            <TableHead key={label}>{label}</TableHead>
-                          )
-                        )}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {settings
-                        .filter((row) => row.key.includes(filter))
-                        .map((row) => (
-                          <TableRow key={row.key} id={row.key}>
-                            <TableCell className="font-mono text-xs max-w-64 break-words">
-                              {row.key}
-                            </TableCell>
-                            <TableCell className="min-w-40 max-w-96 break-words">
-                              {display(row.value, language)}
-                            </TableCell>
-                            <TableCell>{row.affects.join(", ")}</TableCell>
-                            <TableCell className="max-w-64 break-words text-xs text-muted-foreground">
-                              {display(row.constraints, language)}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline">
-                                {row.is_public ? t.public : t.private}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{row.version}</TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </section>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  <AccordionItem value="raw-settings" className="border rounded-lg px-4 bg-card">
+                    <AccordionTrigger className="hover:no-underline py-3">
+                      <div className="text-left">
+                        <span className="font-medium text-sm text-charcoal">
+                          All Raw System Settings
+                        </span>
+                        <p className="text-xs text-muted-foreground font-normal mt-0.5">
+                          Searchable inspection view of all underlying key-value pairs, scopes, and
+                          schemas ({settings.length} total)
+                        </p>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-2 pb-4 space-y-4">
+                      <Input
+                        aria-label={t.filters}
+                        placeholder={t.filters}
+                        value={filter}
+                        onChange={(event) => setFilter(event.target.value)}
+                        className="max-w-sm"
+                      />
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              {[t.setting, t.value, t.surfaces, t.rules, t.scope, t.version].map(
+                                (label) => (
+                                  <TableHead key={label}>{label}</TableHead>
+                                )
+                              )}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {settings
+                              .filter((row) => row.key.includes(filter))
+                              .map((row) => (
+                                <TableRow key={row.key} id={row.key}>
+                                  <TableCell className="font-mono text-xs max-w-64 break-words">
+                                    {row.key}
+                                  </TableCell>
+                                  <TableCell className="min-w-40 max-w-96 break-words">
+                                    {display(row.value, language)}
+                                  </TableCell>
+                                  <TableCell>{row.affects.join(", ")}</TableCell>
+                                  <TableCell className="max-w-64 break-words text-xs text-muted-foreground">
+                                    {display(row.constraints, language)}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge variant="outline">
+                                      {row.is_public ? t.public : t.private}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>{row.version}</TableCell>
+                                </TableRow>
+                              ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               </TabsContent>
               <TabsContent value="offersAndPrices">
                 <OffersAndPricesTab

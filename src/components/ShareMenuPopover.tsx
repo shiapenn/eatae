@@ -95,9 +95,9 @@ ${menuUrl}`;
             className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingLink ? (
-              <Loader2 className="w-4 h-4 animate-spin text-gold" />
+              <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
             ) : (
-              <Link2 className="w-4 h-4 text-gold" />
+              <Link2 className="w-4 h-4 text-charcoal" />
             )}
             {t.shareMenu.copyMenuLink}
           </Button>
@@ -108,9 +108,9 @@ ${menuUrl}`;
             className="w-full flex items-center gap-3 px-2 py-1.5 text-sm text-charcoal rounded-sm transition-colors focus:bg-accent focus:text-accent-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
           >
             {copyingSummary ? (
-              <Loader2 className="w-4 h-4 animate-spin text-gold" />
+              <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
             ) : (
-              <FileText className="w-4 h-4 text-gold" />
+              <FileText className="w-4 h-4 text-charcoal" />
             )}
             {t.shareMenu.copyMenuSummary}
           </Button>

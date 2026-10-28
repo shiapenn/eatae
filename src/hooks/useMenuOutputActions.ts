@@ -136,15 +136,18 @@ export function useMenuOutputActions({
           mode: "payment",
           item_type: "menu_pass",
           menuId: id,
+          menu_id: id,
           returnUrl: `${window.location.origin}/menu/${id}?purchase=pending`,
         },
       });
-      if (error || !data?.url) {
+      if (error || data?.error || !data?.url) {
+        console.error("[BUY-MENU-PASS] create-checkout failed:", error || data?.error);
         toast.error(t.messages.somethingWentWrong);
         return;
       }
       window.location.href = data.url;
-    } catch {
+    } catch (err) {
+      console.error("[BUY-MENU-PASS] Exception during checkout:", err);
       toast.error(t.messages.somethingWentWrong);
     }
   };

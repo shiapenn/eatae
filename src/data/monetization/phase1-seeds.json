@@ -193,6 +193,50 @@
       "audit_only": false
     },
     {
+      "key": "copy.billing.notIncluded",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Not included",
+        "zh": "不包含"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.notIncluded",
+        "zh": "copy.billing.notIncluded"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.billing.pdfExports",
       "group_name": "copy",
       "value_type": "text_i18n",
