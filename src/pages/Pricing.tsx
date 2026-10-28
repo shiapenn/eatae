@@ -22,7 +22,7 @@ export default function Pricing() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { subscription, refreshUsage } = useSubscription(user);
+  const { subscription, refreshUsage, loading: subLoading } = useSubscription(user);
   const { createCheckout, checkSubscription, openCustomerPortal, stripeStatus } =
     useStripeSubscription(user);
   const { t } = useLanguage();
@@ -37,12 +37,26 @@ export default function Pricing() {
 
     if (success === "true") {
       toast.success(t.pricing.subscriptionSuccess || "Subscription activated!");
-      // Refresh subscription status
-      checkSubscription();
-      refreshUsage();
-
       // Clear URL params
       navigate("/pricing", { replace: true });
+
+      // Immediate and retry polling to reflect webhook and customer updates without manual reload
+      let count = 0;
+      let active = true;
+      const poll = async () => {
+        if (!active) return;
+        count++;
+        await checkSubscription();
+        await refreshUsage();
+        if (count < 5 && active) {
+          setTimeout(poll, 1500);
+        }
+      };
+      poll();
+
+      return () => {
+        active = false;
+      };
     } else if (canceled === "true") {
       toast.info(t.pricing.subscriptionCanceled || "Checkout canceled");
       navigate("/pricing", { replace: true });
@@ -188,6 +202,7 @@ export default function Pricing() {
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
+            isLoading={subLoading}
             headingLevel="h1"
             dense
           />

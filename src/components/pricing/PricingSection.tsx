@@ -19,6 +19,7 @@ interface PricingSectionProps {
   compact?: boolean;
   dense?: boolean;
   isAuthenticated?: boolean;
+  isLoading?: boolean;
   /** Heading tag for the section title — pass "h1" on the dedicated /pricing page. */
   headingLevel?: "h1" | "h2";
 }
@@ -30,6 +31,7 @@ export function PricingSection({
   compact = false,
   dense = false,
   isAuthenticated = false,
+  isLoading = false,
   headingLevel: Heading = "h2",
 }: PricingSectionProps) {
   const { t } = useLanguage();
@@ -122,6 +124,7 @@ export function PricingSection({
             isCurrentTier={currentTier === tier.id}
             currentUserTier={currentTier}
             isAuthenticated={isAuthenticated}
+            isLoading={isLoading}
             onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
           />
         ))}

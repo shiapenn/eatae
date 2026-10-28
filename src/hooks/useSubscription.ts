@@ -27,6 +27,16 @@ interface UseSubscriptionReturn {
   getUpgradeReason: (action: "menu" | "pdf" | "save" | "recipe") => string | null;
 }
 
+interface SubscriptionCacheEntry {
+  subscription: Subscription;
+  usage: UsageCounters;
+  limits: TierLimits;
+  userId: string;
+}
+
+let activeCache: SubscriptionCacheEntry | null = null;
+const SUBSCRIPTION_UPDATE_EVENT = "eatae:subscription_updated";
+
 function getWeekStart(): string {
   const now = new Date();
   const day = now.getUTCDay();
@@ -36,15 +46,23 @@ function getWeekStart(): string {
 }
 
 export function useSubscription(user: User | null): UseSubscriptionReturn {
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [usage, setUsage] = useState<UsageCounters | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasCachedData = Boolean(user && activeCache && activeCache.userId === user.id);
+  const [subscription, setSubscription] = useState<Subscription | null>(
+    hasCachedData ? activeCache!.subscription : null
+  );
+  const [usage, setUsage] = useState<UsageCounters | null>(
+    hasCachedData ? activeCache!.usage : null
+  );
+  const [loading, setLoading] = useState<boolean>(!hasCachedData);
   const [error, setError] = useState<string | null>(null);
-  const [limits, setLimits] = useState<TierLimits | null>(null);
+  const [limits, setLimits] = useState<TierLimits | null>(
+    hasCachedData ? activeCache!.limits : null
+  );
 
   // Fetch subscription and usage data
   const fetchData = useCallback(async () => {
     if (!user) {
+      activeCache = null;
       setSubscription(null);
       setUsage(null);
       setLimits(null);
@@ -52,20 +70,25 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       return;
     }
 
-    setLoading(true);
+    // Only show loading indicator if we have no existing cached data for this user
+    if (!activeCache || activeCache.userId !== user.id) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
       const resolved = await supabase.rpc("get_effective_limits");
       const current = resolved.data?.[0];
       if (resolved.error || !current) throw new Error("Limits unavailable");
-      setLimits({
+      const nextLimits: TierLimits = {
         weeklyMenuLimit: current.weekly_menu_limit,
         weeklyPdfLimit: current.weekly_pdf_limit,
         savedMenuLimit: current.saved_menu_limit,
         canViewFullRecipes: current.can_view_full_recipes,
         pdfWatermarked: current.pdf_watermarked,
-      });
+      };
+      setLimits(nextLimits);
+
       // Fetch subscription
       const { data: subData, error: subError } = await supabase
         .from("subscriptions")
@@ -77,8 +100,9 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         throw subError;
       }
 
+      let nextSubscription: Subscription;
       if (subData) {
-        setSubscription({
+        nextSubscription = {
           id: subData.id,
           userId: subData.user_id,
           tier: subData.tier as SubscriptionTier,
@@ -91,13 +115,13 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           cancelAtPeriodEnd: subData.cancel_at_period_end,
           canceledAt: subData.canceled_at,
           pdfExportsAtCancel: subData.pdf_exports_at_cancel,
-        });
+        };
       } else {
         // No row yet — the handle_new_user_tier trigger creates the free
         // subscription on signup, and check-subscription (service role) keeps
         // it in sync. Surface a safe in-memory default; do not write from the
         // client (RLS blocks subscription writes to prevent tier escalation).
-        setSubscription({
+        nextSubscription = {
           id: "",
           userId: user.id,
           tier: "free",
@@ -110,8 +134,9 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           cancelAtPeriodEnd: false,
           canceledAt: null,
           pdfExportsAtCancel: null,
-        });
+        };
       }
+      setSubscription(nextSubscription);
 
       // Fetch usage counters
       const { data: usageData, error: usageError } = await supabase
@@ -124,27 +149,41 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
         throw usageError;
       }
 
+      let nextUsage: UsageCounters;
       if (usageData) {
         // Weekly counters are reset server-side inside consume_usage_quota();
         // when the stored week is stale we simply display zeroes until then.
         const currentWeekStart = getWeekStart();
         const isStaleWeek = usageData.week_start_date !== currentWeekStart;
 
-        setUsage({
+        nextUsage = {
           weeklyMenus: isStaleWeek ? 0 : usageData.weekly_menus,
           weeklyPdfs: isStaleWeek ? 0 : usageData.weekly_pdfs,
           totalSavedMenus: usageData.total_saved_menus,
           weekStartDate: currentWeekStart,
-        });
+        };
       } else {
         // Counters are created by the signup trigger and by the saved-menu
         // trigger; until one exists, show an empty usage state.
-        setUsage({
+        nextUsage = {
           weeklyMenus: 0,
           weeklyPdfs: 0,
           totalSavedMenus: 0,
           weekStartDate: getWeekStart(),
-        });
+        };
+      }
+      setUsage(nextUsage);
+
+      const cacheEntry: SubscriptionCacheEntry = {
+        subscription: nextSubscription,
+        usage: nextUsage,
+        limits: nextLimits,
+        userId: user.id,
+      };
+      activeCache = cacheEntry;
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(SUBSCRIPTION_UPDATE_EVENT, { detail: cacheEntry }));
       }
     } catch (err) {
       setLimits(null);
@@ -157,7 +196,39 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+
+    if (!user || typeof window === "undefined") return;
+
+    const handleSync = (e: Event) => {
+      const customEvent = e as CustomEvent<SubscriptionCacheEntry>;
+      if (customEvent.detail && customEvent.detail.userId === user.id) {
+        setSubscription(customEvent.detail.subscription);
+        setUsage(customEvent.detail.usage);
+        setLimits(customEvent.detail.limits);
+        setLoading(false);
+      }
+    };
+
+    const handleFocus = () => {
+      fetchData();
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchData();
+      }
+    };
+
+    window.addEventListener(SUBSCRIPTION_UPDATE_EVENT, handleSync);
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.removeEventListener(SUBSCRIPTION_UPDATE_EVENT, handleSync);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [fetchData, user]);
 
   // Get current tier limits
 

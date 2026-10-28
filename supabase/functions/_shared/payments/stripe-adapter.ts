@@ -165,6 +165,41 @@ export class StripePaymentProvider implements PaymentProvider {
         ? new Date(obj.current_period_end * 1000).toISOString()
         : null;
 
+    let subscriptionTier: string | undefined = undefined;
+    let billingCycle: string | undefined = undefined;
+
+    if (event.type.startsWith("customer.subscription.")) {
+      const items = (obj.items as { data?: Array<Record<string, unknown>> })?.data;
+      const firstItem = items?.[0];
+      const priceObj = firstItem?.price as Record<string, unknown> | undefined;
+      const recurring = priceObj?.recurring as { interval?: string } | undefined;
+      if (recurring?.interval === "year") {
+        billingCycle = "annual";
+      } else if (recurring?.interval === "month") {
+        billingCycle = "monthly";
+      }
+
+      const lookupKey = typeof priceObj?.lookup_key === "string" ? priceObj.lookup_key : "";
+      const priceMeta = (priceObj?.metadata as Record<string, string>) || {};
+      const subMeta = metadata;
+
+      if (
+        subMeta.tier === "pro_host" ||
+        priceMeta.tier === "pro_host" ||
+        lookupKey.includes("pro_host")
+      ) {
+        subscriptionTier = "pro_host";
+      } else if (
+        subMeta.tier === "home_chef" ||
+        priceMeta.tier === "home_chef" ||
+        lookupKey.includes("home_chef")
+      ) {
+        subscriptionTier = "home_chef";
+      } else if (subMeta.tier) {
+        subscriptionTier = subMeta.tier;
+      }
+    }
+
     return {
       id: event.id,
       type: normalizedType,
@@ -177,6 +212,8 @@ export class StripePaymentProvider implements PaymentProvider {
         customerId,
         subscriptionId,
         subscriptionStatus,
+        subscriptionTier,
+        billingCycle,
         currentPeriodEnd,
         metadata,
       },

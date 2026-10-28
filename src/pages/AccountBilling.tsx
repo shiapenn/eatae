@@ -28,10 +28,11 @@ import { ROUTE_SEO } from "@/config/seo";
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading } = useSubscription(user);
+  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
   const {
     openCustomerPortal,
     createCheckout,
+    checkSubscription,
     stripeStatus,
     isLoading: stripeLoading,
   } = useStripeSubscription(user);
@@ -47,6 +48,37 @@ export default function AccountBilling() {
     }
   }, [user, authLoading, navigate]);
 
+  // Check if returning from Stripe customer portal or checkout redirect
+  useEffect(() => {
+    const portalActive = sessionStorage.getItem("stripe_portal_active");
+    const params = new URLSearchParams(window.location.search);
+    const hasSuccess = params.get("success") === "true";
+
+    if (portalActive || hasSuccess) {
+      sessionStorage.removeItem("stripe_portal_active");
+      if (hasSuccess) {
+        navigate("/account/billing", { replace: true });
+      }
+
+      let count = 0;
+      let active = true;
+      const poll = async () => {
+        if (!active) return;
+        count++;
+        await checkSubscription();
+        await refreshUsage();
+        if (count < 5 && active) {
+          setTimeout(poll, 1500);
+        }
+      };
+      poll();
+
+      return () => {
+        active = false;
+      };
+    }
+  }, [checkSubscription, refreshUsage, navigate]);
+
   /**
    * Handle Cancel Subscription:
    * - Uses subscription_cancel flow with flow_data
@@ -54,6 +86,7 @@ export default function AccountBilling() {
    */
   const handleCancelSubscription = async () => {
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
+    sessionStorage.setItem("stripe_portal_active", Date.now().toString());
     await openCustomerPortal(window.location.origin + "/account/billing", {
       flowType: "subscription_cancel",
       subscriptionId: subscriptionId || undefined,
@@ -81,6 +114,7 @@ export default function AccountBilling() {
 
     // 4.x.x: If downgrading to free, use subscription_cancel flow (Customer Portal)
     if (tier === "free") {
+      sessionStorage.setItem("stripe_portal_active", Date.now().toString());
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_cancel",
         subscriptionId: subscriptionId || undefined,
@@ -102,6 +136,7 @@ export default function AccountBilling() {
         tier as Exclude<SubscriptionTier, "free">,
         billingCycle
       );
+      sessionStorage.setItem("stripe_portal_active", Date.now().toString());
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_update",
         subscriptionId,

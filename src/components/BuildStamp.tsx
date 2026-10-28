@@ -4,7 +4,7 @@
  * Logic: update the identifier when collecting a new regression evidence set.
  * Data: source identifier, not a claim about the published deployment.
  */
-export const BUILD_STAMP = "Eatae · 20261025-phase3-finish-v4";
+export const BUILD_STAMP = "Eatae · 20261028-phase4-checkout-v1";
 
 export function BuildStamp() {
   return (

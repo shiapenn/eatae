@@ -47,6 +47,7 @@ export interface NormalizedWebhookEvent {
     subscriptionId?: string;
     subscriptionStatus?: string;
     subscriptionTier?: string;
+    billingCycle?: string;
     currentPeriodEnd?: string | null;
     metadata?: Record<string, string>;
     refundId?: string;

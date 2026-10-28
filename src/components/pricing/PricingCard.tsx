@@ -2,7 +2,7 @@
 // Individual tier card with pricing toggle support
 // Updated: 2026-01-16 - Fixed button text logic per spec
 
-import { Check, Star } from "lucide-react";
+import { Check, Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -20,6 +20,7 @@ interface PricingCardProps {
   isCurrentTier?: boolean;
   currentUserTier?: SubscriptionTier;
   isAuthenticated?: boolean;
+  isLoading?: boolean;
   onSelect: (tierId: string, isAnnual: boolean) => void;
   disabled?: boolean;
 }
@@ -30,6 +31,7 @@ export function PricingCard({
   isCurrentTier = false,
   currentUserTier,
   isAuthenticated = false,
+  isLoading = false,
   onSelect,
   disabled = false,
 }: PricingCardProps) {
@@ -81,6 +83,11 @@ export function PricingCard({
    * - Pro Host: "Current Plan" (Button Style 3 - disabled)
    */
   const getButtonText = () => {
+    // 1.1.0 Loading state for authenticated user (avoids flashing "Upgrade to Home Chef")
+    if (isLoading && isAuthenticated) {
+      return t.common?.loading || "Loading...";
+    }
+
     // 1.1.1 Unauthenticated user
     if (!isAuthenticated) {
       if (isFree) {
@@ -131,6 +138,10 @@ export function PricingCard({
    * - Style 3 (outline, disabled): Current plan indicator
    */
   const getButtonVariant = (): "hero" | "outline" | "ghost" => {
+    if (isLoading && isAuthenticated) {
+      return "outline";
+    }
+
     // Current plan - Style 3 (disabled outline)
     if (isCurrentTier) {
       return "outline";
@@ -254,10 +265,11 @@ export function PricingCard({
         size="lg"
         className={cn(
           "w-full font-serif",
-          isCurrentTier && "border-gold/50 bg-gold/5 text-gold cursor-default"
+          isCurrentTier && "border-gold/50 bg-gold/5 text-gold cursor-default",
+          isLoading && isAuthenticated && "opacity-75 cursor-wait"
         )}
-        onClick={() => !isCurrentTier && onSelect(tier.id, isAnnual)}
-        disabled={disabled || isCurrentTier}
+        onClick={() => !isCurrentTier && !isLoading && onSelect(tier.id, isAnnual)}
+        disabled={disabled || isCurrentTier || (isLoading && isAuthenticated)}
         title={
           isCurrentTier
             ? t.pricing.currentPlanTooltip ||
@@ -265,6 +277,9 @@ export function PricingCard({
             : undefined
         }
       >
+        {isLoading && isAuthenticated && (
+          <Loader2 className="w-4 h-4 mr-2 animate-spin inline-block" />
+        )}
         {getButtonText()}
       </Button>
     </div>

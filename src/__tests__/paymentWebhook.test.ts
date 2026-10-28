@@ -123,16 +123,53 @@ describe("Phase 4: StripePaymentProvider", () => {
     expect(normalized.data.subscriptionId).toBe("sub_123");
     expect(normalized.data.subscriptionStatus).toBe("canceled");
   });
+
+  it("normalizes customer.subscription.updated and detects tier/interval from items/metadata", async () => {
+    mockStripe.webhooks.constructEvent.mockReturnValue({
+      id: "evt_sub_upd_1",
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_123",
+          customer: "cus_456",
+          status: "active",
+          current_period_end: 1800000000,
+          items: {
+            data: [
+              {
+                price: {
+                  lookup_key: "price_pro_host_annual",
+                  recurring: { interval: "year" },
+                },
+              },
+            ],
+          },
+          metadata: {
+            userId: "user-123",
+          },
+        },
+      },
+    });
+
+    const normalized = await provider.parseWebhook("{}", "sig", "whsec_test");
+    expect(normalized.type).toBe("subscription.updated");
+    expect(normalized.data.subscriptionId).toBe("sub_123");
+    expect(normalized.data.subscriptionStatus).toBe("active");
+    expect(normalized.data.subscriptionTier).toBe("pro_host");
+    expect(normalized.data.billingCycle).toBe("annual");
+  });
 });
 
 describe("Phase 4: Webhook Replay & Idempotency", () => {
   let paymentEvents: Map<string, Record<string, unknown>>;
   let menuPurchases: Map<string, Record<string, unknown>>;
+  let subscriptions: Map<string, Record<string, unknown>>;
   let mockDb: { from: ReturnType<typeof vi.fn>; rpc: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     paymentEvents = new Map();
     menuPurchases = new Map();
+    subscriptions = new Map();
 
     menuPurchases.set("p_1", {
       id: "p_1",
@@ -142,6 +179,15 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
       status: "pending",
       amount_cents: 299,
       currency: "USD",
+    });
+
+    subscriptions.set("sub_row_1", {
+      id: "sub_row_1",
+      user_id: "user-123",
+      tier: "home_chef",
+      status: "active",
+      billing_cycle: "monthly",
+      stripe_customer_id: "cus_456",
     });
 
     mockDb = {
@@ -162,6 +208,25 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
               eq: vi.fn((_col: string, val: string) => {
                 const existing = paymentEvents.get(val);
                 if (existing) paymentEvents.set(val, { ...existing, ...patch });
+                return Promise.resolve({ data: [existing], error: null });
+              }),
+            })),
+          };
+        }
+
+        if (table === "subscriptions") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn((col: string, val: string) => {
+                const all = Array.from(subscriptions.values());
+                const filtered = all.filter((s) => s[col] === val);
+                return Promise.resolve({ data: filtered, error: null });
+              }),
+            })),
+            update: vi.fn((patch: Record<string, unknown>) => ({
+              eq: vi.fn((_col: string, val: string) => {
+                const existing = subscriptions.get(val);
+                if (existing) subscriptions.set(val, { ...existing, ...patch });
                 return Promise.resolve({ data: [existing], error: null });
               }),
             })),
@@ -246,5 +311,32 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     // Still only 1 record in payment_events and menu_purchases remains paid
     expect(paymentEvents.size).toBe(1);
     expect(menuPurchases.get("p_1").status).toBe("paid");
+  });
+
+  it("processes subscription.updated event and updates tier/status/billing_cycle in subscriptions ledger", async () => {
+    const event: NormalizedWebhookEvent = {
+      id: "evt_sub_upgrade_1",
+      type: "subscription.updated",
+      rawType: "customer.subscription.updated",
+      data: {
+        subscriptionId: "sub_123",
+        customerId: "cus_456",
+        subscriptionStatus: "active",
+        subscriptionTier: "pro_host",
+        billingCycle: "annual",
+        currentPeriodEnd: "2027-10-28T00:00:00.000Z",
+        metadata: {
+          userId: "user-123",
+        },
+      },
+    };
+
+    const res = await processPaymentEvent(mockDb, event);
+    expect(res.status).toBe("processed");
+
+    const updatedSub = subscriptions.get("sub_row_1");
+    expect(updatedSub.tier).toBe("pro_host");
+    expect(updatedSub.billing_cycle).toBe("annual");
+    expect(updatedSub.status).toBe("active");
   });
 });

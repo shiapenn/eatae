@@ -236,7 +236,7 @@ async function handleSubscriptionChanged(
   const status = event.data.subscriptionStatus;
   const currentPeriodEnd = event.data.currentPeriodEnd;
 
-  let query = db.from("subscriptions").select("id, user_id, tier, status");
+  let query = db.from("subscriptions").select("id, user_id, tier, status, billing_cycle");
 
   if (meta.userId || meta.user_id) {
     query = query.eq("user_id", meta.userId || meta.user_id);
@@ -253,11 +253,21 @@ async function handleSubscriptionChanged(
 
   const sub = subs[0];
   const newStatus = event.type === "subscription.deleted" ? "canceled" : status || sub.status;
+  const newTier =
+    event.type === "subscription.deleted"
+      ? "free"
+      : event.data.subscriptionTier || meta.tier || sub.tier;
+  const newBillingCycle =
+    event.type === "subscription.deleted"
+      ? null
+      : event.data.billingCycle || meta.billing_cycle || sub.billing_cycle;
 
   await db
     .from("subscriptions")
     .update({
+      tier: newTier,
       status: newStatus,
+      billing_cycle: newBillingCycle,
       current_period_end: currentPeriodEnd || null,
       updated_at: new Date().toISOString(),
     })

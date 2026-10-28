@@ -175,8 +175,16 @@ serve(async (req) => {
     const productId = priceData.product as string;
     const priceInterval = priceData.recurring?.interval || "month";
 
-    const tier = PRODUCT_TO_TIER[productId] || "home_chef";
-    const billingCycle = getBillingCycleFromInterval(priceInterval);
+    const metaTier = activeSubscription.metadata?.tier as string | undefined;
+    const priceLookup = (priceData.lookup_key as string) || "";
+    const tier =
+      metaTier ||
+      (priceLookup.includes("pro_host") ? "pro_host" : undefined) ||
+      (priceLookup.includes("home_chef") ? "home_chef" : undefined) ||
+      PRODUCT_TO_TIER[productId] ||
+      "home_chef";
+    const metaCycle = activeSubscription.metadata?.billing_cycle as string | undefined;
+    const billingCycle = metaCycle || getBillingCycleFromInterval(priceInterval);
 
     // Get current_period_end from the subscription object or fall back to subscription item
     // Stripe API includes this at the subscription level for active subscriptions
