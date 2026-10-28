@@ -275,7 +275,7 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
           update: vi.fn(() => ({ eq: vi.fn(() => Promise.resolve({ data: [], error: null })) })),
         };
       }),
-    };
+    } as unknown as DatabaseClient;
   });
 
   it("handles webhook replay safely: 3 identical events result in 1 fulfillment and 1 paid purchase", async () => {
