@@ -88,7 +88,7 @@ serve(async (req) => {
     // 3. Load menu overview and recipes server-side
     const { data: menuRow, error: menuError } = await supabaseClient
       .from("saved_menus")
-      .select("id, user_id, menu_overview, input_data")
+      .select("id, user_id, menu_data, input_data")
       .eq("id", menuId)
       .maybeSingle();
 
@@ -106,7 +106,7 @@ serve(async (req) => {
       return json({ allowed: false, error: "recipes_unavailable" }, 503);
     }
 
-    const overview = menuRow.menu_overview as {
+    const overview = (menuRow.menu_data ?? {}) as {
       carteBlanche?: { phrase: string; phraseCn?: string; symbol: string };
       manifesto?: string[];
       dishes: Array<{ name: string; nameCn?: string; intro: string; cost: number }>;
@@ -152,6 +152,23 @@ serve(async (req) => {
           requestId,
         });
       }
+    }
+
+    if (type === "menu_data" || format === "json") {
+      const rawData = {
+        menuId,
+        overview,
+        recipes,
+        exportedAt: new Date().toISOString(),
+      };
+      return new Response(JSON.stringify(rawData, null, 2), {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": "application/json",
+          "Content-Disposition": `attachment; filename="${fileName}"`,
+        },
+      });
     }
 
     // 5. Build HTML document based on requested export type

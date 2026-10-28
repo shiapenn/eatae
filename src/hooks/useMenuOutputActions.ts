@@ -140,5 +140,6 @@ export function useMenuOutputActions({
     handleSaveMenu,
     handleViewRecipe,
     handleUpgradeFromTrigger,
+    menuId,
   };
 }

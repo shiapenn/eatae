@@ -45,6 +45,7 @@ export function MenuModalsStack({
         menu={menu}
         input={input}
         currencySymbol={symbol}
+        menuId={actions.menuId ?? undefined}
         authorizeExport={actions.authorizeExport}
         onExportSuccess={() => {
           void actions.subscription.refreshUsage();

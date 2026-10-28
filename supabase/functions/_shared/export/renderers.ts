@@ -18,6 +18,8 @@ export class RendererError extends Error {
 }
 
 const PDF_MAGIC = "%PDF-";
+const REJECT_NETWORK_PATTERN =
+  "^https?://(?!(?:fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)(?:/|$))";
 
 function isPdf(bytes: Uint8Array): boolean {
   if (bytes.length < 5) return false;
@@ -64,6 +66,7 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
             printBackground: true,
             margin: { top: "0", right: "0", bottom: "0", left: "0" },
           },
+          rejectRequestPattern: [REJECT_NETWORK_PATTERN],
           gotoOptions: { waitUntil: "networkidle0" },
           waitForSelector: {
             selector: "body[data-fonts-ready]",
@@ -142,6 +145,7 @@ export class BrowserlessRenderer implements PdfRenderer {
             printBackground: true,
             margin: { top: "0", right: "0", bottom: "0", left: "0" },
           },
+          rejectRequestPattern: [REJECT_NETWORK_PATTERN],
           gotoOptions: { waitUntil: "networkidle0" },
           waitForFunction: {
             fn: "async () => document.fonts.ready",

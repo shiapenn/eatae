@@ -30,6 +30,7 @@ import { exportToPdf } from "@/lib/pdf/pdfExporter";
 import { A4_HEIGHT, A4_WIDTH } from "@/lib/pdf/types";
 import { buildMenuHtml, type MenuTemplateInput } from "@/lib/pdf/menuTemplate";
 import { runAuthorizedExport } from "@/lib/pdf/authorizedExport";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MenuData {
   carteBlanche: { phrase: string; phraseCn?: string; symbol: string };
@@ -58,6 +59,7 @@ interface ExportPdfDialogProps {
   menu: MenuData;
   input: InputData;
   currencySymbol: string;
+  menuId?: string;
   authorizeExport: () => Promise<boolean>;
   onExportSuccess?: () => void;
 }
@@ -108,6 +110,7 @@ export function ExportPdfDialog({
   menu,
   input,
   currencySymbol,
+  menuId,
   authorizeExport,
   onExportSuccess,
 }: ExportPdfDialogProps) {
@@ -187,6 +190,37 @@ export function ExportPdfDialog({
   const handleExport = async () => {
     if (!currentTemplate) return;
     setIsExporting(true);
+    const filename = generateSafeFilename(input.location, input.date, input.language);
+
+    if (menuId) {
+      try {
+        const { data, error } = await supabase.functions.invoke("export-menu", {
+          body: {
+            menuId,
+            type: "menu_pdf",
+            format: "pdf",
+            language: input.language === "cn" ? "zh" : "en",
+          },
+        });
+
+        if (!error && data?.allowed && data?.downloadUrl) {
+          const link = document.createElement("a");
+          link.href = data.downloadUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          onExportSuccess?.();
+          onOpenChange(false);
+          setIsExporting(false);
+          return;
+        }
+      } catch (serverErr) {
+        console.warn("Unified server export fallback to client render:", serverErr);
+      }
+    }
+
     let tempContainer: HTMLDivElement | null = null;
 
     try {

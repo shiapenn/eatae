@@ -64,6 +64,57 @@ describe("Phase 5: Unified Export Templates", () => {
     expect(html).not.toMatch(/[⏱👤🍽💡⚠🔸✅]/u);
   });
 
+  it("selects correct density tier based on dish count", () => {
+    // 2 dishes -> standard
+    const standardHtml = buildMenuCardPageHtml(sampleOverview, { language: "en" });
+    expect(standardHtml).toContain('data-density-tier="standard"');
+
+    // 8 dishes -> compact
+    const eightDishes = Array.from({ length: 8 }, (_, i) => ({
+      name: `Dish ${i + 1}`,
+      intro: `Intro for dish ${i + 1}`,
+      cost: 20 + i,
+    }));
+    const compactHtml = buildMenuCardPageHtml(
+      { ...sampleOverview, dishes: eightDishes },
+      { language: "en" }
+    );
+    expect(compactHtml).toContain('data-density-tier="compact"');
+
+    // 11 dishes -> dense
+    const elevenDishes = Array.from({ length: 11 }, (_, i) => ({
+      name: `Dish ${i + 1}`,
+      intro: `Intro for dish ${i + 1}`,
+      cost: 20 + i,
+    }));
+    const denseHtml = buildMenuCardPageHtml(
+      { ...sampleOverview, dishes: elevenDishes },
+      { language: "en" }
+    );
+    expect(denseHtml).toContain('data-density-tier="dense"');
+  });
+
+  it("splits long recipes (> 8 steps) into clean continuation pages without clipping", () => {
+    const longRecipeDish = {
+      ...sampleDish,
+      recipe: {
+        ...sampleDish.recipe,
+        steps: Array.from({ length: 10 }, (_, i) => `Step ${i + 1}: Detailed cooking action.`),
+      },
+    };
+
+    const html = buildRecipePageHtml(longRecipeDish, {
+      dishIndex: 0,
+      totalDishes: 1,
+      language: "en",
+    });
+
+    expect(html).toContain('data-page-part="1"');
+    expect(html).toContain('data-page-part="2"');
+    expect(html).toContain("Continued");
+    expect(html).not.toMatch(/[⏱👤🍽💡⚠🔸✅]/u);
+  });
+
   it("builds a single-dish recipe page with inline SVG icons instead of emoji", () => {
     const html = buildRecipePageHtml(sampleDish, {
       dishIndex: 0,

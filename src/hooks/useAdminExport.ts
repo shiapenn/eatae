@@ -19,6 +19,7 @@ import { generateSafeFilename } from "@/lib/pdf/pdfUtils";
 import { buildMenuHtml, type MenuTemplateData } from "@/lib/pdf/menuTemplate";
 import { buildDishHtml, type DishTemplateDish } from "@/lib/pdf/dishTemplate";
 import type { useLanguage } from "@/i18n/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ExportScope = "dishes" | "menu";
 export type ExportFormat = "pdf" | "json" | "jpg";
@@ -204,6 +205,39 @@ export function useAdminExport({
     async (scope: ExportScope, format: ExportFormat) => {
       setIsExporting(true);
       try {
+        if (format === "pdf" && menuId) {
+          try {
+            const exportType = scope === "menu" ? "menu_card" : "dish_pack";
+            const { data, error } = await supabase.functions.invoke("export-menu", {
+              body: {
+                menuId,
+                type: exportType,
+                format: "pdf",
+                language: inputData.language === "cn" ? "zh" : "en",
+              },
+            });
+            if (!error && data?.allowed && data?.downloadUrl) {
+              const filename = generateSafeFilename(
+                inputData.location,
+                inputData.date,
+                inputData.language
+              );
+              const link = document.createElement("a");
+              link.href = data.downloadUrl;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              toast.success("Export completed!");
+              onComplete();
+              setIsExporting(false);
+              return;
+            }
+          } catch (serverErr) {
+            console.warn("Unified server export fallback to client render:", serverErr);
+          }
+        }
+
         if (format === "json") {
           exportAsJson(scope);
         } else if (format === "jpg") {
