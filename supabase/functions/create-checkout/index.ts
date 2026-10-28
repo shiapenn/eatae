@@ -209,7 +209,11 @@ serve(async (req) => {
 
     // SUBSCRIPTION MODE
     if (!tier || !billingCycle) {
-      throw new Error("Missing tier or billingCycle");
+      logStep("ERROR", { message: "Missing tier or billingCycle" });
+      return new Response(
+        JSON.stringify({ error: "Missing tier or billingCycle", code: "invalid_request" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (tier === "free") {
