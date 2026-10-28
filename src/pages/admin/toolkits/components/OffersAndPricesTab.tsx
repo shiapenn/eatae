@@ -153,13 +153,16 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       if (error || data?.error) {
         // Fallback to direct sync_subscription_price RPC if edge function is unavailable
         const generatedPriceId = `price_synced_${Date.now()}`;
-        const { error: rpcError } = await (supabase as unknown as UntypedClient).rpc("sync_subscription_price", {
-          p_tier: syncTier,
-          p_cycle: syncCycle,
-          p_new_price_cents: cents,
-          p_new_price_id: generatedPriceId,
-          p_reason: syncReason.trim(),
-        });
+        const { error: rpcError } = await (supabase as unknown as UntypedClient).rpc(
+          "sync_subscription_price",
+          {
+            p_tier: syncTier,
+            p_cycle: syncCycle,
+            p_new_price_cents: cents,
+            p_new_price_id: generatedPriceId,
+            p_reason: syncReason.trim(),
+          }
+        );
 
         if (rpcError) {
           toast.error(rpcError.message);

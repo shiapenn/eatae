@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StripePaymentProvider } from "../../supabase/functions/_shared/payments/stripe-adapter.ts";
-import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment.ts";
+import {
+  processPaymentEvent,
+  type DatabaseClient,
+} from "../../supabase/functions/_shared/payments/fulfillment.ts";
 import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/payments/types.ts";
 
 type MockSessionCreate = (params: Record<string, unknown>) => Promise<{ id: string; url: string }>;
@@ -164,7 +167,7 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
   let paymentEvents: Map<string, Record<string, unknown>>;
   let menuPurchases: Map<string, Record<string, unknown>>;
   let subscriptions: Map<string, Record<string, unknown>>;
-  let mockDb: { from: ReturnType<typeof vi.fn>; rpc: ReturnType<typeof vi.fn> };
+  let mockDb: DatabaseClient;
 
   beforeEach(() => {
     paymentEvents = new Map();
@@ -296,8 +299,8 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     // First arrival
     const res1 = await processPaymentEvent(mockDb, event);
     expect(res1.status).toBe("processed");
-    expect(menuPurchases.get("p_1").status).toBe("paid");
-    expect(menuPurchases.get("p_1").provider_payment_ref).toBe("pi_test_999");
+    expect(menuPurchases.get("p_1")?.status).toBe("paid");
+    expect(menuPurchases.get("p_1")?.provider_payment_ref).toBe("pi_test_999");
 
     // Second arrival (replay)
     const res2 = await processPaymentEvent(mockDb, event);
@@ -310,7 +313,7 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
 
     // Still only 1 record in payment_events and menu_purchases remains paid
     expect(paymentEvents.size).toBe(1);
-    expect(menuPurchases.get("p_1").status).toBe("paid");
+    expect(menuPurchases.get("p_1")?.status).toBe("paid");
   });
 
   it("processes subscription.updated event and updates tier/status/billing_cycle in subscriptions ledger", async () => {
@@ -335,8 +338,8 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     expect(res.status).toBe("processed");
 
     const updatedSub = subscriptions.get("sub_row_1");
-    expect(updatedSub.tier).toBe("pro_host");
-    expect(updatedSub.billing_cycle).toBe("annual");
-    expect(updatedSub.status).toBe("active");
+    expect(updatedSub?.tier).toBe("pro_host");
+    expect(updatedSub?.billing_cycle).toBe("annual");
+    expect(updatedSub?.status).toBe("active");
   });
 });
