@@ -138,7 +138,7 @@ export default function CheckoutReturn() {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream/40">
-      <AppHeader />
+      <AppHeader user={user} />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
         <Card className="w-full max-w-lg border-stone/20 bg-white/90 backdrop-blur-sm shadow-md">

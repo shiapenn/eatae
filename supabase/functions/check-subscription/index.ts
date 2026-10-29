@@ -38,6 +38,12 @@ serve(async (req) => {
   try {
     logStep("Function started");
 
+    // Declared before every early return: the free-tier responses below read these.
+    // Keeping them here prevents a temporal-dead-zone ReferenceError on those paths.
+    let menuUnlocked = false;
+    let reconciledMenuId: string | null = null;
+
+
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
@@ -93,9 +99,6 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const reqSessionId = (body.sessionId || body.session_id) as string | undefined;
     const reqMenuId = (body.menuId || body.menu_id) as string | undefined;
-
-    let menuUnlocked = false;
-    let reconciledMenuId: string | null = null;
 
     // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
     if (reqSessionId) {
