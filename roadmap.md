@@ -1,5 +1,15 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Ordered polish-v2 deployment and verification (2026-10-29)
+
+- [ ] Apply exact repository migration 0022 and verify column/backfill/indexes; preserve Frost on Bough and purchase except the explicitly authorized additive title snapshot.
+- [ ] Deploy five requested functions and verify `v=phase8-polish-v2` in each live log.
+- [ ] Publish frontend and confirm live `20261029-phase8-polish-v2` stamp.
+- [ ] Measure five cold/warm browser runs for menu, recipe, copy link and Billing; correlate menu-content timing logs.
+- [ ] Verify long-recipe PROVENANCE clearance at three requested sizes with screenshots.
+- [ ] Compare Billing View Menu and Change Plan default/hover appearance.
+- [ ] Run the three exact report EXPLAIN queries and list saved_menus/menu_purchases RLS policies; update handover last. Stop and report on the first failed step.
+
 ## Documentation handover (no product changes)
 
 - [x] Audit repository, migrations, live settings/seeds, auth redirects and CI configuration; reconcile local revision `1ec26c5` against historical run `83cb701`.
