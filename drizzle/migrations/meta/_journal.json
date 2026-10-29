@@ -127,6 +127,13 @@
       "when": 1792904188711,
       "tag": "0017_phase3_account_rows_and_failure_refund",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793258829587,
+      "tag": "0018_phase8_menu_title_snapshot",
+      "breakpoints": true
     }
   ]
 }
