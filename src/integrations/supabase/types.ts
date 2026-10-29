@@ -292,6 +292,7 @@ export type Database = {
           currency: string
           id: string
           menu_id: string | null
+          menu_title_snapshot: string | null
           provider: string
           provider_payment_ref: string | null
           provider_session_id: string
@@ -308,6 +309,7 @@ export type Database = {
           currency?: string
           id?: string
           menu_id?: string | null
+          menu_title_snapshot?: string | null
           provider?: string
           provider_payment_ref?: string | null
           provider_session_id: string
@@ -324,6 +326,7 @@ export type Database = {
           currency?: string
           id?: string
           menu_id?: string | null
+          menu_title_snapshot?: string | null
           provider?: string
           provider_payment_ref?: string | null
           provider_session_id?: string
