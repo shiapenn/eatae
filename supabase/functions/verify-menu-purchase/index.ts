@@ -248,12 +248,13 @@ serve(async (req) => {
 
         try {
           await emitServerEvent(supabaseClient, {
-            user_id: user.id,
-            event_name: "monetization.menu_pass.purchased",
-            metadata: {
-              menu_id: targetMenuId,
+            type: "purchase_completed",
+            userId: user.id,
+            menuId: targetMenuId,
+            appVersion: FUNCTION_VERSION,
+            props: {
               amount_cents: session.amount_total ?? 299,
-              source: "verify_endpoint",
+              currency: (session.currency ?? "usd").toUpperCase(),
             },
           });
         } catch (eventErr) {
@@ -316,12 +317,13 @@ serve(async (req) => {
 
         try {
           await emitServerEvent(supabaseClient, {
-            user_id: user.id,
-            event_name: "monetization.menu_pass.purchased",
-            metadata: {
-              menu_id: targetMenuId,
+            type: "purchase_completed",
+            userId: user.id,
+            menuId: targetMenuId,
+            appVersion: FUNCTION_VERSION,
+            props: {
               amount_cents: session.amount_total ?? 299,
-              source: "verify_endpoint",
+              currency: (session.currency ?? "usd").toUpperCase(),
             },
           });
         } catch (eventErr) {
