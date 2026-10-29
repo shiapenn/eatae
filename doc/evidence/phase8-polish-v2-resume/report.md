@@ -15,27 +15,27 @@ Date: 29 October 2026 (UTC). Published domain: https://eatae.xyz.
 
 The live `drizzle.__drizzle_migrations` contains **19 applied records**. It stores an ID, SQL hash and migration timestamp, not a filename. Each record matched the repository journal's timestamp and the exact SHA-256 of its SQL file; the names below are verified mappings, not guesses from ordering.
 
-| Database record ID | Verified repository migration name |
-|---:|---|
-| 1 | `0000_fix_rate_limit_conflict_target` |
-| 2 | `0001_monetization_phase1_foundations` |
-| 3 | `0002_phase1_public_policy_isolation` |
-| 4 | `0003_phase1_event_validation_hardening` |
-| 5 | `0004_phase1_contract_integrity` |
-| 6 | `0005_phase1_validation_trigger_authority` |
-| 7 | `0006_phase1_nonretryable_edit_conflicts` |
-| 8 | `0007_phase1_explicit_rpc_only_grants` |
-| 9 | `0008_phase2_protected_recipe_repository` |
-| 10 | `0009_phase2_atomic_overview_persistence` |
-| 11 | `0010_phase2_explicit_share_and_clone` |
-| 12 | `0011_phase2_clone_setting_key` |
-| 13 | `0012_phase2_settings_driven_quotas` |
-| 14 | `0013_phase2_clone_private_input_boundary` |
-| 15 | `0014_phase3_idempotent_generation` |
-| 16 | `0015_phase3_generation_provenance` |
-| 17 | `0016_phase3_configurable_request_expiry` |
-| 18 | `0017_phase3_account_rows_and_failure_refund` |
-| 19 | `0018_phase8_menu_title_snapshot` |
+| Database record ID | Verified repository migration name            |
+| -----------------: | --------------------------------------------- |
+|                  1 | `0000_fix_rate_limit_conflict_target`         |
+|                  2 | `0001_monetization_phase1_foundations`        |
+|                  3 | `0002_phase1_public_policy_isolation`         |
+|                  4 | `0003_phase1_event_validation_hardening`      |
+|                  5 | `0004_phase1_contract_integrity`              |
+|                  6 | `0005_phase1_validation_trigger_authority`    |
+|                  7 | `0006_phase1_nonretryable_edit_conflicts`     |
+|                  8 | `0007_phase1_explicit_rpc_only_grants`        |
+|                  9 | `0008_phase2_protected_recipe_repository`     |
+|                 10 | `0009_phase2_atomic_overview_persistence`     |
+|                 11 | `0010_phase2_explicit_share_and_clone`        |
+|                 12 | `0011_phase2_clone_setting_key`               |
+|                 13 | `0012_phase2_settings_driven_quotas`          |
+|                 14 | `0013_phase2_clone_private_input_boundary`    |
+|                 15 | `0014_phase3_idempotent_generation`           |
+|                 16 | `0015_phase3_generation_provenance`           |
+|                 17 | `0016_phase3_configurable_request_expiry`     |
+|                 18 | `0017_phase3_account_rows_and_failure_refund` |
+|                 19 | `0018_phase8_menu_title_snapshot`             |
 
 Last record: migration timestamp `1793258829587` = **2026-10-29 07:27:09.587 UTC**. SQL SHA-256:
 
@@ -59,36 +59,36 @@ Live `public.payment_events` and `public.export_jobs` are **absent**, so this is
 
 The legacy `supabase_migrations.schema_migrations` registry contains **33** rows. Its exact stored versions and names are below. “Empty” means the registry itself stores no name; UUID suffixes must not be invented for those rows from near-matching source filenames (some differ by one second).
 
-| Version | Stored name |
-|---|---|
-| `20260201085358` | Empty |
-| `20260202063929` | Empty |
-| `20260205022436` | Empty |
-| `20260205094750` | Empty |
-| `20260207014458` | Empty |
-| `20260207031327` | Empty |
-| `20260208043908` | Empty |
-| `20260208045920` | Empty |
-| `20260208052906` | Empty |
-| `20260208054956` | Empty |
-| `20260208065309` | Empty |
-| `20260211030157` | Empty |
-| `20260211031724` | Empty |
-| `20260211044349` | Empty |
-| `20260211085314` | Empty |
-| `20260212034504` | Empty |
-| `20260212045710` | Empty |
-| `20260212050230` | Empty |
-| `20260212062807` | Empty |
-| `20260213033607` | Empty |
-| `20260506015621` | Empty |
-| `20260506020613` | Empty |
-| `20260506022821` | Empty |
-| `20260506022832` | Empty |
-| `20260506025946` | Empty |
-| `20260507015838` | Empty |
-| `20260529034213` | Empty |
-| `20260529061345` | Empty |
+| Version          | Stored name                            |
+| ---------------- | -------------------------------------- |
+| `20260201085358` | Empty                                  |
+| `20260202063929` | Empty                                  |
+| `20260205022436` | Empty                                  |
+| `20260205094750` | Empty                                  |
+| `20260207014458` | Empty                                  |
+| `20260207031327` | Empty                                  |
+| `20260208043908` | Empty                                  |
+| `20260208045920` | Empty                                  |
+| `20260208052906` | Empty                                  |
+| `20260208054956` | Empty                                  |
+| `20260208065309` | Empty                                  |
+| `20260211030157` | Empty                                  |
+| `20260211031724` | Empty                                  |
+| `20260211044349` | Empty                                  |
+| `20260211085314` | Empty                                  |
+| `20260212034504` | Empty                                  |
+| `20260212045710` | Empty                                  |
+| `20260212050230` | Empty                                  |
+| `20260212062807` | Empty                                  |
+| `20260213033607` | Empty                                  |
+| `20260506015621` | Empty                                  |
+| `20260506020613` | Empty                                  |
+| `20260506022821` | Empty                                  |
+| `20260506022832` | Empty                                  |
+| `20260506025946` | Empty                                  |
+| `20260507015838` | Empty                                  |
+| `20260529034213` | Empty                                  |
+| `20260529061345` | Empty                                  |
 | `20260915085841` | `6967bf85-2e01-4327-af8b-d2fd42497cfb` |
 | `20260915090712` | `84b44c68-b0d7-49d6-a9bb-ee558b6083dc` |
 | `20260916065622` | `821157b4-e070-4dc8-a21e-76a4c153b5a6` |
@@ -104,7 +104,8 @@ Live enum `public.menu_status` has values **`draft`, `saved`, `deleted`**. A liv
 `src/pages/MenuLibrary.tsx:105–112` implements the delete button as:
 
 ```ts
-supabase.from("saved_menus")
+supabase
+  .from("saved_menus")
   .update({ status: "deleted" as never })
   .eq("id", id);
 ```
@@ -198,14 +199,14 @@ Sequential scanning of the six-row purchase table is sensible at this scale desp
 
 Both tables have RLS enabled (`FORCE ROW LEVEL SECURITY=false`). All six policies are **PERMISSIVE**. NULL below means no expression for that policy field; grants and constraints still apply.
 
-| Table | Policy | Command | Roles | USING | WITH CHECK |
-|---|---|---|---|---|---|
-| `menu_purchases` | `purchase_owner_read` | SELECT | authenticated | `(user_id = auth.uid())` | NULL |
-| `saved_menus` | `Admin can view all menus` | SELECT | authenticated | `has_role('admin'::text)` | NULL |
-| `saved_menus` | `Anyone can create draft menus` | INSERT | public | NULL | `(((user_id IS NULL) AND (status = 'draft'::menu_status)) OR (auth.uid() = user_id))` |
-| `saved_menus` | `Users can delete their own menus` | DELETE | public | `(auth.uid() = user_id)` | NULL |
-| `saved_menus` | `Users can update their own or claim draft menus` | UPDATE | authenticated | `((auth.uid() = user_id) OR ((user_id IS NULL) AND (status = 'draft'::menu_status)))` | `(auth.uid() = user_id)` |
-| `saved_menus` | `Users can view their own menus` | SELECT | public | `(auth.uid() = user_id)` | NULL |
+| Table            | Policy                                            | Command | Roles         | USING                                                                                 | WITH CHECK                                                                            |
+| ---------------- | ------------------------------------------------- | ------- | ------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `menu_purchases` | `purchase_owner_read`                             | SELECT  | authenticated | `(user_id = auth.uid())`                                                              | NULL                                                                                  |
+| `saved_menus`    | `Admin can view all menus`                        | SELECT  | authenticated | `has_role('admin'::text)`                                                             | NULL                                                                                  |
+| `saved_menus`    | `Anyone can create draft menus`                   | INSERT  | public        | NULL                                                                                  | `(((user_id IS NULL) AND (status = 'draft'::menu_status)) OR (auth.uid() = user_id))` |
+| `saved_menus`    | `Users can delete their own menus`                | DELETE  | public        | `(auth.uid() = user_id)`                                                              | NULL                                                                                  |
+| `saved_menus`    | `Users can update their own or claim draft menus` | UPDATE  | authenticated | `((auth.uid() = user_id) OR ((user_id IS NULL) AND (status = 'draft'::menu_status)))` | `(auth.uid() = user_id)`                                                              |
+| `saved_menus`    | `Users can view their own menus`                  | SELECT  | public        | `(auth.uid() = user_id)`                                                              | NULL                                                                                  |
 
 Important: legacy draft policy names/branches remain, but anonymous/authenticated INSERT table privilege is absent and the CHECK permits only saved/deleted. Owners can update status through the column-level grant. `menu_purchases` has no INSERT/UPDATE/DELETE RLS policy, so ordinary clients cannot mutate purchases despite broader table-level grants; service writes are separate.
 
@@ -222,18 +223,18 @@ Important: legacy draft policy names/branches remain, but anonymous/authenticate
 
 ### Cold run
 
-| Run | Start UTC | Menu navigation (ms) | Menu ready (ms) | menu-content network (ms) | Server content / total (ms) | View Recipe open (ms) | Billing navigation / ready (ms) |
-|---:|---|---:|---:|---:|---:|---:|---:|
-| 1 | 07:46:53.412 | 466.4 | 1814.9 | 910.8 | 425.3 / 763.6 | 328.6 | 218.9 / 547.8 |
+| Run | Start UTC    | Menu navigation (ms) | Menu ready (ms) | menu-content network (ms) | Server content / total (ms) | View Recipe open (ms) | Billing navigation / ready (ms) |
+| --: | ------------ | -------------------: | --------------: | ------------------------: | --------------------------: | --------------------: | ------------------------------: |
+|   1 | 07:46:53.412 |                466.4 |          1814.9 |                     910.8 |               425.3 / 763.6 |                 328.6 |                   218.9 / 547.8 |
 
 ### Warm runs
 
-| Run | Start UTC | Menu navigation (ms) | Menu ready (ms) | menu-content network (ms) | Server content / total (ms) | View Recipe open (ms) | Billing navigation / ready (ms) |
-|---:|---|---:|---:|---:|---:|---:|---:|
-| 2 | 07:46:57.763 | 160.1 | 1553.0 | 1160.5 | 898.0 / 1059.6 | 431.5 | 357.7 / 455.8 |
-| 3 | 07:47:01.887 | 185.9 | 1029.1 | 535.0 | 321.9 / 440.1 | 422.5 | 157.8 / 537.1 |
-| 4 | 07:47:05.534 | 176.6 | 1055.8 | 659.1 | 379.0 / 567.8 | 409.6 | 180.6 / 412.9 |
-| 5 | 07:47:09.060 | 166.5 | 995.1 | 548.6 | 326.0 / 457.2 | 422.1 | 376.7 / 831.7 |
+| Run | Start UTC    | Menu navigation (ms) | Menu ready (ms) | menu-content network (ms) | Server content / total (ms) | View Recipe open (ms) | Billing navigation / ready (ms) |
+| --: | ------------ | -------------------: | --------------: | ------------------------: | --------------------------: | --------------------: | ------------------------------: |
+|   2 | 07:46:57.763 |                160.1 |          1553.0 |                    1160.5 |              898.0 / 1059.6 |                 431.5 |                   357.7 / 455.8 |
+|   3 | 07:47:01.887 |                185.9 |          1029.1 |                     535.0 |               321.9 / 440.1 |                 422.5 |                   157.8 / 537.1 |
+|   4 | 07:47:05.534 |                176.6 |          1055.8 |                     659.1 |               379.0 / 567.8 |                 409.6 |                   180.6 / 412.9 |
+|   5 | 07:47:09.060 |                166.5 |           995.1 |                     548.6 |               326.0 / 457.2 |                 422.1 |                   376.7 / 831.7 |
 
 Warm menu-content: **mean 725.8ms**, median 603.9ms, range 535.0–1160.5ms. Warm run 2 was slower than the idle-first run; no monotonic warm-speed claim is supported.
 
@@ -241,13 +242,13 @@ Warm menu-content: **mean 725.8ms**, median 603.9ms, range 535.0–1160.5ms. War
 
 All menu opens: menu-content is the slowest completed request. For recipe opening, the slowest is a Noto Serif SC font subset (not a recipe API call).
 
-| Run | Menu open | View Recipe | Billing open |
-|---:|---|---|---|
-| 1 | `/functions/v1/menu-content` — 910.8ms | `Noto Serif SC .87.woff2` — 26.0ms | `/rest/v1/menu_purchases` — 138.5ms |
-| 2 | `/functions/v1/menu-content` — 1160.5ms | `Noto Serif SC .87.woff2` — 13.7ms | `/__l5e/events.b21a279f52bb8621.js` — 248.2ms |
-| 3 | `/functions/v1/menu-content` — 535.0ms | `Noto Serif SC .87.woff2` — 13.7ms | `/rest/v1/menu_purchases` — 156.1ms |
-| 4 | `/functions/v1/menu-content` — 659.1ms | `Noto Serif SC .87.woff2` — 14.2ms | `/account/billing` — 87.0ms |
-| 5 | `/functions/v1/menu-content` — 548.6ms | `Noto Serif SC .87.woff2` — 13.1ms | `/assets/index-Cq6ZJT6h.js` — 204.3ms |
+| Run | Menu open                               | View Recipe                        | Billing open                                  |
+| --: | --------------------------------------- | ---------------------------------- | --------------------------------------------- |
+|   1 | `/functions/v1/menu-content` — 910.8ms  | `Noto Serif SC .87.woff2` — 26.0ms | `/rest/v1/menu_purchases` — 138.5ms           |
+|   2 | `/functions/v1/menu-content` — 1160.5ms | `Noto Serif SC .87.woff2` — 13.7ms | `/__l5e/events.b21a279f52bb8621.js` — 248.2ms |
+|   3 | `/functions/v1/menu-content` — 535.0ms  | `Noto Serif SC .87.woff2` — 13.7ms | `/rest/v1/menu_purchases` — 156.1ms           |
+|   4 | `/functions/v1/menu-content` — 659.1ms  | `Noto Serif SC .87.woff2` — 14.2ms | `/account/billing` — 87.0ms                   |
+|   5 | `/functions/v1/menu-content` — 548.6ms  | `Noto Serif SC .87.woff2` — 13.1ms | `/assets/index-Cq6ZJT6h.js` — 204.3ms         |
 
 ### Matching menu-content server-side lines
 
@@ -265,7 +266,6 @@ The later **07:47:16 / 07:47:18 / 07:47:20** lines belong to the separate three-
 
 Browser page-error events: **0**. Intentional blocked reconciliation requests can generate network/console errors; console output was not independently captured in this run, so no “console clean” claim is made.
 
-
 ## 6. Recipe PROVENANCE and Billing button checks
 
 ### Actual long recipe selected
@@ -275,10 +275,10 @@ Used dish index **3**, the longest stored recipe of the four by JSON byte length
 Scrolled the modal's actual content area to its maximum; measured the full PROVENANCE block, not just its heading. All three blocks are fully within the scroll viewport and above the fixed Close Recipe footer. Screenshots were inspected at each size.
 
 | Viewport | Scroll top / maximum (px) | Content height (px) | PROVENANCE top–bottom (px) | Footer begins (px) | Clearance above footer (px) | Result |
-|---|---:|---:|---:|---:|---:|---|
-| 1440x900 | 199 / 199 | 580 | 665.6–750.6 | 782.9 | 32.2 | PASS |
-| 1024x700 | 379 / 379 | 400 | 475.8–560.8 | 593.1 | 32.2 | PASS |
-| 375x667 | 802 / 802 | 303 | 403.9–528.9 | 561.7 | 32.8 | PASS |
+| -------- | ------------------------: | ------------------: | -------------------------: | -----------------: | --------------------------: | ------ |
+| 1440x900 |                 199 / 199 |                 580 |                665.6–750.6 |              782.9 |                        32.2 | PASS   |
+| 1024x700 |                 379 / 379 |                 400 |                475.8–560.8 |              593.1 |                        32.2 | PASS   |
+| 375x667  |                 802 / 802 |                 303 |                403.9–528.9 |              561.7 |                        32.8 | PASS   |
 
 ### Billing: View Menu → vs Change Plan
 
@@ -291,7 +291,6 @@ Scrolled the modal's actual content area to its maximum; measured the full PROVE
 - Deliberate differences remain: **Change Plan is full-width and has a trend icon; View Menu is content-width and has an arrow**. They match styling, not identical width or content. Element screenshots of all four states were visually inspected.
 - Source confirms both use `variant="outline" size="sm"` (`AccountBilling.tsx:393–400` and `:506–510`). No plan-change dialog, checkout or cancellation was initiated.
 
-
 ## 7. Preservation, artifacts and handover
 
 - Post-check database read: owner still has **20 menus**, **6 purchase records** (four pending, two paid); **0 menus and 0 purchases have updated_at during this verification window**.
@@ -300,4 +299,3 @@ Scrolled the modal's actual content area to its maximum; measured the full PROVE
 - No product code or database configuration changed. Documentation/evidence only. No new tests, deployments, publication or checkout sessions. Latest automatic preview log read: **build OK at 07:35:29 UTC**; fresh hosted CI/typecheck was not run or verified.
 - **Open limits:** literal DevTools panel screenshots unavailable; Copy menu link timing blocked by no-write requirement; unrestricted Billing reconciliation timing deliberately not exercised. Missing payment_events/export_jobs and unrecorded source migrations need a separate authorized remediation, not silent changes in this task.
 - Handover updated with these findings; resulting documentation commit **UNVERIFIED** until Lovable sync exposes it. Source baseline before final documentation updates: `e0ca66c042ff0bb4345200db90aee0fc3107859e`.
-
