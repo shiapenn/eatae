@@ -1,0 +1,5 @@
+07:46:54 content=425.3 total=763.6
+07:46:59 content=898.0 total=1059.6
+07:47:02 content=321.9 total=440.1
+07:47:06 content=379.0 total=567.8
+07:47:09 content=326.0 total=457.2

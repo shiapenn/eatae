@@ -5,9 +5,12 @@
 - [x] Apply exact repository migration 0022 and verify column/backfill/indexes: six of six title snapshots populated, two indexes present. Cloud tool recorded byte-identical SQL as 0018_phase8_menu_title_snapshot.sql; original 0022 retained.
 - [x] Deploy five requested functions and verify `v=phase8-polish-v2` in each live log at 07:27:52–07:27:57 UTC; zero checkout sessions.
 - [x] Publish frontend and confirm live `Eatae · 20261029-phase8-polish-v2` stamp at eatae.xyz in a real browser. Latest automatic typecheck reports errors; do not imply CI/build green from successful publication.
-- [ ] BLOCKED at step 4: first owner-browser menu open returns 404/Menu Not Found. Frost on Bough was already status=deleted before the migration and remains unchanged; need a saved entitled menu ID. First open 1214.4ms; server content 92.6ms/total 234.6ms. Five-run benchmark not performed.
-- [ ] Steps 5–6 NOT RUN per stop-on-failure instruction: PROVENANCE screenshots and Billing default/hover comparison await a usable menu and permission to resume.
-- [ ] Step 7 NOT RUN per stop-on-failure instruction: exact three Antigravity queries not found in repo; need the report/query text before EXPLAIN/RLS reporting.
+- [x] Resume step 4 with Straits Spice and Tide (cd61573e-2ac3-48d5-a43f-7dc298ca15cd): cold after 600 seconds idle plus four warm, all menu-content HTTP 200. Actual request durations 910.8/1160.5/535.0/659.1/548.6ms; server lines correlated. Network timings captured after completion through Chromium/Playwright, not a visible DevTools panel.
+- [x] Steps 5–6: longest existing recipe PROVENANCE fully visible above footer at 1440x900, 1024x700, 375x667; Billing View Menu/Change Plan default/hover computed styles match, with intentional width/icon differences.
+- [x] Database read-only checks: all 19 tool-applied names matched by timestamp/hash, separate 33-row legacy registry listed; deleted enum/button/status grant/triggers verified; three exact EXPLAIN ANALYZE BUFFERS VERBOSE plans reported (0.110/0.087/0.142ms execution); six RLS policies listed.
+- [x] Preserve all menus and purchases: owner still has 20 menus and 6 purchases, zero menu/purchase updates during verification; no deletes/restores/share updates/checkouts. Update handover last with report and safety limitations.
+- [ ] Copy menu link timing and unrestricted Billing reconciliation NOT RUN: sharing RPC always writes the menu; check-subscription can reconcile pending purchases. Blocked by explicit no-menu/purchase-modification instruction. Literal DevTools panel screenshot remains unavailable; actual completed-request timings supplied instead.
+- [ ] Missing live payment_events/export_jobs and unrecorded source migrations 0018 phase4/0019/0020/0021 require separately authorized remediation; no schema or journal repair in this read-only task.
 - [x] Record deployment results, existing deleted menu and typecheck failures in handover; no protected menu changes, restoration, purchase status/session changes, or checkout sessions.
 
 ## Documentation handover (no product changes)
