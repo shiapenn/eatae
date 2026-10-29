@@ -2,13 +2,13 @@
 
 ## Ordered polish-v2 deployment and verification (2026-10-29)
 
-- [ ] Apply exact repository migration 0022 and verify column/backfill/indexes; preserve Frost on Bough and purchase except the explicitly authorized additive title snapshot.
-- [ ] Deploy five requested functions and verify `v=phase8-polish-v2` in each live log.
-- [ ] Publish frontend and confirm live `20261029-phase8-polish-v2` stamp.
-- [ ] Measure five cold/warm browser runs for menu, recipe, copy link and Billing; correlate menu-content timing logs.
-- [ ] Verify long-recipe PROVENANCE clearance at three requested sizes with screenshots.
-- [ ] Compare Billing View Menu and Change Plan default/hover appearance.
-- [ ] Run the three exact report EXPLAIN queries and list saved_menus/menu_purchases RLS policies; update handover last. Stop and report on the first failed step.
+- [x] Apply exact repository migration 0022 and verify column/backfill/indexes: six of six title snapshots populated, two indexes present. Cloud tool recorded byte-identical SQL as 0018_phase8_menu_title_snapshot.sql; original 0022 retained.
+- [x] Deploy five requested functions and verify `v=phase8-polish-v2` in each live log at 07:27:52–07:27:57 UTC; zero checkout sessions.
+- [x] Publish frontend and confirm live `Eatae · 20261029-phase8-polish-v2` stamp at eatae.xyz in a real browser. Latest automatic typecheck reports errors; do not imply CI/build green from successful publication.
+- [ ] BLOCKED at step 4: first owner-browser menu open returns 404/Menu Not Found. Frost on Bough was already status=deleted before the migration and remains unchanged; need a saved entitled menu ID. First open 1214.4ms; server content 92.6ms/total 234.6ms. Five-run benchmark not performed.
+- [ ] Steps 5–6 NOT RUN per stop-on-failure instruction: PROVENANCE screenshots and Billing default/hover comparison await a usable menu and permission to resume.
+- [ ] Step 7 NOT RUN per stop-on-failure instruction: exact three Antigravity queries not found in repo; need the report/query text before EXPLAIN/RLS reporting.
+- [x] Record deployment results, existing deleted menu and typecheck failures in handover; no protected menu changes, restoration, purchase status/session changes, or checkout sessions.
 
 ## Documentation handover (no product changes)
 
