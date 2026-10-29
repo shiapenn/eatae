@@ -85,3 +85,11 @@
 - [ ] P6 Paywall & surfaces.
 - [ ] P7 Operations Console completion.
 - [ ] P8 Cleanup & launch.
+
+## Phase 8 function deploy and signed-out fix (2026-10-29)
+
+- [x] Deploy `stripe-webhook`, `verify-menu-purchase`, `create-checkout` and `check-subscription` from the current repo; confirm each live by direct probe.
+- [x] Fix `check-subscription` returning HTTP 500 to every signed-out visitor (early returns read `menuUnlocked`/`reconciledMenuId` declared later with `let`); both signed-out request shapes now return 200 free tier, signed-in path unchanged.
+- [x] Add `src/__tests__/checkSubscriptionGuestPath.test.ts` (3 tests, includes a broken fixture so the guard provably fails before the fix).
+- [x] Fix `CheckoutReturn.tsx` passing no `user` prop to `AppHeader` (`TS2741`), which had been blocking type-check and build.
+- [x] Full `verify` PASS: format, zero-warning ESLint, type-check, 319 passed / 7 skipped (326), build; handover changelog updated at `0a8b38c`.
