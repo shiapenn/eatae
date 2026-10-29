@@ -56,6 +56,10 @@ export default function MenuView() {
   const [failure, setFailure] = useState<ServiceFailure | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
+  const [menuContent, setMenuContent] = useState<{
+    mode: "none" | "teaser" | "full";
+    dishes: Array<{ dish_index: number; recipe: unknown }>;
+  } | null>(null);
   const [purchased, setPurchased] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
@@ -154,6 +158,7 @@ export default function MenuView() {
         }
 
         setMenuRecord(data.menu as SavedMenuRecord);
+        setMenuContent(data.content ?? null);
         setPurchased(data.access?.reason === "paid_menu");
       } catch (err) {
         const result = await readServiceFailure(err);
@@ -251,16 +256,28 @@ export default function MenuView() {
                 {t.menuView.reference.replace("{{ref}}", failure.reference)}
               </p>
             )}
-            <Button
-              data-testid="retry-menu"
-              variant="outline"
-              onClick={() => setRetryCount((count) => count + 1)}
-            >
-              {t.common.retry}
-            </Button>
-            <Button variant="hero" onClick={() => navigate("/")}>
-              {t.menuView?.createNew || "Create a New Menu"}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {error === "unavailable" ? (
+                <Button
+                  data-testid="retry-menu"
+                  variant="outline"
+                  onClick={() => setRetryCount((count) => count + 1)}
+                >
+                  {t.common.retry}
+                </Button>
+              ) : (
+                <Button
+                  data-testid="back-to-library"
+                  variant="outline"
+                  onClick={() => navigate("/menu")}
+                >
+                  {language === "zh" ? "返回我的菜单" : "Back to My Menus"}
+                </Button>
+              )}
+              <Button variant="hero" onClick={() => navigate("/")}>
+                {t.menuView?.createNew || "Create a New Menu"}
+              </Button>
+            </div>
           </div>
         </div>
         <LegalFooter />
@@ -315,6 +332,7 @@ export default function MenuView() {
           menuId={menuId}
           purchased={purchased}
           isOwner={isOwner}
+          initialContent={menuContent ?? undefined}
         />
       </div>
 

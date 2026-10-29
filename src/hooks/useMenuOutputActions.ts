@@ -22,11 +22,16 @@ export function useMenuOutputActions({
   user,
   menuId,
   isOwner = true,
+  initialContent,
 }: {
   menu: GeneratedMenu;
   user: User | null;
   menuId?: string;
   isOwner?: boolean;
+  initialContent?: {
+    mode: "none" | "teaser" | "full";
+    dishes: Array<{ dish_index: number; recipe: unknown }>;
+  };
 }) {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -39,6 +44,16 @@ export function useMenuOutputActions({
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showExportPdfDialog, setShowExportPdfDialog] = useState(false);
   const saving = useRef(false);
+  const contentCache = useRef<{
+    mode: "none" | "teaser" | "full";
+    dishes: Array<{ dish_index: number; recipe: unknown }>;
+  } | null>(initialContent || null);
+
+  useEffect(() => {
+    if (initialContent) {
+      contentCache.current = initialContent;
+    }
+  }, [initialContent]);
   const performClone = useCallback(async () => {
     if (!user || !menuId || isOwner || saving.current) return;
     saving.current = true;
@@ -110,21 +125,28 @@ export function useMenuOutputActions({
   };
   const handleViewRecipe = async (dish: Dish) => {
     if (!user || !menuId || !isOwner) return;
-    setSelectedDish(null);
-    const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
-    if (error || !data?.content || data.content.mode === "none") {
-      toast.error(t.messages.somethingWentWrong);
-      return;
+
+    let contentData = contentCache.current;
+    if (!contentData) {
+      setSelectedDish(null);
+      const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
+      if (error || !data?.content || data.content.mode === "none") {
+        toast.error(t.messages.somethingWentWrong);
+        return;
+      }
+      contentData = data.content;
+      contentCache.current = contentData;
     }
+
     const index = menu.dishes.indexOf(dish);
-    const content = data.content.dishes.find(
+    const content = contentData.dishes?.find(
       (entry: { dish_index: number }) => entry.dish_index === index
     );
     if (!content) {
       toast.error(t.messages.somethingWentWrong);
       return;
     }
-    setShowRecipeTeaser(data.content.mode === "teaser");
+    setShowRecipeTeaser(contentData.mode === "teaser");
     setSelectedDish({ ...dish, recipe: content.recipe });
   };
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {

@@ -12,7 +12,7 @@ const PRODUCT_TO_TIER: Record<string, string> = {
   prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
 };
 
-const FUNCTION_VERSION = "phase8-guestfix-v1";
+const FUNCTION_VERSION = "phase8-polish-v1";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {

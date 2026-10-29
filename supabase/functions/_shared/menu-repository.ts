@@ -16,6 +16,8 @@ import { object, type JsonObject } from "./menu-contract.ts";
 export class RepositoryUnavailableError extends Error {}
 export class MenuRepository implements AccessRepository {
   private readSettings;
+  private recordCache = new Map<string, Promise<JsonObject | null>>();
+
   constructor(
     private url: string,
     private serviceKey: string,
@@ -43,13 +45,18 @@ export class MenuRepository implements AccessRepository {
   rows<T>(table: string, params: Record<string, string>): Promise<T[]> {
     return this.request<T[]>(`${table}?${new URLSearchParams(params)}`);
   }
-  async record(menuId: string): Promise<JsonObject | null> {
-    const rows = await this.rows<JsonObject>("saved_menus", {
-      id: `eq.${menuId}`,
-      select: "*",
-      limit: "1",
-    });
-    return rows[0] ?? null;
+  record(menuId: string): Promise<JsonObject | null> {
+    if (!this.recordCache.has(menuId)) {
+      this.recordCache.set(
+        menuId,
+        this.rows<JsonObject>("saved_menus", {
+          id: `eq.${menuId}`,
+          select: "*",
+          limit: "1",
+        }).then((rows) => rows[0] ?? null)
+      );
+    }
+    return this.recordCache.get(menuId)!;
   }
   async menu(menuId: string): Promise<MenuAccessFacts | null> {
     const row = await this.record(menuId);

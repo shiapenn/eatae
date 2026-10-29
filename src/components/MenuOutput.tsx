@@ -24,6 +24,10 @@ interface MenuOutputProps {
   menuId?: string;
   isOwner?: boolean;
   purchased?: boolean;
+  initialContent?: {
+    mode: "none" | "teaser" | "full";
+    dishes: Array<{ dish_index: number; recipe: unknown }>;
+  };
 }
 
 export function MenuOutput({
@@ -33,9 +37,10 @@ export function MenuOutput({
   menuId,
   isOwner = true,
   purchased = false,
+  initialContent,
 }: MenuOutputProps) {
   const { t, language } = useLanguage();
-  const actions = useMenuOutputActions({ menu, user, menuId, isOwner });
+  const actions = useMenuOutputActions({ menu, user, menuId, isOwner, initialContent });
 
   const feedbackState = useMenuFeedback(menuId ?? "");
   const canCollectMenuFeedback = Boolean(user && menuId && isOwner);

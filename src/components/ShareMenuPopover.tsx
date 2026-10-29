@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Share2, Link2, FileText, Loader2 } from "lucide-react";
@@ -8,6 +8,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { PUBLIC_BASE_URL_KEY, sharedMenuUrl } from "../../supabase/functions/_shared/public-site";
+
+let cachedPublicBaseUrl: string | null = null;
 
 interface ShareMenuPopoverProps {
   menu: GeneratedMenu;
@@ -21,6 +23,24 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const [copyingLink, setCopyingLink] = useState(false);
   const [copyingSummary, setCopyingSummary] = useState(false);
 
+  // Pre-fetch public base URL in background so copy link has 0-wait config
+  useEffect(() => {
+    if (cachedPublicBaseUrl === null) {
+      supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", PUBLIC_BASE_URL_KEY)
+        .eq("is_public", true)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.value && typeof data.value === "string") {
+            cachedPublicBaseUrl = data.value;
+          }
+        })
+        .catch(() => null);
+    }
+  }, []);
+
   const currency = CURRENCIES.find((c) => c.code === input.currency);
   const symbol = currency?.symbol || "$";
 
@@ -28,15 +48,32 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
     setCopyingLink(true);
     try {
       if (!menuId) throw new Error("Menu required");
-      const { error } = await supabase.rpc("set_menu_shared", { p_menu: menuId });
-      if (error) throw error;
-      const { data } = await supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", PUBLIC_BASE_URL_KEY)
-        .eq("is_public", true)
-        .maybeSingle();
-      const menuUrl = sharedMenuUrl(data?.value, window.location.origin, menuId);
+
+      const settingPromise =
+        cachedPublicBaseUrl !== null
+          ? Promise.resolve({ data: { value: cachedPublicBaseUrl }, error: null })
+          : supabase
+              .from("app_settings")
+              .select("value")
+              .eq("key", PUBLIC_BASE_URL_KEY)
+              .eq("is_public", true)
+              .maybeSingle();
+
+      const [rpcResult, settingResult] = await Promise.all([
+        supabase.rpc("set_menu_shared", { p_menu: menuId }),
+        settingPromise,
+      ]);
+
+      if (rpcResult.error) throw rpcResult.error;
+      if (settingResult.data?.value && typeof settingResult.data.value === "string") {
+        cachedPublicBaseUrl = settingResult.data.value;
+      }
+
+      const menuUrl = sharedMenuUrl(
+        cachedPublicBaseUrl || settingResult.data?.value,
+        window.location.origin,
+        menuId
+      );
 
       const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
 ${menuUrl}`;

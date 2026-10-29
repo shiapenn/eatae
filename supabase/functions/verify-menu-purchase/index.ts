@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { emitServerEvent } from "../_shared/events.ts";
 
-const FUNCTION_VERSION = "phase8-guestfix-v1";
+const FUNCTION_VERSION = "phase8-polish-v1";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -192,6 +192,23 @@ serve(async (req) => {
         }
       }
 
+      // Fetch menu title snapshot for deletion resilience
+      let titleSnapshot: string | null = null;
+      if (targetMenuId) {
+        try {
+          const { data: menuRow } = await supabaseClient
+            .from("saved_menus")
+            .select("carte_blanche_phrase, menu_name")
+            .eq("id", targetMenuId)
+            .limit(1);
+          if (menuRow && menuRow.length > 0) {
+            titleSnapshot = menuRow[0].carte_blanche_phrase || menuRow[0].menu_name || null;
+          }
+        } catch {
+          // Non-blocking snapshot
+        }
+      }
+
       if (existing) {
         if (existing.status === "paid") {
           return createJsonResponse({
@@ -202,16 +219,21 @@ serve(async (req) => {
           });
         }
 
+        const updateData: Record<string, unknown> = {
+          status: "paid",
+          provider_session_id: session.id,
+          provider_payment_ref: (session.payment_intent as string) || null,
+          amount_cents: session.amount_total ?? 299,
+          currency: (session.currency ?? "usd").toUpperCase(),
+          updated_at: new Date().toISOString(),
+        };
+        if (titleSnapshot) {
+          updateData.menu_title_snapshot = titleSnapshot;
+        }
+
         const { data: updated, error: updateError } = await supabaseClient
           .from("menu_purchases")
-          .update({
-            status: "paid",
-            provider_session_id: session.id,
-            provider_payment_ref: (session.payment_intent as string) || null,
-            amount_cents: session.amount_total ?? 299,
-            currency: (session.currency ?? "usd").toUpperCase(),
-            updated_at: new Date().toISOString(),
-          })
+          .update(updateData)
           .eq("id", existing.id)
           .select("id, status");
 
@@ -269,19 +291,24 @@ serve(async (req) => {
         });
       } else {
         // Insert new paid row
+        const insertData: Record<string, unknown> = {
+          user_id: user.id,
+          menu_id: targetMenuId,
+          provider: "stripe",
+          provider_session_id: session.id,
+          provider_payment_ref: (session.payment_intent as string) || null,
+          amount_cents: session.amount_total ?? 299,
+          currency: (session.currency ?? "usd").toUpperCase(),
+          status: "paid",
+          updated_at: new Date().toISOString(),
+        };
+        if (titleSnapshot) {
+          insertData.menu_title_snapshot = titleSnapshot;
+        }
+
         const { data: inserted, error: insertError } = await supabaseClient
           .from("menu_purchases")
-          .insert({
-            user_id: user.id,
-            menu_id: targetMenuId,
-            provider: "stripe",
-            provider_session_id: session.id,
-            provider_payment_ref: (session.payment_intent as string) || null,
-            amount_cents: session.amount_total ?? 299,
-            currency: (session.currency ?? "usd").toUpperCase(),
-            status: "paid",
-            updated_at: new Date().toISOString(),
-          })
+          .insert(insertData)
           .select("id, status");
 
         if (insertError) {

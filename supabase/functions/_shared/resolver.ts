@@ -72,7 +72,10 @@ export function createAccessResolver(repository: AccessRepository, now: () => nu
           reason: "shared_overview",
         };
       }
-      const settings = await repository.settings();
+      const [settings, purchase] = await Promise.all([
+        repository.settings(),
+        repository.purchase(userId, menuId),
+      ]);
       const subscriptionsEnabled = requiredSetting(
         settings,
         "offers.subscription.enabled",
@@ -81,7 +84,6 @@ export function createAccessResolver(repository: AccessRepository, now: () => nu
       const passesEnabled = requiredSetting(settings, "offers.menu_pass.enabled", boolean);
       if (!subscriptionsEnabled && !passesEnabled)
         throw new SettingsUnavailableError("Invalid offer state");
-      const purchase = await repository.purchase(userId, menuId);
       // Disabling new sales does not revoke an existing paid Menu Pass.
       if (purchase?.status === "paid" && purchase.userId === userId && purchase.menuId === menuId)
         return {

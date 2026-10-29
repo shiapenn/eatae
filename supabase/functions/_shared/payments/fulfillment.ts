@@ -130,18 +130,41 @@ async function handleCheckoutCompleted(
       return { status: "processed", purchaseId: purchase.id };
     }
 
+    // Capture menu title snapshot for resilience against menu deletion
+    const targetMenuId = purchase?.menu_id || metaMenuId;
+    let titleSnapshot: string | null = null;
+    if (targetMenuId) {
+      try {
+        const { data: menuRows } = await db
+          .from("saved_menus")
+          .select("carte_blanche_phrase, menu_name")
+          .eq("id", targetMenuId)
+          .limit(1);
+        if (menuRows && menuRows.length > 0) {
+          titleSnapshot = menuRows[0].carte_blanche_phrase || menuRows[0].menu_name || null;
+        }
+      } catch {
+        // Non-blocking snapshot
+      }
+    }
+
     if (purchase) {
       // Update existing record
+      const updateData: Record<string, unknown> = {
+        status: "paid",
+        provider_session_id: sessionId || purchase.provider_session_id,
+        provider_payment_ref: event.data.paymentRef || purchase.provider_payment_ref,
+        amount_cents: event.data.amountCents ?? purchase.amount_cents,
+        currency: (event.data.currency ?? purchase.currency ?? "USD").toUpperCase(),
+        updated_at: new Date().toISOString(),
+      };
+      if (titleSnapshot) {
+        updateData.menu_title_snapshot = titleSnapshot;
+      }
+
       const { data: updated, error: uError } = await db
         .from("menu_purchases")
-        .update({
-          status: "paid",
-          provider_session_id: sessionId || purchase.provider_session_id,
-          provider_payment_ref: event.data.paymentRef || purchase.provider_payment_ref,
-          amount_cents: event.data.amountCents ?? purchase.amount_cents,
-          currency: (event.data.currency ?? purchase.currency ?? "USD").toUpperCase(),
-          updated_at: new Date().toISOString(),
-        })
+        .update(updateData)
         .eq("id", purchase.id)
         .select("id, status");
 
@@ -190,19 +213,23 @@ async function handleCheckoutCompleted(
       return { status: "processed", purchaseId: purchase.id };
     } else if (metaMenuId && metaUserId && sessionId) {
       // Purchase row wasn't pre-created: insert directly
+      const insertData: Record<string, unknown> = {
+        user_id: metaUserId,
+        menu_id: metaMenuId,
+        provider: "stripe",
+        provider_session_id: sessionId,
+        provider_payment_ref: event.data.paymentRef || null,
+        amount_cents: event.data.amountCents ?? 299,
+        currency: (event.data.currency ?? "usd").toUpperCase(),
+        status: "paid",
+        updated_at: new Date().toISOString(),
+      };
+      if (titleSnapshot) {
+        insertData.menu_title_snapshot = titleSnapshot;
+      }
       const { data: inserted, error: iError } = await db
         .from("menu_purchases")
-        .insert({
-          user_id: metaUserId,
-          menu_id: metaMenuId,
-          provider: "stripe",
-          provider_session_id: sessionId,
-          provider_payment_ref: event.data.paymentRef || null,
-          amount_cents: event.data.amountCents ?? 299,
-          currency: (event.data.currency ?? "usd").toUpperCase(),
-          status: "paid",
-          updated_at: new Date().toISOString(),
-        })
+        .insert(insertData)
         .select("id, status");
 
       if (iError) {

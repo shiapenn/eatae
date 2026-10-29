@@ -23,8 +23,10 @@ export async function menuContent(
     if (row.is_shared !== true || row.status !== "saved") return null;
     return { menu: sharedOverview(row), access, content: { mode: "none", dishes: [] } };
   }
-  const recipes = await repository.recipes(menuId);
-  const settings = await repository.settings();
+  const [recipes, settings] = await Promise.all([
+    repository.recipes(menuId),
+    repository.settings(),
+  ]);
   const ingredientCount = requiredSetting(settings, "teaser.ingredient_count", count);
   const stepCount = requiredSetting(settings, "teaser.step_count", count);
   return {

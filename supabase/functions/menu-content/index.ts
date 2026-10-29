@@ -3,18 +3,26 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
 import { menuContent } from "../_shared/menu-content-service.ts";
 import { failureReference } from "../_shared/failure.ts";
+const FUNCTION_VERSION = "phase8-polish-v1";
 Deno.serve(async (req) => {
   const cors = buildCorsHeaders(req);
   const json = (data: unknown, status = 200) =>
-    new Response(JSON.stringify(data), {
-      status,
-      headers: {
-        ...cors,
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
-        Vary: "Authorization, Origin",
-      },
-    });
+    new Response(
+      JSON.stringify(
+        typeof data === "object" && data !== null
+          ? { ...(data as Record<string, unknown>), version: FUNCTION_VERSION }
+          : data
+      ),
+      {
+        status,
+        headers: {
+          ...cors,
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          Vary: "Authorization, Origin",
+        },
+      }
+    );
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   let menuId: unknown = null;

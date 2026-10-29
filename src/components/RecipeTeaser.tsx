@@ -44,9 +44,9 @@ export function RecipeTeaser({
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-up">
+      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90dvh] max-h-[90vh] flex flex-col overflow-hidden animate-fade-up">
         {/* Header */}
-        <div className="sticky top-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between">
+        <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-10">
           <div>
             <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
             <p className="text-sm text-muted-foreground">{t.recipeTeaser.teaserLabel}</p>
@@ -70,10 +70,12 @@ export function RecipeTeaser({
         </div>
 
         {/* AI Safety Banner */}
-        <RecipeSafetyBanner />
+        <div className="shrink-0">
+          <RecipeSafetyBanner />
+        </div>
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(90vh-320px)] p-6 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6 pb-8">
           {/* Meta info */}
           <div className="flex flex-wrap gap-4 text-sm">
             {dish.recipe.cookingTime && (
@@ -149,7 +151,7 @@ export function RecipeTeaser({
         </div>
 
         {/* Footer - CTAs */}
-        <div className="sticky bottom-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3">
+        <div className="shrink-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3 z-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button variant="hero" onClick={onUpgrade} className="w-full gap-2">
             <Star className="w-4 h-4" />
             {t.upgradeTriggers.recipeAccess.cta}

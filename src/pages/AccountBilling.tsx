@@ -15,6 +15,7 @@ import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/p
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
@@ -64,26 +65,26 @@ export default function AccountBilling() {
     let active = true;
     async function loadPurchases() {
       try {
-        // Auto-reconcile pending purchases if any via check-subscription
-        const { data: pendingRows } = await supabase
+        // Non-blocking auto-reconciliation of pending purchases in background
+        void supabase
           .from("menu_purchases")
           .select("menu_id, provider_session_id")
           .eq("user_id", userId)
           .eq("status", "pending")
-          .limit(5);
-
-        if (pendingRows && pendingRows.length > 0) {
-          await supabase.functions
-            .invoke("check-subscription", {
-              body: { sessionId: pendingRows[0].provider_session_id },
-            })
-            .catch(() => null);
-        }
+          .limit(1)
+          .then(({ data: pendingRows }) => {
+            if (pendingRows && pendingRows.length > 0) {
+              return supabase.functions.invoke("check-subscription", {
+                body: { sessionId: pendingRows[0].provider_session_id },
+              });
+            }
+          })
+          .catch(() => null);
 
         const { data, error } = await supabase
           .from("menu_purchases")
           .select(
-            "id, menu_id, amount_cents, currency, status, created_at, saved_menus(carte_blanche_phrase)"
+            "id, menu_id, amount_cents, currency, status, created_at, menu_title_snapshot, saved_menus(carte_blanche_phrase)"
           )
           .eq("user_id", userId)
           .eq("status", "paid")
@@ -97,6 +98,7 @@ export default function AccountBilling() {
             currency: string;
             status: string;
             created_at: string;
+            menu_title_snapshot?: string | null;
             saved_menus?: { carte_blanche_phrase?: string } | null;
           }>;
           setPurchases(
@@ -107,7 +109,8 @@ export default function AccountBilling() {
               currency: row.currency,
               status: row.status,
               created_at: row.created_at,
-              menu_title: row.saved_menus?.carte_blanche_phrase || undefined,
+              menu_title:
+                row.saved_menus?.carte_blanche_phrase || row.menu_title_snapshot || undefined,
             }))
           );
         }
@@ -479,24 +482,39 @@ export default function AccountBilling() {
                       className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
                     >
                       <div className="space-y-0.5 min-w-0">
-                        <p className="font-medium text-charcoal truncate">
-                          {purchase.menu_title || (isZh ? "菜单通行证" : "Menu Pass")}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-charcoal truncate">
+                            {purchase.menu_title || (isZh ? "菜单通行证" : "Menu Pass")}
+                          </p>
+                          {!purchase.menu_id && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 border-stone/20 text-stone"
+                            >
+                              {isZh ? "已删除" : "Deleted"}
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-xs text-stone">
                           {new Date(purchase.created_at).toLocaleDateString()} • $
                           {(purchase.amount_cents / 100).toFixed(2)} {purchase.currency}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {purchase.menu_id && (
+                        {purchase.menu_id ? (
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-gold hover:text-gold/80"
                             onClick={() => navigate(`/menu/${purchase.menu_id}`)}
                           >
                             {isZh ? "查看菜单 →" : "View Menu →"}
                           </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground italic text-right max-w-[200px]">
+                            {isZh
+                              ? "您已删除此菜单。购买记录已保留。"
+                              : "You deleted this menu. Your purchase record is kept."}
+                          </span>
                         )}
                       </div>
                     </div>
