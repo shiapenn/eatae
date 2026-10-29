@@ -93,3 +93,10 @@
 - [x] Add `src/__tests__/checkSubscriptionGuestPath.test.ts` (3 tests, includes a broken fixture so the guard provably fails before the fix).
 - [x] Fix `CheckoutReturn.tsx` passing no `user` prop to `AppHeader` (`TS2741`), which had been blocking type-check and build.
 - [x] Full `verify` PASS: format, zero-warning ESLint, type-check, 319 passed / 7 skipped (326), build; handover changelog updated at `0a8b38c`.
+
+## Published guest-fix and requested purchase check (2026-10-29)
+
+- [x] Publish stamp `20261029-phase8-guestfix-v1`; confirm it in a real browser at `https://eatae.xyz`.
+- [x] Redeploy current async-signature `stripe-webhook` and corrected verifier event calls; retain deployment SHA and version-tagged log evidence.
+- [x] Browser-check the existing paid session's return page → menu → Billing; verifier HTTP 200 paid/unlocked, menu Purchased badge, Billing purchased-menu entry, no runtime errors.
+- [ ] One new sandbox card checkout for `693be929-0598-463d-a263-1870ebf9ddc9`: blocked by its already-paid Menu Pass. Zero sessions created; requires an unpurchased menu or explicit approved handling of the existing sandbox purchase.
