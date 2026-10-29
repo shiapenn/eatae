@@ -58,6 +58,8 @@ describe("Phase 8 UI & Performance Polish", () => {
   let root: Root;
 
   beforeEach(() => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -90,12 +92,12 @@ describe("Phase 8 UI & Performance Polish", () => {
           );
         });
 
-        // The modal container must have flex flex-col and max-h-[90dvh]
+        // The modal container must have flex flex-col and supports-[height:100dvh]:max-h-[90dvh]
         const modal = container.querySelector(".relative.bg-ivory") as HTMLElement;
         expect(modal).not.toBeNull();
         expect(modal.className).toContain("flex");
         expect(modal.className).toContain("flex-col");
-        expect(modal.className).toContain("max-h-[90dvh]");
+        expect(modal.className).toContain("supports-[height:100dvh]:max-h-[90dvh]");
 
         // Header must be shrink-0
         const header = modal.firstElementChild as HTMLElement;
@@ -139,7 +141,8 @@ describe("Phase 8 UI & Performance Polish", () => {
         expect(modal).not.toBeNull();
         expect(modal.className).toContain("flex");
         expect(modal.className).toContain("flex-col");
-        expect(modal.className).toContain("max-h-[90dvh]");
+        expect(modal.className).toContain("supports-[height:100dvh]:max-h-[90dvh]");
+        expect(modal.className).toContain("max-h-[90vh]");
 
         const content = modal.querySelector(".overflow-y-auto") as HTMLElement;
         expect(content).not.toBeNull();

@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { emitServerEvent } from "../_shared/events.ts";
 
-const FUNCTION_VERSION = "phase8-polish-v1";
+const FUNCTION_VERSION = "phase8-polish-v2";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -231,11 +231,27 @@ serve(async (req) => {
           updateData.menu_title_snapshot = titleSnapshot;
         }
 
-        const { data: updated, error: updateError } = await supabaseClient
+        let { data: updated, error: updateError } = await supabaseClient
           .from("menu_purchases")
           .update(updateData)
           .eq("id", existing.id)
           .select("id, status");
+
+        if (
+          updateError &&
+          updateData.menu_title_snapshot &&
+          (updateError.code === "42703" || updateError.message?.includes("menu_title_snapshot"))
+        ) {
+          logStep("menu_title_snapshot missing in DB; retrying update without it");
+          delete updateData.menu_title_snapshot;
+          const retry = await supabaseClient
+            .from("menu_purchases")
+            .update(updateData)
+            .eq("id", existing.id)
+            .select("id, status");
+          updated = retry.data;
+          updateError = retry.error;
+        }
 
         if (updateError) {
           if (
@@ -306,10 +322,25 @@ serve(async (req) => {
           insertData.menu_title_snapshot = titleSnapshot;
         }
 
-        const { data: inserted, error: insertError } = await supabaseClient
+        let { data: inserted, error: insertError } = await supabaseClient
           .from("menu_purchases")
           .insert(insertData)
           .select("id, status");
+
+        if (
+          insertError &&
+          insertData.menu_title_snapshot &&
+          (insertError.code === "42703" || insertError.message?.includes("menu_title_snapshot"))
+        ) {
+          logStep("menu_title_snapshot missing in DB; retrying insert without it");
+          delete insertData.menu_title_snapshot;
+          const retry = await supabaseClient
+            .from("menu_purchases")
+            .insert(insertData)
+            .select("id, status");
+          inserted = retry.data;
+          insertError = retry.error;
+        }
 
         if (insertError) {
           if (

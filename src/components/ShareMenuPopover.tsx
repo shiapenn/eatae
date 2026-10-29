@@ -45,40 +45,62 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   const symbol = currency?.symbol || "$";
 
   const handleCopyLink = async () => {
+    const t0 = performance.now();
     setCopyingLink(true);
     try {
       if (!menuId) throw new Error("Menu required");
 
-      const settingPromise =
-        cachedPublicBaseUrl !== null
-          ? Promise.resolve({ data: { value: cachedPublicBaseUrl }, error: null })
-          : supabase
-              .from("app_settings")
-              .select("value")
-              .eq("key", PUBLIC_BASE_URL_KEY)
-              .eq("is_public", true)
-              .maybeSingle();
+      const generateLinkText = async (): Promise<string> => {
+        const settingPromise =
+          cachedPublicBaseUrl !== null
+            ? Promise.resolve({ data: { value: cachedPublicBaseUrl }, error: null })
+            : supabase
+                .from("app_settings")
+                .select("value")
+                .eq("key", PUBLIC_BASE_URL_KEY)
+                .eq("is_public", true)
+                .maybeSingle();
 
-      const [rpcResult, settingResult] = await Promise.all([
-        supabase.rpc("set_menu_shared", { p_menu: menuId }),
-        settingPromise,
-      ]);
+        const [rpcResult, settingResult] = await Promise.all([
+          supabase.rpc("set_menu_shared", { p_menu: menuId }),
+          settingPromise,
+        ]);
 
-      if (rpcResult.error) throw rpcResult.error;
-      if (settingResult.data?.value && typeof settingResult.data.value === "string") {
-        cachedPublicBaseUrl = settingResult.data.value;
+        if (rpcResult.error) throw rpcResult.error;
+        if (settingResult.data?.value && typeof settingResult.data.value === "string") {
+          cachedPublicBaseUrl = settingResult.data.value;
+        }
+
+        const menuUrl = sharedMenuUrl(
+          cachedPublicBaseUrl || settingResult.data?.value,
+          window.location.origin,
+          menuId
+        );
+
+        return `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+${menuUrl}`;
+      };
+
+      // Execute clipboard write inside user gesture using ClipboardItem with Promise, fallback to writeText
+      if (
+        typeof ClipboardItem !== "undefined" &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.write === "function"
+      ) {
+        const textBlobPromise = generateLinkText().then(
+          (text) => new Blob([text], { type: "text/plain" })
+        );
+        const item = new ClipboardItem({ "text/plain": textBlobPromise });
+        await navigator.clipboard.write([item]);
+      } else {
+        const linkText = await generateLinkText();
+        await navigator.clipboard.writeText(linkText);
       }
 
-      const menuUrl = sharedMenuUrl(
-        cachedPublicBaseUrl || settingResult.data?.value,
-        window.location.origin,
-        menuId
+      console.log(
+        `[SHARE-MENU-LINK v=phase8-polish-v2] latency_ms: ${(performance.now() - t0).toFixed(1)}`,
+        { menuId }
       );
-
-      const linkText = `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-${menuUrl}`;
-
-      await navigator.clipboard.writeText(linkText);
       toast.success(t.messages.linkCopied);
       setOpen(false);
     } catch {

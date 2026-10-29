@@ -22,12 +22,14 @@ export function useMenuOutputActions({
   user,
   menuId,
   isOwner = true,
+  purchased = false,
   initialContent,
 }: {
   menu: GeneratedMenu;
   user: User | null;
   menuId?: string;
   isOwner?: boolean;
+  purchased?: boolean;
   initialContent?: {
     mode: "none" | "teaser" | "full";
     dishes: Array<{ dish_index: number; recipe: unknown }>;
@@ -49,11 +51,39 @@ export function useMenuOutputActions({
     dishes: Array<{ dish_index: number; recipe: unknown }>;
   } | null>(initialContent || null);
 
+  const prevMenuIdRef = useRef<string | undefined>(menuId);
+  const prevPurchasedRef = useRef<boolean>(purchased);
+
+  const invalidateContentCache = useCallback(() => {
+    contentCache.current = null;
+    setSelectedDish(null);
+    setShowRecipeTeaser(false);
+  }, []);
+
+  // Invalidate or reset cache when menuId changes
+  useEffect(() => {
+    if (menuId !== prevMenuIdRef.current) {
+      prevMenuIdRef.current = menuId;
+      contentCache.current = initialContent || null;
+      setSelectedDish(null);
+      setShowRecipeTeaser(false);
+    }
+  }, [menuId, initialContent]);
+
+  // Invalidate cache after purchase fulfillment to ensure full recipes refetch
+  useEffect(() => {
+    if (purchased && !prevPurchasedRef.current) {
+      invalidateContentCache();
+    }
+    prevPurchasedRef.current = purchased;
+  }, [purchased, invalidateContentCache]);
+
   useEffect(() => {
     if (initialContent) {
       contentCache.current = initialContent;
     }
   }, [initialContent]);
+
   const performClone = useCallback(async () => {
     if (!user || !menuId || isOwner || saving.current) return;
     saving.current = true;
@@ -61,6 +91,7 @@ export function useMenuOutputActions({
     try {
       const { data, error } = await supabase.rpc("clone_shared_menu", { p_source: menuId });
       if (error || typeof data !== "string") throw error ?? new Error("clone_failed");
+      invalidateContentCache();
       localStorage.removeItem(PENDING_CLONE_KEY);
       setShowAuthModal(false);
       navigate(`/menu/${data}`, { replace: true });
@@ -70,7 +101,7 @@ export function useMenuOutputActions({
       saving.current = false;
       setIsSaving(false);
     }
-  }, [user, menuId, isOwner, navigate, t.messages.failedToSaveMenu]);
+  }, [user, menuId, isOwner, t, navigate, invalidateContentCache]);
 
   useEffect(() => {
     if (user && isOwner && menuId && localStorage.getItem(PENDING_CLONE_KEY) === menuId) {
@@ -146,7 +177,11 @@ export function useMenuOutputActions({
       toast.error(t.messages.somethingWentWrong);
       return;
     }
-    setShowRecipeTeaser(contentData.mode === "teaser");
+    const userHasFullEntitlement = Boolean(
+      purchased || subscription.tier === "home_chef" || subscription.tier === "pro_host"
+    );
+    const effectiveMode = userHasFullEntitlement ? contentData.mode : "teaser";
+    setShowRecipeTeaser(effectiveMode === "teaser");
     setSelectedDish({ ...dish, recipe: content.recipe });
   };
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
@@ -215,6 +250,7 @@ export function useMenuOutputActions({
     handleViewRecipe,
     handleUpgradeFromTrigger,
     handlePurchaseMenuPass,
+    invalidateContentCache,
     menuId,
   };
 }

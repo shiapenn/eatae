@@ -8,7 +8,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { StripePaymentProvider } from "../_shared/payments/stripe-adapter.ts";
 import { processPaymentEvent } from "../_shared/payments/fulfillment.ts";
 
-const FUNCTION_VERSION = "phase8-polish-v1";
+const FUNCTION_VERSION = "phase8-polish-v2";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";

@@ -26,7 +26,7 @@ const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
   price_1Sq5CUFuRDRxvkauXc93k8uR: { tier: "pro_host", billingCycle: "annual" },
 };
 
-const FUNCTION_VERSION = "phase8-polish-v1";
+const FUNCTION_VERSION = "phase8-polish-v2";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";

@@ -40,7 +40,7 @@ export function MenuOutput({
   initialContent,
 }: MenuOutputProps) {
   const { t, language } = useLanguage();
-  const actions = useMenuOutputActions({ menu, user, menuId, isOwner, initialContent });
+  const actions = useMenuOutputActions({ menu, user, menuId, isOwner, purchased, initialContent });
 
   const feedbackState = useMenuFeedback(menuId ?? "");
   const canCollectMenuFeedback = Boolean(user && menuId && isOwner);

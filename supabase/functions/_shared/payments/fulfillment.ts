@@ -162,11 +162,29 @@ async function handleCheckoutCompleted(
         updateData.menu_title_snapshot = titleSnapshot;
       }
 
-      const { data: updated, error: uError } = await db
+      let { data: updated, error: uError } = await db
         .from("menu_purchases")
         .update(updateData)
         .eq("id", purchase.id)
         .select("id, status");
+
+      if (
+        uError &&
+        updateData.menu_title_snapshot &&
+        (uError.code === "42703" || uError.message?.includes("menu_title_snapshot"))
+      ) {
+        console.warn(
+          "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying update without it"
+        );
+        delete updateData.menu_title_snapshot;
+        const retry = await db
+          .from("menu_purchases")
+          .update(updateData)
+          .eq("id", purchase.id)
+          .select("id, status");
+        updated = retry.data;
+        uError = retry.error;
+      }
 
       if (uError) {
         if (
@@ -227,10 +245,24 @@ async function handleCheckoutCompleted(
       if (titleSnapshot) {
         insertData.menu_title_snapshot = titleSnapshot;
       }
-      const { data: inserted, error: iError } = await db
+      let { data: inserted, error: iError } = await db
         .from("menu_purchases")
         .insert(insertData)
         .select("id, status");
+
+      if (
+        iError &&
+        insertData.menu_title_snapshot &&
+        (iError.code === "42703" || iError.message?.includes("menu_title_snapshot"))
+      ) {
+        console.warn(
+          "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying insert without it"
+        );
+        delete insertData.menu_title_snapshot;
+        const retry = await db.from("menu_purchases").insert(insertData).select("id, status");
+        inserted = retry.data;
+        iError = retry.error;
+      }
 
       if (iError) {
         if (iError.code === "23505") {

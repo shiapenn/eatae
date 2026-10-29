@@ -16,8 +16,5 @@ WHERE mp.menu_id = sm.id AND mp.menu_title_snapshot IS NULL;
 CREATE INDEX IF NOT EXISTS idx_menu_purchases_user_menu_status
   ON public.menu_purchases(user_id, menu_id, status);
 
-CREATE INDEX IF NOT EXISTS idx_menu_purchases_user_status
-  ON public.menu_purchases(user_id, status);
-
 CREATE INDEX IF NOT EXISTS idx_saved_menus_user_id
   ON public.saved_menus(user_id);
