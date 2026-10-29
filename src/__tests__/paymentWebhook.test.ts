@@ -356,6 +356,88 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     expect(updatedSub?.status).toBe("active");
   });
 
+  it("fulfills exact session among multiple abandoned pending rows for the same menu without collision", async () => {
+    const testMenuId = "693be929-0598-463d-a263-1870ebf9ddc9";
+    const activeSessionId = "cs_test_a1fgyhLG8Qw41rv3rbnWddfCj3ryJtbjIhd0h1Ke4TNvRckdntJOrNRwpE";
+
+    // Setup multiple pending rows from abandoned sessions for the same menu
+    menuPurchases.set("p_old_1", {
+      id: "p_old_1",
+      user_id: "user-123",
+      menu_id: testMenuId,
+      provider_session_id: "cs_test_abandoned_1",
+      status: "pending",
+      amount_cents: 299,
+      currency: "USD",
+      created_at: "2026-10-29T00:00:00.000Z",
+    });
+    menuPurchases.set("p_old_2", {
+      id: "p_old_2",
+      user_id: "user-123",
+      menu_id: testMenuId,
+      provider_session_id: "cs_test_abandoned_2",
+      status: "pending",
+      amount_cents: 299,
+      currency: "USD",
+      created_at: "2026-10-29T01:00:00.000Z",
+    });
+    menuPurchases.set("p_target", {
+      id: "p_target",
+      user_id: "user-123",
+      menu_id: testMenuId,
+      provider_session_id: activeSessionId,
+      status: "pending",
+      amount_cents: 299,
+      currency: "USD",
+      created_at: "2026-10-29T02:00:00.000Z",
+    });
+
+    const event: NormalizedWebhookEvent = {
+      id: "evt_test_target_session",
+      type: "checkout.completed",
+      rawType: "checkout.session.completed",
+      data: {
+        sessionId: activeSessionId,
+        paymentRef: "pi_test_target_success",
+        amountCents: 299,
+        currency: "usd",
+        paymentStatus: "paid",
+        metadata: {
+          type: "menu_unlock",
+          menu_id: testMenuId,
+          user_id: "user-123",
+          menuId: testMenuId,
+          userId: "user-123",
+        },
+      },
+    };
+
+    const res = await processPaymentEvent(mockDb, event);
+    expect(res.status).toBe("processed");
+    expect(res.purchaseId).toBe("p_target");
+
+    // The target session row is updated to paid
+    const targetRow = menuPurchases.get("p_target");
+    expect(targetRow?.status).toBe("paid");
+    expect(targetRow?.provider_payment_ref).toBe("pi_test_target_success");
+
+    // The other abandoned pending rows remain pending and do not collide
+    const abandoned1 = menuPurchases.get("p_old_1");
+    expect(abandoned1?.status).toBe("pending");
+    expect(abandoned1?.provider_session_id).toBe("cs_test_abandoned_1");
+
+    const abandoned2 = menuPurchases.get("p_old_2");
+    expect(abandoned2?.status).toBe("pending");
+    expect(abandoned2?.provider_session_id).toBe("cs_test_abandoned_2");
+
+    // Exactly 1 paid row exists for this menu
+    const paidRows = Array.from(menuPurchases.values()).filter(
+      (p) => p.menu_id === testMenuId && p.status === "paid"
+    );
+    expect(paidRows.length).toBe(1);
+    expect(paidRows[0].id).toBe("p_target");
+  });
+
   it("fails if any edge function uses synchronous constructEvent instead of constructEventAsync", () => {
     const functionsDir = path.resolve(__dirname, "../../supabase/functions");
 

@@ -12,6 +12,8 @@ const PRODUCT_TO_TIER: Record<string, string> = {
   prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
 };
 
+const FUNCTION_VERSION = "phase8-guestfix-v1";
+
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
   return interval === "year" ? "annual" : "monthly";
@@ -19,7 +21,7 @@ const getBillingCycleFromInterval = (interval: string): string => {
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
+  console.log(`[CHECK-SUBSCRIPTION v=${FUNCTION_VERSION}] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
@@ -42,8 +44,6 @@ serve(async (req) => {
     // Keeping them here prevents a temporal-dead-zone ReferenceError on those paths.
     let menuUnlocked = false;
     let reconciledMenuId: string | null = null;
-
-
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
@@ -52,6 +52,7 @@ serve(async (req) => {
       // No auth header - return free tier (guest user)
       return new Response(
         JSON.stringify({
+          version: FUNCTION_VERSION,
           subscribed: false,
           tier: "free",
           billingCycle: null,
@@ -75,6 +76,7 @@ serve(async (req) => {
       logStep("Auth failed, returning free tier", { error: userError?.message });
       return new Response(
         JSON.stringify({
+          version: FUNCTION_VERSION,
           subscribed: false,
           tier: "free",
           billingCycle: null,
@@ -230,6 +232,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({
+          version: FUNCTION_VERSION,
           subscribed: false,
           tier: "free",
           billingCycle: null,
@@ -281,6 +284,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({
+          version: FUNCTION_VERSION,
           subscribed: false,
           tier: "free",
           billingCycle: null,
@@ -361,6 +365,7 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
+        version: FUNCTION_VERSION,
         subscribed: true,
         tier,
         billingCycle,
@@ -379,7 +384,7 @@ serve(async (req) => {
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    return new Response(JSON.stringify({ error: errorMessage, version: FUNCTION_VERSION }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
     });

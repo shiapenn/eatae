@@ -80,6 +80,8 @@ async function handleCheckoutCompleted(
   const meta = event.data.metadata || {};
   const sessionId = event.data.sessionId;
   const paymentStatus = event.data.paymentStatus ?? "paid";
+  const metaMenuId = (meta.menuId || meta.menu_id) as string | undefined;
+  const metaUserId = (meta.userId || meta.user_id) as string | undefined;
 
   // Only fulfill if payment succeeded
   if (paymentStatus !== "paid" && paymentStatus !== "complete") {
@@ -92,8 +94,8 @@ async function handleCheckoutCompleted(
     let query = db.from("menu_purchases").select("*");
     if (sessionId) {
       query = query.eq("provider_session_id", sessionId);
-    } else if (meta.menuId && meta.userId) {
-      query = query.eq("menu_id", meta.menuId).eq("user_id", meta.userId);
+    } else if (metaMenuId && metaUserId) {
+      query = query.eq("menu_id", metaMenuId).eq("user_id", metaUserId);
     }
 
     const { data: purchases, error: pError } = await query;
@@ -105,12 +107,12 @@ async function handleCheckoutCompleted(
     let purchase = purchases && purchases.length > 0 ? purchases[0] : null;
 
     // Fall back to matching by session metadata (userId, menuId) if not found by sessionId
-    if (!purchase && meta.userId && meta.menuId) {
+    if (!purchase && metaUserId && metaMenuId) {
       const { data: metaMatches } = await db
         .from("menu_purchases")
         .select("*")
-        .eq("user_id", meta.userId)
-        .eq("menu_id", meta.menuId)
+        .eq("user_id", metaUserId)
+        .eq("menu_id", metaMenuId)
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -186,13 +188,13 @@ async function handleCheckoutCompleted(
       );
 
       return { status: "processed", purchaseId: purchase.id };
-    } else if (meta.menuId && meta.userId && sessionId) {
+    } else if (metaMenuId && metaUserId && sessionId) {
       // Purchase row wasn't pre-created: insert directly
       const { data: inserted, error: iError } = await db
         .from("menu_purchases")
         .insert({
-          user_id: meta.userId,
-          menu_id: meta.menuId,
+          user_id: metaUserId,
+          menu_id: metaMenuId,
           provider: "stripe",
           provider_session_id: sessionId,
           provider_payment_ref: event.data.paymentRef || null,
@@ -208,7 +210,7 @@ async function handleCheckoutCompleted(
           const { data: existingPaid } = await db
             .from("menu_purchases")
             .select("id")
-            .eq("menu_id", meta.menuId)
+            .eq("menu_id", metaMenuId)
             .eq("status", "paid")
             .limit(1);
           if (existingPaid && existingPaid.length > 0) {
@@ -224,7 +226,7 @@ async function handleCheckoutCompleted(
         purchaseId: inserted?.[0]?.id,
       });
 
-      await tryEmitPurchaseEvent(db, meta.userId, meta.menuId, event.data.amountCents ?? 299);
+      await tryEmitPurchaseEvent(db, metaUserId, metaMenuId, event.data.amountCents ?? 299);
       return { status: "processed", purchaseId: inserted?.[0]?.id };
     }
 

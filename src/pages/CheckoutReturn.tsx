@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import { readServiceFailure, clientReference } from "@/lib/serviceErrors";
 import {
   CheckCircle2,
   Clock,
@@ -35,6 +36,7 @@ export default function CheckoutReturn() {
 
   const [status, setStatus] = useState<ReturnStatus>("confirming");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [referenceId, setReferenceId] = useState<string | null>(null);
   const [pollAttempt, setPollAttempt] = useState(0);
 
   const activeRef = useRef(true);
@@ -43,6 +45,7 @@ export default function CheckoutReturn() {
     async (isManualRetry = false) => {
       if (!sessionId && !menuId) {
         setStatus("failed");
+        setReferenceId(clientReference());
         setErrorMessage(
           isZh
             ? "缺少支付会话或菜单标识，无法验证支付。"
@@ -54,6 +57,7 @@ export default function CheckoutReturn() {
       if (isManualRetry) {
         setStatus("confirming");
         setErrorMessage(null);
+        setReferenceId(null);
         setPollAttempt(0);
       }
 
@@ -79,8 +83,15 @@ export default function CheckoutReturn() {
 
           // Network or server error (404, 5xx, gateway error)
           if (error) {
-            console.error("[CHECKOUT-RETURN] Verification error:", error);
+            const failure = await readServiceFailure(error, data);
+            console.error("[CHECKOUT-RETURN] Verification error:", {
+              status: failure.status,
+              code: failure.code,
+              reference: failure.reference,
+              error,
+            });
             setStatus("failed");
+            setReferenceId(failure.reference);
             setErrorMessage(
               isZh
                 ? "无法验证您的支付，请重试。"
@@ -103,9 +114,16 @@ export default function CheckoutReturn() {
           }
         } catch (err) {
           if (!activeRef.current) return;
-          console.error("[CHECKOUT-RETURN] Network or invoke exception:", err);
+          const failure = await readServiceFailure(err);
+          console.error("[CHECKOUT-RETURN] Network or invoke exception:", {
+            status: failure.status,
+            code: failure.code,
+            reference: failure.reference,
+            err,
+          });
           // Requirement D.4: A 404/5xx/network error must show "We couldn't confirm your payment, retry", never "processing".
           setStatus("failed");
+          setReferenceId(failure.reference);
           setErrorMessage(
             isZh
               ? "无法连接至验证服务，请重试。"
@@ -280,6 +298,11 @@ export default function CheckoutReturn() {
                       ? "网络连接异常或尚未收到确认。请重试，或联系支持团队。"
                       : "We couldn't confirm your payment, please retry or reach out to support.")}
                 </p>
+                {referenceId && (
+                  <p className="text-xs text-stone font-mono">
+                    {isZh ? `参考编号: ${referenceId}` : `Ref: ${referenceId}`}
+                  </p>
+                )}
 
                 <div className="w-full flex flex-col gap-2 mt-4">
                   <Button

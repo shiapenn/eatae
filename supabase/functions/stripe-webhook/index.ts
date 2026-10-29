@@ -8,9 +8,11 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { StripePaymentProvider } from "../_shared/payments/stripe-adapter.ts";
 import { processPaymentEvent } from "../_shared/payments/fulfillment.ts";
 
+const FUNCTION_VERSION = "phase8-guestfix-v1";
+
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[STRIPE-WEBHOOK] ${step}${detailsStr}`);
+  console.log(`[STRIPE-WEBHOOK v=${FUNCTION_VERSION}] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {

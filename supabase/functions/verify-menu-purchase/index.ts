@@ -7,9 +7,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { emitServerEvent } from "../_shared/events.ts";
 
+const FUNCTION_VERSION = "phase8-guestfix-v1";
+
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[VERIFY-MENU-PURCHASE] ${step}${detailsStr}`);
+  console.log(`[VERIFY-MENU-PURCHASE v=${FUNCTION_VERSION}] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
@@ -18,6 +20,13 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  const createJsonResponse = (data: Record<string, unknown>, status = 200) => {
+    return new Response(JSON.stringify({ ...data, version: FUNCTION_VERSION }), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  };
 
   const supabaseClient = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
@@ -30,10 +39,7 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing authorization header" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return createJsonResponse({ error: "Missing authorization header" }, 401);
     }
 
     const token = authHeader.replace("Bearer ", "");
@@ -41,10 +47,7 @@ serve(async (req) => {
 
     if (userError || !userData?.user) {
       logStep("Auth verification failed", { error: userError?.message });
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return createJsonResponse({ error: "Unauthorized" }, 401);
     }
 
     const user = userData.user;
@@ -53,10 +56,7 @@ serve(async (req) => {
     const sessionId = body.sessionId || body.session_id;
 
     if (!menuId && !sessionId) {
-      return new Response(JSON.stringify({ error: "Missing menuId or sessionId" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return createJsonResponse({ error: "Missing menuId or sessionId" }, 400);
     }
 
     logStep("Verifying purchase for user", { userId: user.id, menuId, sessionId });
@@ -77,35 +77,23 @@ serve(async (req) => {
 
       if (existingPaid && existingPaid.length > 0) {
         logStep("Menu already paid in local database", { purchaseId: existingPaid[0].id });
-        return new Response(
-          JSON.stringify({
-            status: "paid",
-            unlocked: true,
-            purchaseId: existingPaid[0].id,
-            menuId,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createJsonResponse({
+          status: "paid",
+          unlocked: true,
+          purchaseId: existingPaid[0].id,
+          menuId,
+        });
       }
     }
 
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) {
       logStep("STRIPE_SECRET_KEY not set; returning current status");
-      return new Response(
-        JSON.stringify({
-          status: "pending",
-          unlocked: false,
-          message: "Payment reconciliation pending",
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return createJsonResponse({
+        status: "pending",
+        unlocked: false,
+        message: "Payment reconciliation pending",
+      });
     }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
@@ -119,21 +107,15 @@ serve(async (req) => {
       } catch (stripeErr) {
         const msg = stripeErr instanceof Error ? stripeErr.message : String(stripeErr);
         logStep("Failed to retrieve Stripe session", { error: msg });
-        return new Response(JSON.stringify({ error: `Stripe session lookup failed: ${msg}` }), {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createJsonResponse({ error: `Stripe session lookup failed: ${msg}` }, 404);
       }
 
       const targetMenuId = menuId || session.metadata?.menuId || session.metadata?.menu_id;
       if (!targetMenuId) {
-        return new Response(JSON.stringify({ error: "Session missing menu metadata" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createJsonResponse({ error: "Session missing menu metadata" }, 400);
       }
 
-      // Verify session ownership: metadata.userId matches user.id OR customer email matches user.email
+      // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
       const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
       const sessionEmail = session.customer_details?.email || session.customer_email;
       const isOwner =
@@ -147,13 +129,7 @@ serve(async (req) => {
           userId: user.id,
           userEmail: user.email,
         });
-        return new Response(
-          JSON.stringify({ error: "Session does not match authenticated user" }),
-          {
-            status: 403,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createJsonResponse({ error: "Session does not match authenticated user" }, 403);
       }
 
       // Check payment status
@@ -163,17 +139,11 @@ serve(async (req) => {
           status: session.status,
           paymentStatus: session.payment_status,
         });
-        return new Response(
-          JSON.stringify({
-            status: session.payment_status || "unpaid",
-            unlocked: false,
-            message: `Payment status is ${session.payment_status}`,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createJsonResponse({
+          status: session.payment_status || "unpaid",
+          unlocked: false,
+          message: `Payment status is ${session.payment_status}`,
+        });
       }
 
       // Payment is confirmed paid on Stripe! Now update or insert into menu_purchases
@@ -182,36 +152,54 @@ serve(async (req) => {
         menuId: targetMenuId,
       });
 
-      // Check if existing row by sessionId or (user_id, menu_id)
-      const { data: existingRows, error: searchError } = await supabaseClient
-        .from("menu_purchases")
-        .select("id, status")
-        .or(
-          `provider_session_id.eq.${session.id},and(menu_id.eq.${targetMenuId},user_id.eq.${user.id})`
-        )
-        .order("created_at", { ascending: false });
+      // 1. Look up exact row by provider_session_id first
+      let existing: { id: string; status: string } | null = null;
 
-      if (searchError) {
-        logStep("Database query error on purchase lookup", { error: searchError.message });
-        throw new Error(`Database query failed: ${searchError.message}`);
+      const { data: sessionRows, error: sError } = await supabaseClient
+        .from("menu_purchases")
+        .select("id, status, provider_session_id")
+        .eq("provider_session_id", session.id)
+        .limit(1);
+
+      if (sError) {
+        logStep("Database query error on session lookup", { error: sError.message });
+        throw new Error(`Database query failed: ${sError.message}`);
       }
 
-      const existing = existingRows?.[0];
+      if (sessionRows && sessionRows.length > 0) {
+        existing = sessionRows[0];
+        logStep("Found matching purchase by provider_session_id", {
+          purchaseId: existing.id,
+          status: existing.status,
+        });
+      } else {
+        // Fall back to matching most recent pending row for (user_id, targetMenuId)
+        const { data: userPendingRows } = await supabaseClient
+          .from("menu_purchases")
+          .select("id, status, provider_session_id")
+          .eq("user_id", user.id)
+          .eq("menu_id", targetMenuId)
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        if (userPendingRows && userPendingRows.length > 0) {
+          existing = userPendingRows[0];
+          logStep("Found pending purchase by user/menu fallback", {
+            purchaseId: existing.id,
+            status: existing.status,
+          });
+        }
+      }
 
       if (existing) {
         if (existing.status === "paid") {
-          return new Response(
-            JSON.stringify({
-              status: "paid",
-              unlocked: true,
-              purchaseId: existing.id,
-              menuId: targetMenuId,
-            }),
-            {
-              status: 200,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            }
-          );
+          return createJsonResponse({
+            status: "paid",
+            unlocked: true,
+            purchaseId: existing.id,
+            menuId: targetMenuId,
+          });
         }
 
         const { data: updated, error: updateError } = await supabaseClient
@@ -241,18 +229,12 @@ serve(async (req) => {
               .limit(1);
 
             if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return new Response(
-                JSON.stringify({
-                  status: "paid",
-                  unlocked: true,
-                  purchaseId: existingPaidCheck[0].id,
-                  menuId: targetMenuId,
-                }),
-                {
-                  status: 200,
-                  headers: { ...corsHeaders, "Content-Type": "application/json" },
-                }
-              );
+              return createJsonResponse({
+                status: "paid",
+                unlocked: true,
+                purchaseId: existingPaidCheck[0].id,
+                menuId: targetMenuId,
+              });
             }
           }
 
@@ -278,18 +260,12 @@ serve(async (req) => {
           console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
         }
 
-        return new Response(
-          JSON.stringify({
-            status: "paid",
-            unlocked: true,
-            purchaseId: updated[0].id,
-            menuId: targetMenuId,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createJsonResponse({
+          status: "paid",
+          unlocked: true,
+          purchaseId: updated[0].id,
+          menuId: targetMenuId,
+        });
       } else {
         // Insert new paid row
         const { data: inserted, error: insertError } = await supabaseClient
@@ -321,18 +297,12 @@ serve(async (req) => {
               .limit(1);
 
             if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return new Response(
-                JSON.stringify({
-                  status: "paid",
-                  unlocked: true,
-                  purchaseId: existingPaidCheck[0].id,
-                  menuId: targetMenuId,
-                }),
-                {
-                  status: 200,
-                  headers: { ...corsHeaders, "Content-Type": "application/json" },
-                }
-              );
+              return createJsonResponse({
+                status: "paid",
+                unlocked: true,
+                purchaseId: existingPaidCheck[0].id,
+                menuId: targetMenuId,
+              });
             }
           }
 
@@ -358,18 +328,12 @@ serve(async (req) => {
           console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
         }
 
-        return new Response(
-          JSON.stringify({
-            status: "paid",
-            unlocked: true,
-            purchaseId: inserted[0].id,
-            menuId: targetMenuId,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createJsonResponse({
+          status: "paid",
+          unlocked: true,
+          purchaseId: inserted[0].id,
+          menuId: targetMenuId,
+        });
       }
     }
 
@@ -421,18 +385,12 @@ serve(async (req) => {
             throw new Error(`Zero rows updated for pending purchase ID ${pendingPurchase.id}`);
           }
 
-          return new Response(
-            JSON.stringify({
-              status: "paid",
-              unlocked: true,
-              purchaseId: pendingPurchase.id,
-              menuId,
-            }),
-            {
-              status: 200,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            }
-          );
+          return createJsonResponse({
+            status: "paid",
+            unlocked: true,
+            purchaseId: pendingPurchase.id,
+            menuId,
+          });
         }
       } catch (stripeErr) {
         logStep("Failed to retrieve Stripe session", {
@@ -441,23 +399,14 @@ serve(async (req) => {
       }
     }
 
-    return new Response(
-      JSON.stringify({
-        status: "unpaid",
-        unlocked: false,
-        menuId,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return createJsonResponse({
+      status: "unpaid",
+      unlocked: false,
+      menuId,
+    });
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : String(error);
     logStep("ERROR in verify-menu-purchase", { error: errorMsg });
-    return new Response(JSON.stringify({ error: errorMsg }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return createJsonResponse({ error: errorMsg }, 500);
   }
 });
