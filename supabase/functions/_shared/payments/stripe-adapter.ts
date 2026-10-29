@@ -19,7 +19,14 @@ export interface StripeLike {
     };
   };
   webhooks: {
-    constructEvent(payload: string, signature: string, secret: string): Record<string, unknown>;
+    constructEvent?(payload: string, signature: string, secret: string): Record<string, unknown>;
+    constructEventAsync(
+      payload: string,
+      signature: string,
+      secret: string,
+      tolerance?: number,
+      cryptoProvider?: unknown
+    ): Promise<Record<string, unknown>>;
   };
   refunds?: {
     create(params: { payment_intent: string; reason?: string }): Promise<{ id: string }>;
@@ -114,9 +121,16 @@ export class StripePaymentProvider implements PaymentProvider {
   async parseWebhook(
     payload: string,
     signature: string,
-    secret: string
+    secret: string,
+    cryptoProvider?: unknown
   ): Promise<NormalizedWebhookEvent> {
-    const event = this.stripe.webhooks.constructEvent(payload, signature, secret) as {
+    const event = (await this.stripe.webhooks.constructEventAsync(
+      payload,
+      signature,
+      secret,
+      undefined,
+      cryptoProvider
+    )) as {
       id: string;
       type: string;
       data: { object: Record<string, unknown> };
@@ -154,6 +168,7 @@ export class StripePaymentProvider implements PaymentProvider {
     const currency = typeof obj.currency === "string" ? obj.currency : undefined;
     const sessionId = (obj.id as string)?.startsWith("cs_") ? (obj.id as string) : undefined;
     const customerId = (obj.customer as string) || undefined;
+    const paymentStatus = (obj.payment_status as string) || (obj.status as string) || undefined;
 
     // Subscription details
     const subscriptionId =
@@ -216,6 +231,7 @@ export class StripePaymentProvider implements PaymentProvider {
         billingCycle,
         currentPeriodEnd,
         metadata,
+        paymentStatus,
       },
     };
   }

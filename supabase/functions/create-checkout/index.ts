@@ -193,24 +193,36 @@ serve(async (req) => {
           menuId: menuId,
           userId: user.id,
         },
-        success_url: returnUrl
-          ? returnUrl.includes("{CHECKOUT_SESSION_ID}")
-            ? returnUrl
-            : `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}session_id={CHECKOUT_SESSION_ID}`
-          : `${origin}/menu/${menuId}?purchase=pending&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/menu/${menuId}`,
+        success_url:
+          returnUrl ||
+          `${origin}/checkout/return?session_id={CHECKOUT_SESSION_ID}&menu_id=${menuId}`,
+        cancel_url: `${origin}/menu/${menuId}?canceled=true`,
       });
 
       // Record pending purchase
-      await serviceClient.from("menu_purchases").insert({
-        user_id: user.id,
-        menu_id: menuId,
-        provider: "stripe",
-        provider_session_id: session.id,
-        amount_cents: priceCents,
-        currency: currency.toUpperCase(),
-        status: "pending",
-      });
+      const { error: insertError } = await serviceClient
+        .from("menu_purchases")
+        .insert({
+          user_id: user.id,
+          menu_id: menuId,
+          provider: "stripe",
+          provider_session_id: session.id,
+          amount_cents: priceCents,
+          currency: currency.toUpperCase(),
+          status: "pending",
+        })
+        .select("id");
+
+      if (insertError) {
+        logStep("ERROR: Failed to record pending purchase", { error: insertError.message });
+        return new Response(
+          JSON.stringify({
+            error: `Failed to record pending purchase: ${insertError.message}`,
+            code: "database_error",
+          }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
       logStep("Menu Pass checkout session created", { sessionId: session.id, url: session.url });
 

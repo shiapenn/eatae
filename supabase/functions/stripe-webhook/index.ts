@@ -57,27 +57,70 @@ serve(async (req) => {
 
     const payload = await req.text();
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+    const cryptoProvider = Stripe.createSubtleCryptoProvider();
     const provider = new StripePaymentProvider(stripe);
 
-    const normalizedEvent = await provider.parseWebhook(payload, signature, webhookSecret);
-    logStep("Normalized event received", { id: normalizedEvent.id, type: normalizedEvent.type });
+    let normalizedEvent;
+    try {
+      normalizedEvent = await provider.parseWebhook(
+        payload,
+        signature,
+        webhookSecret,
+        cryptoProvider
+      );
+    } catch (sigErr) {
+      const sigMsg = sigErr instanceof Error ? sigErr.message : String(sigErr);
+      logStep("ERROR: Signature verification failed (returning 400)", { error: sigMsg });
+      return new Response(JSON.stringify({ error: `Signature verification failed: ${sigMsg}` }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    logStep("Normalized event received", {
+      id: normalizedEvent.id,
+      type: normalizedEvent.type,
+      sessionId: normalizedEvent.data.sessionId,
+    });
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
 
     const result = await processPaymentEvent(supabaseClient, normalizedEvent);
-    logStep("Event processed", { id: normalizedEvent.id, result });
-
-    return new Response(JSON.stringify({ received: true, status: result.status }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    logStep("Event processed", {
+      id: normalizedEvent.id,
+      sessionId: normalizedEvent.data.sessionId,
+      result,
     });
+
+    if (result.status === "failed") {
+      logStep("ERROR: Handler processing failed (returning 500 for retry)", {
+        reason: result.reason,
+      });
+      return new Response(JSON.stringify({ error: result.reason || "Handler processing failed" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(
+      JSON.stringify({
+        received: true,
+        status: result.status,
+        purchaseId: result.purchaseId,
+        subscriptionId: result.subscriptionId,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR processing webhook", { error: errorMessage });
+    logStep("ERROR processing webhook (returning 500 for Stripe retry)", { error: errorMessage });
     return new Response(JSON.stringify({ error: `Webhook handling failed: ${errorMessage}` }), {
-      status: 400,
+      status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

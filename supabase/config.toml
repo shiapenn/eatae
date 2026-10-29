@@ -15,3 +15,15 @@ verify_jwt = false
 # Requires a user JWT, which is validated inside the function.
 [functions.consume-quota]
 verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.verify-menu-purchase]
+verify_jwt = true
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false

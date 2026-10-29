@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StripePaymentProvider } from "../../supabase/functions/_shared/payments/stripe-adapter.ts";
 import {
@@ -7,7 +9,13 @@ import {
 import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/payments/types.ts";
 
 type MockSessionCreate = (params: Record<string, unknown>) => Promise<{ id: string; url: string }>;
-type MockConstructEvent = (payload: string, sig: string, secret: string) => Record<string, unknown>;
+type MockConstructEventAsync = (
+  payload: string,
+  sig: string,
+  secret: string,
+  tolerance?: number,
+  cryptoProvider?: unknown
+) => Promise<Record<string, unknown>>;
 
 interface MockStripe {
   checkout: {
@@ -16,7 +24,7 @@ interface MockStripe {
     };
   };
   webhooks: {
-    constructEvent: ReturnType<typeof vi.fn<MockConstructEvent>>;
+    constructEventAsync: ReturnType<typeof vi.fn<MockConstructEventAsync>>;
   };
 }
 
@@ -35,7 +43,7 @@ describe("Phase 4: StripePaymentProvider", () => {
         },
       },
       webhooks: {
-        constructEvent: vi.fn(),
+        constructEventAsync: vi.fn(),
       },
     };
     provider = new StripePaymentProvider(mockStripe);
@@ -79,7 +87,7 @@ describe("Phase 4: StripePaymentProvider", () => {
   });
 
   it("normalizes a checkout.session.completed event", async () => {
-    mockStripe.webhooks.constructEvent.mockReturnValue({
+    mockStripe.webhooks.constructEventAsync.mockResolvedValue({
       id: "evt_test_completed_1",
       type: "checkout.session.completed",
       data: {
@@ -106,7 +114,7 @@ describe("Phase 4: StripePaymentProvider", () => {
   });
 
   it("normalizes a subscription.deleted event for immediate downgrade", async () => {
-    mockStripe.webhooks.constructEvent.mockReturnValue({
+    mockStripe.webhooks.constructEventAsync.mockResolvedValue({
       id: "evt_sub_del_1",
       type: "customer.subscription.deleted",
       data: {
@@ -128,7 +136,7 @@ describe("Phase 4: StripePaymentProvider", () => {
   });
 
   it("normalizes customer.subscription.updated and detects tier/interval from items/metadata", async () => {
-    mockStripe.webhooks.constructEvent.mockReturnValue({
+    mockStripe.webhooks.constructEventAsync.mockResolvedValue({
       id: "evt_sub_upd_1",
       type: "customer.subscription.updated",
       data: {
@@ -256,7 +264,12 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
               eq: vi.fn((_col: string, val: string) => {
                 const existing = menuPurchases.get(val);
                 if (existing) menuPurchases.set(val, { ...existing, ...patch });
-                return Promise.resolve({ data: [existing], error: null });
+                const updatedRow = existing ? { ...existing, ...patch } : null;
+                const result = { data: updatedRow ? [updatedRow] : [], error: null };
+                return {
+                  select: vi.fn(() => Promise.resolve(result)),
+                  then: (resolve: (val: unknown) => void) => resolve(result),
+                };
               }),
             })),
             insert: vi.fn((row: Record<string, unknown>) => {
@@ -341,5 +354,51 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     expect(updatedSub?.tier).toBe("pro_host");
     expect(updatedSub?.billing_cycle).toBe("annual");
     expect(updatedSub?.status).toBe("active");
+  });
+
+  it("fails if any edge function uses synchronous constructEvent instead of constructEventAsync", () => {
+    const functionsDir = path.resolve(__dirname, "../../supabase/functions");
+
+    function scanFiles(dir: string): string[] {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...scanFiles(fullPath));
+        } else if (entry.isFile() && (entry.name.endsWith(".ts") || entry.name.endsWith(".js"))) {
+          files.push(fullPath);
+        }
+      }
+      return files;
+    }
+
+    const files = scanFiles(functionsDir);
+    const violatingFiles: { file: string; line: number; text: string }[] = [];
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, "utf-8");
+      const lines = content.split("\n");
+      lines.forEach((lineText, idx) => {
+        // Look for calls to .constructEvent(
+        // but ignore interface definitions or constructEventAsync calls
+        if (/\.constructEvent\s*\(/.test(lineText) && !/constructEventAsync/.test(lineText)) {
+          violatingFiles.push({
+            file: path.relative(functionsDir, file),
+            line: idx + 1,
+            text: lineText.trim(),
+          });
+        }
+      });
+    }
+
+    expect(
+      violatingFiles,
+      `Found forbidden synchronous constructEvent calls in edge functions. Deno SubtleCrypto requires constructEventAsync:\n${JSON.stringify(
+        violatingFiles,
+        null,
+        2
+      )}`
+    ).toEqual([]);
   });
 });

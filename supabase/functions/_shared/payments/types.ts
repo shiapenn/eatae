@@ -50,6 +50,7 @@ export interface NormalizedWebhookEvent {
     billingCycle?: string;
     currentPeriodEnd?: string | null;
     metadata?: Record<string, string>;
+    paymentStatus?: string;
     refundId?: string;
     refundReason?: string;
   };
@@ -58,6 +59,11 @@ export interface NormalizedWebhookEvent {
 export interface PaymentProvider {
   name: string;
   createCheckout(options: CreateCheckoutOptions): Promise<CheckoutResult>;
-  parseWebhook(payload: string, signature: string, secret: string): Promise<NormalizedWebhookEvent>;
+  parseWebhook(
+    payload: string,
+    signature: string,
+    secret: string,
+    cryptoProvider?: unknown
+  ): Promise<NormalizedWebhookEvent>;
   refund?(paymentRef: string, reason?: string): Promise<{ refundId: string }>;
 }

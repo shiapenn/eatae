@@ -80,14 +80,15 @@ export default function MenuView() {
 
     const reconcile = async () => {
       try {
-        const { data } = await supabase.functions.invoke("check-subscription", {
-          body: { sessionId, menuId },
+        const { data } = await supabase.functions.invoke("verify-menu-purchase", {
+          body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
         });
 
         if (!active) return;
 
-        if (data?.menuUnlocked) {
+        if (data?.unlocked || data?.status === "paid" || data?.menuUnlocked) {
           setPurchaseStatus("success");
+          setPurchased(true);
           toast.success(
             t.menuOutput?.purchaseSuccess || "Menu Pass activated! Full recipes unlocked."
           );

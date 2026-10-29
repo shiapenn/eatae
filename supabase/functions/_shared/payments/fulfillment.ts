@@ -79,9 +79,16 @@ async function handleCheckoutCompleted(
 ): Promise<FulfillmentResult> {
   const meta = event.data.metadata || {};
   const sessionId = event.data.sessionId;
+  const paymentStatus = event.data.paymentStatus ?? "paid";
+
+  // Only fulfill if payment succeeded
+  if (paymentStatus !== "paid" && paymentStatus !== "complete") {
+    console.log("[FULFILLMENT] Checkout session not paid yet", { sessionId, paymentStatus });
+    return { status: "ignored", reason: `payment_status is ${paymentStatus}` };
+  }
 
   if (meta.type === "menu_unlock" || sessionId) {
-    // Look up pending purchase by session ID
+    // 1. Look up pending purchase by session ID
     let query = db.from("menu_purchases").select("*");
     if (sessionId) {
       query = query.eq("provider_session_id", sessionId);
@@ -90,55 +97,138 @@ async function handleCheckoutCompleted(
     }
 
     const { data: purchases, error: pError } = await query;
-    if (pError || !purchases || purchases.length === 0) {
-      // If purchase row wasn't pre-created, insert a paid record directly
-      if (meta.menuId && meta.userId && sessionId) {
-        const { data: inserted } = await db
-          .from("menu_purchases")
-          .insert({
-            user_id: meta.userId,
-            menu_id: meta.menuId,
-            provider: "stripe",
-            provider_session_id: sessionId,
-            provider_payment_ref: event.data.paymentRef || null,
-            amount_cents: event.data.amountCents ?? 299,
-            currency: (event.data.currency ?? "usd").toUpperCase(),
-            status: "paid",
-            updated_at: new Date().toISOString(),
-          })
-          .select("id");
+    if (pError) {
+      console.error("[FULFILLMENT] DB query error on menu_purchases", pError);
+      throw new Error(`DB error querying menu_purchases: ${pError.message}`);
+    }
 
-        await tryEmitPurchaseEvent(db, meta.userId, meta.menuId, event.data.amountCents ?? 299);
-        return { status: "processed", purchaseId: inserted?.[0]?.id };
+    let purchase = purchases && purchases.length > 0 ? purchases[0] : null;
+
+    // Fall back to matching by session metadata (userId, menuId) if not found by sessionId
+    if (!purchase && meta.userId && meta.menuId) {
+      const { data: metaMatches } = await db
+        .from("menu_purchases")
+        .select("*")
+        .eq("user_id", meta.userId)
+        .eq("menu_id", meta.menuId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (metaMatches && metaMatches.length > 0) {
+        purchase = metaMatches[0];
       }
-      return { status: "ignored", reason: "No matching purchase row found" };
     }
 
-    const purchase = purchases[0];
-    if (purchase.status === "paid") {
-      return { status: "processed", reason: "Already fulfilled", purchaseId: purchase.id };
+    // Idempotent: if already paid, success!
+    if (purchase && purchase.status === "paid") {
+      console.log("[FULFILLMENT] Purchase already paid (idempotent)", {
+        sessionId,
+        purchaseId: purchase.id,
+      });
+      return { status: "processed", purchaseId: purchase.id };
     }
 
-    // Mark paid
-    await db
-      .from("menu_purchases")
-      .update({
-        status: "paid",
-        provider_payment_ref: event.data.paymentRef || purchase.provider_payment_ref,
-        amount_cents: event.data.amountCents ?? purchase.amount_cents,
-        currency: (event.data.currency ?? purchase.currency ?? "USD").toUpperCase(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", purchase.id);
+    if (purchase) {
+      // Update existing record
+      const { data: updated, error: uError } = await db
+        .from("menu_purchases")
+        .update({
+          status: "paid",
+          provider_session_id: sessionId || purchase.provider_session_id,
+          provider_payment_ref: event.data.paymentRef || purchase.provider_payment_ref,
+          amount_cents: event.data.amountCents ?? purchase.amount_cents,
+          currency: (event.data.currency ?? purchase.currency ?? "USD").toUpperCase(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", purchase.id)
+        .select("id, status");
 
-    await tryEmitPurchaseEvent(
-      db,
-      purchase.user_id,
-      purchase.menu_id,
-      event.data.amountCents ?? purchase.amount_cents
-    );
+      if (uError) {
+        if (
+          uError.code === "23505" ||
+          uError.message?.includes("menu_purchases_one_paid_per_menu")
+        ) {
+          console.warn(
+            "[FULFILLMENT] Unique constraint collision on paid menu, checking existing paid record",
+            {
+              menuId: purchase.menu_id,
+            }
+          );
+          const { data: existingPaid } = await db
+            .from("menu_purchases")
+            .select("id")
+            .eq("menu_id", purchase.menu_id)
+            .eq("status", "paid")
+            .limit(1);
+          if (existingPaid && existingPaid.length > 0) {
+            return { status: "processed", purchaseId: existingPaid[0].id };
+          }
+        }
+        console.error("[FULFILLMENT] DB update error on menu_purchases", uError);
+        throw new Error(`DB update error on menu_purchases: ${uError.message}`);
+      }
 
-    return { status: "processed", purchaseId: purchase.id };
+      if (!updated || updated.length === 0) {
+        throw new Error(`Zero rows updated on menu_purchases for ID ${purchase.id}`);
+      }
+
+      console.log("[FULFILLMENT] Successfully marked purchase paid", {
+        sessionId,
+        purchaseId: purchase.id,
+        updateResult: updated,
+      });
+
+      await tryEmitPurchaseEvent(
+        db,
+        purchase.user_id,
+        purchase.menu_id,
+        event.data.amountCents ?? purchase.amount_cents
+      );
+
+      return { status: "processed", purchaseId: purchase.id };
+    } else if (meta.menuId && meta.userId && sessionId) {
+      // Purchase row wasn't pre-created: insert directly
+      const { data: inserted, error: iError } = await db
+        .from("menu_purchases")
+        .insert({
+          user_id: meta.userId,
+          menu_id: meta.menuId,
+          provider: "stripe",
+          provider_session_id: sessionId,
+          provider_payment_ref: event.data.paymentRef || null,
+          amount_cents: event.data.amountCents ?? 299,
+          currency: (event.data.currency ?? "usd").toUpperCase(),
+          status: "paid",
+          updated_at: new Date().toISOString(),
+        })
+        .select("id, status");
+
+      if (iError) {
+        if (iError.code === "23505") {
+          const { data: existingPaid } = await db
+            .from("menu_purchases")
+            .select("id")
+            .eq("menu_id", meta.menuId)
+            .eq("status", "paid")
+            .limit(1);
+          if (existingPaid && existingPaid.length > 0) {
+            return { status: "processed", purchaseId: existingPaid[0].id };
+          }
+        }
+        console.error("[FULFILLMENT] DB insert error on menu_purchases", iError);
+        throw new Error(`DB insert error on menu_purchases: ${iError.message}`);
+      }
+
+      console.log("[FULFILLMENT] Successfully inserted paid purchase", {
+        sessionId,
+        purchaseId: inserted?.[0]?.id,
+      });
+
+      await tryEmitPurchaseEvent(db, meta.userId, meta.menuId, event.data.amountCents ?? 299);
+      return { status: "processed", purchaseId: inserted?.[0]?.id };
+    }
+
+    return { status: "ignored", reason: "No matching purchase row found" };
   }
 
   return { status: "ignored", reason: "Non-menu checkout" };
