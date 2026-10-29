@@ -59,7 +59,9 @@
     "saveMenu": "保存菜单",
     "exportPdf": "导出 PDF",
     "footerGenerated": "由 Eatae 生成",
-    "purchased": "已购买"
+    "purchased": "已购买",
+    "purchaseSuccess": "单次通行证已激活！完整食谱与 PDF 导出已解锁。",
+    "purchasePending": "Stripe 正在确认支付，确认后食谱与导出将自动解锁。"
   },
   "library": {
     "title": "我的菜单",

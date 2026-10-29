@@ -64,6 +64,26 @@ export default function AccountBilling() {
     let active = true;
     async function loadPurchases() {
       try {
+        // Auto-reconcile pending purchases if any
+        const { data: pendingRows } = await supabase
+          .from("menu_purchases")
+          .select("menu_id")
+          .eq("user_id", userId)
+          .eq("status", "pending")
+          .limit(3);
+
+        if (pendingRows && pendingRows.length > 0) {
+          for (const p of pendingRows) {
+            if (p.menu_id) {
+              await supabase.functions
+                .invoke("verify-menu-purchase", {
+                  body: { menuId: p.menu_id },
+                })
+                .catch(() => null);
+            }
+          }
+        }
+
         const { data, error } = await supabase
           .from("menu_purchases")
           .select(

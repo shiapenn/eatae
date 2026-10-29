@@ -11,7 +11,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,6 +58,58 @@ export default function MenuView() {
   const [purchased, setPurchased] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
+  const [searchParams] = useSearchParams();
+  const purchaseParam = searchParams.get("purchase");
+
+  // Reconcile Stripe purchase return (?purchase=pending)
+  useEffect(() => {
+    if (authLoading || !user || !menuId || purchaseParam !== "pending") return;
+
+    let active = true;
+    let pollCount = 0;
+    const maxPolls = 5;
+
+    const reconcile = async () => {
+      try {
+        const { data } = await supabase.functions.invoke("verify-menu-purchase", {
+          body: { menuId },
+        });
+
+        if (!active) return;
+
+        if (data?.unlocked || data?.status === "paid") {
+          toast.success(
+            t.menuOutput?.purchaseSuccess || "Menu Pass activated! Full recipes unlocked."
+          );
+          navigate(`/menu/${menuId}`, { replace: true });
+          setRetryCount((c) => c + 1);
+          return;
+        }
+
+        pollCount++;
+        if (pollCount < maxPolls && active) {
+          setTimeout(reconcile, 1500);
+        } else if (active) {
+          toast.info(
+            t.menuOutput?.purchasePending ||
+              "Your payment is being confirmed. Recipes will unlock automatically."
+          );
+          navigate(`/menu/${menuId}`, { replace: true });
+          setRetryCount((c) => c + 1);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to verify menu purchase:", err);
+        navigate(`/menu/${menuId}`, { replace: true });
+      }
+    };
+
+    void reconcile();
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, menuId, purchaseParam, navigate, t]);
 
   // Fetch menu data
   useEffect(() => {

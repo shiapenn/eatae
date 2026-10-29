@@ -6,7 +6,17 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Plus, Calendar, Users, Trash2, Loader2, ChefHat, MapPin, Clock } from "lucide-react";
+import {
+  Plus,
+  Calendar,
+  Users,
+  Trash2,
+  Loader2,
+  ChefHat,
+  MapPin,
+  Clock,
+  BadgeCheck,
+} from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 import { CURRENCIES, GeneratedMenu, MenuInput } from "@/types/menu";
@@ -37,6 +47,7 @@ export default function MenuLibrary() {
   const { user, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
   const [menus, setMenus] = useState<SavedMenu[]>([]);
+  const [purchasedMenuIds, setPurchasedMenuIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -58,15 +69,31 @@ export default function MenuLibrary() {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
-        .from("saved_menus")
-        .select("*")
-        .eq("user_id", user.id) // Only fetch user's own menus
-        .eq("status", "saved") // Only show saved menus, not drafts
-        .order("created_at", { ascending: false });
+      const [menusRes, purchasesRes] = await Promise.all([
+        supabase
+          .from("saved_menus")
+          .select("*")
+          .eq("user_id", user.id) // Only fetch user's own menus
+          .eq("status", "saved") // Only show saved menus, not drafts
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("menu_purchases")
+          .select("menu_id")
+          .eq("user_id", user.id)
+          .eq("status", "paid"),
+      ]);
 
-      if (error) throw error;
-      setMenus((data || []) as unknown as SavedMenu[]);
+      if (menusRes.error) throw menusRes.error;
+      setMenus((menusRes.data || []) as unknown as SavedMenu[]);
+
+      if (!purchasesRes.error && purchasesRes.data) {
+        const idSet = new Set(
+          purchasesRes.data
+            .map((p) => p.menu_id)
+            .filter((id): id is string => typeof id === "string" && Boolean(id))
+        );
+        setPurchasedMenuIds(idSet);
+      }
     } catch (error) {
       console.error("Error fetching menus:", error);
       toast.error("Failed to load menus");
@@ -190,7 +217,7 @@ export default function MenuLibrary() {
                     {/* Top: Title, Badge, and Delete */}
                     <div className="flex items-start justify-between gap-2 sm:gap-4">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
+                        <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                           {menu.carte_blanche_symbol && (
                             <span className="text-base sm:text-xl flex-shrink-0">
                               {menu.carte_blanche_symbol}
@@ -206,6 +233,15 @@ export default function MenuLibrary() {
                           >
                             {menu.menu_name}
                           </h2>
+                          {purchasedMenuIds.has(menu.id) && (
+                            <span
+                              data-testid="library-menu-purchased-badge"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-gold bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
+                            >
+                              <BadgeCheck className="w-3 h-3 text-gold" />
+                              {t.menuOutput.purchased}
+                            </span>
+                          )}
                         </div>
                         {/* Show carte blanche phrase if different from menu_name */}
                         {menu.carte_blanche_phrase &&

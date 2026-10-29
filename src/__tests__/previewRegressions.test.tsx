@@ -18,6 +18,7 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => state.navigate,
   useLocation: () => ({ state: { startInput: true } }),
   useParams: () => ({ menuId: "old-saved-menu" }),
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { functions: { invoke: state.invoke } },
