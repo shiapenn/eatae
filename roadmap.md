@@ -5,9 +5,10 @@
 - [x] Apply exact repository migration 0022 and verify column/backfill/indexes: six of six title snapshots populated, two indexes present. Cloud tool recorded byte-identical SQL as 0018_phase8_menu_title_snapshot.sql; original 0022 retained.
 - [x] Deploy five requested functions and verify `v=phase8-polish-v2` in each live log at 07:27:52–07:27:57 UTC; zero checkout sessions.
 - [x] Publish frontend and confirm live `Eatae · 20261029-phase8-polish-v2` stamp at eatae.xyz in a real browser. Latest automatic typecheck reports errors; do not imply CI/build green from successful publication.
-- [ ] BLOCKED at step 4: first owner-browser menu open returns 404/Menu Not Found. Frost on Bough was already status=deleted before the migration and remains unchanged; need a saved entitled menu ID. First open 1214.4ms; server content 92.6ms/total 234.6ms. Five-run benchmark not performed.
-- [ ] Steps 5–6 NOT RUN per stop-on-failure instruction: PROVENANCE screenshots and Billing default/hover comparison await a usable menu and permission to resume.
-- [ ] Step 7 NOT RUN per stop-on-failure instruction: exact three Antigravity queries not found in repo; need the report/query text before EXPLAIN/RLS reporting.
+- [ ] Resume step 4 with purchased menu cd61573e-2ac3-48d5-a43f-7dc298ca15cd: five runs, cold first load after ten minutes idle then four warm; report navigation, actual menu-content network duration, slowest requests and server timing logs.
+- [ ] Steps 5–6: long-recipe PROVENANCE screenshots at 1440x900, 1024x700, 375x667 and Billing View Menu/Change Plan default/hover comparison.
+- [ ] Database read-only checks: list all applied migration names with hash reconciliation; explain existing deleted enum/button/RPC behavior; run three supplied EXPLAIN ANALYZE BUFFERS VERBOSE queries with owner/target IDs; list saved_menus/menu_purchases RLS policies.
+- [ ] Preserve all menus and purchases without deletes, restores, sharing changes, checkout sessions or record modifications; update handover last with measured results and verification limits.
 - [x] Record deployment results, existing deleted menu and typecheck failures in handover; no protected menu changes, restoration, purchase status/session changes, or checkout sessions.
 
 ## Documentation handover (no product changes)
