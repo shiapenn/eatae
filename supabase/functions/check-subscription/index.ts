@@ -94,9 +94,6 @@ serve(async (req) => {
     const reqSessionId = (body.sessionId || body.session_id) as string | undefined;
     const reqMenuId = (body.menuId || body.menu_id) as string | undefined;
 
-    let menuUnlocked = false;
-    let reconciledMenuId: string | null = null;
-
     // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
     if (reqSessionId) {
       logStep("Checking explicit Stripe checkout session", { sessionId: reqSessionId });
