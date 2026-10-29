@@ -149,7 +149,7 @@ export function useMenuOutputActions({
           item_type: "menu_pass",
           menuId: id,
           menu_id: id,
-          returnUrl: `${window.location.origin}/menu/${id}?purchase=pending`,
+          returnUrl: `${window.location.origin}/menu/${id}?purchase=pending&session_id={CHECKOUT_SESSION_ID}`,
         },
       });
       if (error || data?.error || !data?.url) {

@@ -51,6 +51,8 @@ serve(async (req) => {
           billingCycle: null,
           subscriptionEnd: null,
           cancelAtPeriodEnd: false,
+          menuUnlocked,
+          reconciledMenuId,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -72,6 +74,8 @@ serve(async (req) => {
           billingCycle: null,
           subscriptionEnd: null,
           cancelAtPeriodEnd: false,
+          menuUnlocked,
+          reconciledMenuId,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -84,6 +88,121 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
+    // Optional body params for menu checkout reconciliation
+    const body = await req.json().catch(() => ({}));
+    const reqSessionId = (body.sessionId || body.session_id) as string | undefined;
+    const reqMenuId = (body.menuId || body.menu_id) as string | undefined;
+
+    let menuUnlocked = false;
+    let reconciledMenuId: string | null = null;
+
+    // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
+    if (reqSessionId) {
+      logStep("Checking explicit Stripe checkout session", { sessionId: reqSessionId });
+      try {
+        const session = await stripe.checkout.sessions.retrieve(reqSessionId);
+        if (session.payment_status === "paid" || session.status === "complete") {
+          const targetMenuId =
+            reqMenuId ||
+            (session.metadata?.menuId as string) ||
+            (session.metadata?.menu_id as string);
+
+          if (targetMenuId) {
+            const { data: existing } = await supabaseClient
+              .from("menu_purchases")
+              .select("id")
+              .eq("provider_session_id", session.id)
+              .limit(1);
+
+            if (existing && existing.length > 0) {
+              await supabaseClient
+                .from("menu_purchases")
+                .update({
+                  status: "paid",
+                  provider_payment_ref: (session.payment_intent as string) || null,
+                  amount_cents: session.amount_total ?? 299,
+                  currency: (session.currency ?? "usd").toUpperCase(),
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", existing[0].id);
+            } else {
+              await supabaseClient.from("menu_purchases").insert({
+                user_id: user.id,
+                menu_id: targetMenuId,
+                provider: "stripe",
+                provider_session_id: session.id,
+                provider_payment_ref: (session.payment_intent as string) || null,
+                amount_cents: session.amount_total ?? 299,
+                currency: (session.currency ?? "usd").toUpperCase(),
+                status: "paid",
+                updated_at: new Date().toISOString(),
+              });
+            }
+            menuUnlocked = true;
+            reconciledMenuId = targetMenuId;
+            logStep("Menu purchase marked paid from explicit session", { menuId: targetMenuId });
+          }
+        }
+      } catch (sessErr) {
+        logStep("Error retrieving session", { error: String(sessErr) });
+      }
+    }
+
+    // 2. Check and reconcile pending purchases in local database
+    const { data: pendingPurchases } = await supabaseClient
+      .from("menu_purchases")
+      .select("id, provider_session_id, menu_id")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (pendingPurchases && pendingPurchases.length > 0) {
+      for (const p of pendingPurchases) {
+        if (p.provider_session_id) {
+          try {
+            const s = await stripe.checkout.sessions.retrieve(p.provider_session_id);
+            if (s.payment_status === "paid" || s.status === "complete") {
+              await supabaseClient
+                .from("menu_purchases")
+                .update({
+                  status: "paid",
+                  provider_payment_ref: (s.payment_intent as string) || null,
+                  amount_cents: s.amount_total ?? 299,
+                  currency: (s.currency ?? "usd").toUpperCase(),
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", p.id);
+
+              if (reqMenuId && p.menu_id === reqMenuId) {
+                menuUnlocked = true;
+                reconciledMenuId = p.menu_id;
+              }
+              logStep("Pending purchase reconciled to paid", { id: p.id, menuId: p.menu_id });
+            }
+          } catch {
+            // continue
+          }
+        }
+      }
+    }
+
+    // 3. If reqMenuId was provided and still not unlocked, check if it's already paid in DB
+    if (reqMenuId && !menuUnlocked) {
+      const { data: paidCheck } = await supabaseClient
+        .from("menu_purchases")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("menu_id", reqMenuId)
+        .eq("status", "paid")
+        .limit(1);
+
+      if (paidCheck && paidCheck.length > 0) {
+        menuUnlocked = true;
+        reconciledMenuId = reqMenuId;
+      }
+    }
 
     // Find Stripe customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
@@ -113,6 +232,8 @@ serve(async (req) => {
           billingCycle: null,
           subscriptionEnd: null,
           cancelAtPeriodEnd: false,
+          menuUnlocked,
+          reconciledMenuId,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -162,6 +283,8 @@ serve(async (req) => {
           billingCycle: null,
           subscriptionEnd: null,
           cancelAtPeriodEnd: false,
+          menuUnlocked,
+          reconciledMenuId,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -241,7 +364,9 @@ serve(async (req) => {
         subscriptionEnd,
         cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
         status: activeSubscription.status,
-        subscriptionId: activeSubscription.id, // Include subscription ID for portal flows
+        subscriptionId: activeSubscription.id,
+        menuUnlocked,
+        reconciledMenuId,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

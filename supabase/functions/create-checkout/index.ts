@@ -193,7 +193,11 @@ serve(async (req) => {
           menuId: menuId,
           userId: user.id,
         },
-        success_url: returnUrl || `${origin}/menu/${menuId}?purchase=pending`,
+        success_url: returnUrl
+          ? returnUrl.includes("{CHECKOUT_SESSION_ID}")
+            ? returnUrl
+            : `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}session_id={CHECKOUT_SESSION_ID}`
+          : `${origin}/menu/${menuId}?purchase=pending&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/menu/${menuId}`,
       });
 

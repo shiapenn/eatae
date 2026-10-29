@@ -23,8 +23,9 @@ import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Loader2 } from "lucide-react";
+import { Loader2, BadgeCheck, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 
 type MenuStatus = "saved";
@@ -48,7 +49,7 @@ export default function MenuView() {
   const { menuId } = useParams<{ menuId: string }>();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"not_found" | "unavailable" | null>(null);
@@ -60,28 +61,36 @@ export default function MenuView() {
   const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signup");
   const [searchParams] = useSearchParams();
   const purchaseParam = searchParams.get("purchase");
+  const sessionId = searchParams.get("session_id");
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(Boolean(purchaseParam === "pending"));
+  const [purchaseStatus, setPurchaseStatus] = useState<"verifying" | "success" | "pending">(
+    "verifying"
+  );
 
   // Reconcile Stripe purchase return (?purchase=pending)
   useEffect(() => {
     if (authLoading || !user || !menuId || purchaseParam !== "pending") return;
 
+    setPurchaseModalOpen(true);
+    setPurchaseStatus("verifying");
+
     let active = true;
     let pollCount = 0;
-    const maxPolls = 5;
+    const maxPolls = 6;
 
     const reconcile = async () => {
       try {
-        const { data } = await supabase.functions.invoke("verify-menu-purchase", {
-          body: { menuId },
+        const { data } = await supabase.functions.invoke("check-subscription", {
+          body: { sessionId, menuId },
         });
 
         if (!active) return;
 
-        if (data?.unlocked || data?.status === "paid") {
+        if (data?.menuUnlocked) {
+          setPurchaseStatus("success");
           toast.success(
             t.menuOutput?.purchaseSuccess || "Menu Pass activated! Full recipes unlocked."
           );
-          navigate(`/menu/${menuId}`, { replace: true });
           setRetryCount((c) => c + 1);
           return;
         }
@@ -90,17 +99,13 @@ export default function MenuView() {
         if (pollCount < maxPolls && active) {
           setTimeout(reconcile, 1500);
         } else if (active) {
-          toast.info(
-            t.menuOutput?.purchasePending ||
-              "Your payment is being confirmed. Recipes will unlock automatically."
-          );
-          navigate(`/menu/${menuId}`, { replace: true });
+          setPurchaseStatus("pending");
           setRetryCount((c) => c + 1);
         }
       } catch (err) {
         if (!active) return;
         console.error("Failed to verify menu purchase:", err);
-        navigate(`/menu/${menuId}`, { replace: true });
+        setPurchaseStatus("pending");
       }
     };
 
@@ -109,7 +114,7 @@ export default function MenuView() {
     return () => {
       active = false;
     };
-  }, [authLoading, user, menuId, purchaseParam, navigate, t]);
+  }, [authLoading, user, menuId, purchaseParam, sessionId, t]);
 
   // Fetch menu data
   useEffect(() => {
@@ -315,6 +320,114 @@ export default function MenuView() {
       <LegalFooter />
 
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authModalMode} />
+
+      {/* Purchase Confirmation / Full Recipes Unlocked Dialog */}
+      <Dialog
+        open={purchaseModalOpen}
+        onOpenChange={(open) => {
+          setPurchaseModalOpen(open);
+          if (!open && purchaseParam) {
+            navigate(`/menu/${menuId}`, { replace: true });
+          }
+        }}
+      >
+        <DialogContent className="max-w-md p-6 text-center">
+          {purchaseStatus === "verifying" && (
+            <div className="py-6 flex flex-col items-center gap-4">
+              <Loader2 className="w-10 h-10 animate-spin text-gold" />
+              <DialogTitle className="text-xl font-serif text-charcoal">
+                {language === "zh" ? "正在确认您的菜单通行证..." : "Confirming Your Menu Pass..."}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-stone max-w-xs">
+                {language === "zh"
+                  ? "正在与 Stripe 确认支付状态，激活此菜单的永久完整食谱与 PDF 导出权限。"
+                  : "Connecting with Stripe to activate permanent access to full recipes and high-res vector PDF export."}
+              </DialogDescription>
+            </div>
+          )}
+
+          {purchaseStatus === "success" && (
+            <div className="py-4 flex flex-col items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-gold/10 border border-gold/30 flex items-center justify-center text-gold">
+                <BadgeCheck className="w-8 h-8 text-gold" />
+              </div>
+              <DialogTitle className="text-2xl font-serif text-charcoal">
+                {language === "zh" ? "完整食谱已解锁！" : "Full Recipes Unlocked!"}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-stone max-w-xs leading-relaxed">
+                {language === "zh"
+                  ? "您的永久菜单通行证已生效。此菜单的所有详细制作步骤与矢量 PDF 导出均已永久可用。"
+                  : "Your permanent Menu Pass is active. You now have unlimited access to full recipes and high-res vector PDF export for this menu."}
+              </DialogDescription>
+              <div className="w-full bg-gold/5 border border-gold/15 rounded-lg p-3 my-1 text-left text-xs text-charcoal/90 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                  <span>
+                    {language === "zh"
+                      ? "完整主厨技巧与制作步骤"
+                      : "Complete step-by-step cooking techniques"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                  <span>
+                    {language === "zh"
+                      ? "高清矢量 A4 PDF 导出"
+                      : "High-resolution vector A4 PDF export"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                  <span>
+                    {language === "zh"
+                      ? "永久所有权，无任何周期订阅费用"
+                      : "Permanent lifetime access — no recurring fees"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col w-full gap-2 mt-2">
+                <Button
+                  variant="hero"
+                  className="w-full"
+                  onClick={() => {
+                    setPurchaseModalOpen(false);
+                    navigate(`/menu/${menuId}`, { replace: true });
+                    window.scrollTo({ top: 380, behavior: "smooth" });
+                  }}
+                >
+                  {language === "zh" ? "查看完整食谱" : "View Full Recipes"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {purchaseStatus === "pending" && (
+            <div className="py-4 flex flex-col items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-stone/10 flex items-center justify-center text-stone">
+                <Clock className="w-6 h-6 text-stone" />
+              </div>
+              <DialogTitle className="text-xl font-serif text-charcoal">
+                {language === "zh" ? "支付确认中" : "Payment Processing"}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-stone max-w-xs">
+                {language === "zh"
+                  ? "Stripe 正在处理您的支付。确认完成后，食谱与 PDF 导出将自动解锁。"
+                  : "Your payment was received and is being confirmed by Stripe. Recipes will unlock automatically once confirmed."}
+              </DialogDescription>
+              <Button
+                variant="outline"
+                className="w-full mt-2"
+                onClick={() => {
+                  setPurchaseModalOpen(false);
+                  navigate(`/menu/${menuId}`, { replace: true });
+                }}
+              >
+                {language === "zh" ? "我知道了" : "Got it"}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
