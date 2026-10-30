@@ -39,6 +39,7 @@ function setup(missing = false) {
     exports: {},
     Request,
     Response,
+    Error,
     console: { log: vi.fn() },
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
