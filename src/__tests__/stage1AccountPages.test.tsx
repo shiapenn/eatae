@@ -12,13 +12,14 @@ import MenuLibrary from "@/pages/MenuLibrary";
 
 const mocks = vi.hoisted(() => ({
   signedIn: true,
+  user: { id: "owner" },
   from: vi.fn(),
   remove: vi.fn(),
   refresh: vi.fn(),
   purchases: vi.fn(),
 }));
 vi.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: mocks.signedIn ? { id: "owner" } : null, loading: false }),
+  useAuth: () => ({ user: mocks.signedIn ? mocks.user : null, loading: false }),
 }));
 vi.mock("@/hooks/useSubscription", () => ({
   useSubscription: () => ({
