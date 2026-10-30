@@ -38,7 +38,12 @@ export default function AccountBilling() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
 
-  const { data: purchases = [], isPending: purchasesLoading, isError: purchasesError, refetch: reloadPurchases } = usePurchasedMenus(user?.id);
+  const {
+    data: purchases = [],
+    isPending: purchasesLoading,
+    isError: purchasesError,
+    refetch: reloadPurchases,
+  } = usePurchasedMenus(user?.id);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -224,194 +229,203 @@ export default function AccountBilling() {
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-          <div className="space-y-6">
-            {/* Status alerts for past_due or canceled subscriptions */}
-            {isPastDue && (
-              <Alert variant="destructive" className="border-destructive/30">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>{isZh ? "订阅扣费失败" : "Payment Past Due"}</AlertTitle>
-                <AlertDescription className="space-y-2">
-                  <p>
-                    {isZh
-                      ? "您的订阅扣费未能成功完成。请更新支付方式以恢复完整食谱查看与高清 PDF 导出权益。"
-                      : "Your subscription payment could not be processed. Please update your payment method to restore full access."}
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-destructive text-destructive hover:bg-destructive/10"
-                    onClick={() => openCustomerPortal(window.location.origin + "/account/billing")}
-                  >
-                    {isZh ? "更新支付方式" : "Update Payment Method"}
-                  </Button>
-                </AlertDescription>
-              </Alert>
+      <div className="space-y-6">
+        {/* Status alerts for past_due or canceled subscriptions */}
+        {isPastDue && (
+          <Alert variant="destructive" className="border-destructive/30">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>{isZh ? "订阅扣费失败" : "Payment Past Due"}</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>
+                {isZh
+                  ? "您的订阅扣费未能成功完成。请更新支付方式以恢复完整食谱查看与高清 PDF 导出权益。"
+                  : "Your subscription payment could not be processed. Please update your payment method to restore full access."}
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-destructive text-destructive hover:bg-destructive/10"
+                onClick={() => openCustomerPortal(window.location.origin + "/account/billing")}
+              >
+                {isZh ? "更新支付方式" : "Update Payment Method"}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {isCanceled && (
+          <Alert className="border-gold/30 bg-card">
+            <AlertCircle className="h-4 w-4 text-gold" />
+            <AlertTitle>{isZh ? "订阅已取消" : "Subscription Canceled"}</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>
+                {isZh
+                  ? "您的会员订阅已取消，账户当前已转为免费方案。您可随时重新订阅。"
+                  : "Your subscription was canceled and your account has reverted to the Free plan."}
+              </p>
+              <Button size="sm" variant="outline" onClick={() => setShowChangePlanModal(true)}>
+                {isZh ? "重新订阅" : "Reactivate Subscription"}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Current Plan Summary */}
+        <AccountSection>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-gold" />
+              <h2 className="text-lg font-medium text-charcoal">
+                {t.changePlan?.currentPlan || "Current Plan"}
+              </h2>
+            </div>
+            {tierConfig?.popular && (
+              <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
+                {t.pricing?.mostPopular || "Most Popular"}
+              </span>
             )}
-
-            {isCanceled && (
-              <Alert className="border-gold/30 bg-card">
-                <AlertCircle className="h-4 w-4 text-gold" />
-                <AlertTitle>{isZh ? "订阅已取消" : "Subscription Canceled"}</AlertTitle>
-                <AlertDescription className="space-y-2">
-                  <p>
-                    {isZh
-                      ? "您的会员订阅已取消，账户当前已转为免费方案。您可随时重新订阅。"
-                      : "Your subscription was canceled and your account has reverted to the Free plan."}
-                  </p>
-                  <Button size="sm" variant="outline" onClick={() => setShowChangePlanModal(true)}>
-                    {isZh ? "重新订阅" : "Reactivate Subscription"}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Current Plan Summary */}
-            <AccountSection>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-gold" />
-                  <h2 className="text-lg font-medium text-charcoal">
-                    {t.changePlan?.currentPlan || "Current Plan"}
-                  </h2>
-                </div>
-                {tierConfig?.popular && (
-                  <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
-                    {t.pricing?.mostPopular || "Most Popular"}
-                  </span>
-                )}
-              </div>
-
-              {subLoading ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="w-5 h-5 animate-spin text-gold" />
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-1">
-                    <p className="text-xl font-serif text-charcoal">
-                      {planSummary.name} • {planSummary.price}
-                    </p>
-                    {planSummary.renewal && (
-                      <p className="text-sm text-muted-foreground">{planSummary.renewal}</p>
-                    )}
-                    <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
-                  </div>
-
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => setShowChangePlanModal(true)}
-                      disabled={stripeLoading}
-                    >
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                      {t.changePlan?.title || "Change Plan"}
-                    </Button>
-                    {isPaidTier && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setShowCancelModal(true)}
-                        disabled={stripeLoading}
-                      >
-                        {t.cancellation?.title || "Cancel Subscription"}
-                      </Button>
-                    )}
-                  </div>
-                </>
-              )}
-            </AccountSection>
-
-            {/* Usage Warning Banner */}
-            {usageWarning && usageWarning.upgradeTo && (
-              <Alert className="border-gold/30 bg-card">
-                <AlertCircle className="h-4 w-4 text-gold" />
-                <AlertTitle className="text-charcoal">Approaching Limits</AlertTitle>
-                <AlertDescription className="text-muted-foreground">
-                  {usageWarning.message}
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
-                    onClick={() => setShowChangePlanModal(true)}
-                  >
-                    Upgrade to {usageWarning.upgradeTo} for more →
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Weekly Usage Section */}
-            {usage && limits && (
-              <AccountSection>
-                <h2 className="text-lg font-medium text-charcoal">
-                  {t.billing?.usageThisWeek || "USAGE THIS WEEK"}
-                </h2>
-                <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-                <p className="text-xs text-stone">
-                  {t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}
-                </p>
-              </AccountSection>
-            )}
-
-            {/* Purchased Menus Section (Replaces legacy Storage Limits) */}
-            <AccountSection>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ShoppingBag className="w-5 h-5 text-gold" />
-                  <AccountHeading>{t.purchasedMenus.receiptsTitle}</AccountHeading>
-                </div>
-                {purchases.length > 0 && (
-                  <span className="text-xs text-stone">
-                    {purchases.length}{" "}
-                    {purchases.length === 1 ? (isZh ? "份" : "menu") : isZh ? "份" : "menus"}
-                  </span>
-                )}
-              </div>
-
-              {purchasesLoading ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="w-5 h-5 animate-spin text-gold" />
-                </div>
-              ) : purchasesError ? (
-                <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{t.purchasedMenus.loadFailed}</p><Button variant="outline" size="sm" onClick={() => void reloadPurchases()}>{t.common.retry}</Button></div>
-              ) : purchases.length === 0 ? (
-                <p className="text-sm text-stone">
-                  {t.purchasedMenus.receiptsEmpty}
-                </p>
-              ) : (
-                <div className="divide-y divide-stone/10 text-sm">
-                  {purchases.map((purchase) => (
-                    <div
-                      key={purchase.id}
-                      className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-medium text-charcoal break-words">
-                            {purchasedMenuTitle(purchase) || t.purchasedMenus.menuPass}
-                          </p>
-                          {isDeletedPurchase(purchase) && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] px-1.5 py-0 border-stone/20 text-stone"
-                            >
-                              {t.purchasedMenus.deleted}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-stone">
-                          {new Date(purchase.created_at).toLocaleDateString(isZh ? "zh-CN" : "en-US")} • {new Intl.NumberFormat(isZh ? "zh-CN" : "en-US", { style: "currency", currency: purchase.currency }).format(purchase.amount_cents / 100)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <Button variant="link" asChild className="h-auto p-0"><Link to="/account/purchased-menus">{t.purchasedMenus.manage}</Link></Button>
-            </AccountSection>
           </div>
+
+          {subLoading ? (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="w-5 h-5 animate-spin text-gold" />
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <p className="text-xl font-serif text-charcoal">
+                  {planSummary.name} • {planSummary.price}
+                </p>
+                {planSummary.renewal && (
+                  <p className="text-sm text-muted-foreground">{planSummary.renewal}</p>
+                )}
+                <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setShowChangePlanModal(true)}
+                  disabled={stripeLoading}
+                >
+                  <TrendingUp className="w-4 h-4 mr-1" />
+                  {t.changePlan?.title || "Change Plan"}
+                </Button>
+                {isPaidTier && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setShowCancelModal(true)}
+                    disabled={stripeLoading}
+                  >
+                    {t.cancellation?.title || "Cancel Subscription"}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </AccountSection>
+
+        {/* Usage Warning Banner */}
+        {usageWarning && usageWarning.upgradeTo && (
+          <Alert className="border-gold/30 bg-card">
+            <AlertCircle className="h-4 w-4 text-gold" />
+            <AlertTitle className="text-charcoal">Approaching Limits</AlertTitle>
+            <AlertDescription className="text-muted-foreground">
+              {usageWarning.message}
+              <Button
+                variant="link"
+                className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
+                onClick={() => setShowChangePlanModal(true)}
+              >
+                Upgrade to {usageWarning.upgradeTo} for more →
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Weekly Usage Section */}
+        {usage && limits && (
+          <AccountSection>
+            <h2 className="text-lg font-medium text-charcoal">
+              {t.billing?.usageThisWeek || "USAGE THIS WEEK"}
+            </h2>
+            <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
+            <p className="text-xs text-stone">
+              {t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}
+            </p>
+          </AccountSection>
+        )}
+
+        {/* Purchased Menus Section (Replaces legacy Storage Limits) */}
+        <AccountSection>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-gold" />
+              <AccountHeading>{t.purchasedMenus.receiptsTitle}</AccountHeading>
+            </div>
+            {purchases.length > 0 && (
+              <span className="text-xs text-stone">
+                {purchases.length}{" "}
+                {purchases.length === 1 ? (isZh ? "份" : "menu") : isZh ? "份" : "menus"}
+              </span>
+            )}
+          </div>
+
+          {purchasesLoading ? (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="w-5 h-5 animate-spin text-gold" />
+            </div>
+          ) : purchasesError ? (
+            <div role="alert" className="space-y-2">
+              <p className="text-sm text-destructive">{t.purchasedMenus.loadFailed}</p>
+              <Button variant="outline" size="sm" onClick={() => void reloadPurchases()}>
+                {t.common.retry}
+              </Button>
+            </div>
+          ) : purchases.length === 0 ? (
+            <p className="text-sm text-stone">{t.purchasedMenus.receiptsEmpty}</p>
+          ) : (
+            <div className="divide-y divide-stone/10 text-sm">
+              {purchases.map((purchase) => (
+                <div
+                  key={purchase.id}
+                  className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-medium text-charcoal break-words">
+                        {purchasedMenuTitle(purchase) || t.purchasedMenus.menuPass}
+                      </p>
+                      {isDeletedPurchase(purchase) && (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] px-1.5 py-0 border-stone/20 text-stone"
+                        >
+                          {t.purchasedMenus.deleted}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-stone">
+                      {new Date(purchase.created_at).toLocaleDateString(isZh ? "zh-CN" : "en-US")} •{" "}
+                      {new Intl.NumberFormat(isZh ? "zh-CN" : "en-US", {
+                        style: "currency",
+                        currency: purchase.currency,
+                      }).format(purchase.amount_cents / 100)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <Button variant="link" asChild className="h-auto p-0">
+            <Link to="/account/purchased-menus">{t.purchasedMenus.manage}</Link>
+          </Button>
+        </AccountSection>
+      </div>
 
       {/* Change Plan Modal */}
       <ChangePlanModal

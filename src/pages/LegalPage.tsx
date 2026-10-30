@@ -208,17 +208,20 @@ export default function LegalPage() {
                     </div>
                   </section>
                 ))}
-                {["terms", "privacy", "refund"].includes(legalType) && selectedVersion === latestVersion && (
-                  <section className="space-y-3">
-                    <h2 className="font-serif text-xl font-semibold text-foreground">{t.retentionPolicy.heading}</h2>
-                    <div className="text-sm text-muted-foreground leading-relaxed space-y-3">
-                      <p>{t.retentionPolicy.paid}</p>
-                      <p>{t.retentionPolicy.unpaid}</p>
-                      <p>{t.retentionPolicy.receipts}</p>
-                      <p>{t.retentionPolicy.account}</p>
-                    </div>
-                  </section>
-                )}
+                {["terms", "privacy", "refund"].includes(legalType) &&
+                  selectedVersion === latestVersion && (
+                    <section className="space-y-3">
+                      <h2 className="font-serif text-xl font-semibold text-foreground">
+                        {t.retentionPolicy.heading}
+                      </h2>
+                      <div className="text-sm text-muted-foreground leading-relaxed space-y-3">
+                        <p>{t.retentionPolicy.paid}</p>
+                        <p>{t.retentionPolicy.unpaid}</p>
+                        <p>{t.retentionPolicy.receipts}</p>
+                        <p>{t.retentionPolicy.account}</p>
+                      </div>
+                    </section>
+                  )}
               </div>
             </article>
           </div>

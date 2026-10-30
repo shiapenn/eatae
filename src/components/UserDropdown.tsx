@@ -34,7 +34,10 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger aria-label={t.userMenu.account} className="flex items-center gap-1.5 outline-none">
+      <DropdownMenuTrigger
+        aria-label={t.userMenu.account}
+        className="flex items-center gap-1.5 outline-none"
+      >
         <TierAvatarRing tier={tier} size={32} avatarUrl={avatarUrl} displayName={displayName} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -46,7 +49,10 @@ export function UserDropdown({ user }: UserDropdownProps) {
           <Settings className="w-4 h-4 mr-2" />
           {t.userMenu.accountSettings}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate("/account/purchased-menus")} className="cursor-pointer">
+        <DropdownMenuItem
+          onClick={() => navigate("/account/purchased-menus")}
+          className="cursor-pointer"
+        >
           <ShoppingBag className="w-4 h-4 mr-2" />
           {t.userMenu.purchasedMenus}
         </DropdownMenuItem>

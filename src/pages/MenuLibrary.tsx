@@ -29,7 +29,15 @@ import { ROUTE_SEO } from "@/config/seo";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useQueryClient } from "@tanstack/react-query";
 import { purchasedMenusKey } from "@/hooks/usePurchasedMenus";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 interface SavedMenu {
   id: string;
@@ -118,7 +126,10 @@ export default function MenuLibrary() {
       const { data, error } = await supabase
         .from("saved_menus")
         .update({ status: "deleted" as never })
-        .eq("id", id).eq("user_id", user?.id ?? "").eq("status", "saved").select("id");
+        .eq("id", id)
+        .eq("user_id", user?.id ?? "")
+        .eq("status", "saved")
+        .select("id");
 
       if (error) throw error;
       if (!data?.length) throw new Error("delete_unavailable");
@@ -127,9 +138,18 @@ export default function MenuLibrary() {
 
       setMenus((rows) => rows.filter((m) => m.id !== id));
       setDeleteTarget(null);
-      if (purchasedMenuIds.has(id)) toast.success(t.library.paidDeleted, { action: { label: t.userMenu.purchasedMenus, onClick: () => navigate("/account/purchased-menus") } });
+      if (purchasedMenuIds.has(id))
+        toast.success(t.library.paidDeleted, {
+          action: {
+            label: t.userMenu.purchasedMenus,
+            onClick: () => navigate("/account/purchased-menus"),
+          },
+        });
       else toast.success(t.messages.menuDeleted);
-      await Promise.all([refreshUsage(), queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user?.id) })]);
+      await Promise.all([
+        refreshUsage(),
+        queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user?.id) }),
+      ]);
     } catch (error) {
       console.error("Error deleting menu:", error);
       toast.error(t.messages.failedToDeleteMenu);
@@ -279,7 +299,10 @@ export default function MenuLibrary() {
                           "text-stone hover:text-destructive transition-opacity h-8 w-8 sm:h-9 sm:w-9",
                           hoveredId === menu.id ? "opacity-100" : "sm:opacity-0 opacity-100"
                         )}
-                        onClick={(e) => { e.stopPropagation(); setDeleteTarget(menu); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(menu);
+                        }}
                         disabled={deletingId === menu.id || !purchasesKnown}
                         aria-label={t.library.deleteMenu}
                       >
@@ -349,16 +372,32 @@ export default function MenuLibrary() {
       </div>
 
       <LegalFooter />
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open && !deletingId) setDeleteTarget(null); }}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setDeleteTarget(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t.library.deleteTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{deleteTarget && purchasedMenuIds.has(deleteTarget.id) ? t.library.deletePaid : t.library.deleteUnpaid}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {deleteTarget && purchasedMenuIds.has(deleteTarget.id)
+                ? t.library.deletePaid
+                : t.library.deleteUnpaid}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={Boolean(deletingId)}>{t.common.cancel}</AlertDialogCancel>
-            <Button variant="destructive" disabled={Boolean(deletingId)} onClick={() => { if (deleteTarget) void handleDelete(deleteTarget.id); }}>
-              {deletingId && <Loader2 className="w-4 h-4 animate-spin" />}{t.library.deleteMenu}
+            <Button
+              variant="destructive"
+              disabled={Boolean(deletingId)}
+              onClick={() => {
+                if (deleteTarget) void handleDelete(deleteTarget.id);
+              }}
+            >
+              {deletingId && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t.library.deleteMenu}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
