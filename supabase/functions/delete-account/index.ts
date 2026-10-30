@@ -128,10 +128,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Required file cleanup before any account/menu deletion; failures stop the flow.
-    const exportStorage = supabaseAdmin.storage.from("menu-exports");
-    const userExports = await listExportObjects(exportStorage, userId);
-    await removeExportObjects(exportStorage, userExports);
+    // Best-effort cleanup: Storage outages must never block account deletion.
+    try {
+      const exportStorage = supabaseAdmin.storage.from("menu-exports");
+      const userExports = await listExportObjects(exportStorage, userId);
+      await removeExportObjects(exportStorage, userExports);
+    } catch {
+      console.warn(`[delete-account v=${EXPORT_CLEANUP_VERSION}] Export cleanup failed; continuing account deletion`);
+    }
 
     // Step 3: Delete user data (cascade will handle related records)
     // Order matters due to foreign key constraints
