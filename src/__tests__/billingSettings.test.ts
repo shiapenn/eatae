@@ -1,6 +1,9 @@
 /** ## Modification Guide: settings-only billing tests, all identifiers synthetic; never Stripe or live writes. */
 import { describe, expect, it, vi } from "vitest";
-import { loadBillingSettings, parseBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
+import {
+  loadBillingSettings,
+  parseBillingSettings,
+} from "../../supabase/functions/_shared/payments/billing-settings";
 function fixture() {
   const rows: Record<string, unknown> = {};
   for (const [index, tier] of ["home_chef", "pro_host"].entries()) {
@@ -42,7 +45,9 @@ describe("settings-only Stripe billing", () => {
     expect(() => parseBillingSettings(conflict)).toThrow("stripe_settings_conflict");
   });
   it("database failures never use legacy constant IDs", async () => {
-    await expect(loadBillingSettings({ rpc: vi.fn(async () => ({ data: fixture(), error: "unavailable" })) })).rejects.toThrow("stripe_settings_unavailable");
+    await expect(
+      loadBillingSettings({ rpc: vi.fn(async () => ({ data: fixture(), error: "unavailable" })) })
+    ).rejects.toThrow("stripe_settings_unavailable");
   });
   it("loads through the service-only RPC", async () => {
     const rpc = vi.fn(async () => ({ data: fixture(), error: null }));
