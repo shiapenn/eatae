@@ -27,3 +27,7 @@ verify_jwt = false
 
 [functions.check-subscription]
 verify_jwt = false
+
+# Maintenance requires a service JWT plus a shared secret in code; not scheduled.
+[functions.purge-menu-exports]
+verify_jwt = true
