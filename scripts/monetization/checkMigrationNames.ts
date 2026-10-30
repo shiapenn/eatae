@@ -18,7 +18,10 @@ export function migrationNameIssues(files: string[], tags: string[]): string[] {
   return issues;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve("scripts/monetization/checkMigrationNames.ts")) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === resolve("scripts/monetization/checkMigrationNames.ts")
+) {
   const directory = resolve("drizzle/migrations");
   const journal = JSON.parse(readFileSync(resolve(directory, "meta/_journal.json"), "utf8")) as {
     entries: Array<{ tag: string }>;
