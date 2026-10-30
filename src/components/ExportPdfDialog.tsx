@@ -200,6 +200,15 @@ export function ExportPdfDialog({
             type: "menu_pdf",
             format: "pdf",
             language: input.language === "cn" ? "zh" : "en",
+            // Template choice travels with the request: validated tokens for
+            // recipe pages plus the exact preview card the user approved.
+            templateId: currentTemplate.id,
+            template: {
+              background: currentTemplate.background,
+              textColor: currentTemplate.textColor,
+              accentColor: currentTemplate.accentColor,
+            },
+            menuCardHtml: buildHtml(currentTemplate, true),
           },
         });
 
