@@ -6,8 +6,8 @@
 - [x] Restore historical legal bodies, immutable dated version registry/hash guards, Privacy-only October 30 EN/source-derived pending ZH, shared contact rendering, owner discrepancy report.
 - [x] Fix real LanguageProvider both-direction switching/persistence/races; page matrix and i18n coverage tests.
 - [x] Read-only Stage 6/7 inventories; default export dry-run attempted/rejected without service credential/CRON_SECRET; SQL/Storage wipe and Vault/cron plans only.
-- [ ] Tests/automatic build, one publication, desktop/mobile legal and language browser evidence; no live menu/purchase mutation, scheduling or wipe.
-- [ ] Update checklist/architecture/handover last; report resulting main commit/three Actions verified or unavailable.
+- [x] 467 tests/7 skipped, browser1, automatic build; one publication and eatae.xyz 18 page/viewport checks pass, 50 screenshots; no live menu/purchase mutation/scheduling/wipe.
+- [x] Checklist/architecture/handover updated last; source 109ee77 verified locally, resulting main/three Actions UNVERIFIED (GitHub API404/token unavailable).
 
 ## Master launch task (phase10-v1)
 
