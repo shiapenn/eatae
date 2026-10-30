@@ -6,8 +6,9 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { emitServerEvent } from "../_shared/events.ts";
+import { persistPaidPurchase, purchaseTitleSnapshot } from "../_shared/payments/menu-persistence.ts";
 
-const FUNCTION_VERSION = "phase8-polish-v2";
+const FUNCTION_VERSION = "phase9-restore-v1";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -51,6 +52,13 @@ serve(async (req) => {
     }
 
     const user = userData.user;
+    // Recording money is separate from recipe access: deleted menus never unlock.
+    const paidResponse = async (purchaseId: string, targetMenuId: string) => {
+      const { data, error } = await supabaseClient.from("saved_menus").select("id")
+        .eq("id", targetMenuId).eq("user_id", user.id).eq("status", "saved").maybeSingle();
+      if (error) throw new Error("Menu availability check failed");
+      return createJsonResponse({ status: "paid", unlocked: Boolean(data), purchaseId, menuId: targetMenuId });
+    };
     const body = await req.json().catch(() => ({}));
     const menuId = body.menuId || body.menu_id;
     const sessionId = body.sessionId || body.session_id;
@@ -67,6 +75,7 @@ serve(async (req) => {
         .from("menu_purchases")
         .select("id, status, menu_id, user_id")
         .eq("menu_id", menuId)
+        .eq("user_id", user.id)
         .eq("status", "paid")
         .limit(1);
 
@@ -77,12 +86,7 @@ serve(async (req) => {
 
       if (existingPaid && existingPaid.length > 0) {
         logStep("Menu already paid in local database", { purchaseId: existingPaid[0].id });
-        return createJsonResponse({
-          status: "paid",
-          unlocked: true,
-          purchaseId: existingPaid[0].id,
-          menuId,
-        });
+        return paidResponse(existingPaid[0].id, menuId);
       }
     }
 
@@ -153,12 +157,13 @@ serve(async (req) => {
       });
 
       // 1. Look up exact row by provider_session_id first
-      let existing: { id: string; status: string } | null = null;
+      let existing: { id: string; status: string; menu_title_snapshot?: string | null } | null = null;
 
       const { data: sessionRows, error: sError } = await supabaseClient
         .from("menu_purchases")
-        .select("id, status, provider_session_id")
+        .select("id, status, provider_session_id, menu_title_snapshot")
         .eq("provider_session_id", session.id)
+        .eq("user_id", user.id)
         .limit(1);
 
       if (sError) {
@@ -176,7 +181,7 @@ serve(async (req) => {
         // Fall back to matching most recent pending row for (user_id, targetMenuId)
         const { data: userPendingRows } = await supabaseClient
           .from("menu_purchases")
-          .select("id, status, provider_session_id")
+          .select("id, status, provider_session_id, menu_title_snapshot")
           .eq("user_id", user.id)
           .eq("menu_id", targetMenuId)
           .eq("status", "pending")
@@ -193,7 +198,7 @@ serve(async (req) => {
       }
 
       // Fetch menu title snapshot for deletion resilience
-      let titleSnapshot: string | null = null;
+      let titleSnapshot = purchaseTitleSnapshot(existing?.menu_title_snapshot, null, session.metadata ?? {});
       if (targetMenuId) {
         try {
           const { data: menuRow } = await supabaseClient
@@ -202,7 +207,7 @@ serve(async (req) => {
             .eq("id", targetMenuId)
             .limit(1);
           if (menuRow && menuRow.length > 0) {
-            titleSnapshot = menuRow[0].carte_blanche_phrase || menuRow[0].menu_name || null;
+            titleSnapshot = purchaseTitleSnapshot(titleSnapshot, menuRow[0], session.metadata ?? {});
           }
         } catch {
           // Non-blocking snapshot
@@ -211,12 +216,7 @@ serve(async (req) => {
 
       if (existing) {
         if (existing.status === "paid") {
-          return createJsonResponse({
-            status: "paid",
-            unlocked: true,
-            purchaseId: existing.id,
-            menuId: targetMenuId,
-          });
+          return paidResponse(existing.id, targetMenuId);
         }
 
         const updateData: Record<string, unknown> = {
@@ -231,11 +231,11 @@ serve(async (req) => {
           updateData.menu_title_snapshot = titleSnapshot;
         }
 
-        let { data: updated, error: updateError } = await supabaseClient
+        let { data: updated, error: updateError } = await persistPaidPurchase(updateData, row => supabaseClient
           .from("menu_purchases")
-          .update(updateData)
+          .update(row)
           .eq("id", existing.id)
-          .select("id, status");
+          .select("id, status"));
 
         if (
           updateError &&
@@ -244,11 +244,11 @@ serve(async (req) => {
         ) {
           logStep("menu_title_snapshot missing in DB; retrying update without it");
           delete updateData.menu_title_snapshot;
-          const retry = await supabaseClient
+          const retry = await persistPaidPurchase(updateData, row => supabaseClient
             .from("menu_purchases")
-            .update(updateData)
+            .update(row)
             .eq("id", existing.id)
-            .select("id, status");
+            .select("id, status"));
           updated = retry.data;
           updateError = retry.error;
         }
@@ -267,12 +267,7 @@ serve(async (req) => {
               .limit(1);
 
             if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return createJsonResponse({
-                status: "paid",
-                unlocked: true,
-                purchaseId: existingPaidCheck[0].id,
-                menuId: targetMenuId,
-              });
+              return paidResponse(existingPaidCheck[0].id, targetMenuId);
             }
           }
 
@@ -299,12 +294,7 @@ serve(async (req) => {
           console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
         }
 
-        return createJsonResponse({
-          status: "paid",
-          unlocked: true,
-          purchaseId: updated[0].id,
-          menuId: targetMenuId,
-        });
+        return paidResponse(updated[0].id, targetMenuId);
       } else {
         // Insert new paid row
         const insertData: Record<string, unknown> = {
@@ -322,10 +312,10 @@ serve(async (req) => {
           insertData.menu_title_snapshot = titleSnapshot;
         }
 
-        let { data: inserted, error: insertError } = await supabaseClient
+        let { data: inserted, error: insertError } = await persistPaidPurchase(insertData, row => supabaseClient
           .from("menu_purchases")
-          .insert(insertData)
-          .select("id, status");
+          .insert(row)
+          .select("id, status"));
 
         if (
           insertError &&
@@ -334,10 +324,10 @@ serve(async (req) => {
         ) {
           logStep("menu_title_snapshot missing in DB; retrying insert without it");
           delete insertData.menu_title_snapshot;
-          const retry = await supabaseClient
+          const retry = await persistPaidPurchase(insertData, row => supabaseClient
             .from("menu_purchases")
-            .insert(insertData)
-            .select("id, status");
+            .insert(row)
+            .select("id, status"));
           inserted = retry.data;
           insertError = retry.error;
         }
@@ -356,12 +346,7 @@ serve(async (req) => {
               .limit(1);
 
             if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return createJsonResponse({
-                status: "paid",
-                unlocked: true,
-                purchaseId: existingPaidCheck[0].id,
-                menuId: targetMenuId,
-              });
+              return paidResponse(existingPaidCheck[0].id, targetMenuId);
             }
           }
 
@@ -388,19 +373,14 @@ serve(async (req) => {
           console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
         }
 
-        return createJsonResponse({
-          status: "paid",
-          unlocked: true,
-          purchaseId: inserted[0].id,
-          menuId: targetMenuId,
-        });
+        return paidResponse(inserted[0].id, targetMenuId);
       }
     }
 
     // 3. Fallback: menuId without sessionId: check pending purchases for this user and menu
     const { data: pendingPurchases } = await supabaseClient
       .from("menu_purchases")
-      .select("id, provider_session_id, amount_cents, currency")
+      .select("id, provider_session_id, amount_cents, currency, menu_title_snapshot")
       .eq("user_id", user.id)
       .eq("menu_id", menuId)
       .eq("status", "pending")
@@ -424,17 +404,20 @@ serve(async (req) => {
             sessionId: session.id,
           });
 
-          const { data: updated, error: updateError } = await supabaseClient
-            .from("menu_purchases")
-            .update({
+          const { data: menuRows } = await supabaseClient.from("saved_menus").select("carte_blanche_phrase,menu_name").eq("id", menuId).limit(1);
+          const values = {
               status: "paid",
+              menu_title_snapshot: purchaseTitleSnapshot(pendingPurchase.menu_title_snapshot, menuRows?.[0] ?? null, session.metadata ?? {}),
               provider_payment_ref: (session.payment_intent as string) || null,
               amount_cents: session.amount_total ?? pendingPurchase.amount_cents,
               currency: (session.currency ?? pendingPurchase.currency ?? "usd").toUpperCase(),
               updated_at: new Date().toISOString(),
-            })
+          };
+          const { data: updated, error: updateError } = await persistPaidPurchase(values, row => supabaseClient
+            .from("menu_purchases")
+            .update(row)
             .eq("id", pendingPurchase.id)
-            .select("id, status");
+            .select("id, status"));
 
           if (updateError) {
             logStep("Database update error on pending upgrade", { error: updateError.message });
@@ -445,12 +428,7 @@ serve(async (req) => {
             throw new Error(`Zero rows updated for pending purchase ID ${pendingPurchase.id}`);
           }
 
-          return createJsonResponse({
-            status: "paid",
-            unlocked: true,
-            purchaseId: pendingPurchase.id,
-            menuId,
-          });
+          return paidResponse(pendingPurchase.id, menuId);
         }
       } catch (stripeErr) {
         logStep("Failed to retrieve Stripe session", {

@@ -5,6 +5,7 @@
 
 import type { NormalizedWebhookEvent } from "./types.ts";
 import { emitServerEvent } from "../events.ts";
+import { persistPaidPurchase, purchaseTitleSnapshot } from "./menu-persistence.ts";
 
 export interface DatabaseClient {
   from(table: string): {
@@ -132,7 +133,7 @@ async function handleCheckoutCompleted(
 
     // Capture menu title snapshot for resilience against menu deletion
     const targetMenuId = purchase?.menu_id || metaMenuId;
-    let titleSnapshot: string | null = null;
+    let titleSnapshot = purchaseTitleSnapshot(purchase?.menu_title_snapshot, null, meta);
     if (targetMenuId) {
       try {
         const { data: menuRows } = await db
@@ -141,7 +142,7 @@ async function handleCheckoutCompleted(
           .eq("id", targetMenuId)
           .limit(1);
         if (menuRows && menuRows.length > 0) {
-          titleSnapshot = menuRows[0].carte_blanche_phrase || menuRows[0].menu_name || null;
+          titleSnapshot = purchaseTitleSnapshot(titleSnapshot, menuRows[0], meta);
         }
       } catch {
         // Non-blocking snapshot
@@ -162,11 +163,11 @@ async function handleCheckoutCompleted(
         updateData.menu_title_snapshot = titleSnapshot;
       }
 
-      let { data: updated, error: uError } = await db
+      let { data: updated, error: uError } = await persistPaidPurchase(updateData, row => db
         .from("menu_purchases")
-        .update(updateData)
+        .update(row)
         .eq("id", purchase.id)
-        .select("id, status");
+        .select("id, status"));
 
       if (
         uError &&
@@ -177,11 +178,11 @@ async function handleCheckoutCompleted(
           "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying update without it"
         );
         delete updateData.menu_title_snapshot;
-        const retry = await db
+        const retry = await persistPaidPurchase(updateData, row => db
           .from("menu_purchases")
-          .update(updateData)
+          .update(row)
           .eq("id", purchase.id)
-          .select("id, status");
+          .select("id, status"));
         updated = retry.data;
         uError = retry.error;
       }
@@ -245,10 +246,10 @@ async function handleCheckoutCompleted(
       if (titleSnapshot) {
         insertData.menu_title_snapshot = titleSnapshot;
       }
-      let { data: inserted, error: iError } = await db
+      let { data: inserted, error: iError } = await persistPaidPurchase(insertData, row => db
         .from("menu_purchases")
-        .insert(insertData)
-        .select("id, status");
+        .insert(row)
+        .select("id, status"));
 
       if (
         iError &&
@@ -259,7 +260,7 @@ async function handleCheckoutCompleted(
           "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying insert without it"
         );
         delete insertData.menu_title_snapshot;
-        const retry = await db.from("menu_purchases").insert(insertData).select("id, status");
+        const retry = await persistPaidPurchase(insertData, row => db.from("menu_purchases").insert(row).select("id, status"));
         inserted = retry.data;
         iError = retry.error;
       }
