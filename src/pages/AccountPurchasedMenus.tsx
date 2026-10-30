@@ -221,7 +221,7 @@ export default function AccountPurchasedMenus() {
                 </Link>
               </Button>
             ))}
-          {!isDeleted && <PurchaseReceiptLink purchaseId={row.id} />}
+          <PurchaseReceiptLink purchaseId={row.id} />
         </div>
       </div>
     );

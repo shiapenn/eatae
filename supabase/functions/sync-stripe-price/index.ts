@@ -48,6 +48,7 @@ serve(async (req: Request) => {
   if (roleError || isAdmin !== true) {
     return json({ error: "admin_required" }, 403);
   }
+  if (!stripeSecretKey) return json({ error: "stripe_unavailable" }, 503);
 
   try {
     const body = await req.json();
@@ -119,9 +120,6 @@ serve(async (req: Request) => {
       } catch (archiveErr) {
         console.warn("[SYNC-STRIPE-PRICE] Failed to archive old price:", archiveErr);
       }
-    } else {
-      // In sandbox/preview mode without direct secret key
-      createdPriceId = `price_synced_${Date.now()}`;
     }
 
     // 4. Update settings and atomic history via RPC

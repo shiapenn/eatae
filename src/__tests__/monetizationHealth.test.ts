@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { runHealthDiagnostics, validatePlaceholders } from "@/lib/monetization/health";
-import seeds from "@/data/monetization/phase1-seeds.json";
+import seeds from "./fixtures/monetization-seeds.json";
 import type { Setting } from "@/lib/monetization/settings";
 
 describe("Monetization Health Diagnostics", () => {

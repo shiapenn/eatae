@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { buildSeeds } from "./sourceSeeds";
 const seeds = buildSeeds();
 writeFileSync(
-  new URL("../../src/data/monetization/phase1-seeds.json", import.meta.url),
+  new URL("../../src/__tests__/fixtures/monetization-seeds.json", import.meta.url),
   JSON.stringify(seeds, null, 2) + "\n"
 );
 console.log(`Extracted ${seeds.settings.length} settings and ${seeds.options.length} options`);

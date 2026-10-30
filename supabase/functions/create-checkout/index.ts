@@ -7,26 +7,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 
-// Stripe tier configuration with ACTIVE price IDs (verified 2026-01-16)
-const STRIPE_TIERS = {
-  home_chef: {
-    monthly: { priceId: "price_1SppmNFuRDRxvkauBoewejzW" }, // $7.99/mo
-    annual: { priceId: "price_1SpJQgFuRDRxvkau7J1ZCpaa" }, // $79/yr
-  },
-  pro_host: {
-    monthly: { priceId: "price_1SpJQqFuRDRxvkauxrIM5saC" }, // $16.99/mo - ACTIVE
-    annual: { priceId: "price_1Sq5CUFuRDRxvkauXc93k8uR" }, // $169/yr
-  },
-};
-
-// Price ID to tier mapping for reverse lookup
-const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
-  price_1SppmNFuRDRxvkauBoewejzW: { tier: "home_chef", billingCycle: "monthly" },
-  price_1SpJQgFuRDRxvkau7J1ZCpaa: { tier: "home_chef", billingCycle: "annual" },
-  price_1SpJQqFuRDRxvkauxrIM5saC: { tier: "pro_host", billingCycle: "monthly" },
-  price_1Sq5CUFuRDRxvkauXc93k8uR: { tier: "pro_host", billingCycle: "annual" },
-};
-
 const FUNCTION_VERSION = "phase10-v1";
 
 const logStep = (step: string, details?: unknown) => {

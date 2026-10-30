@@ -11,12 +11,6 @@ import {
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
 
-// Product ID to tier mapping (billing cycle determined from price interval)
-const PRODUCT_TO_TIER: Record<string, string> = {
-  prod_TmtDWTm34RwJAJ: "home_chef", // Home Chef (both monthly and annual)
-  prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
-};
-
 const FUNCTION_VERSION = "phase10-v1";
 
 // Helper to determine billing cycle from Stripe price interval

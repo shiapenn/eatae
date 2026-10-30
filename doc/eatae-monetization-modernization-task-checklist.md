@@ -1,6 +1,6 @@
 # Eatae Monetization Modernization — Task Checklist
 
-**Current Status:** Phases 1, 2, 3, 4, 5, and 6 are **ACCEPTED**. Phase 7 (Operations Console Completion) is **IN PROGRESS**.  
+**Current Status:** Phases 8 and 9 complete; Phase 10 staged launch is current. Earlier sections are historical; the Phase 10 checklist supersedes retired-ledger/scheduling claims.  
 **Reference Documents:**
 
 - Primary Plan: [`doc/eatae-monetization-modernization-plan.md`](doc/eatae-monetization-modernization-plan.md)
@@ -84,7 +84,7 @@
   - [x] Implement Stripe adapter (`_shared/payments/stripe-adapter.ts`).
 - [x] **Database & Ledger**:
   - [x] Complete `menu_purchases` ledger schema (provider session ID unique, status enum, amount, currency, settings version).
-  - [x] Create `payment_events` table for webhook deduplication via migration `0018_phase4_payment_events_ledger.sql`.
+  - [x] Production uses convergent menu_purchases records; unapplied payment_events source is archived (Stage 3).
   - [x] Partial unique index: at most one `paid` purchase per menu.
   - [x] Service-only RLS and access enforcement verified in DB test suite.
 - [x] **Menu Pass Checkout Flow**:
@@ -93,7 +93,7 @@
   - [x] Reuse existing pending checkout session if requested again to prevent double-charging.
 - [x] **Webhook Endpoint (`stripe-webhook`)**:
   - [x] Create `stripe-webhook` edge function with signature verification using `STRIPE_WEBHOOK_SECRET`.
-  - [x] Deduplicate incoming events using `payment_events` table in `_shared/payments/fulfillment.ts`.
+  - [x] Converge replayed events on menu_purchases in `_shared/payments/fulfillment.ts`, retaining terminal refund/dispute status.
   - [x] Handle `checkout.session.completed` / `checkout.session.async_payment_succeeded` → idempotent `fulfill()`.
   - [x] Handle `checkout.session.async_payment_failed` / `expired` → mark failed.
   - [x] Handle `charge.refunded` and dispute events → revoke unlock, update ledger.
@@ -113,9 +113,9 @@
 ### Phase 5: Unified Export Platform (Accepted)
 
 - [ ] **Data Model & Storage**:
-  - [x] Create `export_jobs` table (idempotency by request ID, content hash, duration, status, storage path) via migration `0019_phase5_export_jobs_ledger.sql`.
+  - [x] Fresh exports render without absent export_jobs; unapplied ledger source archived (Stage 3).
   - [x] Private Supabase storage bucket `menu-exports` storage and signed URL generation in `export-menu`.
-  - [x] Scheduled cleanup for export files (14-day retention): `cleanup_expired_export_jobs()` and `export_retention_days()` RPC via migration `0020_phase5_export_retention_cleanup.sql`.
+  - [x] No cleanup is scheduled; privileged dry-run and owner legal gate required (Phase 10 Stage 6).
 - [ ] **Renderer Engine & Resilience**:
   - [x] Implement `PdfRenderer` interface in `_shared/export/types.ts`.
   - [x] Cloudflare Browser Run primary adapter with request pacing (queueing) and `Retry-After` handling in `_shared/export/renderers.ts`.
@@ -191,17 +191,33 @@
 
 ---
 
-### Phase 8: Cleanup & Launch
+### Phase 8: Checkout and purchase polish (Complete)
 
-- [ ] **Dead Code & Legacy Hardcode Removal**:
-  - [ ] Delete legacy guest paths, `GUEST_LIMITS`, guest translation keys.
-  - [ ] Remove client-side PDF generation dependencies (`html2canvas`, `jsPDF`, `pdfExporter.ts`).
-  - [ ] Delete legacy hardcoded limits (`usageLimits.ts`, SQL `get_tier_limits` branches).
-  - [ ] Retire `payment_contexts` table and unused columns (`total_saved_menus`, `saved_menu_limit`, `pdf_watermarked`).
-- [ ] **Data Retention & Privacy**:
-  - [ ] Implement scheduled job for 24-month event retention and export file expiry.
-  - [ ] Complete account deletion data anonymization (preserve ledger rows with nullified user IDs).
-  - [ ] Finalize privacy policy and event stream consent wording.
-- [ ] **Final Regression & Launch Smoke Test**:
-  - [ ] Full regression of subscription, generation, and sharing flows.
-  - [ ] Live smoke test: low-value real purchase ($2.99 Menu Pass), vector PDF download, and refund via Stripe Dashboard.
+- [x] Owner accepted settings-driven sandbox checkout: Home Chef monthly $7.99, Pro Host annual $169, Menu Pass $2.99 (2026-10-30).
+- [x] Title snapshot applied; paid joins and receipt preservation implemented.
+- [x] Production migration drift reconciled in Phase 10 Stage 3; no payment_events dependency.
+
+### Phase 9: PDF and menu restoration (Complete)
+
+- [x] Server PDF templates and embedded Chinese font subsets; authorization/quota unchanged.
+- [x] Soft-deleted menus, paid-only 30-day restore and unpaid seven-day retention.
+- [x] Purchased Menus owns purchase management; receipts preserved by permanent deletion.
+
+### Phase 10: Staged launch (Current)
+
+- [x] Stage 1 UI accepted on main 4223a51, all three jobs green (owner evidence).
+- [x] Stages 2–3/settings readers accepted on c60fb35, all three jobs green (owner evidence).
+- [x] Stage 4 runtime Stripe IDs removed; settings-only checkout/reconciliation/portal, CI guard and fail-closed tests. docs/stripe-go-live.md prepared only; sandbox stays active.
+- [x] Receipt no-load request; click opens tab synchronously, single expanded Stripe read, memory cache, spinner, close/toast on failure; unit verification passed.
+- [x] Stage 5 removes temporary menu-content benchmark timing logs, preserves short failure references and phase10-v1 markers. Historical benchmark evidence retained.
+- [x] Retired guest/draft code/keys scanned: no GUEST_LIMITS or draft claiming path remains; form.guests means diners and admin guest means signed-out access state, both referenced and retained.
+- [x] Preserve jsPDF/html2canvas/pdfExporter/usageLimits/payment_contexts and total_saved_menus/saved_menu_limit/pdf_watermarked; none removed.
+- [x] Stage 5 final tests, one publish requested; real eatae.xyz EN/ZH 1440x900/375x667 stamp/layout/library hover/focus/touch and no-load receipt requests checked.
+- [ ] Genuine paid-row/receipt/deleted/permanent-delete acceptance remains unavailable: injected account has zero purchases; no existing menu changes or new sessions. Never substitute mocked browser data for live evidence.
+- [x] Stage 6/7 read-only inventory and Stage 9 unapplied patch prepared; privileged Storage dry-run skipped as unavailable.
+- [ ] Stage 6 cleanup scheduling only after legal approval and GO STAGE 6.
+- [ ] Stage 7 wipe only after exact GO STAGE 7 KEEP=info@eatae.xyz and separate CONFIRM WIPE; keep info.shiapenn@gmail.com and kr.shiapenn@gmail.com too.
+- [ ] Stage 8 live switch only after GO STAGE 8 and owner live secret setup; owner performs purchase/refund. Do not execute prepared guide.
+- [ ] Stage 9 apply stamp patch last after GO STAGE 9; current stamp remains visible.
+
+Main push and three new hosted jobs must be verified or reported unavailable; no stateful Git operations are available here. Full CI verify owns build/typecheck; local quality/unit/browser/database checks do not fabricate hosted CI success.

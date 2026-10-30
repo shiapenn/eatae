@@ -3,9 +3,9 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
 import { menuContent } from "../_shared/menu-content-service.ts";
 import { failureReference } from "../_shared/failure.ts";
-const FUNCTION_VERSION = "phase8-polish-v2";
+const FUNCTION_VERSION = "phase10-v1";
+console.log(`[MENU-CONTENT v=${FUNCTION_VERSION}] started`);
 Deno.serve(async (req) => {
-  const t0 = performance.now();
   const cors = buildCorsHeaders(req);
   const json = (data: unknown, status = 200) =>
     new Response(
@@ -32,18 +32,9 @@ Deno.serve(async (req) => {
     ({ menuId } = await req.json());
     if (!validMenuId(menuId)) return json({ error: "invalid_menu_id" }, 400);
     const { url, anonKey, repository } = serverEnvironment();
-    const tStartAuth = performance.now();
     const viewer = await verifiedViewer(req, url, anonKey);
-    const tEndAuth = performance.now();
     viewerPresent = viewer !== null;
-    const tStartContent = performance.now();
     const content = await menuContent(repository, viewer, menuId);
-    const tEndContent = performance.now();
-    const totalMs = (tEndContent - t0).toFixed(1);
-    console.log(
-      `[MENU-CONTENT v=${FUNCTION_VERSION}] latency_ms: auth=${(tEndAuth - tStartAuth).toFixed(1)} content=${(tEndContent - tStartContent).toFixed(1)} total=${totalMs}`,
-      { menuId, viewerPresent }
-    );
     return content ? json(content) : json({ error: "not_found" }, 404);
   } catch (error) {
     const reference = failureReference("menu_content_failed", error, {
@@ -51,10 +42,7 @@ Deno.serve(async (req) => {
       viewer_present: viewerPresent,
       origin: req.headers.get("Origin"),
     });
-    console.error(
-      `[MENU-CONTENT v=${FUNCTION_VERSION}] error after ${(performance.now() - t0).toFixed(1)}ms:`,
-      { reference, error }
-    );
+    console.error(`[MENU-CONTENT v=${FUNCTION_VERSION}] unavailable`, { reference });
     return json({ error: "content_unavailable", code: "service_unavailable", reference }, 503);
   }
 });

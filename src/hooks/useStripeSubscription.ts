@@ -32,7 +32,8 @@ interface UseStripeSubscriptionReturn {
     options?: {
       flowType?: "subscription_update" | "subscription_cancel";
       subscriptionId?: string;
-      priceId?: string;
+      tier?: Exclude<SubscriptionTier, "free">;
+      billingCycle?: BillingCycle;
       isIntervalDowngrade?: boolean;
     }
   ) => Promise<void>;
@@ -169,7 +170,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       options?: {
         flowType?: "subscription_update" | "subscription_cancel";
         subscriptionId?: string;
-        priceId?: string;
+        tier?: Exclude<SubscriptionTier, "free">;
+        billingCycle?: BillingCycle;
         isIntervalDowngrade?: boolean;
       }
     ) => {
@@ -190,7 +192,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             returnUrl: effectiveReturnUrl,
             flowType: options?.flowType,
             subscriptionId: options?.subscriptionId,
-            priceId: options?.priceId,
+            tier: options?.tier,
+            billingCycle: options?.billingCycle,
             isIntervalDowngrade: options?.isIntervalDowngrade,
           },
         });

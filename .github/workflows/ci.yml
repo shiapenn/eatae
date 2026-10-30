@@ -41,6 +41,9 @@ jobs:
       - name: Production migration naming parity
         run: bun run scripts/monetization/checkMigrationNames.ts
 
+      - name: No runtime Stripe environment IDs
+        run: bun run scripts/monetization/checkBillingIds.ts
+
   database-safeguards:
     name: Launch-path database safeguards (disposable Postgres)
     runs-on: ubuntu-latest
