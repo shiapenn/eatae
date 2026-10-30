@@ -7,13 +7,14 @@
 - [x] Step 0: deployed receipt/permanent-delete functions with verify_jwt=true; live phase10-v1 startup logs 04:25:11/12 UTC; unauthenticated POSTs rejected HTTP 401. No live record changes.
 - [x] Stage 2: applied 0020_phase10_pending_expiry_and_refund_retention; future-only refund/dispute shortening and service-only stale pending RPC, unscheduled/uninvoked. 106 disposable assertions, 417 unit + 1 browser pass; webhook phase10-v1 deployed/logged. GitHub main/three new job results unavailable.
 - [x] Stage 3: unapplied 0018–0021 archived, duplicate source 0022 moved out of replay, 21 active names/hashes match live journal; absent-ledger calls removed, convergence tests and CI naming check added. 423 unit, 1 browser, 103 database assertions pass; stripe-webhook/export-menu deployed with phase10-v1. GitHub/main/three Actions results unavailable.
-- [ ] Stage 4 BLOCKED at required verification: owner accepted c60fb35/three green jobs; automatic session mint reports multiple users and --self reports no matching account. Four prices/two distinct products resolve through Stripe (eight setting keys), all sandbox/correct tier/amount. Required service-role RPC read cannot be performed by restricted inspection tools (permission denied); deployed-secret parity is unverified. No sessions; constants retained. Resume after authorized app-session or supported service verification.
+- [ ] Stage 4 finish: owner PASSED the checkout gate (Home Chef monthly $7.99, Pro Host annual $169, Menu Pass $2.99); remove runtime IDs, settings-only portal, CI guard/fail-closed tests, environment scan and docs/stripe-go-live.md. No session minting or service settings-reader probes.
 - [ ] Stage 5: safe logging/draft/i18n cleanup, phase checklist/handover; deploy/publish and approved-throwaway-only EN/ZH desktop/mobile checks.
 - [ ] Receipt performance: no load-time requests, synchronous blank tab, on-click fetch/spinner/session-memory cache and single expanded Stripe retrieve; test and deploy before one final publish.
-- [ ] Read-only prework: genuine cleanup dry-run inventories, keep-account/count audit, settings-only live-switch guide and unapplied stamp-removal patch.
+- [ ] Read-only prework: cleanup inventories; preserve info@eatae.xyz as admin, info.shiapenn@gmail.com and kr.shiapenn@gmail.com; prepare unapplied Stage 9 patch, not merged. Skip privileged dry runs if unavailable.
+- [x] Owner test-purchase cleanup inventory: no pending menu_purchases in the last hour (nor any purchase in two hours) at 05:36 UTC; no rows to mark failed.
 - [ ] Stages 6–9: BLOCKED until exact owner gates; never schedule purge, wipe data, switch live or remove visible stamp early.
 
-Stage exit: tests, format/lint and automatic preview build; hosted full verify/main/three-job results must be evidenced or reported unavailable. No stateful Git commands. Continue Step 0 then Stages 2–5 without acceptance pauses, stopping on failed or incomplete verification. No publication before Stage 5 passes. No checkout sessions or live menu/purchase mutations outside the authorized migrations.
+Stage exit: tests, format/lint and automatic preview build; hosted full verify/main/three-job results must be evidenced or reported unavailable. No stateful Git commands. Finish Stages 4–5 without acceptance pauses, stopping on a failed step. No publication before Stage 5 passes. No sessions/checkouts; only explicitly scoped pending test rows may change, never existing menus/purchases. Preserve the visible Build Stamp.
 
 ## Purchased Menus UI (phase9-restore-v2)
 
