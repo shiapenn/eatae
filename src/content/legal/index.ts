@@ -1,6 +1,5 @@
-// Legal content exports
-export { termsContent, termsVersions } from "./terms";
-export { privacyContent, privacyVersions } from "./privacy";
-export { cookiesContent, cookiesVersions } from "./cookies";
-export { aiDisclaimerContent, aiDisclaimerVersions } from "./ai-disclaimer";
-export { refundContent, refundVersions } from "./refund";
+// Every display consumer uses the immutable registry, including signup modals.
+import { latestBilingual } from "./registry";
+export { legalRegistry, legalTypes, latestLegalVersion } from "./registry";
+export const termsContent = latestBilingual("terms");
+export const privacyContent = latestBilingual("privacy");

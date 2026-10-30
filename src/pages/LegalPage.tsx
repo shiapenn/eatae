@@ -3,23 +3,8 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import {
-  termsContent,
-  termsVersions,
-  privacyContent,
-  privacyVersions,
-  cookiesContent,
-  cookiesVersions,
-  aiDisclaimerContent,
-  aiDisclaimerVersions,
-  refundContent,
-  refundVersions,
-} from "@/content/legal";
-import { termsContentByVersion } from "@/content/legal/terms";
-import { privacyContentByVersion } from "@/content/legal/privacy";
-import { cookiesContentByVersion } from "@/content/legal/cookies";
-import { aiDisclaimerContentByVersion } from "@/content/legal/ai-disclaimer";
-import { refundContentByVersion } from "@/content/legal/refund";
+import { legalRegistry, legalTypes, latestLegalVersion, type LegalType } from "@/content/legal/registry";
+import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
 import { AppHeader } from "@/components/AppHeader";
@@ -34,34 +19,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type LegalType = "terms" | "privacy" | "cookies" | "ai-disclaimer" | "refund";
-
-const contentMap = {
-  terms: termsContent,
-  privacy: privacyContent,
-  cookies: cookiesContent,
-  "ai-disclaimer": aiDisclaimerContent,
-  refund: refundContent,
-};
-
-const versionsMap = {
-  terms: termsVersions,
-  privacy: privacyVersions,
-  cookies: cookiesVersions,
-  "ai-disclaimer": aiDisclaimerVersions,
-  refund: refundVersions,
-};
-
-const contentByVersionMap = {
-  terms: termsContentByVersion,
-  privacy: privacyContentByVersion,
-  cookies: cookiesContentByVersion,
-  "ai-disclaimer": aiDisclaimerContentByVersion,
-  refund: refundContentByVersion,
-};
-
-const legalTypes: LegalType[] = ["terms", "privacy", "cookies", "ai-disclaimer", "refund"];
-
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
@@ -71,8 +28,8 @@ export default function LegalPage() {
   const { user } = useAuth();
 
   const legalType = type as LegalType;
-  const versions = versionsMap[legalType] || [];
-  const latestVersion = versions[0]?.version || "";
+  const versions = legalRegistry[legalType]?.[language] || [];
+  const latestVersion = versions.length ? latestLegalVersion(versions).id : "";
 
   const [selectedVersion, setSelectedVersion] = useState(
     searchParams.get("version") || latestVersion
@@ -80,7 +37,7 @@ export default function LegalPage() {
 
   useEffect(() => {
     const versionParam = searchParams.get("version");
-    if (versionParam && versions.some((v) => v.version === versionParam)) {
+    if (versionParam && versions.some((v) => v.id === versionParam)) {
       setSelectedVersion(versionParam);
     } else {
       setSelectedVersion(latestVersion);
@@ -97,15 +54,16 @@ export default function LegalPage() {
     setSearchParams(searchParams);
   };
 
-  const contentByVersion = contentByVersionMap[legalType];
-  const content = contentByVersion?.[selectedVersion] || contentMap[legalType];
+  const entry = versions.find(v => v.id === selectedVersion) || versions[0];
+  const content = entry?.content;
 
   if (!content) {
     navigate("/");
     return null;
   }
 
-  const localizedContent = language === "zh" ? content.zh : content.en;
+  const localizedContent = content;
+  const versionDate = (date: string) => new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(`${date}T00:00:00Z`));
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
@@ -179,16 +137,16 @@ export default function LegalPage() {
                   <p className="text-sm text-muted-foreground">
                     {t.legal.lastUpdated}: {localizedContent.lastUpdated}
                   </p>
-                  {versions.length > 1 && (
+                  {versions.length > 0 && (
                     <Select value={selectedVersion} onValueChange={handleVersionChange}>
                       <SelectTrigger className="w-[200px] h-8 text-xs">
-                        <SelectValue placeholder={t.legal.selectVersion || "Select version"} />
+                        <SelectValue placeholder={t.legal.selectVersion} />
                       </SelectTrigger>
                       <SelectContent>
                         {versions.map((v) => (
-                          <SelectItem key={v.version} value={v.version} className="text-xs">
-                            {v.date}{" "}
-                            {v.label && <span className="ml-1 text-primary">({v.label})</span>}
+                          <SelectItem key={v.id} value={v.id} className="text-xs">
+                            {versionDate(v.effectiveDate)}{" "}
+                            {v.id === latestVersion && <span className="ml-1 text-primary">({t.legal.latest})</span>}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -198,30 +156,17 @@ export default function LegalPage() {
               </header>
 
               <div className="space-y-8">
+                {localizedContent.markdown && <div className="text-sm text-muted-foreground leading-relaxed"><LegalText text={localizedContent.markdown} markdown /></div>}
                 {localizedContent.sections.map((section, index) => (
                   <section key={index} className="space-y-3">
                     <h2 className="font-serif text-xl font-semibold text-foreground">
                       {section.heading}
                     </h2>
                     <div className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
-                      {section.content}
+                      <LegalText text={section.content} />
                     </div>
                   </section>
                 ))}
-                {["terms", "privacy", "refund"].includes(legalType) &&
-                  selectedVersion === latestVersion && (
-                    <section className="space-y-3">
-                      <h2 className="font-serif text-xl font-semibold text-foreground">
-                        {t.retentionPolicy.heading}
-                      </h2>
-                      <div className="text-sm text-muted-foreground leading-relaxed space-y-3">
-                        <p>{t.retentionPolicy.paid}</p>
-                        <p>{t.retentionPolicy.unpaid}</p>
-                        <p>{t.retentionPolicy.receipts}</p>
-                        <p>{t.retentionPolicy.account}</p>
-                      </div>
-                    </section>
-                  )}
               </div>
             </article>
           </div>
