@@ -5,7 +5,10 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
-import { persistPaidPurchase, purchaseTitleSnapshot } from "../_shared/payments/menu-persistence.ts";
+import {
+  persistPaidPurchase,
+  purchaseTitleSnapshot,
+} from "../_shared/payments/menu-persistence.ts";
 
 // Product ID to tier mapping (billing cycle determined from price interval)
 const PRODUCT_TO_TIER: Record<string, string> = {
@@ -110,10 +113,17 @@ serve(async (req) => {
       purchase: { id: string; menu_id: string | null; menu_title_snapshot?: string | null } | null,
       targetMenuId: string | null
     ) => {
-      let snapshot = purchaseTitleSnapshot(purchase?.menu_title_snapshot, null, session.metadata ?? {});
+      let snapshot = purchaseTitleSnapshot(
+        purchase?.menu_title_snapshot,
+        null,
+        session.metadata ?? {}
+      );
       if (targetMenuId) {
-        const { data: menu } = await supabaseClient.from("saved_menus")
-          .select("carte_blanche_phrase, menu_name").eq("id", targetMenuId).maybeSingle();
+        const { data: menu } = await supabaseClient
+          .from("saved_menus")
+          .select("carte_blanche_phrase, menu_name")
+          .eq("id", targetMenuId)
+          .maybeSingle();
         snapshot = purchaseTitleSnapshot(snapshot, menu, session.metadata ?? {});
       }
       const values: Record<string, unknown> = {
@@ -124,13 +134,23 @@ serve(async (req) => {
         menu_title_snapshot: snapshot,
         updated_at: new Date().toISOString(),
       };
-      if (!purchase) Object.assign(values, {
-        user_id: user.id, menu_id: targetMenuId, provider: "stripe", provider_session_id: session.id,
-      });
-      const result = await persistPaidPurchase(values, (row) => purchase
-        ? supabaseClient.from("menu_purchases").update(row).eq("id", purchase.id)
-          .eq("user_id", user.id).select("id, status")
-        : supabaseClient.from("menu_purchases").insert(row).select("id, status"));
+      if (!purchase)
+        Object.assign(values, {
+          user_id: user.id,
+          menu_id: targetMenuId,
+          provider: "stripe",
+          provider_session_id: session.id,
+        });
+      const result = await persistPaidPurchase(values, (row) =>
+        purchase
+          ? supabaseClient
+              .from("menu_purchases")
+              .update(row)
+              .eq("id", purchase.id)
+              .eq("user_id", user.id)
+              .select("id, status")
+          : supabaseClient.from("menu_purchases").insert(row).select("id, status")
+      );
       if (result.error || !result.data?.length) throw new Error("purchase_reconciliation_failed");
     };
 
