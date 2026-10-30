@@ -16,6 +16,7 @@ import { useUpgradeTriggers } from "@/hooks/useUpgradeTriggers";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
+import { recipeOnly } from "../../supabase/functions/_shared/menu-contract";
 
 export function useMenuOutputActions({
   menu,
@@ -169,6 +170,11 @@ export function useMenuOutputActions({
       contentCache.current = contentData;
     }
 
+    if (!contentData || !Array.isArray(contentData.dishes)) {
+      toast.error(t.messages.somethingWentWrong);
+      return;
+    }
+
     const index = menu.dishes.indexOf(dish);
     const content = contentData.dishes?.find(
       (entry: { dish_index: number }) => entry.dish_index === index
@@ -178,11 +184,11 @@ export function useMenuOutputActions({
       return;
     }
     const userHasFullEntitlement = Boolean(
-      purchased || subscription.tier === "home_chef" || subscription.tier === "pro_host"
+      purchased || subscription.subscription?.tier === "home_chef" || subscription.subscription?.tier === "pro_host"
     );
     const effectiveMode = userHasFullEntitlement ? contentData.mode : "teaser";
     setShowRecipeTeaser(effectiveMode === "teaser");
-    setSelectedDish({ ...dish, recipe: content.recipe });
+    setSelectedDish({ ...dish, recipe: recipeOnly(content.recipe) });
   };
   const handleUpgradeFromTrigger = async (tier: SubscriptionTier, isAnnual: boolean) => {
     if (!user) {

@@ -243,7 +243,7 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
     it("invalidates and refetches content when menuId changes", async () => {
       const initialContent = {
         mode: "teaser" as const,
-        dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck"], instructions: ["Sear"] } }],
+        dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck"], steps: ["Sear"] } }],
       };
 
       // 1. Mount with menu-1 and initialContent
@@ -271,7 +271,7 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
         data: {
           content: {
             mode: "teaser",
-            dishes: [{ dish_index: 0, recipe: { ingredients: ["Beef"], instructions: ["Roast"] } }],
+            dishes: [{ dish_index: 0, recipe: { ingredients: ["Beef"], steps: ["Roast"] } }],
           },
         },
         error: null,
@@ -324,7 +324,7 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
             dishes: [
               {
                 dish_index: 0,
-                recipe: { ingredients: ["Full ingredients"], instructions: ["Full steps"] },
+                recipe: { ingredients: ["Full ingredients"], steps: ["Full steps"] },
               },
             ],
           },
@@ -353,7 +353,10 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
       expect(currentActions?.showRecipeTeaser).toBe(false);
       expect(currentActions?.selectedDish?.recipe).toEqual({
         ingredients: ["Full ingredients"],
-        instructions: ["Full steps"],
+        steps: ["Full steps"],
+        cookingTime: "",
+        servings: "",
+        tips: "",
       });
     });
 
@@ -385,6 +388,31 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/menu/new-cloned-menu-id", { replace: true });
     });
 
+    it("subscriber uses the subscription record tier to open full server recipe content", async () => {
+      mockSubscriptionTier = "home_chef";
+      await act(async () => {
+        root.render(createElement(TestConsumer, {
+          menu: sampleMenu, user: mockUser, menuId: "menu-1", isOwner: true,
+          initialContent: { mode: "full", dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck"], steps: ["Sear"], cookingTime: "35 min", servings: "2", tips: "Rest" } }] },
+        }));
+      });
+      await act(async () => { await currentActions?.handleViewRecipe(sampleDish); });
+      expect(currentActions?.showRecipeTeaser).toBe(false);
+      expect(currentActions?.selectedDish?.recipe?.steps).toEqual(["Sear"]);
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it("normalizes unknown recipe fields without passing invalid array entries to the modal", async () => {
+      await act(async () => {
+        root.render(createElement(TestConsumer, {
+          menu: sampleMenu, user: mockUser, menuId: "menu-1", isOwner: true, purchased: true,
+          initialContent: { mode: "full", dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck", 42], steps: null, tips: { invalid: true } } }] },
+        }));
+      });
+      await act(async () => { await currentActions?.handleViewRecipe(sampleDish); });
+      expect(currentActions?.selectedDish?.recipe).toEqual({ ingredients: ["Duck"], steps: [], cookingTime: "", servings: "", tips: "" });
+    });
+
     it("safeguard: never displays full recipe to free unpurchased user even if cache holds full recipes", async () => {
       // Free user without subscription and purchased = false
       mockSubscriptionTier = "free";
@@ -396,7 +424,7 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
             dish_index: 0,
             recipe: {
               ingredients: ["Full secret ingredient"],
-              instructions: ["Full secret technique"],
+              steps: ["Full secret technique"],
             },
           },
         ],
