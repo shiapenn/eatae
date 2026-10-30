@@ -1,0 +1,44 @@
+{
+  "id": "2026-01-10",
+  "effectiveDate": "2026-01-10",
+  "lastUpdated": "2026年1月10日",
+  "changelog": "Archived existing published version; original wording preserved from pre-temporary git history 8d77009^.",
+  "content": {
+    "title": "Cookie 政策",
+    "lastUpdated": "2026年1月10日",
+    "sections": [
+      {
+        "heading": "1. 什么是 Cookie",
+        "content": "Cookie 是存储在您设备上的小型文本文件，帮助我们提供、保护和改进我们的服务。"
+      },
+      {
+        "heading": "2. 我们使用的 Cookie",
+        "content": "必要 Cookie（无法禁用）：\n• 身份验证 Cookie（保持您的登录状态）\n• 安全 Cookie（防止欺诈）\n• 会话 Cookie（在使用期间维护您的偏好）\n\n分析 Cookie（可选）：\n• Google Analytics（了解功能使用情况）\n• 平台性能监控"
+      },
+      {
+        "heading": "3. Cookie 的目的",
+        "content": "• 记住您的登录状态\n• 个性化您的体验\n• 分析流量模式以改进服务\n• 防止欺诈活动\n• 衡量功能参与度"
+      },
+      {
+        "heading": "4. 第三方 Cookie",
+        "content": "我们使用设置自己 Cookie 的 Google 服务。这些受 Google 隐私政策的约束。"
+      },
+      {
+        "heading": "5. 管理 Cookie",
+        "content": "您可以：\n\n• 配置浏览器拒绝 Cookie（可能限制功能）\n• 使用我们的 Cookie 偏好中心（即将推出）\n• 通过浏览器设置删除现有 Cookie"
+      },
+      {
+        "heading": "6. 跟踪技术",
+        "content": "除了 Cookie，我们可能使用：\n\n• 本地存储（记住偏好）\n• IP 地址记录（仅用于安全目的）\n• 设备指纹（仅用于防欺诈）"
+      },
+      {
+        "heading": "7. 本政策的变更",
+        "content": "更新将在此处发布，并附有修订后的\"最后更新\"日期。"
+      },
+      {
+        "heading": "8. 联系信息",
+        "content": "Cookie 相关咨询：info@eatae.xyz"
+      }
+    ]
+  }
+}
