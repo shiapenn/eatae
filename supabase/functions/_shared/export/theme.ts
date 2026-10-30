@@ -34,7 +34,8 @@ const SERVER_PALETTE = {
 };
 
 const COLOR = /^(#[0-9a-fA-F]{3,8}|(hsl|hsla|rgb|rgba)\(\s*[\d.\s,%deg/]+\))$/;
-const GRADIENT = /^linear-gradient\(\s*[\d.]+deg\s*(,\s*(hsl|hsla|rgb|rgba)\([\d.\s,%/]+\)\s*[\d.]*%?\s*|,\s*#[0-9a-fA-F]{3,8}\s*[\d.]*%?\s*)+\)$/;
+const GRADIENT =
+  /^linear-gradient\(\s*[\d.]+deg\s*(,\s*(hsl|hsla|rgb|rgba)\([\d.\s,%/]+\)\s*[\d.]*%?\s*|,\s*#[0-9a-fA-F]{3,8}\s*[\d.]*%?\s*)+\)$/;
 const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export function isSafeColor(value: unknown): value is string {
@@ -87,11 +88,19 @@ export function sanitizeClientPageHtml(html: unknown): string | null {
   if (typeof html !== "string" || html.length === 0 || html.length > MAX_CLIENT_PAGE_BYTES)
     return null;
   let out = html
-    .replace(/<\s*(script|iframe|object|embed|link|meta|base|form|style|foreignObject)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|iframe|object|embed|link|meta|base|form|input|foreignObject)\b[^>]*>/gi, "")
+    .replace(
+      /<\s*(script|iframe|object|embed|link|meta|base|form|style|foreignObject)\b[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      ""
+    )
+    .replace(
+      /<\s*(script|iframe|object|embed|link|meta|base|form|input|foreignObject)\b[^>]*>/gi,
+      ""
+    )
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/javascript:/gi, "")
-    .replace(/url\(\s*(['"]?)(?!data:|#)[^)]*\1\s*\)/gi, "none")
+    .replace(/url\(([^)]*)\)/gi, (m, inner: string) =>
+      /^\s*['"]?\s*(data:|#)/i.test(inner) ? m : "none"
+    )
     .replace(/\s(href|src|xlink:href)\s*=\s*("(?!data:|#)[^"]*"|'(?!data:|#)[^']*')/gi, "");
   out = out.replace(/@import[^;]*;?/gi, "");
   return out;

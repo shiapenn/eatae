@@ -1,4 +1,8 @@
 import { chromium } from "playwright";
+import { existsSync } from "node:fs";
+
+// Use a local Chrome only when present; otherwise Playwright's bundled Chromium (Linux/CI).
+const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 interface ViewportResult {
   viewport: string;
@@ -15,7 +19,7 @@ interface ViewportResult {
 
 export async function runBrowserScrollTests(): Promise<ViewportResult[]> {
   const browser = await chromium.launch({
-    executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ...(existsSync(MAC_CHROME) ? { executablePath: MAC_CHROME } : {}),
     headless: true,
   });
 

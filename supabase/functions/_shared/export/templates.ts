@@ -36,7 +36,7 @@ const COMMON_CSS = `
     width: 210mm;
     background-color: #FAFAF7;
     color: #2D2926;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -59,27 +59,6 @@ const COMMON_CSS = `
   .pdf-page:last-child {
     page-break-after: auto;
     break-after: auto;
-  }
-  @font-face {
-    font-family: 'Cormorant Garamond';
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: block;
-    src: local('Cormorant Garamond'), local('CormorantGaramond-Regular');
-  }
-  @font-face {
-    font-family: 'Noto Serif SC';
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: block;
-    src: local('Noto Serif SC'), local('NotoSerifSC-Regular');
-  }
-  @font-face {
-    font-family: 'DM Sans';
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: block;
-    src: local('DM Sans'), local('DMSans-Regular');
   }
   .serif {
     font-family: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
@@ -132,7 +111,7 @@ export function buildMenuCardPageHtml(
       const subName = isZh && dish.nameCn ? dish.name : dish.nameCn || "";
       return `
         <tr style="border-bottom: 1px solid #EFEAE3;">
-          <td style="padding: ${paddingY} 8px ${paddingY} 0; vertical-align: top; width: 28px; font-size: 12px; color: #8C827A; font-family: monospace;">${num}</td>
+          <td style="padding: ${paddingY} 8px ${paddingY} 0; vertical-align: top; width: 28px; font-size: 12px; color: #8C827A; font-family: 'DM Sans', sans-serif;">${num}</td>
           <td style="padding: ${paddingY} 12px ${paddingY} 0; vertical-align: top;">
             <div class="serif" style="font-size: ${nameFontSize}; font-weight: 600; color: #2D2926; letter-spacing: 0.02em;">${escapeHtml(name)}</div>
             ${subName ? `<div style="font-size: 10.5px; color: #8C827A; margin-top: 1px;">${escapeHtml(subName)}</div>` : ""}
@@ -238,9 +217,9 @@ export function buildRecipePageHtml(
         </div>
 
         <h2 class="serif" style="font-size: 24px; font-weight: 600; color: #2D2926; margin: 0 0 4px 0;">
-          ${escapeHtml(dish.name)}
+          ${escapeHtml(isZh && dish.nameCn ? dish.nameCn : dish.name)}
         </h2>
-        ${dish.nameCn ? `<div style="font-size: 13px; color: #8C827A; margin-bottom: 8px;">${escapeHtml(dish.nameCn)}</div>` : ""}
+        ${dish.nameCn ? `<div style="font-size: 13px; color: #8C827A; margin-bottom: 8px;">${escapeHtml(isZh ? dish.name : dish.nameCn)}</div>` : ""}
 
         <p style="font-size: 12px; color: #59534E; line-height: 1.5; margin: 0 0 16px 0;">
           ${escapeHtml(dish.intro)}
@@ -301,7 +280,7 @@ export function buildRecipePageHtml(
           <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #C5A880; font-weight: 600;">
             ${isZh ? `菜品 ${dishNum} / ${totalDishes}（接上页）` : `Course ${dishNum} of ${totalDishes} (Continued)`}
           </div>
-          <div style="font-size: 11px; color: #8C827A;">${escapeHtml(dish.name)}</div>
+          <div style="font-size: 11px; color: #8C827A;">${escapeHtml(isZh && dish.nameCn ? dish.nameCn : dish.name)}</div>
         </div>
 
         <h3 style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #2D2926; margin: 16px 0 10px 0;">
@@ -356,9 +335,9 @@ export function buildRecipePageHtml(
         </div>
 
         <h2 class="serif" style="font-size: 24px; font-weight: 600; color: #2D2926; margin: 0 0 4px 0;">
-          ${escapeHtml(dish.name)}
+          ${escapeHtml(isZh && dish.nameCn ? dish.nameCn : dish.name)}
         </h2>
-        ${dish.nameCn ? `<div style="font-size: 13px; color: #8C827A; margin-bottom: 8px;">${escapeHtml(dish.nameCn)}</div>` : ""}
+        ${dish.nameCn ? `<div style="font-size: 13px; color: #8C827A; margin-bottom: 8px;">${escapeHtml(isZh ? dish.name : dish.nameCn)}</div>` : ""}
 
         <p style="font-size: 12px; color: #59534E; line-height: 1.5; margin: 0 0 16px 0;">
           ${escapeHtml(dish.intro)}
@@ -429,17 +408,38 @@ export function buildRecipePageHtml(
   `;
 }
 
-export function buildCompletePdfDocument(pagesHtml: string[], title: string): string {
+export interface CompleteDocumentOptions {
+  /** Self-contained @font-face CSS (data: URIs); renderer has no network. */
+  fontCss?: string;
+  language?: "en" | "zh";
+  /** Page background for server-built pages (validated template token). */
+  pageBackground?: string;
+}
+
+/** Wrap the sanitized client menu card (exact preview HTML) as one A4 page. */
+export function buildClientPageHtml(sanitizedHtml: string): string {
+  return `<div class="pdf-page client-page" style="padding:0">${sanitizedHtml}</div>`;
+}
+
+export function buildCompletePdfDocument(
+  pagesHtml: string[],
+  title: string,
+  options: CompleteDocumentOptions = {}
+): string {
+  const lang = options.language === "zh" ? "zh-CN" : "en";
+  const bg = options.pageBackground
+    ? `.pdf-page { background: ${options.pageBackground}; } html, body { background: #FFFFFF; }`
+    : "";
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(title)}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    ${options.fontCss ?? ""}
     ${COMMON_CSS}
+    ${bg}
+    .client-page > div { width: 210mm !important; height: 297mm !important; }
   </style>
 </head>
 <body>

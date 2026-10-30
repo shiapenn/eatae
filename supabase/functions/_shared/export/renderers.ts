@@ -18,8 +18,8 @@ export class RendererError extends Error {
 }
 
 const PDF_MAGIC = "%PDF-";
-const REJECT_NETWORK_PATTERN =
-  "^https?://(?!(?:fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)(?:/|$))";
+// Fonts are inlined as data: URIs by the edge function, so all remote requests are refused.
+const REJECT_NETWORK_PATTERN = "^https?://";
 
 function isPdf(bytes: Uint8Array): boolean {
   if (bytes.length < 5) return false;

@@ -103,7 +103,9 @@ function toBase64(bytes: Uint8Array): string {
 
 /** Inline every url(...) in a Google CSS response and pin it to `chars`. */
 async function inlineCss(css: string, chars: string[], fetcher: FontFetcher): Promise<string> {
-  const urls = [...new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map((m) => m[1]))];
+  const urls = [
+    ...new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map((m) => m[1])),
+  ];
   const data = new Map<string, string>();
   await Promise.all(
     urls.map(async (u) => {
@@ -130,7 +132,10 @@ export interface EmbeddedFonts {
  * Build self-contained @font-face CSS for exactly the characters in `html`.
  * Failures are reported in `missing` (callers log them) rather than thrown.
  */
-export async function buildEmbeddedFontCss(html: string, fetcher: FontFetcher): Promise<EmbeddedFonts> {
+export async function buildEmbeddedFontCss(
+  html: string,
+  fetcher: FontFetcher
+): Promise<EmbeddedFonts> {
   const { latin, cjk } = collectCodePoints(visibleText(html));
   const jobs: Array<{ family: ExportFontFamily; chars: string[] }> = [];
   for (const family of EXPORT_FONT_FAMILIES) {
