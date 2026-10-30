@@ -31,3 +31,10 @@ verify_jwt = false
 # Maintenance requires a service JWT plus a shared secret in code; not scheduled.
 [functions.purge-menu-exports]
 verify_jwt = true
+
+# Owner-only purchase management; JWTs are additionally verified in code.
+[functions.get-purchase-receipt]
+verify_jwt = true
+
+[functions.delete-menu-permanently]
+verify_jwt = true
