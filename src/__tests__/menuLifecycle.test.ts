@@ -158,7 +158,9 @@ describe("deleted/non-deleted access matrix", () => {
               ])
           ),
           purchase: vi.fn(async () =>
-            persona === "paid owner" ? { userId: user, menuId: menu, status: "paid" as const } : null
+            persona === "paid owner"
+              ? { userId: user, menuId: menu, status: "paid" as const }
+              : null
           ),
           subscription: vi.fn(async () =>
             persona === "subscriber"
