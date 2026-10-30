@@ -1,5 +1,15 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Lifecycle CI resumption (2026-10-30)
+
+- [ ] Isolate recipe-modal browser test into test:browser and a Chromium-installed CI job; keep default verify browser-independent.
+- [ ] Add rollback lifecycle SQL cases (i)–(ix) to disposable replay; report migration counts and results.
+- [ ] Add check-subscription 23503 detached-purchase recovery and non-blocking delete-account export cleanup, with tests.
+- [ ] Deploy changed functions and collect safe live phase9-restore-v1 markers for all six accepted functions.
+- [ ] Observe main sync and GitHub Actions results; update handover last with mapping and verified commit or explicit blockers.
+
+Never widen hosted permissions, write live menus/purchases, invoke/schedule purge, create checkout sessions, or apply legacy migrations.
+
 ## Backend soft-delete lifecycle (phase9-restore-v1)
 
 - [x] Inspect client/edge DELETE dependencies; only service-role delete-account hard-deletes menus.
