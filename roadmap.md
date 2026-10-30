@@ -1,5 +1,14 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Legal versioning / language switching / launch prework (2026-10-30)
+
+- [ ] Investigate and report original legal storage, dates, contacts and failing language-switch reproduction before product edits.
+- [ ] Restore historical legal bodies, immutable dated version registry/hash guards, Privacy-only October 30 EN/source-derived pending ZH, shared contact rendering, owner discrepancy report.
+- [ ] Fix real LanguageProvider both-direction switching/persistence/races; page matrix and i18n coverage tests.
+- [ ] Read-only Stage 6/7 current inventories, genuine default export dry-run or missing credential, SQL/Storage wipe and Vault/cron plans only.
+- [ ] Tests/automatic build, one publication, desktop/mobile legal and language browser evidence; no live menu/purchase mutation, scheduling or wipe.
+- [ ] Update checklist/architecture/handover last; report resulting main commit/three Actions verified or unavailable.
+
 ## Master launch task (phase10-v1)
 
 - [x] Stage 1 code: Pricing-only Create removal, Billing purchases removal, localized date/amount/ephemeral receipt, shared soft-delete dialog/cache invalidation and owner-only permanent-delete function. No deployment or live-record writes.
