@@ -62,18 +62,16 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
 
 const sampleDish: Dish = {
-  dish_name: "Pan-Seared Duck Breast",
-  course_type: "main",
-  flavor_profile: "Savory & rich",
-  description: "Crispy skin with blackberry reduction",
-  estimated_time_min: 35,
+  name: "Pan-Seared Duck Breast",
+  cost: 12,
+  intro: "Crispy skin with blackberry reduction",
 };
 
 const sampleMenu: GeneratedMenu = {
-  menu_title: "Autumn Equinox Tasting",
+  carteBlanche: { phrase: "Autumn Equinox Tasting", symbol: "Leaf" },
+  manifesto: [],
   dishes: [sampleDish],
-  beverage_pairings: [],
-  prep_timeline: [],
+  totalCost: 12,
 };
 
 const mockUser: User = {
@@ -130,8 +128,8 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
     it("Role 2: Subscribed owner receives role='owner', recipe='full', reason='subscription'", async () => {
       const repo = createMockRepo({
         subscription: vi.fn(async () => ({
-          tier: "home_chef",
-          status: "active",
+          tier: "home_chef" as const,
+          status: "active" as const,
           currentPeriodEnd: new Date(Date.now() + 86400000).toISOString(),
         })),
         purchase: vi.fn(async () => null),
@@ -151,7 +149,7 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
         purchase: vi.fn(async () => ({
           userId: "user-1",
           menuId: "menu-1",
-          status: "paid",
+          status: "paid" as const,
         })),
       });
       const resolver = createAccessResolver(repo);

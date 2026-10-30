@@ -40,6 +40,7 @@ vi.mock("@/i18n/LanguageContext", () => ({
 
 const sampleDish: Dish = {
   name: "Smoked Duck Breast",
+  cost: 12,
   intro: "Pan-seared duck breast with juniper berry glaze",
   harvestCoords: "45.7640° N, 4.8357° E",
   harvestTime: "Autumn Harvest",
