@@ -3,7 +3,12 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { legalRegistry, legalTypes, latestLegalVersion, type LegalType } from "@/content/legal/registry";
+import {
+  legalRegistry,
+  legalTypes,
+  latestLegalVersion,
+  type LegalType,
+} from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
@@ -54,7 +59,7 @@ export default function LegalPage() {
     setSearchParams(searchParams);
   };
 
-  const entry = versions.find(v => v.id === selectedVersion) || versions[0];
+  const entry = versions.find((v) => v.id === selectedVersion) || versions[0];
   const content = entry?.content;
 
   if (!content) {
@@ -63,7 +68,13 @@ export default function LegalPage() {
   }
 
   const localizedContent = content;
-  const versionDate = (date: string) => new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(`${date}T00:00:00Z`));
+  const versionDate = (date: string) =>
+    new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${date}T00:00:00Z`));
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
@@ -146,7 +157,9 @@ export default function LegalPage() {
                         {versions.map((v) => (
                           <SelectItem key={v.id} value={v.id} className="text-xs">
                             {versionDate(v.effectiveDate)}{" "}
-                            {v.id === latestVersion && <span className="ml-1 text-primary">({t.legal.latest})</span>}
+                            {v.id === latestVersion && (
+                              <span className="ml-1 text-primary">({t.legal.latest})</span>
+                            )}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -156,7 +169,11 @@ export default function LegalPage() {
               </header>
 
               <div className="space-y-8">
-                {localizedContent.markdown && <div className="text-sm text-muted-foreground leading-relaxed"><LegalText text={localizedContent.markdown} markdown /></div>}
+                {localizedContent.markdown && (
+                  <div className="text-sm text-muted-foreground leading-relaxed">
+                    <LegalText text={localizedContent.markdown} markdown />
+                  </div>
+                )}
                 {localizedContent.sections.map((section, index) => (
                   <section key={index} className="space-y-3">
                     <h2 className="font-serif text-xl font-semibold text-foreground">

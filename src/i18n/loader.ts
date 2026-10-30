@@ -40,7 +40,6 @@ export async function loadTranslations(language: SiteLanguage): Promise<Translat
 }
 
 async function importTranslations(language: SiteLanguage): Promise<TranslationSchema> {
-
   try {
     const module = await localeImports[language]();
     const data = module.default as TranslationSchema;

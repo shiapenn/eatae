@@ -8,7 +8,9 @@ import zh from "@/i18n/locales/zh.json";
 
 function Probe() {
   const { language, t, setLanguage } = useLanguage();
-  return createElement("div", {},
+  return createElement(
+    "div",
+    {},
     createElement("output", { "data-language": language }, t.account.backToEatae),
     createElement("button", { onClick: () => setLanguage("en") }, "en"),
     createElement("button", { onClick: () => setLanguage("zh") }, "zh")
@@ -18,7 +20,8 @@ describe("real language provider", () => {
   let root: Root;
   let container: HTMLDivElement;
   beforeEach(() => {
-    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
     localStorage.clear();
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -28,10 +31,22 @@ describe("real language provider", () => {
     await act(async () => root.unmount());
     container.remove();
   });
-  const settle = async () => act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
-  const mount = async () => { await act(async () => root.render(createElement(LanguageProvider, { children: createElement(Probe) }))); await settle(); };
+  const settle = async () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+  const mount = async () => {
+    await act(async () =>
+      root.render(createElement(LanguageProvider, { children: createElement(Probe) }))
+    );
+    await settle();
+  };
   const switchTo = async (language: string) => {
-    await act(async () => Array.from(container.querySelectorAll("button")).find(b => b.textContent === language)?.click());
+    await act(async () =>
+      Array.from(container.querySelectorAll("button"))
+        .find((b) => b.textContent === language)
+        ?.click()
+    );
     await settle();
   };
   it("en to zh to en restores English translations, not just the language flag", async () => {

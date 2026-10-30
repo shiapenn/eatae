@@ -149,7 +149,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return createFallbackProxy(loaded.translations, loaded.english);
   }, [loaded]);
 
-  if (!loaded || !t) return <div role="status" aria-busy="true" className="min-h-screen bg-background" />;
+  if (!loaded || !t)
+    return <div role="status" aria-busy="true" className="min-h-screen bg-background" />;
   const isLoading = requestedLoading || loaded.language !== language;
 
   return (
