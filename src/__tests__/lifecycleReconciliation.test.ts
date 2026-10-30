@@ -95,7 +95,10 @@ describe("check-subscription reconciliation handler", () => {
         from: (table: string) => {
           if (table === "saved_menus") {
             menuReads++;
-            return query({ data: menuReads === 1 ? { menu_name: "Deleted menu title" } : null, error: null });
+            return query({
+              data: menuReads === 1 ? { menu_name: "Deleted menu title" } : null,
+              error: null,
+            });
           }
           if (table === "subscriptions") return query({ data: null, error: null });
           purchaseReads++;

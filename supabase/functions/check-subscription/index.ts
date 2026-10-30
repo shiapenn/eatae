@@ -155,8 +155,12 @@ serve(async (req) => {
       // Payment persistence cannot grant access to a deleted/purged menu.
       if (!targetMenuId) return false;
       const { data: available, error: availabilityError } = await supabaseClient
-        .from("saved_menus").select("id").eq("id", targetMenuId)
-        .eq("user_id", user.id).eq("status", "saved").maybeSingle();
+        .from("saved_menus")
+        .select("id")
+        .eq("id", targetMenuId)
+        .eq("user_id", user.id)
+        .eq("status", "saved")
+        .maybeSingle();
       return !availabilityError && Boolean(available);
     };
 
@@ -231,8 +235,12 @@ serve(async (req) => {
 
       if (paidCheck && paidCheck.length > 0) {
         const { data: available, error: availabilityError } = await supabaseClient
-          .from("saved_menus").select("id").eq("id", reqMenuId)
-          .eq("user_id", user.id).eq("status", "saved").maybeSingle();
+          .from("saved_menus")
+          .select("id")
+          .eq("id", reqMenuId)
+          .eq("user_id", user.id)
+          .eq("status", "saved")
+          .maybeSingle();
         menuUnlocked = !availabilityError && Boolean(available);
         reconciledMenuId = menuUnlocked ? reqMenuId : null;
       }

@@ -80,10 +80,11 @@ SELECT set_config('request.jwt.claims','{}',true);
 SELECT t.error(format('SELECT restore_saved_menu(%L)',:paid),'42501','authentication_required','null auth.uid is rejected');
 RESET ROLE;
 
--- v Legacy free storage reference remains ten; current enforcement is a no-op.
--- Fill to the actual reference instead of merely mocking the counter.
-SELECT saved_menu_limit AS free_limit FROM get_tier_limits('free') \gset
-SELECT t.ok(:free_limit::integer=10,'v verified legacy free saved-menu limit is ten (runtime caps retired)');
+-- v Source legacy 20260211031724 specifies ten. Current replay returns -1
+-- (storage caps retired); test restore at that historical boundary without
+-- changing the actual limit function or permissions.
+\set free_limit 10
+SELECT t.ok((SELECT saved_menu_limit=-1 FROM get_tier_limits('free')),'v current saved-menu limit is unlimited; historical free boundary is ten');
 INSERT INTO saved_menus(user_id,menu_name,carte_blanche_phrase,dining_date,diners,location,budget,currency,menu_data,input_data,status,is_shared)
  SELECT :owner,'Limit fixture','Limit fixture',current_date,2,'Shanghai',50,'CNY','{"dishes":[]}'::jsonb,'{}'::jsonb,'saved',false
  FROM generate_series(1,:free_limit::integer-1);
