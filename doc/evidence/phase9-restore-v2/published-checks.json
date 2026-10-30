@@ -1,0 +1,54 @@
+[
+  {
+    "width": 1440,
+    "legal": "terms",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "legal": "privacy",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "legal": "refund",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "signedOutFinal": "https://eatae.xyz/",
+    "authenticatedChecks": "blocked: no owner session"
+  },
+  {
+    "width": 375,
+    "legal": "terms",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "legal": "privacy",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "legal": "refund",
+    "retentionVisible": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "signedOutFinal": "https://eatae.xyz/",
+    "authenticatedChecks": "blocked: no owner session"
+  }
+]
