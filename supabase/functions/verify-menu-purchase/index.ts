@@ -6,7 +6,10 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { emitServerEvent } from "../_shared/events.ts";
-import { persistPaidPurchase, purchaseTitleSnapshot } from "../_shared/payments/menu-persistence.ts";
+import {
+  persistPaidPurchase,
+  purchaseTitleSnapshot,
+} from "../_shared/payments/menu-persistence.ts";
 
 const FUNCTION_VERSION = "phase9-restore-v1";
 
@@ -54,10 +57,20 @@ serve(async (req) => {
     const user = userData.user;
     // Recording money is separate from recipe access: deleted menus never unlock.
     const paidResponse = async (purchaseId: string, targetMenuId: string) => {
-      const { data, error } = await supabaseClient.from("saved_menus").select("id")
-        .eq("id", targetMenuId).eq("user_id", user.id).eq("status", "saved").maybeSingle();
+      const { data, error } = await supabaseClient
+        .from("saved_menus")
+        .select("id")
+        .eq("id", targetMenuId)
+        .eq("user_id", user.id)
+        .eq("status", "saved")
+        .maybeSingle();
       if (error) throw new Error("Menu availability check failed");
-      return createJsonResponse({ status: "paid", unlocked: Boolean(data), purchaseId, menuId: targetMenuId });
+      return createJsonResponse({
+        status: "paid",
+        unlocked: Boolean(data),
+        purchaseId,
+        menuId: targetMenuId,
+      });
     };
     const body = await req.json().catch(() => ({}));
     const menuId = body.menuId || body.menu_id;
@@ -157,7 +170,8 @@ serve(async (req) => {
       });
 
       // 1. Look up exact row by provider_session_id first
-      let existing: { id: string; status: string; menu_title_snapshot?: string | null } | null = null;
+      let existing: { id: string; status: string; menu_title_snapshot?: string | null } | null =
+        null;
 
       const { data: sessionRows, error: sError } = await supabaseClient
         .from("menu_purchases")
@@ -198,7 +212,11 @@ serve(async (req) => {
       }
 
       // Fetch menu title snapshot for deletion resilience
-      let titleSnapshot = purchaseTitleSnapshot(existing?.menu_title_snapshot, null, session.metadata ?? {});
+      let titleSnapshot = purchaseTitleSnapshot(
+        existing?.menu_title_snapshot,
+        null,
+        session.metadata ?? {}
+      );
       if (targetMenuId) {
         try {
           const { data: menuRow } = await supabaseClient
@@ -207,7 +225,11 @@ serve(async (req) => {
             .eq("id", targetMenuId)
             .limit(1);
           if (menuRow && menuRow.length > 0) {
-            titleSnapshot = purchaseTitleSnapshot(titleSnapshot, menuRow[0], session.metadata ?? {});
+            titleSnapshot = purchaseTitleSnapshot(
+              titleSnapshot,
+              menuRow[0],
+              session.metadata ?? {}
+            );
           }
         } catch {
           // Non-blocking snapshot
@@ -231,11 +253,13 @@ serve(async (req) => {
           updateData.menu_title_snapshot = titleSnapshot;
         }
 
-        let { data: updated, error: updateError } = await persistPaidPurchase(updateData, row => supabaseClient
-          .from("menu_purchases")
-          .update(row)
-          .eq("id", existing.id)
-          .select("id, status"));
+        let { data: updated, error: updateError } = await persistPaidPurchase(updateData, (row) =>
+          supabaseClient
+            .from("menu_purchases")
+            .update(row)
+            .eq("id", existing.id)
+            .select("id, status")
+        );
 
         if (
           updateError &&
@@ -244,11 +268,13 @@ serve(async (req) => {
         ) {
           logStep("menu_title_snapshot missing in DB; retrying update without it");
           delete updateData.menu_title_snapshot;
-          const retry = await persistPaidPurchase(updateData, row => supabaseClient
-            .from("menu_purchases")
-            .update(row)
-            .eq("id", existing.id)
-            .select("id, status"));
+          const retry = await persistPaidPurchase(updateData, (row) =>
+            supabaseClient
+              .from("menu_purchases")
+              .update(row)
+              .eq("id", existing.id)
+              .select("id, status")
+          );
           updated = retry.data;
           updateError = retry.error;
         }
@@ -312,10 +338,9 @@ serve(async (req) => {
           insertData.menu_title_snapshot = titleSnapshot;
         }
 
-        let { data: inserted, error: insertError } = await persistPaidPurchase(insertData, row => supabaseClient
-          .from("menu_purchases")
-          .insert(row)
-          .select("id, status"));
+        let { data: inserted, error: insertError } = await persistPaidPurchase(insertData, (row) =>
+          supabaseClient.from("menu_purchases").insert(row).select("id, status")
+        );
 
         if (
           insertError &&
@@ -324,10 +349,9 @@ serve(async (req) => {
         ) {
           logStep("menu_title_snapshot missing in DB; retrying insert without it");
           delete insertData.menu_title_snapshot;
-          const retry = await persistPaidPurchase(insertData, row => supabaseClient
-            .from("menu_purchases")
-            .insert(row)
-            .select("id, status"));
+          const retry = await persistPaidPurchase(insertData, (row) =>
+            supabaseClient.from("menu_purchases").insert(row).select("id, status")
+          );
           inserted = retry.data;
           insertError = retry.error;
         }
@@ -404,20 +428,30 @@ serve(async (req) => {
             sessionId: session.id,
           });
 
-          const { data: menuRows } = await supabaseClient.from("saved_menus").select("carte_blanche_phrase,menu_name").eq("id", menuId).limit(1);
+          const { data: menuRows } = await supabaseClient
+            .from("saved_menus")
+            .select("carte_blanche_phrase,menu_name")
+            .eq("id", menuId)
+            .limit(1);
           const values = {
-              status: "paid",
-              menu_title_snapshot: purchaseTitleSnapshot(pendingPurchase.menu_title_snapshot, menuRows?.[0] ?? null, session.metadata ?? {}),
-              provider_payment_ref: (session.payment_intent as string) || null,
-              amount_cents: session.amount_total ?? pendingPurchase.amount_cents,
-              currency: (session.currency ?? pendingPurchase.currency ?? "usd").toUpperCase(),
-              updated_at: new Date().toISOString(),
+            status: "paid",
+            menu_title_snapshot: purchaseTitleSnapshot(
+              pendingPurchase.menu_title_snapshot,
+              menuRows?.[0] ?? null,
+              session.metadata ?? {}
+            ),
+            provider_payment_ref: (session.payment_intent as string) || null,
+            amount_cents: session.amount_total ?? pendingPurchase.amount_cents,
+            currency: (session.currency ?? pendingPurchase.currency ?? "usd").toUpperCase(),
+            updated_at: new Date().toISOString(),
           };
-          const { data: updated, error: updateError } = await persistPaidPurchase(values, row => supabaseClient
-            .from("menu_purchases")
-            .update(row)
-            .eq("id", pendingPurchase.id)
-            .select("id, status"));
+          const { data: updated, error: updateError } = await persistPaidPurchase(values, (row) =>
+            supabaseClient
+              .from("menu_purchases")
+              .update(row)
+              .eq("id", pendingPurchase.id)
+              .select("id, status")
+          );
 
           if (updateError) {
             logStep("Database update error on pending upgrade", { error: updateError.message });

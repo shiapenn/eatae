@@ -105,7 +105,8 @@ serve(async (req) => {
 
       if (menuData.status !== "saved") {
         return new Response(JSON.stringify({ error: "menu_deleted", version: FUNCTION_VERSION }), {
-          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 409,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
@@ -202,7 +203,10 @@ serve(async (req) => {
           menu_id: menuId,
           userId: user.id,
           user_id: user.id,
-          menu_title_snapshot: (menuData.carte_blanche_phrase || menuData.menu_name || "").slice(0, 500),
+          menu_title_snapshot: (menuData.carte_blanche_phrase || menuData.menu_name || "").slice(
+            0,
+            500
+          ),
         },
         success_url:
           returnUrl ||

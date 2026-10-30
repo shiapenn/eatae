@@ -163,11 +163,9 @@ async function handleCheckoutCompleted(
         updateData.menu_title_snapshot = titleSnapshot;
       }
 
-      let { data: updated, error: uError } = await persistPaidPurchase(updateData, row => db
-        .from("menu_purchases")
-        .update(row)
-        .eq("id", purchase.id)
-        .select("id, status"));
+      let { data: updated, error: uError } = await persistPaidPurchase(updateData, (row) =>
+        db.from("menu_purchases").update(row).eq("id", purchase.id).select("id, status")
+      );
 
       if (
         uError &&
@@ -178,11 +176,9 @@ async function handleCheckoutCompleted(
           "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying update without it"
         );
         delete updateData.menu_title_snapshot;
-        const retry = await persistPaidPurchase(updateData, row => db
-          .from("menu_purchases")
-          .update(row)
-          .eq("id", purchase.id)
-          .select("id, status"));
+        const retry = await persistPaidPurchase(updateData, (row) =>
+          db.from("menu_purchases").update(row).eq("id", purchase.id).select("id, status")
+        );
         updated = retry.data;
         uError = retry.error;
       }
@@ -246,10 +242,9 @@ async function handleCheckoutCompleted(
       if (titleSnapshot) {
         insertData.menu_title_snapshot = titleSnapshot;
       }
-      let { data: inserted, error: iError } = await persistPaidPurchase(insertData, row => db
-        .from("menu_purchases")
-        .insert(row)
-        .select("id, status"));
+      let { data: inserted, error: iError } = await persistPaidPurchase(insertData, (row) =>
+        db.from("menu_purchases").insert(row).select("id, status")
+      );
 
       if (
         iError &&
@@ -260,7 +255,9 @@ async function handleCheckoutCompleted(
           "[FULFILLMENT] menu_title_snapshot column missing or failed; retrying insert without it"
         );
         delete insertData.menu_title_snapshot;
-        const retry = await persistPaidPurchase(insertData, row => db.from("menu_purchases").insert(row).select("id, status"));
+        const retry = await persistPaidPurchase(insertData, (row) =>
+          db.from("menu_purchases").insert(row).select("id, status")
+        );
         inserted = retry.data;
         iError = retry.error;
       }

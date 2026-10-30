@@ -7,7 +7,11 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
-import { EXPORT_CLEANUP_VERSION, listExportObjects, removeExportObjects } from "../_shared/menu-export-cleanup.ts";
+import {
+  EXPORT_CLEANUP_VERSION,
+  listExportObjects,
+  removeExportObjects,
+} from "../_shared/menu-export-cleanup.ts";
 
 interface DeleteAccountRequest {
   feedback?: string[];
@@ -36,7 +40,8 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) throw new Error("configuration_unavailable");
+    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey)
+      throw new Error("configuration_unavailable");
 
     // User client for auth verification
     const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
