@@ -6,6 +6,7 @@ import type { SiteLanguage, TranslationSchema } from "./types";
 
 // Cache for loaded translations
 const translationCache: Partial<Record<SiteLanguage, TranslationSchema>> = {};
+const pendingLoads: Partial<Record<SiteLanguage, Promise<TranslationSchema>>> = {};
 
 // Dynamic import map for locale files.
 // Non-English locales are typed loosely; missing keys are handled at runtime
@@ -24,9 +25,21 @@ const localeImports: Record<SiteLanguage, () => Promise<{ default: unknown }>> =
  */
 export async function loadTranslations(language: SiteLanguage): Promise<TranslationSchema> {
   // Return cached translations if available
-  if (translationCache[language]) {
-    return translationCache[language]!;
+  const cached = translationCache[language];
+  if (cached) return cached;
+  const pending = pendingLoads[language];
+  if (pending) return pending;
+
+  const request = importTranslations(language);
+  pendingLoads[language] = request;
+  try {
+    return await request;
+  } finally {
+    delete pendingLoads[language];
   }
+}
+
+async function importTranslations(language: SiteLanguage): Promise<TranslationSchema> {
 
   try {
     const module = await localeImports[language]();

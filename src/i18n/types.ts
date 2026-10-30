@@ -7,7 +7,7 @@
 // - To add a new locale: add the JSON file under `locales/`, extend `SiteLanguage`,
 //   and register it in `src/i18n/loader.ts`.
 
-import en from "./locales/en.json";
+import type en from "./locales/en.json";
 
 export type SiteLanguage = "en" | "zh";
 

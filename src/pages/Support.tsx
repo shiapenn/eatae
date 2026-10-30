@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
+import { CONTACT_HREF, SITE_CONTACT } from "@/config/contact";
 
 export default function Support() {
   const { t } = useLanguage();
@@ -53,10 +54,10 @@ export default function Support() {
               <h2 className="text-lg font-serif text-foreground mb-2">{t.support.emailSupport}</h2>
               <p className="text-sm text-muted-foreground mb-4">{t.support.emailDescription}</p>
               <a
-                href="mailto:info@eatae.xyz"
+                href={CONTACT_HREF}
                 className="inline-flex items-center justify-center gap-2 text-primary hover:text-primary/80 hover:underline transition-colors font-medium text-sm"
               >
-                info@eatae.xyz
+                {SITE_CONTACT.email}
               </a>
               <p className="text-xs text-muted-foreground mt-3">{t.support.responseTime}</p>
             </div>

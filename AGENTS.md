@@ -2,7 +2,7 @@
 
 - Menu generation consumes weekly quota through the service-only `consume_usage_quota_for` RPC using the verified JWT subject; database or transport failures are service failures, never quota exhaustion, so hardening cannot create false paywalls.
 - Rate-limit upserts target the named database uniqueness constraint to avoid collisions between PL/pgSQL output parameters and column names while preserving atomic global counters.
-- Keep the edge quota adapter independent of Deno-specific imports so the existing application test suite exercises the actual generation quota logic.
+- Quota adapters stay runtime-independent so application tests exercise production logic.
 - Billing IDs are settings-only; portal tier/cycle and billing readers fail closed. Reviewed IDs live in test fixtures only; CI guards runtime IDs and seed drift.
 - Settings and option changes use server-authorized, optimistic-lock RPCs with atomic append-only history; public consumers read only public settings and the latest resolved option policy, never catalog snapshots.
 - Optimistic setting/option conflicts use PT409 (HTTP 409), never SQLSTATE 40001, to prevent SDK serialization retries; freeze the reviewed version and require explicit reload before resubmission.
@@ -20,7 +20,7 @@
 - Generation request claiming, rate limiting and weekly quota consumption are one service-only transaction keyed by verified user and request ID; succeeded, rejected and in-flight IDs replay, while service/model failures refund their unit and the same ID re-claims, so only saved menus keep quota and duplicate tabs never double-run AI.
 - Pending request expiry reads an operator setting in cleanup and same-ID replay; expiry refunds the claim's own week only and never depends on a scheduled cleanup to unblock retry.
 - Every account gets free-tier profile/plan/usage rows on signup, lazily on sign-in and inside generation claims; every server reader also treats a missing row as free, so absent rows can never cause unavailability.
-- Generation resume stores only local form/request state, never authority; successful generation auto-saves and all owner/shared actions use current server decisions rather than draft claiming or guest gates.
+- Generation resume stores form/request state; auto-save and owner/shared actions use fresh server decisions, never draft/guest authority.
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
@@ -36,4 +36,6 @@
 - Menu export cleanup maps Storage API paths by owner/menu UUIDs, skips unknown paths and existence failures, and requires a service credential plus shared secret; paid-purchase persistence retries foreign-key races with a null menu link so money remains recorded without recreating content.
 - Account cleanup is best-effort; orphan cleanup fails closed. Reconciliation uses FK-race recovery; unscheduled pending-expiry RPC and invoker refund/dispute trigger enforce retention.
 - Purchased Menus alone reads paid joins. Receipt clicks synchronously open a tab, fetch once with expanded charge, and cache in mounted memory only. Shared deletion UI/cache prevents drift; owner-deleted permanent removal preserves receipts with best-effort export cleanup. Restore is RPC-only.
-- Every change that alters phase status, architecture, configuration, tests, risks or open items must update `doc/eatae-monetization-modernization-handover.md` in the same commit; update it last before the phase report so the two-file takeover remains accurate. Reports state "handover updated at commit X" using a verified resulting commit, or explicitly mark that commit UNVERIFIED until Lovable sync exposes it.
+- Update doc/eatae-monetization-modernization-handover.md last when status, architecture, config, tests, risks or open items change; report the resulting commit verified or UNVERIFIED pending sync.
+- Legal displays use dated language JSON and one registry; latest derives from effective date, CI hashes are append-only, and contact hrefs use src/config/contact.ts without rewriting wording.
+- LanguageProvider commits locale/bundle together through the dynamic loader; deduplicated requests and cancellation prevent stale commits and mixed-language pages.

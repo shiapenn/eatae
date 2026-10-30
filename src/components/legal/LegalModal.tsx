@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { LegalText } from "./LegalText";
 
 interface LegalSection {
   heading: string;
@@ -12,6 +13,7 @@ interface LegalContent {
   title: string;
   lastUpdated: string;
   sections: LegalSection[];
+  markdown?: string;
 }
 
 interface LegalModalProps {
@@ -41,13 +43,14 @@ export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
 
         <ScrollArea className="flex-1 max-h-[60vh]">
           <div className="px-6 py-4 space-y-6">
+            {localizedContent.markdown && <LegalText text={localizedContent.markdown} markdown />}
             {localizedContent.sections.map((section, index) => (
               <div key={index} className="space-y-2">
                 <h3 className="font-serif text-lg font-semibold text-foreground">
                   {section.heading}
                 </h3>
                 <div className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
-                  {section.content}
+                  <LegalText text={section.content} />
                 </div>
               </div>
             ))}

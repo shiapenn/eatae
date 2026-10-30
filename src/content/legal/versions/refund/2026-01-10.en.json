@@ -1,0 +1,48 @@
+{
+  "id": "2026-01-10",
+  "effectiveDate": "2026-01-10",
+  "lastUpdated": "January 10, 2026",
+  "changelog": "Archived existing published version; original wording preserved from pre-temporary git history 8d77009^.",
+  "content": {
+    "title": "Refund Policy",
+    "lastUpdated": "January 10, 2026",
+    "sections": [
+      {
+        "heading": "1. Money-Back Guarantee",
+        "content": "Eatae offers a 30-day money-back guarantee on all new subscriptions. If you're not satisfied with our service for any reason within the first 30 days of your initial subscription, we'll provide a full refund upon request."
+      },
+      {
+        "heading": "2. Standard Refund Policy",
+        "content": "For subscriptions beyond the initial 30-day period:\n\n• Monthly subscriptions: No refunds for partial months. Your subscription will remain active until the end of your current billing cycle.\n• Annual subscriptions: No refunds for partial years. Your subscription will remain active until the end of your current annual billing cycle."
+      },
+      {
+        "heading": "3. How to Request a Refund",
+        "content": "To request a refund under our 30-day money-back guarantee:\n\n• Email us at info@eatae.xyz with the subject line \"Refund Request\"\n• Include your account email address and the reason for your request\n• We process refund requests within 5–7 business days"
+      },
+      {
+        "heading": "4. Non-Refundable Items",
+        "content": "The following are not eligible for refunds:\n\n• Promotion code redemptions\n• Referral rewards\n• One-time purchases (e.g., additional PDF exports, credit top-ups)\n• Accounts suspended for terms of service violations"
+      },
+      {
+        "heading": "5. Subscription Cancellation",
+        "content": "Cancellation of your subscription is not the same as a refund. You can cancel your subscription anytime:\n\n• Your access continues until the end of your current billing period\n• No refunds will be issued for the remaining portion of your billing cycle unless covered by our 30-day money-back guarantee\n• To cancel, visit your Account page or email info@eatae.xyz"
+      },
+      {
+        "heading": "6. Billing Errors",
+        "content": "If you believe you were charged incorrectly:\n\n• Contact us within 60 days of the charge date\n• Provide details of the error and any supporting documentation\n• We'll investigate and correct legitimate billing errors promptly"
+      },
+      {
+        "heading": "7. Currency and Exchange Rates",
+        "content": "All refunds will be issued in the same currency as your original payment. We are not responsible for exchange rate differences or bank fees associated with refunds."
+      },
+      {
+        "heading": "8. Changes to This Policy",
+        "content": "We may update this Refund Policy occasionally. Changes will be posted here with a revised \"Last Updated\" date. Continued use after changes constitutes acceptance."
+      },
+      {
+        "heading": "9. Contact Information",
+        "content": "For refund-related inquiries:\n\nEmail: info@eatae.xyz\n\nResponse Time: Within 48 business hours"
+      }
+    ]
+  }
+}

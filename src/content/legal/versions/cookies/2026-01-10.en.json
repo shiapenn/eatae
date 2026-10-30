@@ -1,0 +1,44 @@
+{
+  "id": "2026-01-10",
+  "effectiveDate": "2026-01-10",
+  "lastUpdated": "January 10, 2026",
+  "changelog": "Archived existing published version; original wording preserved from pre-temporary git history 8d77009^.",
+  "content": {
+    "title": "Cookie Policy",
+    "lastUpdated": "January 10, 2026",
+    "sections": [
+      {
+        "heading": "1. What Are Cookies",
+        "content": "Cookies are small text files stored on your device that help us provide, secure, and improve our Service."
+      },
+      {
+        "heading": "2. Cookies We Use",
+        "content": "Essential Cookies (Cannot be disabled):\n• Authentication cookies (keep you logged in)\n• Security cookies (protect against fraud)\n• Session cookies (maintain your preferences during use)\n\nAnalytics Cookies (Optional):\n• Google Analytics (understand feature usage)\n• Platform performance monitoring"
+      },
+      {
+        "heading": "3. Purposes of Cookies",
+        "content": "• Remember your login state\n• Personalize your experience\n• Analyze traffic patterns to improve service\n• Prevent fraudulent activity\n• Measure feature engagement"
+      },
+      {
+        "heading": "4. Third-Party Cookies",
+        "content": "We use Google services which set their own cookies. These are governed by Google's privacy policies."
+      },
+      {
+        "heading": "5. Managing Cookies",
+        "content": "You can:\n\n• Configure your browser to reject cookies (may limit functionality)\n• Use our Cookie Preference Center (coming soon)\n• Delete existing cookies through browser settings"
+      },
+      {
+        "heading": "6. Tracking Technologies",
+        "content": "In addition to cookies, we may use:\n\n• Local storage (to remember preferences)\n• IP address logging (for security purposes only)\n• Device fingerprinting (fraud prevention only)"
+      },
+      {
+        "heading": "7. Changes to This Policy",
+        "content": "Updates will be posted here with a revised \"Last Updated\" date."
+      },
+      {
+        "heading": "8. Contact Information",
+        "content": "Cookie-related inquiries: info@eatae.xyz"
+      }
+    ]
+  }
+}
