@@ -38,6 +38,9 @@ jobs:
       - name: Read-only monetization seed drift check
         run: bun run scripts/monetization/checkSeeds.ts
 
+      - name: Production migration naming parity
+        run: bun run scripts/monetization/checkMigrationNames.ts
+
   database-safeguards:
     name: Launch-path database safeguards (disposable Postgres)
     runs-on: ubuntu-latest
@@ -57,6 +60,8 @@ jobs:
           bun-version: latest
       - name: Install
         run: bun install --frozen-lockfile
+      - name: Check production migration names
+        run: bun run scripts/monetization/checkMigrationNames.ts
       - name: Replay migrations and run launch-path suite
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eatae_test

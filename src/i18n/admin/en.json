@@ -160,6 +160,7 @@
   "notes": "Notes",
   "emptyLedger": "No purchases recorded yet.",
   "emptyExports": "No export jobs recorded yet.",
+  "exportHistoryUnavailable": "Export history is unavailable.",
   "monthly": "Monthly",
   "annual": "Annual",
   "cycle": "Billing Cycle",

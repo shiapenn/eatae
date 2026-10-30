@@ -5,6 +5,7 @@ set -euo pipefail
 case "${DATABASE_URL:-}" in *supabase.co*|*pooler.supabase*) echo "Refusing hosted database"; exit 2;; esac
 cd "$(dirname "$0")/../.."
 : "${DATABASE_URL:?DATABASE_URL must point at a disposable Postgres}"
+bun run scripts/monetization/checkMigrationNames.ts
 run() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X "$@"; }
 # Start from an empty database every time (disposable instance only).
 run -c "DROP SCHEMA IF EXISTS public, auth, storage, extensions, drizzle, t CASCADE; CREATE SCHEMA public;" >/dev/null 2>&1
