@@ -7,7 +7,10 @@ import { loadBillingSettings } from "../../supabase/functions/_shared/payments/b
 
 function setup(missing = false) {
   let handler: ((req: Request) => Promise<Response>) | undefined;
-  const create = vi.fn(async () => ({ id: "synthetic-session", url: "https://checkout.stripe.com/synthetic" }));
+  const create = vi.fn(async () => ({
+    id: "synthetic-session",
+    url: "https://checkout.stripe.com/synthetic",
+  }));
   const settings: Record<string, string> = {};
   for (const [index, tier] of ["home_chef", "pro_host"].entries())
     for (const [cycleIndex, cycle] of ["monthly", "annual"].entries()) {
@@ -16,7 +19,12 @@ function setup(missing = false) {
     }
   if (missing) delete settings["subscription.home_chef.monthly_price_id"];
   const db = {
-    auth: { getUser: async () => ({ data: { user: { id: "owner", email: "fixture@example.test" } }, error: null }) },
+    auth: {
+      getUser: async () => ({
+        data: { user: { id: "owner", email: "fixture@example.test" } },
+        error: null,
+      }),
+    },
     rpc: vi.fn(async () => ({ data: settings, error: null })),
   };
   class StripeMock {
@@ -28,10 +36,18 @@ function setup(missing = false) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   runInNewContext(compiled, {
-    exports: {}, Request, Response, console: { log: vi.fn() },
+    exports: {},
+    Request,
+    Response,
+    console: { log: vi.fn() },
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
-      if (id.includes("http/server")) return { serve: (fn: typeof handler) => { handler = fn; } };
+      if (id.includes("http/server"))
+        return {
+          serve: (fn: typeof handler) => {
+            handler = fn;
+          },
+        };
       if (id.includes("stripe@")) return { default: StripeMock };
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.includes("cors")) return { buildCorsHeaders: () => ({}) };
@@ -47,22 +63,30 @@ describe("actual checkout uses settings only", () => {
     for (const [cycleIndex, billingCycle] of ["monthly", "annual"].entries())
       it(`${tier}/${billingCycle} ignores a client price and uses the server setting`, async () => {
         const { handler, create, db } = setup();
-        const response = await handler(new Request("http://localhost/checkout", {
-          method: "POST", headers: { Authorization: "Bearer synthetic-token" },
-          body: JSON.stringify({ tier, billingCycle, priceId: "price_ClientCannotChoose" }),
-        }));
+        const response = await handler(
+          new Request("http://localhost/checkout", {
+            method: "POST",
+            headers: { Authorization: "Bearer synthetic-token" },
+            body: JSON.stringify({ tier, billingCycle, priceId: "price_ClientCannotChoose" }),
+          })
+        );
         expect(response.status).toBe(200);
-        expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-          line_items: [{ price: `price_Config${index}${cycleIndex}`, quantity: 1 }],
-        }));
+        expect(create).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            line_items: [{ price: `price_Config${index}${cycleIndex}`, quantity: 1 }],
+          })
+        );
         expect(db.rpc).toHaveBeenCalledWith("get_stripe_billing_config");
       });
   it("missing billing settings fails before any checkout creation", async () => {
     const { handler, create } = setup(true);
-    const response = await handler(new Request("http://localhost/checkout", {
-      method: "POST", headers: { Authorization: "Bearer synthetic-token" },
-      body: JSON.stringify({ tier: "home_chef", billingCycle: "monthly" }),
-    }));
+    const response = await handler(
+      new Request("http://localhost/checkout", {
+        method: "POST",
+        headers: { Authorization: "Bearer synthetic-token" },
+        body: JSON.stringify({ tier: "home_chef", billingCycle: "monthly" }),
+      })
+    );
     expect(response.status).toBe(500);
     expect((await response.json()).error).toBe("stripe_settings_unavailable");
     expect(create).not.toHaveBeenCalled();
