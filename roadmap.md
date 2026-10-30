@@ -2,11 +2,12 @@
 
 ## Lifecycle CI resumption (2026-10-30)
 
-- [ ] Isolate recipe-modal browser test into test:browser and a Chromium-installed CI job; keep default verify browser-independent.
-- [ ] Add rollback lifecycle SQL cases (i)–(ix) to disposable replay; report migration counts and results.
-- [ ] Add check-subscription 23503 detached-purchase recovery and non-blocking delete-account export cleanup, with tests.
-- [ ] Deploy changed functions and collect safe live phase9-restore-v1 markers for all six accepted functions.
-- [ ] Observe main sync and GitHub Actions results; update handover last with mapping and verified commit or explicit blockers.
+- [x] Isolate recipe-modal browser test into test:browser and a Chromium-installed CI job; dependency audit retained there, leaving three jobs. Browser-free unit run 373 passed/7 skipped; browser 1/1.
+- [x] Add rollback lifecycle SQL cases (i)–(ix): 69 migrations before/after (logical 0023 present), 47 existing + 43 lifecycle checks pass on isolated PostgreSQL 17.9, zero fixtures after rollback.
+- [x] Add check-subscription 23503 detached-purchase recovery and non-blocking delete-account export cleanup; five actual-handler tests pass.
+- [x] Deploy check-subscription/delete-account/export-menu; safe live logs confirm phase9-restore-v1 for all six accepted functions plus check-subscription. No cleanup execution.
+- [x] Update handover last with migration mapping, local gates and source revision; no manual build/typecheck.
+- [ ] GitHub main sync / all three hosted jobs / full CI verify: blocked by unavailable GitHub access and declined one-off connection. Automatic preview build OK is not GitHub evidence.
 
 Never widen hosted permissions, write live menus/purchases, invoke/schedule purge, create checkout sessions, or apply legacy migrations.
 
@@ -14,11 +15,11 @@ Never widen hosted permissions, write live menus/purchases, invoke/schedule purg
 
 - [x] Inspect client/edge DELETE dependencies; only service-role delete-account hard-deletes menus.
 - [x] Apply logical 0023 as tool 0019_phase9_saved_menu_lifecycle, journal row 20/index 19; constraint validated, trigger order/grants/backfill verified.
-- [x] Deploy create-checkout, stripe-webhook, verify-menu-purchase, export-menu, purge-menu-exports and delete-account; no cleanup execution or scheduling. Runtime markers/end-to-end checks not yet verified.
-- [ ] Step 4 STOPPED: disposable PostgreSQL initdb failed (missing $libdir/dict_snowball); hosted metadata query also denied function execution. No transactional SQL lifecycle cases were run or committed. 21 pure lifecycle tests (including ten access-matrix cases) and 115 existing related tests passed.
+- [x] Deploy create-checkout, stripe-webhook, verify-menu-purchase, export-menu, purge-menu-exports and delete-account; safe runtime markers now verified, no cleanup execution or scheduling. Destructive live end-to-end checks intentionally prohibited.
+- [x] Step 4 resumed at owner's request: 43 transactional lifecycle checks added and passed alongside 47 launch-path checks on isolated PostgreSQL 17.9; all synthetic users/menus/purchases rolled back. CI image remains official postgres:17.9; hosted run still unverified.
 - [x] Record already-collected Frost timestamps/19-row grouping and handover stopping point; final handover commit remains UNVERIFIED until sync.
 
-Do not continue steps 4–6 without resumption after this failure. Preview type errors were repaired separately; automatic build OK at 02:23:26 UTC, 369 application tests passed / 7 skipped. This does not verify the outstanding SQL lifecycle cases.
+The original setup failure was superseded by the authorized CI resumption above; no hosted permissions were widened. Current local unit count is 373 passed/7 skipped, plus one isolated browser test. Automatic preview build OK; full hosted verify remains unverified.
 
 No menu restores/purges, purchase changes, checkout sessions, UI changes, payment_events/export_jobs creation or application of legacy migrations 0018–0021 are authorized.
 
