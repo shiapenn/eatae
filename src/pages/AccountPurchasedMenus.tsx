@@ -54,7 +54,7 @@ export default function AccountPurchasedMenus() {
       day: "numeric",
     }).format(new Date(value));
   const restore = async (row: PurchasedMenu) => {
-    if (!row.menu_id || !user || restoringId) return;
+    if (!row.menu_id || !user || restoringId || deletingId) return;
     setRestoringId(row.id);
     try {
       const { data, error } = await supabase.rpc("restore_saved_menu", { p_menu: row.menu_id });

@@ -2,7 +2,8 @@
 
 ## Master launch task (phase10-v1)
 
-- [ ] Stage 1: Pricing-only Create removal, Billing purchases removal, Purchased Menus date/amount/receipt, shared soft-delete dialog and owner-only permanent-delete function; regression gates and CI report.
+- [x] Stage 1 code: Pricing-only Create removal, Billing purchases removal, localized date/amount/ephemeral receipt, shared soft-delete dialog/cache invalidation and owner-only permanent-delete function. No deployment or live-record writes.
+- [ ] Stage 1 exit gate: full hosted verify/main synchronization and three GitHub jobs UNVERIFIED; public Actions API returns 404 and no authenticated GitHub access. Local format/lint/seed/unit/browser/audit checks and automatic preview build pass; no manual project build/typecheck. Stop here; Stage 2 has not started.
 - [ ] Stage 2: stale pending expiry and refund/dispute retention shortening; migration and disposable-Postgres tests.
 - [ ] Stage 3: archive unapplied ledgers, align repo migration names/replay to production, remove missing-ledger dependencies, naming/deployment CI checks.
 - [ ] Stage 4: inventory/configure Stripe identifiers with fail-closed settings helper; go-live/rollback guide, no live switch. Sandbox UI checkout requires explicit authorization because the master task prohibits sessions.

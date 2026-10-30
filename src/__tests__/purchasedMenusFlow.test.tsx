@@ -191,6 +191,15 @@ describe("Purchased Menus restore flow", () => {
     expect(filters).toHaveBeenCalledWith("user_id", "owner");
     expect(filters).toHaveBeenCalledWith("status", "paid");
   });
+  it("failed permanent deletion retains the menu and purchase, without usage changes", async () => {
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
+    await render();
+    await clickText(en.purchasedMenus.deletePermanently);
+    await clickText(en.purchasedMenus.deletePermanently);
+    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({ menu_id: "menu", saved_menus: { status: "deleted" } });
+    expect(mocks.error).toHaveBeenCalledWith(en.purchasedMenus.permanentDeleteFailed);
+    expect(mocks.usage).not.toHaveBeenCalled();
+  });
   it("RPC-confirmed restore moves the same item to active without reload and refreshes usage", async () => {
     mocks.rpc.mockImplementation(async () => {
       const menu = rows[0].saved_menus;
