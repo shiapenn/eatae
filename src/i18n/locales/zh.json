@@ -74,7 +74,11 @@
     "details": "详情",
     "basicMenu": "基础菜单",
     "perPerson": "/人",
-    "deleteMenu": "删除菜单"
+    "deleteMenu": "删除菜单",
+    "deleteTitle": "删除这份菜单？",
+    "deletePaid": "这份菜单拥有单次菜单通行证。删除后将在「已购菜单」中保留 30 天，期间您可以恢复。此后将被永久删除。",
+    "deleteUnpaid": "这份菜单将在删除 7 天后被永久删除。没有菜单通行证的已删除菜单无法恢复。",
+    "paidDeleted": "菜单已删除。您可在 30 天内从「已购菜单」中恢复。"
   },
   "account": {
     "title": "账户",
@@ -167,9 +171,44 @@
   "userMenu": {
     "account": "账户",
     "accountSettings": "账户设置",
+    "purchasedMenus": "已购菜单",
     "billing": "订阅与账单",
     "signOut": "退出登录",
     "giveFeedback": "提供反馈"
+  },
+  "purchasedMenus": {
+    "activeTitle": "您的已购菜单",
+    "deletedTitle": "最近删除",
+    "activeEmpty": "暂无可用的已购菜单。",
+    "deletedEmpty": "暂无已删除的已购菜单。",
+    "retentionNotice": "拥有菜单通行证的菜单在删除后保留 30 天。请在下方所示日期前恢复。",
+    "purchaseDate": "购买日期：{{date}}",
+    "deleted": "已删除",
+    "menuPass": "菜单通行证",
+    "viewMenu": "查看菜单",
+    "restore": "恢复",
+    "restoring": "正在恢复…",
+    "restoreSuccess": "菜单已恢复至您的菜单库。",
+    "dayLeft": "距离永久删除还剩 {{count}} 天",
+    "daysLeft": "距离永久删除还剩 {{count}} 天",
+    "deletionDate": "永久删除日期：{{date}}",
+    "permanentlyGone": "这份菜单已被永久删除，无法再恢复。",
+    "retentionUnavailable": "暂时无法获取删除期限，请重试。",
+    "restoreExpired": "30 天恢复期限已结束，这份菜单无法再恢复。",
+    "restoreNotPaid": "只有拥有已付款菜单通行证的菜单可以恢复。",
+    "restoreNotFound": "这份菜单已不可用，或不属于您的账户。",
+    "restoreFailed": "无法恢复这份菜单。请检查网络连接后重试。",
+    "loadFailed": "无法加载您的已购菜单，请重试。",
+    "manage": "管理已购菜单 →",
+    "receiptsTitle": "已购菜单",
+    "receiptsEmpty": "暂无单份菜单购买记录。"
+  },
+  "retentionPolicy": {
+    "heading": "菜单删除与保留期限",
+    "paid": "拥有已付款菜单通行证的菜单在删除后保留 30 天。期间您可以从「已购菜单」中恢复。30 天后将被永久删除，无法恢复。",
+    "unpaid": "没有菜单通行证的菜单在删除 7 天后被永久删除，且无法恢复。",
+    "receipts": "菜单删除后，购买凭证和菜单标题仍作为账单记录保留；这不意味着您仍可访问已删除菜单或其食谱。",
+    "account": "删除账户会立即移除您的菜单，并立即请求删除菜单导出文件。如果导出文件删除失败，账户删除仍会完成，遗留文件需要后续清理。"
   },
   "feedback": {
     "helpUsImprove": "帮助我们改进",

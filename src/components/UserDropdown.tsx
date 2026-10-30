@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { LogOut, Settings, CreditCard, MessageSquareHeart } from "lucide-react";
+import { LogOut, Settings, CreditCard, MessageSquareHeart, ShoppingBag } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { TierAvatarRing } from "@/components/TierAvatarRing";
@@ -34,7 +34,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none">
+      <DropdownMenuTrigger aria-label={t.userMenu.account} className="flex items-center gap-1.5 outline-none">
         <TierAvatarRing tier={tier} size={32} avatarUrl={avatarUrl} displayName={displayName} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -45,6 +45,10 @@ export function UserDropdown({ user }: UserDropdownProps) {
         <DropdownMenuItem onClick={() => navigate("/account/settings")} className="cursor-pointer">
           <Settings className="w-4 h-4 mr-2" />
           {t.userMenu.accountSettings}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate("/account/purchased-menus")} className="cursor-pointer">
+          <ShoppingBag className="w-4 h-4 mr-2" />
+          {t.userMenu.purchasedMenus}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/account/billing")} className="cursor-pointer">
           <CreditCard className="w-4 h-4 mr-2" />

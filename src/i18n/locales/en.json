@@ -74,7 +74,11 @@
     "details": "Details",
     "basicMenu": "Basic Menu",
     "perPerson": "/person",
-    "deleteMenu": "Delete menu"
+    "deleteMenu": "Delete menu",
+    "deleteTitle": "Delete this menu?",
+    "deletePaid": "This menu has a Menu Pass. It will be kept for 30 days in Purchased Menus, where you can restore it. After that it is permanently deleted.",
+    "deleteUnpaid": "This menu will be permanently deleted after 7 days. Deleted menus without a Menu Pass cannot be restored.",
+    "paidDeleted": "Menu deleted. You can restore it from Purchased Menus for 30 days."
   },
   "account": {
     "title": "Account",
@@ -167,9 +171,44 @@
   "userMenu": {
     "account": "Account",
     "accountSettings": "Account Settings",
+    "purchasedMenus": "Purchased Menus",
     "billing": "Billing & Subscription",
     "signOut": "Sign Out",
     "giveFeedback": "Give Feedback"
+  },
+  "purchasedMenus": {
+    "activeTitle": "Your purchased menus",
+    "deletedTitle": "Recently deleted",
+    "activeEmpty": "No active purchased menus yet.",
+    "deletedEmpty": "No deleted purchased menus.",
+    "retentionNotice": "Menus with a Menu Pass are kept for 30 days after deletion. Restore them before the date shown below.",
+    "purchaseDate": "Purchased on {{date}}",
+    "deleted": "Deleted",
+    "menuPass": "Menu Pass",
+    "viewMenu": "View Menu",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "restoreSuccess": "Menu restored to your library.",
+    "dayLeft": "{{count}} day left until permanent deletion",
+    "daysLeft": "{{count}} days left until permanent deletion",
+    "deletionDate": "Permanently deleted on {{date}}",
+    "permanentlyGone": "This menu was permanently deleted and can no longer be restored.",
+    "retentionUnavailable": "The deletion deadline is unavailable. Please try again.",
+    "restoreExpired": "The 30-day restore period has ended. This menu can no longer be restored.",
+    "restoreNotPaid": "Only menus with a paid Menu Pass can be restored.",
+    "restoreNotFound": "This menu is no longer available or does not belong to your account.",
+    "restoreFailed": "Could not restore this menu. Check your connection and try again.",
+    "loadFailed": "Could not load your purchased menus. Please try again.",
+    "manage": "Manage purchased menus →",
+    "receiptsTitle": "PURCHASED MENUS",
+    "receiptsEmpty": "No à la carte menu purchases yet."
+  },
+  "retentionPolicy": {
+    "heading": "Menu deletion and retention",
+    "paid": "Menus with a paid Menu Pass are kept for 30 days after you delete them. During this period, you can restore them from Purchased Menus. After 30 days, they are permanently deleted and cannot be restored.",
+    "unpaid": "Deleted menus without a Menu Pass are permanently deleted after 7 days and cannot be restored.",
+    "receipts": "Purchase receipts and the menu title are kept after menu deletion for billing records; this does not retain access to the deleted menu or its recipes.",
+    "account": "Deleting your account removes your menus immediately and requests immediate removal of your menu exports. If export removal fails, account deletion still completes; remaining files require cleanup."
   },
   "feedback": {
     "helpUsImprove": "Help us improve",

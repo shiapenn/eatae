@@ -60,6 +60,12 @@ export const ROUTE_SEO = {
     path: "/account/billing",
     noindex: true,
   },
+  accountPurchasedMenus: {
+    title: "Purchased Menus | Eatae",
+    description: "View your purchased Eatae menus and restore recently deleted menus with a Menu Pass.",
+    path: "/account/purchased-menus",
+    noindex: true,
+  },
   admin: {
     title: "Admin Toolkits | Eatae",
     description: "Internal Eatae administration tools.",

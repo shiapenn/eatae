@@ -17,6 +17,7 @@ import MenuView from "./pages/MenuView";
 import MenuLibrary from "./pages/MenuLibrary";
 import AccountSettings from "./pages/AccountSettings";
 import AccountBilling from "./pages/AccountBilling";
+import AccountPurchasedMenus from "./pages/AccountPurchasedMenus";
 import CheckoutReturn from "./pages/CheckoutReturn";
 import Pricing from "./pages/Pricing";
 import LegalPage from "./pages/LegalPage";
@@ -95,6 +96,7 @@ const App = () => (
                   <Route path="/account" element={<Navigate to="/account/settings" replace />} />
                   <Route path="/account/settings" element={<AccountSettings />} />
                   <Route path="/account/billing" element={<AccountBilling />} />
+                  <Route path="/account/purchased-menus" element={<AccountPurchasedMenus />} />
                   <Route path="/checkout/return" element={<CheckoutReturn />} />
                   <Route path="/pricing" element={<Pricing />} />
                   <Route path="/legal/:type" element={<LegalPage />} />
