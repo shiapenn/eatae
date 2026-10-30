@@ -91,7 +91,9 @@ export function sanitizeClientPageHtml(html: unknown): string | null {
     .replace(/<\s*(script|iframe|object|embed|link|meta|base|form|input|foreignObject)\b[^>]*>/gi, "")
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/javascript:/gi, "")
-    .replace(/url\(\s*(['"]?)(?!data:|#)[^)]*\1\s*\)/gi, "none")
+    .replace(/url\(([^)]*)\)/gi, (m, inner: string) =>
+      /^\s*['"]?\s*(data:|#)/i.test(inner) ? m : "none"
+    )
     .replace(/\s(href|src|xlink:href)\s*=\s*("(?!data:|#)[^"]*"|'(?!data:|#)[^']*')/gi, "");
   out = out.replace(/@import[^;]*;?/gi, "");
   return out;
