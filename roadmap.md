@@ -3,14 +3,15 @@
 ## Master launch task (phase10-v1)
 
 - [x] Stage 1 code: Pricing-only Create removal, Billing purchases removal, localized date/amount/ephemeral receipt, shared soft-delete dialog/cache invalidation and owner-only permanent-delete function. No deployment or live-record writes.
-- [ ] Stage 1 exit gate: full hosted verify/main synchronization and three GitHub jobs UNVERIFIED; public Actions API returns 404 and no authenticated GitHub access. Local format/lint/seed/unit/browser/audit checks and automatic preview build pass; no manual project build/typecheck. Stop here; Stage 2 has not started.
-- [ ] Stage 2: stale pending expiry and refund/dispute retention shortening; migration and disposable-Postgres tests.
+- [x] Stage 1 exit gate: owner accepted main 4223a51 and all three GitHub jobs green on 2026-10-30.
+- [x] Step 0: deployed receipt/permanent-delete functions with verify_jwt=true; live phase10-v1 startup logs 04:25:11/12 UTC; unauthenticated POSTs rejected HTTP 401. No live record changes.
+- [ ] Stage 2: applied 0020_phase10_pending_expiry_and_refund_retention; future-only refund/dispute shortening and service-only stale pending RPC, unscheduled/uninvoked; disposable tests and verification in progress.
 - [ ] Stage 3: archive unapplied ledgers, align repo migration names/replay to production, remove missing-ledger dependencies, naming/deployment CI checks.
 - [ ] Stage 4: inventory/configure Stripe identifiers with fail-closed settings helper; go-live/rollback guide, no live switch. Sandbox UI checkout requires explicit authorization because the master task prohibits sessions.
 - [ ] Stage 5: safe logging/draft/i18n cleanup, phase checklist/handover; deploy/publish and approved-throwaway-only EN/ZH desktop/mobile checks.
 - [ ] Stages 6–9: BLOCKED until exact owner gates; never schedule purge, wipe data, switch live or remove visible stamp early.
 
-Stage exit: tests, format/lint and automatic preview build; hosted full verify/main/three-job results must be evidenced or reported unavailable. No stateful Git commands. Stage 1 is code-only; no deploy/publish or live-record writes.
+Stage exit: tests, format/lint and automatic preview build; hosted full verify/main/three-job results must be evidenced or reported unavailable. No stateful Git commands. Continue Step 0 then Stages 2–5 without acceptance pauses, stopping on failed or incomplete verification. No publication before Stage 5 passes. No checkout sessions or live menu/purchase mutations outside the authorized migrations.
 
 ## Purchased Menus UI (phase9-restore-v2)
 
