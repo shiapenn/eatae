@@ -238,13 +238,19 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
             })),
             update: vi.fn((patch: Record<string, unknown>) => ({
               eq: vi.fn((_col: string, val: string) => {
-                const existing = menuPurchases.get(val);
-                if (existing) menuPurchases.set(val, { ...existing, ...patch });
-                const updatedRow = existing ? { ...existing, ...patch } : null;
-                const result = { data: updatedRow ? [updatedRow] : [], error: null };
+                const apply = (statuses?: string[]) => {
+                  const existing = menuPurchases.get(val);
+                  const eligible = existing && (!statuses || statuses.includes(existing.status as string));
+                  const updatedRow = eligible ? { ...existing, ...patch } : null;
+                  if (updatedRow) menuPurchases.set(val, updatedRow);
+                  return { data: updatedRow ? [updatedRow] : [], error: null };
+                };
                 return {
-                  select: vi.fn(() => Promise.resolve(result)),
-                  then: (resolve: (val: unknown) => void) => resolve(result),
+                  in: vi.fn((_column: string, statuses: string[]) => ({
+                    select: vi.fn(() => Promise.resolve(apply(statuses))),
+                  })),
+                  select: vi.fn(() => Promise.resolve(apply())),
+                  then: (resolve: (val: unknown) => void) => resolve(apply()),
                 };
               }),
             })),

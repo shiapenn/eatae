@@ -5,8 +5,8 @@
 - [x] Stage 1 code: Pricing-only Create removal, Billing purchases removal, localized date/amount/ephemeral receipt, shared soft-delete dialog/cache invalidation and owner-only permanent-delete function. No deployment or live-record writes.
 - [x] Stage 1 exit gate: owner accepted main 4223a51 and all three GitHub jobs green on 2026-10-30.
 - [x] Step 0: deployed receipt/permanent-delete functions with verify_jwt=true; live phase10-v1 startup logs 04:25:11/12 UTC; unauthenticated POSTs rejected HTTP 401. No live record changes.
-- [ ] Stage 2: applied 0020_phase10_pending_expiry_and_refund_retention; future-only refund/dispute shortening and service-only stale pending RPC, unscheduled/uninvoked; disposable tests and verification in progress.
-- [ ] Stage 3: archive unapplied ledgers, align repo migration names/replay to production, remove missing-ledger dependencies, naming/deployment CI checks.
+- [x] Stage 2: applied 0020_phase10_pending_expiry_and_refund_retention; future-only refund/dispute shortening and service-only stale pending RPC, unscheduled/uninvoked. 106 disposable assertions, 417 unit + 1 browser pass; webhook phase10-v1 deployed/logged. GitHub main/three new job results unavailable.
+- [ ] Stage 3: unapplied 0018–0021 archived, duplicate source 0022 moved out of replay, 21 active names match live journal; absent-ledger calls removed, convergence tests and CI naming check added. Deployments and final checks pending.
 - [ ] Stage 4: inventory/configure Stripe identifiers with fail-closed settings helper; go-live/rollback guide, no live switch. Sandbox UI checkout requires explicit authorization because the master task prohibits sessions.
 - [ ] Stage 5: safe logging/draft/i18n cleanup, phase checklist/handover; deploy/publish and approved-throwaway-only EN/ZH desktop/mobile checks.
 - [ ] Stages 6–9: BLOCKED until exact owner gates; never schedule purge, wipe data, switch live or remove visible stamp early.
