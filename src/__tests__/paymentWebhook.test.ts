@@ -310,7 +310,9 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
       if (!row) throw new Error("missing fixture");
       menuPurchases.set("p_1", { ...row, status: terminal });
       const result = await processPaymentEvent(mockDb, {
-        id: "late-completion", type: "checkout.completed", rawType: "checkout.session.completed",
+        id: "late-completion",
+        type: "checkout.completed",
+        rawType: "checkout.session.completed",
         data: { sessionId: "cs_test_123", paymentStatus: "paid" },
       });
       expect(result.status).toBe("ignored");
