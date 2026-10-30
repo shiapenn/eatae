@@ -19,7 +19,7 @@ describe("runtime billing identifiers", () => {
   it("permits settings keys and format validators without IDs", () => {
     expect(
       billingIdViolations([
-        { path: "src/settings.ts", source: '"monthly_price_id"; /^price_[A-Za-z0-9]+$/' },
+        { path: "src/settings.ts", source: '"monthly_price_id"; /^price_[A-Za-z0-9]+$/; price_data: {}; "price_sanity"' },
       ])
     ).toEqual([]);
   });
