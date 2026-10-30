@@ -57,6 +57,7 @@ describe("Purchased Menus restore flow", () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
       true;
     vi.clearAllMocks();
+    vi.spyOn(window, "open").mockReturnValue({ location: { href: "about:blank" }, close: vi.fn(), opener: null } as unknown as Window);
     mocks.language = "en";
     mocks.invoke.mockResolvedValue({ data: { receipt_url: null }, error: null });
     rows = structuredClone([receipt]);
@@ -92,6 +93,7 @@ describe("Purchased Menus restore flow", () => {
     await act(async () => root.unmount());
     client.clear();
     container.remove();
+    vi.restoreAllMocks();
   });
   const render = async () => {
     await act(async () =>
@@ -122,29 +124,50 @@ describe("Purchased Menus restore flow", () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
   };
-  it("active receipt link opens only returned Stripe URL in a separate tab", async () => {
+  it("active receipt performs no request on load and exactly one on click with a synchronous tab", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
     mocks.invoke.mockResolvedValue({
       data: { receipt_url: "https://pay.stripe.com/receipts/fixture" },
       error: null,
     });
     await render();
-    const link = container.querySelector('a[target="_blank"]');
-    expect(link?.getAttribute("href")).toBe("https://pay.stripe.com/receipts/fixture");
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    await clickText(en.purchasedMenus.receipt);
+    expect(window.open).toHaveBeenCalledExactlyOnceWith("about:blank", "_blank");
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
     expect(mocks.invoke).toHaveBeenCalledWith("get-purchase-receipt", {
       body: { purchaseId: "receipt" },
     });
+    const tab = vi.mocked(window.open).mock.results[0].value;
+    expect(tab?.location.href).toBe("https://pay.stripe.com/receipts/fixture");
+    expect(vi.mocked(window.open).mock.invocationCallOrder[0]).toBeLessThan(mocks.invoke.mock.invocationCallOrder[0]);
+    await clickText(en.purchasedMenus.receipt);
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
   });
-  it("missing receipt hides the link; transport failure reports a toast", async () => {
+  it("missing receipt closes the tab and reports a toast; transport failure also closes", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
     await render();
-    expect(container.querySelector('a[target="_blank"]')).toBeNull();
-    mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
-    client.clear();
-    await act(async () => root.unmount());
-    root = createRoot(container);
-    await render();
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    await clickText(en.purchasedMenus.receipt);
+    expect(vi.mocked(window.open).mock.results[0].value?.close).toHaveBeenCalledOnce();
     expect(mocks.error).toHaveBeenCalledWith(en.purchasedMenus.receiptFailed);
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
+    await clickText(en.purchasedMenus.receipt);
+    expect(mocks.error).toHaveBeenCalledWith(en.purchasedMenus.receiptFailed);
+  });
+  it("pending receipt is busy and a blocked tab never fetches", async () => {
+    if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
+    await render();
+    vi.mocked(window.open).mockReturnValueOnce(null);
+    await clickText(en.purchasedMenus.receipt);
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    let resolve: ((value: unknown) => void) | undefined;
+    mocks.invoke.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    await clickText(en.purchasedMenus.receipt);
+    const button = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === en.purchasedMenus.receipt);
+    expect(button?.disabled).toBe(true);
+    await act(async () => resolve?.({ data: { receipt_url: null }, error: null }));
+    expect(button?.disabled).toBe(false);
   });
   it("confirmed paid soft deletion moves the row without reload and invalidates library", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";

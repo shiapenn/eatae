@@ -1,4 +1,3 @@
-import type { SupabaseClient as UntypedClient } from "@supabase/supabase-js";
 /**
  * Offers & Prices Tab (Phase 7).
  *
