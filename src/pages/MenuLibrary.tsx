@@ -26,6 +26,18 @@ import { useAuth } from "@/hooks/useAuth";
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useQueryClient } from "@tanstack/react-query";
+import { purchasedMenusKey } from "@/hooks/usePurchasedMenus";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 interface SavedMenu {
   id: string;
@@ -46,11 +58,15 @@ export default function MenuLibrary() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
+  const { refreshUsage } = useSubscription(user);
+  const queryClient = useQueryClient();
   const [menus, setMenus] = useState<SavedMenu[]>([]);
   const [purchasedMenuIds, setPurchasedMenuIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedMenu | null>(null);
+  const [purchasesKnown, setPurchasesKnown] = useState(false);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -84,6 +100,7 @@ export default function MenuLibrary() {
       ]);
 
       if (menusRes.error) throw menusRes.error;
+      if (purchasesRes.error) throw purchasesRes.error;
       setMenus((menusRes.data || []) as unknown as SavedMenu[]);
 
       if (!purchasesRes.error && purchasesRes.data) {
@@ -93,33 +110,49 @@ export default function MenuLibrary() {
             .filter((id): id is string => typeof id === "string" && Boolean(id))
         );
         setPurchasedMenuIds(idSet);
+        setPurchasesKnown(true);
       }
     } catch (error) {
       console.error("Error fetching menus:", error);
-      toast.error("Failed to load menus");
+      toast.error(t.messages.failedToLoadMenus);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("saved_menus")
         .update({ status: "deleted" as never })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("user_id", user?.id ?? "")
+        .eq("status", "saved")
+        .select("id");
 
       if (error) throw error;
+      if (!data?.length) throw new Error("delete_unavailable");
 
       // usage_counters.total_saved_menus is kept in sync by a database trigger.
 
-      setMenus(menus.filter((m) => m.id !== id));
-      toast.success("Menu deleted");
+      setMenus((rows) => rows.filter((m) => m.id !== id));
+      setDeleteTarget(null);
+      if (purchasedMenuIds.has(id))
+        toast.success(t.library.paidDeleted, {
+          action: {
+            label: t.userMenu.purchasedMenus,
+            onClick: () => navigate("/account/purchased-menus"),
+          },
+        });
+      else toast.success(t.messages.menuDeleted);
+      await Promise.all([
+        refreshUsage(),
+        queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user?.id) }),
+      ]);
     } catch (error) {
       console.error("Error deleting menu:", error);
-      toast.error("Failed to delete menu");
+      toast.error(t.messages.failedToDeleteMenu);
     } finally {
       setDeletingId(null);
     }
@@ -266,8 +299,11 @@ export default function MenuLibrary() {
                           "text-stone hover:text-destructive transition-opacity h-8 w-8 sm:h-9 sm:w-9",
                           hoveredId === menu.id ? "opacity-100" : "sm:opacity-0 opacity-100"
                         )}
-                        onClick={(e) => handleDelete(menu.id, e)}
-                        disabled={deletingId === menu.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(menu);
+                        }}
+                        disabled={deletingId === menu.id || !purchasesKnown}
                         aria-label={t.library.deleteMenu}
                       >
                         {deletingId === menu.id ? (
@@ -336,6 +372,36 @@ export default function MenuLibrary() {
       </div>
 
       <LegalFooter />
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.library.deleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && purchasedMenuIds.has(deleteTarget.id)
+                ? t.library.deletePaid
+                : t.library.deleteUnpaid}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(deletingId)}>{t.common.cancel}</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={Boolean(deletingId)}
+              onClick={() => {
+                if (deleteTarget) void handleDelete(deleteTarget.id);
+              }}
+            >
+              {deletingId && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t.library.deleteMenu}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

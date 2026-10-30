@@ -1,5 +1,16 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Purchased Menus UI (phase9-restore-v2)
+
+- [x] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.
+- [x] Add paid/unpaid library confirmations and receipt-only Billing management link; restored library mounts fresh query.
+- [x] Add EN/ZH draft legal retention statements and regression tests; account-export immediate removal qualified for known cleanup failures.
+- [x] Publish phase9-restore-v2 and confirm live stamp at both sizes; public Terms/Privacy/Refund retention checked, no overflow/errors.
+- [ ] Authenticated account screenshots/parity and Frost restore/delete: blocked by signed-out preview; user mint denied and --self has no account. Frost live read confirms deleted/unshared, original November 28 deadline unchanged.
+- [x] Update handover last; record owner-reported green dcc60a2 CI and new results as unverified without GitHub access.
+
+No purge schedule/execution, checkout sessions, other menu/purchase changes or migrations.
+
 ## Lifecycle CI resumption (2026-10-30)
 
 - [x] Isolate recipe-modal browser test into test:browser and a Chromium-installed CI job; dependency audit retained there, leaving three jobs. Browser-free unit run 373 passed/7 skipped; browser 1/1.
