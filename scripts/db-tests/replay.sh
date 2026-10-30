@@ -17,3 +17,5 @@ for f in supabase/migrations/*.sql drizzle/migrations/*.sql; do
   fi
 done
 echo "replayed $(ls supabase/migrations/*.sql drizzle/migrations/*.sql | wc -l) migrations"
+test -f drizzle/migrations/0019_phase9_saved_menu_lifecycle.sql
+run -c "SELECT CASE WHEN to_regprocedure('public.restore_saved_menu(uuid)') IS NOT NULL AND to_regprocedure('public.purge_deleted_menus()') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='menu_lifecycle_guard' AND tgrelid='public.saved_menus'::regclass) THEN 'logical 0023 replay verified: 0019_phase9_saved_menu_lifecycle' ELSE NULL END AS lifecycle_migration" | grep 'logical 0023 replay verified'
