@@ -112,7 +112,8 @@ describe("Purchased Menus restore flow", () => {
       b.textContent?.includes(en.purchasedMenus.restore)
     );
   const clickText = async (text: string) => {
-    const button = Array.from(document.querySelectorAll("button")).find(
+    const scope = document.querySelector('[role="alertdialog"]') ?? container;
+    const button = Array.from(scope.querySelectorAll("button")).find(
       (item) => item.textContent === text
     );
     expect(button).toBeDefined();
