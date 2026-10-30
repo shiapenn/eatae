@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import { loadBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
 import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
@@ -34,6 +35,7 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
       if (id.includes("stripe@")) return { default: stripe };
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.includes("cors")) return { buildCorsHeaders: () => ({}) };
+      if (id.includes("billing-settings")) return { loadBillingSettings };
       if (id.includes("menu-persistence"))
         return {
           persistPaidPurchase: (
