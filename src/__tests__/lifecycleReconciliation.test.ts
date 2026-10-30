@@ -1,0 +1,191 @@
+/** ## Modification Guide: execute actual edge handlers with mocked services; never hosted writes. */
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import { describe, expect, it, vi } from "vitest";
+import {
+  persistPaidPurchase,
+  purchaseTitleSnapshot,
+} from "../../supabase/functions/_shared/payments/menu-persistence";
+import {
+  listExportObjects,
+  removeExportObjects,
+  EXPORT_CLEANUP_VERSION,
+} from "../../supabase/functions/_shared/menu-export-cleanup";
+
+function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
+  let handler: ((req: Request) => Promise<Response>) | undefined;
+  const source = readFileSync(`supabase/functions/${name}/index.ts`, "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const logs = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const serve = (fn: typeof handler) => {
+    handler = fn;
+  };
+  runInNewContext(compiled, {
+    exports: {},
+    Request,
+    Response,
+    console: logs,
+    Deno: { serve, env: { get: () => "test-only" } },
+    require: (id: string) => {
+      if (id.includes("http/server")) return { serve };
+      if (id.includes("stripe@")) return { default: stripe };
+      if (id.includes("supabase-js")) return { createClient: () => db };
+      if (id.includes("cors")) return { buildCorsHeaders: () => ({}) };
+      if (id.includes("menu-persistence"))
+        return {
+          persistPaidPurchase: (
+            values: Record<string, unknown>,
+            write: Parameters<typeof persistPaidPurchase>[1]
+          ) => persistPaidPurchase(values, write, logs.warn),
+          purchaseTitleSnapshot,
+        };
+      if (id.includes("menu-export-cleanup"))
+        return { listExportObjects, removeExportObjects, EXPORT_CLEANUP_VERSION };
+      throw new Error(`Unexpected import ${id}`);
+    },
+  });
+  if (!handler) throw new Error("Missing handler");
+  return { handler, logs };
+}
+
+function query(result: unknown, onValues?: (values: Record<string, unknown>) => void) {
+  const chain: Record<string, unknown> = {};
+  for (const method of [
+    "select",
+    "eq",
+    "order",
+    "limit",
+    "single",
+    "maybeSingle",
+    "delete",
+    "upsert",
+    "update",
+    "insert",
+  ])
+    chain[method] = (values: Record<string, unknown>) => {
+      if (method === "update" || method === "insert") onValues?.(values);
+      return chain;
+    };
+  chain.then = (resolve: (data: unknown) => unknown) => Promise.resolve(result).then(resolve);
+  return chain;
+}
+
+describe("check-subscription reconciliation handler", () => {
+  for (const mode of ["explicit insert", "explicit update", "pending update"] as const)
+    it(`${mode} retries 23503 with null menu_id and preserves the title snapshot`, async () => {
+      const writes: Record<string, unknown>[] = [];
+      let purchaseReads = 0;
+      let menuReads = 0;
+      const existing = {
+        id: "purchase",
+        menu_id: "menu",
+        menu_title_snapshot: "Original title",
+        provider_session_id: "session",
+      };
+      const db = {
+        auth: {
+          getUser: async () => ({
+            data: { user: { id: "owner", email: "test@example.test" } },
+            error: null,
+          }),
+        },
+        from: (table: string) => {
+          if (table === "saved_menus") {
+            menuReads++;
+            return query({
+              data: menuReads === 1 ? { menu_name: "Deleted menu title" } : null,
+              error: null,
+            });
+          }
+          if (table === "subscriptions") return query({ data: null, error: null });
+          purchaseReads++;
+          if (purchaseReads === 1)
+            return query({ data: mode === "explicit insert" ? [] : [existing], error: null });
+          if (purchaseReads === 2 || purchaseReads === 3)
+            return query(
+              purchaseReads === 2
+                ? { data: null, error: { code: "23503" } }
+                : { data: [{ id: "purchase", status: "paid" }], error: null },
+              (row) => writes.push(row)
+            );
+          return query({ data: [], error: null });
+        },
+      };
+      const session = {
+        id: "session",
+        payment_status: "paid",
+        payment_intent: "payment",
+        amount_total: 299,
+        currency: "usd",
+        metadata: { menuId: "menu", menu_title_snapshot: "Checkout snapshot" },
+      };
+      class StripeMock {
+        checkout = { sessions: { retrieve: async () => session } };
+        customers = { list: async () => ({ data: [] }) };
+      }
+      const { handler, logs } = loadHandler("check-subscription", db, StripeMock);
+      const response = await handler(
+        new Request("http://localhost/check", {
+          method: "POST",
+          headers: { Authorization: "Bearer test-only" },
+          body: JSON.stringify(mode === "pending update" ? {} : { sessionId: "session" }),
+        })
+      );
+      expect(response.status).toBe(200);
+      expect((await response.json()).menuUnlocked).toBe(false);
+      expect(writes).toHaveLength(2);
+      expect(writes[1]).toMatchObject({
+        menu_id: null,
+        status: "paid",
+        menu_title_snapshot: mode === "explicit insert" ? "Checkout snapshot" : "Original title",
+      });
+      expect(logs.warn).toHaveBeenCalledWith(expect.stringContaining("Menu purged mid-flight"));
+    });
+});
+
+describe("delete-account best-effort exports", () => {
+  for (const failure of ["list", "remove"] as const)
+    it(`continues to auth account deletion when Storage ${failure} fails`, async () => {
+      const deleteUser = vi.fn(async () => ({ error: null }));
+      const tables: string[] = [];
+      const storage = {
+        list: vi.fn(async () =>
+          failure === "list"
+            ? { data: null, error: "failure" }
+            : { data: [{ name: "export.pdf", id: "file" }], error: null }
+        ),
+        remove: vi.fn(async () => ({ error: "failure" })),
+      };
+      const db = {
+        auth: {
+          getUser: async () => ({ data: { user: { id: "owner" } }, error: null }),
+          admin: { deleteUser },
+        },
+        storage: { from: () => storage },
+        from: (table: string) => {
+          tables.push(table);
+          return query({ data: null, error: null });
+        },
+      };
+      const { handler, logs } = loadHandler("delete-account", db);
+      const response = await handler(
+        new Request("http://localhost/delete", {
+          method: "POST",
+          headers: { Authorization: "Bearer test-only" },
+          body: "{}",
+        })
+      );
+      expect(response.status).toBe(200);
+      expect((await response.json()).success).toBe(true);
+      expect(deleteUser).toHaveBeenCalledExactlyOnceWith("owner");
+      expect(tables).toContain("saved_menus");
+      expect(logs.warn).toHaveBeenCalledWith(
+        expect.stringContaining("continuing account deletion")
+      );
+      if (failure === "list") expect(storage.remove).not.toHaveBeenCalled();
+      else expect(storage.remove).toHaveBeenCalled();
+    });
+});

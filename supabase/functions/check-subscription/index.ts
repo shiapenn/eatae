@@ -5,6 +5,10 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import {
+  persistPaidPurchase,
+  purchaseTitleSnapshot,
+} from "../_shared/payments/menu-persistence.ts";
 
 // Product ID to tier mapping (billing cycle determined from price interval)
 const PRODUCT_TO_TIER: Record<string, string> = {
@@ -12,7 +16,7 @@ const PRODUCT_TO_TIER: Record<string, string> = {
   prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
 };
 
-const FUNCTION_VERSION = "phase8-polish-v2";
+const FUNCTION_VERSION = "phase9-restore-v1";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -102,6 +106,64 @@ serve(async (req) => {
     const reqSessionId = (body.sessionId || body.session_id) as string | undefined;
     const reqMenuId = (body.menuId || body.menu_id) as string | undefined;
 
+    // Both reconciliation paths share the fulfillment FK-race safeguard.
+    // Deleted menus are still read for the title; this never changes a menu.
+    const reconcilePurchase = async (
+      session: Stripe.Checkout.Session,
+      purchase: { id: string; menu_id: string | null; menu_title_snapshot?: string | null } | null,
+      targetMenuId: string | null
+    ) => {
+      let snapshot = purchaseTitleSnapshot(
+        purchase?.menu_title_snapshot,
+        null,
+        session.metadata ?? {}
+      );
+      if (targetMenuId) {
+        const { data: menu } = await supabaseClient
+          .from("saved_menus")
+          .select("carte_blanche_phrase, menu_name")
+          .eq("id", targetMenuId)
+          .maybeSingle();
+        snapshot = purchaseTitleSnapshot(snapshot, menu, session.metadata ?? {});
+      }
+      const values: Record<string, unknown> = {
+        status: "paid",
+        provider_payment_ref: (session.payment_intent as string) || null,
+        amount_cents: session.amount_total ?? 299,
+        currency: (session.currency ?? "usd").toUpperCase(),
+        menu_title_snapshot: snapshot,
+        updated_at: new Date().toISOString(),
+      };
+      if (!purchase)
+        Object.assign(values, {
+          user_id: user.id,
+          menu_id: targetMenuId,
+          provider: "stripe",
+          provider_session_id: session.id,
+        });
+      const result = await persistPaidPurchase(values, (row) =>
+        purchase
+          ? supabaseClient
+              .from("menu_purchases")
+              .update(row)
+              .eq("id", purchase.id)
+              .eq("user_id", user.id)
+              .select("id, status")
+          : supabaseClient.from("menu_purchases").insert(row).select("id, status")
+      );
+      if (result.error || !result.data?.length) throw new Error("purchase_reconciliation_failed");
+      // Payment persistence cannot grant access to a deleted/purged menu.
+      if (!targetMenuId) return false;
+      const { data: available, error: availabilityError } = await supabaseClient
+        .from("saved_menus")
+        .select("id")
+        .eq("id", targetMenuId)
+        .eq("user_id", user.id)
+        .eq("status", "saved")
+        .maybeSingle();
+      return !availabilityError && Boolean(available);
+    };
+
     // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
     if (reqSessionId) {
       logStep("Checking explicit Stripe checkout session", { sessionId: reqSessionId });
@@ -116,36 +178,13 @@ serve(async (req) => {
           if (targetMenuId) {
             const { data: existing } = await supabaseClient
               .from("menu_purchases")
-              .select("id")
+              .select("id, menu_id, menu_title_snapshot")
               .eq("provider_session_id", session.id)
+              .eq("user_id", user.id)
               .limit(1);
 
-            if (existing && existing.length > 0) {
-              await supabaseClient
-                .from("menu_purchases")
-                .update({
-                  status: "paid",
-                  provider_payment_ref: (session.payment_intent as string) || null,
-                  amount_cents: session.amount_total ?? 299,
-                  currency: (session.currency ?? "usd").toUpperCase(),
-                  updated_at: new Date().toISOString(),
-                })
-                .eq("id", existing[0].id);
-            } else {
-              await supabaseClient.from("menu_purchases").insert({
-                user_id: user.id,
-                menu_id: targetMenuId,
-                provider: "stripe",
-                provider_session_id: session.id,
-                provider_payment_ref: (session.payment_intent as string) || null,
-                amount_cents: session.amount_total ?? 299,
-                currency: (session.currency ?? "usd").toUpperCase(),
-                status: "paid",
-                updated_at: new Date().toISOString(),
-              });
-            }
-            menuUnlocked = true;
-            reconciledMenuId = targetMenuId;
+            menuUnlocked = await reconcilePurchase(session, existing?.[0] ?? null, targetMenuId);
+            reconciledMenuId = menuUnlocked ? targetMenuId : null;
             logStep("Menu purchase marked paid from explicit session", { menuId: targetMenuId });
           }
         }
@@ -157,7 +196,7 @@ serve(async (req) => {
     // 2. Check and reconcile pending purchases in local database
     const { data: pendingPurchases } = await supabaseClient
       .from("menu_purchases")
-      .select("id, provider_session_id, menu_id")
+      .select("id, provider_session_id, menu_id, menu_title_snapshot")
       .eq("user_id", user.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
@@ -169,25 +208,16 @@ serve(async (req) => {
           try {
             const s = await stripe.checkout.sessions.retrieve(p.provider_session_id);
             if (s.payment_status === "paid" || s.status === "complete") {
-              await supabaseClient
-                .from("menu_purchases")
-                .update({
-                  status: "paid",
-                  provider_payment_ref: (s.payment_intent as string) || null,
-                  amount_cents: s.amount_total ?? 299,
-                  currency: (s.currency ?? "usd").toUpperCase(),
-                  updated_at: new Date().toISOString(),
-                })
-                .eq("id", p.id);
+              const available = await reconcilePurchase(s, p, p.menu_id);
 
-              if (reqMenuId && p.menu_id === reqMenuId) {
+              if (available && reqMenuId && p.menu_id === reqMenuId) {
                 menuUnlocked = true;
                 reconciledMenuId = p.menu_id;
               }
               logStep("Pending purchase reconciled to paid", { id: p.id, menuId: p.menu_id });
             }
           } catch {
-            // continue
+            logStep("Pending purchase reconciliation failed; retaining pending status for retry");
           }
         }
       }
@@ -204,8 +234,15 @@ serve(async (req) => {
         .limit(1);
 
       if (paidCheck && paidCheck.length > 0) {
-        menuUnlocked = true;
-        reconciledMenuId = reqMenuId;
+        const { data: available, error: availabilityError } = await supabaseClient
+          .from("saved_menus")
+          .select("id")
+          .eq("id", reqMenuId)
+          .eq("user_id", user.id)
+          .eq("status", "saved")
+          .maybeSingle();
+        menuUnlocked = !availabilityError && Boolean(available);
+        reconciledMenuId = menuUnlocked ? reqMenuId : null;
       }
     }
 
