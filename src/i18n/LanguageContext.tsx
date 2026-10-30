@@ -13,7 +13,6 @@ import {
 } from "react";
 import type { SiteLanguage, TranslationSchema } from "./types";
 import { loadTranslations, preloadTranslations } from "./loader";
-import enTranslations from "./locales/en.json";
 
 // Re-export types for convenience
 export type { SiteLanguage, TranslationSchema as Translations };
@@ -90,11 +89,6 @@ function createFallbackProxy<T extends object>(target: T, fallback: T, path: str
   }) as T;
 }
 
-// Loading-state fallback uses the synchronously-imported English bundle.
-// This guarantees we always have a complete TranslationSchema available
-// before async language loading completes.
-const loadingTranslations: TranslationSchema = enTranslations as TranslationSchema;
-
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SiteLanguage>(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -104,32 +98,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return detectBrowserLanguage();
   });
 
-  // Seed both translation slots synchronously with the bundled English file.
-  // English is statically imported, so first paint is already final-shape —
-  // no async commit flicker. Non-English languages overwrite `translations`
-  // when their JSON resolves; the English fallback stays in place.
-  const [translations, setTranslations] = useState<TranslationSchema>(loadingTranslations);
-  const [englishTranslations] = useState<TranslationSchema>(loadingTranslations);
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Load non-English translations when language changes. For English the
-  // synchronously-imported bundle is already in state, so skip the effect
-  // entirely — no setState, no second paint.
+  // Commit language and its bundle together. Never expose zh text as English.
+  // The initial frame waits for the selected locale rather than flashing English.
+  const [loaded, setLoaded] = useState<{
+    language: SiteLanguage;
+    translations: TranslationSchema;
+    english: TranslationSchema;
+  } | null>(null);
+  const [requestedLoading, setRequestedLoading] = useState(true);
   useEffect(() => {
-    if (language === "en") return;
-
     let cancelled = false;
-    setIsLoading(true);
+    setRequestedLoading(true);
 
-    loadTranslations(language)
-      .then((loaded) => {
+    Promise.all([loadTranslations(language), loadTranslations("en")])
+      .then(([translations, english]) => {
         if (cancelled) return;
-        setTranslations(loaded);
-        setIsLoading(false);
+        setLoaded({ language, translations, english });
+        setRequestedLoading(false);
       })
       .catch((error) => {
         console.error("[i18n] Failed to load translations:", error);
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setRequestedLoading(false);
       });
 
     // Preload alternates in background.
@@ -150,16 +139,21 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setLanguage = useCallback((lang: SiteLanguage) => {
+    localStorage.setItem(STORAGE_KEY, lang);
     setLanguageState(lang);
   }, []);
 
   const t = useMemo(() => {
-    if (language === "en") return translations;
-    return createFallbackProxy(translations, englishTranslations);
-  }, [translations, englishTranslations, language]);
+    if (!loaded) return null;
+    if (loaded.language === "en") return loaded.translations;
+    return createFallbackProxy(loaded.translations, loaded.english);
+  }, [loaded]);
+
+  if (!loaded || !t) return <div role="status" aria-busy="true" className="min-h-screen bg-background" />;
+  const isLoading = requestedLoading || loaded.language !== language;
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isLoading }}>
+    <LanguageContext.Provider value={{ language: loaded.language, setLanguage, t, isLoading }}>
       {children}
     </LanguageContext.Provider>
   );
