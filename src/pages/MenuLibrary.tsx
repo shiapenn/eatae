@@ -6,16 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import {
-  Plus,
-  Calendar,
-  Users,
-  Loader2,
-  ChefHat,
-  MapPin,
-  Clock,
-  BadgeCheck,
-} from "lucide-react";
+import { Plus, Calendar, Users, Loader2, ChefHat, MapPin, Clock, BadgeCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 import { CURRENCIES } from "@/types/menu";
@@ -51,30 +42,58 @@ export default function MenuLibrary() {
   useEffect(() => {
     let active = true;
     setPurchasesKnown(false);
-    if (user) void (async () => {
-      const { data, error } = await supabase.from("menu_purchases").select("menu_id")
-        .eq("user_id", user.id).eq("status", "paid");
-      if (!active) return;
-      if (error) { toast.error(t.messages.failedToLoadMenus); return; }
-      setPurchasedMenuIds(new Set((data ?? []).flatMap((row) => row.menu_id ? [row.menu_id] : [])));
-      setPurchasesKnown(true);
-    })();
-    return () => { active = false; };
+    if (user)
+      void (async () => {
+        const { data, error } = await supabase
+          .from("menu_purchases")
+          .select("menu_id")
+          .eq("user_id", user.id)
+          .eq("status", "paid");
+        if (!active) return;
+        if (error) {
+          toast.error(t.messages.failedToLoadMenus);
+          return;
+        }
+        setPurchasedMenuIds(
+          new Set((data ?? []).flatMap((row) => (row.menu_id ? [row.menu_id] : [])))
+        );
+        setPurchasesKnown(true);
+      })();
+    return () => {
+      active = false;
+    };
   }, [user, t.messages.failedToLoadMenus]);
-  useEffect(() => { if (menusError) toast.error(t.messages.failedToLoadMenus); }, [menusError, t.messages.failedToLoadMenus]);
+  useEffect(() => {
+    if (menusError) toast.error(t.messages.failedToLoadMenus);
+  }, [menusError, t.messages.failedToLoadMenus]);
 
   const handleDelete = async (id: string): Promise<boolean> => {
     if (!user) return false;
     try {
-      const { data, error } = await supabase.from("saved_menus").update({ status: "deleted" })
-        .eq("id", id).eq("user_id", user.id).eq("status", "saved").select("id");
+      const { data, error } = await supabase
+        .from("saved_menus")
+        .update({ status: "deleted" })
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .eq("status", "saved")
+        .select("id");
       if (error || !data?.length) throw error ?? new Error("delete_unavailable");
-      queryClient.setQueryData<LibraryMenu[]>(menuLibraryKey(user.id), (rows) => rows?.filter((menu) => menu.id !== id));
-      if (purchasedMenuIds.has(id)) toast.success(t.library.paidDeleted, {
-        action: { label: t.userMenu.purchasedMenus, onClick: () => navigate("/account/purchased-menus") },
-      });
+      queryClient.setQueryData<LibraryMenu[]>(menuLibraryKey(user.id), (rows) =>
+        rows?.filter((menu) => menu.id !== id)
+      );
+      if (purchasedMenuIds.has(id))
+        toast.success(t.library.paidDeleted, {
+          action: {
+            label: t.userMenu.purchasedMenus,
+            onClick: () => navigate("/account/purchased-menus"),
+          },
+        });
       else toast.success(t.messages.menuDeleted);
-      await Promise.all([refreshUsage(), queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }), queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) })]);
+      await Promise.all([
+        refreshUsage(),
+        queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }),
+        queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) }),
+      ]);
       return true;
     } catch (error) {
       console.error("Error deleting menu:", error);
@@ -214,7 +233,11 @@ export default function MenuLibrary() {
                             </p>
                           )}
                       </div>
-                      <DeleteMenuDialog paid={purchasedMenuIds.has(menu.id)} disabled={!purchasesKnown} onDelete={() => handleDelete(menu.id)} />
+                      <DeleteMenuDialog
+                        paid={purchasedMenuIds.has(menu.id)}
+                        disabled={!purchasesKnown}
+                        onDelete={() => handleDelete(menu.id)}
+                      />
                     </div>
 
                     {/* Middle: Meta info - Location, Date, Guests, Budget */}

@@ -348,8 +348,6 @@ export default function AccountBilling() {
             </p>
           </AccountSection>
         )}
-
-
       </div>
 
       {/* Change Plan Modal */}

@@ -97,22 +97,44 @@ export default function AccountPurchasedMenus() {
     setDeletingId(row.id);
     try {
       if (permanently) {
-        const { data, error } = await supabase.functions.invoke("delete-menu-permanently", { body: { menuId: row.menu_id } });
+        const { data, error } = await supabase.functions.invoke("delete-menu-permanently", {
+          body: { menuId: row.menu_id },
+        });
         if (error || data?.state !== "deleted") throw error ?? new Error("delete_unavailable");
-        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) => items?.map((item) => item.menu_id === row.menu_id ? { ...item, menu_id: null, saved_menus: null } : item));
+        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) =>
+          items?.map((item) =>
+            item.menu_id === row.menu_id ? { ...item, menu_id: null, saved_menus: null } : item
+          )
+        );
       } else {
-        const { data, error } = await supabase.from("saved_menus").update({ status: "deleted" })
-          .eq("id", row.menu_id).eq("user_id", user.id).eq("status", "saved")
+        const { data, error } = await supabase
+          .from("saved_menus")
+          .update({ status: "deleted" })
+          .eq("id", row.menu_id)
+          .eq("user_id", user.id)
+          .eq("status", "saved")
           .select("menu_name,carte_blanche_phrase,status,deleted_at,purge_at");
         const menu = data?.[0];
         if (error || !menu) throw error ?? new Error("delete_unavailable");
-        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) => items?.map((item) => item.menu_id === row.menu_id ? { ...item, saved_menus: menu } : item));
+        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) =>
+          items?.map((item) =>
+            item.menu_id === row.menu_id ? { ...item, saved_menus: menu } : item
+          )
+        );
       }
       toast.success(permanently ? copy.permanentDeleteSuccess : t.library.paidDeleted);
-      await Promise.all([queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }), queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) }), refreshUsage()]);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }),
+        queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) }),
+        refreshUsage(),
+      ]);
       return true;
-    } catch { toast.error(permanently ? copy.permanentDeleteFailed : t.messages.failedToDeleteMenu); return false; }
-    finally { setDeletingId(null); }
+    } catch {
+      toast.error(permanently ? copy.permanentDeleteFailed : t.messages.failedToDeleteMenu);
+      return false;
+    } finally {
+      setDeletingId(null);
+    }
   };
   const active = purchases.filter((row) => !isDeletedPurchase(row));
   const deleted = purchases.filter(isDeletedPurchase);
@@ -131,10 +153,21 @@ export default function AccountPurchasedMenus() {
               {purchasedMenuTitle(row) || copy.menuPass}
             </h3>
             <p className="text-xs text-stone">
-              {purchaseDate(row.created_at, language)} • {purchaseAmount(row.amount_cents, row.currency, language)}
+              {purchaseDate(row.created_at, language)} •{" "}
+              {purchaseAmount(row.amount_cents, row.currency, language)}
             </p>
           </div>
-          {isDeleted ? <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">{copy.deleted}</Badge> : <DeleteMenuDialog paid disabled={Boolean(deletingId || restoringId)} onDelete={() => remove(row, false)} />}
+          {isDeleted ? (
+            <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
+              {copy.deleted}
+            </Badge>
+          ) : (
+            <DeleteMenuDialog
+              paid
+              disabled={Boolean(deletingId || restoringId)}
+              onDelete={() => remove(row, false)}
+            />
+          )}
         </div>
         {isDeleted && (
           <div className="text-sm text-muted-foreground space-y-1">
@@ -162,30 +195,33 @@ export default function AccountPurchasedMenus() {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-        {!gone &&
-          (isDeleted ? (
-            <>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={Boolean(restoringId || deletingId) || days === null || days === 0}
-              onClick={() => void restore(row)}
-              aria-busy={restoringId === row.id}
-            >
-              {restoringId === row.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              {restoringId === row.id ? copy.restoring : copy.restore}
-            </Button>
-            <PermanentDeleteMenuDialog disabled={Boolean(deletingId || restoringId)} onDelete={() => remove(row, true)} />
-            </>
-          ) : (
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/menu/${row.menu_id}`}>
-                {copy.viewMenu}
-                <ArrowRight />
-              </Link>
-            </Button>
-          ))}
-        {!isDeleted && <PurchaseReceiptLink purchaseId={row.id} />}
+          {!gone &&
+            (isDeleted ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(restoringId || deletingId) || days === null || days === 0}
+                  onClick={() => void restore(row)}
+                  aria-busy={restoringId === row.id}
+                >
+                  {restoringId === row.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+                  {restoringId === row.id ? copy.restoring : copy.restore}
+                </Button>
+                <PermanentDeleteMenuDialog
+                  disabled={Boolean(deletingId || restoringId)}
+                  onDelete={() => remove(row, true)}
+                />
+              </>
+            ) : (
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/menu/${row.menu_id}`}>
+                  {copy.viewMenu}
+                  <ArrowRight />
+                </Link>
+              </Button>
+            ))}
+          {!isDeleted && <PurchaseReceiptLink purchaseId={row.id} />}
         </div>
       </div>
     );

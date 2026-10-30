@@ -21,7 +21,9 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loa
 vi.mock("@/hooks/useSubscription", () => ({
   useSubscription: () => ({ refreshUsage: mocks.usage }),
 }));
-vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: en, language: mocks.language }) }));
+vi.mock("@/i18n/LanguageContext", () => ({
+  useLanguage: () => ({ t: en, language: mocks.language }),
+}));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: mocks.rpc, from: mocks.from, functions: { invoke: mocks.invoke } },
 }));
@@ -64,7 +66,11 @@ describe("Purchased Menus restore flow", () => {
         select(value);
         if (value === "menu_name,carte_blanche_phrase,status,deleted_at,purge_at") {
           const menu = rows[0]?.saved_menus;
-          if (menu) { menu.status = "deleted"; menu.deleted_at = new Date().toISOString(); menu.purge_at = new Date(Date.now() + 30 * 86_400_000).toISOString(); }
+          if (menu) {
+            menu.status = "deleted";
+            menu.deleted_at = new Date().toISOString();
+            menu.purge_at = new Date(Date.now() + 30 * 86_400_000).toISOString();
+          }
           return Promise.resolve({ data: [menu], error: null });
         }
         return chain;
@@ -106,18 +112,27 @@ describe("Purchased Menus restore flow", () => {
       b.textContent?.includes(en.purchasedMenus.restore)
     );
   const clickText = async (text: string) => {
-    const button = Array.from(document.querySelectorAll("button")).find((item) => item.textContent === text);
+    const button = Array.from(document.querySelectorAll("button")).find(
+      (item) => item.textContent === text
+    );
     expect(button).toBeDefined();
     await act(async () => button?.click());
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
   };
   it("active receipt link opens only returned Stripe URL in a separate tab", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
-    mocks.invoke.mockResolvedValue({ data: { receipt_url: "https://pay.stripe.com/receipts/fixture" }, error: null });
+    mocks.invoke.mockResolvedValue({
+      data: { receipt_url: "https://pay.stripe.com/receipts/fixture" },
+      error: null,
+    });
     await render();
     const link = container.querySelector('a[target="_blank"]');
     expect(link?.getAttribute("href")).toBe("https://pay.stripe.com/receipts/fixture");
-    expect(mocks.invoke).toHaveBeenCalledWith("get-purchase-receipt", { body: { purchaseId: "receipt" } });
+    expect(mocks.invoke).toHaveBeenCalledWith("get-purchase-receipt", {
+      body: { purchaseId: "receipt" },
+    });
   });
   it("missing receipt hides the link; transport failure reports a toast", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
@@ -134,24 +149,38 @@ describe("Purchased Menus restore flow", () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
     const invalidate = vi.spyOn(client, "invalidateQueries");
     await render();
-    const trash = container.querySelector<HTMLButtonElement>(`button[aria-label="${en.library.deleteMenu}"]`);
+    const trash = container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${en.library.deleteMenu}"]`
+    );
     expect(trash).not.toBeNull();
     await act(async () => trash?.click());
     await clickText(en.library.deleteMenu);
-    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0].saved_menus?.status).toBe("deleted");
+    expect(
+      client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0].saved_menus?.status
+    ).toBe("deleted");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["menu-library", "owner"] });
     expect(mocks.usage).toHaveBeenCalledOnce();
   });
   it("permanent-delete confirmation preserves detached receipt and removes all menu actions", async () => {
     mocks.invoke.mockImplementation(async (name: string) => {
-      if (name === "delete-menu-permanently") { rows[0].menu_id = null; rows[0].saved_menus = null; return { data: { state: "deleted" }, error: null }; }
+      if (name === "delete-menu-permanently") {
+        rows[0].menu_id = null;
+        rows[0].saved_menus = null;
+        return { data: { state: "deleted" }, error: null };
+      }
       return { data: { receipt_url: null }, error: null };
     });
     await render();
     await clickText(en.purchasedMenus.deletePermanently);
     await clickText(en.purchasedMenus.deletePermanently);
-    expect(mocks.invoke).toHaveBeenCalledWith("delete-menu-permanently", { body: { menuId: "menu" } });
-    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({ menu_id: null, saved_menus: null, menu_title_snapshot: "Frost on Bough" });
+    expect(mocks.invoke).toHaveBeenCalledWith("delete-menu-permanently", {
+      body: { menuId: "menu" },
+    });
+    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({
+      menu_id: null,
+      saved_menus: null,
+      menu_title_snapshot: "Frost on Bough",
+    });
     expect(restoreButton()).toBeUndefined();
   });
   it("loads paid owner receipts with one joined query", async () => {

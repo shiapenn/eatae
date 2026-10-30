@@ -24,16 +24,48 @@ export function PurchaseReceiptLink({ purchaseId }: { purchaseId: string }) {
           body: { purchaseId },
         });
         if (error) throw error;
-        if (data?.receipt_url != null && !validReceiptUrl(data.receipt_url)) throw new Error("invalid_receipt");
+        if (data?.receipt_url != null && !validReceiptUrl(data.receipt_url))
+          throw new Error("invalid_receipt");
         if (active) setUrl(data?.receipt_url ?? null);
       } catch {
-        if (active) { setFailed(true); toast.error(t.purchasedMenus.receiptFailed); }
-      } finally { if (active) setBusy(false); }
+        if (active) {
+          setFailed(true);
+          toast.error(t.purchasedMenus.receiptFailed);
+        }
+      } finally {
+        if (active) setBusy(false);
+      }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [purchaseId, attempt, t.purchasedMenus.receiptFailed]);
-  if (busy) return <span role="status" className="inline-flex h-8 items-center"><Loader2 className="h-4 w-4 animate-spin" /><span className="sr-only">{t.common.loading}</span></span>;
-  if (failed) return <Button variant="link" size="sm" className="h-8 px-0" onClick={() => setAttempt((value) => value + 1)}>{t.purchasedMenus.receipt}<ExternalLink /></Button>;
+  if (busy)
+    return (
+      <span role="status" className="inline-flex h-8 items-center">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        <span className="sr-only">{t.common.loading}</span>
+      </span>
+    );
+  if (failed)
+    return (
+      <Button
+        variant="link"
+        size="sm"
+        className="h-8 px-0"
+        onClick={() => setAttempt((value) => value + 1)}
+      >
+        {t.purchasedMenus.receipt}
+        <ExternalLink />
+      </Button>
+    );
   if (!url) return null;
-  return <Button variant="link" size="sm" className="h-8 px-0" asChild><a href={url} target="_blank" rel="noopener noreferrer">{t.purchasedMenus.receipt}<ExternalLink /></a></Button>;
+  return (
+    <Button variant="link" size="sm" className="h-8 px-0" asChild>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        {t.purchasedMenus.receipt}
+        <ExternalLink />
+      </a>
+    </Button>
+  );
 }
