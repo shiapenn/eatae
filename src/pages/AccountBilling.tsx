@@ -10,7 +10,6 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
-import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
@@ -105,15 +104,12 @@ export default function AccountBilling() {
     }
 
     if (subscriptionId) {
-      const targetPriceId = getStripePriceId(
-        tier as Exclude<SubscriptionTier, "free">,
-        billingCycle
-      );
       sessionStorage.setItem("stripe_portal_active", Date.now().toString());
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_update",
         subscriptionId,
-        priceId: targetPriceId,
+        tier,
+        billingCycle,
         isIntervalDowngrade,
       });
     } else {

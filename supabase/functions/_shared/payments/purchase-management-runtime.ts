@@ -1,6 +1,7 @@
 /** ## Modification Guide: verified JWT subject, service-scoped queries and ephemeral Stripe receipt expansion. */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@18.5.0";
+import { retrieveReceipt } from "./receipt.ts";
 import {
   purchaseManagementHandler,
   PURCHASE_MANAGEMENT_VERSION,
@@ -49,12 +50,8 @@ export function createPurchaseManagementHandler(kind: "receipt" | "delete") {
           maxNetworkRetries: 0,
           timeout: 10000,
         });
-        const session = await stripe.checkout.sessions.retrieve(sessionId, {
-          expand: ["payment_intent.latest_charge"],
-        });
-        const intent = session.payment_intent;
-        const charge = typeof intent === "object" && intent ? intent.latest_charge : null;
-        return typeof charge === "object" && charge ? charge.receipt_url : null;
+        return retrieveReceipt(stripe.checkout.sessions, sessionId, (details) =>
+          console.log("[GET-PURCHASE-RECEIPT] Stripe retrieve", JSON.stringify(details)));
       },
       findMenu: async (id) => {
         const { data, error } = await client

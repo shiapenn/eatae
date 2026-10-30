@@ -5,7 +5,8 @@
  * Run extract.ts after source edits; CI compares the checked-in seed snapshot.
  */
 import { USAGE_LIMITS } from "../../src/config/usageLimits";
-import { STRIPE_TIERS } from "../../src/config/stripe";
+import snapshot from "../../src/__tests__/fixtures/monetization-seeds.json";
+import { parseBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
 import { getPriceForPlan } from "../../src/config/planOptions";
 import { TRIGGER_MESSAGES } from "../../src/config/upgradeTriggerMessages";
 import { COOKING_METHOD_ITEMS } from "../../src/data/cooking-methods/items";
@@ -81,7 +82,9 @@ export function buildSeeds() {
   }
   for (const [key, row] of Object.entries(defaults))
     add(key, row.type, row.value, row.constraints, row.public, row.affects, row.auditOnly);
-  for (const [tier, cycles] of Object.entries(STRIPE_TIERS))
+  const billingValues = Object.fromEntries(snapshot.settings.map((row) => [row.key, row.value]));
+  const billing = parseBillingSettings(billingValues);
+  for (const [tier, cycles] of Object.entries(billing.tiers))
     for (const [cycle, ids] of Object.entries(cycles)) {
       add(`subscription.${tier}.${cycle}_price_id`, "ref", ids.priceId, { read_only: true }, false);
       add(

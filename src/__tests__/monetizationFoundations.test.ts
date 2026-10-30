@@ -1,7 +1,7 @@
 /** ## Modification Guide: test real shared adapters and source-derived seeds, not UI copy or markup. */
 import { describe, it, expect, vi } from "vitest";
 import { buildSeeds } from "../../scripts/monetization/sourceSeeds";
-import seeds from "@/data/monetization/phase1-seeds.json";
+import seeds from "./fixtures/monetization-seeds.json";
 import { COOKING_METHOD_ITEMS } from "@/data/cooking-methods/items";
 import { PREFERENCE_ITEMS } from "@/data/preferences/items";
 import { USAGE_LIMITS } from "@/config/usageLimits";

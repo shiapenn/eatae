@@ -12,7 +12,7 @@ if (import.meta.main) {
   checkSeedParity(
     JSON.parse(
       readFileSync(
-        new URL("../../src/data/monetization/phase1-seeds.json", import.meta.url),
+        new URL("../../src/__tests__/fixtures/monetization-seeds.json", import.meta.url),
         "utf8"
       )
     )

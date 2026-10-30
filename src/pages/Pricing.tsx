@@ -12,7 +12,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
-import { getStripePriceId } from "@/config/stripe";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
 import { Seo } from "@/components/Seo";
@@ -124,11 +123,11 @@ export default function Pricing() {
       if (tierId === "pro_host") {
         // 5.3.1 Upgrade to Pro Host - subscription_update_confirm + Pro Host Price ID
         if (subscriptionId) {
-          const targetPriceId = getStripePriceId("pro_host", billingCycle);
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId,
-            priceId: targetPriceId,
+            tier: "pro_host",
+            billingCycle,
           });
         } else {
           await createCheckout("pro_host", billingCycle);
@@ -150,11 +149,11 @@ export default function Pricing() {
       if (tierId === "home_chef") {
         // 5.4.1 Downgrade to Home Chef - subscription_update_confirm + Home Chef Price ID
         if (subscriptionId) {
-          const targetPriceId = getStripePriceId("home_chef", billingCycle);
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId,
-            priceId: targetPriceId,
+            tier: "home_chef",
+            billingCycle,
           });
         } else {
           await createCheckout("home_chef", billingCycle);
