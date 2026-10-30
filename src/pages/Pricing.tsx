@@ -189,7 +189,7 @@ export default function Pricing() {
       <AppHeader
         user={user}
         onCreateNew={() => navigate("/", { state: { startInput: true } })}
-        showCreateButton={true}
+        showCreateButton={false}
         showAuthButtons={!user}
         onSignIn={handleSignIn}
         onSignUp={handleSignUp}

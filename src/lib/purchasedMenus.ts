@@ -16,6 +16,20 @@ export interface PurchasedMenu {
 }
 export const PURCHASED_MENU_SELECT =
   "id, menu_id, amount_cents, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
+export function purchaseDate(value: string, language: string): string {
+  const parts = new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(value));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return language === "zh" ? `${get("year")}/${get("month")}/${get("day")}` : `${get("month")}/${get("day")}/${get("year")}`;
+}
+export function purchaseAmount(cents: number, currency: string, language: string): string {
+  return new Intl.NumberFormat(language === "zh" ? "zh-CN" : "en-US", { style: "currency", currency }).format(cents / 100);
+}
+export function validReceiptUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password && (url.hostname === "stripe.com" || url.hostname.endsWith(".stripe.com")); } catch { return false; }
+}
 export function isDeletedPurchase(row: PurchasedMenu): boolean {
   return !row.menu_id || !row.saved_menus || row.saved_menus.status !== "saved";
 }
