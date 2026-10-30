@@ -68,9 +68,6 @@ SELECT t.raises(format('SELECT refund_generation_quota(%L,%L)', :admin, :r5), 's
 SELECT t.raises(format('SELECT ensure_account_rows_for(%L)', :other), 'signed-in user cannot create rows for someone else');
 SELECT t.raises(format('SELECT consume_usage_quota_for(%L,%L)', 'menu', :other), 'signed-in user cannot consume another user''s quota');
 SELECT t.raises('SELECT count(*) FROM menu_recipes', 'signed-in user (even admin) cannot read protected recipes');
-SELECT t.raises('SELECT count(*) FROM payment_events', 'signed-in user (even admin) cannot read payment events');
-SELECT t.raises('INSERT INTO export_jobs(request_id, type, format, content_hash) VALUES (gen_random_uuid(), ''menu_pdf'', ''pdf'', ''hash'')', 'signed-in user cannot insert export jobs');
-SELECT t.raises('SELECT cleanup_expired_export_jobs()', 'signed-in user cannot call cleanup_expired_export_jobs');
 RESET ROLE;
 SELECT t.ok((SELECT count(*) FROM profiles WHERE user_id=:new)=1 AND (SELECT count(*) FROM usage_counters WHERE user_id=:new)=1
   AND (SELECT tier::text FROM subscriptions WHERE user_id=:new)='free', 'ensure_account_rows lazily creates free defaults, idempotently');

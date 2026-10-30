@@ -160,6 +160,7 @@
   "notes": "备注",
   "emptyLedger": "暂无购买记录。",
   "emptyExports": "暂无导出记录。",
+  "exportHistoryUnavailable": "导出历史暂不可用。",
   "monthly": "按月扣费",
   "annual": "按年扣费",
   "cycle": "计费周期",

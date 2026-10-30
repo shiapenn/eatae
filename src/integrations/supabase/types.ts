@@ -841,6 +841,7 @@ export type Database = {
       ensure_account_rows: { Args: never; Returns: undefined }
       ensure_account_rows_for: { Args: { p_user: string }; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      expire_stale_pending_purchases: { Args: never; Returns: number }
       fail_generation_request: {
         Args: { p_request: string; p_user: string }
         Returns: undefined
@@ -907,6 +908,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_stripe_billing_config: { Args: never; Returns: Json }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {

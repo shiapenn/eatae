@@ -5,6 +5,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 
 // Stripe tier configuration with ACTIVE price IDs (verified 2026-01-16)
 const STRIPE_TIERS = {
@@ -26,7 +27,7 @@ const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
   price_1Sq5CUFuRDRxvkauXc93k8uR: { tier: "pro_host", billingCycle: "annual" },
 };
 
-const FUNCTION_VERSION = "phase9-restore-v1";
+const FUNCTION_VERSION = "phase10-v1";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -261,15 +262,19 @@ serve(async (req) => {
       throw new Error("Cannot create checkout for free tier");
     }
 
-    const tierConfig = STRIPE_TIERS[tier as keyof typeof STRIPE_TIERS];
-    if (!tierConfig) {
+    if (tier !== "home_chef" && tier !== "pro_host") {
       throw new Error(`Invalid tier: ${tier}`);
     }
-
-    const targetPriceId = tierConfig[billingCycle as "monthly" | "annual"]?.priceId;
-    if (!targetPriceId) {
+    if (billingCycle !== "monthly" && billingCycle !== "annual") {
       throw new Error(`Invalid billing cycle: ${billingCycle}`);
     }
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+    const billingConfig = await loadBillingSettings(serviceClient);
+    const targetPriceId = billingConfig.tiers[tier][billingCycle].priceId;
     logStep("Target price determined", { targetPriceId });
     if (customerId) {
       // Check for active subscription
@@ -312,8 +317,9 @@ serve(async (req) => {
         }
 
         // Determine if this is an upgrade or downgrade
-        const currentTierInfo = PRICE_TO_TIER[currentPriceId];
-        const targetTierInfo = PRICE_TO_TIER[targetPriceId];
+        const currentTierInfo = billingConfig.prices.get(currentPriceId);
+        const targetTierInfo = billingConfig.prices.get(targetPriceId);
+        if (!currentTierInfo || !targetTierInfo) throw new Error("stripe_settings_unknown_price");
 
         // Tier hierarchy: free < home_chef < pro_host
         const tierOrder: Record<string, number> = { free: 0, home_chef: 1, pro_host: 2 };

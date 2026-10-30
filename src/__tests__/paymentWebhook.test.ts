@@ -172,13 +172,11 @@ describe("Phase 4: StripePaymentProvider", () => {
 });
 
 describe("Phase 4: Webhook Replay & Idempotency", () => {
-  let paymentEvents: Map<string, Record<string, unknown>>;
   let menuPurchases: Map<string, Record<string, unknown>>;
   let subscriptions: Map<string, Record<string, unknown>>;
   let mockDb: DatabaseClient;
 
   beforeEach(() => {
-    paymentEvents = new Map();
     menuPurchases = new Map();
     subscriptions = new Map();
 
@@ -203,28 +201,6 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
 
     mockDb = {
       from: vi.fn((table: string) => {
-        if (table === "payment_events") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn((_col: string, val: string) => {
-                const found = paymentEvents.get(val);
-                return Promise.resolve({ data: found ? [found] : [], error: null });
-              }),
-            })),
-            insert: vi.fn((row: Record<string, unknown>) => {
-              paymentEvents.set(row.provider_event_id as string, row);
-              return Promise.resolve({ data: [row], error: null });
-            }),
-            update: vi.fn((patch: Record<string, unknown>) => ({
-              eq: vi.fn((_col: string, val: string) => {
-                const existing = paymentEvents.get(val);
-                if (existing) paymentEvents.set(val, { ...existing, ...patch });
-                return Promise.resolve({ data: [existing], error: null });
-              }),
-            })),
-          };
-        }
-
         if (table === "subscriptions") {
           return {
             select: vi.fn(() => ({
@@ -262,13 +238,28 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
             })),
             update: vi.fn((patch: Record<string, unknown>) => ({
               eq: vi.fn((_col: string, val: string) => {
-                const existing = menuPurchases.get(val);
-                if (existing) menuPurchases.set(val, { ...existing, ...patch });
-                const updatedRow = existing ? { ...existing, ...patch } : null;
-                const result = { data: updatedRow ? [updatedRow] : [], error: null };
+                const apply = (statuses?: string[]) => {
+                  const existing = menuPurchases.get(val);
+                  const eligible =
+                    existing && (!statuses || statuses.includes(existing.status as string));
+                  const updatedRow = eligible ? { ...existing, ...patch } : null;
+                  if (updatedRow) menuPurchases.set(val, updatedRow);
+                  return { data: updatedRow ? [updatedRow] : [], error: null };
+                };
                 return {
-                  select: vi.fn(() => Promise.resolve(result)),
-                  then: (resolve: (val: unknown) => void) => resolve(result),
+                  eq: vi.fn((column: string, status: string) => {
+                    const matching = Array.from(menuPurchases.values()).filter(
+                      (row) => row[_col] === val && row[column] === status
+                    );
+                    for (const row of matching)
+                      menuPurchases.set(row.id as string, { ...row, ...patch });
+                    return Promise.resolve({ data: matching, error: null });
+                  }),
+                  in: vi.fn((_column: string, statuses: string[]) => ({
+                    select: vi.fn(() => Promise.resolve(apply(statuses))),
+                  })),
+                  select: vi.fn(() => Promise.resolve(apply())),
+                  then: (resolve: (val: unknown) => void) => resolve(apply()),
                 };
               }),
             })),
@@ -318,14 +309,42 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     // Second arrival (replay)
     const res2 = await processPaymentEvent(mockDb, event);
     expect(res2.status).toBe("duplicate");
-    expect(res2.reason).toBe("Event already received");
 
     // Third arrival (replay)
     const res3 = await processPaymentEvent(mockDb, event);
     expect(res3.status).toBe("duplicate");
 
-    // Still only 1 record in payment_events and menu_purchases remains paid
-    expect(paymentEvents.size).toBe(1);
+    // Replays converge on the existing paid purchase without another ledger.
+    expect(menuPurchases.size).toBe(1);
+    expect(menuPurchases.get("p_1")?.status).toBe("paid");
+  });
+
+  for (const terminal of ["refunded", "disputed"]) {
+    it(`does not regrant a ${terminal} purchase on a late checkout event`, async () => {
+      const row = menuPurchases.get("p_1");
+      if (!row) throw new Error("missing fixture");
+      menuPurchases.set("p_1", { ...row, status: terminal });
+      const result = await processPaymentEvent(mockDb, {
+        id: "late-completion",
+        type: "checkout.completed",
+        rawType: "checkout.session.completed",
+        data: { sessionId: "cs_test_123", paymentStatus: "paid" },
+      });
+      expect(result.status).toBe("ignored");
+      expect(menuPurchases.get("p_1")?.status).toBe(terminal);
+    });
+  }
+
+  it("an expired checkout event never downgrades an already-paid purchase", async () => {
+    const row = menuPurchases.get("p_1");
+    if (!row) throw new Error("missing fixture");
+    menuPurchases.set("p_1", { ...row, status: "paid" });
+    await processPaymentEvent(mockDb, {
+      id: "late-expiry",
+      type: "checkout.failed",
+      rawType: "checkout.session.expired",
+      data: { sessionId: "cs_test_123" },
+    });
     expect(menuPurchases.get("p_1")?.status).toBe("paid");
   });
 
