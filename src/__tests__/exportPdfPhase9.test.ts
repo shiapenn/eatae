@@ -42,7 +42,13 @@ describe("Phase 9: template choice reaches the PDF", () => {
   });
 
   it("rejects unsafe template tokens", () => {
-    expect(parseExportTheme("classic-ivory", { background: "url(http://x)", textColor: "#000", accentColor: "#000" })).toBe(DEFAULT_THEME);
+    expect(
+      parseExportTheme("classic-ivory", {
+        background: "url(http://x)",
+        textColor: "#000",
+        accentColor: "#000",
+      })
+    ).toBe(DEFAULT_THEME);
   });
 
   it("shows the Chinese dish name first on Chinese recipe pages", () => {
