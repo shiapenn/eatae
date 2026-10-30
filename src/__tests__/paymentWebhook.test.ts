@@ -248,8 +248,11 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
                 };
                 return {
                   eq: vi.fn((column: string, status: string) => {
-                    const matching = Array.from(menuPurchases.values()).filter((row) => row[_col] === val && row[column] === status);
-                    for (const row of matching) menuPurchases.set(row.id as string, { ...row, ...patch });
+                    const matching = Array.from(menuPurchases.values()).filter(
+                      (row) => row[_col] === val && row[column] === status
+                    );
+                    for (const row of matching)
+                      menuPurchases.set(row.id as string, { ...row, ...patch });
                     return Promise.resolve({ data: matching, error: null });
                   }),
                   in: vi.fn((_column: string, statuses: string[]) => ({
@@ -337,7 +340,9 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     if (!row) throw new Error("missing fixture");
     menuPurchases.set("p_1", { ...row, status: "paid" });
     await processPaymentEvent(mockDb, {
-      id: "late-expiry", type: "checkout.failed", rawType: "checkout.session.expired",
+      id: "late-expiry",
+      type: "checkout.failed",
+      rawType: "checkout.session.expired",
       data: { sessionId: "cs_test_123" },
     });
     expect(menuPurchases.get("p_1")?.status).toBe("paid");
