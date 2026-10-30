@@ -5,8 +5,9 @@
 - [x] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.
 - [x] Add paid/unpaid library confirmations and receipt-only Billing management link; restored library mounts fresh query.
 - [x] Add EN/ZH draft legal retention statements and regression tests; account-export immediate removal qualified for known cleanup failures.
-- [ ] Publish phase9-restore-v2; compare account pages at desktop/mobile, restore/delete only authorized Frost on Bough and report final state.
-- [ ] Update handover last, record owner-reported green dcc60a2 CI; latest GitHub results unavailable without access.
+- [x] Publish phase9-restore-v2 and confirm live stamp at both sizes; public Terms/Privacy/Refund retention checked, no overflow/errors.
+- [ ] Authenticated account screenshots/parity and Frost restore/delete: blocked by signed-out preview; user mint denied and --self has no account. Frost live read confirms deleted/unshared, original November 28 deadline unchanged.
+- [x] Update handover last; record owner-reported green dcc60a2 CI and new results as unverified without GitHub access.
 
 No purge schedule/execution, checkout sessions, other menu/purchase changes or migrations.
 
