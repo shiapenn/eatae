@@ -1,5 +1,15 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Backend soft-delete lifecycle (phase9-restore-v1)
+
+- [x] Inspect client/edge DELETE dependencies; only service-role delete-account hard-deletes menus.
+- [ ] Apply logical migration 0023 through Cloud tool; verify actual journal mapping, lifecycle triggers, grants and authorized timestamp backfill.
+- [ ] Deploy checkout/fulfillment/export/account safeguards and service-only orphan-export cleanup; no cleanup execution or scheduling.
+- [ ] Run transactional rollback lifecycle tests and deleted/non-deleted access matrix; retain tests in repository.
+- [ ] Report Frost timestamps and 19 deleted rows grouped by paid status/purge date; update handover last with live state and verified revision or UNVERIFIED.
+
+No menu restores/purges, purchase changes, checkout sessions, UI changes, payment_events/export_jobs creation or application of legacy migrations 0018–0021 are authorized.
+
 ## Ordered polish-v2 deployment and verification (2026-10-29)
 
 - [x] Apply exact repository migration 0022 and verify column/backfill/indexes: six of six title snapshots populated, two indexes present. Cloud tool recorded byte-identical SQL as 0018_phase8_menu_title_snapshot.sql; original 0022 retained.
