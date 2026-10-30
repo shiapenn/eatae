@@ -175,11 +175,13 @@ export async function runBrowserScrollTests(): Promise<ViewportResult[]> {
 
     // Measure and scroll in real browser DOM
     const measurement = await page.evaluate(() => {
-      const modal = document.getElementById("modal")!;
-      const _header = document.getElementById("header")!;
-      const content = document.getElementById("content")!;
-      const footer = document.getElementById("footer")!;
-      const provenance = document.getElementById("provenance")!;
+      const modal = document.getElementById("modal");
+      const content = document.getElementById("content");
+      const footer = document.getElementById("footer");
+      const provenance = document.getElementById("provenance");
+      if (!modal || !content || !footer || !provenance) {
+        throw new Error("Recipe layout elements are missing");
+      }
 
       const isScrollable = content.scrollHeight > content.clientHeight;
 
@@ -187,7 +189,6 @@ export async function runBrowserScrollTests(): Promise<ViewportResult[]> {
       content.scrollTop = content.scrollHeight;
 
       const modalRect = modal.getBoundingClientRect();
-      const _contentRect = content.getBoundingClientRect();
       const footerRect = footer.getBoundingClientRect();
       const provenanceRect = provenance.getBoundingClientRect();
 

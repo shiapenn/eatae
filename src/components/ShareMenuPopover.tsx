@@ -26,12 +26,14 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
   // Pre-fetch public base URL in background so copy link has 0-wait config
   useEffect(() => {
     if (cachedPublicBaseUrl === null) {
-      supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", PUBLIC_BASE_URL_KEY)
-        .eq("is_public", true)
-        .maybeSingle()
+      void Promise.resolve(
+        supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", PUBLIC_BASE_URL_KEY)
+          .eq("is_public", true)
+          .maybeSingle()
+      )
         .then(({ data }) => {
           if (data?.value && typeof data.value === "string") {
             cachedPublicBaseUrl = data.value;
