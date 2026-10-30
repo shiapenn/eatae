@@ -27,23 +27,6 @@ export async function processPaymentEvent(
   db: DatabaseClient,
   event: NormalizedWebhookEvent
 ): Promise<FulfillmentResult> {
-  // 1. Idempotency check via payment_events table
-  const { data: existingEvents, error: checkError } = await db
-    .from("payment_events")
-    .select("provider_event_id, processed_at")
-    .eq("provider_event_id", event.id);
-
-  if (!checkError && existingEvents && existingEvents.length > 0) {
-    return { status: "duplicate", reason: "Event already received" };
-  }
-
-  // Record received event
-  await db.from("payment_events").insert({
-    provider_event_id: event.id,
-    type: event.rawType,
-    received_at: new Date().toISOString(),
-  });
-
   try {
     let result: FulfillmentResult = { status: "processed" };
 
@@ -60,12 +43,6 @@ export async function processPaymentEvent(
     } else {
       result = { status: "ignored", reason: `Unhandled event type: ${event.type}` };
     }
-
-    // Mark processed
-    await db
-      .from("payment_events")
-      .update({ processed_at: new Date().toISOString() })
-      .eq("provider_event_id", event.id);
 
     return result;
   } catch (err) {
@@ -128,7 +105,10 @@ async function handleCheckoutCompleted(
         sessionId,
         purchaseId: purchase.id,
       });
-      return { status: "processed", purchaseId: purchase.id };
+      return { status: "duplicate", purchaseId: purchase.id };
+    }
+    if (purchase && ["refunded", "disputed"].includes(purchase.status)) {
+      return { status: "ignored", reason: "Purchase access revoked" };
     }
 
     // Capture menu title snapshot for resilience against menu deletion

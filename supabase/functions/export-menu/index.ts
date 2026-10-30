@@ -29,7 +29,7 @@ import {
 } from "../_shared/export/theme.ts";
 import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
 
-const FUNCTION_VERSION = "phase9-restore-v1";
+const FUNCTION_VERSION = "phase10-v1";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -132,41 +132,9 @@ serve(async (req) => {
     // Compute content hash
     const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
     const contentHash = await sha256Hex(contentString);
-    const templateVersion = FUNCTION_VERSION;
-
-    // 4. Idempotency & Cache Check in export_jobs
-    const { data: existingJobs } = await supabaseClient
-      .from("export_jobs")
-      .select("*")
-      .eq("menu_id", menuId)
-      .eq("type", type)
-      .eq("format", format)
-      .eq("content_hash", contentHash)
-      .eq("template_version", templateVersion)
-      .eq("language", language)
-      .eq("status", "completed")
-      .limit(1);
-
+    // Production has no export ledger/cache; every authorized request renders fresh.
     const bucketName = "menu-exports";
     const fileName = `eatae-${menuId.slice(0, 8)}-${type}.${format}`;
-
-    if (existingJobs && existingJobs.length > 0 && existingJobs[0].storage_path) {
-      const cachedPath = existingJobs[0].storage_path;
-      const { data: signedData, error: signError } = await supabaseClient.storage
-        .from(bucketName)
-        .createSignedUrl(cachedPath, 1800, { download: fileName });
-
-      if (!signError && signedData?.signedUrl) {
-        return json({
-          allowed: true,
-          cached: true,
-          downloadUrl: signedData.signedUrl,
-          fileSizeBytes: existingJobs[0].file_size_bytes,
-          format,
-          requestId,
-        });
-      }
-    }
 
     if (type === "menu_data" || format === "json") {
       const rawData = {
@@ -287,23 +255,6 @@ serve(async (req) => {
         console.error("Quota consumption error:", quotaErr);
       }
     }
-
-    // 9. Record export_jobs row
-    await supabaseClient.from("export_jobs").insert({
-      user_id: viewer,
-      menu_id: menuId,
-      request_id: requestId,
-      type,
-      format,
-      content_hash: contentHash,
-      template_version: templateVersion,
-      language,
-      storage_path: storagePath,
-      file_size_bytes: renderOutput.length,
-      duration_ms: renderDuration,
-      status: "completed",
-      completed_at: new Date().toISOString(),
-    });
 
     console.log(
       `[export-menu v=${FUNCTION_VERSION}] rendered bytes=${renderOutput.length} render_ms=${renderDuration} total_ms=${Date.now() - startTime}`
