@@ -240,7 +240,8 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
               eq: vi.fn((_col: string, val: string) => {
                 const apply = (statuses?: string[]) => {
                   const existing = menuPurchases.get(val);
-                  const eligible = existing && (!statuses || statuses.includes(existing.status as string));
+                  const eligible =
+                    existing && (!statuses || statuses.includes(existing.status as string));
                   const updatedRow = eligible ? { ...existing, ...patch } : null;
                   if (updatedRow) menuPurchases.set(val, updatedRow);
                   return { data: updatedRow ? [updatedRow] : [], error: null };
