@@ -391,12 +391,33 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
     it("subscriber uses the subscription record tier to open full server recipe content", async () => {
       mockSubscriptionTier = "home_chef";
       await act(async () => {
-        root.render(createElement(TestConsumer, {
-          menu: sampleMenu, user: mockUser, menuId: "menu-1", isOwner: true,
-          initialContent: { mode: "full", dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck"], steps: ["Sear"], cookingTime: "35 min", servings: "2", tips: "Rest" } }] },
-        }));
+        root.render(
+          createElement(TestConsumer, {
+            menu: sampleMenu,
+            user: mockUser,
+            menuId: "menu-1",
+            isOwner: true,
+            initialContent: {
+              mode: "full",
+              dishes: [
+                {
+                  dish_index: 0,
+                  recipe: {
+                    ingredients: ["Duck"],
+                    steps: ["Sear"],
+                    cookingTime: "35 min",
+                    servings: "2",
+                    tips: "Rest",
+                  },
+                },
+              ],
+            },
+          })
+        );
       });
-      await act(async () => { await currentActions?.handleViewRecipe(sampleDish); });
+      await act(async () => {
+        await currentActions?.handleViewRecipe(sampleDish);
+      });
       expect(currentActions?.showRecipeTeaser).toBe(false);
       expect(currentActions?.selectedDish?.recipe?.steps).toEqual(["Sear"]);
       expect(mockInvoke).not.toHaveBeenCalled();
@@ -404,13 +425,35 @@ describe("Item 3: Access Matrix & Client ContentCache Verification", () => {
 
     it("normalizes unknown recipe fields without passing invalid array entries to the modal", async () => {
       await act(async () => {
-        root.render(createElement(TestConsumer, {
-          menu: sampleMenu, user: mockUser, menuId: "menu-1", isOwner: true, purchased: true,
-          initialContent: { mode: "full", dishes: [{ dish_index: 0, recipe: { ingredients: ["Duck", 42], steps: null, tips: { invalid: true } } }] },
-        }));
+        root.render(
+          createElement(TestConsumer, {
+            menu: sampleMenu,
+            user: mockUser,
+            menuId: "menu-1",
+            isOwner: true,
+            purchased: true,
+            initialContent: {
+              mode: "full",
+              dishes: [
+                {
+                  dish_index: 0,
+                  recipe: { ingredients: ["Duck", 42], steps: null, tips: { invalid: true } },
+                },
+              ],
+            },
+          })
+        );
       });
-      await act(async () => { await currentActions?.handleViewRecipe(sampleDish); });
-      expect(currentActions?.selectedDish?.recipe).toEqual({ ingredients: ["Duck"], steps: [], cookingTime: "", servings: "", tips: "" });
+      await act(async () => {
+        await currentActions?.handleViewRecipe(sampleDish);
+      });
+      expect(currentActions?.selectedDish?.recipe).toEqual({
+        ingredients: ["Duck"],
+        steps: [],
+        cookingTime: "",
+        servings: "",
+        tips: "",
+      });
     });
 
     it("safeguard: never displays full recipe to free unpurchased user even if cache holds full recipes", async () => {

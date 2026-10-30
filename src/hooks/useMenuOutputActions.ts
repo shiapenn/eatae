@@ -184,7 +184,9 @@ export function useMenuOutputActions({
       return;
     }
     const userHasFullEntitlement = Boolean(
-      purchased || subscription.subscription?.tier === "home_chef" || subscription.subscription?.tier === "pro_host"
+      purchased ||
+      subscription.subscription?.tier === "home_chef" ||
+      subscription.subscription?.tier === "pro_host"
     );
     const effectiveMode = userHasFullEntitlement ? contentData.mode : "teaser";
     setShowRecipeTeaser(effectiveMode === "teaser");

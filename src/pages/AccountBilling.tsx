@@ -66,12 +66,14 @@ export default function AccountBilling() {
     async function loadPurchases() {
       try {
         // Non-blocking auto-reconciliation of pending purchases in background
-        void Promise.resolve(supabase
-          .from("menu_purchases")
-          .select("menu_id, provider_session_id")
-          .eq("user_id", userId)
-          .eq("status", "pending")
-          .limit(1))
+        void Promise.resolve(
+          supabase
+            .from("menu_purchases")
+            .select("menu_id, provider_session_id")
+            .eq("user_id", userId)
+            .eq("status", "pending")
+            .limit(1)
+        )
           .then(({ data: pendingRows }) => {
             if (pendingRows && pendingRows.length > 0) {
               return supabase.functions.invoke("check-subscription", {
