@@ -5,6 +5,9 @@ import {
   remainingDays,
   purchasedMenuTitle,
   restoreErrorKey,
+  purchaseDate,
+  purchaseAmount,
+  validReceiptUrl,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
 const now = Date.parse("2026-10-30T03:00:00Z");
@@ -24,6 +27,20 @@ const receipt: PurchasedMenu = {
   },
 };
 describe("purchased-menu lifecycle display", () => {
+  it("formats purchase dates exactly for EN and ZH", () => {
+    expect(purchaseDate("2026-10-30T12:00:00Z", "en")).toBe("10/30/2026");
+    expect(purchaseDate("2026-10-30T12:00:00Z", "zh")).toBe("2026/10/30");
+  });
+  it("uses actual cents and currency rather than a fixed Menu Pass price", () => {
+    expect(purchaseAmount(299, "USD", "en")).toBe("$2.99");
+    expect(purchaseAmount(450, "EUR", "en")).toBe("€4.50");
+  });
+  it("receipt navigation accepts only HTTPS Stripe URLs without credentials", () => {
+    expect(validReceiptUrl("https://pay.stripe.com/receipts/test")).toBe(true);
+    expect(validReceiptUrl("javascript:alert(1)")).toBe(false);
+    expect(validReceiptUrl("https://stripe.com.attacker.test")).toBe(false);
+    expect(validReceiptUrl("https://user:pass@stripe.com")).toBe(false);
+  });
   it("detects a soft-deleted menu even when its purchase still has a menu_id", () => {
     expect(isDeletedPurchase(receipt)).toBe(false);
     expect(
