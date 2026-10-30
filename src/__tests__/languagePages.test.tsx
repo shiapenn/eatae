@@ -13,6 +13,7 @@ import MenuLibrary from "@/pages/MenuLibrary";
 vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"owner"},loading:false})}));
 vi.mock("@/components/AppHeader",()=>({AppHeader:()=>null}));
 vi.mock("@/components/Seo",()=>({Seo:()=>null}));
+vi.mock("@/components/LanguageDropdown",async()=>{const {useLanguage}=await import("@/i18n/LanguageContext");return {LanguageDropdown:()=>{const {setLanguage}=useLanguage();return createElement("div",{},createElement("button",{"aria-label":"Language"},"Language"),createElement("button",{role:"menuitem",onClick:()=>setLanguage("en")},"English"),createElement("button",{role:"menuitem",onClick:()=>setLanguage("zh")},"中文"));}};});
 vi.mock("@/components/AuthModal",()=>({AuthModal:()=>null}));
 vi.mock("@/hooks/useSubscription",()=>({useSubscription:()=>({subscription:{tier:"free",status:"active"},usage:{weeklyMenus:0,weeklyPdfs:0,totalSavedMenus:0},limits:{weeklyMenuLimit:5,weeklyPdfLimit:0,savedMenuLimit:-1},loading:false,refreshUsage:vi.fn()})}));
 vi.mock("@/hooks/useStripeSubscription",()=>({useStripeSubscription:()=>({isLoading:false,stripeStatus:null,checkSubscription:vi.fn(),createCheckout:vi.fn(),openCustomerPortal:vi.fn()})}));
@@ -39,11 +40,11 @@ describe("page language round trips",()=>{
  for(const [path,Page] of pages) for(const order of [["en","zh","en"],["zh","en","zh"]]) it(`${path} ${order.join(" → ")} with persisted reload`,async()=>{
   localStorage.setItem("siteLang",order[0]);await mount(path,Page);
   for(const language of order){await select(language);const text=container.textContent||"";
-   if(language==="en") expect(text).not.toMatch(/[\u3400-\u9fff]/);
+   if(language==="en") expect(text.replace("中文","")).not.toMatch(/[\u3400-\u9fff]/);
    else {expect(text).toMatch(/[\u3400-\u9fff]/);expect(text).not.toContain("Last Updated");expect(text).not.toContain("Choose Your Plan");expect(text).not.toContain("Purchased Menus");expect(text).not.toContain("Back to Eatae");expect(text).not.toContain("(Latest)");}
   }
   expect(localStorage.getItem("siteLang")).toBe(order[2]);
   await act(async()=>root.unmount());root=createRoot(container);await mount(path,Page);
-  if(order[2]==="en") expect(container.textContent).not.toMatch(/[\u3400-\u9fff]/);else expect(container.textContent).toMatch(/[\u3400-\u9fff]/);
+  if(order[2]==="en") expect((container.textContent||"").replace("中文","")).not.toMatch(/[\u3400-\u9fff]/);else expect(container.textContent).toMatch(/[\u3400-\u9fff]/);
  },10000);
 });
