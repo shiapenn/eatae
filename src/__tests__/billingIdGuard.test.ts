@@ -7,8 +7,9 @@ describe("runtime billing identifiers", () => {
       billingIdViolations([
         { path: "src/config.ts", source: '"price_Concrete12345"' },
         { path: "supabase/functions/a.ts", source: '"prod_Concrete12345"' },
+        { path: "src/short.ts", source: '"price_X"' },
       ])
-    ).toEqual(["src/config.ts", "supabase/functions/a.ts"]);
+    ).toEqual(["src/config.ts", "supabase/functions/a.ts", "src/short.ts"]);
     expect(
       billingIdViolations([
         { path: "src/__tests__/fixtures/test.json", source: '"price_Concrete12345"' },
