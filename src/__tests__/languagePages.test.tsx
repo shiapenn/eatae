@@ -10,7 +10,8 @@ import Pricing from "@/pages/Pricing";
 import AccountBilling from "@/pages/AccountBilling";
 import AccountPurchasedMenus from "@/pages/AccountPurchasedMenus";
 import MenuLibrary from "@/pages/MenuLibrary";
-vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"owner"},loading:false})}));
+const state=vi.hoisted(()=>({user:{id:"owner"}}));
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:state.user,loading:false})}));
 vi.mock("@/components/AppHeader",()=>({AppHeader:()=>null}));
 vi.mock("@/components/Seo",()=>({Seo:()=>null}));
 vi.mock("@/components/LanguageDropdown",async()=>{const {useLanguage}=await import("@/i18n/LanguageContext");return {LanguageDropdown:()=>{const {setLanguage}=useLanguage();return createElement("div",{},createElement("button",{"aria-label":"Language"},"Language"),createElement("button",{role:"menuitem",onClick:()=>setLanguage("en")},"English"),createElement("button",{role:"menuitem",onClick:()=>setLanguage("zh")},"中文"));}};});
@@ -37,14 +38,15 @@ describe("page language round trips",()=>{
  const pages=[
   ["/legal/terms",LegalPage],["/legal/privacy",LegalPage],["/legal/refund",LegalPage],["/pricing",Pricing],["/account/billing",AccountBilling],["/account/purchased-menus",AccountPurchasedMenus],["/menu",MenuLibrary]
  ] as const;
+ const pageText=()=>{const clone=container.cloneNode(true) as HTMLElement;clone.querySelectorAll('footer [role="menuitem"]').forEach(e=>e.remove());return clone.textContent||"";};
  for(const [path,Page] of pages) for(const order of [["en","zh","en"],["zh","en","zh"]]) it(`${path} ${order.join(" → ")} with persisted reload`,async()=>{
   localStorage.setItem("siteLang",order[0]);await mount(path,Page);
-  for(const language of order){await select(language);const text=container.textContent||"";
+  for(const language of order){await select(language);const text=pageText();
    if(language==="en") expect(text.replace("中文","")).not.toMatch(/[\u3400-\u9fff]/);
    else {expect(text).toMatch(/[\u3400-\u9fff]/);expect(text).not.toContain("Last Updated");expect(text).not.toContain("Choose Your Plan");expect(text).not.toContain("Purchased Menus");expect(text).not.toContain("Back to Eatae");expect(text).not.toContain("(Latest)");}
   }
   expect(localStorage.getItem("siteLang")).toBe(order[2]);
   await act(async()=>root.unmount());root=createRoot(container);await mount(path,Page);
-  if(order[2]==="en") expect((container.textContent||"").replace("中文","")).not.toMatch(/[\u3400-\u9fff]/);else expect(container.textContent).toMatch(/[\u3400-\u9fff]/);
+  if(order[2]==="en") expect(pageText()).not.toMatch(/[\u3400-\u9fff]/);else expect(pageText()).toMatch(/[\u3400-\u9fff]/);
  },10000);
 });
