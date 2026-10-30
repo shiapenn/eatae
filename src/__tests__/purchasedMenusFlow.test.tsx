@@ -196,7 +196,10 @@ describe("Purchased Menus restore flow", () => {
     await render();
     await clickText(en.purchasedMenus.deletePermanently);
     await clickText(en.purchasedMenus.deletePermanently);
-    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({ menu_id: "menu", saved_menus: { status: "deleted" } });
+    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({
+      menu_id: "menu",
+      saved_menus: { status: "deleted" },
+    });
     expect(mocks.error).toHaveBeenCalledWith(en.purchasedMenus.permanentDeleteFailed);
     expect(mocks.usage).not.toHaveBeenCalled();
   });
