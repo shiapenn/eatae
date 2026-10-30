@@ -5,6 +5,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
@@ -16,7 +17,7 @@ const PRODUCT_TO_TIER: Record<string, string> = {
   prod_TmtDpomWQXSSRv: "pro_host", // Pro Host (both monthly and annual)
 };
 
-const FUNCTION_VERSION = "phase9-restore-v1";
+const FUNCTION_VERSION = "phase10-v1";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -342,16 +343,10 @@ serve(async (req) => {
     const productId = priceData.product as string;
     const priceInterval = priceData.recurring?.interval || "month";
 
-    const metaTier = activeSubscription.metadata?.tier as string | undefined;
-    const priceLookup = (priceData.lookup_key as string) || "";
-    const tier =
-      metaTier ||
-      (priceLookup.includes("pro_host") ? "pro_host" : undefined) ||
-      (priceLookup.includes("home_chef") ? "home_chef" : undefined) ||
-      PRODUCT_TO_TIER[productId] ||
-      "home_chef";
-    const metaCycle = activeSubscription.metadata?.billing_cycle as string | undefined;
-    const billingCycle = metaCycle || getBillingCycleFromInterval(priceInterval);
+    const billingConfig = await loadBillingSettings(supabaseClient);
+    const tier = billingConfig.products.get(productId);
+    if (!tier) throw new Error("stripe_settings_unknown_product");
+    const billingCycle = getBillingCycleFromInterval(priceInterval);
 
     // Get current_period_end from the subscription object or fall back to subscription item
     // Stripe API includes this at the subscription level for active subscriptions
