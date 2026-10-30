@@ -158,11 +158,11 @@ describe("deleted/non-deleted access matrix", () => {
               ])
           ),
           purchase: vi.fn(async () =>
-            persona === "paid owner" ? { userId: user, menuId: menu, status: "paid" } : null
+            persona === "paid owner" ? { userId: user, menuId: menu, status: "paid" as const } : null
           ),
           subscription: vi.fn(async () =>
             persona === "subscriber"
-              ? { tier: "home_chef", status: "active", currentPeriodEnd: null }
+              ? { tier: "home_chef" as const, status: "active" as const, currentPeriodEnd: null }
               : null
           ),
         };

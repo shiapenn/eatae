@@ -3,10 +3,12 @@
 ## Backend soft-delete lifecycle (phase9-restore-v1)
 
 - [x] Inspect client/edge DELETE dependencies; only service-role delete-account hard-deletes menus.
-- [ ] Apply logical migration 0023 through Cloud tool; verify actual journal mapping, lifecycle triggers, grants and authorized timestamp backfill.
-- [ ] Deploy checkout/fulfillment/export/account safeguards and service-only orphan-export cleanup; no cleanup execution or scheduling.
-- [ ] Run transactional rollback lifecycle tests and deleted/non-deleted access matrix; retain tests in repository.
-- [ ] Report Frost timestamps and 19 deleted rows grouped by paid status/purge date; update handover last with live state and verified revision or UNVERIFIED.
+- [x] Apply logical 0023 as tool 0019_phase9_saved_menu_lifecycle, journal row 20/index 19; constraint validated, trigger order/grants/backfill verified.
+- [x] Deploy create-checkout, stripe-webhook, verify-menu-purchase, export-menu, purge-menu-exports and delete-account; no cleanup execution or scheduling. Runtime markers/end-to-end checks not yet verified.
+- [ ] Step 4 STOPPED: disposable PostgreSQL initdb failed (missing $libdir/dict_snowball); hosted metadata query also denied function execution. No transactional SQL lifecycle cases were run or committed. 21 pure lifecycle tests (including ten access-matrix cases) and 115 existing related tests passed.
+- [x] Record already-collected Frost timestamps/19-row grouping and handover stopping point; final handover commit remains UNVERIFIED until sync.
+
+Do not continue steps 4–6 without resumption after this failure. Existing automatic preview typecheck failures remain; this is not a full verification pass.
 
 No menu restores/purges, purchase changes, checkout sessions, UI changes, payment_events/export_jobs creation or application of legacy migrations 0018–0021 are authorized.
 
