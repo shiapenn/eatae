@@ -77,9 +77,13 @@ describe("real language provider", () => {
     localStorage.setItem("siteLang", "en");
     await mount();
     let resolveChinese: ((value: typeof en) => void) | undefined;
-    const pending = new Promise<typeof en>(resolve => { resolveChinese = resolve; });
+    const pending = new Promise<typeof en>((resolve) => {
+      resolveChinese = resolve;
+    });
     const original = loader.loadTranslations;
-    vi.spyOn(loader, "loadTranslations").mockImplementation(language => language === "zh" ? pending : original(language));
+    vi.spyOn(loader, "loadTranslations").mockImplementation((language) =>
+      language === "zh" ? pending : original(language)
+    );
     await switchTo("zh");
     expect(container.querySelector("output")?.textContent).toBe(en.account.backToEatae);
     await switchTo("en");

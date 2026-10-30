@@ -30,18 +30,20 @@ export function checkLegalVersions() {
   let prior: Record<string, string> = {};
   const ref = process.env.LEGAL_BASE_REF || "HEAD^";
   execFileSync("git", ["rev-parse", "--verify", ref], { stdio: "ignore" });
-  const priorFiles = execFileSync("git", ["ls-tree", "--name-only", ref, lockPath], { encoding: "utf8" });
+  const priorFiles = execFileSync("git", ["ls-tree", "--name-only", ref, lockPath], {
+    encoding: "utf8",
+  });
   if (priorFiles.trim()) {
-  try {
-    prior = JSON.parse(
-      execFileSync("git", ["show", `${ref}:${lockPath}`], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      })
-    );
-  } catch {
-    throw new Error("Previously committed legal lock could not be read");
-  }
+    try {
+      prior = JSON.parse(
+        execFileSync("git", ["show", `${ref}:${lockPath}`], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        })
+      );
+    } catch {
+      throw new Error("Previously committed legal lock could not be read");
+    }
   }
   assertLegalLocks(current, prior, sources);
   console.log(`Legal immutable lock PASS: ${Object.keys(current).length} language versions`);
