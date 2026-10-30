@@ -213,8 +213,10 @@
 - [x] Retired guest/draft code/keys scanned: no GUEST_LIMITS or draft claiming path remains; form.guests means diners and admin guest means signed-out access state, both referenced and retained.
 - [x] Preserve jsPDF/html2canvas/pdfExporter/usageLimits/payment_contexts and total_saved_menus/saved_menu_limit/pdf_watermarked; none removed.
 - [x] Stage 5 final tests, one publish requested; real eatae.xyz EN/ZH 1440x900/375x667 stamp/layout/library hover/focus/touch and no-load receipt requests checked.
-- [ ] Genuine paid-row/receipt/deleted/permanent-delete acceptance remains unavailable: injected account has zero purchases; no existing menu changes or new sessions. Never substitute mocked browser data for live evidence.
+- [x] Paid-row/receipt/deleted/permanent-delete live acceptance completed by owner; main dca8c07 three green jobs accepted on 2026-10-30.
 - [x] Stage 6/7 read-only inventory and Stage 9 unapplied patch prepared; privileged Storage dry-run skipped as unavailable.
+- [x] Legal immutable dated versions/contact renderer and language round-trip/persistence/race fixes; only Privacy October 30 added. Chinese changed sections 1/2/4/6/8 pending legal review; uploaded legal inconsistencies reported, not rewritten.
+- [x] Current Stage 6/7 inventories and reviewed SQL/Storage/Vault/cron plans prepared only; export default dry-run rejected without service credential/CRON_SECRET. No execution or scheduling.
 - [ ] Stage 6 cleanup scheduling only after legal approval and GO STAGE 6.
 - [ ] Stage 7 wipe only after exact GO STAGE 7 KEEP=info@eatae.xyz and separate CONFIRM WIPE; keep info.shiapenn@gmail.com and kr.shiapenn@gmail.com too.
 - [ ] Stage 8 live switch only after GO STAGE 8 and owner live secret setup; owner performs purchase/refund. Do not execute prepared guide.

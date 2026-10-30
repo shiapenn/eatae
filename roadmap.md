@@ -2,10 +2,10 @@
 
 ## Legal versioning / language switching / launch prework (2026-10-30)
 
-- [ ] Investigate and report original legal storage, dates, contacts and failing language-switch reproduction before product edits.
-- [ ] Restore historical legal bodies, immutable dated version registry/hash guards, Privacy-only October 30 EN/source-derived pending ZH, shared contact rendering, owner discrepancy report.
-- [ ] Fix real LanguageProvider both-direction switching/persistence/races; page matrix and i18n coverage tests.
-- [ ] Read-only Stage 6/7 current inventories, genuine default export dry-run or missing credential, SQL/Storage wipe and Vault/cron plans only.
+- [x] Investigate and report original legal storage, dates, contacts and failing language-switch reproduction before product edits.
+- [x] Restore historical legal bodies, immutable dated version registry/hash guards, Privacy-only October 30 EN/source-derived pending ZH, shared contact rendering, owner discrepancy report.
+- [x] Fix real LanguageProvider both-direction switching/persistence/races; page matrix and i18n coverage tests.
+- [x] Read-only Stage 6/7 inventories; default export dry-run attempted/rejected without service credential/CRON_SECRET; SQL/Storage wipe and Vault/cron plans only.
 - [ ] Tests/automatic build, one publication, desktop/mobile legal and language browser evidence; no live menu/purchase mutation, scheduling or wipe.
 - [ ] Update checklist/architecture/handover last; report resulting main commit/three Actions verified or unavailable.
 
@@ -19,7 +19,7 @@
 - [x] Stage 4 implementation: owner PASSED checkout gate ($7.99/$169/$2.99); removed runtime IDs, settings-only portal, CI guard/fail-closed tests, environment scan and docs/stripe-go-live.md; deployed functions. 443 unit tests/7 skipped, browser 1/1, 107 rollback DB assertions; lint/format/audit/seed/naming/ID guard pass. No new migrations. Main/three new CI jobs unavailable.
 - [x] Stage 5 cleanup/tests: removed temporary menu-content timings, retained phase10-v1/reference logging and historical evidence; preserved referenced guest/diner keys and PDF/usage/context code/columns, removed only unreferenced Stripe config. Phase 8/9 completion and Phase 10 checklist updated; menu-content/customer-portal deployed. Final 443 unit/7 skipped + browser 1 + 107 DB checks pass.
 - [x] Stage 5 one publication requested; eatae.xyz EN/ZH at 1440x900/375x667 renders phase10-v1, no overflow/errors; library hover/focus/touch trash visible, no receipt request on load.
-- [ ] Stage 5 paid-row/receipt/deleted/permanent-delete live acceptance: injected account has zero purchases; no account mint or existing menu mutation permitted. Three new hosted jobs/main sync unavailable.
+- [x] Stage 5 paid-row/receipt/deleted/permanent-delete live acceptance: owner completed all checks and accepted green main dca8c07.
 - [x] Receipt implementation/tests/deployment: no load requests, synchronous tab, on-click single expanded retrieve, mounted-memory cache/spinner/failure close+toast. Real injected account has no purchases; no load request verified, actual paid receipt click remains unverified without changing account/data.
 - [x] Read-only prework: doc/evidence/phase10-dry-runs.md records zero expired menus/stale pending/events/cron; 31 export objects; keep admin/personal accounts. Genuine privileged Storage dry-run skipped. Stage 9 unapplied patch dry-check passes; no branch created/merge/stamp removal.
 - [x] Owner test-purchase cleanup inventory: no pending menu_purchases in the last hour (nor any purchase in two hours) at 05:36 UTC; no rows to mark failed.
