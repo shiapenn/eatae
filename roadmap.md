@@ -2,11 +2,11 @@
 
 ## Purchased Menus UI (phase9-restore-v2)
 
-- [ ] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.
-- [ ] Add paid/unpaid library confirmations and receipt-only Billing management link; restored library refresh.
-- [ ] Add EN/ZH draft legal retention statements and regression tests.
+- [x] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.
+- [x] Add paid/unpaid library confirmations and receipt-only Billing management link; restored library mounts fresh query.
+- [x] Add EN/ZH draft legal retention statements and regression tests; account-export immediate removal qualified for known cleanup failures.
 - [ ] Publish phase9-restore-v2; compare account pages at desktop/mobile, restore/delete only authorized Frost on Bough and report final state.
-- [ ] Update handover last, record owner-reported green dcc60a2 CI and latest GitHub results if accessible.
+- [ ] Update handover last, record owner-reported green dcc60a2 CI; latest GitHub results unavailable without access.
 
 No purge schedule/execution, checkout sessions, other menu/purchase changes or migrations.
 
