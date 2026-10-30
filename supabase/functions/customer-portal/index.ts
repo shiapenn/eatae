@@ -7,10 +7,12 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
+import { portalTargetPrice } from "../_shared/payments/portal-selection.ts";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[CUSTOMER-PORTAL] ${step}${detailsStr}`);
+  console.log(`[CUSTOMER-PORTAL v=phase10-v1] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
@@ -73,14 +75,15 @@ serve(async (req) => {
       if (body.subscriptionId) {
         subscriptionId = body.subscriptionId;
       }
-      if (body.priceId) {
-        targetPriceId = body.priceId;
+      if (flowType === "subscription_update") {
+        targetPriceId = portalTargetPrice(await loadBillingSettings(supabaseClient), body.tier, body.billingCycle);
       }
       if (body.isIntervalDowngrade) {
         isIntervalDowngrade = body.isIntervalDowngrade;
       }
-    } catch {
-      // No body or invalid JSON - use defaults
+    } catch (error) {
+      if (flowType === "subscription_update") throw error;
+      // Empty body opens general management, never a settings-free update.
     }
 
     logStep("Portal options", {
@@ -102,6 +105,8 @@ serve(async (req) => {
     if (flowType === "subscription_update" && subscriptionId && targetPriceId) {
       // Get subscription to find the item ID
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const subscriptionCustomer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
+      if (subscriptionCustomer !== customerId) throw new Error("subscription_not_owned");
       const subscriptionItemId = subscription.items.data[0]?.id;
 
       if (subscriptionItemId) {
@@ -153,7 +158,7 @@ serve(async (req) => {
 
     const portalSession = await stripe.billingPortal.sessions.create(portalConfig);
 
-    logStep("Portal session created", { sessionId: portalSession.id, url: portalSession.url });
+    logStep("Portal session created");
 
     return new Response(JSON.stringify({ url: portalSession.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
