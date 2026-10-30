@@ -135,8 +135,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const langMap: Record<SiteLanguage, string> = { en: "en", zh: "zh-CN" };
-    document.documentElement.lang = langMap[language] ?? "en";
-  }, [language]);
+    document.documentElement.lang = langMap[loaded?.language ?? language] ?? "en";
+  }, [loaded?.language, language]);
 
   const setLanguage = useCallback((lang: SiteLanguage) => {
     localStorage.setItem(STORAGE_KEY, lang);

@@ -28,15 +28,20 @@ export function checkLegalVersions() {
     for (const file of readdirSync(base + doc))
       sources[`${doc}/${file}`] = readFileSync(base + doc + "/" + file, "utf8");
   let prior: Record<string, string> = {};
+  const ref = process.env.LEGAL_BASE_REF || "HEAD^";
+  execFileSync("git", ["rev-parse", "--verify", ref], { stdio: "ignore" });
+  const priorFiles = execFileSync("git", ["ls-tree", "--name-only", ref, lockPath], { encoding: "utf8" });
+  if (priorFiles.trim()) {
   try {
     prior = JSON.parse(
-      execFileSync("git", ["show", `${process.env.LEGAL_BASE_REF || "HEAD^"}:${lockPath}`], {
+      execFileSync("git", ["show", `${ref}:${lockPath}`], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       })
     );
   } catch {
-    // Initial registry import has no prior lock. Subsequent commits must be append-only.
+    throw new Error("Previously committed legal lock could not be read");
+  }
   }
   assertLegalLocks(current, prior, sources);
   console.log(`Legal immutable lock PASS: ${Object.keys(current).length} language versions`);

@@ -89,7 +89,7 @@ describe("page language round trips", () => {
     act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 40));
     });
-  const mount = async (path: string, Page: () => React.ReactElement) => {
+  const mount = async (path: string, Page: () => React.ReactElement | null) => {
     await act(async () =>
       root.render(
         createElement(

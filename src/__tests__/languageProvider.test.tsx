@@ -1,10 +1,11 @@
 /** ## Modification Guide: exercises the real provider and locale loader, not a mock context. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageContext";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
+import * as loader from "@/i18n/loader";
 
 function Probe() {
   const { language, t, setLanguage } = useLanguage();
@@ -30,6 +31,7 @@ describe("real language provider", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+    vi.restoreAllMocks();
   });
   const settle = async () =>
     act(async () => {
@@ -70,5 +72,20 @@ describe("real language provider", () => {
     root = createRoot(container);
     await mount();
     expect(container.querySelector("output")?.textContent).toBe(zh.account.backToEatae);
+  });
+  it("late Chinese loading cannot overwrite a newer English request", async () => {
+    localStorage.setItem("siteLang", "en");
+    await mount();
+    let resolveChinese: ((value: typeof en) => void) | undefined;
+    const pending = new Promise<typeof en>(resolve => { resolveChinese = resolve; });
+    const original = loader.loadTranslations;
+    vi.spyOn(loader, "loadTranslations").mockImplementation(language => language === "zh" ? pending : original(language));
+    await switchTo("zh");
+    expect(container.querySelector("output")?.textContent).toBe(en.account.backToEatae);
+    await switchTo("en");
+    await act(async () => resolveChinese?.(zh as unknown as typeof en));
+    await settle();
+    expect(container.querySelector("output")?.getAttribute("data-language")).toBe("en");
+    expect(container.querySelector("output")?.textContent).toBe(en.account.backToEatae);
   });
 });
