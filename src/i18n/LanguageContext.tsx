@@ -135,8 +135,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const langMap: Record<SiteLanguage, string> = { en: "en", zh: "zh-CN" };
-    document.documentElement.lang = langMap[language] ?? "en";
-  }, [language]);
+    document.documentElement.lang = langMap[loaded?.language ?? language] ?? "en";
+  }, [loaded?.language, language]);
 
   const setLanguage = useCallback((lang: SiteLanguage) => {
     localStorage.setItem(STORAGE_KEY, lang);
@@ -149,7 +149,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return createFallbackProxy(loaded.translations, loaded.english);
   }, [loaded]);
 
-  if (!loaded || !t) return <div role="status" aria-busy="true" className="min-h-screen bg-background" />;
+  if (!loaded || !t)
+    return <div role="status" aria-busy="true" className="min-h-screen bg-background" />;
   const isLoading = requestedLoading || loaded.language !== language;
 
   return (
