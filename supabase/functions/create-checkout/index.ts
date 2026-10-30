@@ -26,7 +26,7 @@ const PRICE_TO_TIER: Record<string, { tier: string; billingCycle: string }> = {
   price_1Sq5CUFuRDRxvkauXc93k8uR: { tier: "pro_host", billingCycle: "annual" },
 };
 
-const FUNCTION_VERSION = "phase8-polish-v2";
+const FUNCTION_VERSION = "phase9-restore-v1";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -92,7 +92,7 @@ serve(async (req) => {
       // Verify ownership
       const { data: menuData, error: menuError } = await serviceClient
         .from("saved_menus")
-        .select("id, user_id, status")
+        .select("id, user_id, status, carte_blanche_phrase, menu_name")
         .eq("id", menuId)
         .single();
 
@@ -101,6 +101,13 @@ serve(async (req) => {
           JSON.stringify({ error: "Menu Pass can only be purchased for your own saved menu" }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
+      }
+
+      if (menuData.status !== "saved") {
+        return new Response(JSON.stringify({ error: "menu_deleted", version: FUNCTION_VERSION }), {
+          status: 409,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
       // Check if already paid
@@ -196,6 +203,10 @@ serve(async (req) => {
           menu_id: menuId,
           userId: user.id,
           user_id: user.id,
+          menu_title_snapshot: (menuData.carte_blanche_phrase || menuData.menu_name || "").slice(
+            0,
+            500
+          ),
         },
         success_url:
           returnUrl ||
@@ -209,6 +220,7 @@ serve(async (req) => {
         .insert({
           user_id: user.id,
           menu_id: menuId,
+          menu_title_snapshot: menuData.carte_blanche_phrase || menuData.menu_name || null,
           provider: "stripe",
           provider_session_id: session.id,
           amount_cents: priceCents,

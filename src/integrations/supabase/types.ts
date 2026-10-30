@@ -571,6 +571,7 @@ export type Database = {
           carte_blanche_symbol: string | null
           created_at: string
           currency: string
+          deleted_at: string | null
           diners: number
           dining_date: string
           generation_meta: Json
@@ -581,6 +582,7 @@ export type Database = {
           location: string
           menu_data: Json
           menu_name: string
+          purge_at: string | null
           source_menu_id: string | null
           status: Database["public"]["Enums"]["menu_status"]
           updated_at: string
@@ -592,6 +594,7 @@ export type Database = {
           carte_blanche_symbol?: string | null
           created_at?: string
           currency: string
+          deleted_at?: string | null
           diners: number
           dining_date: string
           generation_meta?: Json
@@ -602,6 +605,7 @@ export type Database = {
           location: string
           menu_data: Json
           menu_name: string
+          purge_at?: string | null
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
@@ -613,6 +617,7 @@ export type Database = {
           carte_blanche_symbol?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           diners?: number
           dining_date?: string
           generation_meta?: Json
@@ -623,6 +628,7 @@ export type Database = {
           location?: string
           menu_data?: Json
           menu_name?: string
+          purge_at?: string | null
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
@@ -925,11 +931,19 @@ export type Database = {
         Args: { p_reason: string; p_rollback?: number }
         Returns: number
       }
+      purge_deleted_menus: {
+        Args: never
+        Returns: {
+          ids: string[]
+          purged_count: number
+        }[]
+      }
       refund_generation_quota: {
         Args: { p_request: string; p_user: string }
         Returns: boolean
       }
       reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
+      restore_saved_menu: { Args: { p_menu: string }; Returns: Json }
       rollback_option_policy: {
         Args: {
           p_expected_version: number

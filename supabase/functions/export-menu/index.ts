@@ -29,7 +29,7 @@ import {
 } from "../_shared/export/theme.ts";
 import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
 
-const FUNCTION_VERSION = "phase9-pdf-v1";
+const FUNCTION_VERSION = "phase9-restore-v1";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -102,6 +102,7 @@ serve(async (req) => {
       .from("saved_menus")
       .select("id, user_id, menu_data, input_data")
       .eq("id", menuId)
+      .eq("status", "saved")
       .maybeSingle();
 
     if (menuError || !menuRow) {

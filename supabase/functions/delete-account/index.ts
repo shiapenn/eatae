@@ -7,6 +7,11 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import {
+  EXPORT_CLEANUP_VERSION,
+  listExportObjects,
+  removeExportObjects,
+} from "../_shared/menu-export-cleanup.ts";
 
 interface DeleteAccountRequest {
   feedback?: string[];
@@ -14,6 +19,7 @@ interface DeleteAccountRequest {
 }
 
 Deno.serve(async (req: Request) => {
+  console.log(`[delete-account v=${EXPORT_CLEANUP_VERSION}] request`);
   const corsHeaders = buildCorsHeaders(req);
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -31,9 +37,11 @@ Deno.serve(async (req: Request) => {
     }
 
     // Initialize Supabase clients
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey)
+      throw new Error("configuration_unavailable");
 
     // User client for auth verification
     const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
@@ -120,6 +128,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Required file cleanup before any account/menu deletion; failures stop the flow.
+    const exportStorage = supabaseAdmin.storage.from("menu-exports");
+    const userExports = await listExportObjects(exportStorage, userId);
+    await removeExportObjects(exportStorage, userExports);
+
     // Step 3: Delete user data (cascade will handle related records)
     // Order matters due to foreign key constraints
 
@@ -194,6 +207,7 @@ Deno.serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         success: true,
+        version: EXPORT_CLEANUP_VERSION,
         message: "Account permanently deleted",
       }),
       {

@@ -1,5 +1,17 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Backend soft-delete lifecycle (phase9-restore-v1)
+
+- [x] Inspect client/edge DELETE dependencies; only service-role delete-account hard-deletes menus.
+- [x] Apply logical 0023 as tool 0019_phase9_saved_menu_lifecycle, journal row 20/index 19; constraint validated, trigger order/grants/backfill verified.
+- [x] Deploy create-checkout, stripe-webhook, verify-menu-purchase, export-menu, purge-menu-exports and delete-account; no cleanup execution or scheduling. Runtime markers/end-to-end checks not yet verified.
+- [ ] Step 4 STOPPED: disposable PostgreSQL initdb failed (missing $libdir/dict_snowball); hosted metadata query also denied function execution. No transactional SQL lifecycle cases were run or committed. 21 pure lifecycle tests (including ten access-matrix cases) and 115 existing related tests passed.
+- [x] Record already-collected Frost timestamps/19-row grouping and handover stopping point; final handover commit remains UNVERIFIED until sync.
+
+Do not continue steps 4–6 without resumption after this failure. Existing automatic preview typecheck failures remain; this is not a full verification pass.
+
+No menu restores/purges, purchase changes, checkout sessions, UI changes, payment_events/export_jobs creation or application of legacy migrations 0018–0021 are authorized.
+
 ## Ordered polish-v2 deployment and verification (2026-10-29)
 
 - [x] Apply exact repository migration 0022 and verify column/backfill/indexes: six of six title snapshots populated, two indexes present. Cloud tool recorded byte-identical SQL as 0018_phase8_menu_title_snapshot.sql; original 0022 retained.
