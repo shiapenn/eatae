@@ -13,12 +13,12 @@ Date: 2026-10-30 UTC. Owner reported all three GitHub jobs green at `c60fb35`; S
 
 ## Stripe retrieval evidence
 
-| Tier | Cycle | Settings amount | Retrieved amount | Currency | Interval | Retrieved product |
-| --- | --- | ---: | ---: | --- | --- | --- |
-| Home Chef | Monthly | 799 | 799 | USD | month | Home Chef Plan |
-| Home Chef | Annual | 7900 | 7900 | USD | year | Home Chef Plan |
-| Pro Host | Monthly | 1699 | 1699 | USD | month | Pro Host Plan |
-| Pro Host | Annual | 16900 | 16900 | USD | year | Pro Host Plan |
+| Tier      | Cycle   | Settings amount | Retrieved amount | Currency | Interval | Retrieved product |
+| --------- | ------- | --------------: | ---------------: | -------- | -------- | ----------------- |
+| Home Chef | Monthly |             799 |              799 | USD      | month    | Home Chef Plan    |
+| Home Chef | Annual  |            7900 |             7900 | USD      | year     | Home Chef Plan    |
+| Pro Host  | Monthly |            1699 |             1699 | USD      | month    | Pro Host Plan     |
+| Pro Host  | Annual  |           16900 |            16900 | USD      | year     | Pro Host Plan     |
 
 Both products are active sandbox products. Their Stripe descriptions mention historical quota values; descriptions are not authoritative entitlement settings and were not edited.
 
