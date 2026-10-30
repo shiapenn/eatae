@@ -29,7 +29,7 @@ describe("real language provider", () => {
     container.remove();
   });
   const settle = async () => act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
-  const mount = async () => { await act(async () => root.render(createElement(LanguageProvider, {}, createElement(Probe)))); await settle(); };
+  const mount = async () => { await act(async () => root.render(createElement(LanguageProvider, { children: createElement(Probe) }))); await settle(); };
   const switchTo = async (language: string) => {
     await act(async () => Array.from(container.querySelectorAll("button")).find(b => b.textContent === language)?.click());
     await settle();

@@ -26,7 +26,7 @@ export const legalRegistry = Object.fromEntries(legalTypes.map(type => [type,
     Object.entries(files).filter(([path]) => path.startsWith(`./versions/${type}/`) && path.endsWith(`.${language}.json`))
       .map(([, module]) => module.default).sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
   ]))
-])) as Record<LegalType, Record<"en" | "zh", readonly LegalEntry[]>>;
+])) as unknown as Record<LegalType, Record<"en" | "zh", readonly LegalEntry[]>>;
 
 export function latestLegalVersion(entries: readonly LegalEntry[]): LegalEntry {
   const latest = [...entries].sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
