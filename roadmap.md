@@ -1,5 +1,15 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Purchased Menus UI (phase9-restore-v2)
+
+- [ ] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.
+- [ ] Add paid/unpaid library confirmations and receipt-only Billing management link; restored library refresh.
+- [ ] Add EN/ZH draft legal retention statements and regression tests.
+- [ ] Publish phase9-restore-v2; compare account pages at desktop/mobile, restore/delete only authorized Frost on Bough and report final state.
+- [ ] Update handover last, record owner-reported green dcc60a2 CI and latest GitHub results if accessible.
+
+No purge schedule/execution, checkout sessions, other menu/purchase changes or migrations.
+
 ## Lifecycle CI resumption (2026-10-30)
 
 - [x] Isolate recipe-modal browser test into test:browser and a Chromium-installed CI job; dependency audit retained there, leaving three jobs. Browser-free unit run 373 passed/7 skipped; browser 1/1.
