@@ -1,7 +1,7 @@
 /**
  * ## Modification Guide
- * Source constants remain authoritative until Phase 2 activation. Launch-only
- * defaults live in launch-defaults.json; extraction never changes live quotas.
+ * Display/seed defaults live in launch-defaults.json; runtime authority is settings.
+ * Reviewed private billing IDs are preserved from the test fixture, never runtime code.
  * Run extract.ts after source edits; CI compares the checked-in seed snapshot.
  */
 import { USAGE_LIMITS } from "../../src/config/usageLimits";

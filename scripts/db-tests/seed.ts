@@ -3,7 +3,7 @@
  * so the replayed local database matches the hosted launch configuration (CI's seed
  * drift check keeps that file equal to the code constants).
  *
- * ## Modification Guide: change values in phase1-seeds.json, never here.
+ * ## Modification Guide: change reviewed values in __tests__/fixtures/monetization-seeds.json, never here.
  */
 import seeds from "../../src/__tests__/fixtures/monetization-seeds.json";
 
