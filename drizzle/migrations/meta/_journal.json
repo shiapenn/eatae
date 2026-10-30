@@ -141,6 +141,13 @@
       "when": 1793326397372,
       "tag": "0019_phase9_saved_menu_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793334376853,
+      "tag": "0020_phase10_pending_expiry_and_refund_retention",
+      "breakpoints": true
     }
   ]
 }
