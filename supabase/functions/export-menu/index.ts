@@ -40,6 +40,7 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 serve(async (req) => {
+  console.log(`[EXPORT-MENU v=${FUNCTION_VERSION}] request`);
   const cors = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: cors });

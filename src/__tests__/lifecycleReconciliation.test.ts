@@ -78,6 +78,7 @@ describe("check-subscription reconciliation handler", () => {
     it(`${mode} retries 23503 with null menu_id and preserves the title snapshot`, async () => {
       const writes: Record<string, unknown>[] = [];
       let purchaseReads = 0;
+      let menuReads = 0;
       const existing = {
         id: "purchase",
         menu_id: "menu",
@@ -92,8 +93,10 @@ describe("check-subscription reconciliation handler", () => {
           }),
         },
         from: (table: string) => {
-          if (table === "saved_menus")
-            return query({ data: { menu_name: "Deleted menu title" }, error: null });
+          if (table === "saved_menus") {
+            menuReads++;
+            return query({ data: menuReads === 1 ? { menu_name: "Deleted menu title" } : null, error: null });
+          }
           if (table === "subscriptions") return query({ data: null, error: null });
           purchaseReads++;
           if (purchaseReads === 1)
@@ -129,6 +132,7 @@ describe("check-subscription reconciliation handler", () => {
         })
       );
       expect(response.status).toBe(200);
+      expect((await response.json()).menuUnlocked).toBe(false);
       expect(writes).toHaveLength(2);
       expect(writes[1]).toMatchObject({
         menu_id: null,

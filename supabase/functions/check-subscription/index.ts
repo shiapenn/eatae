@@ -152,6 +152,12 @@ serve(async (req) => {
           : supabaseClient.from("menu_purchases").insert(row).select("id, status")
       );
       if (result.error || !result.data?.length) throw new Error("purchase_reconciliation_failed");
+      // Payment persistence cannot grant access to a deleted/purged menu.
+      if (!targetMenuId) return false;
+      const { data: available, error: availabilityError } = await supabaseClient
+        .from("saved_menus").select("id").eq("id", targetMenuId)
+        .eq("user_id", user.id).eq("status", "saved").maybeSingle();
+      return !availabilityError && Boolean(available);
     };
 
     // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
@@ -173,9 +179,8 @@ serve(async (req) => {
               .eq("user_id", user.id)
               .limit(1);
 
-            await reconcilePurchase(session, existing?.[0] ?? null, targetMenuId);
-            menuUnlocked = true;
-            reconciledMenuId = targetMenuId;
+            menuUnlocked = await reconcilePurchase(session, existing?.[0] ?? null, targetMenuId);
+            reconciledMenuId = menuUnlocked ? targetMenuId : null;
             logStep("Menu purchase marked paid from explicit session", { menuId: targetMenuId });
           }
         }
@@ -199,9 +204,9 @@ serve(async (req) => {
           try {
             const s = await stripe.checkout.sessions.retrieve(p.provider_session_id);
             if (s.payment_status === "paid" || s.status === "complete") {
-              await reconcilePurchase(s, p, p.menu_id);
+              const available = await reconcilePurchase(s, p, p.menu_id);
 
-              if (reqMenuId && p.menu_id === reqMenuId) {
+              if (available && reqMenuId && p.menu_id === reqMenuId) {
                 menuUnlocked = true;
                 reconciledMenuId = p.menu_id;
               }
@@ -225,8 +230,11 @@ serve(async (req) => {
         .limit(1);
 
       if (paidCheck && paidCheck.length > 0) {
-        menuUnlocked = true;
-        reconciledMenuId = reqMenuId;
+        const { data: available, error: availabilityError } = await supabaseClient
+          .from("saved_menus").select("id").eq("id", reqMenuId)
+          .eq("user_id", user.id).eq("status", "saved").maybeSingle();
+        menuUnlocked = !availabilityError && Boolean(available);
+        reconciledMenuId = menuUnlocked ? reqMenuId : null;
       }
     }
 
