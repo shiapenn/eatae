@@ -286,7 +286,8 @@ async function handleCheckoutFailed(
       status: "failed",
       updated_at: new Date().toISOString(),
     })
-    .eq("provider_session_id", sessionId);
+    .eq("provider_session_id", sessionId)
+    .eq("status", "pending");
 
   return { status: "processed" };
 }

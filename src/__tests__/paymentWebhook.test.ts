@@ -247,6 +247,11 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
                   return { data: updatedRow ? [updatedRow] : [], error: null };
                 };
                 return {
+                  eq: vi.fn((column: string, status: string) => {
+                    const matching = Array.from(menuPurchases.values()).filter((row) => row[_col] === val && row[column] === status);
+                    for (const row of matching) menuPurchases.set(row.id as string, { ...row, ...patch });
+                    return Promise.resolve({ data: matching, error: null });
+                  }),
                   in: vi.fn((_column: string, statuses: string[]) => ({
                     select: vi.fn(() => Promise.resolve(apply(statuses))),
                   })),
@@ -326,6 +331,17 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
       expect(menuPurchases.get("p_1")?.status).toBe(terminal);
     });
   }
+
+  it("an expired checkout event never downgrades an already-paid purchase", async () => {
+    const row = menuPurchases.get("p_1");
+    if (!row) throw new Error("missing fixture");
+    menuPurchases.set("p_1", { ...row, status: "paid" });
+    await processPaymentEvent(mockDb, {
+      id: "late-expiry", type: "checkout.failed", rawType: "checkout.session.expired",
+      data: { sessionId: "cs_test_123" },
+    });
+    expect(menuPurchases.get("p_1")?.status).toBe("paid");
+  });
 
   it("processes subscription.updated event and updates tier/status/billing_cycle in subscriptions ledger", async () => {
     const event: NormalizedWebhookEvent = {
