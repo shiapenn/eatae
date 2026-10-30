@@ -1,0 +1,18 @@
+# Stage 6 — reviewed scheduling plan, NOT executed
+
+No extension, Vault secret or cron job was created. `cron.job` currently has **0 rows**. Legal review of pages does not itself authorize cleanup scheduling; exact `GO STAGE 6` and approval of retention/deletion operations remain required.
+
+## Read-only eligibility
+
+Live function definitions were inspected, not called: `purge_deleted_menus` physically deletes expired soft-deleted menus except those with pending purchases from the last 48 hours; `expire_stale_pending_purchases` updates at most 1,000 pending rows older than 48 hours to failed (`FOR UPDATE SKIP LOCKED`). They have **no dry-run parameter**, so only their exact SELECT predicates were used. Current counts are both **0**.
+
+## Future schedule (proposal only)
+
+1. Confirm `pg_cron`, `pg_net` and Vault support without widening client grants. Inventory and approve the exact predicates again. Run genuine Storage API dry-run with approved credentials and verify idempotency before scheduling.
+2. A privileged operator stores the export endpoint URL, service credential and CRON_SECRET in Vault using the managed secret facility; no value is embedded in repository SQL or cron job commands. Names: `eatae_export_cleanup_url`, `eatae_export_service_credential`, `eatae_export_cron_secret`. Do not select decrypted values into reports/logs.
+3. Proposed UTC schedules: stale pending at 01:00 daily; expired menus at 01:10; mapped orphan exports at 01:20. Menu function deletion cascades recipes/ratings and nulls purchase links, keeping receipt/title snapshots. Expiry before purge avoids stranded stale pending payments.
+4. Review-only job shapes (not migration or execution): `SELECT cron.schedule('eatae-pending-expiry','0 1 * * *','SELECT public.expire_stale_pending_purchases();');`, equivalent purge job at `10 1 * * *`; the export job calls `net.http_post` with URL/Authorization/`x-cron-secret` resolved inside its command from named Vault entries and JSON `{"dryRun":false}`. The HTTP job must fail closed when any secret is absent. Never inline secrets in the schedule text.
+5. Preserve gateway JWT verification; authorize exact service Bearer and CRON_SECRET. Monitor `cron.job_run_details` and sanitized HTTP outcomes, never header values. Overlapping/retried runs must remain bounded/idempotent and abort on existence/list failures. Alert on non-2xx.
+6. Rollback: disable/unschedule the three named jobs, not unrelated jobs. Rotate Vault credentials through the managed facility; re-run authorized dry-run. Scheduling rollback cannot restore deleted data, so review/recovery approval precedes execution.
+
+The real default `purge-menu-exports` request was attempted with `{}` and no usable service credential; gateway returned **401 Invalid JWT**. Service Bearer credential and **CRON_SECRET** are unavailable. Candidate count is **unverified**, not zero. No removal was attempted.
