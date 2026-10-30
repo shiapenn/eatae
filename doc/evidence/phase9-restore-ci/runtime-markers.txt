@@ -1,0 +1,10 @@
+2026-10-30T02:45:02Z INFO [CREATE-CHECKOUT v=phase9-restore-v1] ERROR - {"message":"Missing tier or billingCycle"}
+2026-10-30T02:45:03Z INFO [STRIPE-WEBHOOK v=phase9-restore-v1] ERROR: Missing stripe-signature header
+2026-10-30T02:44:57Z INFO [VERIFY-MENU-PURCHASE v=phase9-restore-v1] Function started
+2026-10-30T02:44:58Z INFO [EXPORT-MENU v=phase9-restore-v1] request
+2026-10-30T02:45:01Z INFO [delete-account v=phase9-restore-v1] request
+2026-10-30T02:44:59Z INFO [purge-menu-exports v=phase9-restore-v1] request
+2026-10-30T02:45:04Z INFO [CHECK-SUBSCRIPTION v=phase9-restore-v1] Function started
+
+Validation-only requests: no menu/session identifiers; delete-account OPTIONS; purge-menu-exports GET (405 before cleanup); check-subscription invalid auth (200/free before writes).
+Logs read directly from hosted function log tools. Marker probes prove deployment, not payment/destructive end-to-end execution.
