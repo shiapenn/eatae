@@ -9,10 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Save, Mail, User as UserIcon, Lock } from "lucide-react";
-import { AppHeader } from "@/components/AppHeader";
+import { AccountLayout } from "@/components/account/AccountLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useAvatar } from "@/hooks/useAvatar";
-import { LegalFooter } from "@/components/legal";
 import { DeleteAccountSection } from "@/components/account";
 import { ProfileAvatarUpload } from "@/components/account/ProfileAvatarUpload";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -159,20 +158,8 @@ export default function AccountSettings() {
   // Auth is hydrated synchronously by useAuth; render the shell immediately
   // and show an inline spinner only while the profile is loading.
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+    <AccountLayout user={user} title={t.userMenu.accountSettings}>
       <Seo meta={ROUTE_SEO.accountSettings} />
-      <AppHeader
-        user={user}
-        onCreateNew={() => navigate("/", { state: { startInput: true } })}
-        showCreateButton={true}
-        showAuthButtons={false}
-      />
-
-      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
-        <div className="max-w-lg mx-auto">
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
-            {t.userMenu?.accountSettings || "Account Settings"}
-          </h1>
 
           {loading ? (
             <div className="flex items-center justify-center py-16">
@@ -304,10 +291,6 @@ export default function AccountSettings() {
               </div>
             </div>
           )}
-        </div>
-      </div>
-
-      <LegalFooter />
-    </main>
+    </AccountLayout>
   );
 }

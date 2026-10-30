@@ -3,14 +3,12 @@
 // Updated: 2026-10-28 - Phase 6: Removed Storage Limits, added Purchased Menus list, past-due notice
 
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard, TrendingUp, AlertCircle, ShoppingBag } from "lucide-react";
-import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
-import { LegalFooter } from "@/components/legal";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
@@ -19,17 +17,9 @@ import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
-import { supabase } from "@/integrations/supabase/client";
-
-interface MenuPurchaseItem {
-  id: string;
-  menu_id: string | null;
-  amount_cents: number;
-  currency: string;
-  status: string;
-  created_at: string;
-  menu_title?: string;
-}
+import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
+import { usePurchasedMenus } from "@/hooks/usePurchasedMenus";
+import { isDeletedPurchase, purchasedMenuTitle } from "@/lib/purchasedMenus";
 
 export default function AccountBilling() {
   const navigate = useNavigate();
@@ -48,8 +38,7 @@ export default function AccountBilling() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
 
-  const [purchases, setPurchases] = useState<MenuPurchaseItem[]>([]);
-  const [purchasesLoading, setPurchasesLoading] = useState(true);
+  const { data: purchases = [], isPending: purchasesLoading, isError: purchasesError, refetch: reloadPurchases } = usePurchasedMenus(user?.id);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -57,76 +46,6 @@ export default function AccountBilling() {
       navigate("/", { replace: true });
     }
   }, [user, authLoading, navigate]);
-
-  // Load user's purchased menus
-  useEffect(() => {
-    if (!user) return;
-    const userId = user.id;
-    let active = true;
-    async function loadPurchases() {
-      try {
-        // Non-blocking auto-reconciliation of pending purchases in background
-        void Promise.resolve(
-          supabase
-            .from("menu_purchases")
-            .select("menu_id, provider_session_id")
-            .eq("user_id", userId)
-            .eq("status", "pending")
-            .limit(1)
-        )
-          .then(({ data: pendingRows }) => {
-            if (pendingRows && pendingRows.length > 0) {
-              return supabase.functions.invoke("check-subscription", {
-                body: { sessionId: pendingRows[0].provider_session_id },
-              });
-            }
-          })
-          .catch(() => null);
-
-        const { data, error } = await supabase
-          .from("menu_purchases")
-          .select(
-            "id, menu_id, amount_cents, currency, status, created_at, menu_title_snapshot, saved_menus(carte_blanche_phrase)"
-          )
-          .eq("user_id", userId)
-          .eq("status", "paid")
-          .order("created_at", { ascending: false });
-
-        if (!error && data && active) {
-          const rows = data as Array<{
-            id: string;
-            menu_id: string | null;
-            amount_cents: number;
-            currency: string;
-            status: string;
-            created_at: string;
-            menu_title_snapshot?: string | null;
-            saved_menus?: { carte_blanche_phrase?: string } | null;
-          }>;
-          setPurchases(
-            rows.map((row) => ({
-              id: row.id,
-              menu_id: row.menu_id,
-              amount_cents: row.amount_cents,
-              currency: row.currency,
-              status: row.status,
-              created_at: row.created_at,
-              menu_title:
-                row.saved_menus?.carte_blanche_phrase || row.menu_title_snapshot || undefined,
-            }))
-          );
-        }
-      } catch {
-        // Fall back gracefully
-      } finally {
-        if (active) setPurchasesLoading(false);
-      }
-    }
-    void loadPurchases();
-    return () => {
-      active = false;
-    };
-  }, [user]);
 
   // Check if returning from Stripe customer portal or checkout redirect
   useEffect(() => {
@@ -303,21 +222,8 @@ export default function AccountBilling() {
   }, [usage, limits, subscription?.tier]);
 
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
+    <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-      <AppHeader
-        user={user}
-        onCreateNew={() => navigate("/", { state: { startInput: true } })}
-        showCreateButton={true}
-        showAuthButtons={false}
-      />
-
-      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
-        <div className="max-w-lg mx-auto">
-          <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-6 sm:mb-8">
-            {t.userMenu?.billing || "Billing & Subscription"}
-          </h1>
-
           <div className="space-y-6">
             {/* Status alerts for past_due or canceled subscriptions */}
             {isPastDue && (
@@ -360,7 +266,7 @@ export default function AccountBilling() {
             )}
 
             {/* Current Plan Summary */}
-            <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+            <AccountSection>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-gold" />
@@ -416,7 +322,7 @@ export default function AccountBilling() {
                   </div>
                 </>
               )}
-            </div>
+            </AccountSection>
 
             {/* Usage Warning Banner */}
             {usageWarning && usageWarning.upgradeTo && (
@@ -438,7 +344,7 @@ export default function AccountBilling() {
 
             {/* Weekly Usage Section */}
             {usage && limits && (
-              <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+              <AccountSection>
                 <h2 className="text-lg font-medium text-charcoal">
                   {t.billing?.usageThisWeek || "USAGE THIS WEEK"}
                 </h2>
@@ -446,17 +352,15 @@ export default function AccountBilling() {
                 <p className="text-xs text-stone">
                   {t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}
                 </p>
-              </div>
+              </AccountSection>
             )}
 
             {/* Purchased Menus Section (Replaces legacy Storage Limits) */}
-            <div className="rounded-lg border border-stone/10 bg-card p-4 sm:p-6 space-y-4">
+            <AccountSection>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-gold" />
-                  <h2 className="text-lg font-medium text-charcoal">
-                    {isZh ? "已购菜单" : "PURCHASED MENUS"}
-                  </h2>
+                  <AccountHeading>{t.purchasedMenus.receiptsTitle}</AccountHeading>
                 </div>
                 {purchases.length > 0 && (
                   <span className="text-xs text-stone">
@@ -470,11 +374,11 @@ export default function AccountBilling() {
                 <div className="flex items-center justify-center py-4">
                   <Loader2 className="w-5 h-5 animate-spin text-gold" />
                 </div>
+              ) : purchasesError ? (
+                <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{t.purchasedMenus.loadFailed}</p><Button variant="outline" size="sm" onClick={() => void reloadPurchases()}>{t.common.retry}</Button></div>
               ) : purchases.length === 0 ? (
                 <p className="text-sm text-stone">
-                  {isZh
-                    ? "暂无单份购买的菜单。您可在任何菜单中通过单份通行证永久解锁。"
-                    : "No à la carte menu purchases yet."}
+                  {t.purchasedMenus.receiptsEmpty}
                 </p>
               ) : (
                 <div className="divide-y divide-stone/10 text-sm">
@@ -484,51 +388,30 @@ export default function AccountBilling() {
                       className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
                     >
                       <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-charcoal truncate">
-                            {purchase.menu_title || (isZh ? "菜单通行证" : "Menu Pass")}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium text-charcoal break-words">
+                            {purchasedMenuTitle(purchase) || t.purchasedMenus.menuPass}
                           </p>
-                          {!purchase.menu_id && (
+                          {isDeletedPurchase(purchase) && (
                             <Badge
                               variant="outline"
                               className="text-[10px] px-1.5 py-0 border-stone/20 text-stone"
                             >
-                              {isZh ? "已删除" : "Deleted"}
+                              {t.purchasedMenus.deleted}
                             </Badge>
                           )}
                         </div>
                         <p className="text-xs text-stone">
-                          {new Date(purchase.created_at).toLocaleDateString()} • $
-                          {(purchase.amount_cents / 100).toFixed(2)} {purchase.currency}
+                          {new Date(purchase.created_at).toLocaleDateString(isZh ? "zh-CN" : "en-US")} • {new Intl.NumberFormat(isZh ? "zh-CN" : "en-US", { style: "currency", currency: purchase.currency }).format(purchase.amount_cents / 100)}
                         </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {purchase.menu_id ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => navigate(`/menu/${purchase.menu_id}`)}
-                          >
-                            {isZh ? "查看菜单 →" : "View Menu →"}
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground italic text-right max-w-[200px]">
-                            {isZh
-                              ? "您已删除此菜单。购买记录已保留。"
-                              : "You deleted this menu. Your purchase record is kept."}
-                          </span>
-                        )}
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+              <Button variant="link" asChild className="h-auto p-0"><Link to="/account/purchased-menus">{t.purchasedMenus.manage}</Link></Button>
+            </AccountSection>
           </div>
-        </div>
-      </div>
-
-      <LegalFooter />
 
       {/* Change Plan Modal */}
       <ChangePlanModal
@@ -553,6 +436,6 @@ export default function AccountBilling() {
           }}
         />
       )}
-    </main>
+    </AccountLayout>
   );
 }
