@@ -20,7 +20,16 @@ import {
   buildRecipePageHtml,
   buildCompletePdfDocument,
 } from "../_shared/export/templates.ts";
+import { buildClientPageHtml } from "../_shared/export/templates.ts";
+import { buildEmbeddedFontCss } from "../_shared/export/fonts.ts";
+import {
+  parseExportTheme,
+  applyThemeToHtml,
+  sanitizeClientPageHtml,
+} from "../_shared/export/theme.ts";
 import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
+
+const FUNCTION_VERSION = "phase9-pdf-v1";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -64,7 +73,10 @@ serve(async (req) => {
     const type: ExportType = payload.type || "menu_pdf";
     const format: ExportFormat = payload.format || "pdf";
     const requestId = payload.requestId || crypto.randomUUID();
-    const language = payload.language || "en";
+    const language: "en" | "zh" = payload.language === "zh" ? "zh" : "en";
+    // Template choice: validated tokens + the exact (sanitized) preview card HTML.
+    const theme = parseExportTheme(payload.templateId, payload.template);
+    const clientCard = sanitizeClientPageHtml(payload.menuCardHtml);
 
     if (!validMenuId(menuId)) {
       return json({ allowed: false, error: "invalid_menu_id" }, 400);
@@ -116,9 +128,9 @@ serve(async (req) => {
     const recipes = (recipesRows || []).map((r) => r.recipe);
 
     // Compute content hash
-    const contentString = JSON.stringify({ overview, recipes });
+    const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
     const contentHash = await sha256Hex(contentString);
-    const templateVersion = "v1";
+    const templateVersion = FUNCTION_VERSION;
 
     // 4. Idempotency & Cache Check in export_jobs
     const { data: existingJobs } = await supabaseClient
@@ -174,7 +186,11 @@ serve(async (req) => {
     // 5. Build HTML document based on requested export type
     const pagesHtml: string[] = [];
     if (type === "menu_card" || type === "menu_pdf") {
-      pagesHtml.push(buildMenuCardPageHtml(overview, { language }));
+      pagesHtml.push(
+        clientCard
+          ? buildClientPageHtml(clientCard)
+          : applyThemeToHtml(buildMenuCardPageHtml(overview, { language }), theme)
+      );
     }
 
     if (type === "dish_pack" || type === "menu_pdf") {
@@ -185,17 +201,31 @@ serve(async (req) => {
           recipe: recipes[idx] as any,
         };
         pagesHtml.push(
-          buildRecipePageHtml(dishWithRecipe, {
-            dishIndex: idx,
-            totalDishes: dishes.length,
-            language,
-          })
+          applyThemeToHtml(
+            buildRecipePageHtml(dishWithRecipe, {
+              dishIndex: idx,
+              totalDishes: dishes.length,
+              language,
+            }),
+            theme
+          )
         );
       });
     }
 
     const title = `Eatae Menu — ${overview.carteBlanche?.phrase || menuId.slice(0, 8)}`;
-    const fullHtml = buildCompletePdfDocument(pagesHtml, title);
+    const fontStart = Date.now();
+    const fonts = await buildEmbeddedFontCss(pagesHtml.join("\n"), (u) =>
+      fetch(u, { signal: AbortSignal.timeout(8000) })
+    );
+    console.log(
+      `[export-menu v=${FUNCTION_VERSION}] template=${theme.id} clientCard=${Boolean(clientCard)} lang=${language} cjk_glyphs=${fonts.cjkGlyphs} font_css_bytes=${fonts.css.length} fonts_missing=${fonts.missing.join("|") || "none"} font_ms=${Date.now() - fontStart}`
+    );
+    const fullHtml = buildCompletePdfDocument(pagesHtml, title, {
+      fontCss: fonts.css,
+      language,
+      pageBackground: theme.background,
+    });
 
     // 6. Resilient Headless Browser Rendering
     const cfRenderer = new CloudflareBrowserRenderer(
@@ -273,9 +303,14 @@ serve(async (req) => {
       completed_at: new Date().toISOString(),
     });
 
+    console.log(
+      `[export-menu v=${FUNCTION_VERSION}] rendered bytes=${renderOutput.length} render_ms=${renderDuration} total_ms=${Date.now() - startTime}`
+    );
     return json({
       allowed: true,
       cached: false,
+      version: FUNCTION_VERSION,
+      templateId: theme.id,
       downloadUrl,
       fileSizeBytes: renderOutput.length,
       durationMs: renderDuration,
