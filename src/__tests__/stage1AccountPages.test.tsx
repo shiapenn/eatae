@@ -170,6 +170,8 @@ describe("Stage 1 account integration", () => {
       return chain;
     });
     const invalidate = vi.spyOn(client, "invalidateQueries");
+    // This hook's user dependency must mirror useAuth's stable session object.
+    // Otherwise the synthetic identity changes each render and re-runs purchase loading.
     await render(createElement(MenuLibrary), "/menu");
     await act(async () =>
       container
