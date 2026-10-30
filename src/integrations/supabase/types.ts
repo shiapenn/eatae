@@ -908,6 +908,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_stripe_billing_config: { Args: never; Returns: Json }
       get_tier_limits: {
         Args: { p_tier: Database["public"]["Enums"]["subscription_tier"] }
         Returns: {

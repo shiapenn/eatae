@@ -148,6 +148,13 @@
       "when": 1793334376853,
       "tag": "0020_phase10_pending_expiry_and_refund_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793334878468,
+      "tag": "0021_phase10_settings_only_stripe_billing",
+      "breakpoints": true
     }
   ]
 }
