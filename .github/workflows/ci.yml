@@ -62,8 +62,8 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eatae_test
         run: bun run test:db
 
-  dependency-audit:
-    name: Dependency Audit
+  browser:
+    name: Browser regressions (Playwright Chromium)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,5 +72,9 @@ jobs:
           bun-version: latest
       - name: Install
         run: bun install --frozen-lockfile
+      - name: Install Playwright Chromium and system dependencies
+        run: bunx playwright install --with-deps chromium
+      - name: Browser regression tests
+        run: bun run test:browser
       - name: Audit
         run: bun audit --audit-level=high
