@@ -8,7 +8,7 @@
 - [ ] Step 4 STOPPED: disposable PostgreSQL initdb failed (missing $libdir/dict_snowball); hosted metadata query also denied function execution. No transactional SQL lifecycle cases were run or committed. 21 pure lifecycle tests (including ten access-matrix cases) and 115 existing related tests passed.
 - [x] Record already-collected Frost timestamps/19-row grouping and handover stopping point; final handover commit remains UNVERIFIED until sync.
 
-Do not continue steps 4–6 without resumption after this failure. Existing automatic preview typecheck failures remain; this is not a full verification pass.
+Do not continue steps 4–6 without resumption after this failure. Preview type errors were repaired separately; automatic build OK at 02:23:26 UTC, 369 application tests passed / 7 skipped. This does not verify the outstanding SQL lifecycle cases.
 
 No menu restores/purges, purchase changes, checkout sessions, UI changes, payment_events/export_jobs creation or application of legacy migrations 0018–0021 are authorized.
 
