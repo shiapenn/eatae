@@ -15,11 +15,11 @@ Queries: read-only aggregate SELECTs on `saved_menus` with the purge function's 
 
 ## Stage 7 keep-account inventory
 
-| Keep account | Admin | Menus | Purchases |
-|---|---|---:|---:|
-| info@eatae.xyz | yes | 7 | 0 |
-| info.shiapenn@gmail.com | no | 21 | 7 |
-| kr.shiapenn@gmail.com | no | 4 | 0 |
+| Keep account            | Admin | Menus | Purchases |
+| ----------------------- | ----- | ----: | --------: |
+| info@eatae.xyz          | yes   |     7 |         0 |
+| info.shiapenn@gmail.com | no    |    21 |         7 |
+| kr.shiapenn@gmail.com   | no    |     4 |         0 |
 
 `auth.users`: 4 total, 3 keep, 1 outside keep set. Profile joins identify **2 menus, 0 purchases** outside the keep set. This is an inventory, **not** authorization to wipe that account, its menus, usage, feedback, events, exports or anything else. No wipe endpoint with a verified dry-run transaction was exercised. Before any future execution enumerate every dependent table and exact mapped Storage paths, recheck counts, obtain `GO STAGE 7 KEEP=info@eatae.xyz` and separate `CONFIRM WIPE`; the keep set must include both named personal accounts above.
 
