@@ -212,7 +212,8 @@
 - [x] Stage 5 removes temporary menu-content benchmark timing logs, preserves short failure references and phase10-v1 markers. Historical benchmark evidence retained.
 - [x] Retired guest/draft code/keys scanned: no GUEST_LIMITS or draft claiming path remains; form.guests means diners and admin guest means signed-out access state, both referenced and retained.
 - [x] Preserve jsPDF/html2canvas/pdfExporter/usageLimits/payment_contexts and total_saved_menus/saved_menu_limit/pdf_watermarked; none removed.
-- [ ] Stage 5 final tests, one frontend publish and genuine paid-account EN/ZH 1440x900/375x667 receipt/row/delete-icon checks; no existing menu changes. Never substitute mocked browser data for live evidence.
+- [x] Stage 5 final tests, one publish requested; real eatae.xyz EN/ZH 1440x900/375x667 stamp/layout/library hover/focus/touch and no-load receipt requests checked.
+- [ ] Genuine paid-row/receipt/deleted/permanent-delete acceptance remains unavailable: injected account has zero purchases; no existing menu changes or new sessions. Never substitute mocked browser data for live evidence.
 - [x] Stage 6/7 read-only inventory and Stage 9 unapplied patch prepared; privileged Storage dry-run skipped as unavailable.
 - [ ] Stage 6 cleanup scheduling only after legal approval and GO STAGE 6.
 - [ ] Stage 7 wipe only after exact GO STAGE 7 KEEP=info@eatae.xyz and separate CONFIRM WIPE; keep info.shiapenn@gmail.com and kr.shiapenn@gmail.com too.
