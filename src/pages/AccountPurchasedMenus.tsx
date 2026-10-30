@@ -9,6 +9,10 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { usePurchasedMenus, purchasedMenusKey } from "@/hooks/usePurchasedMenus";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import { menuLibraryKey } from "@/hooks/useMenuLibrary";
+import { DeleteMenuDialog } from "@/components/menu/DeleteMenuDialog";
+import { PermanentDeleteMenuDialog } from "@/components/menu/PermanentDeleteMenuDialog";
+import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +24,8 @@ import {
   purchasedMenuTitle,
   remainingDays,
   restoreErrorKey,
+  purchaseDate,
+  purchaseAmount,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
 
@@ -32,6 +38,7 @@ export default function AccountPurchasedMenus() {
   const { refreshUsage } = useSubscription(user);
   const { data: purchases = [], isPending, isError, refetch } = usePurchasedMenus(user?.id);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!authLoading && !user) navigate("/", { replace: true });
@@ -47,7 +54,7 @@ export default function AccountPurchasedMenus() {
       day: "numeric",
     }).format(new Date(value));
   const restore = async (row: PurchasedMenu) => {
-    if (!row.menu_id || !user || restoringId) return;
+    if (!row.menu_id || !user || restoringId || deletingId) return;
     setRestoringId(row.id);
     try {
       const { data, error } = await supabase.rpc("restore_saved_menu", { p_menu: row.menu_id });
@@ -76,12 +83,57 @@ export default function AccountPurchasedMenus() {
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }),
+        queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) }),
         refreshUsage(),
       ]);
     } catch (error) {
       toast.error(copy[restoreErrorKey(error)]);
     } finally {
       setRestoringId(null);
+    }
+  };
+  const remove = async (row: PurchasedMenu, permanently: boolean): Promise<boolean> => {
+    if (!user || !row.menu_id || deletingId || restoringId) return false;
+    setDeletingId(row.id);
+    try {
+      if (permanently) {
+        const { data, error } = await supabase.functions.invoke("delete-menu-permanently", {
+          body: { menuId: row.menu_id },
+        });
+        if (error || data?.state !== "deleted") throw error ?? new Error("delete_unavailable");
+        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) =>
+          items?.map((item) =>
+            item.menu_id === row.menu_id ? { ...item, menu_id: null, saved_menus: null } : item
+          )
+        );
+      } else {
+        const { data, error } = await supabase
+          .from("saved_menus")
+          .update({ status: "deleted" })
+          .eq("id", row.menu_id)
+          .eq("user_id", user.id)
+          .eq("status", "saved")
+          .select("menu_name,carte_blanche_phrase,status,deleted_at,purge_at");
+        const menu = data?.[0];
+        if (error || !menu) throw error ?? new Error("delete_unavailable");
+        queryClient.setQueryData<PurchasedMenu[]>(purchasedMenusKey(user.id), (items) =>
+          items?.map((item) =>
+            item.menu_id === row.menu_id ? { ...item, saved_menus: menu } : item
+          )
+        );
+      }
+      toast.success(permanently ? copy.permanentDeleteSuccess : t.library.paidDeleted);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: purchasedMenusKey(user.id) }),
+        queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) }),
+        refreshUsage(),
+      ]);
+      return true;
+    } catch {
+      toast.error(permanently ? copy.permanentDeleteFailed : t.messages.failedToDeleteMenu);
+      return false;
+    } finally {
+      setDeletingId(null);
     }
   };
   const active = purchases.filter((row) => !isDeletedPurchase(row));
@@ -93,7 +145,7 @@ export default function AccountPurchasedMenus() {
       <div
         key={row.id}
         data-menu-id={row.menu_id ?? ""}
-        className="py-4 first:pt-0 last:pb-0 space-y-3"
+        className="group py-4 first:pt-0 last:pb-0 space-y-3"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -101,19 +153,21 @@ export default function AccountPurchasedMenus() {
               {purchasedMenuTitle(row) || copy.menuPass}
             </h3>
             <p className="text-xs text-stone">
-              {copy.purchaseDate.replace("{{date}}", formatDate(row.created_at))}
+              {purchaseDate(row.created_at, language)} •{" "}
+              {purchaseAmount(row.amount_cents, row.currency, language)}
             </p>
           </div>
-          <Badge
-            variant="outline"
-            className={
-              isDeleted
-                ? "shrink-0 border-stone/20 text-stone"
-                : "shrink-0 border-gold/30 text-gold"
-            }
-          >
-            {isDeleted ? copy.deleted : t.menuOutput.purchased}
-          </Badge>
+          {isDeleted ? (
+            <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
+              {copy.deleted}
+            </Badge>
+          ) : (
+            <DeleteMenuDialog
+              paid
+              disabled={Boolean(deletingId || restoringId)}
+              onDelete={() => remove(row, false)}
+            />
+          )}
         </div>
         {isDeleted && (
           <div className="text-sm text-muted-foreground space-y-1">
@@ -140,26 +194,35 @@ export default function AccountPurchasedMenus() {
             )}
           </div>
         )}
-        {!gone &&
-          (isDeleted ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={restoringId !== null || days === null || days === 0}
-              onClick={() => void restore(row)}
-              aria-busy={restoringId === row.id}
-            >
-              {restoringId === row.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              {restoringId === row.id ? copy.restoring : copy.restore}
-            </Button>
-          ) : (
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/menu/${row.menu_id}`}>
-                {copy.viewMenu}
-                <ArrowRight />
-              </Link>
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          {!gone &&
+            (isDeleted ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(restoringId || deletingId) || days === null || days === 0}
+                  onClick={() => void restore(row)}
+                  aria-busy={restoringId === row.id}
+                >
+                  {restoringId === row.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+                  {restoringId === row.id ? copy.restoring : copy.restore}
+                </Button>
+                <PermanentDeleteMenuDialog
+                  disabled={Boolean(deletingId || restoringId)}
+                  onDelete={() => remove(row, true)}
+                />
+              </>
+            ) : (
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/menu/${row.menu_id}`}>
+                  {copy.viewMenu}
+                  <ArrowRight />
+                </Link>
+              </Button>
+            ))}
+          {!isDeleted && <PurchaseReceiptLink purchaseId={row.id} />}
+        </div>
       </div>
     );
   };

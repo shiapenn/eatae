@@ -182,7 +182,6 @@
     "activeEmpty": "暂无可用的已购菜单。",
     "deletedEmpty": "暂无已删除的已购菜单。",
     "retentionNotice": "拥有菜单通行证的菜单在删除后保留 30 天。请在下方所示日期前恢复。",
-    "purchaseDate": "购买日期：{{date}}",
     "deleted": "已删除",
     "menuPass": "菜单通行证",
     "viewMenu": "查看菜单",
@@ -199,9 +198,13 @@
     "restoreNotFound": "这份菜单已不可用，或不属于您的账户。",
     "restoreFailed": "无法恢复这份菜单。请检查网络连接后重试。",
     "loadFailed": "无法加载您的已购菜单，请重试。",
-    "manage": "管理已购菜单 →",
-    "receiptsTitle": "已购菜单",
-    "receiptsEmpty": "暂无单份菜单购买记录。"
+    "receipt": "购买凭证",
+    "receiptFailed": "无法打开购买凭证，请重试。",
+    "deletePermanently": "永久删除",
+    "permanentDeleteTitle": "永久删除这份菜单？",
+    "permanentDeleteDescription": "此操作无法撤销。购买凭证和菜单标题将被保留。",
+    "permanentDeleteSuccess": "菜单已永久删除。购买凭证和菜单标题已保留。",
+    "permanentDeleteFailed": "无法永久删除这份菜单，请检查网络连接后重试。"
   },
   "retentionPolicy": {
     "heading": "菜单删除与保留期限",

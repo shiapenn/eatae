@@ -1,5 +1,17 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Master launch task (phase10-v1)
+
+- [x] Stage 1 code: Pricing-only Create removal, Billing purchases removal, localized date/amount/ephemeral receipt, shared soft-delete dialog/cache invalidation and owner-only permanent-delete function. No deployment or live-record writes.
+- [ ] Stage 1 exit gate: full hosted verify/main synchronization and three GitHub jobs UNVERIFIED; public Actions API returns 404 and no authenticated GitHub access. Local format/lint/seed/unit/browser/audit checks and automatic preview build pass; no manual project build/typecheck. Stop here; Stage 2 has not started.
+- [ ] Stage 2: stale pending expiry and refund/dispute retention shortening; migration and disposable-Postgres tests.
+- [ ] Stage 3: archive unapplied ledgers, align repo migration names/replay to production, remove missing-ledger dependencies, naming/deployment CI checks.
+- [ ] Stage 4: inventory/configure Stripe identifiers with fail-closed settings helper; go-live/rollback guide, no live switch. Sandbox UI checkout requires explicit authorization because the master task prohibits sessions.
+- [ ] Stage 5: safe logging/draft/i18n cleanup, phase checklist/handover; deploy/publish and approved-throwaway-only EN/ZH desktop/mobile checks.
+- [ ] Stages 6–9: BLOCKED until exact owner gates; never schedule purge, wipe data, switch live or remove visible stamp early.
+
+Stage exit: tests, format/lint and automatic preview build; hosted full verify/main/three-job results must be evidenced or reported unavailable. No stateful Git commands. Stage 1 is code-only; no deploy/publish or live-record writes.
+
 ## Purchased Menus UI (phase9-restore-v2)
 
 - [x] Add Purchased Menus page/navigation, joined paid menu read, states and restore with usage refresh.

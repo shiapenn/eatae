@@ -1,11 +1,10 @@
 // Account Billing & Subscription Page
-// Subscription management, usage tracking, and purchase ledger
-// Updated: 2026-10-28 - Phase 6: Removed Storage Limits, added Purchased Menus list, past-due notice
+// Subscription management and usage tracking; purchased menus are managed on their dedicated page.
 
 import { useState, useMemo, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, TrendingUp, AlertCircle, ShoppingBag } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
@@ -13,13 +12,10 @@ import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/p
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { getStripePriceId } from "@/config/stripe";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
-import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
-import { usePurchasedMenus } from "@/hooks/usePurchasedMenus";
-import { isDeletedPurchase, purchasedMenuTitle } from "@/lib/purchasedMenus";
+import { AccountLayout, AccountSection } from "@/components/account/AccountLayout";
 
 export default function AccountBilling() {
   const navigate = useNavigate();
@@ -37,13 +33,6 @@ export default function AccountBilling() {
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
-
-  const {
-    data: purchases = [],
-    isPending: purchasesLoading,
-    isError: purchasesError,
-    refetch: reloadPurchases,
-  } = usePurchasedMenus(user?.id);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -359,72 +348,6 @@ export default function AccountBilling() {
             </p>
           </AccountSection>
         )}
-
-        {/* Purchased Menus Section (Replaces legacy Storage Limits) */}
-        <AccountSection>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-gold" />
-              <AccountHeading>{t.purchasedMenus.receiptsTitle}</AccountHeading>
-            </div>
-            {purchases.length > 0 && (
-              <span className="text-xs text-stone">
-                {purchases.length}{" "}
-                {purchases.length === 1 ? (isZh ? "份" : "menu") : isZh ? "份" : "menus"}
-              </span>
-            )}
-          </div>
-
-          {purchasesLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="w-5 h-5 animate-spin text-gold" />
-            </div>
-          ) : purchasesError ? (
-            <div role="alert" className="space-y-2">
-              <p className="text-sm text-destructive">{t.purchasedMenus.loadFailed}</p>
-              <Button variant="outline" size="sm" onClick={() => void reloadPurchases()}>
-                {t.common.retry}
-              </Button>
-            </div>
-          ) : purchases.length === 0 ? (
-            <p className="text-sm text-stone">{t.purchasedMenus.receiptsEmpty}</p>
-          ) : (
-            <div className="divide-y divide-stone/10 text-sm">
-              {purchases.map((purchase) => (
-                <div
-                  key={purchase.id}
-                  className="py-3 flex items-center justify-between gap-3 first:pt-0 last:pb-0"
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-charcoal break-words">
-                        {purchasedMenuTitle(purchase) || t.purchasedMenus.menuPass}
-                      </p>
-                      {isDeletedPurchase(purchase) && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] px-1.5 py-0 border-stone/20 text-stone"
-                        >
-                          {t.purchasedMenus.deleted}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-stone">
-                      {new Date(purchase.created_at).toLocaleDateString(isZh ? "zh-CN" : "en-US")} •{" "}
-                      {new Intl.NumberFormat(isZh ? "zh-CN" : "en-US", {
-                        style: "currency",
-                        currency: purchase.currency,
-                      }).format(purchase.amount_cents / 100)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <Button variant="link" asChild className="h-auto p-0">
-            <Link to="/account/purchased-menus">{t.purchasedMenus.manage}</Link>
-          </Button>
-        </AccountSection>
       </div>
 
       {/* Change Plan Modal */}

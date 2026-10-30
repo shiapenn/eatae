@@ -182,7 +182,6 @@
     "activeEmpty": "No active purchased menus yet.",
     "deletedEmpty": "No deleted purchased menus.",
     "retentionNotice": "Menus with a Menu Pass are kept for 30 days after deletion. Restore them before the date shown below.",
-    "purchaseDate": "Purchased on {{date}}",
     "deleted": "Deleted",
     "menuPass": "Menu Pass",
     "viewMenu": "View Menu",
@@ -199,9 +198,13 @@
     "restoreNotFound": "This menu is no longer available or does not belong to your account.",
     "restoreFailed": "Could not restore this menu. Check your connection and try again.",
     "loadFailed": "Could not load your purchased menus. Please try again.",
-    "manage": "Manage purchased menus →",
-    "receiptsTitle": "PURCHASED MENUS",
-    "receiptsEmpty": "No à la carte menu purchases yet."
+    "receipt": "Receipt",
+    "receiptFailed": "Could not open your receipt. Please try again.",
+    "deletePermanently": "Delete permanently",
+    "permanentDeleteTitle": "Permanently delete this menu?",
+    "permanentDeleteDescription": "This cannot be undone. Your purchase receipt and the menu title are kept.",
+    "permanentDeleteSuccess": "Menu permanently deleted. Your receipt and menu title are kept.",
+    "permanentDeleteFailed": "Could not permanently delete this menu. Check your connection and try again."
   },
   "retentionPolicy": {
     "heading": "Menu deletion and retention",
