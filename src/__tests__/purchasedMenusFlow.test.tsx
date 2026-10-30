@@ -57,7 +57,11 @@ describe("Purchased Menus restore flow", () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
       true;
     vi.clearAllMocks();
-    vi.spyOn(window, "open").mockReturnValue({ location: { href: "about:blank" }, close: vi.fn(), opener: null } as unknown as Window);
+    vi.spyOn(window, "open").mockReturnValue({
+      location: { href: "about:blank" },
+      close: vi.fn(),
+      opener: null,
+    } as unknown as Window);
     mocks.language = "en";
     mocks.invoke.mockResolvedValue({ data: { receipt_url: null }, error: null });
     rows = structuredClone([receipt]);
@@ -140,7 +144,9 @@ describe("Purchased Menus restore flow", () => {
     });
     const tab = vi.mocked(window.open).mock.results[0].value;
     expect(tab?.location.href).toBe("https://pay.stripe.com/receipts/fixture");
-    expect(vi.mocked(window.open).mock.invocationCallOrder[0]).toBeLessThan(mocks.invoke.mock.invocationCallOrder[0]);
+    expect(vi.mocked(window.open).mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.invoke.mock.invocationCallOrder[0]
+    );
     await clickText(en.purchasedMenus.receipt);
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
   });
@@ -162,9 +168,15 @@ describe("Purchased Menus restore flow", () => {
     await clickText(en.purchasedMenus.receipt);
     expect(mocks.invoke).not.toHaveBeenCalled();
     let resolve: ((value: unknown) => void) | undefined;
-    mocks.invoke.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    mocks.invoke.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      })
+    );
     await clickText(en.purchasedMenus.receipt);
-    const button = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === en.purchasedMenus.receipt);
+    const button = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === en.purchasedMenus.receipt
+    );
     expect(button?.disabled).toBe(true);
     await act(async () => resolve?.({ data: { receipt_url: null }, error: null }));
     expect(button?.disabled).toBe(false);

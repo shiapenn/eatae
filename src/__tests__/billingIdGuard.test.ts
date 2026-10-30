@@ -3,11 +3,25 @@ import { describe, expect, it } from "vitest";
 import { billingIdViolations, scanBillingIds } from "../../scripts/monetization/checkBillingIds";
 describe("runtime billing identifiers", () => {
   it("rejects concrete prices and products outside test fixtures", () => {
-    expect(billingIdViolations([{ path: "src/config.ts", source: '"price_Concrete12345"' }, { path: "supabase/functions/a.ts", source: '"prod_Concrete12345"' }])).toEqual(["src/config.ts", "supabase/functions/a.ts"]);
-    expect(billingIdViolations([{ path: "src/__tests__/fixtures/test.json", source: '"price_Concrete12345"' }])).toEqual([]);
+    expect(
+      billingIdViolations([
+        { path: "src/config.ts", source: '"price_Concrete12345"' },
+        { path: "supabase/functions/a.ts", source: '"prod_Concrete12345"' },
+      ])
+    ).toEqual(["src/config.ts", "supabase/functions/a.ts"]);
+    expect(
+      billingIdViolations([
+        { path: "src/__tests__/fixtures/test.json", source: '"price_Concrete12345"' },
+      ])
+    ).toEqual([]);
   });
   it("permits settings keys and format validators without IDs", () => {
-    expect(billingIdViolations([{ path: "src/settings.ts", source: '"monthly_price_id"; /^price_[A-Za-z0-9]+$/' }])).toEqual([]);
+    expect(
+      billingIdViolations([
+        { path: "src/settings.ts", source: '"monthly_price_id"; /^price_[A-Za-z0-9]+$/' },
+      ])
+    ).toEqual([]);
   });
-  it("current runtime tree has no literal billing IDs", () => expect(() => scanBillingIds()).not.toThrow());
+  it("current runtime tree has no literal billing IDs", () =>
+    expect(() => scanBillingIds()).not.toThrow());
 });

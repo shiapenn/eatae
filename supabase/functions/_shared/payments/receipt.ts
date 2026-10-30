@@ -10,8 +10,14 @@ export async function retrieveReceipt(
   try {
     const session = await sessions.retrieve(id, { expand: ["payment_intent.latest_charge"] });
     const intent = (session as { payment_intent?: unknown })?.payment_intent;
-    const charge = intent && typeof intent === "object" ? (intent as { latest_charge?: unknown }).latest_charge : null;
-    const url = charge && typeof charge === "object" ? (charge as { receipt_url?: unknown }).receipt_url : null;
+    const charge =
+      intent && typeof intent === "object"
+        ? (intent as { latest_charge?: unknown }).latest_charge
+        : null;
+    const url =
+      charge && typeof charge === "object"
+        ? (charge as { receipt_url?: unknown }).receipt_url
+        : null;
     outcome = typeof url === "string" ? "available" : "unavailable";
     return typeof url === "string" ? url : null;
   } finally {
