@@ -47,9 +47,9 @@ export function listCount(body: string) {
   return [...body.matchAll(/^\s*(?:[-*+] |\d+[.)] )/gm)].length;
 }
 export function editorNotes(markdown: string): string[] {
-  return markdown.split("\n").filter((line) =>
-    /^\s*(?:\*{1,2}|_{1,2}|[（(])+\s*(?:注：|Note:)/i.test(line)
-  );
+  return markdown
+    .split("\n")
+    .filter((line) => /^\s*(?:\*{1,2}|_{1,2}|[（(])+\s*(?:注：|Note:)/i.test(line));
 }
 export function normalizeDocument(source: string, type: DocumentType, language: "en" | "zh") {
   let text = source.replace(/\r\n/g, "\n");

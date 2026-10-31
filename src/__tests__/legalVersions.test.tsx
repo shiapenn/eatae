@@ -26,7 +26,9 @@ import {
 } from "../../scripts/legal/source";
 import { scaffold } from "../../scripts/legal/new";
 const octoberEntry = (doc: "terms" | "privacy" | "refund", language: "en" | "zh") => {
-  const entry = legalRegistry[doc][language].find((v) => v.id === (doc === "privacy" ? "2026-10-30-r2" : "2026-10-30-r1"));
+  const entry = legalRegistry[doc][language].find(
+    (v) => v.id === (doc === "privacy" ? "2026-10-30-r2" : "2026-10-30-r1")
+  );
   if (!entry) throw new Error("Missing immutable October 30 entry");
   return entry;
 };
@@ -107,9 +109,7 @@ describe("immutable legal versions", () => {
     for (const language of ["en", "zh"] as const) {
       const markdown = octoberEntry("privacy", language).content.markdown || "";
       expect(listCount(sections(markdown).find((s) => s.number === "6")?.body || "")).toBe(11);
-      expect(octoberEntry("refund", language).content.markdown).not.toContain(
-        refundEditorNote
-      );
+      expect(octoberEntry("refund", language).content.markdown).not.toContain(refundEditorNote);
     }
   });
   it("scaffold validates imports, refuses overwrite, and never modifies runtime versions or locks", () => {

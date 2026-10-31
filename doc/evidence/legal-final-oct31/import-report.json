@@ -1,0 +1,531 @@
+[
+  {
+    "document": "terms",
+    "normalizations": [
+      {
+        "language": "en",
+        "changes": [
+          "Promoted supplied deletion label to level-three Markdown heading; wording unchanged",
+          "Normalized final trailing newline"
+        ]
+      },
+      {
+        "language": "zh",
+        "changes": [
+          "Promoted supplied deletion label to level-three Markdown heading; wording unchanged",
+          "Normalized final trailing newline"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "number": "1",
+        "enTitle": "Acceptance of Terms",
+        "zhTitle": "条款的接受",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "2",
+        "enTitle": "Description of Service",
+        "zhTitle": "服务说明",
+        "enLists": 6,
+        "zhLists": 6
+      },
+      {
+        "number": "3",
+        "enTitle": "User Accounts",
+        "zhTitle": "用户账户",
+        "enLists": 7,
+        "zhLists": 7
+      },
+      {
+        "number": "4",
+        "enTitle": "AI-Generated Content Disclaimer",
+        "zhTitle": "AI 生成内容免责声明",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "5",
+        "enTitle": "Subscription & Billing",
+        "zhTitle": "订阅与计费",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5.1",
+        "enTitle": "Paid Subscriptions",
+        "zhTitle": "付费订阅",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5.2",
+        "enTitle": "Feature Access & Grace Period",
+        "zhTitle": "功能访问与宽限期",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "5.3",
+        "enTitle": "Plan Changes",
+        "zhTitle": "方案变更",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "5.4",
+        "enTitle": "Automatic Renewal",
+        "zhTitle": "自动续费",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5.5",
+        "enTitle": "Payment Processing",
+        "zhTitle": "支付处理",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5.6",
+        "enTitle": "Menu Pass",
+        "zhTitle": "菜单通行证",
+        "enLists": 10,
+        "zhLists": 10
+      },
+      {
+        "number": "6",
+        "enTitle": "Intellectual Property",
+        "zhTitle": "知识产权",
+        "enLists": 6,
+        "zhLists": 6
+      },
+      {
+        "number": "7",
+        "enTitle": "Limitation of Liability",
+        "zhTitle": "责任限制",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "8",
+        "enTitle": "Third-Party Integrations",
+        "zhTitle": "第三方集成",
+        "enLists": 7,
+        "zhLists": 7
+      },
+      {
+        "number": "9",
+        "enTitle": "User Responsibilities",
+        "zhTitle": "用户责任",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "10",
+        "enTitle": "Modifications to Service",
+        "zhTitle": "服务的变更",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "11",
+        "enTitle": "Governing Law and Dispute Resolution",
+        "zhTitle": "适用法律与争议解决",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "11.1",
+        "enTitle": "Current Interim Provisions (Pre-Entity Formation)",
+        "zhTitle": "现行过渡性规定（法律实体成立前）",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "11.2",
+        "enTitle": "Future Entity Transition",
+        "zhTitle": "未来法律实体的过渡",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "12",
+        "enTitle": "Data Processing and Privacy",
+        "zhTitle": "数据处理与隐私",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "13",
+        "enTitle": "Contact Information",
+        "zhTitle": "联系方式",
+        "enLists": 2,
+        "zhLists": 2
+      },
+      {
+        "number": "14",
+        "enTitle": "Language Versions",
+        "zhTitle": "语言版本",
+        "enLists": 0,
+        "zhLists": 0
+      }
+    ],
+    "notes": []
+  },
+  {
+    "document": "privacy",
+    "normalizations": [
+      {
+        "language": "en",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      },
+      {
+        "language": "zh",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "number": "1",
+        "enTitle": "Information We Collect",
+        "zhTitle": "我们收集的信息",
+        "enLists": 12,
+        "zhLists": 12
+      },
+      {
+        "number": "2",
+        "enTitle": "How We Use Your Information",
+        "zhTitle": "我们如何使用您的信息",
+        "enLists": 8,
+        "zhLists": 8
+      },
+      {
+        "number": "3",
+        "enTitle": "Location Data Handling",
+        "zhTitle": "位置数据的处理",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "4",
+        "enTitle": "AI-Generated Content",
+        "zhTitle": "AI 生成内容",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "5",
+        "enTitle": "Data Sharing",
+        "zhTitle": "数据共享",
+        "enLists": 10,
+        "zhLists": 10
+      },
+      {
+        "number": "6",
+        "enTitle": "Data Retention",
+        "zhTitle": "数据保留",
+        "enLists": 13,
+        "zhLists": 13
+      },
+      {
+        "number": "7",
+        "enTitle": "Your Rights",
+        "zhTitle": "您的权利",
+        "enLists": 5,
+        "zhLists": 5
+      },
+      {
+        "number": "8",
+        "enTitle": "Security Measures",
+        "zhTitle": "安全措施",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "9",
+        "enTitle": "Children’s Privacy",
+        "zhTitle": "儿童隐私",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "10",
+        "enTitle": "International Data Transfers",
+        "zhTitle": "国际数据传输",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "11",
+        "enTitle": "Policy Updates",
+        "zhTitle": "政策更新",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "12",
+        "enTitle": "Contact Information",
+        "zhTitle": "联系方式",
+        "enLists": 2,
+        "zhLists": 2
+      }
+    ],
+    "notes": []
+  },
+  {
+    "document": "refund",
+    "normalizations": [
+      {
+        "language": "en",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      },
+      {
+        "language": "zh",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "number": "1",
+        "enTitle": "Money-Back Guarantee",
+        "zhTitle": "退款保证",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "2",
+        "enTitle": "Plan Changes & Proration",
+        "zhTitle": "方案变更与按比例计费",
+        "enLists": 2,
+        "zhLists": 2
+      },
+      {
+        "number": "3",
+        "enTitle": "Standard Refund Policy",
+        "zhTitle": "标准退款政策",
+        "enLists": 2,
+        "zhLists": 2
+      },
+      {
+        "number": "4",
+        "enTitle": "Menu Pass Refunds",
+        "zhTitle": "菜单通行证退款",
+        "enLists": 6,
+        "zhLists": 6
+      },
+      {
+        "number": "5",
+        "enTitle": "How to Request a Refund",
+        "zhTitle": "如何申请退款",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "6",
+        "enTitle": "Non-Refundable Items",
+        "zhTitle": "不可退款项目",
+        "enLists": 4,
+        "zhLists": 4
+      },
+      {
+        "number": "7",
+        "enTitle": "Subscription Cancellation",
+        "zhTitle": "订阅取消",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "8",
+        "enTitle": "Billing Errors",
+        "zhTitle": "计费错误",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "9",
+        "enTitle": "Timeframes and Definitions",
+        "zhTitle": "时限与定义",
+        "enLists": 6,
+        "zhLists": 6
+      },
+      {
+        "number": "10",
+        "enTitle": "Currency and Exchange Rates",
+        "zhTitle": "货币与汇率",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "11",
+        "enTitle": "Changes to This Policy",
+        "zhTitle": "本政策的变更",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "12",
+        "enTitle": "Contact Information",
+        "zhTitle": "联系方式",
+        "enLists": 2,
+        "zhLists": 2
+      }
+    ],
+    "notes": []
+  },
+  {
+    "document": "cookies",
+    "normalizations": [
+      {
+        "language": "en",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      },
+      {
+        "language": "zh",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "number": "1",
+        "enTitle": "What Are Cookies",
+        "zhTitle": "什么是 Cookie",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "2",
+        "enTitle": "Cookies and Similar Technologies We Use",
+        "zhTitle": "我们使用的 Cookie 和类似技术",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "3",
+        "enTitle": "Purposes of Cookies",
+        "zhTitle": "Cookie 的用途",
+        "enLists": 3,
+        "zhLists": 3
+      },
+      {
+        "number": "4",
+        "enTitle": "Third-Party Cookies",
+        "zhTitle": "第三方 Cookie",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5",
+        "enTitle": "Managing Cookies",
+        "zhTitle": "Cookie 的管理",
+        "enLists": 2,
+        "zhLists": 2
+      },
+      {
+        "number": "6",
+        "enTitle": "Tracking Technologies",
+        "zhTitle": "跟踪技术",
+        "enLists": 2,
+        "zhLists": 2
+      },
+      {
+        "number": "7",
+        "enTitle": "Changes to This Policy",
+        "zhTitle": "本政策的变更",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "8",
+        "enTitle": "Contact Information",
+        "zhTitle": "联系方式",
+        "enLists": 1,
+        "zhLists": 1
+      }
+    ],
+    "notes": []
+  },
+  {
+    "document": "ai-disclaimer",
+    "normalizations": [
+      {
+        "language": "en",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      },
+      {
+        "language": "zh",
+        "changes": [
+          "Normalized final trailing newline"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "number": "1",
+        "enTitle": "Not Professional Culinary Advice",
+        "zhTitle": "非专业烹饪建议",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "2",
+        "enTitle": "Food Safety Notice",
+        "zhTitle": "食品安全提示",
+        "enLists": 5,
+        "zhLists": 5
+      },
+      {
+        "number": "3",
+        "enTitle": "Ingredient Substitutions",
+        "zhTitle": "食材替代",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "4",
+        "enTitle": "Cultural Context",
+        "zhTitle": "文化背景",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "5",
+        "enTitle": "Cost Estimates",
+        "zhTitle": "成本估算",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "6",
+        "enTitle": "Environmental Claims",
+        "zhTitle": "环保声明",
+        "enLists": 0,
+        "zhLists": 0
+      },
+      {
+        "number": "7",
+        "enTitle": "Feedback & Cultural Improvement",
+        "zhTitle": "反馈与文化改进",
+        "enLists": 0,
+        "zhLists": 0
+      }
+    ],
+    "notes": []
+  }
+]
