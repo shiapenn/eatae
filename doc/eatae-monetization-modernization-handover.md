@@ -519,3 +519,9 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - Legal bodies start at section 1; title, Last Updated, Effective Date and version dropdown come only from the registry entry (filename date). Owner/title/date lines stripped from all ten stored texts; no other wording changed.
 - Policy: 2026-10-31 is the single released version; pre-launch edits overwrite it, post-launch edits add dated entries. Fixture tests cover one/two versions, `?version` and language switch.
 - Fixed the CI Prettier failure and three repository-wide lint errors in scripts. `bun run verify` passed: 519 tests/7 skipped, build OK. Published once; eatae.xyz checked at 1440x900 in both languages, stamp `20261030-phase10-v1` retained. Main commit and hosted CI UNVERIFIED (no GitHub access).
+
+### Stage 7 wipe executed (SQL part) — 2026-10-31 07:5x UTC
+
+- Owner sent GO STAGE 7 (KEEP four accounts) and CONFIRM WIPE. Pre-wipe snapshot applied as migration `0022_stage7_pre_wipe_backup.sql` (private `stage7_backup` schema, no anon/authenticated access; drop only after owner acceptance).
+- One DO-block transaction deleted 33 menus, 136 recipes, 1 rating, 17 events, 2 feedback, 19 generation requests, 7 purchases, 23 rate windows; reset the four kept accounts to free/active with no Stripe IDs and zero usage. Postchecks passed: 4 users/profiles, admin role, settings fingerprint unchanged (143 keys, 119 history).
+- OPEN: 31 `menu-exports` files remain (Storage deletion needs the service credential); kr.shiapenn's sandbox Home Chef annual subscription is still active in Stripe until 2027-10-28 and check-subscription re-links by email; 3 orphan subscription rows and 1 orphan usage row untouched pending approval. Restore path documented in `docs/phase10-stage7-wipe.sql`, not rehearsed.

@@ -1,4 +1,4 @@
--- Stage 7 wipe — REVIEW ONLY. NOT EXECUTED. Not a migration.
+-- Stage 7 wipe — EXECUTED 2026-10-31 after CONFIRM WIPE (Step 0 = migration 0022, Step 1 via data tool). Storage step pending.
 -- Runs only after the owner sends CONFIRM WIPE. Dry run: 2026-10-31 07:50 UTC.
 -- Keeps all four auth users, profiles, roles, app_settings and option tables.
 
