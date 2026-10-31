@@ -2,11 +2,12 @@
 
 ## Final Legal revision (received 2026-10-31)
 
-- [ ] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.
-- [ ] Append approved changed bilingual versions; retain all historical hashes/Privacy r1/r2; resolve differing Chinese AI draft labeled unchanged/February12.
-- [ ] Read-only legal/product/live-settings/cookie checklist and grouped Legal feedback; no product changes, data writes, jobs or wipe.
-- [ ] Legal/i18n/integrity tests and one publication with stamp; real EN/ZH desktop/mobile latest/archive/persistence/contact screenshots.
-- [ ] Report local/main hash, no migrations, three hosted CI results or unavailability; update handover last.
+- [x] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.
+- [x] Append approved changed bilingual versions; retain all historical hashes/Privacy r1/r2; resolve differing Chinese AI draft labeled unchanged/February12.
+- [x] Read-only legal/product/live-settings/cookie checklist and grouped Legal feedback; no product changes, data writes, jobs or wipe.
+- [x] 508 unit/7 skipped,2 browser tests, integrity/format/lint/audit/automatic preview pass; one publication,32 published real EN/ZH desktop/mobile records plus76 all-version/contact cases pass; no console errors/overflow. Temporary database setup unavailable (missing dict_snowball), no hosted test writes.
+- [x] One publication confirmed, evidence saved; no migrations/data/function/jobs/product changes, stamp retained; local hash reported separately and handover updated last.
+- [ ] Main push / three hosted CI results: BLOCKED by unavailable private GitHub access (API404/no credential); platform-managed sync cannot be independently confirmed.
 
 ## Local fonts and age-based export cleanup (2026-10-31)
 
