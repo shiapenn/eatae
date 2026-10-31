@@ -25,19 +25,26 @@ import {
   refundEditorNote,
 } from "../../scripts/legal/source";
 import { scaffold } from "../../scripts/legal/new";
+const octoberEntry = (doc: "terms" | "privacy" | "refund", language: "en" | "zh") => {
+  const entry = legalRegistry[doc][language].find(
+    (v) => v.id === (doc === "privacy" ? "2026-10-30-r2" : "2026-10-30-r1")
+  );
+  if (!entry) throw new Error("Missing immutable October 30 entry");
+  return entry;
+};
 describe("immutable legal versions", () => {
   it("every document and language has one newest date and unique versions", () => {
     for (const doc of legalTypes)
       for (const lang of ["en", "zh"] as const) validateLegalVersions(legalRegistry[doc][lang]);
-    expect(latestLegalVersion(legalRegistry.privacy.en).effectiveDate).toBe("2026-10-30");
+    expect(latestLegalVersion(legalRegistry.privacy.en).effectiveDate).toBe("2026-10-31");
     for (const doc of ["terms", "refund"] as const) {
-      expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-10-30");
+      expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-10-31");
       expect(legalRegistry[doc].en.some((entry) => entry.effectiveDate === "2026-01-16")).toBe(
         true
       );
     }
     for (const doc of ["cookies", "ai-disclaimer"] as const)
-      expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-02-12");
+      expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-10-31");
   });
   it("rejects duplicate date/revision pairs but accepts the superseding Privacy revision", () => {
     const entries = legalRegistry.terms.en;
@@ -46,7 +53,7 @@ describe("immutable legal versions", () => {
     const old = legalRegistry.privacy.en.find((entry) => entry.id === "2026-10-30");
     if (!old) throw new Error("Missing historical Privacy r1");
     expect(isSuperseded(old, legalRegistry.privacy.en)).toBe(true);
-    expect(latestLegalVersion(legalRegistry.privacy.en).revision).toBe(2);
+    expect(octoberEntry("privacy", "en").revision).toBe(2);
   });
   it("rejects documents without latest", () => {
     expect(() => validateLegalVersions([])).toThrow("no latest");
@@ -62,8 +69,8 @@ describe("immutable legal versions", () => {
     );
   });
   it("Privacy r2 uses complete approved source without the pending marker and preserves r1", () => {
-    const en = latestLegalVersion(legalRegistry.privacy.en),
-      zh = latestLegalVersion(legalRegistry.privacy.zh);
+    const en = octoberEntry("privacy", "en"),
+      zh = octoberEntry("privacy", "zh");
     expect(en.content.markdown).toContain(
       'Deleted menus with a paid "Menu Pass": Retained for 30 days after deletion.'
     );
@@ -77,8 +84,8 @@ describe("immutable legal versions", () => {
   });
   for (const doc of ["terms", "privacy", "refund"] as const) {
     it(`${doc} new entries preserve normalized supplied wording/order and exact bilingual section/list counts`, () => {
-      const en = latestLegalVersion(legalRegistry[doc].en),
-        zh = latestLegalVersion(legalRegistry[doc].zh);
+      const en = octoberEntry(doc, "en"),
+        zh = octoberEntry(doc, "zh");
       const english = en.content.markdown,
         chinese = zh.content.markdown;
       if (!english || !chinese) throw new Error("Missing bilingual Markdown");
@@ -90,7 +97,7 @@ describe("immutable legal versions", () => {
             "utf8"
           )
         )[doc];
-        expect(latestLegalVersion(legalRegistry[doc][language]).content.markdown).toBe(
+        expect(octoberEntry(doc, language).content.markdown).toBe(
           normalizeDocument(source, doc, language)
         );
       }
@@ -100,11 +107,9 @@ describe("immutable legal versions", () => {
   }
   it("Privacy r2 section 6 has eleven clauses per language and Refund has no editor note", () => {
     for (const language of ["en", "zh"] as const) {
-      const markdown = latestLegalVersion(legalRegistry.privacy[language]).content.markdown || "";
+      const markdown = octoberEntry("privacy", language).content.markdown || "";
       expect(listCount(sections(markdown).find((s) => s.number === "6")?.body || "")).toBe(11);
-      expect(latestLegalVersion(legalRegistry.refund[language]).content.markdown).not.toContain(
-        refundEditorNote
-      );
+      expect(octoberEntry("refund", language).content.markdown).not.toContain(refundEditorNote);
     }
   });
   it("scaffold validates imports, refuses overwrite, and never modifies runtime versions or locks", () => {

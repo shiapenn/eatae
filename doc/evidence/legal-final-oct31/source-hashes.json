@@ -1,0 +1,62 @@
+[
+  {
+    "file": "2026-10-31_AI_Content_Disclaimer_cn.md",
+    "sha256": "6424fa2229729778c44a2d773ddaca4fa7bb4d6cafb95f9bb2e1ce2a4a97cebc",
+    "bytes": 1837
+  },
+  {
+    "file": "2026-10-31_AI_Content_Disclaimer_en.md",
+    "sha256": "06c8b510c4dea69f7bb4a129cd675dfcfc1427b28dc22a425a1ddc11e8dbc53c",
+    "bytes": 2061
+  },
+  {
+    "file": "2026-10-31_Cookie_Policy_cn.md",
+    "sha256": "8dcbe2b2a0c140577187608edce1f5272bbab4b95355b85874d0dcb93dc5ba0e",
+    "bytes": 1537
+  },
+  {
+    "file": "2026-10-31_Cookie_Policy_en.md",
+    "sha256": "e2b6665047133879d6b0984eea211be4d8029f6f5d19b840c7b916055c38c250",
+    "bytes": 1570
+  },
+  {
+    "file": "2026-10-31_Privacy_Policy_cn.md",
+    "sha256": "6a09484906725b69fcb5db140b81ebcae85f7900721c7fe2e39032bafc5cb0a3",
+    "bytes": 7488
+  },
+  {
+    "file": "2026-10-31_Privacy_Policy_en.md",
+    "sha256": "65d0d5cd73cf3eca905f58dfd4dc3397d49b19905dc34a101aa4fc0440070ae1",
+    "bytes": 8129
+  },
+  {
+    "file": "2026-10-31_Refund_Policy_cn.md",
+    "sha256": "7c25ce1c29974fa8af8b71445612a103d766d9f7c88fec2c6732cba8958d58da",
+    "bytes": 4690
+  },
+  {
+    "file": "2026-10-31_Refund_Policy_en.md",
+    "sha256": "fa9fd535cfedb76fa6dddb959e2df16a5b7f156863efaadd77226abe62b5bfa9",
+    "bytes": 5027
+  },
+  {
+    "file": "2026-10-31_Summary_of_Changes_cn.md",
+    "sha256": "394f17b1fdb1242bf2d490a78f004bdf69fb3e5895868059045a163068a49443",
+    "bytes": 1496
+  },
+  {
+    "file": "2026-10-31_Summary_of_Changes_en.md",
+    "sha256": "389da90791cc398ffa66398ae9eebf98863413af35f64a957e8395acd09e204f",
+    "bytes": 1552
+  },
+  {
+    "file": "2026-10-31_Terms_of_Service_cn.md",
+    "sha256": "203e64f5db8b0d209f3113fd73061b38cb4be06939485e935b4989ac95ddf1c9",
+    "bytes": 10658
+  },
+  {
+    "file": "2026-10-31_Terms_of_Service_en.md",
+    "sha256": "81f1c96cb40eecffb18a65aaf7fae38c5361868a204bc336fa93f23d3db8ae85",
+    "bytes": 11204
+  }
+]

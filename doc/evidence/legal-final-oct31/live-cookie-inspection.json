@@ -1,0 +1,21 @@
+{
+  "cookies": [
+    {
+      "name": "__dpl",
+      "session": false,
+      "remainingSeconds": 604498
+    },
+    {
+      "name": "__cf_bm",
+      "session": false,
+      "remainingSeconds": 1798
+    }
+  ],
+  "storageKeys": {
+    "local": [
+      "siteLang"
+    ],
+    "session": []
+  },
+  "GoogleAnalyticsRequests": []
+}
