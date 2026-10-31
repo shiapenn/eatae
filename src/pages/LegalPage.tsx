@@ -121,6 +121,22 @@ export default function LegalPage() {
                   <p className="text-sm text-muted-foreground">
                     {t.legal.effectiveDate}: {localizedContent.effectiveDate}
                   </p>
+                  <Select value={selected.id} onValueChange={handleVersionChange}>
+                    <SelectTrigger
+                      aria-label={t.legal.selectVersion}
+                      className="w-full sm:w-auto sm:min-w-[220px] h-8 text-xs"
+                    >
+                      <SelectValue placeholder={t.legal.selectVersion} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {versions.map((v) => (
+                        <SelectItem key={v.id} value={v.id} className="text-xs">
+                          {formatVersion(v.id)}
+                          {v.id === latestId && ` (${t.legal.latest})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </header>
 
