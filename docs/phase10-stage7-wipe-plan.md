@@ -30,3 +30,16 @@ Inventory Storage API recursively, not only metadata rows. Prior snapshot: `menu
 After the transaction/Storage manifest is approved and executed, use a new throwaway menu to verify one new Menu Pass purchase and a fresh subscription create new customer/subscription references, fulfill once, grant current resolver access and appear in the correct account UI. Confirm no old pending session/reference can replay into the clean account. Sandbox/live environment and purchase authority must be explicitly selected at that future gate; this plan creates **no checkout** now and does not bypass owner-performed live Stage 8 verification. Verify every retained user can sign in with profile/role/free limits/zero usage intact.
 
 Financial retention and active sandbox subscription handling must be explicitly resolved before execution; this plan does not cancel/refund anything. SQL and Storage are not atomic together: persist an approved exact-path operation manifest, perform retry-safe Storage removal, then validate SQL postconditions; failures require reporting/reconciliation, never synthetic success.
+
+## Read-only per-account inventory, October 31, 2026 02:52 UTC
+
+Counts are metadata queries, not permission to execute a wipe. Export counts use mapped Storage metadata owner prefixes, not a privileged recursive Storage API dry run.
+
+| Kept account | Admin | Menus | Recipes | Purchases | Subscription rows | Usage rows | Export files |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| info@eatae.xyz | yes | 7 | 28 | 0 | 1 | 1 | 0 |
+| info.shiapenn@gmail.com | no | 20 | 80 | 7 | 1 | 1 | 30 |
+| kr.shiapenn@gmail.com | no | 4 | 20 | 0 | 1 | 1 | 1 |
+| valtteripenn@gmail.com | no | 2 | 8 | 0 | 1 | 1 | 0 |
+
+Global read-only postcheck: **4 users, 33 menus, 136 recipes, 7 purchases, 33 Storage objects, 0 scheduled jobs**. No row was changed. Reinventory at the separately authorized execution gate; figures can change through normal owner use.
