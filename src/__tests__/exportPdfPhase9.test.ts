@@ -61,7 +61,8 @@ describe("Phase 9: client card sanitation", () => {
   it("removes scripts, handlers and remote URLs but keeps data textures", () => {
     const out = sanitizeClientPageHtml(
       `<div onclick="x()" style="background-image:url('data:image/png;base64,AA')"><script>alert(1)</script><img src="https://evil/x.png"><span style="background:url(https://evil/y)">ok</span></div>`
-    )!;
+    );
+    expect(out).not.toBeNull();
     expect(out).not.toMatch(/script|onclick|evil/);
     expect(out).toContain("data:image/png;base64,AA");
     expect(out).toContain("ok");
@@ -72,31 +73,29 @@ describe("Phase 9: Chinese glyphs are embedded", () => {
   const fakeFetcher =
     (failCjk = false): FontFetcher =>
     async (url) => {
-      const isCss = url.startsWith("https://fonts.googleapis.com");
-      const fail = failCjk && url.includes("Noto+Serif+SC");
+      const fail = failCjk && url.includes("noto-serif-sc");
       return {
         ok: !fail,
-        headers: { get: () => (isCss ? "text/css" : "font/woff2") },
-        text: async () =>
-          `@font-face { font-family: '${decodeURIComponent(url.split("family=")[1].split(":")[0]).replace(/\+/g, " ")}'; src: url(https://fonts.gstatic.com/l/font?kit=${encodeURIComponent(url.slice(-8))}) format('woff2'); }`,
-        arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+        headers: { get: () => "font/woff2" },
+        text: async () => "",
+        arrayBuffer: async () => new TextEncoder().encode("wOF2fixture").buffer,
       };
     };
 
   it("embeds a Noto Serif SC face covering every Chinese character", async () => {
     const html = buildRecipePageHtml(dish, { dishIndex: 0, totalDishes: 1, language: "zh" });
-    const fonts = await buildEmbeddedFontCss(html, fakeFetcher());
+    const fonts = await buildEmbeddedFontCss(html, fakeFetcher(), "https://eatae.xyz");
     expect(fonts.missing).toEqual([]);
     expect(fonts.css).toContain("Noto Serif SC");
-    expect(fonts.css).not.toContain("fonts.gstatic.com");
+    expect(fonts.css).not.toMatch(/https?:/);
     for (const ch of collectCodePoints("金汤南瓜羹慢火熬煮").cjk) {
-      expect(fonts.css).toContain(`U+${ch.codePointAt(0)!.toString(16).toUpperCase()}`);
+      expect(fonts.css).toContain(`U+${ch.codePointAt(0)?.toString(16).toUpperCase()}`);
     }
   });
 
   it("reports missing Chinese glyphs when the CJK font cannot be embedded", async () => {
     const html = buildRecipePageHtml(dish, { dishIndex: 0, totalDishes: 1, language: "zh" });
-    const fonts = await buildEmbeddedFontCss(html, fakeFetcher(true));
+    const fonts = await buildEmbeddedFontCss(html, fakeFetcher(true), "https://eatae.xyz");
     expect(fonts.missing).toContain("Noto Serif SC");
     expect(fonts.css).not.toContain("Noto Serif SC");
   });

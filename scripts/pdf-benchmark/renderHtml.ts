@@ -11,9 +11,8 @@
  *  - `probe` — fidelity/request-blocking probe (see probeHtml).
  *
  * ## Modification Guide
- * - Fonts load from Google Fonts here, matching today's app behavior. When
- *   fonts are self-hosted (plan §5.9.4), swap the <link> tags for inlined
- *   @font-face rules — the rest of the harness is unaffected.
+ * - Font subsets are first-party assets inlined into each fixture; all renderer
+ *   network requests remain blocked, matching production PDF isolation.
  */
 
 import { buildMenuHtml } from "../../src/lib/pdf/menuTemplate";
@@ -21,12 +20,17 @@ import { buildDishHtml } from "../../src/lib/pdf/dishTemplate";
 import { buildRenderSpec } from "../../src/lib/pdf/renderSpec";
 import { STANDARD_TEMPLATES } from "../../src/lib/pdf/templates";
 import type { BenchmarkFixture } from "./fixtures";
+import { readFileSync } from "node:fs";
+import { LOCAL_FONT_FACES } from "../../supabase/functions/_shared/export/font-manifest";
+import { fontRangeContains, visibleText } from "../../supabase/functions/_shared/export/fonts";
 
-const FONT_LINKS = `
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-`;
+function embeddedFonts(body: string): string {
+  const chars = [...new Set(visibleText(body))];
+  return LOCAL_FONT_FACES.filter(face => chars.some(ch => {
+    const cp = ch.codePointAt(0);
+    return cp !== undefined && fontRangeContains(face.unicodeRange, cp);
+  })).map(face => `@font-face { font-family: '${face.family}'; font-weight: ${face.weight}; font-style: ${face.style}; font-display: swap; unicode-range: ${face.unicodeRange}; src: url(data:font/woff2;base64,${readFileSync(`public${face.path}`).toString("base64")}) format('woff2'); }`).join("\n");
+}
 
 function shell(title: string, body: string): string {
   return `<!DOCTYPE html>
@@ -34,8 +38,8 @@ function shell(title: string, body: string): string {
 <head>
 <meta charset="utf-8" />
 <title>${title}</title>
-${FONT_LINKS}
 <style>
+${embeddedFonts(body)}
   @page { size: A4; margin: 0; }
   html, body { margin: 0; padding: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
