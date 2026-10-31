@@ -27,9 +27,7 @@ export const legalTypes: LegalType[] = ["terms", "privacy", "cookies", "ai-discl
 const FILE_RE = /^\.\/versions\/([^/]+)\/(\d{4}-\d{2}-\d{2})\.(en|zh)\.json$/;
 
 /** Groups version files per document and language, newest first. */
-export function buildLegalVersions(
-  files: Record<string, { default: LegalBody }>
-): LegalVersionMap {
+export function buildLegalVersions(files: Record<string, { default: LegalBody }>): LegalVersionMap {
   const out = Object.fromEntries(
     legalTypes.map((t) => [t, { en: [] as LegalVersion[], zh: [] as LegalVersion[] }])
   ) as LegalVersionMap;

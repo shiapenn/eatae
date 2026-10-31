@@ -76,7 +76,10 @@ describe("legal version contracts", () => {
     for (const doc of legalTypes)
       for (const lang of ["en", "zh"] as const) {
         const html = renderToStaticMarkup(
-          createElement(LegalText, { text: legalContent[doc][lang].content.markdown, markdown: true })
+          createElement(LegalText, {
+            text: legalContent[doc][lang].content.markdown,
+            markdown: true,
+          })
         );
         for (const href of html.matchAll(/href="(mailto:[^"]+)"/g))
           expect(href[1]).toBe(CONTACT_HREF);

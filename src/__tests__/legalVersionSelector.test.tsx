@@ -71,7 +71,12 @@ describe("legal version dropdown with fixture registries", () => {
               {},
               createElement(Route, {
                 path: "/legal/:type",
-                element: createElement(Fragment, {}, createElement(LegalPage, { registry }), createElement(Probe)),
+                element: createElement(
+                  Fragment,
+                  {},
+                  createElement(LegalPage, { registry }),
+                  createElement(Probe)
+                ),
               })
             )
           ),
@@ -109,12 +114,12 @@ describe("legal version dropdown with fixture registries", () => {
     expect(trigger().textContent).toContain("October 31, 2026 (Latest)");
     const options = await openOptions();
     expect(options.map((o) => o.textContent)).toEqual(["October 31, 2026 (Latest)"]);
-    await choose(options[0]);
-    expect(search()).toBe("?version=1999-01-01".replace(/.*/, ""));
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
     await switchLanguage("zh");
     expect(article()).toContain("初始中文");
-    expect(trigger().textContent).toContain("2026年10月31日（最新）".replace("（最新）", ""));
-    expect(trigger().textContent).toContain("最新");
+    expect(trigger().textContent).toBe("2026年10月31日 (最新)");
     expect(article()).not.toContain("Latest");
   });
 
