@@ -20,12 +20,12 @@ export function splitDocuments(source: string): Record<DocumentType, string> {
   ])) as Record<DocumentType, string>;
 }
 
-export interface SourceSection { number: number; title: string; body: string }
+export interface SourceSection { number: string; title: string; body: string }
 export function sections(markdown: string): SourceSection[] {
-  const matches = [...markdown.matchAll(/^#{1,6}\s+(?:\*\*)?(\d+)\.\s+([^\n]+)$/gm)];
+  const matches = [...markdown.matchAll(/^#{1,6}\s+(?:\*\*)?(\d+(?:\.\d+)?)\.?\s+([^\n]+)$/gm)];
   // Normalized document titles have no section number.
   return matches.map((match, i) => ({
-    number: Number(match[1]),
+    number: match[1],
     title: match[2].replace(/\*\*$/, ""),
     body: markdown.slice((match.index ?? 0) + match[0].length, matches[i + 1]?.index ?? markdown.length).trim(),
   }));
@@ -35,7 +35,7 @@ export function listCount(body: string) {
 }
 export function normalizeDocument(source: string, type: DocumentType, language: "en" | "zh") {
   let text = source.replace(/\r\n/g, "\n");
-  text = text.replace(/^#{1,2}\s+(?:\*\*)?\d+\.\s+([^\n]+)/, "# $1");
+  text = text.replace(/^#{1,2}\s+(?:\*\*)?\d+\.\s+([^\n]+)/, (_, title: string) => `# ${title.replace(/\*\*$/, "")}`);
   text = text.replace(/^(#{1,6})\s+(?:\*\*)?(\d+(?:\.\d+)?)\.?(\s+.+)$/gm,
     (_, _level, number: string, title: string) => `${number.includes(".") ? "###" : "##"} ${number}${number.includes(".") ? "" : "."}${title.replace(/\*\*$/, "")}`);
   text = text.replace(/^\*\*(\d+\.\d+\s+.+)\*\*$/gm, "### $1");
