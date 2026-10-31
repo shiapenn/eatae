@@ -39,4 +39,10 @@ The menu is **Hearth of London Autumn**, already shared and saved. Straits Spice
 - Deployed purge/feedback functions; purge live log `2026-10-31T03:57:34Z [purge-menu-exports v=phase10-v1] request`, anonymous gateway401, ordinary user403. Feedback anonymous401. New export font reader deployment follows first-party font publication to avoid a font-asset gap.
 - Main push and all three new GitHub jobs (quality, database safeguards, browser/audit) unavailable: repository API404 and no GitHub credential. Platform-managed source synchronization is not independently verified main. No manual stateful Git command.
 
-Published-site network verification and final source hash are recorded in the handover after the single publication.
+## Single-publication verification — 04:01 UTC
+
+The first probe saw old content during deployment. A subsequent fresh browser check of the same single publication confirmed Home requests **no third-party domains**, Pricing and Hearth of London Autumn request **Lovable Cloud only**, all observed local fonts return200 and the Build Stamp remains visible. No page errors. Raw sanitized before/local/published request records and PDF font inspection are saved in `doc/evidence/local-fonts-export-cleanup/`.
+
+After verifying first-party CJK files return actual WOFF2 bytes, deployed `export-menu` (submitted source SHA256 `bac00e7c41c5225feea5b526e40051c3486d9fa8fd911bc8596e07ff56e0cc56`); anonymous request401. The production font adapter was exercised with real published assets independently of the export handler: all3 families,9 CJK characters,0 missing fonts,1,765,153 embedded CSS bytes. No render/upload/export/usage write occurred. Actual authenticated production PDF download is intentionally unverified because it would write Storage/possibly quota;14 copied local browser PDFs are the no-write verification.
+
+No migrations or live-data changes. Product/evidence source snapshot `5a9739f113945ba60fa5956cc4de68ec7682e195`; final documentation commit/main synchronization/three GitHub jobs remain UNVERIFIED. Push cannot be performed with the available GitHub access, and no manual stateful Git command was run.
