@@ -149,6 +149,35 @@ describe("check-subscription reconciliation handler", () => {
 });
 
 describe("delete-account best-effort exports", () => {
+  it("fails before any account cleanup or identity deletion if the atomic menu DELETE fails", async () => {
+    const deleteUser = vi.fn(async () => ({ error: null }));
+    const tables: string[] = [];
+    const storageFrom = vi.fn();
+    const db = {
+      auth: {
+        getUser: async () => ({ data: { user: { id: "owner" } }, error: null }),
+        admin: { deleteUser },
+      },
+      storage: { from: storageFrom },
+      from: (table: string) => {
+        tables.push(table);
+        return query({ data: null, error: table === "saved_menus" ? { code: "XX000" } : null });
+      },
+    };
+    const { handler } = loadHandler("delete-account", db);
+    const response = await handler(
+      new Request("http://localhost/delete", {
+        method: "POST",
+        headers: { Authorization: "Bearer test-only" },
+        body: JSON.stringify({ feedback: ["privacy"] }),
+      })
+    );
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ code: "menu_deletion_failed" });
+    expect(tables).toEqual(["subscriptions", "saved_menus"]);
+    expect(storageFrom).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
   for (const failure of ["list", "remove"] as const)
     it(`continues to auth account deletion when Storage ${failure} fails`, async () => {
       const deleteUser = vi.fn(async () => ({ error: null }));

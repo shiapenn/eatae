@@ -68,15 +68,9 @@ export function CancellationModal({
   // Get tier-specific benefits text
   const getBenefitsText = () => {
     if (subscription.tier === "home_chef") {
-      return (
-        t.cancellation?.homeChefBenefits ||
-        "20 generations/week, 40 saved menus, and 10 clean PDFs/week"
-      );
+      return t.cancellation.homeChefBenefits;
     }
-    return (
-      t.cancellation?.proHostBenefits ||
-      "50 generations/week, 100 saved menus, 20 clean PDFs/week, and 3× speed"
-    );
+    return t.cancellation.proHostBenefits;
   };
 
   // Get after-cancellation text

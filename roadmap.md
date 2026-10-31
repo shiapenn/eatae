@@ -1,5 +1,14 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Current-only legal and product correction (2026-10-31)
+
+- [x] Product first: menu DELETE failure blocks account cleanup; export failures non-blocking; quota copy/config/tests corrected. 505 unit/7 opt-in skipped,2 browser tests, guards/lint/format/audit/automatic preview pass.
+- [x] Current-only EN/ZH texts, owner-authorized sentences, bilingual parity/shared contacts; archive/hash/selector/scaffold tools and obsolete legal screenshot evidence removed. Uploaded sources retained unchanged.
+- [x] One-page changed-sentence diff shown before publication; delete-account deployed, anonymous401 and phase10-v1 log verified. Local20 language checks/5 reloads at1440x900 pass, stamp retained.
+- [x] Published once; eatae.xyz passed20 language cases/5 reloads across all five legal pages at1440x900, correct dates/contact links/no selector/editor notes/errors/overflow and retained stamp. No live data writes/jobs/wipe/external users/evidence bundles.
+- [ ] Main push/three fresh Actions unverified: CLI returns accepted6631ef5 with empty checks; no push interface or GitHub credential. Platform-managed source synchronization only; handover last.
+- [ ] Repository-wide lint fails on3 unrelated existing script errors (generateTexturePng unused type; safeguards two any types). Required source-only lint passes; no unrelated script edits authorized. Seven opt-in database/settings tests remain skipped.
+
 ## Final Legal revision (received 2026-10-31)
 
 - [x] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.

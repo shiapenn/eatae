@@ -1,15 +1,8 @@
-import { useParams, useNavigate, Link, useLocation, useSearchParams } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useParams, Navigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import {
-  legalRegistry,
-  legalTypes,
-  latestLegalVersion,
-  isSuperseded,
-  type LegalType,
-} from "@/content/legal/registry";
+import { legalContent, legalTypes, type LegalType } from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
@@ -17,65 +10,15 @@ import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { Seo } from "@/components/Seo";
 import { LEGAL_SEO, ROUTE_SEO } from "@/config/seo";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
-  const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { language, t } = useLanguage();
   const { user } = useAuth();
 
   const legalType = type as LegalType;
-  const versions = legalRegistry[legalType]?.[language] || [];
-  const latestVersion = versions.length ? latestLegalVersion(versions).id : "";
-
-  const [selectedVersion, setSelectedVersion] = useState(
-    searchParams.get("version") || latestVersion
-  );
-
-  useEffect(() => {
-    const versionParam = searchParams.get("version");
-    if (versionParam && versions.some((v) => v.id === versionParam)) {
-      setSelectedVersion(versionParam);
-    } else {
-      setSelectedVersion(latestVersion);
-    }
-  }, [searchParams, latestVersion, versions]);
-
-  const handleVersionChange = (version: string) => {
-    setSelectedVersion(version);
-    if (version === latestVersion) {
-      searchParams.delete("version");
-    } else {
-      searchParams.set("version", version);
-    }
-    setSearchParams(searchParams);
-  };
-
-  const entry = versions.find((v) => v.id === selectedVersion) || versions[0];
-  const content = entry?.content;
-
-  if (!content) {
-    navigate("/");
-    return null;
-  }
-
-  const localizedContent = content;
-  const versionDate = (date: string) =>
-    new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${date}T00:00:00Z`));
+  const localizedContent = legalContent[legalType]?.[language];
+  if (!localizedContent) return <Navigate to="/" replace />;
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
@@ -149,33 +92,9 @@ export default function LegalPage() {
                   <p className="text-sm text-muted-foreground">
                     {t.legal.lastUpdated}: {localizedContent.lastUpdated}
                   </p>
-                  {versions.length > 0 && (
-                    <Select value={selectedVersion} onValueChange={handleVersionChange}>
-                      <SelectTrigger
-                        aria-label={t.legal.selectVersion}
-                        className="w-full sm:w-auto sm:min-w-[260px] min-h-8 h-auto text-xs text-left"
-                      >
-                        <SelectValue placeholder={t.legal.selectVersion} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {versions.map((v) => (
-                          <SelectItem key={v.id} value={v.id} className="text-xs">
-                            {versionDate(v.effectiveDate)}{" "}
-                            {versions.filter((other) => other.effectiveDate === v.effectiveDate)
-                              .length > 1 && `· r${v.revision ?? 1} `}
-                            {v.id === latestVersion && (
-                              <span className="ml-1 text-primary">({t.legal.latest})</span>
-                            )}
-                            {isSuperseded(v, versions) && (
-                              <span className="ml-1 text-muted-foreground">
-                                ({t.legal.superseded})
-                              </span>
-                            )}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+                  <p className="text-sm text-muted-foreground">
+                    {t.legal.effectiveDate}: {localizedContent.effectiveDate}
+                  </p>
                 </div>
               </header>
 

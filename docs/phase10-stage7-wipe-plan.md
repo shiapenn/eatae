@@ -19,7 +19,7 @@ Recheck every public FK and trigger before execution; do not disable constraints
 
 ## Preserve configuration and legal data
 
-Keep `app_settings` **including all billing price/product keys and values**, offer/limit/copy/sharing settings, `app_settings_history`, `option_catalog`, `option_policy_versions`, `option_policy_current`, all plan/tier configuration and migrations/journals/reference seeds. Account-specific sandbox identifiers are cleared; global billing settings are **not** wiped or silently cleared. Their settings-only live replacement is a separate Stage 8 gate in `stripe-go-live.md`. Historical audit values/actors remain unchanged. Preserve all immutable legal JSON, version-lock, registry/source Markdown; no live legal table exists. Preserve bucket configuration/policies and renderer/fonts. Production has no `payment_events`/`export_jobs`.
+Keep `app_settings` **including all billing price/product keys and values**, offer/limit/copy/sharing settings, `app_settings_history`, `option_catalog`, `option_policy_versions`, `option_policy_current`, all plan/tier configuration and migrations/journals/reference seeds. Account-specific sandbox identifiers are cleared; global billing settings are **not** wiped or silently cleared. Their settings-only live replacement is a separate Stage 8 gate in `stripe-go-live.md`. Historical audit values/actors remain unchanged. Preserve current bilingual legal JSON and uploaded source Markdown; no live legal table exists. Preserve bucket configuration/policies and renderer/fonts. Production has no `payment_events`/`export_jobs`.
 
 ## Storage plan
 

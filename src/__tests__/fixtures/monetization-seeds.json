@@ -21,8 +21,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "5 menu generations/week • 10 saved menus • 2 clean PDFs/week",
-        "zh": "每周 5 次菜单生成 • 10 个保存菜单 • 每周 2 个无水印 PDF"
+        "en": "5 menu generations/week • No PDF exports • Unlimited saved menus",
+        "zh": "每周 5 次菜单生成 • 无 PDF 导出 • 保存菜单不限量"
       },
       "constraints": {
         "max_length": 4000,
@@ -65,8 +65,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "20 generations/week • 40 saved menus • 10 clean PDFs/week",
-        "zh": "每周 20 次生成 • 40 个保存菜单 • 每周 10 个无水印 PDF"
+        "en": "20 generations/week • 10 clean PDFs/week • Unlimited saved menus",
+        "zh": "每周 20 次菜单生成 • 每周 10 个无水印 PDF • 保存菜单不限量"
       },
       "constraints": {
         "max_length": 4000,
@@ -285,8 +285,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "50 generations/week • 100 saved menus • 20 clean PDFs/week • 3× speed",
-        "zh": "每周 50 次生成 • 100 个保存菜单 • 每周 20 个无水印 PDF • 3× 速度"
+        "en": "50 generations/week • 20 clean PDFs/week • Unlimited saved menus • 3× speed",
+        "zh": "每周 50 次菜单生成 • 每周 20 个无水印 PDF • 保存菜单不限量 • 3× 速度"
       },
       "constraints": {
         "max_length": 4000,
@@ -1473,8 +1473,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "10 saved menus",
-        "zh": "10 个保存菜单"
+        "en": "Unlimited saved menus",
+        "zh": "保存菜单不限量"
       },
       "constraints": {
         "max_length": 4000,
@@ -1649,8 +1649,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "40 saved menus",
-        "zh": "40 个保存菜单"
+        "en": "Unlimited saved menus",
+        "zh": "保存菜单不限量"
       },
       "constraints": {
         "max_length": 4000,
@@ -1825,8 +1825,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "100 saved menus",
-        "zh": "100 个保存菜单"
+        "en": "Unlimited saved menus",
+        "zh": "保存菜单不限量"
       },
       "constraints": {
         "max_length": 4000,
@@ -1957,8 +1957,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "2 watermarked PDFs/week",
-        "zh": "每周 2 个带水印 PDF"
+        "en": "No PDF exports",
+        "zh": "无 PDF 导出"
       },
       "constraints": {
         "max_length": 4000,
@@ -2309,8 +2309,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "Or upgrade to Pro Host annual for unlimited everything.",
-        "zh": "或升级到专业大厨年付享受无限一切。"
+        "en": "Or upgrade to Pro Host annual for 50 menu generations and 20 PDF exports per week.",
+        "zh": "或升级到专业大厨年付享受每周 50 次菜单生成和 20 次 PDF 导出。"
       },
       "constraints": {
         "max_length": 4000,
@@ -3417,8 +3417,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "You've used your 2 weekly PDF exports. Upgrade to Home Chef for 10 clean exports per week.",
-        "zh": "您已使用完本周的 2 个 PDF 导出。升级到家庭小厨每周可导出 10 个无水印 PDF。"
+        "en": "Free does not include PDF exports. Home Chef includes 10 clean PDF exports per week.",
+        "zh": "免费计划不包含 PDF 导出。家庭小厨每周可导出 10 个无水印 PDF。"
       },
       "constraints": {
         "max_length": 4000,
@@ -3477,8 +3477,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
-        "zh": "您本周已用完 10 个 PDF 导出。升级到专业大厨每周可导出 20 个。"
+        "en": "You've used 10 PDF exports this week. Pro Host includes 20 exports per week.",
+        "zh": "您本周已用完 10 次 PDF 导出。专业大厨每周可导出 20 次。"
       },
       "constraints": {
         "max_length": 4000,

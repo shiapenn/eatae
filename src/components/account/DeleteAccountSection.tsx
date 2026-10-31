@@ -5,6 +5,7 @@
 // State C: Post-billing period or free tier (enabled)
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Loader2, Trash2 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -145,6 +146,13 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
       });
 
       if (response.error) {
+        const detail = await response.error.context?.json?.().catch(() => null);
+        if (detail?.code === "menu_deletion_failed") {
+          toast.error(t.deleteAccount.menuDeletionFailed);
+          setIsDeleting(false);
+          setShowConfirmDialog(false);
+          return;
+        }
         throw new Error(response.error.message || "Failed to delete account");
       }
 
@@ -155,6 +163,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
       window.location.href = "/?deleted=true";
     } catch (error) {
       console.error("Error deleting account:", error);
+      toast.error(t.deleteAccount.deletionFailed);
       setIsDeleting(false);
       setShowConfirmDialog(false);
     }

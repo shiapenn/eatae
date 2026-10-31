@@ -1,3 +1,6 @@
+// ## Modification Guide
+// Menu deletion is the blocking first write; export cleanup is logged and best effort.
+// Keep subscription eligibility before writes and test failures with mocked services only.
 // Delete Account Edge Function
 // Handles secure account deletion with:
 // 1. Subscription eligibility verification
@@ -108,6 +111,24 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // One atomic database DELETE must succeed before any other deletion/cleanup.
+    const { error: menusError } = await supabaseAdmin
+      .from("saved_menus")
+      .delete()
+      .eq("user_id", userId);
+
+    if (menusError) {
+      console.error(`[delete-account v=${EXPORT_CLEANUP_VERSION}] Menu removal failed`);
+      return new Response(
+        JSON.stringify({
+          code: "menu_deletion_failed",
+          error:
+            "Your menus could not be removed. Your account has not been deleted. Please try again.",
+        }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Step 2: Record feedback (optional)
     if (body.feedback && body.feedback.length > 0) {
       const feedbackData = {
@@ -141,16 +162,6 @@ Deno.serve(async (req: Request) => {
 
     // Step 3: Delete user data (cascade will handle related records)
     // Order matters due to foreign key constraints
-
-    // Delete saved menus
-    const { error: menusError } = await supabaseAdmin
-      .from("saved_menus")
-      .delete()
-      .eq("user_id", userId);
-
-    if (menusError) {
-      console.error("Error deleting saved menus:", menusError);
-    }
 
     // Delete usage counters
     const { error: usageError } = await supabaseAdmin
