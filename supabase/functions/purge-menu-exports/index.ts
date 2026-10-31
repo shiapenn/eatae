@@ -2,17 +2,17 @@
  * ## Modification Guide
  * Policy: gateway JWT + server service credential + shared CRON_SECRET.
  * Logic: dry-run by default; no schedule or menu/purchase/ledger mutations.
- * Data: Storage API; lookup errors abort, unknown paths stay untouched.
+ * Data: Storage created_at and exports.retention_days; lookup errors abort,
+ * unknown paths stay untouched, individual removal failures do not stop others.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
   EXPORT_CLEANUP_VERSION,
-  listExportObjects,
-  orphanExportObjects,
-  removeExportObjects,
   serviceCleanupAuthorized,
 } from "../_shared/menu-export-cleanup.ts";
+import { runExportCleanup } from "../_shared/export-retention.ts";
+import type { SettingsRow } from "../_shared/settings.ts";
 Deno.serve(async (req) => {
   const json = (body: Record<string, unknown>, status = 200) =>
     new Response(JSON.stringify({ ...body, version: EXPORT_CLEANUP_VERSION }), {
@@ -46,26 +46,27 @@ Deno.serve(async (req) => {
     if (!url || !key) throw new Error("configuration_unavailable");
     const db = createClient(url, key, { auth: { persistSession: false } }),
       storage = db.storage.from("menu-exports");
-    const paths = await listExportObjects(storage);
+    const { data: settingRows, error: settingsError } = await db
+      .from("app_settings")
+      .select("key,value,version")
+      .eq("key", "exports.retention_days");
+    if (settingsError || !settingRows) throw new Error("export_settings_unavailable");
+    const settings = new Map<string, SettingsRow>(
+      settingRows.map((row) => [row.key, row as SettingsRow])
+    );
     const findExisting = async (ids: string[]) => {
       const { data, error } = await db.from("saved_menus").select("id").in("id", ids);
       if (error || !data) throw new Error("menu_existence_unavailable");
       return new Set(data.map((m) => m.id));
     };
-    const first = await orphanExportObjects(paths, findExisting),
-      dryRun = body.dryRun !== false;
-    const final = dryRun ? first : await orphanExportObjects(first.orphanPaths, findExisting);
-    const removed = dryRun ? 0 : await removeExportObjects(storage, final.orphanPaths);
-    console.log(
-      `[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] scanned=${paths.length} candidates=${final.orphanPaths.length} skipped=${first.skippedUnmapped} removed=${removed} dryRun=${dryRun}`
+    const report = await runExportCleanup(
+      { storage, existingMenus: findExisting, settings },
+      body.dryRun !== false
     );
-    return json({
-      dryRun,
-      scanned: paths.length,
-      candidates: final.orphanPaths.length,
-      skippedUnmapped: first.skippedUnmapped,
-      removed,
-    });
+    console.log(
+      `[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] scanned=${report.scanned} candidates=${report.candidates} skipped=${report.skippedUnmapped} removed=${report.removed} failed=${report.failed} retention_days=${report.retentionDays} dryRun=${report.dryRun}`
+    );
+    return json(report);
   } catch {
     console.warn(
       `[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] cleanup unavailable; no absence inferred from errors`

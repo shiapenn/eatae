@@ -5,11 +5,12 @@
  * Data: Storage API only; lookup errors never imply a missing menu.
  */
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const EXPORT_CLEANUP_VERSION = "phase9-restore-v1";
+export const EXPORT_CLEANUP_VERSION = "phase10-v1";
 export interface StorageEntry {
   name: string;
   id?: string | null;
   metadata?: unknown;
+  created_at?: string | null;
 }
 export interface ExportStorage {
   list(
@@ -32,8 +33,18 @@ export function exportPathMenu(path: string): { userId: string; menuId: string }
   return { userId: p[0], menuId: p[1] };
 }
 export async function listExportObjects(storage: ExportStorage, prefix = ""): Promise<string[]> {
+  return (await listExportObjectMetadata(storage, prefix)).map((object) => object.path);
+}
+export interface ExportObject {
+  path: string;
+  created_at: string | null;
+}
+export async function listExportObjectMetadata(
+  storage: ExportStorage,
+  prefix = ""
+): Promise<ExportObject[]> {
   const pending = [prefix],
-    files: string[] = [];
+    files: ExportObject[] = [];
   while (pending.length) {
     const folder = pending.pop();
     if (folder === undefined) break;
@@ -48,7 +59,7 @@ export async function listExportObjects(storage: ExportStorage, prefix = ""): Pr
         if (!item.name || item.name.includes("/") || item.name === "." || item.name === "..")
           throw new Error("invalid_storage_entry");
         const path = folder ? `${folder}/${item.name}` : item.name;
-        if (item.id || item.metadata) files.push(path);
+        if (item.id || item.metadata) files.push({ path, created_at: item.created_at ?? null });
         else pending.push(path);
       }
       if (data.length < 100) break;

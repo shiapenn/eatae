@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Local fonts and age-based export cleanup (2026-10-31)
+
+- [x] Record before/after third-party requests on Home, Pricing and existing shared Hearth of London Autumn; private Straits unavailable to current browser account, no data changed.
+- [x] Remove feedback IP lookup, bundle113 site font faces and preserve embedded PDF fonts; CI source guard and14 multilingual PDF samples.
+- [x] Settings-driven created_at retention, default dry-run report and independent deletion failures; boundary/actual-handler tests pass. No cleanup invoked.
+- [x]494 unit/7 skipped,2 browser tests and automatic build pass; purge/feedback/export-menu deployed. One publication confirmed on eatae.xyz; Home no third-party domains, Pricing/shared menu Lovable Cloud only. Stamp retained, no live data changes or scheduling.
+- [x] Main/three hosted Actions unavailable (API404/no credential); report local source separately.494 unit/7 skipped,2 browser, standard guards/audit/automatic build pass. No migrations or live data changes.
+
 ## Corrected bilingual October revisions and legal prework (2026-10-31)
 
 - [x] Supplied drafts copied byte-identically; historical Privacy r1 preserved. Earlier full Chinese upload unrecoverable; explicitly labeled r1 snapshot saved as superseded draft, not original facsimile. Structure-only normalization/editor-note exclusion complete.

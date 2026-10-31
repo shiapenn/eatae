@@ -1,19 +1,13 @@
 /**
  * ## Modification Guide
- * Design: PDF options live in renderers.ts. Logic: keep the temporary font-CDN
- * exceptions identical for local and hosted runs. Data: inline fonts in Phase 5
- * so production rendering can deny all network requests.
+ * Design: PDF options live in renderers.ts. Logic: local/hosted runs deny all
+ * external renderer requests. Data: first-party font subsets are inlined.
  */
-export const REJECT_NETWORK_PATTERN =
-  "^https?://(?!(?:fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)(?:/|$))";
+export const REJECT_NETWORK_PATTERN = "^https?://";
 export function requestAllowed(raw: string): boolean {
   try {
     const url = new URL(raw);
-    return (
-      url.protocol === "data:" ||
-      (url.protocol === "https:" &&
-        ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname))
-    );
+    return url.protocol === "data:";
   } catch {
     return false;
   }

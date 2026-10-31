@@ -9,7 +9,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/__tests__/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: ["src/__tests__/recipeModalBrowser.test.ts"],
+    exclude: [
+      "src/__tests__/recipeModalBrowser.test.ts",
+      "src/__tests__/localFontsBrowser.test.ts",
+    ],
     coverage: {
       reporter: ["text", "lcov"],
       include: ["src/hooks/**", "src/lib/**"],

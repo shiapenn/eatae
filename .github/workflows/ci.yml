@@ -46,6 +46,9 @@ jobs:
       - name: No runtime Stripe environment IDs
         run: bun run scripts/monetization/checkBillingIds.ts
 
+      - name: No external IP or Google-hosted font sources
+        run: bun run scripts/checkExternalSources.ts
+
       - name: Immutable legal version history
         env:
           LEGAL_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
