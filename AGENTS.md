@@ -1,5 +1,6 @@
 # Architecture rules
 
+- Subdirectories may have their own AGENTS.md (e.g. src/content/legal); read it before changing files there.
 - Menu generation consumes weekly quota through the service-only `consume_usage_quota_for` RPC using the verified JWT subject; database or transport failures are service failures, never quota exhaustion, so hardening cannot create false paywalls.
 - Rate-limit upserts target the named database uniqueness constraint to avoid collisions between PL/pgSQL output parameters and column names while preserving atomic global counters.
 - Quota adapters test production logic without runtime globals.
@@ -11,7 +12,7 @@
 - Shared settings/event adapters remain runtime-independent and fail closed; events accept only allowlisted scalar metadata, never recipes or raw form input.
 - Generation provenance is server-stamped from request-bound model, settings/policy versions and measured latency at atomic persistence; clones and non-request rows explicitly retain unavailable generation-time measurements.
 - Admin monetization shell reuses existing table, tabs, dialog and button primitives and lazy admin locale resources; Phase 7 adds editing and guided Stripe price sync.
-- PDF renderers block external requests and embed local subsets; preserve Retry-After without 4xx retries, never logging credential URLs or raw errors.
+- PDF rendering uses a swappable primary/fallback interface with queued pacing, fallback on primary throttling/timeouts and preserved Retry-After without 4xx retries; renderers block external requests and never log credential URLs or raw errors.
 - Generated menu persistence is atomic and service-only: overview whitelists enter saved_menus, recipes enter client-inaccessible menu_recipes, and clients read recipe/teaser content exclusively through the fresh server resolver.
 - Public menu reads require explicit is_shared consent, omit input_data and owner identifiers, and clone recipes server-side without transferring purchases; no client ownership or recipe writes.
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
@@ -24,7 +25,6 @@
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
-- Production PDF rendering uses a swappable primary/fallback interface with queued pacing, Retry-After handling and fallback on primary throttling/timeouts; typography and exact-page validation belong to Phase 5.
 
 - Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.
 - Privileged database safeguards run against a disposable Postgres that replays every repository migration over a shim mirroring hosted roles and default privileges; replayed functions, grants and policies were verified identical to hosted, so no hosted grant is widened for tests.
@@ -37,6 +37,5 @@
 - Account deletion first atomically deletes menus; failure stops cleanup. Export failures are non-blocking. Orphan cleanup fails closed; FK-race recovery and retention safeguards remain.
 - Purchased Menus alone reads paid joins. Receipt clicks synchronously open a tab, fetch once with expanded charge, and cache in mounted memory only. Shared deletion UI/cache prevents drift; owner-deleted permanent removal preserves receipts with best-effort export cleanup. Restore is RPC-only.
 - Update doc/eatae-monetization-modernization-handover.md last when status, architecture, config, tests, risks or open items change; report the resulting commit verified or UNVERIFIED pending sync.
-- Legal texts are dated bilingual version files whose filename date is the only date/version source; pages render title, dates and version dropdown, bodies start at section 1. Pre-launch edits overwrite the current entry, post-launch edits add dated entries. Parity and header-free bodies tested; contacts in src/config/contact.ts.
 - LanguageProvider commits locale/bundle together through the dynamic loader; deduplicated requests and cancellation prevent stale commits and mixed-language pages.
 - Fontsource generates local font files/CSS/edge metadata; PDFs embed public-site subsets, refusing missing fonts. Feedback region is browser-language metadata, never external IP lookup.
