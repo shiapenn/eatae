@@ -114,7 +114,13 @@ export default function LegalPage() {
                 <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
                   {localizedContent.title}
                 </h1>
-                <div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {t.legal.lastUpdated}: {localizedContent.lastUpdated}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t.legal.effectiveDate}: {localizedContent.effectiveDate}
+                  </p>
                   <Select value={selected.id} onValueChange={handleVersionChange}>
                     <SelectTrigger
                       aria-label={t.legal.selectVersion}
