@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Current-only legal and product correction (2026-10-31)
+
+- [ ] Product first: block account deletion before all cleanup if menu DELETE fails; export failures remain non-blocking; correct quota strings and tests.
+- [ ] Current-only EN/ZH legal texts, owner-authorized sentence changes, bilingual parity and shared contacts; remove archives/hash/selector/scaffold tools.
+- [ ] Show one-page changed-sentence diff before single publication; deploy delete-account, verify five pages/language switch at1440x900, retain stamp.
+- [ ] No live data writes, jobs, wipe, external users or evidence bundles. Main/three hosted jobs report only verified facts; handover last.
+
 ## Final Legal revision (received 2026-10-31)
 
 - [x] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.
