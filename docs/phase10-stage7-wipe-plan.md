@@ -51,3 +51,7 @@ Reviewable script: `docs/phase10-stage7-wipe.sql` (not executed). Delete targets
 ## Execution, October 31, 2026 (CONFIRM WIPE)
 
 SQL part done: backup snapshot (migration `0022_stage7_pre_wipe_backup.sql`), then one transaction; all postchecks passed. Storage export removal, the Stripe sandbox subscription and the orphan rows remain open as listed in the dry run.
+
+## Cleanup completion, October 31, 2026 08:15 UTC
+
+Owner-authorized follow-up: 3 orphan plan rows and 1 orphan usage row deleted in one checked transaction. App Stripe key confirmed test mode; kr.shiapenn's sandbox subscription canceled immediately (webhook processed `subscription.deleted`, row now free); both sandbox customers deleted. All 31 export files removed by a temporary admin-gated function reusing the shared cleanup, then the function and its source were deleted. Backup rows emptied; dropping the empty backup schema waits for the owner's breaking-migration permission. Final: 4 users/profiles, admin role, 0 wiped rows, 0 exports, 0 Stripe IDs, settings fingerprint unchanged.
