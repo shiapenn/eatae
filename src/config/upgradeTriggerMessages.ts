@@ -55,7 +55,7 @@ export const TRIGGER_MESSAGES = {
       `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations every week`,
       "Full recipes with techniques and tips",
       `${USAGE_LIMITS.home_chef.weeklyPdfLimit} clean PDF exports per week`,
-      `${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus in your library`,
+      "Unlimited saved menus in your library",
     ],
     valuePropKeys: [
       "upgradeTriggers.menuLimit.prop1",
@@ -113,10 +113,10 @@ export const TRIGGER_MESSAGES = {
   saved_menus_limit: {
     title: "Save More Menus",
     titleKey: "upgradeTriggers.savedMenus.title",
-    description: `You've reached your ${USAGE_LIMITS.free.savedMenuLimit} saved menu limit. Upgrade to Home Chef for up to ${USAGE_LIMITS.home_chef.savedMenuLimit} saved menus.`,
+    description: "All plans include unlimited saved menus.",
     descriptionKey: "upgradeTriggers.savedMenus.description",
     valueProps: [
-      `Save up to ${USAGE_LIMITS.home_chef.savedMenuLimit} menus in your library`,
+      "Unlimited saved menus in your library",
       "Organize and access from any device",
       "Build your personal recipe collection",
       "Never lose a menu you love",
@@ -127,7 +127,7 @@ export const TRIGGER_MESSAGES = {
       "upgradeTriggers.savedMenus.prop3",
       "upgradeTriggers.savedMenus.prop4",
     ],
-    ctaText: "Upgrade for More Storage",
+    ctaText: "Got it!",
     ctaKey: "upgradeTriggers.savedMenus.cta",
     refundNote: true,
   },
@@ -178,7 +178,7 @@ export const TRIGGER_MESSAGES = {
   power_user_detection: {
     title: "You're Using Eatae Like a Pro!",
     titleKey: "upgradeTriggers.powerUser.title",
-    description: "Upgrade to unlock your full creative potential with unlimited features.",
+    description: "Upgrade for higher weekly menu generation and PDF export limits.",
     descriptionKey: "upgradeTriggers.powerUser.description",
     valueProps: [
       "Seamless integration of all advanced features",
@@ -204,7 +204,7 @@ export const TRIGGER_MESSAGES = {
     valueProps: [
       `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports per week`,
       "Priority generation (3× speed)",
-      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
+      "Unlimited saved menus",
       "Perfect for frequent entertainers",
     ],
     valuePropKeys: [
@@ -218,12 +218,12 @@ export const TRIGGER_MESSAGES = {
     refundNote: true,
   },
   saved_menus_capacity: {
-    title: "Menu Library Full",
+    title: "Your Menu Library",
     titleKey: "upgradeTriggers.savedCapacity.title",
-    description: `You've saved ${USAGE_LIMITS.home_chef.savedMenuLimit} menus! Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus.`,
+    description: "All plans include unlimited saved menus.",
     descriptionKey: "upgradeTriggers.savedCapacity.description",
     valueProps: [
-      `${USAGE_LIMITS.pro_host.savedMenuLimit} saved menus`,
+      "Unlimited saved menus",
       "Never delete a menu again",
       "Complete menu organization",
       "Access from any device",
@@ -234,7 +234,7 @@ export const TRIGGER_MESSAGES = {
       "upgradeTriggers.savedCapacity.prop3",
       "upgradeTriggers.savedCapacity.prop4",
     ],
-    ctaText: "Upgrade for More Storage",
+    ctaText: "Got it!",
     ctaKey: "upgradeTriggers.savedCapacity.cta",
     refundNote: true,
   },
@@ -242,10 +242,10 @@ export const TRIGGER_MESSAGES = {
     title: "You're a Power User!",
     titleKey: "upgradeTriggers.proPatter.title",
     description:
-      "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
+      `Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week.`,
     descriptionKey: "upgradeTriggers.proPattern.description",
     valueProps: [
-      "Unlimited everything",
+      `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week`,
       "Priority generation (3× speed)",
       "Professional toolkit for serious entertainers",
       "Best value for high-volume users",

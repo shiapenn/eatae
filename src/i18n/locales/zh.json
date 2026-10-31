@@ -108,9 +108,9 @@
     "resetsMonday": "每周一凌晨 12 点 (UTC) 重置",
     "storageNote": "您账户中的总保存菜单（不会重置）",
     "nextRenewal": "下次续期",
-    "freeFeatures": "每周 5 次菜单生成 • 10 个保存菜单 • 每周 2 个无水印 PDF",
-    "homeChefFeatures": "每周 20 次生成 • 40 个保存菜单 • 每周 10 个无水印 PDF",
-    "proHostFeatures": "每周 50 次生成 • 100 个保存菜单 • 每周 20 个无水印 PDF • 3× 速度",
+    "freeFeatures": "每周 5 次菜单生成 • 无 PDF 导出 • 保存菜单不限量",
+    "homeChefFeatures": "每周 20 次菜单生成 • 每周 10 个无水印 PDF • 保存菜单不限量",
+    "proHostFeatures": "每周 50 次菜单生成 • 每周 20 个无水印 PDF • 保存菜单不限量 • 3× 速度",
     "menuGenerations": "菜单生成",
     "pdfExports": "PDF 导出",
     "savedMenus": "保存菜单",
@@ -569,9 +569,6 @@
     "cookies": "Cookie",
     "aiDisclaimer": "AI 免责声明",
     "refund": "退款政策",
-    "selectVersion": "选择版本",
-    "latest": "最新",
-    "superseded": "已被替代",
     "allRightsReserved": "版权所有。",
     "legalLinks": "法律链接",
     "lastUpdated": "最后更新",
@@ -591,7 +588,8 @@
     "termsOfService": "服务条款",
     "privacyPolicy": "隐私政策",
     "iAm16OrOlder": "我确认我已年满16岁",
-    "pleaseAcceptTerms": "请接受条款以继续"
+    "pleaseAcceptTerms": "请接受条款以继续",
+    "effectiveDate": "生效日期"
   },
   "navigation": {
     "loginToViewMenus": "登录以查看您的菜单",
@@ -640,7 +638,7 @@
     "switchToAnnual": "切换到年付",
     "andSave18": "并节省18%的",
     "subscription": "订阅",
-    "orUpgradeToProHost": "或升级到专业大厨年付享受无限一切。",
+    "orUpgradeToProHost": "或升级到专业大厨年付享受每周 50 次菜单生成和 20 次 PDF 导出。",
     "tiers": {
       "free": "免费",
       "homeChef": "家庭小厨",
@@ -649,15 +647,15 @@
     "features": {
       "teaserRecipes": "食谱预览（仅展示）",
       "freeMenusPerWeek": "每周 5 次菜单生成",
-      "watermarkedPdf": "每周 2 个带水印 PDF",
-      "freeSavedMenus": "10 个保存菜单",
+      "watermarkedPdf": "无 PDF 导出",
+      "freeSavedMenus": "保存菜单不限量",
       "fullRecipes": "包含技巧的完整食谱",
       "homeChefMenusPerWeek": "每周 20 次菜单生成",
       "homeChefCleanPdfs": "每周 10 个无水印 PDF 导出",
-      "homeChefSavedMenus": "40 个保存菜单",
+      "homeChefSavedMenus": "保存菜单不限量",
       "proHostMenusPerWeek": "每周 50 次菜单生成",
       "proHostCleanPdfs": "每周 20 个无水印 PDF 导出",
-      "proHostSavedMenus": "100 个保存菜单",
+      "proHostSavedMenus": "保存菜单不限量",
       "premiumOptions": "高级烹饪方式与偏好定制",
       "proHostSpeed": "3 倍生成速度"
     },
@@ -679,15 +677,15 @@
     "directionDowngrade": "降级",
     "directionSwitch": "切换",
     "valuePropHomeChefMenus": "每周 20 次菜单生成",
-    "valuePropHomeChefSaved": "40 个保存菜单",
+    "valuePropHomeChefSaved": "保存菜单不限量",
     "valuePropHomeChefPdfs": "每周 10 个无水印 PDF",
     "valuePropProHostMenus": "每周 50 次菜单生成",
-    "valuePropProHostSaved": "100 个保存菜单",
+    "valuePropProHostSaved": "保存菜单不限量",
     "valuePropProHostPdfs": "每周 20 个无水印 PDF",
     "valueProp3xSpeed": "3× 生成速度",
     "valuePropFreeMenus": "每周 5 次菜单生成",
-    "valuePropFreeSaved": "10 个保存菜单",
-    "valuePropFreePdfs": "每周 2 个带水印 PDF",
+    "valuePropFreeSaved": "保存菜单不限量",
+    "valuePropFreePdfs": "无 PDF 导出",
     "tipsFreeToHomeChefAnnual": "以 **$6.58/月** 获得家庭小厨全部功能（**比月付节省$16**）。",
     "tipsFreeToHomeChefMonthly": "家庭小厨功能立即激活。现在支付按比例计算的金额，然后 **$7.99/月**。",
     "tipsFreeToProHostAnnual": "适合高级用户：以 **$14.08/月** 获得所有功能（**每年节省$25**）。",
@@ -698,10 +696,10 @@
     "tipsHomeChefAnnualToProAnnual": "以 **$14.08/月** 获得所有专业大厨功能（**每年节省$25**）。将于 **{date}** 计费 **$169**。",
     "tipsHomeChefAnnualToProMonthly": "专业大厨功能现在开始。今天支付按比例计算的费用，然后 **$16.99/月**。无长期承诺。",
     "tipsHomeChefAnnualToMonthly": "您目前支付 **$6.58/月**。切换到月付需 **$7.99/月（$95.88/年）**——每年更贵，但可随时取消。",
-    "tipsHomeChefToFree": "您将失去每周20次生成、40个保存菜单和无水印PDF导出。当前权益将持续到 **{date}**。",
+    "tipsHomeChefToFree": "免费计划每周可生成 5 次菜单，无 PDF 导出。保存菜单仍不限量。当前权益持续至 **{date}**。",
     "tipsProHostAnnualToMonthly": "您正在节省 **20%**（**$14.08/月**）。切换到月付需 **$16.99/月（$203.88/年）**——更贵，但更灵活。",
     "tipsProHostMonthlyToAnnual": "保留所有专业大厨功能 **$14.08/月**——年付节省 **20%**。",
-    "tipsProHostToHomeChef": "您将失去100个保存菜单、每周 20 个 PDF 和 3× 速度。更改将于 **{date}** 生效；在此之前保留专业大厨权益。",
+    "tipsProHostToHomeChef": "家庭小厨每周可生成 20 次菜单和导出 10 个无水印 PDF。保存菜单仍不限量。变更于 **{date}** 生效。",
     "tipsProHostToFree": "您将失去所有高级功能。专业大厨访问权限将保留到您的付费期结束 **{date}**。"
   },
   "cancellation": {
@@ -729,9 +727,9 @@
     "keepSubscription": "保留我的计划",
     "cancelAnyway": "仍然取消",
     "viewRefundPolicy": "查看完整退款政策",
-    "homeChefBenefits": "每周 20 次生成、40 个保存菜单和每周 10 个无水印 PDF",
-    "proHostBenefits": "每周 50 次生成、100 个保存菜单、每周 20 个无水印 PDF 和 3× 速度",
-    "afterThatFreePlan": "之后，您的账户将切换到免费计划（每周 5 次生成、10 个保存菜单、带水印 PDF）。",
+    "homeChefBenefits": "每周 20 次生成、保存菜单不限量和每周 10 个无水印 PDF",
+    "proHostBenefits": "每周 50 次生成、保存菜单不限量、每周 20 个无水印 PDF 和 3× 速度",
+    "afterThatFreePlan": "之后，您的账户将切换到免费计划（每周 5 次菜单生成、无 PDF 导出、保存菜单不限量）。",
     "afterThatUnlessDifferent": "之后，您将转为免费计划，除非您选择其他套餐。",
     "allDataRemains": "您所有保存的菜单和历史记录将保留。",
     "annualSavingsNudge": "您每年节省$25。想要切换到月付而不是取消吗？",
@@ -757,7 +755,7 @@
       "prop1": "每周 20 次菜单生成",
       "prop2": "包含技巧和小贴士的完整食谱",
       "prop3": "每周 10 个无水印 PDF 导出",
-      "prop4": "菜单库中 40 个保存菜单",
+      "prop4": "菜单库中 保存菜单不限量",
       "cta": "升级到家庭小厨"
     },
     "recipeAccess": {
@@ -771,7 +769,7 @@
     },
     "pdfLimit": {
       "title": "导出更多 PDF",
-      "description": "您已使用完本周的 2 个 PDF 导出。升级到家庭小厨每周可导出 10 个无水印 PDF。",
+      "description": "免费计划不包含 PDF 导出。家庭小厨每周可导出 10 个无水印 PDF。",
       "prop1": "每周 10 个无水印 PDF 导出",
       "prop2": "专业 A4 模板",
       "prop3": "打印就绪的格式",
@@ -779,13 +777,13 @@
       "cta": "升级获取更多 PDF"
     },
     "savedMenus": {
-      "title": "保存更多菜单",
-      "description": "您已达到 10 个保存菜单限制。升级到家庭小厨可保存最多 40 个菜单。",
-      "prop1": "在您的菜单库中保存最多 40 个菜单",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
+      "prop1": "保存菜单不限量",
       "prop2": "整理并从任何设备访问",
       "prop3": "建立您的个人食谱收藏",
       "prop4": "永不丢失您喜爱的菜单",
-      "cta": "升级获取更多存储"
+      "cta": "知道了！"
     },
     "complexPrefs": {
       "title": "高级饮食需求",
@@ -807,7 +805,7 @@
     },
     "powerUser": {
       "title": "您正在像专业人士一样使用Eatae！",
-      "description": "升级解锁您的全部创意潜力，享受无限功能。",
+      "description": "升级解锁您的全部创意潜力，享受更高的每周菜单生成和 PDF 导出限额。",
       "prop1": "无缝整合所有高级功能",
       "prop2": "创意无限制",
       "prop3": "完整访问食谱和技巧",
@@ -816,26 +814,26 @@
     },
     "pdfCapacity": {
       "title": "需要更多PDF？",
-      "description": "您本周已用完 10 个 PDF 导出。升级到专业大厨每周可导出 20 个。",
+      "description": "您本周已用完 10 次 PDF 导出。专业大厨每周可导出 20 次。",
       "prop1": "每周 20 个无水印 PDF 导出",
       "prop2": "优先生成（3× 速度）",
-      "prop3": "100 个保存菜单",
+      "prop3": "保存菜单不限量",
       "prop4": "非常适合经常室客的用户",
       "cta": "升级到专业大厨"
     },
     "savedCapacity": {
-      "title": "菜单库已满",
-      "description": "您已保存 40 个菜单！升级到专业大厨获取 100 个保存菜单。",
-      "prop1": "100 个保存菜单",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
+      "prop1": "保存菜单不限量",
       "prop2": "再也不用删除菜单",
       "prop3": "完整菜单整理",
       "prop4": "从任何设备访问",
-      "cta": "升级获取更多存储"
+      "cta": "知道了！"
     },
     "proPattern": {
       "title": "您是超级用户！",
-      "description": "您持续达到家庭小厨限制。升级到专业大厨享受无限一切。",
-      "prop1": "一切无限",
+      "description": "您持续达到家庭小厨限制。升级到专业大厨享受每周 50 次菜单生成和 20 次 PDF 导出。",
+      "prop1": "每周 50 次菜单生成和 20 次 PDF 导出",
       "prop2": "优先生成（3× 速度）",
       "prop3": "专业室客工具包",
       "prop4": "高频用户最佳价值",
@@ -847,8 +845,8 @@
       "cta": "知道了！"
     },
     "proHostTotalLimit": {
-      "title": "您已达到存储上限。",
-      "description": "您的菜单库已满！要保存新菜单，请尝试删除一些不再需要的旧菜单。",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
       "cta": "知道了！"
     },
     "maybeLater": "稍后再说"
@@ -856,7 +854,7 @@
   "upgrade": {
     "freePdfLimit": {
       "title": "解锁无水印PDF导出",
-      "description": "您的免费每周PDF带有水印。升级到家庭小厨每周可导出10个无水印PDF。",
+      "description": "免费计划不包含 PDF 导出。家庭小厨每周可导出 10 个无水印 PDF。",
       "prop1": "每周 10 个无水印 PDF 导出",
       "prop2": "专业 A4 模板",
       "prop3": "打印就绪的格式",
@@ -864,40 +862,40 @@
       "cta": "升级到家庭小厨"
     },
     "freeMenuLimit": {
-      "title": "解锁更多菜单",
-      "description": "您本周已达到5个菜单限制。升级到家庭小厨每周可生成20个菜单。",
+      "title": "生成更多菜单",
+      "description": "您本周已达到 5 次菜单生成上限。家庭小厨每周可生成 20 次菜单。",
       "prop1": "每周 20 次菜单生成",
       "prop2": "包含技巧和小贴士的完整食谱",
       "prop3": "每周 10 个无水印 PDF 导出",
-      "prop4": "菜单库中 40 个保存菜单",
+      "prop4": "菜单库中 保存菜单不限量",
       "cta": "升级到家庭小厨"
     },
     "freeSaveLimit": {
-      "title": "保存更多菜单",
-      "description": "您已达到10个保存菜单限制。升级到家庭小厨可保存最多40个菜单。",
-      "prop1": "在您的菜单库中保存最多 40 个菜单",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
+      "prop1": "保存菜单不限量",
       "prop2": "整理并从任何设备访问",
       "prop3": "建立您的个人食谱收藏",
       "prop4": "永不丢失您喜爱的菜单",
-      "cta": "升级到家庭小厨"
+      "cta": "知道了！"
     },
     "homeChefPdfLimit": {
       "title": "需要更多PDF？",
-      "description": "您本周已用完10个PDF导出。升级到专业大厨每周可导出20个。",
+      "description": "您本周已用完 10 次 PDF 导出。专业大厨每周可导出 20 次。",
       "prop1": "每周 20 个无水印 PDF 导出",
       "prop2": "优先生成（3× 速度）",
-      "prop3": "100 个保存菜单",
+      "prop3": "保存菜单不限量",
       "prop4": "非常适合经常室客的用户",
       "cta": "升级到专业大厨"
     },
     "homeChefSaveLimit": {
-      "title": "菜单库已满",
-      "description": "您已保存40个菜单！升级到专业大厨获取100个保存菜单。",
-      "prop1": "100 个保存菜单",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
+      "prop1": "保存菜单不限量",
       "prop2": "再也不用删除菜单",
       "prop3": "完整菜单整理",
       "prop4": "从任何设备访问",
-      "cta": "升级到专业大厨"
+      "cta": "知道了！"
     },
     "complexPrefs": {
       "title": "高级饮食需求",
@@ -919,7 +917,7 @@
     },
     "powerUser": {
       "title": "您正在像专业人士一样使用Eatae！",
-      "description": "升级解锁您的全部创意潜力，享受无限功能。",
+      "description": "升级解锁您的全部创意潜力，享受更高的每周菜单生成和 PDF 导出限额。",
       "prop1": "无缝整合所有高级功能",
       "prop2": "创意无限制",
       "prop3": "完整访问食谱和技巧",
@@ -928,26 +926,26 @@
     },
     "pdfCapacity": {
       "title": "需要更多PDF？",
-      "description": "您本周已用完9个PDF导出。升级到专业大厨每周可导出30个。",
-      "prop1": "每周 30 个无水印 PDF 导出",
+      "description": "您本周已用完 10 次 PDF 导出。专业大厨每周可导出 20 次。",
+      "prop1": "每周 20 个无水印 PDF 导出",
       "prop2": "优先生成（3× 速度）",
       "prop3": "无限保存菜单",
       "prop4": "非常适合经常室客的用户",
       "cta": "升级到专业大厨"
     },
     "savedCapacity": {
-      "title": "菜单库已满",
-      "description": "您已保存50个菜单！升级到专业大厨获取无限存储。",
-      "prop1": "无限保存菜单",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
+      "prop1": "保存菜单不限量",
       "prop2": "再也不用删除菜单",
       "prop3": "完整菜单整理",
       "prop4": "从任何设备访问",
-      "cta": "升级获取无限存储"
+      "cta": "知道了！"
     },
     "proPattern": {
       "title": "您是超级用户！",
-      "description": "您持续达到家庭小厨限制。升级到专业大厨享受无限一切。",
-      "prop1": "一切无限",
+      "description": "您持续达到家庭小厨限制。升级到专业大厨享受每周 50 次菜单生成和 20 次 PDF 导出。",
+      "prop1": "每周 50 次菜单生成和 20 次 PDF 导出",
       "prop2": "优先生成（3× 速度）",
       "prop3": "专业室客工具包",
       "prop4": "高频用户最佳价值",
@@ -959,8 +957,8 @@
       "cta": "知道了！"
     },
     "proHostTotalLimit": {
-      "title": "您已达到存储上限。",
-      "description": "您的菜单库已满！要保存新菜单，请尝试删除一些不再需要的旧菜单。",
+      "title": "您的菜单库",
+      "description": "所有计划均提供不限量的保存菜单，无需升级存储。",
       "cta": "知道了！"
     },
     "maybeLater": "稍后再说"
@@ -985,7 +983,9 @@
     "confirmDescription": "此操作不可撤销。您的所有菜单、偏好和数据将被永久删除。",
     "confirmButton": "确认删除",
     "deleting": "删除中...",
-    "successMessage": "您的账户已被永久删除。感谢您成为Eatae的一部分。"
+    "successMessage": "您的账户已被永久删除。感谢您成为Eatae的一部分。",
+    "menuDeletionFailed": "无法移除您的菜单。您的账户尚未删除，请重试。",
+    "deletionFailed": "无法完成账户删除，请重试。"
   },
   "menuFeedback": {
     "thumbsUp": "喜欢这个菜单",

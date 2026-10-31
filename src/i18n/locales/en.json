@@ -108,9 +108,9 @@
     "resetsMonday": "Resets every Monday at 12am UTC",
     "storageNote": "Total saved menus across your account (does not reset)",
     "nextRenewal": "Next renewal",
-    "freeFeatures": "5 menu generations/week • 10 saved menus • 2 clean PDFs/week",
-    "homeChefFeatures": "20 generations/week • 40 saved menus • 10 clean PDFs/week",
-    "proHostFeatures": "50 generations/week • 100 saved menus • 20 clean PDFs/week • 3× speed",
+    "freeFeatures": "5 menu generations/week • No PDF exports • Unlimited saved menus",
+    "homeChefFeatures": "20 generations/week • 10 clean PDFs/week • Unlimited saved menus",
+    "proHostFeatures": "50 generations/week • 20 clean PDFs/week • Unlimited saved menus • 3× speed",
     "menuGenerations": "Menu generations",
     "pdfExports": "PDF exports",
     "savedMenus": "Saved menus",
@@ -651,9 +651,6 @@
     "cookies": "Cookies",
     "aiDisclaimer": "AI Disclaimer",
     "refund": "Refund Policy",
-    "selectVersion": "Select version",
-    "latest": "Latest",
-    "superseded": "Superseded",
     "allRightsReserved": "All rights reserved.",
     "legalLinks": "Legal links",
     "lastUpdated": "Last Updated",
@@ -673,7 +670,8 @@
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy",
     "iAm16OrOlder": "I confirm I am 16 years or older",
-    "pleaseAcceptTerms": "Please accept the terms to continue"
+    "pleaseAcceptTerms": "Please accept the terms to continue",
+    "effectiveDate": "Effective Date"
   },
   "navigation": {
     "loginToViewMenus": "Log in to view your menus",
@@ -722,7 +720,7 @@
     "switchToAnnual": "Switch to annual billing",
     "andSave18": "and save 18% on your",
     "subscription": "subscription",
-    "orUpgradeToProHost": "Or upgrade to Pro Host annual for unlimited everything.",
+    "orUpgradeToProHost": "Or upgrade to Pro Host annual for 50 menu generations and 20 PDF exports per week.",
     "tiers": {
       "free": "Free",
       "homeChef": "Home Chef",
@@ -731,15 +729,15 @@
     "features": {
       "teaserRecipes": "Teaser recipes (preview only)",
       "freeMenusPerWeek": "5 menu generations/week",
-      "watermarkedPdf": "2 watermarked PDFs/week",
-      "freeSavedMenus": "10 saved menus",
+      "watermarkedPdf": "No PDF exports",
+      "freeSavedMenus": "Unlimited saved menus",
       "fullRecipes": "Full recipes with techniques",
       "homeChefMenusPerWeek": "20 menu generations/week",
       "homeChefCleanPdfs": "10 clean PDF exports/week",
-      "homeChefSavedMenus": "40 saved menus",
+      "homeChefSavedMenus": "Unlimited saved menus",
       "proHostMenusPerWeek": "50 menu generations/week",
       "proHostCleanPdfs": "20 clean PDF exports/week",
-      "proHostSavedMenus": "100 saved menus",
+      "proHostSavedMenus": "Unlimited saved menus",
       "premiumOptions": "Premium methods & preferences",
       "proHostSpeed": "3× generation speed"
     },
@@ -761,15 +759,15 @@
     "directionDowngrade": "Downgrade",
     "directionSwitch": "Switch",
     "valuePropHomeChefMenus": "20 menu generations/week",
-    "valuePropHomeChefSaved": "40 saved menus",
+    "valuePropHomeChefSaved": "Unlimited saved menus",
     "valuePropHomeChefPdfs": "10 clean PDFs/week",
     "valuePropProHostMenus": "50 menu generations/week",
-    "valuePropProHostSaved": "100 saved menus",
+    "valuePropProHostSaved": "Unlimited saved menus",
     "valuePropProHostPdfs": "20 clean PDFs/week",
     "valueProp3xSpeed": "3× generation speed",
     "valuePropFreeMenus": "5 menu generations/week",
-    "valuePropFreeSaved": "10 saved menus",
-    "valuePropFreePdfs": "2 watermarked PDFs/week",
+    "valuePropFreeSaved": "Unlimited saved menus",
+    "valuePropFreePdfs": "No PDF exports",
     "tipsFreeToHomeChefAnnual": "Get full Home Chef features for **$6.58/month** (**save $16 vs monthly**).",
     "tipsFreeToHomeChefMonthly": "Home Chef features activate immediately. Pay a prorated amount now, then **$7.99/month**.",
     "tipsFreeToProHostAnnual": "Best for power users: all features at **$14.08/month** (**save $25/year**).",
@@ -780,10 +778,10 @@
     "tipsHomeChefAnnualToProAnnual": "Get all Pro Host features for **$14.08/month** (**save $25/year**). Billed **$169 on {date}**.",
     "tipsHomeChefAnnualToProMonthly": "Pro Host features start now. Pay a prorated fee today, then **$16.99/month**. No long-term commitment.",
     "tipsHomeChefAnnualToMonthly": "You're currently paying **$6.58/month**. Switching to monthly costs **$7.99/month ($95.88/year)**—more per year, but cancel anytime.",
-    "tipsHomeChefToFree": "You'll lose 20 generations/week, 40 saved menus, and 10 clean PDF exports. Current benefits continue until **{date}**.",
+    "tipsHomeChefToFree": "Free includes 5 generations/week and no PDF exports. Saved menus remain unlimited. Current benefits continue until **{date}**.",
     "tipsProHostAnnualToMonthly": "You're saving **20%** (**$14.08/month**). Switching to monthly costs **$16.99/month ($203.88/year)**—more expensive, but more flexible.",
     "tipsProHostMonthlyToAnnual": "Keep all Pro Host features at **$14.08/month**—**save 20%** with annual billing.",
-    "tipsProHostToHomeChef": "You'll lose 100 saved menus, 20 PDFs/week, and 3× speed. Change effective **{date}**; keep Pro Host until then.",
+    "tipsProHostToHomeChef": "Home Chef includes 20 generations/week and 10 clean PDFs/week. Saved menus remain unlimited. Change effective **{date}**.",
     "tipsProHostToFree": "You'll lose all premium features. Pro Host access remains active through your paid term ending **{date}**."
   },
   "cancellation": {
@@ -811,9 +809,9 @@
     "keepSubscription": "Keep My Plan",
     "cancelAnyway": "Cancel Anyway",
     "viewRefundPolicy": "View full Refund Policy",
-    "homeChefBenefits": "20 generations/week, 40 saved menus, and 10 clean PDFs/week",
-    "proHostBenefits": "50 generations/week, 100 saved menus, 20 clean PDFs/week, and 3× speed",
-    "afterThatFreePlan": "After that, your account will switch to the Free Plan (5 generations/week, 10 saved menus, watermarked PDFs).",
+    "homeChefBenefits": "20 generations/week, Unlimited saved menus, and 10 clean PDFs/week",
+    "proHostBenefits": "50 generations/week, Unlimited saved menus, 20 clean PDFs/week, and 3× speed",
+    "afterThatFreePlan": "After that, your account switches to Free (5 generations/week, no PDF exports, unlimited saved menus).",
     "afterThatUnlessDifferent": "After that, you'll move to the Free Plan unless you choose a different tier.",
     "allDataRemains": "All your saved menus and history will remain available.",
     "annualSavingsNudge": "You're saving $25/year. Want to switch to monthly instead of canceling?",
@@ -839,7 +837,7 @@
       "prop1": "20 menu generations every week",
       "prop2": "Full recipes with techniques and tips",
       "prop3": "10 clean PDF exports per week",
-      "prop4": "40 saved menus in your library",
+      "prop4": "Unlimited saved menus in your library",
       "cta": "Upgrade to Home Chef"
     },
     "recipeAccess": {
@@ -853,21 +851,21 @@
     },
     "pdfLimit": {
       "title": "Export More PDFs",
-      "description": "You've used your 2 weekly PDF exports. Upgrade to Home Chef for 10 clean exports per week.",
-      "prop1": "10 watermark-free PDF exports per week",
+      "description": "Free does not include PDF exports. Home Chef includes 10 clean PDF exports per week.",
+      "prop1": "10 clean PDF exports per week",
       "prop2": "Professional A4 templates",
       "prop3": "Print-ready formatting",
       "prop4": "Share elegant digital menu cards",
       "cta": "Upgrade for More PDFs"
     },
     "savedMenus": {
-      "title": "Save More Menus",
-      "description": "You've reached your 10 saved menu limit. Upgrade to Home Chef for up to 40 saved menus.",
-      "prop1": "Save up to 40 menus in your library",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
+      "prop1": "Unlimited saved menus",
       "prop2": "Organize and access from any device",
       "prop3": "Build your personal recipe collection",
       "prop4": "Never lose a menu you love",
-      "cta": "Upgrade for More Storage"
+      "cta": "Got it!"
     },
     "complexPrefs": {
       "title": "Advanced Dietary Needs",
@@ -889,7 +887,7 @@
     },
     "powerUser": {
       "title": "You're Using Eatae Like a Pro!",
-      "description": "Upgrade to unlock your full creative potential with unlimited features.",
+      "description": "Upgrade to unlock your full creative potential with 50 menu generations and 20 PDF exports per week.",
       "prop1": "Seamless integration of all advanced features",
       "prop2": "No limitations on creativity",
       "prop3": "Full access to recipes and techniques",
@@ -898,26 +896,26 @@
     },
     "pdfCapacity": {
       "title": "Need More PDFs?",
-      "description": "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
+      "description": "You've used 10 PDF exports this week. Pro Host includes 20 exports per week.",
       "prop1": "20 clean PDF exports per week",
       "prop2": "Priority generation (3× speed)",
-      "prop3": "100 saved menus",
+      "prop3": "Unlimited saved menus",
       "prop4": "Perfect for frequent entertainers",
       "cta": "Upgrade to Pro Host"
     },
     "savedCapacity": {
-      "title": "Menu Library Full",
-      "description": "You've saved 40 menus! Upgrade to Pro Host for 100 saved menus.",
-      "prop1": "100 saved menus",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
+      "prop1": "Unlimited saved menus",
       "prop2": "Never delete a menu again",
       "prop3": "Complete menu organization",
       "prop4": "Access from any device",
-      "cta": "Upgrade for More Storage"
+      "cta": "Got it!"
     },
     "proPattern": {
       "title": "You're a Power User!",
-      "description": "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for unlimited everything.",
-      "prop1": "Unlimited everything",
+      "description": "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for 50 menu generations and 20 PDF exports per week.",
+      "prop1": "50 menu generations and 20 PDF exports per week",
       "prop2": "Priority generation (3× speed)",
       "prop3": "Professional toolkit for serious entertainers",
       "prop4": "Best value for high-volume users",
@@ -929,8 +927,8 @@
       "cta": "Got it!"
     },
     "proHostTotalLimit": {
-      "title": "You've reached your storage limit.",
-      "description": "Your menu library is full! To save new menus, try removing some older ones you no longer need.",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
       "cta": "Got it!"
     },
     "maybeLater": "Maybe later"
@@ -938,48 +936,48 @@
   "upgrade": {
     "freePdfLimit": {
       "title": "Unlock Clean PDF Exports",
-      "description": "Your free weekly PDF has a watermark. Upgrade to Home Chef for 9 watermark-free exports per week.",
-      "prop1": "9 watermark-free PDF exports per week",
+      "description": "Free does not include PDF exports. Home Chef includes 10 clean PDF exports per week.",
+      "prop1": "10 clean PDF exports per week",
       "prop2": "Professional A4 templates",
       "prop3": "Print-ready formatting",
       "prop4": "Share elegant digital menu cards",
       "cta": "Upgrade to Home Chef"
     },
     "freeMenuLimit": {
-      "title": "Unlock Unlimited Menus",
-      "description": "You've reached your 5 menu limit this week. Upgrade to Home Chef for unlimited menu generations.",
-      "prop1": "Unlimited menu generations every week",
+      "title": "Generate More Menus",
+      "description": "You've reached 5 generations this week. Home Chef includes 20 menu generations per week.",
+      "prop1": "20 menu generations per week",
       "prop2": "Full recipes with techniques and tips",
-      "prop3": "2 clean PDF exports per week",
-      "prop4": "10 saved menus in your library",
+      "prop3": "10 clean PDF exports per week",
+      "prop4": "Unlimited saved menus in your library",
       "cta": "Upgrade to Home Chef"
     },
     "freeSaveLimit": {
-      "title": "Save More Menus",
-      "description": "You've reached your 10 saved menu limit. Upgrade to Home Chef for up to 40 saved menus.",
-      "prop1": "Save up to 10 menus in your library",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
+      "prop1": "Unlimited saved menus",
       "prop2": "Organize and access from any device",
       "prop3": "Build your personal recipe collection",
       "prop4": "Never lose a menu you love",
-      "cta": "Upgrade to Home Chef"
+      "cta": "Got it!"
     },
     "homeChefPdfLimit": {
       "title": "Need More PDFs?",
-      "description": "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
-      "prop1": "10 clean PDF exports per week",
+      "description": "You've used 10 PDF exports this week. Pro Host includes 20 exports per week.",
+      "prop1": "20 clean PDF exports per week",
       "prop2": "Priority generation (3× speed)",
-      "prop3": "40 saved menus",
+      "prop3": "Unlimited saved menus",
       "prop4": "Perfect for frequent entertainers",
       "cta": "Upgrade to Pro Host"
     },
     "homeChefSaveLimit": {
-      "title": "Menu Library Full",
-      "description": "You've saved 40 menus! Upgrade to Pro Host for 100 menus.",
-      "prop1": "100 saved menus",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
+      "prop1": "Unlimited saved menus",
       "prop2": "Never delete a menu again",
       "prop3": "Complete menu organization",
       "prop4": "Access from any device",
-      "cta": "Upgrade to Pro Host"
+      "cta": "Got it!"
     },
     "complexPrefs": {
       "title": "Advanced Dietary Needs",
@@ -1001,7 +999,7 @@
     },
     "powerUser": {
       "title": "You're Using Eatae Like a Pro!",
-      "description": "Upgrade to unlock your full creative potential with unlimited features.",
+      "description": "Upgrade to unlock your full creative potential with 50 menu generations and 20 PDF exports per week.",
       "prop1": "Seamless integration of all advanced features",
       "prop2": "No limitations on creativity",
       "prop3": "Full access to recipes and techniques",
@@ -1010,21 +1008,21 @@
     },
     "pdfCapacity": {
       "title": "Need More PDFs?",
-      "description": "You've used all 10 PDF exports this week. Upgrade to Pro Host for 20 exports per week.",
+      "description": "You've used 10 PDF exports this week. Pro Host includes 20 exports per week.",
       "prop1": "20 clean PDF exports per week",
       "prop2": "Priority generation (3× speed)",
-      "prop3": "100 saved menus",
+      "prop3": "Unlimited saved menus",
       "prop4": "Perfect for frequent entertainers",
       "cta": "Upgrade to Pro Host"
     },
     "savedCapacity": {
-      "title": "Menu Library Full",
-      "description": "You've saved 40 menus! Upgrade to Pro Host for 100 menus.",
-      "prop1": "100 saved menus",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
+      "prop1": "Unlimited saved menus",
       "prop2": "Never delete a menu again",
       "prop3": "Complete menu organization",
       "prop4": "Access from any device",
-      "cta": "Upgrade for Unlimited Storage"
+      "cta": "Got it!"
     },
     "proPattern": {
       "title": "You're a Power User!",
@@ -1041,8 +1039,8 @@
       "cta": "Got it!"
     },
     "proHostTotalLimit": {
-      "title": "You've reached your storage limit.",
-      "description": "Your menu library is full! To save new menus, try removing some older ones you no longer need.",
+      "title": "Your Menu Library",
+      "description": "All plans include unlimited saved menus; no storage upgrade is needed.",
       "cta": "Got it!"
     },
     "maybeLater": "Maybe later"
@@ -1067,7 +1065,9 @@
     "confirmDescription": "This cannot be undone. All your menus, preferences, and data will be permanently erased.",
     "confirmButton": "Confirm Deletion",
     "deleting": "Deleting...",
-    "successMessage": "Your account has been permanently deleted. Thank you for being part of Eatae."
+    "successMessage": "Your account has been permanently deleted. Thank you for being part of Eatae.",
+    "menuDeletionFailed": "Your menus could not be removed. Your account has not been deleted. Please try again.",
+    "deletionFailed": "Account deletion could not be completed. Please try again."
   },
   "menuFeedback": {
     "thumbsUp": "Like this menu",
