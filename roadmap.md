@@ -2,11 +2,12 @@
 
 ## Corrected bilingual October revisions and legal prework (2026-10-31)
 
-- [ ] Preserve supplied source drafts and superseded Chinese; normalize structures without wording/order changes; exclude editor note.
-- [ ] Add Terms/Refund October r1 and Privacy r2; preserve all archives, derive revision/latest/superseded labels and append-only locks.
-- [ ] Add strict bilingual list/section validation and legal:new scaffold; complete legal/product checklist with live read-only settings evidence.
-- [ ] Update four-account Stage 7 plan with sandbox identifier clearing, without execution.
-- [ ] Tests, one publication, bilingual desktop/mobile legal browser checks/screenshots; handover last, main/CI verified or unavailable.
+- [x] Supplied drafts copied byte-identically; historical Privacy r1 preserved. Earlier full Chinese upload unrecoverable; explicitly labeled r1 snapshot saved as superseded draft, not original facsimile. Structure-only normalization/editor-note exclusion complete.
+- [x] Terms/Refund October r1 and Privacy r2 added; all22 historical hashes unchanged,28 total; revision/latest/superseded selector and strict bilingual section/subsection lists pass.
+- [x] legal:new draft scaffold/refuse-overwrite tests and complete a–q legal/product checklist with live values/recipient/cookie evidence; Cookie/AI unchanged, all15 Chinese differing sections listed.
+- [x] Four-account Stage7 reviewed-only plan with account sandbox identifier clearing/configuration preserved and per-account counts; no execution.
+- [x] 472 unit/7 skipped, browser1, format/lint/seed/naming/billing/legal guards/high audit and automatic build pass. One publication; eatae.xyz32 result records at1440x900/375x667 verify all5 legal pages both languages, archives, latest/r1 superseded, Terms5.6/Privacy6/Refund5, contacts/reloads, no errors/overflow. First propagation probe stale, subsequent same-publication check passes.
+- [ ] Main push/three hosted Actions blocked by unavailable private GitHub access (HTTP404/no token); platform source hash reported separately, never inferred as main.
 
 ## Superseded October formatting request
 
