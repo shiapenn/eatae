@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Final Legal revision (received 2026-10-31)
+
+- [ ] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.
+- [ ] Append approved changed bilingual versions; retain all historical hashes/Privacy r1/r2; resolve differing Chinese AI draft labeled unchanged/February12.
+- [ ] Read-only legal/product/live-settings/cookie checklist and grouped Legal feedback; no product changes, data writes, jobs or wipe.
+- [ ] Legal/i18n/integrity tests and one publication with stamp; real EN/ZH desktop/mobile latest/archive/persistence/contact screenshots.
+- [ ] Report local/main hash, no migrations, three hosted CI results or unavailability; update handover last.
+
 ## Local fonts and age-based export cleanup (2026-10-31)
 
 - [x] Record before/after third-party requests on Home, Pricing and existing shared Hearth of London Autumn; private Straits unavailable to current browser account, no data changed.
