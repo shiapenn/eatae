@@ -1,0 +1,223 @@
+{
+  "terms": [
+    {
+      "section": "1",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "2",
+      "en": 6,
+      "zh": 6
+    },
+    {
+      "section": "3",
+      "en": 5,
+      "zh": 5
+    },
+    {
+      "section": "4",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "5",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "5.1",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "5.2",
+      "en": 2,
+      "zh": 2
+    },
+    {
+      "section": "5.3",
+      "en": 3,
+      "zh": 3
+    },
+    {
+      "section": "5.4",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "5.5",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "5.6",
+      "en": 10,
+      "zh": 10
+    },
+    {
+      "section": "6",
+      "en": 6,
+      "zh": 6
+    },
+    {
+      "section": "7",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "8",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "9",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "10",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "11",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "11.1",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "11.2",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "12",
+      "en": 3,
+      "zh": 3
+    },
+    {
+      "section": "13",
+      "en": 2,
+      "zh": 2
+    }
+  ],
+  "privacy": [
+    {
+      "section": "1",
+      "en": 11,
+      "zh": 11
+    },
+    {
+      "section": "2",
+      "en": 8,
+      "zh": 8
+    },
+    {
+      "section": "3",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "4",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "5",
+      "en": 7,
+      "zh": 7
+    },
+    {
+      "section": "6",
+      "en": 11,
+      "zh": 11
+    },
+    {
+      "section": "7",
+      "en": 5,
+      "zh": 5
+    },
+    {
+      "section": "8",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "9",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "10",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "11",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "12",
+      "en": 2,
+      "zh": 2
+    }
+  ],
+  "refund": [
+    {
+      "section": "1",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "2",
+      "en": 2,
+      "zh": 2
+    },
+    {
+      "section": "3",
+      "en": 2,
+      "zh": 2
+    },
+    {
+      "section": "4",
+      "en": 3,
+      "zh": 3
+    },
+    {
+      "section": "5",
+      "en": 4,
+      "zh": 4
+    },
+    {
+      "section": "6",
+      "en": 3,
+      "zh": 3
+    },
+    {
+      "section": "7",
+      "en": 3,
+      "zh": 3
+    },
+    {
+      "section": "8",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "9",
+      "en": 0,
+      "zh": 0
+    },
+    {
+      "section": "10",
+      "en": 2,
+      "zh": 2
+    }
+  ]
+}

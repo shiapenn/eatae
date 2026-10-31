@@ -1,6 +1,7 @@
 # Eatae Monetization Modernization — Task Checklist
 
 **Current Status:** Phases 8 and 9 complete; Phase 10 staged launch is current. Earlier sections are historical; the Phase 10 checklist supersedes retired-ledger/scheduling claims.  
+**October 31 legal delta:** corrected bilingual Terms/Refund October r1 and Privacy r2 published once; historical entries preserved, Privacy r1 superseded/selectable, Cookie/AI February versions unchanged. Strict legal sections/lists/locks, legal:new tooling, shared contact rendering and live desktop/mobile language/persistence checks pass. Legal/product gaps are documented in `docs/legal-gap-checklist.md`; four-account wipe plan updated but not executed. No migrations, functions, live data changes or scheduled jobs. Hosted main/three fresh CI results unavailable, not inferred from local verification.
 **Reference Documents:**
 
 - Primary Plan: [`doc/eatae-monetization-modernization-plan.md`](doc/eatae-monetization-modernization-plan.md)

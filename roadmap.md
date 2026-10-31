@@ -1,11 +1,20 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
-## October Chinese formatting / legal workflow / four-account wipe prework (2026-10-31)
+## Corrected bilingual October revisions and legal prework (2026-10-31)
+
+- [x] Supplied drafts copied byte-identically; historical Privacy r1 preserved. Earlier full Chinese upload unrecoverable; explicitly labeled r1 snapshot saved as superseded draft, not original facsimile. Structure-only normalization/editor-note exclusion complete.
+- [x] Terms/Refund October r1 and Privacy r2 added; all22 historical hashes unchanged,28 total; revision/latest/superseded selector and strict bilingual section/subsection lists pass.
+- [x] legal:new draft scaffold/refuse-overwrite tests and complete a–q legal/product checklist with live values/recipient/cookie evidence; Cookie/AI unchanged, all15 Chinese differing sections listed.
+- [x] Four-account Stage7 reviewed-only plan with account sandbox identifier clearing/configuration preserved and per-account counts; no execution.
+- [x] 472 unit/7 skipped, browser1, format/lint/seed/naming/billing/legal guards/high audit and automatic build pass. One publication; eatae.xyz32 result records at1440x900/375x667 verify all5 legal pages both languages, archives, latest/r1 superseded, Terms5.6/Privacy6/Refund5, contacts/reloads, no errors/overflow. First propagation probe stale, subsequent same-publication check passes.
+- [ ] Main push/three hosted Actions blocked by unavailable private GitHub access (HTTP404/no token); platform source hash reported separately, never inferred as main.
+
+## Superseded October formatting request
 
 - [x] Owner accepted green main 1c38e27; saved four-account keep requirement without changing live data.
 - [x] Read-only October bilingual list check: sections 1/2/4/6 have EN counts 9/7/4/10 versus ZH 6/5/3/8, even after formatting-only normalization.
-- [ ] Step 1 BLOCKED: eight English clauses have no Chinese wording in the current entry; matching list counts cannot be achieved by formatting alone without invented/repeated/split legal clauses. Requires Legal-supplied missing Chinese or owner approval to defer parity.
-- [ ] Remaining tooling/docs/inventory/publication deferred under stop-on-failure rule; no product/older-version changes, publication, migrations, wipe or scheduling.
+- [x] Prior blocker superseded by corrected complete owner-supplied Chinese file and replacement scope; preserve old entries unchanged.
+- [x] Remaining work folded into replacement task above.
 
 ## Legal versioning / language switching / launch prework (2026-10-30)
 

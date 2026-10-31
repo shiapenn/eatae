@@ -2,6 +2,21 @@
 import Markdown from "react-markdown";
 import { CONTACT_HREF, SITE_CONTACT } from "@/config/contact";
 
+function linkPlainEmails(text: string) {
+  // Skip existing Markdown links; all other email tokens become contact-setting links.
+  return text
+    .split(/(\[[^\]]*\]\([^)]*\))/g)
+    .map((part) =>
+      /^\[/.test(part)
+        ? part
+        : part.replace(
+            /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+            (email) => `[${email}](${CONTACT_HREF})`
+          )
+    )
+    .join("");
+}
+
 export function LegalText({ text, markdown = false }: { text: string; markdown?: boolean }) {
   if (markdown)
     return (
@@ -16,6 +31,14 @@ export function LegalText({ text, markdown = false }: { text: string; markdown?:
             </a>
           ),
           h3: ({ children }) => (
+            <h3 className="font-serif text-lg font-semibold text-foreground mt-6 mb-3">
+              {children}
+            </h3>
+          ),
+          h1: ({ children }) => (
+            <p className="font-serif text-xl font-semibold text-foreground mb-4">{children}</p>
+          ),
+          h2: ({ children }) => (
             <h2 className="font-serif text-xl font-semibold text-foreground mt-8 mb-3">
               {children}
             </h2>
@@ -25,7 +48,7 @@ export function LegalText({ text, markdown = false }: { text: string; markdown?:
           ol: ({ children }) => <ol className="list-decimal pl-5 space-y-2 mb-4">{children}</ol>,
         }}
       >
-        {text}
+        {linkPlainEmails(text)}
       </Markdown>
     );
   return (
