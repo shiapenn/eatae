@@ -1,4 +1,4 @@
-# Feedback for Legal — final October 31 import
+# Current Legal/product checklist — October 31, 2026
 
 Read-only checks: October31,2026 UTC. PASS supports only the stated claim; FAIL identifies a mismatch; QUESTION needs a decision or unavailable operational evidence. No product behavior/settings/data/functions/migrations changed. All5 supplied pairs become current per owner's explicit answer; all earlier versions remain immutable. Full bilingual section/list report and verbatim Chinese AI differences: `doc/evidence/legal-final-oct31/`.
 
