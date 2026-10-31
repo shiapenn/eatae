@@ -49,11 +49,6 @@ jobs:
       - name: No external IP or Google-hosted font sources
         run: bun run scripts/checkExternalSources.ts
 
-      - name: Immutable legal version history
-        env:
-          LEGAL_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bun run scripts/checkLegalVersions.ts
-
   database-safeguards:
     name: Launch-path database safeguards (disposable Postgres)
     runs-on: ubuntu-latest

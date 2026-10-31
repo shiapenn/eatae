@@ -1,5 +1,5 @@
-// Every display consumer uses the immutable registry, including signup modals.
-import { latestBilingual } from "./registry";
-export { legalRegistry, legalTypes, latestLegalVersion } from "./registry";
-export const termsContent = latestBilingual("terms");
-export const privacyContent = latestBilingual("privacy");
+// Pages and consent modals share the same current bilingual texts.
+import { legalContent } from "./registry";
+export { legalContent, legalTypes } from "./registry";
+export const termsContent = legalContent.terms;
+export const privacyContent = legalContent.privacy;

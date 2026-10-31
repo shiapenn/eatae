@@ -196,7 +196,7 @@ export function PricingSection({
                 : t.pricing?.tiers?.proHost || "Pro Host"}{" "}
               {t.pricing?.subscription || "subscription"}.
               {currentTier === "home_chef" &&
-                ` ${t.pricing?.orUpgradeToProHost || "Or upgrade to Pro Host annual for unlimited everything."}`}
+                ` ${t.pricing.orUpgradeToProHost}`}
             </AlertDescription>
           </Alert>
         )}
