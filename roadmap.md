@@ -5,8 +5,9 @@
 - [x] Preserve twelve uploaded Markdown originals with dated, no-overwrite filenames; validate dates, bilingual section/list parity and editor notes.
 - [x] Append approved changed bilingual versions; retain all historical hashes/Privacy r1/r2; resolve differing Chinese AI draft labeled unchanged/February12.
 - [x] Read-only legal/product/live-settings/cookie checklist and grouped Legal feedback; no product changes, data writes, jobs or wipe.
-- [ ] 508 unit/7 skipped,2 browser tests, integrity/format/lint/audit/automatic preview pass; local32 real EN/ZH desktop/mobile records pass. One publication and published screenshots pending; temporary database setup unavailable (missing dict_snowball), no hosted test writes.
-- [ ] Publish once and report resulting local/main hash; no migrations; three hosted CI/main sync unavailable (API404/no credential), update handover last.
+- [x] 508 unit/7 skipped,2 browser tests, integrity/format/lint/audit/automatic preview pass; one publication,32 published real EN/ZH desktop/mobile records plus76 all-version/contact cases pass; no console errors/overflow. Temporary database setup unavailable (missing dict_snowball), no hosted test writes.
+- [x] One publication confirmed, evidence saved; no migrations/data/function/jobs/product changes, stamp retained; local hash reported separately and handover updated last.
+- [ ] Main push / three hosted CI results: BLOCKED by unavailable private GitHub access (API404/no credential); platform-managed sync cannot be independently confirmed.
 
 ## Local fonts and age-based export cleanup (2026-10-31)
 

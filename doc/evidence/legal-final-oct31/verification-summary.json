@@ -21,6 +21,11 @@
     "cronJobs": 0
   },
   "databaseFreshTests": "unavailable: temporary initdb dict_snowball module missing; no hosted substitute",
-  "mainAndActions": "unavailable: private GitHub API404, no usable credential",
-  "publication": "requested once; published checks pending"
+  "mainAndActions": "unavailable: GitHub main and Actions API HTTP404; no usable credential; no manual push",
+  "publication": "requested exactly once; eatae.xyz verified across all five pages and both languages",
+  "publishedBrowserRecords": 32,
+  "publishedArchiveLanguageRecords": 76,
+  "publishedConsoleErrors": 0,
+  "publishedOverflow": false,
+  "publishedExternalDomains": []
 }
