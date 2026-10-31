@@ -4,28 +4,12 @@
  * ## Modification Guide
  * - Runtime-independent: no Deno/browser globals; the HTTP fetcher is injected so
  *   vitest exercises the same subsetting logic the edge function runs.
- * - Families: change EXPORT_FONT_FAMILIES (names must match the CSS stacks used by
- *   the client menu card and server recipe pages).
+ * - Families: regenerate font-manifest with scripts/fonts/sync.ts; names must match
+ *   the client menu card and server recipe pages.
  * - Data source: first-party /fonts assets from the configured public site. Select
  *   licensed Unicode subsets and inline data URIs; the renderer needs no network.
  */
 import { LOCAL_FONT_FACES } from "./font-manifest.ts";
-
-export interface ExportFontFamily {
-  family: string;
-  script: "latin" | "cjk";
-}
-
-export const EXPORT_FONT_FAMILIES: ExportFontFamily[] = [
-  {
-    family: "Cormorant Garamond",
-    script: "latin",
-  },
-  { family: "DM Sans", script: "latin" },
-  { family: "Noto Serif SC", script: "cjk" },
-];
-
-export const CJK_CHUNK_SIZE = 180;
 
 export type FontFetcher = (url: string) => Promise<{
   ok: boolean;
@@ -71,12 +55,6 @@ export function collectCodePoints(text: string): { latin: string[]; cjk: string[
   // Always include printable ASCII so digits/labels never fall back.
   for (let cp = 0x20; cp < 0x7f; cp++) latin.add(String.fromCodePoint(cp));
   return { latin: [...latin].sort(), cjk: [...cjk].sort() };
-}
-
-export function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
 }
 
 export function unicodeRange(chars: string[]): string {

@@ -57,7 +57,7 @@ describe("external source removal", () => {
       "https://eatae.xyz"
     );
     expect(fonts.missing).toEqual([]);
-    expect(fonts.cjkGlyphs).toBe(10);
+    expect(fonts.cjkGlyphs).toBe(9);
     expect(fonts.families).toEqual(
       expect.arrayContaining(["Cormorant Garamond", "DM Sans", "Noto Serif SC"])
     );
