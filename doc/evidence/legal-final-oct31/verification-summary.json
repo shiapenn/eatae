@@ -1,0 +1,26 @@
+{
+  "unitPassed": 508,
+  "unitSkipped": 7,
+  "browserPassed": 2,
+  "localBrowserRecords": 32,
+  "legalLocks": 38,
+  "historicalLocksUnchanged": 28,
+  "sourceOriginals": 12,
+  "sourcesByteIdentical": true,
+  "newMigrations": [],
+  "functionsDeployed": [],
+  "productChanged": false,
+  "liveDataChanged": false,
+  "jobsScheduled": false,
+  "stamp": "Eatae · 20261030-phase10-v1",
+  "readOnlyCounts": {
+    "users": 4,
+    "menus": 33,
+    "purchases": 7,
+    "exports": 31,
+    "cronJobs": 0
+  },
+  "databaseFreshTests": "unavailable: temporary initdb dict_snowball module missing; no hosted substitute",
+  "mainAndActions": "unavailable: private GitHub API404, no usable credential",
+  "publication": "requested once; published checks pending"
+}
