@@ -46,6 +46,11 @@ export function sections(markdown: string): SourceSection[] {
 export function listCount(body: string) {
   return [...body.matchAll(/^\s*(?:[-*+] |\d+[.)] )/gm)].length;
 }
+export function editorNotes(markdown: string): string[] {
+  return markdown.split("\n").filter((line) =>
+    /^\s*(?:\*{1,2}|_{1,2}|[（(])+\s*(?:注：|Note:)/i.test(line)
+  );
+}
 export function normalizeDocument(source: string, type: DocumentType, language: "en" | "zh") {
   let text = source.replace(/\r\n/g, "\n");
   text = text.replace(
@@ -118,5 +123,7 @@ export function validateBilingual(en: string, zh: string) {
     if (text.includes("•")) throw new Error("Legacy bullet characters are prohibited");
     if (/mailto:info@whateat\.xyz/i.test(text)) throw new Error("Retired contact target");
     if (text.includes(refundEditorNote)) throw new Error("Editor note cannot be published");
+    const notes = editorNotes(text);
+    if (notes.length) throw new Error(`Editor note cannot be published: ${notes.join(" | ")}`);
   }
 }

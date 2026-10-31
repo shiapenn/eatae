@@ -129,6 +129,8 @@ describe("page language round trips", () => {
     ["/legal/terms", LegalPage],
     ["/legal/privacy", LegalPage],
     ["/legal/refund", LegalPage],
+    ["/legal/cookies", LegalPage],
+    ["/legal/ai-disclaimer", LegalPage],
     ["/pricing", Pricing],
     ["/account/billing", AccountBilling],
     ["/account/purchased-menus", AccountPurchasedMenus],
