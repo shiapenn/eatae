@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { feedbackLocaleRegion } from "../_shared/feedback-location.ts";
 
 interface FeedbackRequest {
   category: "bug" | "suggestion" | "other";
@@ -9,28 +10,6 @@ interface FeedbackRequest {
   currentUrl: string;
   browserInfo: string;
   deviceInfo: string;
-}
-
-interface GeoLocation {
-  city?: string;
-  country?: string;
-}
-
-async function getLocationFromIP(ip: string): Promise<GeoLocation> {
-  try {
-    // Use ip-api.com free service for geolocation
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=city,country`);
-    if (response.ok) {
-      const data = await response.json();
-      return {
-        city: data.city || undefined,
-        country: data.country || undefined,
-      };
-    }
-  } catch (error) {
-    console.error("Failed to get location from IP:", error);
-  }
-  return {};
 }
 
 async function sendEmailNotification(feedback: {
@@ -147,13 +126,8 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Get IP for geolocation
-    const clientIP =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
-
-    const location = await getLocationFromIP(clientIP);
+    // A language-region hint only; never infer city or forward a client IP.
+    const location = feedbackLocaleRegion(req.headers.get("accept-language"));
 
     // Insert feedback into database
     const { error: insertError } = await supabase.from("feedback").insert({
