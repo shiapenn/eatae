@@ -2,10 +2,11 @@
 
 ## Current-only legal and product correction (2026-10-31)
 
-- [ ] Product first: block account deletion before all cleanup if menu DELETE fails; export failures remain non-blocking; correct quota strings and tests.
-- [ ] Current-only EN/ZH legal texts, owner-authorized sentence changes, bilingual parity and shared contacts; remove archives/hash/selector/scaffold tools.
-- [ ] Show one-page changed-sentence diff before single publication; deploy delete-account, verify five pages/language switch at1440x900, retain stamp.
-- [ ] No live data writes, jobs, wipe, external users or evidence bundles. Main/three hosted jobs report only verified facts; handover last.
+- [x] Product first: menu DELETE failure blocks account cleanup; export failures non-blocking; quota copy/config/tests corrected. 505 unit/7 opt-in skipped,2 browser tests, guards/lint/format/audit/automatic preview pass.
+- [x] Current-only EN/ZH texts, owner-authorized sentences, bilingual parity/shared contacts; archive/hash/selector/scaffold tools and obsolete legal screenshot evidence removed. Uploaded sources retained unchanged.
+- [x] One-page changed-sentence diff shown before publication; delete-account deployed, anonymous401 and phase10-v1 log verified. Local20 language checks/5 reloads at1440x900 pass, stamp retained.
+- [ ] Single publication and five published-page language checks pending; no live data writes/jobs/wipe/external users/evidence bundles.
+- [ ] Main push/three fresh Actions unverified: CLI returns accepted6631ef5 with empty checks; no push interface or GitHub credential. Platform-managed source synchronization only; handover last.
 
 ## Final Legal revision (received 2026-10-31)
 
