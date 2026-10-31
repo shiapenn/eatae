@@ -180,15 +180,11 @@
     "normalizations": [
       {
         "language": "en",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       },
       {
         "language": "zh",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       }
     ],
     "sections": [
@@ -284,13 +280,12 @@
     "normalizations": [
       {
         "language": "en",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       },
       {
         "language": "zh",
         "changes": [
+          "Converted section 4 six bullet markers to numbered markers 1–6; wording and item order unchanged",
           "Normalized final trailing newline"
         ]
       }
@@ -388,15 +383,11 @@
     "normalizations": [
       {
         "language": "en",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       },
       {
         "language": "zh",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       }
     ],
     "sections": [
@@ -464,15 +455,11 @@
     "normalizations": [
       {
         "language": "en",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       },
       {
         "language": "zh",
-        "changes": [
-          "Normalized final trailing newline"
-        ]
+        "changes": ["Normalized final trailing newline"]
       }
     ],
     "sections": [
