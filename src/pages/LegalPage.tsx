@@ -2,11 +2,7 @@ import { useParams, Navigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import {
-  legalContent,
-  legalTypes,
-  type LegalType,
-} from "@/content/legal/registry";
+import { legalContent, legalTypes, type LegalType } from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";

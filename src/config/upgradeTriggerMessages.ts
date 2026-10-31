@@ -241,8 +241,7 @@ export const TRIGGER_MESSAGES = {
   professional_pattern: {
     title: "You're a Power User!",
     titleKey: "upgradeTriggers.proPatter.title",
-    description:
-      `Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week.`,
+    description: `Upgrade to Pro Host for ${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week.`,
     descriptionKey: "upgradeTriggers.proPattern.description",
     valueProps: [
       `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week`,

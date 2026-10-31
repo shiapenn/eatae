@@ -68,13 +68,9 @@ export function CancellationModal({
   // Get tier-specific benefits text
   const getBenefitsText = () => {
     if (subscription.tier === "home_chef") {
-      return (
-        t.cancellation.homeChefBenefits
-      );
+      return t.cancellation.homeChefBenefits;
     }
-    return (
-      t.cancellation.proHostBenefits
-    );
+    return t.cancellation.proHostBenefits;
   };
 
   // Get after-cancellation text

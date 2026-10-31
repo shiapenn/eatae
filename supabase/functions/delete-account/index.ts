@@ -122,7 +122,8 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({
           code: "menu_deletion_failed",
-          error: "Your menus could not be removed. Your account has not been deleted. Please try again.",
+          error:
+            "Your menus could not be removed. Your account has not been deleted. Please try again.",
         }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

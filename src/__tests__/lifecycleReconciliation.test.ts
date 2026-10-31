@@ -165,10 +165,13 @@ describe("delete-account best-effort exports", () => {
       },
     };
     const { handler } = loadHandler("delete-account", db);
-    const response = await handler(new Request("http://localhost/delete", {
-      method: "POST", headers: { Authorization: "Bearer test-only" },
-      body: JSON.stringify({ feedback: ["privacy"] }),
-    }));
+    const response = await handler(
+      new Request("http://localhost/delete", {
+        method: "POST",
+        headers: { Authorization: "Bearer test-only" },
+        body: JSON.stringify({ feedback: ["privacy"] }),
+      })
+    );
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ code: "menu_deletion_failed" });
     expect(tables).toEqual(["subscriptions", "saved_menus"]);
