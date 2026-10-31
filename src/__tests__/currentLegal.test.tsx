@@ -3,16 +3,26 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { legalContent, legalTypes } from "@/content/legal/registry";
+import { legalContent, legalTypes, legalVersions } from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { CONTACT_HREF } from "@/config/contact";
 import { validateBilingual, editorNotes } from "../../scripts/legal/source";
 
 describe("current bilingual legal contracts", () => {
-  it("has exactly one body per document per language without revisions", () => {
-    expect(
-      readdirSync("src/content/legal/current").filter((p) => p.endsWith(".json"))
-    ).toHaveLength(10);
+  it("lists versions newest first with October 31 as the initial version", () => {
+    for (const doc of legalTypes) {
+      const files = readdirSync(`src/content/legal/versions/${doc}`);
+      expect(files).toContain("2026-10-31.en.json");
+      expect(files).toContain("2026-10-31.zh.json");
+      for (const lang of ["en", "zh"] as const) {
+        const list = legalVersions[doc][lang];
+        expect(list[list.length - 1].id).toBe("2026-10-31");
+        expect(legalContent[doc][lang]).toBe(list[0].content);
+        expect(list.map((v) => v.id)).toEqual(legalVersions[doc].en.map((v) => v.id));
+      }
+    }
+  });
+  it("latest version carries the expected dates", () => {
     for (const doc of legalTypes) {
       for (const lang of ["en", "zh"] as const) {
         const body = legalContent[doc][lang];

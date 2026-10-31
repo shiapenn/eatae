@@ -1,8 +1,8 @@
-import { useParams, Navigate, Link, useLocation } from "react-router-dom";
+import { useParams, Navigate, Link, useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { legalContent, legalTypes, type LegalType } from "@/content/legal/registry";
+import { legalVersions, legalTypes, type LegalType } from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
@@ -10,15 +10,41 @@ import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { Seo } from "@/components/Seo";
 import { LEGAL_SEO, ROUTE_SEO } from "@/config/seo";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 export default function LegalPage() {
   const { type } = useParams<{ type: string }>();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { language, t } = useLanguage();
   const { user } = useAuth();
 
   const legalType = type as LegalType;
-  const localizedContent = legalContent[legalType]?.[language];
+  const versions = legalVersions[legalType]?.[language] ?? [];
+  const latestId = versions[0]?.id;
+  const requested = searchParams.get("version");
+  const selected = versions.find((v) => v.id === requested) ?? versions[0];
+  const localizedContent = selected?.content;
   if (!localizedContent) return <Navigate to="/" replace />;
+
+  const handleVersionChange = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === latestId) next.delete("version");
+    else next.set("version", id);
+    setSearchParams(next, { replace: true });
+  };
+  const formatVersion = (id: string) =>
+    new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${id}T00:00:00Z`));
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
@@ -95,6 +121,22 @@ export default function LegalPage() {
                   <p className="text-sm text-muted-foreground">
                     {t.legal.effectiveDate}: {localizedContent.effectiveDate}
                   </p>
+                  <Select value={selected.id} onValueChange={handleVersionChange}>
+                    <SelectTrigger
+                      aria-label={t.legal.selectVersion}
+                      className="w-full sm:w-auto sm:min-w-[220px] h-8 text-xs"
+                    >
+                      <SelectValue placeholder={t.legal.selectVersion} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {versions.map((v) => (
+                        <SelectItem key={v.id} value={v.id} className="text-xs">
+                          {formatVersion(v.id)}
+                          {v.id === latestId && ` (${t.legal.latest})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </header>
 

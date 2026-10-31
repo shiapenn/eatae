@@ -671,7 +671,9 @@
     "privacyPolicy": "Privacy Policy",
     "iAm16OrOlder": "I confirm I am 16 years or older",
     "pleaseAcceptTerms": "Please accept the terms to continue",
-    "effectiveDate": "Effective Date"
+    "effectiveDate": "Effective Date",
+    "selectVersion": "Select version",
+    "latest": "Latest"
   },
   "navigation": {
     "loginToViewMenus": "Log in to view your menus",
