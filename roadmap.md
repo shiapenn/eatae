@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## October Chinese formatting / legal workflow / four-account wipe prework (2026-10-31)
+
+- [x] Owner accepted green main 1c38e27; saved four-account keep requirement without changing live data.
+- [x] Read-only October bilingual list check: sections 1/2/4/6 have EN counts 9/7/4/10 versus ZH 6/5/3/8, even after formatting-only normalization.
+- [ ] Step 1 BLOCKED: eight English clauses have no Chinese wording in the current entry; matching list counts cannot be achieved by formatting alone without invented/repeated/split legal clauses. Requires Legal-supplied missing Chinese or owner approval to defer parity.
+- [ ] Remaining tooling/docs/inventory/publication deferred under stop-on-failure rule; no product/older-version changes, publication, migrations, wipe or scheduling.
+
 ## Legal versioning / language switching / launch prework (2026-10-30)
 
 - [x] Investigate and report original legal storage, dates, contacts and failing language-switch reproduction before product edits.
