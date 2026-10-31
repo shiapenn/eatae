@@ -1,5 +1,5 @@
 /** ## Modification Guide: current-only bilingual section/list contracts and shared contacts; no hashes. */
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -29,13 +29,21 @@ describe("current bilingual legal contracts", () => {
         expect(body.lastUpdated).toBe(lang === "en" ? "October 31, 2026" : "2026 年 10 月 31 日");
         expect(body.effectiveDate).toBe(body.lastUpdated);
         expect(body).not.toHaveProperty("revision");
-        expect(body.markdown).toContain(
-          lang === "en"
-            ? "**Effective Date:** October 31, 2026"
-            : "**生效日期：** 2026 年 10 月 31 日"
-        );
+        // Structure: Title -> Version -> Body; the body never repeats title or dates.
+        expect(body.markdown).not.toMatch(/^#\s/);
+        expect(body.markdown?.split("\n")[0].trim()).not.toBe(body.title);
+        expect(body.markdown).not.toMatch(/Last Updated:|Effective Date:|最后更新日期：|生效日期：/);
       }
     }
+  });
+  it("source files store body-only markdown and the guard strips stray preambles", async () => {
+    const { stripBodyPreamble } = await import("@/content/legal/registry");
+    expect(stripBodyPreamble("# T\n\n**Last Updated:** X\n\n**生效日期：** Y\n\n## 1. A")).toBe("## 1. A");
+    for (const doc of legalTypes)
+      for (const lang of ["en", "zh"] as const) {
+        const raw = JSON.parse(readFileSync(`src/content/legal/versions/${doc}/2026-10-31.${lang}.json`, "utf8"));
+        expect(stripBodyPreamble(raw.markdown)).toBe(raw.markdown);
+      }
   });
   for (const doc of legalTypes)
     it(`${doc} keeps matching numbered sections and exact list counts`, () => {
