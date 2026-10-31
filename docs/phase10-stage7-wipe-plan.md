@@ -43,3 +43,7 @@ Counts are metadata queries, not permission to execute a wipe. Export counts use
 | valtteripenn@gmail.com  | no    | 2     | 8       | 0         | 1                 | 1          | 0            |
 
 Global read-only postcheck: **4 users, 33 menus, 136 recipes, 7 purchases, 33 Storage objects, 0 scheduled jobs**. No row was changed. Reinventory at the separately authorized execution gate; figures can change through normal owner use.
+
+## Dry run, October 31, 2026 07:50 UTC (GO STAGE 7, read-only)
+
+Reviewable script: `docs/phase10-stage7-wipe.sql` (not executed). Delete targets: 33 menus, 136 recipes, 1 menu rating, 17 events, 2 feedback, 19 generation requests, 7 paid purchases (7 session IDs, 2 payment refs), 0 payment contexts, 0 waitlist, 23 rate windows, 31 export files. Kept: 4 users/profiles, 1 admin role, 143 settings (8 billing ID keys), 119 history, 97 options, 1 policy, 2 avatars. Not targeted pending approval: 3 orphan free subscription rows and 1 orphan zeroed usage row. Blockers: kr.shiapenn's sandbox Home Chef annual subscription is still active in Stripe until 2027-10-28 (cancel at period end) and check-subscription re-links it by email, so clearing IDs alone does not reset that account; Storage removal needs the service credential.
