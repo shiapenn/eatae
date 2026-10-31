@@ -35,11 +35,11 @@ Financial retention and active sandbox subscription handling must be explicitly 
 
 Counts are metadata queries, not permission to execute a wipe. Export counts use mapped Storage metadata owner prefixes, not a privileged recursive Storage API dry run.
 
-| Kept account | Admin | Menus | Recipes | Purchases | Subscription rows | Usage rows | Export files |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| info@eatae.xyz | yes | 7 | 28 | 0 | 1 | 1 | 0 |
-| info.shiapenn@gmail.com | no | 20 | 80 | 7 | 1 | 1 | 30 |
-| kr.shiapenn@gmail.com | no | 4 | 20 | 0 | 1 | 1 | 1 |
-| valtteripenn@gmail.com | no | 2 | 8 | 0 | 1 | 1 | 0 |
+| Kept account            | Admin | Menus | Recipes | Purchases | Subscription rows | Usage rows | Export files |
+| ----------------------- | ----- | ----- | ------- | --------- | ----------------- | ---------- | ------------ |
+| info@eatae.xyz          | yes   | 7     | 28      | 0         | 1                 | 1          | 0            |
+| info.shiapenn@gmail.com | no    | 20    | 80      | 7         | 1                 | 1          | 30           |
+| kr.shiapenn@gmail.com   | no    | 4     | 20      | 0         | 1                 | 1          | 1            |
+| valtteripenn@gmail.com  | no    | 2     | 8       | 0         | 1                 | 1          | 0            |
 
 Global read-only postcheck: **4 users, 33 menus, 136 recipes, 7 purchases, 33 Storage objects, 0 scheduled jobs**. No row was changed. Reinventory at the separately authorized execution gate; figures can change through normal owner use.
