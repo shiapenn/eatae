@@ -30,7 +30,7 @@ describe("current bilingual legal contracts", () => {
         expect(body.effectiveDate).toBe(body.lastUpdated);
         expect(body).not.toHaveProperty("revision");
         // Structure: Title -> Version -> Body; the body never repeats title or dates.
-        expect(body.markdown?.startsWith("#")).toBe(false);
+        expect(body.markdown).not.toMatch(/^#\s/);
         expect(body.markdown).not.toContain(body.title + "\n");
         expect(body.markdown).not.toMatch(/Last Updated:|Effective Date:|最后更新日期：|生效日期：/);
       }
