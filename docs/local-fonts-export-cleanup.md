@@ -13,11 +13,11 @@
 
 Captured Chromium request events, not an estimated domain inventory or literal DevTools-panel screenshot. Requests were observed after full navigation/network idle; backend endpoints are reported as Lovable Cloud rather than exposing internal project URLs.
 
-| Page | Before | After (local verified) |
-| --- | --- | --- |
-| Home `/` | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only |
-| Pricing `/pricing` | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only |
-| Menu `/menu/492b7adf-0957-4589-af8c-7f38b4ec71ed` | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only |
+| Page                                              | Before                                                 | After (local verified) |
+| ------------------------------------------------- | ------------------------------------------------------ | ---------------------- |
+| Home `/`                                          | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only     |
+| Pricing `/pricing`                                | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only     |
+| Menu `/menu/492b7adf-0957-4589-af8c-7f38b4ec71ed` | fonts.googleapis.com, fonts.gstatic.com, Lovable Cloud | Lovable Cloud only     |
 
 The menu is **Hearth of London Autumn**, already shared and saved. Straits Spice and Tide exists but is private and unavailable to the injected browser account; no sharing/ownership change was made. The menu comparison used old published versus new local code on the same existing shared menu. Home/Pricing before/after used the local preview. No IP-service browser request was observed because it was a server-only feedback dependency. No Google Maps/Places interaction or feedback submission was performed. Build Stamp remains `Eatae · 20261030-phase10-v1`.
 
