@@ -4,7 +4,7 @@
 
 - [x] Strip title/date/owner lines from bodies; dates from registry filename; header-free tests per document/language.
 - [x] Single-version policy comment; fixture tests for one/two versions, ?version and language switch.
-- [ ] Fix format and 3 script lint errors; full verify; publish once; check five pages both languages at 1440x900.
+- [x] Fix format and 3 script lint errors; full verify; publish once; check five pages both languages at 1440x900.
 
 ## Current-only legal and product correction (2026-10-31)
 
