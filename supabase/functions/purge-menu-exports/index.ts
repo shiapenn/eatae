@@ -46,16 +46,23 @@ Deno.serve(async (req) => {
     if (!url || !key) throw new Error("configuration_unavailable");
     const db = createClient(url, key, { auth: { persistSession: false } }),
       storage = db.storage.from("menu-exports");
-    const { data: settingRows, error: settingsError } = await db.from("app_settings")
-      .select("key,value,version").eq("key", "exports.retention_days");
+    const { data: settingRows, error: settingsError } = await db
+      .from("app_settings")
+      .select("key,value,version")
+      .eq("key", "exports.retention_days");
     if (settingsError || !settingRows) throw new Error("export_settings_unavailable");
-    const settings = new Map<string, SettingsRow>(settingRows.map(row => [row.key, row as SettingsRow]));
+    const settings = new Map<string, SettingsRow>(
+      settingRows.map((row) => [row.key, row as SettingsRow])
+    );
     const findExisting = async (ids: string[]) => {
       const { data, error } = await db.from("saved_menus").select("id").in("id", ids);
       if (error || !data) throw new Error("menu_existence_unavailable");
       return new Set(data.map((m) => m.id));
     };
-    const report = await runExportCleanup({ storage, existingMenus: findExisting, settings }, body.dryRun !== false);
+    const report = await runExportCleanup(
+      { storage, existingMenus: findExisting, settings },
+      body.dryRun !== false
+    );
     console.log(
       `[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] scanned=${report.scanned} candidates=${report.candidates} skipped=${report.skippedUnmapped} removed=${report.removed} failed=${report.failed} retention_days=${report.retentionDays} dryRun=${report.dryRun}`
     );

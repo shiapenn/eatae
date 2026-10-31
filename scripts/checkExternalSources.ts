@@ -16,11 +16,16 @@ export function externalSourceViolations(root = "."): string[] {
   files.push(join(root, "index.html"));
   return files.flatMap((file) => {
     const text = readFileSync(file, "utf8").toLowerCase();
-    return FORBIDDEN_SOURCES.filter((term) => text.includes(term)).map((term) => `${file}: ${term}`);
+    return FORBIDDEN_SOURCES.filter((term) => text.includes(term)).map(
+      (term) => `${file}: ${term}`
+    );
   });
 }
 if (import.meta.main) {
   const violations = externalSourceViolations();
-  if (violations.length) { console.error(violations.join("\n")); process.exit(1); }
+  if (violations.length) {
+    console.error(violations.join("\n"));
+    process.exit(1);
+  }
   console.log("External IP/font runtime source guard passed");
 }

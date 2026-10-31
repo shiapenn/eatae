@@ -39,7 +39,10 @@ export interface ExportObject {
   path: string;
   created_at: string | null;
 }
-export async function listExportObjectMetadata(storage: ExportStorage, prefix = ""): Promise<ExportObject[]> {
+export async function listExportObjectMetadata(
+  storage: ExportStorage,
+  prefix = ""
+): Promise<ExportObject[]> {
   const pending = [prefix],
     files: ExportObject[] = [];
   while (pending.length) {

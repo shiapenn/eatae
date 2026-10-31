@@ -26,10 +26,17 @@ import { fontRangeContains, visibleText } from "../../supabase/functions/_shared
 
 function embeddedFonts(body: string): string {
   const chars = [...new Set(visibleText(body))];
-  return LOCAL_FONT_FACES.filter(face => chars.some(ch => {
-    const cp = ch.codePointAt(0);
-    return cp !== undefined && fontRangeContains(face.unicodeRange, cp);
-  })).map(face => `@font-face { font-family: '${face.family}'; font-weight: ${face.weight}; font-style: ${face.style}; font-display: swap; unicode-range: ${face.unicodeRange}; src: url(data:font/woff2;base64,${readFileSync(`public${face.path}`).toString("base64")}) format('woff2'); }`).join("\n");
+  return LOCAL_FONT_FACES.filter((face) =>
+    chars.some((ch) => {
+      const cp = ch.codePointAt(0);
+      return cp !== undefined && fontRangeContains(face.unicodeRange, cp);
+    })
+  )
+    .map(
+      (face) =>
+        `@font-face { font-family: '${face.family}'; font-weight: ${face.weight}; font-style: ${face.style}; font-display: swap; unicode-range: ${face.unicodeRange}; src: url(data:font/woff2;base64,${readFileSync(`public${face.path}`).toString("base64")}) format('woff2'); }`
+    )
+    .join("\n");
 }
 
 function shell(title: string, body: string): string {

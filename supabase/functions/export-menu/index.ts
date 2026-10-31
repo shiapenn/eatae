@@ -187,15 +187,31 @@ serve(async (req) => {
 
     const title = `Eatae Menu — ${overview.carteBlanche?.phrase || menuId.slice(0, 8)}`;
     const fontStart = Date.now();
-    const publicBase = requiredSetting(await repository.settings(), PUBLIC_BASE_URL_KEY, (value): value is string => {
-      if (typeof value !== "string") return false;
-      try {
-        const site = new URL(value);
-        return site.protocol === "https:" && !site.username && !site.password && !site.search && !site.hash && site.pathname === "/";
-      } catch { return false; }
-    });
-    const fonts = await buildEmbeddedFontCss(pagesHtml.join("\n"), (u) =>
-      fetch(u, { signal: AbortSignal.timeout(8000), redirect: "error" }), publicBase);
+    const publicBase = requiredSetting(
+      await repository.settings(),
+      PUBLIC_BASE_URL_KEY,
+      (value): value is string => {
+        if (typeof value !== "string") return false;
+        try {
+          const site = new URL(value);
+          return (
+            site.protocol === "https:" &&
+            !site.username &&
+            !site.password &&
+            !site.search &&
+            !site.hash &&
+            site.pathname === "/"
+          );
+        } catch {
+          return false;
+        }
+      }
+    );
+    const fonts = await buildEmbeddedFontCss(
+      pagesHtml.join("\n"),
+      (u) => fetch(u, { signal: AbortSignal.timeout(8000), redirect: "error" }),
+      publicBase
+    );
     if (fonts.missing.length) throw new Error("embedded_fonts_unavailable");
     console.log(
       `[export-menu v=${FUNCTION_VERSION}] template=${theme.id} clientCard=${Boolean(clientCard)} lang=${language} cjk_glyphs=${fonts.cjkGlyphs} font_css_bytes=${fonts.css.length} fonts_missing=${fonts.missing.join("|") || "none"} font_ms=${Date.now() - fontStart}`

@@ -80,16 +80,19 @@ export function chunk<T>(items: T[], size: number): T[][] {
 }
 
 export function unicodeRange(chars: string[]): string {
-  return chars.flatMap((c) => {
-    const cp = c.codePointAt(0);
-    return cp === undefined ? [] : [`U+${cp.toString(16).toUpperCase()}`];
-  }).join(", ");
+  return chars
+    .flatMap((c) => {
+      const cp = c.codePointAt(0);
+      return cp === undefined ? [] : [`U+${cp.toString(16).toUpperCase()}`];
+    })
+    .join(", ");
 }
 
 export function fontRangeContains(range: string, cp: number): boolean {
   return range.split(",").some((part) => {
     const [start, end] = part.trim().replace(/^U\+/i, "").split("-");
-    const low = Number.parseInt(start, 16), high = Number.parseInt(end ?? start, 16);
+    const low = Number.parseInt(start, 16),
+      high = Number.parseInt(end ?? start, 16);
     return cp >= low && cp <= high;
   });
 }
@@ -121,7 +124,11 @@ export async function buildEmbeddedFontCss(
 ): Promise<EmbeddedFonts> {
   const { latin, cjk } = collectCodePoints(visibleText(html));
   const base = new URL(publicBase);
-  if ((base.protocol !== "https:" && base.hostname !== "localhost") || base.username || base.password)
+  if (
+    (base.protocol !== "https:" && base.hostname !== "localhost") ||
+    base.username ||
+    base.password
+  )
     throw new Error("font_origin_invalid");
   const missing: string[] = [];
   const chars = [...latin, ...cjk];
@@ -133,17 +140,26 @@ export async function buildEmbeddedFontCss(
     return covered.length ? [{ face, covered }] : [];
   });
   // Unknown CJK codepoints must not silently become a renderer-system font.
-  if (cjk.some((ch) => {
-    const cp = ch.codePointAt(0);
-    return cp !== undefined && !jobs.some(({ face }) => face.family === "Noto Serif SC" && fontRangeContains(face.unicodeRange, cp));
-  })) missing.push("Noto Serif SC");
+  if (
+    cjk.some((ch) => {
+      const cp = ch.codePointAt(0);
+      return (
+        cp !== undefined &&
+        !jobs.some(
+          ({ face }) => face.family === "Noto Serif SC" && fontRangeContains(face.unicodeRange, cp)
+        )
+      );
+    })
+  )
+    missing.push("Noto Serif SC");
   const parts = await Promise.all(
     jobs.map(async ({ face, covered }) => {
       try {
         const res = await fetcher(new URL(face.path, base).href);
         if (!res.ok) throw new Error("font_binary_unavailable");
         const bytes = new Uint8Array(await res.arrayBuffer());
-        if (new TextDecoder().decode(bytes.subarray(0, 4)) !== "wOF2") throw new Error("font_binary_invalid");
+        if (new TextDecoder().decode(bytes.subarray(0, 4)) !== "wOF2")
+          throw new Error("font_binary_invalid");
         return `@font-face { font-family: '${face.family}'; font-style: ${face.style}; font-weight: ${face.weight}; font-display: swap; unicode-range: ${unicodeRange(covered)}; src: url(data:font/woff2;base64,${toBase64(bytes)}) format('woff2'); }`;
       } catch {
         missing.push(face.family);
