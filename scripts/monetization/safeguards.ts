@@ -36,7 +36,18 @@ export async function verifySafeguards() {
     max: 1,
   });
   const results: string[] = [];
-  const originals = new Map<string, any>();
+  interface SettingRow {
+    key: string;
+    value: unknown;
+    version: number;
+    constraints: { max: number };
+  }
+  const originals = new Map<string, SettingRow>();
+  const stored = (name: string): SettingRow => {
+    const row = originals.get(name);
+    assert.ok(row);
+    return row;
+  };
 
   const read = async (name: string) => {
     const r = await api.from("app_settings").select("*").eq("key", name).single();
@@ -85,15 +96,16 @@ export async function verifySafeguards() {
   try {
     assert.equal((await api.rpc("has_role", { check_role: "admin" })).data, true);
     for (const name of keys) originals.set(name, await read(name));
-    assert.equal(originals.get(keys[0]).value, true);
-    assert.equal(originals.get(keys[1]).value, true);
-    const ttl = originals.get("exports.signed_url_ttl_seconds");
+    assert.equal(stored(keys[0]).value, true);
+    assert.equal(stored(keys[1]).value, true);
+    const ttl = stored("exports.signed_url_ttl_seconds");
+    const ttlValue = Number(ttl.value);
     const count = (await history(ttl.key)).length;
-    await change(ttl.key, ttl.value - 1, ttl.version);
+    await change(ttl.key, ttlValue - 1, ttl.version);
     rejected(
       await api.rpc("update_setting", {
         p_key: ttl.key,
-        p_new_value: ttl.value - 2,
+        p_new_value: ttlValue - 2,
         p_expected_version: ttl.version,
         p_reason: "Stale second session",
       }),
@@ -108,7 +120,7 @@ export async function verifySafeguards() {
       p_reason: "Missing version safeguard",
     });
     rejected(nullVersion, "PT409", /setting_version_conflict/);
-    assert.equal((await read(ttl.key)).value, ttl.value - 1);
+    assert.equal((await read(ttl.key)).value, ttlValue - 1);
     assert.equal((await history(ttl.key)).length, count + 1);
     await change(ttl.key, ttl.value);
     results.push(
@@ -179,7 +191,7 @@ export async function verifySafeguards() {
       "2 PASS: both-off blocked in both directions; active test subscriber blocks without override and permits explicit override"
     );
 
-    const name = originals.get("offers.menu_pass.display_name");
+    const name = stored("offers.menu_pass.display_name");
     for (const invalid of [{ en: "English only" }, { zh: "只有中文" }]) {
       rejected(
         await api.rpc("update_setting", {
@@ -287,13 +299,13 @@ export async function verifySafeguards() {
               .replace(`public.${fn}(`, `pg_temp.${fn}(`)
               .replace("public.has_role('admin')", "pg_temp.has_role('admin')")
           );
-          let caught: any;
+          let caught: { code?: string; message?: string } | undefined;
           try {
             await tx.savepoint(async (s) => {
               await s.unsafe(`SELECT pg_temp.${fn}(${args})`);
             });
           } catch (e) {
-            caught = e;
+            caught = e as { code?: string; message?: string };
           }
           assert.equal(caught?.code, "42501");
           assert.equal(caught?.message, "admin_required");

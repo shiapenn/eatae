@@ -2,7 +2,13 @@ import { useParams, Navigate, Link, useLocation, useSearchParams } from "react-r
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { legalVersions, legalTypes, type LegalType } from "@/content/legal/registry";
+import {
+  formatLegalDate,
+  legalVersions,
+  legalTypes,
+  type LegalType,
+  type LegalVersionMap,
+} from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
 import { cn } from "@/lib/utils";
 import { LegalFooter } from "@/components/legal";
@@ -17,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-export default function LegalPage() {
+export default function LegalPage({ registry = legalVersions }: { registry?: LegalVersionMap }) {
   const { type } = useParams<{ type: string }>();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,7 +31,7 @@ export default function LegalPage() {
   const { user } = useAuth();
 
   const legalType = type as LegalType;
-  const versions = legalVersions[legalType]?.[language] ?? [];
+  const versions = registry[legalType]?.[language] ?? [];
   const latestId = versions[0]?.id;
   const requested = searchParams.get("version");
   const selected = versions.find((v) => v.id === requested) ?? versions[0];
@@ -38,13 +44,7 @@ export default function LegalPage() {
     else next.set("version", id);
     setSearchParams(next, { replace: true });
   };
-  const formatVersion = (id: string) =>
-    new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${id}T00:00:00Z`));
+  const formatVersion = (id: string) => formatLegalDate(id, language);
 
   const getLinkLabel = (linkType: LegalType) => {
     switch (linkType) {
@@ -116,10 +116,10 @@ export default function LegalPage() {
                 </h1>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                   <p className="text-sm text-muted-foreground">
-                    {t.legal.lastUpdated}: {localizedContent.lastUpdated}
+                    {t.legal.lastUpdated}: {formatVersion(selected.id)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {t.legal.effectiveDate}: {localizedContent.effectiveDate}
+                    {t.legal.effectiveDate}: {formatVersion(selected.id)}
                   </p>
                   <Select value={selected.id} onValueChange={handleVersionChange}>
                     <SelectTrigger
@@ -140,22 +140,8 @@ export default function LegalPage() {
                 </div>
               </header>
 
-              <div className="space-y-8">
-                {localizedContent.markdown && (
-                  <div className="text-sm text-muted-foreground leading-relaxed">
-                    <LegalText text={localizedContent.markdown} markdown />
-                  </div>
-                )}
-                {localizedContent.sections.map((section, index) => (
-                  <section key={index} className="space-y-3">
-                    <h2 className="font-serif text-xl font-semibold text-foreground">
-                      {section.heading}
-                    </h2>
-                    <div className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
-                      <LegalText text={section.content} />
-                    </div>
-                  </section>
-                ))}
+              <div className="text-sm text-muted-foreground leading-relaxed">
+                <LegalText text={localizedContent.markdown} markdown />
               </div>
             </article>
           </div>

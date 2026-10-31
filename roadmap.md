@@ -1,5 +1,11 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Legal header cleanup and versioning policy (2026-10-31)
+
+- [x] Strip title/date/owner lines from bodies; dates from registry filename; header-free tests per document/language.
+- [x] Single-version policy comment; fixture tests for one/two versions, ?version and language switch.
+- [x] Fix format and 3 script lint errors; full verify; publish once; check five pages both languages at 1440x900.
+
 ## Current-only legal and product correction (2026-10-31)
 
 - [x] Product first: menu DELETE failure blocks account cleanup; export failures non-blocking; quota copy/config/tests corrected. 505 unit/7 opt-in skipped,2 browser tests, guards/lint/format/audit/automatic preview pass.

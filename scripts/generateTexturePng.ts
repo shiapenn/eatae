@@ -45,8 +45,6 @@ import sharp     from "sharp";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type NoiseType = "fbm" | "worley";
-
 interface FbmConfig {
   type:        "fbm";
   octaves:     number;

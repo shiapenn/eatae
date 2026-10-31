@@ -3,31 +3,18 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { LegalText } from "./LegalText";
-
-interface LegalSection {
-  heading: string;
-  content: string;
-}
-
-interface LegalContent {
-  title: string;
-  lastUpdated: string;
-  sections: LegalSection[];
-  markdown?: string;
-}
+import { formatLegalDate, type LegalLanguage, type LegalVersion } from "@/content/legal/registry";
 
 interface LegalModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  content: {
-    en: LegalContent;
-    zh: LegalContent;
-  };
+  content: Record<LegalLanguage, LegalVersion>;
 }
 
 export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
   const { language, t } = useLanguage();
-  const localizedContent = language === "zh" ? content.zh : content.en;
+  const version = language === "zh" ? content.zh : content.en;
+  const localizedContent = version.content;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -37,23 +24,13 @@ export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
             {localizedContent.title}
           </DialogTitle>
           <p className="text-sm text-muted-foreground">
-            {t.legal.lastUpdated}: {localizedContent.lastUpdated}
+            {t.legal.lastUpdated}: {formatLegalDate(version.id, language)}
           </p>
         </DialogHeader>
 
         <ScrollArea className="flex-1 max-h-[60vh]">
           <div className="px-6 py-4 space-y-6">
-            {localizedContent.markdown && <LegalText text={localizedContent.markdown} markdown />}
-            {localizedContent.sections.map((section, index) => (
-              <div key={index} className="space-y-2">
-                <h3 className="font-serif text-lg font-semibold text-foreground">
-                  {section.heading}
-                </h3>
-                <div className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
-                  <LegalText text={section.content} />
-                </div>
-              </div>
-            ))}
+            <LegalText text={localizedContent.markdown} markdown />
           </div>
         </ScrollArea>
 
