@@ -35,7 +35,7 @@ export function listCount(body: string) {
 }
 export function normalizeDocument(source: string, type: DocumentType, language: "en" | "zh") {
   let text = source.replace(/\r\n/g, "\n");
-  text = text.replace(/^#{1,2}\s+(?:\*\*)?\d+\.\s+(.+)$/, "# $1");
+  text = text.replace(/^#{1,2}\s+(?:\*\*)?\d+\.\s+([^\n]+)/, "# $1");
   text = text.replace(/^(#{1,6})\s+(?:\*\*)?(\d+(?:\.\d+)?)\.?(\s+.+)$/gm,
     (_, _level, number: string, title: string) => `${number.includes(".") ? "###" : "##"} ${number}${number.includes(".") ? "" : "."}${title.replace(/\*\*$/, "")}`);
   text = text.replace(/^\*\*(\d+\.\d+\s+.+)\*\*$/gm, "### $1");
@@ -43,7 +43,7 @@ export function normalizeDocument(source: string, type: DocumentType, language: 
   if (type === "refund" && language === "zh") text = text.replace(refundEditorNote, "");
   const contactNumber = { terms: 13, privacy: 12, cookies: 8, refund: 10, "ai-disclaimer": 0 }[type];
   if (language === "en" && contactNumber) {
-    const heading = new RegExp(`(^## ${contactNumber}\\. [^\\n]+\\n)([\\s\\S]*)`);
+    const heading = new RegExp(`(^## ${contactNumber}\\. [^\\n]+\\n)([\\s\\S]*)`, "m");
     text = text.replace(heading, (_, head: string, body: string) => head + body.split("\n").map((line) => {
       if (type === "refund") return /^\*\*(Email|Response Time):/.test(line) ? `- ${line}` : line;
       return /^(For legal inquiries:|For general support:|Privacy inquiries:|Data protection officer:|Cookie-related inquiries:)/.test(line) ? `- ${line}` : line;
