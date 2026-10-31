@@ -4,9 +4,17 @@ import { CONTACT_HREF, SITE_CONTACT } from "@/config/contact";
 
 function linkPlainEmails(text: string) {
   // Skip existing Markdown links; all other email tokens become contact-setting links.
-  return text.split(/(\[[^\]]*\]\([^)]*\))/g).map((part) =>
-    /^\[/.test(part) ? part : part.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, (email) => `[${email}](${CONTACT_HREF})`)
-  ).join("");
+  return text
+    .split(/(\[[^\]]*\]\([^)]*\))/g)
+    .map((part) =>
+      /^\[/.test(part)
+        ? part
+        : part.replace(
+            /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+            (email) => `[${email}](${CONTACT_HREF})`
+          )
+    )
+    .join("");
 }
 
 export function LegalText({ text, markdown = false }: { text: string; markdown?: boolean }) {
@@ -27,8 +35,14 @@ export function LegalText({ text, markdown = false }: { text: string; markdown?:
               {children}
             </h3>
           ),
-          h1: ({ children }) => <p className="font-serif text-xl font-semibold text-foreground mb-4">{children}</p>,
-          h2: ({ children }) => <h2 className="font-serif text-xl font-semibold text-foreground mt-8 mb-3">{children}</h2>,
+          h1: ({ children }) => (
+            <p className="font-serif text-xl font-semibold text-foreground mb-4">{children}</p>
+          ),
+          h2: ({ children }) => (
+            <h2 className="font-serif text-xl font-semibold text-foreground mt-8 mb-3">
+              {children}
+            </h2>
+          ),
           p: ({ children }) => <p className="mb-3">{children}</p>,
           ul: ({ children }) => <ul className="list-disc pl-5 space-y-2 mb-4">{children}</ul>,
           ol: ({ children }) => <ol className="list-decimal pl-5 space-y-2 mb-4">{children}</ol>,

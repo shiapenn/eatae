@@ -48,21 +48,39 @@ export function checkLegalVersions() {
   }
   assertLegalLocks(current, prior, sources);
   for (const doc of readdirSync(base)) {
-    const entries = Object.entries(sources).filter(([file]) => file.startsWith(`${doc}/`)).map(([file, source]) => ({ file, entry: JSON.parse(source) }));
+    const entries = Object.entries(sources)
+      .filter(([file]) => file.startsWith(`${doc}/`))
+      .map(([file, source]) => ({ file, entry: JSON.parse(source) }));
     for (const language of ["en", "zh"]) {
-      const versions = entries.filter(({file}) => file.endsWith(`.${language}.json`));
+      const versions = entries.filter(({ file }) => file.endsWith(`.${language}.json`));
       if (!versions.length) throw new Error(`Legal document has no latest: ${doc}/${language}`);
-      const keys = new Set<string>(), ids = new Set<string>();
+      const keys = new Set<string>(),
+        ids = new Set<string>();
       for (const { entry } of versions) {
-        const revision = entry.revision ?? 1, key = `${entry.effectiveDate}:${revision}`;
-        if (keys.has(key) || ids.has(entry.id)) throw new Error(`Duplicate legal date/revision: ${doc}/${language}`);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.effectiveDate) || !Number.isInteger(revision) || revision < 1 || !entry.changelog || !entry.lastUpdated) throw new Error("Invalid legal metadata");
-        keys.add(key); ids.add(entry.id);
+        const revision = entry.revision ?? 1,
+          key = `${entry.effectiveDate}:${revision}`;
+        if (keys.has(key) || ids.has(entry.id))
+          throw new Error(`Duplicate legal date/revision: ${doc}/${language}`);
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(entry.effectiveDate) ||
+          !Number.isInteger(revision) ||
+          revision < 1 ||
+          !entry.changelog ||
+          !entry.lastUpdated
+        )
+          throw new Error("Invalid legal metadata");
+        keys.add(key);
+        ids.add(entry.id);
       }
     }
-    for (const { entry } of entries.filter(({file, entry}) => file.endsWith(".en.json") && entry.strictBilingual)) {
-      const chinese = entries.find(({file, entry: other}) => file.endsWith(".zh.json") && other.id === entry.id)?.entry;
-      if (!chinese?.strictBilingual) throw new Error(`Missing strict Chinese version: ${doc}/${entry.id}`);
+    for (const { entry } of entries.filter(
+      ({ file, entry }) => file.endsWith(".en.json") && entry.strictBilingual
+    )) {
+      const chinese = entries.find(
+        ({ file, entry: other }) => file.endsWith(".zh.json") && other.id === entry.id
+      )?.entry;
+      if (!chinese?.strictBilingual)
+        throw new Error(`Missing strict Chinese version: ${doc}/${entry.id}`);
       validateBilingual(entry.content.markdown, chinese.content.markdown);
     }
   }

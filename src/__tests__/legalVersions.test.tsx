@@ -16,7 +16,14 @@ import {
 import { LegalText } from "@/components/legal/LegalText";
 import { assertLegalLocks, checkLegalVersions } from "../../scripts/checkLegalVersions";
 import { CONTACT_HREF } from "@/config/contact";
-import { splitDocuments, normalizeDocument, validateBilingual, sections, listCount, refundEditorNote } from "../../scripts/legal/source";
+import {
+  splitDocuments,
+  normalizeDocument,
+  validateBilingual,
+  sections,
+  listCount,
+  refundEditorNote,
+} from "../../scripts/legal/source";
 import { scaffold } from "../../scripts/legal/new";
 describe("immutable legal versions", () => {
   it("every document and language has one newest date and unique versions", () => {
@@ -25,7 +32,9 @@ describe("immutable legal versions", () => {
     expect(latestLegalVersion(legalRegistry.privacy.en).effectiveDate).toBe("2026-10-30");
     for (const doc of ["terms", "refund"] as const) {
       expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-10-30");
-      expect(legalRegistry[doc].en.some((entry) => entry.effectiveDate === "2026-01-16")).toBe(true);
+      expect(legalRegistry[doc].en.some((entry) => entry.effectiveDate === "2026-01-16")).toBe(
+        true
+      );
     }
     for (const doc of ["cookies", "ai-disclaimer"] as const)
       expect(latestLegalVersion(legalRegistry[doc].en).effectiveDate).toBe("2026-02-12");
@@ -62,17 +71,28 @@ describe("immutable legal versions", () => {
     expect(zh.changelog).not.toContain("translation pending legal review");
     expect(zh.unapprovedSections).toBeUndefined();
     expect(zh.content.markdown).toContain("删除后保留 30 天");
-    expect(legalRegistry.privacy.zh.find((entry) => entry.id === "2026-10-30")?.unapprovedSections).toEqual([1, 2, 4, 6, 8]);
+    expect(
+      legalRegistry.privacy.zh.find((entry) => entry.id === "2026-10-30")?.unapprovedSections
+    ).toEqual([1, 2, 4, 6, 8]);
   });
   for (const doc of ["terms", "privacy", "refund"] as const) {
     it(`${doc} new entries preserve normalized supplied wording/order and exact bilingual section/list counts`, () => {
-      const en = latestLegalVersion(legalRegistry[doc].en), zh = latestLegalVersion(legalRegistry[doc].zh);
-      const english = en.content.markdown, chinese = zh.content.markdown;
+      const en = latestLegalVersion(legalRegistry[doc].en),
+        zh = latestLegalVersion(legalRegistry[doc].zh);
+      const english = en.content.markdown,
+        chinese = zh.content.markdown;
       if (!english || !chinese) throw new Error("Missing bilingual Markdown");
       validateBilingual(english, chinese);
       for (const language of ["en", "zh"] as const) {
-        const source = splitDocuments(readFileSync(`docs/legal-drafts/Updated_on_Oct_30_2026_${language === "zh" ? "cn" : "en"}.md`, "utf8"))[doc];
-        expect(latestLegalVersion(legalRegistry[doc][language]).content.markdown).toBe(normalizeDocument(source, doc, language));
+        const source = splitDocuments(
+          readFileSync(
+            `docs/legal-drafts/Updated_on_Oct_30_2026_${language === "zh" ? "cn" : "en"}.md`,
+            "utf8"
+          )
+        )[doc];
+        expect(latestLegalVersion(legalRegistry[doc][language]).content.markdown).toBe(
+          normalizeDocument(source, doc, language)
+        );
       }
       expect(() => validateBilingual(english, chinese.replace(/^- /m, ""))).toThrow("list count");
       expect(() => validateBilingual(english, chinese + "\n• invalid")).toThrow("Legacy");
@@ -82,18 +102,29 @@ describe("immutable legal versions", () => {
     for (const language of ["en", "zh"] as const) {
       const markdown = latestLegalVersion(legalRegistry.privacy[language]).content.markdown || "";
       expect(listCount(sections(markdown).find((s) => s.number === "6")?.body || "")).toBe(11);
-      expect(latestLegalVersion(legalRegistry.refund[language]).content.markdown).not.toContain(refundEditorNote);
+      expect(latestLegalVersion(legalRegistry.refund[language]).content.markdown).not.toContain(
+        refundEditorNote
+      );
     }
   });
   it("scaffold validates imports, refuses overwrite, and never modifies runtime versions or locks", () => {
     const output = mkdtempSync(join(tmpdir(), "eatae-legal-scaffold-"));
     const lock = readFileSync("src/content/legal/version-lock.json", "utf8");
-    const args = ["privacy", "2026-11-01", "1", "docs/legal-drafts/Updated_on_Oct_30_2026_en.md", "docs/legal-drafts/Updated_on_Oct_30_2026_cn.md", output];
+    const args = [
+      "privacy",
+      "2026-11-01",
+      "1",
+      "docs/legal-drafts/Updated_on_Oct_30_2026_en.md",
+      "docs/legal-drafts/Updated_on_Oct_30_2026_cn.md",
+      output,
+    ];
     try {
       expect(scaffold(args)).toHaveLength(2);
       expect(() => scaffold(args)).toThrow("overwrite");
       expect(readFileSync("src/content/legal/version-lock.json", "utf8")).toBe(lock);
-    } finally { rmSync(output, { recursive: true, force: true }); }
+    } finally {
+      rmSync(output, { recursive: true, force: true });
+    }
   });
   it("all versions render correct contact targets without retired brand in content/hrefs", () => {
     for (const doc of legalTypes)
@@ -110,7 +141,9 @@ describe("immutable legal versions", () => {
           expect(html.toLowerCase()).not.toContain("whateat");
           for (const match of html.matchAll(/href="(mailto:[^"]+)"/g))
             expect(match[1]).toBe(CONTACT_HREF);
-          expect(html.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "")).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+          expect(html.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "")).not.toMatch(
+            /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
+          );
         }
     const malicious = renderToStaticMarkup(
       createElement(LegalText, {

@@ -44,7 +44,10 @@ export function compareLegalVersions(a: LegalEntry, b: LegalEntry) {
   return b.effectiveDate.localeCompare(a.effectiveDate) || (b.revision ?? 1) - (a.revision ?? 1);
 }
 export function isSuperseded(entry: LegalEntry, entries: readonly LegalEntry[]) {
-  return entries.some((other) => other.effectiveDate === entry.effectiveDate && (other.revision ?? 1) > (entry.revision ?? 1));
+  return entries.some(
+    (other) =>
+      other.effectiveDate === entry.effectiveDate && (other.revision ?? 1) > (entry.revision ?? 1)
+  );
 }
 export function latestLegalVersion(entries: readonly LegalEntry[]): LegalEntry {
   const latest = [...entries].sort(compareLegalVersions)[0];
