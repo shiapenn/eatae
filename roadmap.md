@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Local fonts and age-based export cleanup (2026-10-31)
+
+- [ ] Record before/after third-party requests on Home, Pricing and an existing menu.
+- [ ] Remove external IP lookup, bundle site fonts and preserve self-contained PDF fonts; CI regression guard.
+- [ ] Add settings-driven created_at export retention, default dry-run report and independent deletion failures; boundary tests.
+- [ ] Run local verification, deploy changed functions, publish once with stamp retained; no live data changes or scheduling.
+- [ ] Report source/main synchronization and all three hosted CI results or unavailability; update handover last.
+
 ## Corrected bilingual October revisions and legal prework (2026-10-31)
 
 - [x] Supplied drafts copied byte-identically; historical Privacy r1 preserved. Earlier full Chinese upload unrecoverable; explicitly labeled r1 snapshot saved as superseded draft, not original facsimile. Structure-only normalization/editor-note exclusion complete.
