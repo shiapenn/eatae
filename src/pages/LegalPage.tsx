@@ -7,6 +7,7 @@ import {
   legalRegistry,
   legalTypes,
   latestLegalVersion,
+  isSuperseded,
   type LegalType,
 } from "@/content/legal/registry";
 import { LegalText } from "@/components/legal/LegalText";
@@ -150,16 +151,18 @@ export default function LegalPage() {
                   </p>
                   {versions.length > 0 && (
                     <Select value={selectedVersion} onValueChange={handleVersionChange}>
-                      <SelectTrigger className="w-[200px] h-8 text-xs">
+                      <SelectTrigger aria-label={t.legal.selectVersion} className="w-full sm:w-auto sm:min-w-[260px] min-h-8 h-auto text-xs text-left">
                         <SelectValue placeholder={t.legal.selectVersion} />
                       </SelectTrigger>
                       <SelectContent>
                         {versions.map((v) => (
                           <SelectItem key={v.id} value={v.id} className="text-xs">
                             {versionDate(v.effectiveDate)}{" "}
+                            {versions.filter((other) => other.effectiveDate === v.effectiveDate).length > 1 && `· r${v.revision ?? 1} `}
                             {v.id === latestVersion && (
                               <span className="ml-1 text-primary">({t.legal.latest})</span>
                             )}
+                            {isSuperseded(v, versions) && <span className="ml-1 text-muted-foreground">({t.legal.superseded})</span>}
                           </SelectItem>
                         ))}
                       </SelectContent>
