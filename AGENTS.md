@@ -37,6 +37,6 @@
 - Account deletion first atomically deletes menus; failure stops cleanup. Export failures are non-blocking. Orphan cleanup fails closed; FK-race recovery and retention safeguards remain.
 - Purchased Menus alone reads paid joins. Receipt clicks synchronously open a tab, fetch once with expanded charge, and cache in mounted memory only. Shared deletion UI/cache prevents drift; owner-deleted permanent removal preserves receipts with best-effort export cleanup. Restore is RPC-only.
 - Update doc/eatae-monetization-modernization-handover.md last when status, architecture, config, tests, risks or open items change; report the resulting commit verified or UNVERIFIED pending sync.
-- Legal texts are dated bilingual version files (initial 2026-10-31); newest is Latest in the page dropdown and feeds consent. Parity tested; contacts in src/config/contact.ts.
+- Legal texts are dated bilingual version files whose filename date is the only date/version source; pages render title, dates and version dropdown, bodies start at section 1. Pre-launch edits overwrite the current entry, post-launch edits add dated entries. Parity and header-free bodies tested; contacts in src/config/contact.ts.
 - LanguageProvider commits locale/bundle together through the dynamic loader; deduplicated requests and cancellation prevent stale commits and mixed-language pages.
 - Fontsource generates local font files/CSS/edge metadata; PDFs embed public-site subsets, refusing missing fonts. Feedback region is browser-language metadata, never external IP lookup.
