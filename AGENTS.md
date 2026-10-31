@@ -37,5 +37,5 @@
 - Account cleanup is best-effort; orphan cleanup fails closed. Reconciliation uses FK-race recovery; unscheduled pending-expiry RPC and invoker refund/dispute trigger enforce retention.
 - Purchased Menus alone reads paid joins. Receipt clicks synchronously open a tab, fetch once with expanded charge, and cache in mounted memory only. Shared deletion UI/cache prevents drift; owner-deleted permanent removal preserves receipts with best-effort export cleanup. Restore is RPC-only.
 - Update doc/eatae-monetization-modernization-handover.md last when status, architecture, config, tests, risks or open items change; report the resulting commit verified or UNVERIFIED pending sync.
-- Legal displays use dated language JSON and one registry; latest derives from effective date, CI hashes are append-only, and contact hrefs use src/config/contact.ts without rewriting wording.
+- Legal JSON is immutable; latest/superseded derive from date/revision, imports check section/list parity, CI hashes append only; contact rendering uses src/config/contact.ts.
 - LanguageProvider commits locale/bundle together through the dynamic loader; deduplicated requests and cancellation prevent stale commits and mixed-language pages.
