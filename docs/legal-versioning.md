@@ -12,6 +12,16 @@ Legal wording is source-controlled, not stored in live application tables. No da
 
 Contact links are a rendering concern: `src/config/contact.ts` is the single shared contact setting. `LegalText` renders plain email addresses and Markdown mail links with its `mailto` target without changing stored wording. Source href corrections alone may be handled explicitly with Legal approval, never disguised as content edits.
 
+## Final October 31, 2026 import
+
+Owner explicitly requested all five supplied documents become current, resolving the supplied summary's “AI unchanged” conflict. Added **2026-10-31 r1 EN/ZH** for Terms, Privacy, Refund, Cookie and AI (10 files). All28 earlier hashes are unchanged;38 language entries are protected. The AI English body matches February, but all7 Chinese sections differ; its supplied printed **Last Updated February12** remains unchanged, while its owner-approved import/publication version is October31. This metadata/summary inconsistency is flagged in Legal feedback rather than rewriting wording. The summary itself is source evidence, not a sixth legal page.
+
+All12 Markdown originals (including summaries) are copied byte-for-byte under `docs/legal-drafts/2026-10-31_<original-name>.md`; no prior draft overwritten. Compare uploaded bytes and hashes before import. Section numbers/title positions and exact list counts pass for every pair; no editor notes or legacy contact target in new sources. Only Terms' supplied bold “Deleted menus and account deletion” label (and Chinese equivalent) is promoted to h3; final trailing newline standardized. Other document wording, section levels, list order and text are unchanged. Full section/list/normalization evidence: `doc/evidence/legal-final-oct31/import-report.json`.
+
+The editor-note validator now rejects parenthesized/italic text beginning `注：` or `Note:`. It does not remove operative legal clauses. Test historical October30 source against its specific archived entry, not against Latest; new final-source tests check all5 newly current versions. Preserve Privacy October30 r1 pending metadata and r2 complete source, both selectable, plus allJanuary/February archives.
+
+Legal-only changes never alter pricing/access/quota/refund/deletion/retention behavior, deploy functions, schedule jobs or touch live data. Source/live mismatches are listed as **product change needed** in the gap checklist. Age-based export cleanup and removal of external IP/font sources were already implemented/deployed in the preceding task; no automated expiry schedule exists. Do not mislabel completed implementation as pending simply because scheduled execution remains disabled.
+
 ## October 30, 2026 import
 
 The earlier Privacy-only import remains immutable as **2026-10-30 r1**, including its pending-translation metadata. The owner's corrected complete English/Chinese October sources now add **Terms r1, Refund r1, Privacy r2**. January Terms/Refund stay archived; Privacy r1 stays selectable as superseded. Privacy r2 uses supplied complete Chinese and has no pending marker. All 22 earlier language-file hashes remain unchanged; six new hashes are appended (28 total).
