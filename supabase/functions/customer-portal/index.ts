@@ -11,6 +11,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { subscriptionHasRefund } from "../_shared/payments/subscription-refund.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 import { portalTargetPrice } from "../_shared/payments/portal-selection.ts";
 import {
@@ -38,7 +39,7 @@ const EXPECTED: Record<string, number> = {
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[CUSTOMER-PORTAL v=phase10-v4] ${step}${detailsStr}`);
+  console.log(`[CUSTOMER-PORTAL v=phase10-v6] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
@@ -148,6 +149,9 @@ serve(async (req) => {
       return_url: returnUrl,
     };
     if (flowType && !subscriptionId) throw new Error("invalid_subscription");
+    // Refunded subscriptions have ended for good: no cancel or plan-change flow.
+    if (subscriptionId && (await subscriptionHasRefund(supabaseClient, subscriptionId)))
+      throw new PortalError("subscription_refunded", 409);
 
     // If flowType is 'subscription_update' and we have the required data,
     // use flow_data to go directly to the update confirmation page
