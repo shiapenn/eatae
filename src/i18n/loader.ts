@@ -3,6 +3,7 @@
 // Implements caching to avoid re-fetching loaded translations
 
 import type { SiteLanguage, TranslationSchema } from "./types";
+import { applyPlanCopy } from "./planCopy";
 
 // Cache for loaded translations
 const translationCache: Partial<Record<SiteLanguage, TranslationSchema>> = {};
@@ -42,7 +43,8 @@ export async function loadTranslations(language: SiteLanguage): Promise<Translat
 async function importTranslations(language: SiteLanguage): Promise<TranslationSchema> {
   try {
     const module = await localeImports[language]();
-    const data = module.default as TranslationSchema;
+    // Plan limits/prices are filled from plan data, never typed into translations.
+    const data = applyPlanCopy(module.default as TranslationSchema, language);
     translationCache[language] = data;
     return data;
   } catch (error) {
