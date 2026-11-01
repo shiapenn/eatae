@@ -4,7 +4,8 @@
  * Charge -> invoice: newer API versions removed charge.invoice, so the invoice is found through
  * Invoice Payments (payment_intent); older payloads still pass charge.invoice directly.
  * Cancel: immediate, prorate=false and invoice_now=false, so it never issues a new invoice or
- * an extra refund. The idempotency key makes repeated cancels for one subscription safe.
+ * an extra refund. Callers check the status first, so a
+ * repeated cancel for an ended subscription is never sent.
  */
 import type { BillingConfig } from "./billing-settings.ts";
 import { invoiceSubscriptionId, type RefundStripeDeps } from "./subscription-refund.ts";
@@ -37,11 +38,7 @@ export function stripeRefundDeps(
     retrieveInvoice: (invoiceId) => stripe.invoices.retrieve(invoiceId),
     retrieveSubscription: (id) => stripe.subscriptions.retrieve(id),
     cancelSubscription: (id) =>
-      stripe.subscriptions.cancel(
-        id,
-        { prorate: false, invoice_now: false },
-        { idempotencyKey: `eatae-refund-cancel-${id}` }
-      ),
+      stripe.subscriptions.cancel(id, { prorate: false, invoice_now: false }),
     async tierForProduct(productId) {
       try {
         return (await billing()).products.get(productId) ?? null;
