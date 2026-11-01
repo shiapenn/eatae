@@ -402,6 +402,14 @@ async function handleSubscriptionChanged(
       ? null
       : event.data.billingCycle || meta.billing_cycle || sub.billing_cycle;
 
+  // Cancellation fields are persisted only when the event carries them (additive and
+  // idempotent: replaying the same event writes the same values).
+  const cancelFields: Record<string, unknown> = {};
+  if (event.data.cancelAtPeriodEnd !== undefined)
+    cancelFields.cancel_at_period_end = event.data.cancelAtPeriodEnd;
+  if (event.data.cancelAt !== undefined) cancelFields.cancel_at = event.data.cancelAt;
+  if (event.data.canceledAt !== undefined) cancelFields.canceled_at = event.data.canceledAt;
+
   await db
     .from("subscriptions")
     .update({
@@ -409,6 +417,7 @@ async function handleSubscriptionChanged(
       status: newStatus,
       billing_cycle: newBillingCycle,
       current_period_end: currentPeriodEnd || null,
+      ...cancelFields,
       updated_at: new Date().toISOString(),
     })
     .eq("id", sub.id);

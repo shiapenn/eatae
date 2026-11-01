@@ -1,7 +1,13 @@
 // Account Billing & Subscription Page
 // Subscription management and usage tracking; purchased menus are managed on their dedicated page.
+// ## Modification Guide
+// The plan card state (renewing / cancellation scheduled / past due / ended / free) comes only
+// from the shared resolveSubscriptionState (also used by check-subscription and
+// customer-portal). Live Stripe status from check-subscription wins over the stored row.
+// After a portal return the card shows "Updating your subscription…" and re-checks Stripe
+// (server-side sync) for up to ~15 s; a stale "Next renewal" is never shown meanwhile.
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
@@ -16,6 +22,28 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import { AccountLayout, AccountSection } from "@/components/account/AccountLayout";
+import {
+  resolveSubscriptionState,
+  type SubscriptionStateInput,
+} from "../../supabase/functions/_shared/payments/subscription-state";
+
+/** Portal return marker: which flow was opened, so the refetch knows what to wait for. */
+export const PORTAL_RETURN_KEY = "stripe_portal_active";
+export const PORTAL_SYNC_TIMEOUT_MS = 15000;
+const PORTAL_SYNC_INTERVAL_MS = 2500;
+type PortalIntent = "cancel" | "update" | "manage";
+function markPortal(intent: PortalIntent) {
+  sessionStorage.setItem(PORTAL_RETURN_KEY, JSON.stringify({ at: Date.now(), intent }));
+}
+function readPortalIntent(raw: string | null): PortalIntent | null {
+  if (!raw) return null;
+  try {
+    const intent = (JSON.parse(raw) as { intent?: unknown }).intent;
+    return intent === "cancel" || intent === "update" ? intent : "manage";
+  } catch {
+    return "manage";
+  }
+}
 
 export default function AccountBilling() {
   const navigate = useNavigate();
@@ -23,11 +51,13 @@ export default function AccountBilling() {
   const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
   const {
     openCustomerPortal,
+    resumeSubscription,
     createCheckout,
     checkSubscription,
     stripeStatus,
     isLoading: stripeLoading,
   } = useStripeSubscription(user);
+  const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
   const isZh = language === "zh";
 
@@ -43,45 +73,68 @@ export default function AccountBilling() {
     }
   }, [user, authLoading, navigate]);
 
-  // Check if returning from Stripe customer portal or checkout redirect
+  // Returning from the Stripe portal or checkout: re-check Stripe (the check syncs the stored
+  // row on the server) until the expected change shows, for up to ~15 seconds.
+  const checkRef = useRef(checkSubscription);
+  const refreshRef = useRef(refreshUsage);
+  checkRef.current = checkSubscription;
+  refreshRef.current = refreshUsage;
   useEffect(() => {
-    const portalActive = sessionStorage.getItem("stripe_portal_active");
+    const intent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
     const params = new URLSearchParams(window.location.search);
     const hasSuccess = params.get("success") === "true";
+    if (!intent && !hasSuccess) return;
+    sessionStorage.removeItem(PORTAL_RETURN_KEY);
+    if (hasSuccess) navigate("/account/billing", { replace: true });
 
-    if (portalActive || hasSuccess) {
-      sessionStorage.removeItem("stripe_portal_active");
-      if (hasSuccess) {
-        navigate("/account/billing", { replace: true });
+    let active = true;
+    const started = Date.now();
+    setSyncing(true);
+    const poll = async () => {
+      if (!active) return;
+      const status = await checkRef.current();
+      await refreshRef.current();
+      if (!active) return;
+      const settled =
+        status !== null &&
+        (intent !== "cancel" ||
+          status.state === "cancel_scheduled" ||
+          status.state === "ended" ||
+          !status.subscribed);
+      if (settled || Date.now() - started >= PORTAL_SYNC_TIMEOUT_MS) {
+        setSyncing(false);
+        return;
       }
-
-      let count = 0;
-      let active = true;
-      const poll = async () => {
-        if (!active) return;
-        count++;
-        await checkSubscription();
-        await refreshUsage();
-        if (count < 5 && active) {
-          setTimeout(poll, 1500);
-        }
-      };
-      poll();
-
-      return () => {
-        active = false;
-      };
-    }
-  }, [checkSubscription, refreshUsage, navigate]);
+      setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
+    };
+    void poll();
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const handleCancelSubscription = async () => {
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
-    sessionStorage.setItem("stripe_portal_active", Date.now().toString());
-    await openCustomerPortal(window.location.origin + "/account/billing", {
+    setShowCancelModal(false);
+    // Never open a cancel portal for a subscription whose cancellation is already scheduled.
+    if (display.state !== "renewing" && display.state !== "past_due") return;
+    markPortal("cancel");
+    const result = await openCustomerPortal(window.location.origin + "/account/billing", {
       flowType: "subscription_cancel",
       subscriptionId: subscriptionId || undefined,
     });
-    setShowCancelModal(false);
+    if (!result.ok) {
+      sessionStorage.removeItem(PORTAL_RETURN_KEY);
+      // e.g. cancellation_already_scheduled: refresh so the card shows the scheduled state.
+      await checkSubscription();
+      await refreshUsage();
+    }
+  };
+
+  const handleResume = async () => {
+    const result = await resumeSubscription();
+    await refreshUsage();
+    if (!result.ok) await checkSubscription();
   };
 
   const handleChangePlan = async (
@@ -92,8 +145,9 @@ export default function AccountBilling() {
     const currentTier = subscription?.tier || "free";
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
 
+    if (display.state === "cancel_scheduled") return;
     if (tier === "free") {
-      sessionStorage.setItem("stripe_portal_active", Date.now().toString());
+      markPortal("cancel");
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_cancel",
         subscriptionId: subscriptionId || undefined,
@@ -107,7 +161,7 @@ export default function AccountBilling() {
     }
 
     if (subscriptionId) {
-      sessionStorage.setItem("stripe_portal_active", Date.now().toString());
+      markPortal("update");
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_update",
         subscriptionId,
@@ -120,64 +174,76 @@ export default function AccountBilling() {
     }
   };
 
-  const tierConfig = subscription ? getTierConfig(subscription.tier) : null;
-  const isPaidTier = subscription && subscription.tier !== "free";
+  // Live Stripe status (check-subscription) wins; the stored row is the fallback.
+  const stateInput: SubscriptionStateInput | null = stripeStatus
+    ? {
+        tier: stripeStatus.tier,
+        status: stripeStatus.status ?? (stripeStatus.subscribed ? "active" : null),
+        cancelAtPeriodEnd: stripeStatus.cancelAtPeriodEnd,
+        cancelAt: stripeStatus.cancelAt ?? null,
+        currentPeriodEnd: stripeStatus.subscriptionEnd,
+      }
+    : subscription
+      ? {
+          tier: subscription.tier,
+          status: subscription.status,
+          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+          cancelAt: subscription.cancelAt ?? null,
+          currentPeriodEnd: subscription.currentPeriodEnd,
+        }
+      : null;
+  const display = resolveSubscriptionState(stateInput);
+  const planTier: SubscriptionTier =
+    display.state === "renewing" ||
+    display.state === "cancel_scheduled" ||
+    display.state === "past_due"
+      ? ((display.tier as SubscriptionTier | null) ?? "free")
+      : "free";
+  const billingCycle = stripeStatus?.billingCycle ?? subscription?.billingCycle ?? null;
+  const tierConfig = getTierConfig(planTier);
+  const isPaidTier = planTier !== "free";
+  const isPastDue = display.state === "past_due";
+  const isCanceled = display.state === "ended";
+  const isScheduled = display.state === "cancel_scheduled";
+  const tierName = (tier: string | null) =>
+    tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
+  const formatDate = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(isZh ? "zh-CN" : "en-US") : null;
 
-  // Check if subscription access was lost due to past_due or cancellation
-  const isPastDue = subscription?.status === "past_due" || stripeStatus?.status === "past_due";
-  const isCanceled = subscription?.status === "canceled" || stripeStatus?.status === "canceled";
-
-  // Get current plan summary text
+  // Current plan summary (details stay unchanged while a cancellation is scheduled).
   const getPlanSummary = () => {
-    if (!subscription || subscription.tier === "free") {
+    if (planTier === "free") {
       return {
-        name: t.pricing?.tiers?.free || "Free Plan",
-        price: t.pricing?.tasteTheMagic || "Forever free",
-        features:
-          t.billing?.freeFeatures ||
-          (isZh ? "每周 5 份菜单生成 • 食谱预览" : "5 menu generations/week • Preview recipes"),
+        name: t.pricing.tiers.free,
+        price: t.pricing?.tasteTheMagic || "",
+        features: t.billing.freeFeatures,
       };
     }
-
     const billingText =
-      subscription.billingCycle === "annual"
+      billingCycle === "annual"
         ? `$${tierConfig?.annualPrice || 0}/${t.pricing?.year || "year"}`
         : `$${tierConfig?.monthlyPrice || 0}/${t.pricing?.month || "month"}`;
-
-    const renewalDate = subscription.currentPeriodEnd
-      ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
-      : null;
-
-    const nextRenewalLabel = t.billing?.nextRenewal || "Next renewal";
-
-    if (subscription.tier === "home_chef") {
-      return {
-        name: t.pricing?.tiers?.homeChef || "Home Chef Plan",
-        price: billingText,
-        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features:
-          t.billing?.homeChefFeatures ||
-          (isZh
-            ? "每周 20 份菜单 • 每周 10 份高清 PDF • 高级烹饪选项"
-            : "20 generations/week • 10 clean PDFs/week • Premium options"),
-      };
-    }
-
-    if (subscription.tier === "pro_host") {
-      return {
-        name: t.pricing?.tiers?.proHost || "Pro Host Plan",
-        price: billingText,
-        renewal: renewalDate ? `${nextRenewalLabel}: ${renewalDate}` : null,
-        features:
-          t.billing?.proHostFeatures ||
-          (isZh
-            ? "每周 50 份菜单 • 每周 20 份高清 PDF • 高级烹饪选项 • 3倍生成速度"
-            : "50 generations/week • 20 clean PDFs/week • Premium options • 3× speed"),
-      };
-    }
-
-    return { name: "Unknown", price: "", features: "" };
+    return {
+      name: tierName(planTier),
+      price: billingText,
+      features: planTier === "pro_host" ? t.billing.proHostFeatures : t.billing.homeChefFeatures,
+    };
   };
+
+  // One status line per state; never a stale renewal date while syncing or cancelling.
+  const statusLine = syncing
+    ? t.billing.updating
+    : display.state === "renewing" && display.renewsAt
+      ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
+      : display.state === "cancel_scheduled"
+        ? t.billing.cancelScheduled
+            .replace("{tier}", tierName(display.tier))
+            .replace("{date}", formatDate(display.endsAt) ?? "")
+        : display.state === "ended" && display.tier && display.endsAt
+          ? t.billing.endedNote
+              .replace("{tier}", tierName(display.tier))
+              .replace("{date}", formatDate(display.endsAt) ?? "")
+          : null;
 
   const planSummary = getPlanSummary();
 
@@ -218,41 +284,37 @@ export default function AccountBilling() {
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
       <div className="space-y-6">
-        {/* Status alerts for past_due or canceled subscriptions */}
-        {isPastDue && (
+        {/* Status alerts for past_due or ended subscriptions */}
+        {isPastDue && !syncing && (
           <Alert variant="destructive" className="border-destructive/30">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>{isZh ? "订阅扣费失败" : "Payment Past Due"}</AlertTitle>
+            <AlertTitle>{t.billing.pastDueTitle}</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>
-                {isZh
-                  ? "您的订阅扣费未能成功完成。请更新支付方式以恢复完整食谱查看与高清 PDF 导出权益。"
-                  : "Your subscription payment could not be processed. Please update your payment method to restore full access."}
-              </p>
+              <p>{t.billing.pastDueBody}</p>
               <Button
                 size="sm"
                 variant="outline"
                 className="border-destructive text-destructive hover:bg-destructive/10"
-                onClick={() => openCustomerPortal(window.location.origin + "/account/billing")}
+                onClick={() => {
+                  markPortal("manage");
+                  void openCustomerPortal(window.location.origin + "/account/billing");
+                }}
+                disabled={stripeLoading}
               >
-                {isZh ? "更新支付方式" : "Update Payment Method"}
+                {t.billing.updatePaymentMethod}
               </Button>
             </AlertDescription>
           </Alert>
         )}
 
-        {isCanceled && (
+        {isCanceled && !syncing && !display.tier && (
           <Alert className="border-gold/30 bg-card">
             <AlertCircle className="h-4 w-4 text-gold" />
-            <AlertTitle>{isZh ? "订阅已取消" : "Subscription Canceled"}</AlertTitle>
+            <AlertTitle>{t.billing.canceledTitle}</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>
-                {isZh
-                  ? "您的会员订阅已取消，账户当前已转为免费方案。您可随时重新订阅。"
-                  : "Your subscription was canceled and your account has reverted to the Free plan."}
-              </p>
+              <p>{t.billing.canceledBody}</p>
               <Button size="sm" variant="outline" onClick={() => setShowChangePlanModal(true)}>
-                {isZh ? "重新订阅" : "Reactivate Subscription"}
+                {t.billing.reactivate}
               </Button>
             </AlertDescription>
           </Alert>
@@ -280,45 +342,72 @@ export default function AccountBilling() {
             </div>
           ) : (
             <>
-              <div className="space-y-1">
+              <div className="space-y-1" data-testid="plan-card" data-state={display.state}>
                 <p className="text-xl font-serif text-charcoal">
                   {planSummary.name} • {planSummary.price}
                 </p>
-                {planSummary.renewal && (
-                  <p className="text-sm text-muted-foreground">{planSummary.renewal}</p>
+                {statusLine && (
+                  <p
+                    role={syncing ? "status" : undefined}
+                    data-testid="plan-status"
+                    className="text-sm text-muted-foreground flex items-center gap-2"
+                  >
+                    {syncing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+                    {statusLine}
+                  </p>
                 )}
                 <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
               </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setShowChangePlanModal(true)}
-                  disabled={stripeLoading}
-                >
-                  <TrendingUp className="w-4 h-4 mr-1" />
-                  {t.changePlan?.title || "Change Plan"}
-                </Button>
-                {isPaidTier && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setShowCancelModal(true)}
-                    disabled={stripeLoading}
-                  >
-                    {t.cancellation?.title || "Cancel Subscription"}
-                  </Button>
-                )}
-              </div>
+              {!syncing && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    {isScheduled && (
+                      <Button
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => void handleResume()}
+                        disabled={stripeLoading}
+                      >
+                        {stripeLoading ? t.billing.resuming : t.billing.resume}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setShowChangePlanModal(true)}
+                      disabled={stripeLoading || isScheduled}
+                      aria-describedby={isScheduled ? "change-plan-hint" : undefined}
+                    >
+                      <TrendingUp className="w-4 h-4 mr-1" />
+                      {t.changePlan?.title || "Change Plan"}
+                    </Button>
+                    {isPaidTier && !isScheduled && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => setShowCancelModal(true)}
+                        disabled={stripeLoading}
+                      >
+                        {t.cancellation?.title || "Cancel Subscription"}
+                      </Button>
+                    )}
+                  </div>
+                  {isScheduled && (
+                    <p id="change-plan-hint" className="text-xs text-muted-foreground">
+                      {t.billing.resumeToChangePlan}
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
         </AccountSection>
 
         {/* Usage Warning Banner */}
-        {usageWarning && usageWarning.upgradeTo && (
+        {usageWarning && usageWarning.upgradeTo && !isScheduled && (
           <Alert className="border-gold/30 bg-card">
             <AlertCircle className="h-4 w-4 text-gold" />
             <AlertTitle className="text-charcoal">Approaching Limits</AlertTitle>
@@ -359,7 +448,7 @@ export default function AccountBilling() {
       />
 
       {/* Cancellation Modal */}
-      {subscription && isPaidTier && (
+      {subscription && isPaidTier && !isScheduled && (
         <CancellationModal
           open={showCancelModal}
           onOpenChange={setShowCancelModal}

@@ -2,6 +2,10 @@
 // Creates Stripe Customer Portal session for subscription management
 // Supports flow_data for direct navigation to subscription update confirmation
 // Updated: 2026-01-16 - Support for interval downgrades (Annual→Monthly) at period end
+// ## Modification Guide
+// Expected states return a `code` (+ 4xx) the UI translates, never a raw error: a cancel flow
+// for a subscription whose cancellation is already scheduled (shared state mapper) returns
+// 409 cancellation_already_scheduled WITHOUT creating a portal session.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -9,10 +13,32 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 import { portalTargetPrice } from "../_shared/payments/portal-selection.ts";
+import {
+  resolveSubscriptionState,
+  stripeSubscriptionFields,
+} from "../_shared/payments/subscription-state.ts";
+
+/** Expected outcome with a stable code for the UI. */
+class PortalError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number
+  ) {
+    super(code);
+  }
+}
+const EXPECTED: Record<string, number> = {
+  invalid_request: 400,
+  invalid_flow: 400,
+  invalid_subscription: 400,
+  invalid_return_url: 400,
+  subscription_not_owned: 403,
+  subscription_item_unavailable: 409,
+};
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[CUSTOMER-PORTAL v=phase10-v3] ${step}${detailsStr}`);
+  console.log(`[CUSTOMER-PORTAL v=phase10-v4] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
@@ -34,22 +60,22 @@ serve(async (req) => {
     );
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
+    if (!authHeader) throw new PortalError("authentication_required", 401);
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
+    if (userError) throw new PortalError("authentication_required", 401);
 
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    if (!user?.email) throw new PortalError("authentication_required", 401);
+    logStep("User authenticated", { userId: user.id });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Find Stripe customer
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     if (customers.data.length === 0) {
-      throw new Error("No Stripe customer found for this user");
+      throw new PortalError("no_subscription", 404);
     }
 
     const customerId = customers.data[0].id;
@@ -114,6 +140,9 @@ serve(async (req) => {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const subscriptionCustomer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
       if (subscriptionCustomer !== customerId) throw new Error("subscription_not_owned");
+      const updateFields = stripeSubscriptionFields(subscription as unknown as Record<string, unknown>);
+      if (updateFields.cancelAtPeriodEnd || updateFields.cancelAt)
+        throw new PortalError("resume_required", 409);
       const subscriptionItemId = subscription.items.data[0]?.id;
 
       if (!subscriptionItemId) throw new Error("subscription_item_unavailable");
@@ -151,6 +180,22 @@ serve(async (req) => {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const owner = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
       if (owner !== customerId) throw new Error("subscription_not_owned");
+      const fields = stripeSubscriptionFields(subscription as unknown as Record<string, unknown>);
+      const current = resolveSubscriptionState({
+        tier: "home_chef", // any paid tier: only the cancellation state matters here
+        status: fields.status,
+        cancelAtPeriodEnd: fields.cancelAtPeriodEnd,
+        cancelAt: fields.cancelAt,
+        currentPeriodEnd: fields.currentPeriodEnd,
+      });
+      if (current.state === "cancel_scheduled") {
+        logStep("Cancellation already scheduled; no portal session created", { subscriptionId });
+        return new Response(
+          JSON.stringify({ code: "cancellation_already_scheduled", endsAt: current.endsAt }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409 }
+        );
+      }
+      if (current.state === "ended") throw new PortalError("subscription_ended", 409);
       // Flow for cancellation
       portalConfig.flow_data = {
         type: "subscription_cancel",
@@ -176,11 +221,26 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    const message = error instanceof Error ? error.message : String(error);
+    const expected =
+      error instanceof PortalError
+        ? { code: error.code, status: error.status }
+        : EXPECTED[message]
+          ? { code: message, status: EXPECTED[message] }
+          : null;
+    if (expected) {
+      logStep("Rejected", expected);
+      return new Response(JSON.stringify({ code: expected.code }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: expected.status,
+      });
+    }
+    // Stripe/configuration failures: short reference only, never the raw provider message.
+    const ref = crypto.randomUUID().slice(0, 8);
+    logStep("ERROR", { ref, type: error instanceof Error ? error.name : "unknown" });
+    return new Response(JSON.stringify({ code: "portal_unavailable", ref }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
+      status: 503,
     });
   }
 });

@@ -49,6 +49,10 @@ export interface NormalizedWebhookEvent {
     subscriptionTier?: string;
     billingCycle?: string;
     currentPeriodEnd?: string | null;
+    /** Subscription events only: Stripe cancellation fields (undefined for other events). */
+    cancelAtPeriodEnd?: boolean;
+    cancelAt?: string | null;
+    canceledAt?: string | null;
     /** Subscription start (Stripe start_date) and the current period, read from the
      * subscription or its first item; used only to record the refund-guarantee start. */
     subscriptionStartedAt?: string | null;

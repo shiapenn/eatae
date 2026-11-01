@@ -1,4 +1,4 @@
-/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (email requests, no refund button, one refund note inside "Your purchased menus"). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
+/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePurchasedMenus, purchasedMenusKey } from "@/hooks/usePurchasedMenus";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
-import { RefundRequestNote } from "@/components/pricing/RefundRequestNote";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { menuLibraryKey } from "@/hooks/useMenuLibrary";
@@ -314,7 +313,6 @@ export default function AccountPurchasedMenus() {
             ) : (
               <p className="text-sm text-stone">{copy.activeEmpty}</p>
             )}
-            {purchases.length > 0 && <RefundRequestNote className="text-sm" />}
           </AccountSection>
           <AccountSection>
             <div className="flex items-center gap-2">

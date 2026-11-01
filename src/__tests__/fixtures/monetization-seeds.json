@@ -17,6 +17,534 @@
       "audit_only": false
     },
     {
+      "key": "copy.billing.canceledBody",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your subscription has ended and your account is on the Free plan. You can subscribe again at any time.",
+        "zh": "您的订阅已结束，账户当前为免费方案。您可随时重新订阅。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.canceledBody",
+        "zh": "copy.billing.canceledBody"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.canceledTitle",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Subscription ended",
+        "zh": "订阅已结束"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.canceledTitle",
+        "zh": "copy.billing.canceledTitle"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.cancelScheduled",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Cancellation scheduled. Your {tier} plan ends on {date}. You keep full access until then.",
+        "zh": "已安排取消。您的{tier}方案将于 {date} 结束，在此之前您仍可使用全部权益。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.cancelScheduled",
+        "zh": "copy.billing.cancelScheduled"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.endedNote",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your {tier} subscription ended on {date}.",
+        "zh": "您的{tier}订阅已于 {date} 结束。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.endedNote",
+        "zh": "copy.billing.endedNote"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.authentication_required",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Please sign in again to manage your subscription.",
+        "zh": "请重新登录后再管理订阅。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.authentication_required",
+        "zh": "copy.billing.errors.authentication_required"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.cancellation_already_scheduled",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your cancellation is already scheduled. Your plan stays active until the end date shown.",
+        "zh": "您已安排取消订阅。在所示结束日期前，您的方案仍然有效。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.cancellation_already_scheduled",
+        "zh": "copy.billing.errors.cancellation_already_scheduled"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.generic",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Something went wrong. Please try again in a moment.",
+        "zh": "出现问题，请稍后重试。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.generic",
+        "zh": "copy.billing.errors.generic"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.no_subscription",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "We couldn't find a subscription on your account.",
+        "zh": "未找到您账户的订阅。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.no_subscription",
+        "zh": "copy.billing.errors.no_subscription"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.portal_unavailable",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Subscription management is temporarily unavailable. Please try again in a moment.",
+        "zh": "订阅管理暂时不可用，请稍后重试。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.portal_unavailable",
+        "zh": "copy.billing.errors.portal_unavailable"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.resume_required",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Resume your subscription to change plan.",
+        "zh": "请先恢复订阅，再更改方案。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.resume_required",
+        "zh": "copy.billing.errors.resume_required"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.resume_unavailable",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "We couldn't resume your subscription right now. Please try again in a moment.",
+        "zh": "暂时无法恢复您的订阅，请稍后重试。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.resume_unavailable",
+        "zh": "copy.billing.errors.resume_unavailable"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.subscription_ended",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "This subscription has already ended.",
+        "zh": "该订阅已结束。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.subscription_ended",
+        "zh": "copy.billing.errors.subscription_ended"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.billing.freeFeatures",
       "group_name": "copy",
       "value_type": "text_i18n",
@@ -154,7 +682,7 @@
       "value_type": "text_i18n",
       "value": {
         "en": "Next renewal",
-        "zh": "下次续期"
+        "zh": "下次续费"
       },
       "constraints": {
         "max_length": 4000,
@@ -231,6 +759,94 @@
       "description": {
         "en": "copy.billing.notIncluded",
         "zh": "copy.billing.notIncluded"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.pastDueBody",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your subscription payment could not be processed. Please update your payment method to keep your plan.",
+        "zh": "您的订阅扣费未能成功完成。请更新支付方式以保留您的方案。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.pastDueBody",
+        "zh": "copy.billing.pastDueBody"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.pastDueTitle",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Payment past due",
+        "zh": "订阅扣费失败"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.pastDueTitle",
+        "zh": "copy.billing.pastDueTitle"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,
@@ -325,6 +941,50 @@
       "audit_only": false
     },
     {
+      "key": "copy.billing.reactivate",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Choose a plan",
+        "zh": "选择方案"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.reactivate",
+        "zh": "copy.billing.reactivate"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.billing.resetsMonday",
       "group_name": "copy",
       "value_type": "text_i18n",
@@ -363,6 +1023,182 @@
       "description": {
         "en": "copy.billing.resetsMonday",
         "zh": "copy.billing.resetsMonday"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.resume",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Resume subscription",
+        "zh": "恢复订阅"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.resume",
+        "zh": "copy.billing.resume"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.resumed",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Your subscription is resumed and will renew as usual.",
+        "zh": "您的订阅已恢复，将照常续费。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.resumed",
+        "zh": "copy.billing.resumed"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.resumeToChangePlan",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Resume your subscription to change plan",
+        "zh": "请先恢复订阅，再更改方案"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.resumeToChangePlan",
+        "zh": "copy.billing.resumeToChangePlan"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.resuming",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Resuming…",
+        "zh": "正在恢复…"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.resuming",
+        "zh": "copy.billing.resuming"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,
@@ -627,6 +1463,94 @@
       "description": {
         "en": "copy.billing.unlimited",
         "zh": "copy.billing.unlimited"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.updatePaymentMethod",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Update payment method",
+        "zh": "更新支付方式"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.updatePaymentMethod",
+        "zh": "copy.billing.updatePaymentMethod"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.updating",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Updating your subscription…",
+        "zh": "正在更新您的订阅…"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.updating",
+        "zh": "copy.billing.updating"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,

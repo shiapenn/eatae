@@ -26,6 +26,8 @@ export interface Subscription {
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Stripe cancel_at: scheduled cancellation time, if any. */
+  cancelAt?: string | null;
   canceledAt: string | null;
   pdfExportsAtCancel: number | null;
 }

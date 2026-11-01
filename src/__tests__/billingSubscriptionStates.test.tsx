@@ -1,0 +1,269 @@
+/** ## Modification Guide: Billing plan card per subscription state (EN/ZH, phone and desktop
+ * widths) with mocked hooks, plus the portal hook's coded-error toasts; no network. */
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/i18n/locales/en.json";
+import zh from "@/i18n/locales/zh.json";
+
+const mocks = vi.hoisted(() => ({
+  language: "en" as "en" | "zh",
+  subscription: null as Record<string, unknown> | null,
+  stripeStatus: null as Record<string, unknown> | null,
+  openCustomerPortal: vi.fn(),
+  resumeSubscription: vi.fn(),
+  checkSubscription: vi.fn(),
+  invoke: vi.fn(),
+  toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() },
+}));
+vi.mock("@/i18n/LanguageContext", async () => {
+  const enT = (await import("@/i18n/locales/en.json")).default;
+  const zhT = (await import("@/i18n/locales/zh.json")).default;
+  return {
+    useLanguage: () => ({ t: mocks.language === "zh" ? zhT : enT, language: mocks.language }),
+  };
+});
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
+vi.mock("@/hooks/useSubscription", () => ({
+  useSubscription: () => ({
+    subscription: mocks.subscription,
+    usage: { weeklyMenus: 1, weeklyPdfs: 1 },
+    limits: { weeklyMenuLimit: 20, weeklyPdfLimit: 10 },
+    refreshUsage: vi.fn(async () => undefined),
+    loading: false,
+  }),
+}));
+vi.mock("@/hooks/useRefundEligibility", () => ({
+  useRefundEligibility: () => ({ data: null, isError: false }),
+}));
+vi.mock("@/components/Seo", () => ({ Seo: () => null }));
+vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
+vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
+vi.mock("@/components/pricing", () => ({
+  ChangePlanModal: () => null,
+  UsageDisplay: () => null,
+  CancellationModal: (props: { open: boolean; onConfirmCancel: () => Promise<void> }) =>
+    props.open
+      ? createElement("button", { "data-testid": "confirm-cancel", onClick: props.onConfirmCancel })
+      : null,
+}));
+vi.mock("sonner", () => ({ toast: mocks.toast }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { rpc: vi.fn(), functions: { invoke: mocks.invoke } },
+}));
+
+const END = "2099-12-01T06:55:49.000Z";
+const paidRow = {
+  tier: "home_chef",
+  status: "active",
+  billingCycle: "monthly",
+  currentPeriodEnd: END,
+  cancelAtPeriodEnd: false,
+  cancelAt: null,
+  stripeSubscriptionId: "sub_1",
+};
+const STATES = {
+  renewing: { row: paidRow, stripe: null },
+  cancel_scheduled: {
+    row: paidRow,
+    stripe: {
+      subscribed: true,
+      tier: "home_chef",
+      billingCycle: "monthly",
+      subscriptionEnd: END,
+      cancelAtPeriodEnd: true,
+      cancelAt: END,
+      status: "active",
+      state: "cancel_scheduled",
+      subscriptionId: "sub_1",
+    },
+  },
+  past_due: { row: { ...paidRow, status: "past_due" }, stripe: null },
+  ended: { row: { ...paidRow, tier: "free", status: "canceled" }, stripe: null },
+  free: { row: { ...paidRow, tier: "free", currentPeriodEnd: null }, stripe: null },
+} as const;
+
+describe("Billing plan card by subscription state", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    mocks.openCustomerPortal.mockResolvedValue({
+      ok: false,
+      code: "cancellation_already_scheduled",
+    });
+    mocks.resumeSubscription.mockResolvedValue({ ok: true, code: "resumed" });
+    mocks.checkSubscription.mockResolvedValue(null);
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  async function render() {
+    vi.doMock("@/hooks/useStripeSubscription", () => ({
+      useStripeSubscription: () => ({
+        createCheckout: vi.fn(),
+        checkSubscription: mocks.checkSubscription,
+        openCustomerPortal: mocks.openCustomerPortal,
+        resumeSubscription: mocks.resumeSubscription,
+        stripeStatus: mocks.stripeStatus,
+        isLoading: false,
+      }),
+    }));
+    const { default: AccountBilling } = await import("@/pages/AccountBilling");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MemoryRouter, {}, createElement(AccountBilling))
+        )
+      )
+    );
+  }
+  const card = () => container.querySelector('[data-testid="plan-card"]') as HTMLElement;
+  const button = (label: string) =>
+    Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes(label));
+
+  for (const language of ["en", "zh"] as const)
+    for (const width of [375, 1280])
+      for (const name of Object.keys(STATES) as Array<keyof typeof STATES>)
+        it(`${language} ${width}px: ${name}`, async () => {
+          Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+          mocks.language = language;
+          mocks.subscription = STATES[name].row;
+          mocks.stripeStatus = STATES[name].stripe;
+          const t = language === "zh" ? zh : en;
+          await render();
+          expect(card().dataset.state).toBe(name);
+          const status = container.querySelector('[data-testid="plan-status"]')?.textContent ?? "";
+          const cancel = button(t.cancellation.title);
+          const change = button(t.changePlan.title);
+          const resume = button(t.billing.resume);
+          if (name === "renewing") {
+            expect(status).toContain(t.billing.nextRenewal);
+            expect(cancel).toBeDefined();
+            expect(change?.disabled).toBe(false);
+            expect(resume).toBeUndefined();
+          } else if (name === "cancel_scheduled") {
+            expect(status).not.toContain(t.billing.nextRenewal);
+            expect(status).toContain(t.billing.cancelScheduled.split("{tier}")[0].trim());
+            expect(status).toContain(t.pricing.tiers.homeChef);
+            expect(resume).toBeDefined();
+            expect(cancel).toBeUndefined();
+            expect(change?.disabled).toBe(true);
+            expect(container.textContent).toContain(t.billing.resumeToChangePlan);
+            // Plan details unchanged; no refund sentence on this card.
+            expect(card().textContent).toContain(t.billing.homeChefFeatures);
+            expect(card().textContent).not.toMatch(/refund|退款/i);
+            expect(container.querySelector('a[href="/legal/refund"]')).toBeNull();
+          } else if (name === "past_due") {
+            expect(container.textContent).toContain(t.billing.pastDueTitle);
+            expect(button(t.billing.updatePaymentMethod)).toBeDefined();
+            expect(status).not.toContain(t.billing.nextRenewal);
+          } else {
+            expect(card().textContent).toContain(t.pricing.tiers.free);
+            expect(status).not.toContain(t.billing.nextRenewal);
+            expect(cancel).toBeUndefined();
+            expect(change?.disabled).toBe(false);
+            if (name === "ended") expect(container.textContent).toContain(t.billing.canceledTitle);
+          }
+        });
+
+  it("Resume calls the resume action and re-reads the state", async () => {
+    mocks.language = "en";
+    mocks.subscription = STATES.cancel_scheduled.row;
+    mocks.stripeStatus = STATES.cancel_scheduled.stripe;
+    await render();
+    await act(async () => button(en.billing.resume)!.click());
+    expect(mocks.resumeSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Cancel answered with cancellation_already_scheduled refreshes instead of erroring", async () => {
+    mocks.language = "en";
+    mocks.subscription = STATES.renewing.row;
+    mocks.stripeStatus = null;
+    await render();
+    await act(async () => button(en.cancellation.title)!.click());
+    await act(async () =>
+      (container.querySelector('[data-testid="confirm-cancel"]') as HTMLButtonElement).click()
+    );
+    expect(mocks.openCustomerPortal).toHaveBeenCalledTimes(1);
+    expect(mocks.checkSubscription).toHaveBeenCalled();
+    expect(sessionStorage.getItem("stripe_portal_active")).toBeNull();
+  });
+
+  it("after a portal return shows 'Updating your subscription…' and never a stale renewal", async () => {
+    mocks.language = "en";
+    mocks.subscription = STATES.renewing.row;
+    mocks.stripeStatus = null;
+    mocks.checkSubscription.mockImplementation(() => new Promise(() => undefined));
+    sessionStorage.setItem("stripe_portal_active", JSON.stringify({ at: 1, intent: "cancel" }));
+    await render();
+    const status = container.querySelector('[data-testid="plan-status"]')?.textContent ?? "";
+    expect(status).toContain(en.billing.updating);
+    expect(status).not.toContain(en.billing.nextRenewal);
+    expect(button(en.cancellation.title)).toBeUndefined();
+  });
+});
+
+describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.doUnmock("@/hooks/useStripeSubscription");
+  });
+  async function callPortal(error: unknown) {
+    mocks.invoke.mockResolvedValue({ data: null, error });
+    const { useStripeSubscription } = await vi.importActual<
+      typeof import("@/hooks/useStripeSubscription")
+    >("@/hooks/useStripeSubscription");
+    let hook: ReturnType<typeof useStripeSubscription> | undefined;
+    function Probe() {
+      hook = useStripeSubscription({ id: "owner" } as never);
+      return null;
+    }
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    mocks.invoke.mockResolvedValueOnce({ data: { subscribed: false, tier: "free" }, error: null });
+    await act(async () => root.render(createElement(Probe)));
+    mocks.invoke.mockResolvedValue({ data: null, error });
+    let result: unknown;
+    await act(async () => {
+      result = await hook!.openCustomerPortal("https://eatae.xyz/account/billing", {
+        flowType: "subscription_cancel",
+        subscriptionId: "sub_1",
+      });
+    });
+    act(() => root.unmount());
+    return result;
+  }
+  const allToasts = () =>
+    [...mocks.toast.info.mock.calls, ...mocks.toast.error.mock.calls].map((c) => String(c[0]));
+  it("409 cancellation_already_scheduled shows the friendly message", async () => {
+    mocks.language = "en";
+    const result = await callPortal({
+      message: "Edge Function returned a non-2xx status code",
+      context: new Response(JSON.stringify({ code: "cancellation_already_scheduled" }), {
+        status: 409,
+      }),
+    });
+    expect(result).toEqual({ ok: false, code: "cancellation_already_scheduled" });
+    expect(mocks.toast.info).toHaveBeenCalledWith(en.billing.errors.cancellation_already_scheduled);
+    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
+  });
+  it("an unreadable error falls back to the generic translated message (ZH)", async () => {
+    mocks.language = "zh";
+    await callPortal({ message: "Edge Function returned a non-2xx status code" });
+    expect(mocks.toast.error).toHaveBeenCalledWith(zh.billing.errors.generic);
+    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
+  });
+});

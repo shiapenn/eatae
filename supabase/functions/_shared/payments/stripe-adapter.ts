@@ -175,7 +175,7 @@ export class StripePaymentProvider implements PaymentProvider {
       (obj.subscription as string) ||
       (event.type.startsWith("customer.subscription.") ? (obj.id as string) : undefined);
     const subscriptionStatus = typeof obj.status === "string" ? obj.status : undefined;
-    const currentPeriodEnd =
+    let currentPeriodEnd =
       typeof obj.current_period_end === "number"
         ? new Date(obj.current_period_end * 1000).toISOString()
         : null;
@@ -188,6 +188,10 @@ export class StripePaymentProvider implements PaymentProvider {
 
     let subscriptionTier: string | undefined = undefined;
     let billingCycle: string | undefined = undefined;
+    // Cancellation fields: only defined for subscription events (persisted additively).
+    let cancelAtPeriodEnd: boolean | undefined = undefined;
+    let cancelAt: string | null | undefined = undefined;
+    let canceledAt: string | null | undefined = undefined;
 
     if (event.type.startsWith("customer.subscription.")) {
       const items = (obj.items as { data?: Array<Record<string, unknown>> })?.data;
@@ -195,6 +199,11 @@ export class StripePaymentProvider implements PaymentProvider {
       subscriptionStartedAt = isoFromUnix(obj.start_date);
       periodStart = isoFromUnix(obj.current_period_start ?? firstItem?.current_period_start);
       periodEnd = isoFromUnix(obj.current_period_end ?? firstItem?.current_period_end);
+      // Newer Stripe API versions carry the period only on the item; never store null for it.
+      currentPeriodEnd = currentPeriodEnd ?? periodEnd;
+      cancelAtPeriodEnd = obj.cancel_at_period_end === true;
+      cancelAt = isoFromUnix(obj.cancel_at);
+      canceledAt = isoFromUnix(obj.canceled_at);
       const priceObj = firstItem?.price as Record<string, unknown> | undefined;
       const recurring = priceObj?.recurring as { interval?: string } | undefined;
       if (recurring?.interval === "year") {
@@ -239,6 +248,9 @@ export class StripePaymentProvider implements PaymentProvider {
         subscriptionTier,
         billingCycle,
         currentPeriodEnd,
+        cancelAtPeriodEnd,
+        cancelAt,
+        canceledAt,
         subscriptionStartedAt,
         periodStart,
         periodEnd,

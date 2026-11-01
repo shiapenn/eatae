@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
+import zh from "@/i18n/locales/zh.json";
 import AccountPurchasedMenus from "@/pages/AccountPurchasedMenus";
 import { PURCHASED_MENU_SELECT, type PurchasedMenu } from "@/lib/purchasedMenus";
 
@@ -23,7 +24,7 @@ vi.mock("@/hooks/useSubscription", () => ({
   useSubscription: () => ({ refreshUsage: mocks.usage }),
 }));
 vi.mock("@/i18n/LanguageContext", () => ({
-  useLanguage: () => ({ t: en, language: mocks.language }),
+  useLanguage: () => ({ t: mocks.language === "zh" ? zh : en, language: mocks.language }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -325,11 +326,9 @@ describe("Purchased Menus restore flow", () => {
     expect(restoreButton()?.disabled).toBe(true);
   });
   const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
-  it("shows the backend Menu Pass refund result and the email/policy route, without a refund button", async () => {
+  it("shows the backend Menu Pass refund result without a refund button", async () => {
     await render();
     expect(refundText()).toBe(en.purchasedMenus.refundEligible);
-    expect(container.querySelector('a[href="mailto:info@eatae.xyz"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/legal/refund"]')).not.toBeNull();
     expect(
       Array.from(container.querySelectorAll("button")).some((b) =>
         /refund/i.test(b.textContent ?? "")
@@ -364,15 +363,29 @@ describe("Purchased Menus restore flow", () => {
     Array.from(container.querySelectorAll("h2,h3")).map((node) => node.textContent);
   const refundedRows = () =>
     Array.from(container.querySelectorAll('[data-testid="refunded-purchase"]'));
-  it("has no separate Menu Pass refunds card but keeps one refund note inside Your purchased menus", async () => {
-    rows = [{ ...receipt, saved_menus: { ...receipt.saved_menus!, status: "saved" } }];
-    await render();
-    expect(sectionHeadings()).not.toContain("Menu Pass refunds");
-    expect("refundTitle" in en.purchasedMenus).toBe(false);
-    expect(container.querySelectorAll('a[href="/legal/refund"]')).toHaveLength(1);
-    expect(container.querySelectorAll('a[href="mailto:info@eatae.xyz"]')).toHaveLength(1);
-    expect(refundText()).toBe(en.purchasedMenus.refundEligible);
-  });
+  for (const language of ["en", "zh"] as const)
+    it(`${language}: no Menu Pass refunds card and no generic refund sentence (link, email, cancel)`, async () => {
+      mocks.language = language;
+      const copy = language === "zh" ? zh : en;
+      rows = [{ ...receipt, saved_menus: { ...receipt.saved_menus!, status: "saved" } }];
+      await render();
+      expect(sectionHeadings()).not.toContain("Menu Pass refunds");
+      expect("refundTitle" in copy.purchasedMenus).toBe(false);
+      expect(container.querySelectorAll('a[href="/legal/refund"]')).toHaveLength(0);
+      expect(container.querySelectorAll('a[href^="mailto:"]')).toHaveLength(0);
+      expect(container.textContent).not.toContain("info@eatae.xyz");
+      expect(container.textContent).not.toContain(copy.cancellation.viewRefundPolicy);
+      const refundTexts = Array.from(container.querySelectorAll("p"))
+        .map((node) => node.textContent ?? "")
+        .filter((text) => /refund|退款/i.test(text));
+      expect(refundTexts.length).toBeGreaterThan(0);
+      for (const text of refundTexts) {
+        expect(text).not.toMatch(/cancel/i);
+        expect(text).not.toContain("取消");
+      }
+      // The per-menu status line stays.
+      expect(refundText()).toBe(copy.purchasedMenus.refundEligible);
+    });
   it("hides the Refunded purchases section when there are none", async () => {
     await render();
     expect(sectionHeadings()).not.toContain(en.purchasedMenus.refundedTitle);

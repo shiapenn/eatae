@@ -1,12 +1,21 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Subscription cancel flow + Purchased Menus cleanup (2026-11-01)
+
+- [x] Remove generic refund sentence from Purchased Menus (EN/ZH) + test.
+- [x] Diagnose cancel flow (Stripe sub, webhook, check-subscription, portal error).
+- [x] Shared state mapper; cancel_at column; webhook/check-subscription persist cancel fields.
+- [x] resume-subscription function; coded portal errors; no portal session when already scheduled.
+- [x] Billing card states, portal-return sync, EN/ZH copy; tests (unit, component, handler, DB boundary).
+- [x] Deploy migration, functions phase10-v4; verify, repo lint, DB suite; publish once.
+
 ## Stage 6 completion (2026-11-01)
 
 - [x] CI formatting fix (menuLifecycle test).
 - [x] One-time-code migration, cleanup function phase10-v4 (dry_run, code-only auth), deploy, verify script.
 - [x] Dry run, weekly schedule (cron count 3), one real run (0 removed); unused Vault secret deleted.
 - [x] Unit + DB tests; full verify, repo lint, DB suite.
-- [ ] Remove refund-request sentence from Purchased Menus card (blocked: owner said no frontend change this turn).
+- [x] Remove refund-request sentence from Purchased Menus card (done in the cancel-flow task).
 
 ## Walkthrough fixes (2026-11-01)
 

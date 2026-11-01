@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-EXPECTED_VERSION="phase10-v3"
+EXPECTED_VERSION="phase10-v4"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0
@@ -41,7 +41,8 @@ for probe in \
   "menu-content:401 400" \
   "get-purchase-receipt:401" \
   "delete-menu-permanently:401" \
-  "customer-portal:401 500" \
+  "customer-portal:401" \
+  "resume-subscription:401" \
   "purge-menu-exports:401 403"; do
   name="${probe%%:*}"
   expected=" ${probe#*:} "

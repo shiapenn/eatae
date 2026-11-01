@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import * as subscriptionState from "../../supabase/functions/_shared/payments/subscription-state";
 import { loadBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
 import {
   persistPaidPurchase,
@@ -44,6 +45,7 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
           ) => persistPaidPurchase(values, write, logs.warn),
           purchaseTitleSnapshot,
         };
+      if (id.includes("subscription-state")) return subscriptionState;
       if (id.includes("menu-export-cleanup"))
         return { listExportObjects, removeExportObjects, EXPORT_CLEANUP_VERSION };
       throw new Error(`Unexpected import ${id}`);
