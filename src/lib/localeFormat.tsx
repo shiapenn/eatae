@@ -64,12 +64,19 @@ export function formatDate(
   const dateOnly = typeof iso === "string" && DATE_ONLY.test(iso);
   const date = typeof iso === "string" ? new Date(dateOnly ? `${iso}T00:00:00Z` : iso) : iso;
   if (Number.isNaN(date.getTime())) return null;
-  const options: Intl.DateTimeFormatOptions = {
+  const locale = intlLocale(language);
+  const zone: Intl.DateTimeFormatOptions = dateOnly ? { timeZone: "UTC" } : {};
+  const day = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
-    ...(style === "datetime" ? { hour: "numeric", minute: "2-digit" } : {}),
-    ...(dateOnly ? { timeZone: "UTC" } : {}),
-  };
-  return new Intl.DateTimeFormat(intlLocale(language), options).format(date);
+    ...zone,
+  }).format(date);
+  if (style !== "datetime") return day;
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    ...zone,
+  }).format(date);
+  return language === "zh" ? `${day} ${time}` : `${day}, ${time}`;
 }

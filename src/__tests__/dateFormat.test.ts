@@ -9,9 +9,8 @@ describe("app-wide date format", () => {
   });
   it("shows date and time as 'December 1, 2026, 2:46 PM'", () => {
     const local = new Date(2026, 11, 1, 14, 46);
-    expect(formatDate(local, "en", "datetime")).toBe(
-      "December 1, 2026 at 2:46 PM".replace(" at", ",")
-    );
+    expect(formatDate(local, "en", "datetime")).toBe("December 1, 2026, 2:46 PM");
+    expect(formatDate(local, "zh", "datetime")).toBe("2026年12月1日 14:46");
   });
   it("purchase dates no longer use 12/01/2026", () => {
     expect(purchaseDate("2026-11-01T12:00:00Z", "en")).toBe("November 1, 2026");
