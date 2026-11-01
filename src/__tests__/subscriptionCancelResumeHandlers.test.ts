@@ -71,7 +71,12 @@ function load(
     },
     require: (id: string) => {
       if (id.includes("std@")) return { serve: capture };
-      if (id.includes("stripe")) return { default: vi.fn(() => stripe) };
+      if (id.includes("stripe"))
+        return {
+          default: function FakeStripe() {
+            return stripe;
+          },
+        };
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.endsWith("cors.ts")) return { buildCorsHeaders: () => ({}) };
       if (id.endsWith("subscription-state.ts")) return state;
