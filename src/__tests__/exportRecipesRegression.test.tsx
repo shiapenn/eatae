@@ -171,11 +171,7 @@ describe("server render paths carry every recipe", () => {
       arrayBuffer: async () => new TextEncoder().encode("wOF2xxxx").buffer as ArrayBuffer,
     });
     const started = performance.now();
-    const fonts = await buildEmbeddedFontCss(
-      `<p>${cjk} Menu</p>`,
-      fetcher,
-      "https://eatae.xyz/"
-    );
+    const fonts = await buildEmbeddedFontCss(`<p>${cjk} Menu</p>`, fetcher, "https://eatae.xyz/");
     // The previous per-character range re-parsing took >1 s here and exceeded the edge limit.
     expect(performance.now() - started).toBeLessThan(400);
     expect(fonts.missing).toEqual([]);
