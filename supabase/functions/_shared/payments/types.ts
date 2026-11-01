@@ -62,6 +62,15 @@ export interface NormalizedWebhookEvent {
     paymentStatus?: string;
     refundId?: string;
     refundReason?: string;
+    /** charge.* events only: the charge, its cumulative refunded amount and invoice. */
+    chargeId?: string;
+    chargeAmountCents?: number;
+    amountRefundedCents?: number;
+    invoiceId?: string | null;
+    receiptUrl?: string | null;
+    chargeCreatedAt?: string | null;
+    /** Latest refund time (newest refund on the charge, else the event time). */
+    refundedAt?: string | null;
   };
 }
 
