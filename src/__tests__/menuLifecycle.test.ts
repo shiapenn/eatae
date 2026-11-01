@@ -133,21 +133,34 @@ describe("phase9 export cleanup", () => {
   });
   it("scheduled caller needs the Vault cron secret; lookup failures and short secrets fail closed", async () => {
     const vaultSecret = "v".repeat(64);
-    const base = { auth: "Bearer anon-jwt", serviceKey: "service-test", sharedSecret: "shared-test" };
+    const base = {
+      auth: "Bearer anon-jwt",
+      serviceKey: "service-test",
+      sharedSecret: "shared-test",
+    };
     const matches = async (s: string) => s === vaultSecret;
     expect(
       await cleanupCallerAuthorized({ ...base, header: vaultSecret, vaultSecretMatches: matches })
     ).toBe(true);
     expect(
-      await cleanupCallerAuthorized({ ...base, header: "w".repeat(64), vaultSecretMatches: matches })
+      await cleanupCallerAuthorized({
+        ...base,
+        header: "w".repeat(64),
+        vaultSecretMatches: matches,
+      })
     ).toBe(false);
     const lookup = vi.fn(async () => true);
-    expect(await cleanupCallerAuthorized({ ...base, header: "short", vaultSecretMatches: lookup })).toBe(
-      false
-    );
+    expect(
+      await cleanupCallerAuthorized({ ...base, header: "short", vaultSecretMatches: lookup })
+    ).toBe(false);
     expect(lookup).not.toHaveBeenCalled();
     expect(
-      await cleanupCallerAuthorized({ ...base, auth: null, header: vaultSecret, vaultSecretMatches: lookup })
+      await cleanupCallerAuthorized({
+        ...base,
+        auth: null,
+        header: vaultSecret,
+        vaultSecretMatches: lookup,
+      })
     ).toBe(false);
     expect(
       await cleanupCallerAuthorized({
