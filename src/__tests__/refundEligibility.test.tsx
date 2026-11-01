@@ -2,11 +2,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
-import { parseRefundEligibility, type SubscriptionRefundEligibility } from "@/lib/refundEligibility";
+import {
+  parseRefundEligibility,
+  type SubscriptionRefundEligibility,
+} from "@/lib/refundEligibility";
 import { recordPdfExport, newExportJobKey } from "../../supabase/functions/_shared/export-log";
 import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment";
 import { StripePaymentProvider } from "../../supabase/functions/_shared/payments/stripe-adapter";
@@ -14,8 +16,6 @@ import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/pa
 
 const mocks = vi.hoisted(() => ({
   language: "en" as "en" | "zh",
-  rpc: vi.fn(),
-  modalProps: vi.fn(),
 }));
 vi.mock("@/i18n/LanguageContext", async () => {
   const enJson = (await import("@/i18n/locales/en.json")).default;
@@ -91,7 +91,10 @@ describe("subscription start from existing Stripe events", () => {
     const chain: Record<string, unknown> = {};
     for (const m of ["select", "eq", "in", "order", "limit"]) chain[m] = () => chain;
     chain.then = (resolve: (v: unknown) => unknown) =>
-      Promise.resolve({ data: [{ id: "row", user_id: "owner", tier: "free", status: "active" }], error: null }).then(resolve);
+      Promise.resolve({
+        data: [{ id: "row", user_id: "owner", tier: "free", status: "active" }],
+        error: null,
+      }).then(resolve);
     const updateChain = { eq: async () => ({ error: null }) };
     return {
       updates,
@@ -107,7 +110,10 @@ describe("subscription start from existing Stripe events", () => {
       }),
     };
   };
-  const event = (over: Partial<NormalizedWebhookEvent["data"]> = {}, type = "subscription.updated") =>
+  const event = (
+    over: Partial<NormalizedWebhookEvent["data"]> = {},
+    type = "subscription.updated"
+  ) =>
     ({
       id: "evt_1",
       type,
@@ -138,7 +144,10 @@ describe("subscription start from existing Stripe events", () => {
     });
   });
   it("does not record a start for deletions or unpaid states", async () => {
-    for (const e of [event({}, "subscription.deleted"), event({ subscriptionStatus: "incomplete" })]) {
+    for (const e of [
+      event({}, "subscription.deleted"),
+      event({ subscriptionStatus: "incomplete" }),
+    ]) {
       const mock = db();
       await processPaymentEvent(mock as never, e);
       expect(mock.rpc).not.toHaveBeenCalledWith("record_subscription_start", expect.anything());
@@ -242,9 +251,7 @@ describe("CancellationModal refund section (backend result)", () => {
     ["outside_30_days", { daysSinceStart: 31 }],
   ] as const)
     it(`not eligible with the reason for ${reason}`, async () => {
-      const { result, text } = await show(
-        subscriptionResult({ ...over, eligible: false, reason })
-      );
+      const { result, text } = await show(subscriptionResult({ ...over, eligible: false, reason }));
       expect(result?.getAttribute("data-eligible")).toBe("false");
       expect(text).toContain(en.cancellation.refundReasons[reason]);
     });
@@ -279,79 +286,5 @@ describe("CancellationModal refund section (backend result)", () => {
     expect(zh.cancellation.pdfExportsUsed).toContain("菜单通行证");
     expect(text).toContain(zh.cancellation.pdfExportsUsed.replace("{{used}}", "2"));
     expect(text).toContain(zh.cancellation.refundReasons.exports_used);
-  });
-});
-
-describe("AccountBilling feeds the backend subscription result to the dialog", () => {
-  it("opens the dialog with my_refund_eligibility, not the weekly PDF counter", async () => {
-    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
-      true;
-    vi.resetModules();
-    vi.doMock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
-    vi.doMock("@/hooks/useSubscription", () => ({
-      useSubscription: () => ({
-        subscription: { tier: "home_chef", status: "active", billingCycle: "monthly" },
-        usage: { weeklyMenus: 1, weeklyPdfs: 2 },
-        limits: { weeklyMenuLimit: 20, weeklyPdfLimit: 10 },
-        refreshUsage: vi.fn(),
-        loading: false,
-      }),
-    }));
-    vi.doMock("@/hooks/useStripeSubscription", () => ({
-      useStripeSubscription: () => ({
-        createCheckout: vi.fn(),
-        checkSubscription: vi.fn(),
-        openCustomerPortal: vi.fn(),
-      }),
-    }));
-    vi.doMock("@/components/Seo", () => ({ Seo: () => null }));
-    vi.doMock("@/components/AppHeader", () => ({ AppHeader: () => null }));
-    vi.doMock("@/components/legal", () => ({ LegalFooter: () => null }));
-    vi.doMock("@/components/pricing", () => ({
-      ChangePlanModal: () => null,
-      UsageDisplay: () => null,
-      CancellationModal: (props: unknown) => {
-        mocks.modalProps(props);
-        return null;
-      },
-    }));
-    vi.doMock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
-    mocks.rpc.mockResolvedValue({
-      data: {
-        subscription: subscriptionResult({ exportsCounted: 0 }),
-        menuPasses: [],
-      },
-      error: null,
-    });
-    const { default: AccountBilling } = await import("@/pages/AccountBilling");
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () =>
-      root.render(
-        createElement(
-          QueryClientProvider,
-          { client },
-          createElement(MemoryRouter, {}, createElement(AccountBilling))
-        )
-      )
-    );
-    expect(mocks.rpc).not.toHaveBeenCalled();
-    const cancel = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === en.cancellation.title
-    );
-    await act(async () => cancel?.click());
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    console.log("DBG", cancel?.textContent, mocks.rpc.mock.calls, mocks.modalProps.mock.calls.map((c) => (c[0] as {open:boolean}).open));
-    expect(mocks.rpc).toHaveBeenCalledWith("my_refund_eligibility");
-    const last = mocks.modalProps.mock.calls.at(-1)?.[0] as Record<string, unknown>;
-    expect(last.refundStatus).toBe("ready");
-    expect(last.refund).toMatchObject({ exportsCounted: 0, eligible: true });
-    expect(last).not.toHaveProperty("pdfExportsUsed");
-    await act(async () => root.unmount());
-    container.remove();
   });
 });

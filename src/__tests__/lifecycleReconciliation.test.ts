@@ -247,7 +247,10 @@ describe("delete-account best-effort exports", () => {
       rpc,
       from: (table: string) => {
         order.push(table);
-        return query({ data: table === "subscriptions" ? (options.subscription ?? null) : null, error: null });
+        return query({
+          data: table === "subscriptions" ? (options.subscription ?? null) : null,
+          error: null,
+        });
       },
     };
     return { db, order, deleteUser, rpc };
@@ -264,8 +267,12 @@ describe("delete-account best-effort exports", () => {
     const response = await handler(deleteRequest());
     expect(response.status).toBe(200);
     expect(rpc).toHaveBeenCalledExactlyOnceWith("delete_refund_records_for", { p_user: "owner" });
-    expect(order.indexOf("saved_menus")).toBeLessThan(order.indexOf("rpc:delete_refund_records_for"));
-    expect(order.indexOf("rpc:delete_refund_records_for")).toBeLessThan(order.indexOf("auth.deleteUser"));
+    expect(order.indexOf("saved_menus")).toBeLessThan(
+      order.indexOf("rpc:delete_refund_records_for")
+    );
+    expect(order.indexOf("rpc:delete_refund_records_for")).toBeLessThan(
+      order.indexOf("auth.deleteUser")
+    );
     expect(order).not.toContain("menu_purchases");
   });
   it("stops with a clear error and keeps the account when export records cannot be deleted", async () => {
@@ -280,7 +287,12 @@ describe("delete-account best-effort exports", () => {
   for (const [label, subscription, error] of [
     [
       "an active subscriber",
-      { tier: "home_chef", status: "active", cancel_at_period_end: false, current_period_end: null },
+      {
+        tier: "home_chef",
+        status: "active",
+        cancel_at_period_end: false,
+        current_period_end: null,
+      },
       "Cancel subscription first",
     ],
     [
