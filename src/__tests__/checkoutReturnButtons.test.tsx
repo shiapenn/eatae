@@ -51,7 +51,10 @@ describe("Checkout success page second button", () => {
           createElement(
             Routes,
             {},
-            createElement(Route, { path: "/checkout/return", element: createElement(CheckoutReturn) }),
+            createElement(Route, {
+              path: "/checkout/return",
+              element: createElement(CheckoutReturn),
+            }),
             createElement(Route, {
               path: "/account/purchased-menus",
               element: createElement("p", {}, "purchased-menus-page"),
@@ -69,7 +72,8 @@ describe("Checkout success page second button", () => {
     });
   };
   const links = () => Array.from(container.querySelectorAll("a"));
-  const button = (label: string) => Array.from(container.querySelectorAll("button, a")).find((n) => n.textContent?.includes(label));
+  const button = (label: string) =>
+    Array.from(container.querySelectorAll("button, a")).find((n) => n.textContent?.includes(label));
 
   for (const [language, bundle] of [
     ["en", en],
@@ -103,7 +107,9 @@ describe("Checkout success page second button", () => {
     expect(zh.checkoutReturn.purchasedMenus).toBe("已购菜单");
   });
   it("type comes from the server response, with a purchase record meaning Menu Pass", () => {
-    expect(readPurchaseType({ purchaseType: "subscription", purchaseId: "p" })).toBe("subscription");
+    expect(readPurchaseType({ purchaseType: "subscription", purchaseId: "p" })).toBe(
+      "subscription"
+    );
     expect(readPurchaseType({ purchaseId: "p" })).toBe("menu_pass");
     expect(readPurchaseType({})).toBeNull();
     expect(successSecondaryTarget(null).route).toBe("/account/billing");
