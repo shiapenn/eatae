@@ -717,6 +717,7 @@ export type Database = {
       subscriptions: {
         Row: {
           billing_cycle: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at: string | null
           cancel_at_period_end: boolean
           canceled_at: string | null
           created_at: string
@@ -736,6 +737,7 @@ export type Database = {
         }
         Insert: {
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at?: string | null
           cancel_at_period_end?: boolean
           canceled_at?: string | null
           created_at?: string
@@ -755,6 +757,7 @@ export type Database = {
         }
         Update: {
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
+          cancel_at?: string | null
           cancel_at_period_end?: boolean
           canceled_at?: string | null
           created_at?: string
