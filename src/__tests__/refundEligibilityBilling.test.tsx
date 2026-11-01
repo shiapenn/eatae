@@ -8,9 +8,10 @@ import en from "@/i18n/locales/en.json";
 import AccountBilling from "@/pages/AccountBilling";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), modalProps: vi.fn() }));
-vi.mock("@/i18n/LanguageContext", async () => ({
-  useLanguage: () => ({ t: (await import("@/i18n/locales/en.json")).default, language: "en" }),
-}));
+vi.mock("@/i18n/LanguageContext", async () => {
+  const t = (await import("@/i18n/locales/en.json")).default;
+  return { useLanguage: () => ({ t, language: "en" }) };
+});
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
 vi.mock("@/hooks/useSubscription", () => ({
   useSubscription: () => ({
