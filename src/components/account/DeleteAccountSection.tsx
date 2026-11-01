@@ -4,7 +4,7 @@
 // State B: Canceled but in grace period (disabled)
 // State C: Post-billing period or free tier (enabled)
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Loader2, Trash2 } from "lucide-react";
@@ -13,23 +13,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { DeleteFeedbackDialog } from "./DeleteFeedbackDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { decideAccountDeletion, type DeletionDecision } from "@/lib/accountDeletionState";
+import { fillCopy, formatDate } from "@/lib/localeFormat";
 
 interface DeleteAccountSectionProps {
   userId: string;
 }
 
-interface DeletionState {
-  enabled: boolean;
-  message: string | null;
-  endDate: string | null;
-}
+// setTimeout overflows above ~24.8 days; re-check at most this often.
+const MAX_TIMER_MS = 2_147_000_000;
 
 export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
-  const { t } = useLanguage();
-  const [deletionState, setDeletionState] = useState<DeletionState>({
+  const { t, language } = useLanguage();
+  const [decision, setDecision] = useState<DeletionDecision>({
     enabled: false,
-    message: null,
-    endDate: null,
+    block: null,
+    endsAt: null,
   });
   const [loading, setLoading] = useState(true);
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
@@ -38,82 +37,36 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
   const [otherFeedback, setOtherFeedback] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    fetchDeletionState();
-  }, [userId]);
-
-  const fetchDeletionState = async () => {
+  const fetchDeletionState = useCallback(async () => {
     try {
-      // Fetch subscription data
       const { data: subscription, error } = await supabase
         .from("subscriptions")
         .select("tier, status, cancel_at_period_end, current_period_end")
         .eq("user_id", userId)
         .single();
-
       if (error && error.code !== "PGRST116") {
         console.error("Error fetching subscription:", error);
       }
-
-      // Determine deletion state
-      const state = calculateDeletionState(subscription);
-      setDeletionState(state);
+      setDecision(decideAccountDeletion(subscription));
     } catch (error) {
       console.error("Error in fetchDeletionState:", error);
-      // Default to enabled for free users if error
-      setDeletionState({ enabled: true, message: null, endDate: null });
+      setDecision({ enabled: true, block: null, endsAt: null });
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
-  const calculateDeletionState = (
-    subscription: {
-      tier?: string;
-      status?: string;
-      cancel_at_period_end?: boolean | null;
-      current_period_end?: string | null;
-    } | null
-  ): DeletionState => {
-    // No subscription or free tier = can delete
-    if (!subscription || subscription.tier === "free") {
-      return { enabled: true, message: null, endDate: null };
-    }
+  useEffect(() => {
+    fetchDeletionState();
+  }, [fetchDeletionState]);
 
-    const now = new Date();
-    const endDate = subscription.current_period_end
-      ? new Date(subscription.current_period_end)
-      : null;
-
-    const formattedEndDate = endDate
-      ? endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-      : null;
-
-    // State A: Active subscription (not canceled)
-    if (subscription.status === "active" && !subscription.cancel_at_period_end) {
-      return {
-        enabled: false,
-        message:
-          t.deleteAccount?.stateActiveMessage ||
-          `You can cancel your subscription now. Your account will remain active until ${formattedEndDate}. You may delete your account after that date.`,
-        endDate: formattedEndDate,
-      };
-    }
-
-    // State B: Canceled but still in billing period
-    if (subscription.cancel_at_period_end && endDate && now < endDate) {
-      return {
-        enabled: false,
-        message:
-          t.deleteAccount?.stateCanceledMessage ||
-          `You've canceled your subscription. Your account will remain active until ${formattedEndDate}. You may delete your account after that date.`,
-        endDate: formattedEndDate,
-      };
-    }
-
-    // State C: Post-billing period (can delete)
-    return { enabled: true, message: null, endDate: null };
-  };
+  // Unlock the button automatically once the paid period ends while the page stays open.
+  useEffect(() => {
+    if (decision.block !== "canceled" || !decision.endsAt) return;
+    const wait = new Date(decision.endsAt).getTime() - Date.now();
+    const timer = setTimeout(fetchDeletionState, Math.min(Math.max(wait, 0) + 1000, MAX_TIMER_MS));
+    return () => clearTimeout(timer);
+  }, [decision, fetchDeletionState]);
 
   const handleDeleteClick = () => {
     setShowFeedbackDialog(true);
@@ -177,11 +130,16 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     );
   }
 
-  // Format message with actual end date
-  const displayMessage = deletionState.message?.replace(
-    /\$\{formattedEndDate\}/g,
-    deletionState.endDate || ""
-  );
+  const template =
+    decision.block === "active"
+      ? t.deleteAccount?.stateActiveMessage
+      : decision.block === "canceled"
+        ? t.deleteAccount?.stateCanceledMessage
+        : null;
+  const displayMessage = template
+    ? fillCopy(template, { endDate: formatDate(decision.endsAt, language, "long") ?? "" })
+    : null;
+  const deletionState = { enabled: decision.enabled };
 
   return (
     <>
