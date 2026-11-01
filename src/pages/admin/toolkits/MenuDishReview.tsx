@@ -35,7 +35,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
-import { format } from "date-fns";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface MenuRecord {
   id: string;
@@ -78,6 +78,7 @@ function extractMenuId(input: string): string {
 }
 
 export default function MenuDishReview() {
+  const { language } = useLanguage();
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [menuRecord, setMenuRecord] = useState<MenuRecord | null>(null);

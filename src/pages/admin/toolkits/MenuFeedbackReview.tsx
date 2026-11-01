@@ -39,6 +39,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface FeedbackRow {
   id: string;
@@ -63,6 +64,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export default function MenuFeedbackReview() {
+  const { language } = useLanguage();
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
