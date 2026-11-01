@@ -8,7 +8,8 @@
  * the end date is `cancel_at` when present, otherwise the current period end.
  * Entitlement itself stays in the database (paid limits until current_period_end).
  */
-export type SubscriptionDisplayState = "free" | "renewing" | "cancel_scheduled" | "past_due" | "ended";
+export type SubscriptionDisplayState =
+  "free" | "renewing" | "cancel_scheduled" | "past_due" | "ended";
 
 export interface SubscriptionStateInput {
   tier?: string | null;

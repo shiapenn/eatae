@@ -29,7 +29,10 @@ export interface ResumeDeps {
 }
 
 export type ResumeOutcome =
-  | { status: 200; body: { code: "resumed" | "not_scheduled"; subscription: SubscriptionStateResult } }
+  | {
+      status: 200;
+      body: { code: "resumed" | "not_scheduled"; subscription: SubscriptionStateResult };
+    }
   | { status: 403 | 404 | 409; body: { code: string } };
 
 function customerOf(sub: Record<string, unknown>): string | null {
