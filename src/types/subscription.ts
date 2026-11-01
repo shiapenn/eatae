@@ -124,3 +124,12 @@ export function getMonthlyEquivalent(annualPrice: number): number {
 export function getAnnualSavings(monthlyPrice: number, annualPrice: number): number {
   return Math.round((monthlyPrice * 12 - annualPrice) * 100) / 100;
 }
+
+/** Currency of the plan prices above (the Stripe plan prices are in USD). */
+export const PLAN_PRICE_CURRENCY = "USD";
+
+/** Values for plan copy placeholders ({{menus}}, {{pdfs}}), read from the tier limits. */
+export function planLimitValues(tier: SubscriptionTier): { menus: number; pdfs: number } {
+  const limits = getTierConfig(tier).limits;
+  return { menus: limits.weeklyMenuLimit, pdfs: limits.weeklyPdfLimit };
+}
