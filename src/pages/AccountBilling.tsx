@@ -199,7 +199,8 @@ export default function AccountBilling() {
   // subscription with a refund record is never shown as paid (even before the check returns).
   const refundedStored =
     !stripeStatus?.subscribed &&
-    isRefundedSubscription(subscription?.stripeSubscriptionId, refunds);
+    (stripeStatus?.refunded === true ||
+      isRefundedSubscription(subscription?.stripeSubscriptionId, refunds));
   const stateInput: SubscriptionStateInput | null = refundedStored
     ? { tier: "free", status: "canceled" }
     : stripeStatus
@@ -232,7 +233,7 @@ export default function AccountBilling() {
   const isPastDue = display.state === "past_due";
   const isCanceled = display.state === "ended";
   const isScheduled = display.state === "cancel_scheduled";
-  const isRefunded = refundedStored || (stripeStatus?.refunded === true && !isPaidTier);
+  const isRefunded = refundedStored;
   const tierName = (tier: string | null) =>
     tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
   const formatDate = (iso: string | null) => formatLocaleDate(iso, language);
