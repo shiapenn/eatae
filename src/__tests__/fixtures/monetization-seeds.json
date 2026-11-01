@@ -24,8 +24,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "You're approaching your free plan limit for {items}.",
-        "zh": "您的免费方案中{items}即将达到上限。"
+        "en": "You're approaching your free plan limit for {name}.",
+        "zh": "您的免费方案中{name}即将达到上限。"
       },
       "constraints": {
         "max_length": 4000,
@@ -72,8 +72,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "You're approaching your plan limit for {items}.",
-        "zh": "您当前方案中{items}即将达到上限。"
+        "en": "You're approaching your plan limit for {name}.",
+        "zh": "您当前方案中{name}即将达到上限。"
       },
       "constraints": {
         "max_length": 4000,
@@ -1272,8 +1272,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "{price}/{period}",
-        "zh": "{price}/{period}"
+        "en": "{price}/{billingCycle}",
+        "zh": "{price}/{billingCycle}"
       },
       "constraints": {
         "max_length": 4000,

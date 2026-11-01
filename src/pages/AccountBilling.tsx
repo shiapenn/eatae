@@ -237,7 +237,7 @@ export default function AccountBilling() {
         PLAN_PRICE_CURRENCY,
         language
       ),
-      period: annual ? t.pricing.year : t.pricing.month,
+      billingCycle: annual ? t.pricing.year : t.pricing.month,
     });
     return { name: tierName(planTier), price, features };
   };
@@ -280,7 +280,7 @@ export default function AccountBilling() {
       message: fillCopy(
         tier === "free" ? t.billing.approachingBodyFree : t.billing.approachingBodyPaid,
         {
-          items: items.join(t.billing.approachingJoin),
+          name: items.join(t.billing.approachingJoin),
         }
       ),
       upgradeTo: tier === "free" ? "home_chef" : tier === "home_chef" ? "pro_host" : null,
