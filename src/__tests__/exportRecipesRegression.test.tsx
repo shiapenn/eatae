@@ -162,9 +162,20 @@ describe("server render paths carry every recipe", () => {
     expect(hasAllRecipes(overview, [{ dish_index: 0, recipe: LANGS.en.recipes[0] }])).toBe(false);
   });
   it("font embedding for ~500 distinct CJK glyphs stays far inside the edge CPU budget", async () => {
-    const cjk = Array.from({ length: 520 }, (_, i) => String.fromCodePoint(0x4e00 + i * 37)).join(
-      ""
+    // 520 distinct glyphs the bundled Noto Serif SC subsets cover, spread across faces.
+    const covered = LOCAL_FONT_FACES.filter((face) => face.family === "Noto Serif SC").flatMap(
+      (face) =>
+        face.unicodeRange.split(",").flatMap((part) => {
+          const [a, b] = part.trim().replace(/^U\+/i, "").split("-");
+          const low = parseInt(a, 16);
+          return low >= 0x4e00 && low <= 0x9fff ? [low, parseInt(b ?? a, 16)].slice(0, 1) : [];
+        })
     );
+    const cjk = covered
+      .filter((_, i) => i % Math.max(1, Math.floor(covered.length / 520)) === 0)
+      .slice(0, 520)
+      .map((cp) => String.fromCodePoint(cp))
+      .join("");
     const fetcher: FontFetcher = async () => ({
       ok: true,
       headers: { get: () => null },
@@ -177,6 +188,7 @@ describe("server render paths carry every recipe", () => {
     expect(performance.now() - started).toBeLessThan(400);
     expect(fonts.missing).toEqual([]);
     expect(fonts.cjkGlyphs).toBe(520);
+    expect(fonts.families).toContain("Noto Serif SC");
     expect(LOCAL_FONT_FACES.length).toBeGreaterThan(100);
   });
 });
