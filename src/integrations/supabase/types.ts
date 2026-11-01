@@ -318,6 +318,7 @@ export type Database = {
           purchased_at: string | null
           refund_id: string | null
           refund_reason: string | null
+          refunded_amount_cents: number | null
           settings_version: string | null
           status: string
           updated_at: string
@@ -337,6 +338,7 @@ export type Database = {
           purchased_at?: string | null
           refund_id?: string | null
           refund_reason?: string | null
+          refunded_amount_cents?: number | null
           settings_version?: string | null
           status?: string
           updated_at?: string
@@ -356,6 +358,7 @@ export type Database = {
           purchased_at?: string | null
           refund_id?: string | null
           refund_reason?: string | null
+          refunded_amount_cents?: number | null
           settings_version?: string | null
           status?: string
           updated_at?: string
@@ -685,6 +688,72 @@ export type Database = {
           purge_at?: string | null
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      subscription_refunds: {
+        Row: {
+          amount_paid_cents: number
+          amount_refunded_cents: number
+          billing_cycle: string | null
+          charge_id: string
+          created_at: string
+          currency: string
+          invoice_id: string | null
+          paid_at: string | null
+          receipt_url: string | null
+          refund_id: string | null
+          refunded_at: string
+          stripe_cancel_error: string | null
+          stripe_cancel_status: string
+          stripe_canceled_at: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string
+          tier: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_paid_cents?: number
+          amount_refunded_cents?: number
+          billing_cycle?: string | null
+          charge_id: string
+          created_at?: string
+          currency?: string
+          invoice_id?: string | null
+          paid_at?: string | null
+          receipt_url?: string | null
+          refund_id?: string | null
+          refunded_at?: string
+          stripe_cancel_error?: string | null
+          stripe_cancel_status?: string
+          stripe_canceled_at?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id: string
+          tier?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_paid_cents?: number
+          amount_refunded_cents?: number
+          billing_cycle?: string | null
+          charge_id?: string
+          created_at?: string
+          currency?: string
+          invoice_id?: string | null
+          paid_at?: string | null
+          receipt_url?: string | null
+          refund_id?: string | null
+          refunded_at?: string
+          stripe_cancel_error?: string | null
+          stripe_cancel_status?: string
+          stripe_canceled_at?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string
+          tier?: string | null
           updated_at?: string
           user_id?: string
         }
