@@ -166,12 +166,10 @@ export function PaywallModal({
               <Lock className="w-6 h-6 text-stone" />
             </div>
             <DialogTitle className="font-serif text-2xl text-charcoal">
-              {lang === "zh" ? "功能暂未开放" : "Feature Unavailable"}
+              {copy.lockedTitle}
             </DialogTitle>
             <DialogDescription className="text-stone">
-              {lang === "zh"
-                ? "此高级烹饪选项需要会员订阅支持。目前订阅功能暂停开放新注册，敬请期待。"
-                : "This premium option requires a subscription. New subscription signups are temporarily closed."}
+              {copy.lockedBody}
             </DialogDescription>
           </DialogHeader>
           <div className="pt-4">
@@ -181,7 +179,7 @@ export function PaywallModal({
               className="w-full"
               onClick={() => onOpenChange(false)}
             >
-              {lang === "zh" ? "知道了" : "Understood"}
+              {copy.understood}
             </Button>
           </div>
         </DialogContent>
@@ -202,17 +200,15 @@ export function PaywallModal({
               <Clock className="w-6 h-6 text-gold" />
             </div>
             <DialogTitle className="font-serif text-2xl text-charcoal">
-              {lang === "zh" ? "本周额度已用尽" : "Weekly Limit Reached"}
+              {copy.limitTitle}
             </DialogTitle>
             <DialogDescription className="text-stone">
-              {lang === "zh"
-                ? "您已用完本周的免费菜单生成额度。额度将于每周一 UTC 00:00 自动刷新，欢迎届时使用！"
-                : "You've reached your free weekly menu generation limit. Your quota resets every Monday at 12am UTC."}
+              {copy.limitBody}
             </DialogDescription>
           </DialogHeader>
           <div className="pt-4">
             <Button variant="hero" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
-              {lang === "zh" ? "好的" : "Got it!"}
+              {copy.gotIt}
             </Button>
           </div>
         </DialogContent>
@@ -231,17 +227,15 @@ export function PaywallModal({
               <Clock className="w-6 h-6 text-gold" />
             </div>
             <DialogTitle className="font-serif text-2xl text-charcoal">
-              {lang === "zh" ? "本周导出额度已用尽" : "Weekly PDF Limit Reached"}
+              {copy.pdfLimitTitle}
             </DialogTitle>
             <DialogDescription className="text-stone">
-              {lang === "zh"
-                ? "您已用完 Pro Host 本周的 20 份 PDF 导出额度。额度将在下周一 UTC 00:00 自动重置。"
-                : "You've reached your 20 PDF exports for this week. Your quota resets every Monday at 12am UTC."}
+              {fillCopy(copy.pdfLimitBody, { pdfs: targetConfig.limits.weeklyPdfLimit })}
             </DialogDescription>
           </DialogHeader>
           <div className="pt-4">
             <Button variant="hero" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
-              {lang === "zh" ? "知道了" : "Got it!"}
+              {copy.gotIt}
             </Button>
           </div>
         </DialogContent>
@@ -279,41 +273,35 @@ export function PaywallModal({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase tracking-wider font-semibold text-gold">
-                    {lang === "zh" ? "单次解锁" : "One-Time Unlock"}
+                    {copy.oneTimeUnlock}
                   </span>
                   <span className="text-lg font-serif font-bold text-charcoal">
                     {menuPassFormattedPrice}
                   </span>
                 </div>
                 <h3 className="font-serif text-lg text-charcoal">
-                  {lang === "zh" ? "永久解锁此菜单" : "Purchase This Menu Permanently"}
+                  {copy.purchaseMenuTitle}
                 </h3>
                 <p className="text-xs text-stone">
-                  {lang === "zh"
-                    ? "永久享有本份菜单的完整食谱查看与高清 PDF 导出权限，无需开通订阅。"
-                    : "Covers full recipe access and high-resolution vector PDF export for this menu permanently."}
+                  {copy.purchaseMenuBody}
                 </p>
                 <ul className="space-y-2 text-xs text-charcoal/80 pt-2">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh" ? "查看所有菜品完整食谱" : "Full recipes for all dishes"}
+                      {copy.fullRecipesAllDishes}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh"
-                        ? "高清 A4 菜单卡与食谱集导出"
-                        : "High-res vector A4 PDF export"}
+                      {copy.vectorPdf}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh"
-                        ? "永久生效，无后续扣费"
-                        : "Permanent access, no recurring charge"}
+                      {copy.permanentNoRecurring}
                     </span>
                   </li>
                 </ul>
@@ -322,9 +310,7 @@ export function PaywallModal({
               <div className="pt-5">
                 <Button variant="hero" className="w-full gap-1.5" onClick={handleMenuPassClick}>
                   <span>
-                    {lang === "zh"
-                      ? `购买通行证 (${menuPassFormattedPrice})`
-                      : `Buy Menu Pass (${menuPassFormattedPrice})`}
+                    {fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
@@ -336,48 +322,38 @@ export function PaywallModal({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase tracking-wider font-semibold text-charcoal">
-                    {lang === "zh" ? "全站畅享" : "All-Inclusive"}
+                    {copy.allInclusive}
                   </span>
                   <span className="text-lg font-serif font-bold text-charcoal">
                     ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
                     <span className="text-xs font-normal text-stone">
-                      /{isAnnual ? (lang === "zh" ? "年" : "yr") : lang === "zh" ? "月" : "mo"}
+                      /{isAnnual ? (copy.perYearShort) : copy.perMonthShort}
                     </span>
                   </span>
                 </div>
                 <h3 className="font-serif text-lg text-charcoal">
-                  {lang === "zh"
-                    ? `升级至 ${targetConfig.name}`
-                    : `Upgrade to ${targetConfig.name}`}
+                  {fillCopy(copy.upgradeTo, { tier: tierName })}
                 </h3>
                 <p className="text-xs text-stone">
-                  {lang === "zh"
-                    ? "解锁所有生成菜单的完整食谱、每周 PDF 导出额度以及专业烹饪选项。"
-                    : "Unlimited full recipes, weekly PDF export allowance, and pro cooking techniques."}
+                  {copy.subscriptionBody}
                 </p>
                 <ul className="space-y-2 text-xs text-charcoal/80 pt-2">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh"
-                        ? `每周 ${targetConfig.limits.weeklyMenuLimit} 份菜单生成`
-                        : `${targetConfig.limits.weeklyMenuLimit} menu generations/week`}
+                      {fillCopy(copy.menusPerWeek, { menus: targetConfig.limits.weeklyMenuLimit })}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh"
-                        ? `每周 ${targetConfig.limits.weeklyPdfLimit} 份高清 PDF 导出`
-                        : `${targetConfig.limits.weeklyPdfLimit} clean PDF exports/week`}
+                      {fillCopy(copy.pdfsPerWeek, { pdfs: targetConfig.limits.weeklyPdfLimit })}
                     </span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
                     <span>
-                      {lang === "zh"
-                        ? "高级烹饪方式与偏好定制"
-                        : "Pro cooking methods & preferences"}
+                      {copy.proMethods}
                     </span>
                   </li>
                 </ul>
@@ -395,7 +371,7 @@ export function PaywallModal({
                         : "text-stone hover:text-charcoal"
                     )}
                   >
-                    {lang === "zh" ? "按月" : "Monthly"}
+                    {copy.monthly}
                   </button>
                   <button
                     type="button"
@@ -407,15 +383,11 @@ export function PaywallModal({
                         : "text-stone hover:text-charcoal"
                     )}
                   >
-                    {lang === "zh"
-                      ? `按年 (省 ${savingsPercent}%)`
-                      : `Annual (Save ${savingsPercent}%)`}
+                    {fillCopy(copy.annualSave, { percent: savingsPercent })}
                   </button>
                 </div>
                 <Button variant="outline" className="w-full" onClick={handleSubscriptionClick}>
-                  {lang === "zh"
-                    ? `升级至 ${targetConfig.name}`
-                    : `Upgrade to ${targetConfig.name}`}
+                  {fillCopy(copy.upgradeTo, { tier: tierName })}
                 </Button>
               </div>
             </div>
@@ -428,12 +400,10 @@ export function PaywallModal({
             <div className="flex items-baseline justify-between">
               <div>
                 <h3 className="font-serif text-xl text-charcoal">
-                  {lang === "zh" ? "单份菜单通行证" : "Menu Pass"}
+                  {copy.menuPassTitle}
                 </h3>
                 <p className="text-xs text-stone mt-1">
-                  {lang === "zh"
-                    ? "永久享有本份菜单的完整食谱与高清 PDF 导出权限。"
-                    : "Permanent access to full recipes and vector PDF export for this menu."}
+                  {copy.menuPassBody}
                 </p>
               </div>
               <span className="text-2xl font-serif font-bold text-charcoal">
@@ -445,21 +415,19 @@ export function PaywallModal({
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
                 <span>
-                  {lang === "zh" ? "解锁本菜单全部菜品完整食谱" : "Unlock all dish recipes"}
+                  {copy.unlockAllRecipes}
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
                 <span>
-                  {lang === "zh"
-                    ? "高清 A4 矢量 PDF 导出 (无水印)"
-                    : "High-resolution vector PDF export"}
+                  {copy.vectorPdfClean}
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
                 <span>
-                  {lang === "zh" ? "一次购买，终身可用" : "One-time purchase, lifetime access"}
+                  {copy.lifetime}
                 </span>
               </li>
             </ul>
@@ -472,9 +440,7 @@ export function PaywallModal({
                 onClick={handleMenuPassClick}
               >
                 <span>
-                  {lang === "zh"
-                    ? `购买通行证 (${menuPassFormattedPrice})`
-                    : `Buy Menu Pass (${menuPassFormattedPrice})`}
+                  {fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -492,9 +458,7 @@ export function PaywallModal({
                   <Check className="w-3 h-3 text-gold" />
                 </div>
                 <span className="text-sm text-charcoal/80">
-                  {lang === "zh"
-                    ? `每周 ${targetConfig.limits.weeklyMenuLimit} 份菜单生成`
-                    : `${targetConfig.limits.weeklyMenuLimit} menu generations every week`}
+                  {fillCopy(copy.menusEveryWeek, { menus: targetConfig.limits.weeklyMenuLimit })}
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -502,9 +466,7 @@ export function PaywallModal({
                   <Check className="w-3 h-3 text-gold" />
                 </div>
                 <span className="text-sm text-charcoal/80">
-                  {lang === "zh"
-                    ? "完整食谱与主厨专业烹饪技巧"
-                    : "Full recipes with chef techniques and tips"}
+                  {copy.fullRecipesTechniques}
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -512,9 +474,7 @@ export function PaywallModal({
                   <Check className="w-3 h-3 text-gold" />
                 </div>
                 <span className="text-sm text-charcoal/80">
-                  {lang === "zh"
-                    ? `每周 ${targetConfig.limits.weeklyPdfLimit} 份高清矢量 PDF 导出`
-                    : `${targetConfig.limits.weeklyPdfLimit} clean PDF exports per week`}
+                  {fillCopy(copy.pdfsPerWeekVector, { pdfs: targetConfig.limits.weeklyPdfLimit })}
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -522,9 +482,7 @@ export function PaywallModal({
                   <Check className="w-3 h-3 text-gold" />
                 </div>
                 <span className="text-sm text-charcoal/80">
-                  {lang === "zh"
-                    ? "高级烹饪方式与偏好自由定制"
-                    : "Access to all pro cooking methods and advanced dietary preferences"}
+                  {copy.allProMethods}
                 </span>
               </li>
             </ul>
@@ -542,7 +500,7 @@ export function PaywallModal({
                       : "text-stone hover:text-charcoal"
                   )}
                 >
-                  {lang === "zh" ? "按月" : "Monthly"}
+                  {copy.monthly}
                 </button>
                 <button
                   type="button"
@@ -554,9 +512,9 @@ export function PaywallModal({
                       : "text-stone hover:text-charcoal"
                   )}
                 >
-                  {lang === "zh" ? "按年" : "Annual"}
+                  {copy.annual}
                   <span className="text-xs opacity-80">
-                    ({lang === "zh" ? "省" : "SAVE"} {savingsPercent}%)
+                    ({copy.save} {savingsPercent}%)
                   </span>
                 </button>
               </div>
@@ -567,13 +525,13 @@ export function PaywallModal({
                     ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
                   </span>
                   <span className="text-stone">
-                    /{isAnnual ? (lang === "zh" ? "年" : "year") : lang === "zh" ? "月" : "month"}
+                    /{isAnnual ? (copy.perYear) : copy.perMonth}
                   </span>
                 </div>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
                     (${monthlyEquivalent.toFixed(2)}/mo) •{" "}
-                    {lang === "zh" ? "随时可取消" : "Cancel anytime"}
+                    {copy.cancelAnytime}
                   </p>
                 )}
               </div>
@@ -589,10 +547,10 @@ export function PaywallModal({
                 className="w-full text-stone hover:text-charcoal"
                 onClick={() => onOpenChange(false)}
               >
-                {lang === "zh" ? "稍后再说" : "Maybe later"}
+                {copy.maybeLater}
               </Button>
               <p className="text-xs text-center text-stone/70">
-                {lang === "zh" ? "30 天全额退款保障" : "30-day money-back guarantee"}
+                {copy.guarantee}
               </p>
             </div>
           </div>
