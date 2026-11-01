@@ -33,16 +33,7 @@ export function menuStillExists(row: PurchasedMenu): boolean {
   return Boolean(row.menu_id && row.saved_menus && row.saved_menus.status === "saved");
 }
 export function purchaseDate(value: string, language: string): string {
-  const parts = new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(value));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return language === "zh"
-    ? `${get("year")}/${get("month")}/${get("day")}`
-    : `${get("month")}/${get("day")}/${get("year")}`;
+  return formatDate(value, language) ?? "";
 }
 export function purchaseAmount(cents: number, currency: string, language: string): string {
   return new Intl.NumberFormat(language === "zh" ? "zh-CN" : "en-US", {

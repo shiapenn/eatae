@@ -110,16 +110,7 @@ export default function MenuLibrary() {
     return CURRENCIES.find((c) => c.code === code)?.symbol || "$";
   };
 
-  const formatCreatedAt = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString(language === "zh" ? "zh-CN" : "en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
+  const formatCreatedAt = (dateStr: string) => formatDate(dateStr, language, "datetime") ?? "";
 
   // Auth is hydrated synchronously by useAuth — no full-screen gate needed.
   // Inline spinner for the data fetch only, rendered inside the page shell below.
@@ -248,14 +239,7 @@ export default function MenuLibrary() {
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        {new Date(menu.dining_date).toLocaleDateString(
-                          language === "zh" ? "zh-CN" : "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          }
-                        )}
+                        {formatDate(menu.dining_date, language)}
                       </span>
                       <span className="flex items-center gap-1 sm:gap-1.5">
                         <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -280,13 +264,7 @@ export default function MenuLibrary() {
                       </Button>
                       <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone">
                         <Clock className="w-3 h-3" />
-                        <span className="hidden sm:inline">{formatCreatedAt(menu.created_at)}</span>
-                        <span className="sm:hidden">
-                          {new Date(menu.created_at).toLocaleDateString(
-                            language === "zh" ? "zh-CN" : "en-US",
-                            { month: "short", day: "numeric" }
-                          )}
-                        </span>
+                        <span>{formatCreatedAt(menu.created_at)}</span>
                       </span>
                     </div>
                   </div>

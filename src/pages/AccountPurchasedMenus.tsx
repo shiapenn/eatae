@@ -1,5 +1,6 @@
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { useEffect, useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, RotateCcw, ArrowRight, ShoppingBag, Archive, ReceiptText } from "lucide-react";
@@ -61,12 +62,7 @@ export default function AccountPurchasedMenus() {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }).format(new Date(value));
+  const formatPurgeDate = (value: string) => formatDate(value, language) ?? "";
   const restore = async (row: PurchasedMenu) => {
     if (!row.menu_id || !user || restoringId || deletingId) return;
     setRestoringId(row.id);
@@ -243,7 +239,7 @@ export default function AccountPurchasedMenus() {
                 </p>
                 {row.saved_menus?.purge_at && (
                   <p className="text-xs">
-                    {copy.deletionDate.replace("{{date}}", formatDate(row.saved_menus.purge_at))}
+                    {copy.deletionDate.replace("{{date}}", formatPurgeDate(row.saved_menus.purge_at))}
                   </p>
                 )}
               </>
