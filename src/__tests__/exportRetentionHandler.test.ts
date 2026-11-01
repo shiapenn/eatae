@@ -79,6 +79,7 @@ describe("purge-menu-exports handler", () => {
     const { handler, storage, query } = setup();
     expect((await handler(request({ dry_run: true }))).status).toBe(200);
     expect(query.select).toHaveBeenCalledTimes(1);
+    const scans = storage.list.mock.calls.length;
     const bodies = new Set<string>();
     for (const code of [VALID, "b".repeat(64), "short", null]) {
       const response = await handler(request({}, code));
@@ -87,7 +88,7 @@ describe("purge-menu-exports handler", () => {
     }
     expect(bodies.size).toBe(1);
     expect(query.select).toHaveBeenCalledTimes(1);
-    expect(storage.list).toHaveBeenCalledTimes(0);
+    expect(storage.list).toHaveBeenCalledTimes(scans);
   });
   it("rejects a valid code without a bearer token and when the code check fails", async () => {
     const { handler, rpc, storage } = setup();
