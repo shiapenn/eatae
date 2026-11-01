@@ -6,6 +6,17 @@
 import type { NormalizedWebhookEvent } from "./types.ts";
 import { emitServerEvent } from "../events.ts";
 import { persistPaidPurchase, purchaseTitleSnapshot } from "./menu-persistence.ts";
+import {
+  handleSubscriptionRefund,
+  subscriptionHasRefund,
+  type RefundStripeDeps,
+} from "./subscription-refund.ts";
+
+/** Optional provider access: subscription refunds need Stripe lookups and the cancel call. */
+export interface FulfillmentDeps {
+  stripe?: RefundStripeDeps;
+  log?: (message: string, details?: Record<string, unknown>) => void;
+}
 
 export interface DatabaseClient {
   from(table: string): {
@@ -25,7 +36,8 @@ export interface FulfillmentResult {
 
 export async function processPaymentEvent(
   db: DatabaseClient,
-  event: NormalizedWebhookEvent
+  event: NormalizedWebhookEvent,
+  deps: FulfillmentDeps = {}
 ): Promise<FulfillmentResult> {
   try {
     let result: FulfillmentResult = { status: "processed" };
@@ -35,7 +47,7 @@ export async function processPaymentEvent(
     } else if (event.type === "checkout.failed") {
       result = await handleCheckoutFailed(db, event);
     } else if (event.type === "charge.refunded") {
-      result = await handleChargeRefunded(db, event);
+      result = await handleChargeRefunded(db, event, deps);
     } else if (event.type === "charge.disputed") {
       result = await handleChargeDisputed(db, event);
     } else if (event.type === "subscription.updated" || event.type === "subscription.deleted") {
@@ -304,7 +316,8 @@ async function handleCheckoutFailed(
 
 async function handleChargeRefunded(
   db: DatabaseClient,
-  event: NormalizedWebhookEvent
+  event: NormalizedWebhookEvent,
+  deps: FulfillmentDeps = {}
 ): Promise<FulfillmentResult> {
   const paymentRef = event.data.paymentRef;
   if (!paymentRef) return { status: "ignored", reason: "Missing paymentRef for refund" };
@@ -322,6 +335,7 @@ async function handleChargeRefunded(
         status: "refunded",
         refund_id: event.data.refundId || null,
         refund_reason: event.data.refundReason || "customer_request",
+        refunded_amount_cents: event.data.amountRefundedCents ?? null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", purchase.id);
@@ -346,6 +360,11 @@ async function handleChargeRefunded(
     return { status: "processed", purchaseId: purchase.id };
   }
 
+  // Not a Menu Pass: a refunded subscription invoice ends paid access and the subscription.
+  if (deps.stripe) {
+    const result = await handleSubscriptionRefund(db, event, deps.stripe, deps.log);
+    return { status: result.status, reason: result.reason };
+  }
   return { status: "ignored", reason: "No matching purchase for paymentRef" };
 }
 
@@ -376,7 +395,9 @@ async function handleSubscriptionChanged(
   const status = event.data.subscriptionStatus;
   const currentPeriodEnd = event.data.currentPeriodEnd;
 
-  let query = db.from("subscriptions").select("id, user_id, tier, status, billing_cycle");
+  let query = db
+    .from("subscriptions")
+    .select("id, user_id, tier, status, billing_cycle, stripe_subscription_id");
 
   if (meta.userId || meta.user_id) {
     query = query.eq("user_id", meta.userId || meta.user_id);
@@ -392,6 +413,40 @@ async function handleSubscriptionChanged(
   }
 
   const sub = subs[0];
+  // Refund safety net: a refunded subscription never regains paid access, in any event order.
+  const refunded =
+    !!event.data.subscriptionId &&
+    !!db.rpc &&
+    (await subscriptionHasRefund(db, event.data.subscriptionId));
+  if (refunded) {
+    if (event.type === "subscription.deleted") {
+      await db
+        .from("subscription_refunds")
+        .update({
+          stripe_cancel_status: "canceled",
+          stripe_cancel_error: null,
+          stripe_canceled_at: new Date().toISOString(),
+        })
+        .eq("stripe_subscription_id", event.data.subscriptionId)
+        .neq("stripe_cancel_status", "canceled");
+    }
+    // A newer subscription on the row is left untouched.
+    if (sub.stripe_subscription_id && sub.stripe_subscription_id !== event.data.subscriptionId)
+      return { status: "processed", reason: "refunded_subscription_not_current" };
+    await db
+      .from("subscriptions")
+      .update({
+        tier: "free",
+        status: "canceled",
+        billing_cycle: null,
+        cancel_at_period_end: false,
+        cancel_at: null,
+        current_period_end: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", sub.id);
+    return { status: "processed", reason: "refunded_subscription" };
+  }
   const newStatus = event.type === "subscription.deleted" ? "canceled" : status || sub.status;
   const newTier =
     event.type === "subscription.deleted"
