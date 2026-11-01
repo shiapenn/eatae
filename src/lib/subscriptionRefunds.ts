@@ -3,7 +3,8 @@
  * its Stripe subscription for good; the Billing page and account deletion read it here.
  * Logic: pure helpers; the record itself comes from public.subscription_refunds via RLS.
  * Data: amounts are integer cents in the record's currency. */
-import { fillCopy, formatDate, formatMoney } from "@/lib/localeFormat";
+import { fillCopy, formatDate } from "@/lib/localeFormat";
+import { purchaseAmount } from "@/lib/purchasedMenus";
 
 export interface SubscriptionRefundRecord {
   charge_id: string;
@@ -31,8 +32,9 @@ export function isRefundedSubscription(
   );
 }
 
+/** Always shows minor units, so "Refunded $4.00 of $7.99" reads consistently. */
 export function centsToMoney(cents: number, currency: string, language: string): string {
-  return formatMoney(cents / 100, currency || "USD", language);
+  return purchaseAmount(cents, currency || "USD", language);
 }
 
 /** "Refunded $X of $Y" (template placeholders {refunded} and {paid}). */
