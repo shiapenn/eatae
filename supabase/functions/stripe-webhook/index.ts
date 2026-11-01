@@ -7,8 +7,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { StripePaymentProvider } from "../_shared/payments/stripe-adapter.ts";
 import { processPaymentEvent } from "../_shared/payments/fulfillment.ts";
+import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
+import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
 
-const FUNCTION_VERSION = "phase10-v4";
+const FUNCTION_VERSION = "phase10-v6";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -89,7 +91,10 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    const result = await processPaymentEvent(supabaseClient, normalizedEvent);
+    const result = await processPaymentEvent(supabaseClient, normalizedEvent, {
+      stripe: stripeRefundDeps(stripe, async () => await loadBillingSettings(supabaseClient)),
+      log: logStep,
+    });
     logStep("Event processed", {
       id: normalizedEvent.id,
       sessionId: normalizedEvent.data.sessionId,
