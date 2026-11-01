@@ -5,6 +5,9 @@
  * this module only validates its shape and fails closed (null = "could not check").
  * Data: Refund Policy sections 1, 4, 6 and 9; no client-side eligibility math.
  */
+/** Display-only mirror of the backend's 30-day window (Refund Policy section 1); never decides eligibility. */
+export const REFUND_WINDOW_DAYS = 30;
+
 export type SubscriptionRefundReason = "eligible" | "renewal" | "outside_30_days" | "exports_used";
 export type MenuPassRefundReason =
   | "eligible"

@@ -15,11 +15,18 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Subscription } from "@/types/subscription";
+import {
+  Subscription,
+  getAnnualSavings,
+  getTierConfig,
+  planLimitValues,
+  PLAN_PRICE_CURRENCY,
+} from "@/types/subscription";
 import { Check, X, AlertTriangle, Loader2, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
-import type { SubscriptionRefundEligibility } from "@/lib/refundEligibility";
+import { REFUND_WINDOW_DAYS, type SubscriptionRefundEligibility } from "@/lib/refundEligibility";
+import { fillCopy, formatDate, formatMoney, renderCopy } from "@/lib/localeFormat";
 import { RefundRequestNote } from "./RefundRequestNote";
 
 interface CancellationModalProps {
@@ -43,7 +50,7 @@ export function CancellationModal({
   onSwitchToMonthly,
 }: CancellationModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Refund eligibility: backend decision only (Refund Policy sections 1 and 9).
   const checked = refundStatus === "ready" && refund !== null;
@@ -53,7 +60,7 @@ export function CancellationModal({
   const conditions = checked
     ? [
         {
-          ok: refund.daysSinceStart <= 30 && refund.reason !== "outside_30_days",
+          ok: refund.daysSinceStart <= REFUND_WINDOW_DAYS && refund.reason !== "outside_30_days",
           label: `${copy.within30Days} (${refund.daysSinceStart} ${copy.days})`,
         },
         { ok: refund.inFirstCycle, label: copy.firstBillingCycle },
@@ -64,43 +71,30 @@ export function CancellationModal({
       ]
     : [];
 
-  // Calculate access end date
-  const accessEndDate = subscription.currentPeriodEnd
-    ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
-    : "the end of your billing period";
-
-  // Check if annual subscription (for retention nudge)
+  // Access end date (locale-formatted) and plan copy filled from plan data, never literals.
+  const accessEndDate =
+    formatDate(subscription.currentPeriodEnd, language, "long") ?? copy.endOfPeriod;
   const isAnnual = subscription.billingCycle === "annual";
   const tierName =
-    subscription.tier === "home_chef"
-      ? t.pricing?.tiers?.homeChef || "Home Chef"
-      : t.pricing?.tiers?.proHost || "Pro Host";
-
-  // Get tier-specific benefits text
-  const getBenefitsText = () => {
-    if (subscription.tier === "home_chef") {
-      return t.cancellation.homeChefBenefits;
-    }
-    return t.cancellation.proHostBenefits;
-  };
-
-  // Get after-cancellation text
-  const getAfterCancelText = () => {
-    if (subscription.tier === "pro_host") {
-      return (
-        t.cancellation?.afterThatUnlessDifferent ||
-        "After that, you'll move to the Free Plan unless you choose a different tier."
-      );
-    }
-    return (
-      t.cancellation?.afterThatFreePlan ||
-      "After that, your account will switch to the Free Plan (5 generations/week, preview recipes)."
-    );
-  };
+    subscription.tier === "home_chef" ? t.pricing.tiers.homeChef : t.pricing.tiers.proHost;
+  const limitValues = planLimitValues(subscription.tier);
+  const benefitsText = fillCopy(
+    subscription.tier === "home_chef" ? copy.homeChefBenefits : copy.proHostBenefits,
+    limitValues
+  );
+  const afterCancelText =
+    subscription.tier === "pro_host"
+      ? copy.afterThatUnlessDifferent
+      : fillCopy(copy.afterThatFreePlan, {
+          plan: t.pricing.tiers.free,
+          ...planLimitValues("free"),
+        });
+  const tierConfig = getTierConfig(subscription.tier);
+  const annualSavings = formatMoney(
+    getAnnualSavings(tierConfig.monthlyPrice, tierConfig.annualPrice),
+    PLAN_PRICE_CURRENCY,
+    language
+  );
 
   const handleCancel = async () => {
     setIsProcessing(true);
@@ -118,33 +112,27 @@ export function CancellationModal({
         <DialogHeader>
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-gold" />
-            {`Cancel ${tierName} Plan?`}
+            {fillCopy(copy.dialogTitle, { tier: tierName })}
           </DialogTitle>
-          <DialogDescription>
-            {t.cancellation?.sorryToSeeYouGo ||
-              "We're sorry to see you go. Please review the details below."}
-          </DialogDescription>
+          <DialogDescription>{copy.sorryToSeeYouGo}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           {/* Benefits retention info */}
           <div className="bg-muted/50 rounded-lg p-4 space-y-2">
             <p className="text-sm text-charcoal">
-              You'll keep <strong>{getBenefitsText()}</strong> until{" "}
-              <strong>{accessEndDate}</strong>.
+              {renderCopy(copy.keepUntil, {
+                benefits: <strong>{benefitsText}</strong>,
+                date: <strong>{accessEndDate}</strong>,
+              })}
             </p>
-            <p className="text-sm text-stone">{getAfterCancelText()}</p>
-            <p className="text-sm text-stone italic">
-              {t.cancellation?.allDataRemains ||
-                "All your saved menus and history will remain available."}
-            </p>
+            <p className="text-sm text-stone">{afterCancelText}</p>
+            <p className="text-sm text-stone italic">{copy.allDataRemains}</p>
           </div>
 
           {/* Refund eligibility */}
           <div className="border rounded-lg p-4 space-y-3">
-            <h4 className="font-medium text-charcoal">
-              {t.cancellation?.refundEligibility || "Refund Eligibility"}
-            </h4>
+            <h4 className="font-medium text-charcoal">{copy.refundEligibility}</h4>
 
             {refundStatus === "loading" ? (
               <p role="status" className="flex items-center gap-2 text-sm text-stone">
@@ -203,15 +191,14 @@ export function CancellationModal({
                 <Lightbulb className="w-4 h-4 text-gold mt-0.5 flex-shrink-0" />
                 <div className="space-y-2">
                   <p className="text-sm text-charcoal">
-                    {t.cancellation?.annualSavingsNudge ||
-                      "You're saving $25/year. Want to switch to monthly instead of canceling?"}
+                    {fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}
                   </p>
                   <Button
                     variant="link"
                     className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
                     onClick={onSwitchToMonthly}
                   >
-                    {t.cancellation?.switchToMonthly || "Switch to Monthly"} →
+                    {copy.switchToMonthly} →
                   </Button>
                 </div>
               </div>
@@ -221,16 +208,16 @@ export function CancellationModal({
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
-            {t.cancellation?.keepSubscription || "Keep My Plan"}
+            {copy.keepSubscription}
           </Button>
           <Button variant="destructive" onClick={handleCancel} disabled={isProcessing}>
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t.common?.processing || "Processing..."}
+                {t.common.processing}
               </>
             ) : (
-              t.cancellation?.cancelAnyway || "Cancel Anyway"
+              copy.cancelAnyway
             )}
           </Button>
         </DialogFooter>
