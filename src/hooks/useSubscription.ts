@@ -113,6 +113,7 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
           currentPeriodStart: subData.current_period_start,
           currentPeriodEnd: subData.current_period_end,
           cancelAtPeriodEnd: subData.cancel_at_period_end,
+          cancelAt: subData.cancel_at ?? null,
           canceledAt: subData.canceled_at,
           pdfExportsAtCancel: subData.pdf_exports_at_cancel,
         };
