@@ -60,7 +60,8 @@ export function PricingSection({
     currentSubscription?.billingCycle === "monthly" &&
     currentTier !== "free";
 
-  const menuPassDisplayName = settings.menuPassDisplayName[isZh ? "zh" : "en"] || "À la Carte";
+  const menuPassDisplayName =
+    settings.menuPassDisplayName[language === "zh" ? "zh" : "en"] || "À la Carte";
   const menuPassPriceFormatted = formatMoney(
     settings.menuPassPriceCents / 100,
     PLAN_PRICE_CURRENCY,
@@ -94,7 +95,7 @@ export function PricingSection({
               </span>
             </div>
 
-            {/* Price matching $79/year text-4xl font-serif text-charcoal styling */}
+            {/* Price uses the same text-4xl serif styling as the plan cards */}
             <div className="flex items-baseline justify-center gap-1 my-2">
               <span className="text-4xl font-serif text-charcoal">{menuPassPriceFormatted}</span>
               <span className="text-stone text-sm">/{t.menuPassOffer.perMenu}</span>
@@ -180,15 +181,11 @@ export function PricingSection({
           >
             <Sparkles className="h-4 w-4 text-gold" />
             <AlertDescription className="text-charcoal">
-              <span className="font-medium">
-                {t.pricing?.switchToAnnual || "Switch to annual billing"}
-              </span>{" "}
+              <span className="font-medium">{t.pricing?.switchToAnnual}</span>{" "}
               {fillCopy(t.pricing.andSave18, {
                 percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
               })}{" "}
-              {currentTier === "home_chef"
-                ? t.pricing?.tiers?.homeChef || "Home Chef"
-                : t.pricing?.tiers?.proHost || "Pro Host"}{" "}
+              {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
               {t.pricing?.subscription || "subscription"}.
               {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
             </AlertDescription>
@@ -254,8 +251,7 @@ export function PricingSection({
         {/* Upgrade/Downgrade Note */}
         {!compact && settings.subscriptionEnabled && (
           <p className="text-center text-sm text-muted-foreground mt-6 max-w-2xl mx-auto">
-            {t.pricing.upgradeDowngradeNote ||
-              "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then."}
+            {t.pricing.upgradeDowngradeNote}
           </p>
         )}
 

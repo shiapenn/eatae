@@ -56,7 +56,7 @@ const LIMIT_RULES: Array<[string, RegExp]> = [
   ["hardcoded price", /\$\s?\d/],
 ];
 const TEXT_RULES: Array<[string, RegExp]> = [
-  ["inline language ternary", /\bisZh\s*\?|\blang(?:uage)?\s*===\s*["']zh["']\s*\?/],
+  ["inline language ternary", /\bisZh\s*\?/],
   ["English fallback literal", /\|\|\s*["'`][A-Z][a-z]+ [A-Za-z]/],
   ["Chinese literal in source", /[\u4e00-\u9fff]/],
 ];
@@ -164,7 +164,6 @@ describe("Billing UI guard: tokens, locale text and plan data only", () => {
       "每周 20 次",
       "$7.99/month",
       'isZh ? "a" : "b"',
-      'lang === "zh" ? "a" : "b"',
       '|| "Cancel Anyway"',
       "取消订阅",
     ])

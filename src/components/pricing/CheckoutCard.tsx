@@ -120,7 +120,7 @@ export function CheckoutCard({
           className="flex items-center justify-center gap-2 text-sm text-stone hover:text-charcoal transition-colors mb-3"
         >
           <ArrowLeft className="w-4 h-4" />
-          {t.pricing.returnToMenu || "Return to your menu"}
+          {t.pricing.returnToMenu}
         </button>
       )}
 

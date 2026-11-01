@@ -88,50 +88,50 @@ export function PricingCard({
   const getButtonText = () => {
     // 1.1.0 Loading state for authenticated user (avoids flashing "Upgrade to Home Chef")
     if (isLoading && isAuthenticated) {
-      return t.common?.loading || "Loading...";
+      return t.common?.loading;
     }
 
     // 1.1.1 Unauthenticated user
     if (!isAuthenticated) {
       if (isFree) {
-        return t.pricing.getStartedFree || "Get Started Free";
+        return t.pricing.getStartedFree;
       }
-      return t.pricing.selectPlan || "Select Plan";
+      return t.pricing.selectPlan;
     }
 
     // 1.1.2 Free Plan User
     if (currentUserTier === "free" || !currentUserTier) {
       if (isFree) {
-        return t.pricing.currentPlan || "Current Plan";
+        return t.pricing.currentPlan;
       }
       // Upgrades - "Upgrade to [Tier Name]"
       const tierName = getTierName();
-      return `${t.pricing.upgradeTo || "Upgrade to"} ${tierName}`;
+      return `${t.pricing.upgradeTo} ${tierName}`;
     }
 
     // 1.1.3 Home Chef Plan User
     if (currentUserTier === "home_chef") {
       if (tier.id === "home_chef") {
-        return t.pricing.currentPlan || "Current Plan";
+        return t.pricing.currentPlan;
       }
       if (tier.id === "free") {
-        return `${t.pricing.downgradeTo || "Downgrade to"} ${t.pricing.tiers.free || "Free"}`;
+        return `${t.pricing.downgradeTo} ${t.pricing.tiers.free}`;
       }
       // Pro Host upgrade
-      return `${t.pricing.upgradeTo || "Upgrade to"} ${t.pricing.tiers.proHost || "Pro Host"}`;
+      return `${t.pricing.upgradeTo} ${t.pricing.tiers.proHost}`;
     }
 
     // 1.1.4 Pro Host Plan User
     if (currentUserTier === "pro_host") {
       if (tier.id === "pro_host") {
-        return t.pricing.currentPlan || "Current Plan";
+        return t.pricing.currentPlan;
       }
       // Downgrades - "Downgrade to [Tier Name]"
       const tierName = getTierName();
-      return `${t.pricing.downgradeTo || "Downgrade to"} ${tierName}`;
+      return `${t.pricing.downgradeTo} ${tierName}`;
     }
 
-    return t.pricing.selectPlan || "Select Plan";
+    return t.pricing.selectPlan;
   };
 
   /**
@@ -273,12 +273,7 @@ export function PricingCard({
         )}
         onClick={() => !isCurrentTier && !isLoading && onSelect(tier.id, isAnnual)}
         disabled={disabled || isCurrentTier || (isLoading && isAuthenticated)}
-        title={
-          isCurrentTier
-            ? t.pricing.currentPlanTooltip ||
-              "Your current plan - manage billing in Account settings"
-            : undefined
-        }
+        title={isCurrentTier ? t.pricing.currentPlanTooltip : undefined}
       >
         {isLoading && isAuthenticated && (
           <Loader2 className="w-4 h-4 mr-2 animate-spin inline-block" />

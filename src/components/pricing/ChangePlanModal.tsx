@@ -83,9 +83,9 @@ export function ChangePlanModal({
     : "";
 
   const getTierName = (tier: SubscriptionTier): string => {
-    if (tier === "free") return t.pricing?.tiers?.free || "Free";
-    if (tier === "home_chef") return t.pricing?.tiers?.homeChef || "Home Chef";
-    if (tier === "pro_host") return t.pricing?.tiers?.proHost || "Pro Host";
+    if (tier === "free") return t.pricing?.tiers?.free;
+    if (tier === "home_chef") return t.pricing?.tiers?.homeChef;
+    if (tier === "pro_host") return t.pricing?.tiers?.proHost;
     return tier;
   };
 
@@ -174,18 +174,17 @@ export function ChangePlanModal({
       <DialogContent className="w-[95vw] max-w-md sm:max-w-lg p-4 sm:p-6">
         <DialogHeader className="shrink-0 pb-2">
           <DialogTitle className="font-serif text-xl text-charcoal">
-            {t.changePlan?.title || "Change Plan"}
+            {t.changePlan?.title}
           </DialogTitle>
           <DialogDescription className="text-stone text-sm">
-            {t.changePlan?.subtitle ||
-              "Select a new plan to upgrade or downgrade your subscription."}
+            {t.changePlan?.subtitle}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* Current Plan Card */}
           <PlanCard
-            label={t.changePlan?.currentPlan || "CURRENT PLAN"}
+            label={t.changePlan?.currentPlan}
             planName={getTierName(currentTier)}
             price={currentTier !== "free" ? currentPriceInfo.price : undefined}
             priceLabel={currentTier !== "free" ? currentPriceInfo.label : undefined}
@@ -195,7 +194,7 @@ export function ChangePlanModal({
           {/* Select Target Plan */}
           <div className="space-y-2">
             <p className="text-xs sm:text-sm text-stone uppercase tracking-widest font-medium">
-              {t.changePlan?.selectNewPlan || "SELECT TARGET PLAN"}
+              {t.changePlan?.selectNewPlan}
             </p>
             <Select value={selectedPlanId || planOptions[0]?.id} onValueChange={setSelectedPlanId}>
               <SelectTrigger className="w-full h-11 sm:h-12 border-border bg-background ring-offset-background focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 focus:border-primary/50 transition-colors">
@@ -239,7 +238,7 @@ export function ChangePlanModal({
           {selectedOption && (
             <div className="space-y-3">
               <PlanCard
-                label={t.changePlan?.targetPlan || "TARGET PLAN"}
+                label={t.changePlan?.targetPlan}
                 planName={getTierName(selectedOption.tier)}
                 price={selectedOption.price}
                 priceLabel={selectedOption.priceLabel}
@@ -266,7 +265,7 @@ export function ChangePlanModal({
             onClick={() => onOpenChange(false)}
             disabled={isProcessing}
           >
-            {t.common?.cancel || "Cancel"}
+            {t.common?.cancel}
           </Button>
           <Button
             variant="hero"
@@ -278,10 +277,10 @@ export function ChangePlanModal({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t.common?.processing || "Processing..."}
+                {t.common?.processing}
               </>
             ) : (
-              t.changePlan?.confirmChange || "Confirm Change"
+              t.changePlan?.confirmChange
             )}
           </Button>
         </div>
