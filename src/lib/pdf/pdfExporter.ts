@@ -79,6 +79,45 @@ export async function exportToPdf(element: HTMLElement, filename: string): Promi
 }
 
 /**
+ * Browser fallback for the full menu PDF: page 1 is the already-sized menu card,
+ * followed by one captured A4 page per recipe (HTML from `recipePages.ts`).
+ */
+export async function exportMenuWithRecipesPdf(
+  cardElement: HTMLElement,
+  recipePagesHtml: string[],
+  filename: string
+): Promise<void> {
+  const { default: jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+  const pdfWidth = pdf.internal.pageSize.getWidth();
+  const pdfHeight = pdf.internal.pageSize.getHeight();
+  const addCanvas = (canvas: HTMLCanvasElement) =>
+    pdf.addImage(
+      canvas.toDataURL("image/jpeg", PDF_PRESS_QUALITY.jpegQuality),
+      "JPEG",
+      0,
+      0,
+      pdfWidth,
+      pdfHeight,
+      undefined,
+      PDF_PRESS_QUALITY.jpegCompression
+    );
+  addCanvas(await captureCanvas(cardElement, { width: A4_WIDTH, height: A4_HEIGHT }));
+  const container = createOffscreenContainer();
+  try {
+    for (const html of recipePagesHtml) {
+      container.innerHTML = html;
+      const root = container.firstElementChild as HTMLElement;
+      pdf.addPage();
+      addCanvas(await captureCanvas(root, { width: A4_WIDTH, height: A4_HEIGHT }));
+    }
+  } finally {
+    container.remove();
+  }
+  pdf.save(filename);
+}
+
+/**
  * Render an HTMLElement to a high-resolution JPG and trigger a download.
  */
 export async function exportToJpg(
