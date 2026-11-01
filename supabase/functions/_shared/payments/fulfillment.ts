@@ -403,7 +403,32 @@ async function handleSubscriptionChanged(
     })
     .eq("id", sub.id);
 
+  await recordSubscriptionStart(db, sub.user_id, event);
   return { status: "processed" };
+}
+
+/**
+ * Refund guarantee: stores the first paid date and first renewal date once per Stripe
+ * subscription ID (set-once in the database). Runs after the unchanged subscription update;
+ * an error returns "failed" so Stripe retries the event, and the update above is idempotent.
+ */
+async function recordSubscriptionStart(
+  db: DatabaseClient,
+  userId: string | null | undefined,
+  event: NormalizedWebhookEvent
+) {
+  const d = event.data;
+  if (event.type !== "subscription.updated" || !db.rpc || !userId) return;
+  if (!d.subscriptionId || !d.subscriptionStartedAt) return;
+  if (d.subscriptionStatus !== "active" && d.subscriptionStatus !== "past_due") return;
+  const { error } = await db.rpc("record_subscription_start", {
+    p_user: userId,
+    p_subscription: d.subscriptionId,
+    p_started_at: d.subscriptionStartedAt,
+    p_period_start: d.periodStart ?? null,
+    p_period_end: d.periodEnd ?? null,
+  });
+  if (error) throw new Error("subscription_start_unavailable");
 }
 
 async function tryEmitPurchaseEvent(
