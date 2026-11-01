@@ -3,7 +3,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
 import { menuContent } from "../_shared/menu-content-service.ts";
 import { failureReference } from "../_shared/failure.ts";
-const FUNCTION_VERSION = "phase10-v1";
+const FUNCTION_VERSION = "phase10-v2";
 console.log(`[MENU-CONTENT v=${FUNCTION_VERSION}] started`);
 Deno.serve(async (req) => {
   const cors = buildCorsHeaders(req);

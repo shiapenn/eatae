@@ -31,7 +31,7 @@ import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
 import { requiredSetting } from "../_shared/settings.ts";
 import { PUBLIC_BASE_URL_KEY } from "../_shared/public-site.ts";
 
-const FUNCTION_VERSION = "phase10-v1";
+const FUNCTION_VERSION = "phase10-v2";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
