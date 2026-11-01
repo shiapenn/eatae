@@ -10,6 +10,7 @@ import { PURCHASED_MENU_SELECT, type PurchasedMenu } from "@/lib/purchasedMenus"
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  refund: vi.fn(),
   from: vi.fn(),
   usage: vi.fn(),
   success: vi.fn(),
@@ -25,7 +26,13 @@ vi.mock("@/i18n/LanguageContext", () => ({
   useLanguage: () => ({ t: en, language: mocks.language }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc: mocks.rpc, from: mocks.from, functions: { invoke: mocks.invoke } },
+  supabase: {
+    // The backend refund decision has its own mock so restore assertions stay exact.
+    rpc: (name: string, args?: unknown) =>
+      name === "my_refund_eligibility" ? mocks.refund() : mocks.rpc(name, args),
+    from: mocks.from,
+    functions: { invoke: mocks.invoke },
+  },
 }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
@@ -46,6 +53,25 @@ const receipt: PurchasedMenu = {
     purge_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
   },
 };
+const refundResult = (pass: Record<string, unknown> = {}) => ({
+  asOf: "2026-10-05T00:00:00Z",
+  subscription: null,
+  menuPasses: [
+    {
+      purchaseId: "receipt",
+      menuId: "menu",
+      menuTitle: "Frost on Bough",
+      status: "paid",
+      purchasedAt: "2026-10-01T00:00:00Z",
+      daysSincePurchase: 4,
+      boughtDuringSubscription: false,
+      exportedSincePurchase: false,
+      eligible: true,
+      reason: "eligible",
+      ...pass,
+    },
+  ],
+});
 describe("Purchased Menus restore flow", () => {
   let root: Root;
   let container: HTMLDivElement;
@@ -63,6 +89,7 @@ describe("Purchased Menus restore flow", () => {
       opener: null,
     } as unknown as Window);
     mocks.language = "en";
+    mocks.refund.mockResolvedValue({ data: refundResult(), error: null });
     mocks.invoke.mockResolvedValue({ data: { receipt_url: null }, error: null });
     rows = structuredClone([receipt]);
     const chain = {
