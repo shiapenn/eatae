@@ -55,8 +55,8 @@ const DEFAULT_TRIGGER_COPY: Record<
   menu_generation_limit: {
     title: { en: "Unlock More Menus", zh: "解锁更多菜单生成" },
     description: {
-      en: "You've reached your weekly menu limit. Upgrade to Home Chef for 20 menu generations per week.",
-      zh: "您已达到本周免费菜单生成上限。升级至 Home Chef 每周可生成 20 份菜单。",
+      en: "You've reached your weekly menu limit. Upgrade to Home Chef for {homeChefMenus} menu generations per week.",
+      zh: "您已达到本周免费菜单生成上限。升级至 Home Chef 每周可生成 {homeChefMenus} 份菜单。",
     },
     cta: { en: "Upgrade to Home Chef", zh: "升级至 Home Chef" },
   },
