@@ -345,6 +345,7 @@ describe("AccountBilling feeds the backend subscription result to the dialog", (
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
+    console.log("DBG", cancel?.textContent, mocks.rpc.mock.calls, mocks.modalProps.mock.calls.map((c) => (c[0] as {open:boolean}).open));
     expect(mocks.rpc).toHaveBeenCalledWith("my_refund_eligibility");
     const last = mocks.modalProps.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(last.refundStatus).toBe("ready");
