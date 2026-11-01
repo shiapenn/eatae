@@ -47,9 +47,11 @@ describe("resolveSubscriptionState", () => {
   it("ended: deleted subscription (status canceled) and passed end dates", () => {
     expect(resolveSubscriptionState({ tier: "free", status: "canceled" }, NOW).state).toBe("ended");
     const after = Date.parse(END) + 1;
-    expect(
-      resolveSubscriptionState({ ...base, cancelAtPeriodEnd: true }, after)
-    ).toMatchObject({ state: "ended", tier: "home_chef", endsAt: END });
+    expect(resolveSubscriptionState({ ...base, cancelAtPeriodEnd: true }, after)).toMatchObject({
+      state: "ended",
+      tier: "home_chef",
+      endsAt: END,
+    });
     // A passed period is never shown as an upcoming renewal.
     expect(resolveSubscriptionState(base, after).renewsAt).toBeNull();
   });
@@ -72,10 +74,15 @@ describe("resolveSubscriptionState", () => {
   });
 });
 
-function resumeDeps(sub: Record<string, unknown>, row = { tier: "home_chef", stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1" } as Parameters<ResumeDeps["persist"]>[2] | null) {
+function resumeDeps(
+  sub: Record<string, unknown>,
+  row = { tier: "home_chef", stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1" } as
+    Parameters<ResumeDeps["persist"]>[2] | null
+) {
   let current = { ...sub };
   const update = vi.fn(async (_id: string, params: Record<string, unknown>) => {
-    if ("cancel_at_period_end" in params) current.cancel_at_period_end = params.cancel_at_period_end;
+    if ("cancel_at_period_end" in params)
+      current.cancel_at_period_end = params.cancel_at_period_end;
     if (params.cancel_at === "") current.cancel_at = null;
     current = { ...current };
     return current;
@@ -103,7 +110,10 @@ describe("resume-subscription core", () => {
   it("resumes the owner's own scheduled cancellation and clears both fields", async () => {
     const { deps, update, persist } = resumeDeps(scheduled);
     const out = await resumeOwnSubscription(deps, "owner");
-    expect(out).toMatchObject({ status: 200, body: { code: "resumed", subscription: { state: "renewing" } } });
+    expect(out).toMatchObject({
+      status: 200,
+      body: { code: "resumed", subscription: { state: "renewing" } },
+    });
     expect(update).toHaveBeenCalledWith("sub_1", { cancel_at_period_end: false });
     expect(update).toHaveBeenCalledWith("sub_1", { cancel_at: "" });
     expect(persist).toHaveBeenCalledWith(
@@ -121,9 +131,16 @@ describe("resume-subscription core", () => {
     expect(update).not.toHaveBeenCalled();
   });
   it("not scheduled: 200 with the current state, no Stripe update", async () => {
-    const { deps, update } = resumeDeps({ ...scheduled, cancel_at_period_end: false, cancel_at: null });
+    const { deps, update } = resumeDeps({
+      ...scheduled,
+      cancel_at_period_end: false,
+      cancel_at: null,
+    });
     const out = await resumeOwnSubscription(deps, "owner");
-    expect(out).toMatchObject({ status: 200, body: { code: "not_scheduled", subscription: { state: "renewing" } } });
+    expect(out).toMatchObject({
+      status: 200,
+      body: { code: "not_scheduled", subscription: { state: "renewing" } },
+    });
     expect(update).not.toHaveBeenCalled();
   });
   it("refuses a subscription that belongs to another Stripe customer", async () => {
@@ -154,7 +171,9 @@ describe("webhook persists Stripe cancellation fields (additive, idempotent)", (
     const event = {
       id: "evt_cancel",
       type: "customer.subscription.updated",
-      data: { object: { ...scheduled, id: "sub_1", customer: "cus_1", metadata: { userId: "owner" } } },
+      data: {
+        object: { ...scheduled, id: "sub_1", customer: "cus_1", metadata: { userId: "owner" } },
+      },
     };
     const provider = new StripePaymentProvider({
       webhooks: { constructEventAsync: vi.fn(async () => event) },
@@ -165,7 +184,18 @@ describe("webhook persists Stripe cancellation fields (additive, idempotent)", (
       select: () => chain,
       eq: () => chain,
       then: (resolve: (v: unknown) => void) =>
-        resolve({ data: [{ id: "row", user_id: "owner", tier: "home_chef", status: "active", billing_cycle: "monthly" }], error: null }),
+        resolve({
+          data: [
+            {
+              id: "row",
+              user_id: "owner",
+              tier: "home_chef",
+              status: "active",
+              billing_cycle: "monthly",
+            },
+          ],
+          error: null,
+        }),
     };
     const db = {
       from: () => ({
