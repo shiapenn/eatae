@@ -184,7 +184,7 @@ export function PricingSection({
                 {t.pricing?.switchToAnnual || "Switch to annual billing"}
               </span>{" "}
               {fillCopy(t.pricing.andSave18, {
-                percent: getTierConfig(currentTier).annualSavingsPercent,
+                percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
               })}{" "}
               {currentTier === "home_chef"
                 ? t.pricing?.tiers?.homeChef || "Home Chef"
