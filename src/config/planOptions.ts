@@ -236,7 +236,8 @@ export function getPriceForPlan(
   language = "en"
 ): string {
   const config = getTierConfig(tier);
-  const amount = tier === "free" ? 0 : cycle === "annual" ? config.annualPrice : config.monthlyPrice;
+  const amount =
+    tier === "free" ? 0 : cycle === "annual" ? config.annualPrice : config.monthlyPrice;
   return formatMoney(amount, PLAN_PRICE_CURRENCY, language);
 }
 

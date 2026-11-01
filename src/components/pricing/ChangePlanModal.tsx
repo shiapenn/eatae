@@ -96,7 +96,8 @@ export function ChangePlanModal({
   const monthLabel = t.pricing?.month || "month";
 
   const currentPriceInfo = useMemo(() => {
-    if (currentTier === "free") return { price: getPriceForPlan("free", "monthly", language), label: "" };
+    if (currentTier === "free")
+      return { price: getPriceForPlan("free", "monthly", language), label: "" };
     return {
       price: getPriceForPlan(currentTier, currentBillingCycle, language),
       label: getPriceLabelForCycle(currentBillingCycle, currentTier, yearLabel, monthLabel),

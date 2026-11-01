@@ -12,7 +12,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Check } from "lucide-react";
 import { PricingCard } from "./PricingCard";
-import { TIER_CONFIGS, SubscriptionTier, Subscription } from "@/types/subscription";
+import {
+  TIER_CONFIGS,
+  SubscriptionTier,
+  Subscription,
+  getTierConfig,
+  PLAN_PRICE_CURRENCY,
+} from "@/types/subscription";
+import { fillCopy, formatMoney } from "@/lib/localeFormat";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
@@ -81,9 +88,7 @@ export function PricingSection({
             <h3 className="text-xl font-serif text-gold font-medium">{menuPassDisplayName}</h3>
 
             <div className="inline-flex items-center gap-2">
-              <span className="text-sm text-stone">
-                {t.menuPassOffer.subtitle}
-              </span>
+              <span className="text-sm text-stone">{t.menuPassOffer.subtitle}</span>
               <span className="inline-flex items-center text-xs bg-gold/15 text-gold border border-gold/30 px-2.5 py-0.5 rounded-full font-medium">
                 {t.menuPassOffer.lifetime}
               </span>
@@ -99,15 +104,11 @@ export function PricingSection({
             <ul className="text-left space-y-2.5 my-3 max-w-md mx-auto">
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitRecipes}
-                </span>
+                <span>{t.menuPassOffer.benefitRecipes}</span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitPdf}
-                </span>
+                <span>{t.menuPassOffer.benefitPdf}</span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
@@ -115,9 +116,7 @@ export function PricingSection({
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitPermanent}
-                </span>
+                <span>{t.menuPassOffer.benefitPermanent}</span>
               </li>
             </ul>
 
@@ -134,9 +133,7 @@ export function PricingSection({
                   }
                 }}
               >
-                {isAuthenticated
-                  ? t.menuPassOffer.unlockSaved
-                  : t.menuPassOffer.createFirst}
+                {isAuthenticated ? t.menuPassOffer.unlockSaved : t.menuPassOffer.createFirst}
               </Button>
             </div>
           </div>

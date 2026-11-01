@@ -123,8 +123,7 @@ export function PaywallModal({
   const targetTier: SubscriptionTier =
     propTargetTier || (currentTier === "home_chef" ? "pro_host" : "home_chef");
   const targetConfig = getTierConfig(targetTier);
-  const tierName =
-    targetTier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
+  const tierName = targetTier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
 
   // Permutation flags
   const showMenuPass = menuPassEnabled && allowedOffers.includes("menu_pass");
@@ -179,9 +178,7 @@ export function PaywallModal({
             <DialogTitle className="font-serif text-2xl text-charcoal">
               {copy.lockedTitle}
             </DialogTitle>
-            <DialogDescription className="text-stone">
-              {copy.lockedBody}
-            </DialogDescription>
+            <DialogDescription className="text-stone">{copy.lockedBody}</DialogDescription>
           </DialogHeader>
           <div className="pt-4">
             <Button
@@ -213,9 +210,7 @@ export function PaywallModal({
             <DialogTitle className="font-serif text-2xl text-charcoal">
               {copy.limitTitle}
             </DialogTitle>
-            <DialogDescription className="text-stone">
-              {copy.limitBody}
-            </DialogDescription>
+            <DialogDescription className="text-stone">{copy.limitBody}</DialogDescription>
           </DialogHeader>
           <div className="pt-4">
             <Button variant="hero" size="lg" className="w-full" onClick={() => onOpenChange(false)}>
@@ -290,39 +285,27 @@ export function PaywallModal({
                     {menuPassFormattedPrice}
                   </span>
                 </div>
-                <h3 className="font-serif text-lg text-charcoal">
-                  {copy.purchaseMenuTitle}
-                </h3>
-                <p className="text-xs text-stone">
-                  {copy.purchaseMenuBody}
-                </p>
+                <h3 className="font-serif text-lg text-charcoal">{copy.purchaseMenuTitle}</h3>
+                <p className="text-xs text-stone">{copy.purchaseMenuBody}</p>
                 <ul className="space-y-2 text-xs text-charcoal/80 pt-2">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
-                    <span>
-                      {copy.fullRecipesAllDishes}
-                    </span>
+                    <span>{copy.fullRecipesAllDishes}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
-                    <span>
-                      {copy.vectorPdf}
-                    </span>
+                    <span>{copy.vectorPdf}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
-                    <span>
-                      {copy.permanentNoRecurring}
-                    </span>
+                    <span>{copy.permanentNoRecurring}</span>
                   </li>
                 </ul>
               </div>
 
               <div className="pt-5">
                 <Button variant="hero" className="w-full gap-1.5" onClick={handleMenuPassClick}>
-                  <span>
-                    {fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}
-                  </span>
+                  <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>
@@ -338,16 +321,14 @@ export function PaywallModal({
                   <span className="text-lg font-serif font-bold text-charcoal">
                     {money(isAnnual ? annualPrice : monthlyPrice)}
                     <span className="text-xs font-normal text-stone">
-                      /{isAnnual ? (copy.perYearShort) : copy.perMonthShort}
+                      /{isAnnual ? copy.perYearShort : copy.perMonthShort}
                     </span>
                   </span>
                 </div>
                 <h3 className="font-serif text-lg text-charcoal">
                   {fillCopy(copy.upgradeTo, { tier: tierName })}
                 </h3>
-                <p className="text-xs text-stone">
-                  {copy.subscriptionBody}
-                </p>
+                <p className="text-xs text-stone">{copy.subscriptionBody}</p>
                 <ul className="space-y-2 text-xs text-charcoal/80 pt-2">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
@@ -363,9 +344,7 @@ export function PaywallModal({
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-gold shrink-0" />
-                    <span>
-                      {copy.proMethods}
-                    </span>
+                    <span>{copy.proMethods}</span>
                   </li>
                 </ul>
               </div>
@@ -410,12 +389,8 @@ export function PaywallModal({
           <div className="rounded-lg border border-gold/30 bg-gold/5 p-6 my-4 space-y-4">
             <div className="flex items-baseline justify-between">
               <div>
-                <h3 className="font-serif text-xl text-charcoal">
-                  {copy.menuPassTitle}
-                </h3>
-                <p className="text-xs text-stone mt-1">
-                  {copy.menuPassBody}
-                </p>
+                <h3 className="font-serif text-xl text-charcoal">{copy.menuPassTitle}</h3>
+                <p className="text-xs text-stone mt-1">{copy.menuPassBody}</p>
               </div>
               <span className="text-2xl font-serif font-bold text-charcoal">
                 {menuPassFormattedPrice}
@@ -425,21 +400,15 @@ export function PaywallModal({
             <ul className="space-y-2 text-sm text-charcoal/80 pt-2">
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
-                <span>
-                  {copy.unlockAllRecipes}
-                </span>
+                <span>{copy.unlockAllRecipes}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
-                <span>
-                  {copy.vectorPdfClean}
-                </span>
+                <span>{copy.vectorPdfClean}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-gold shrink-0" />
-                <span>
-                  {copy.lifetime}
-                </span>
+                <span>{copy.lifetime}</span>
               </li>
             </ul>
 
@@ -450,9 +419,7 @@ export function PaywallModal({
                 className="w-full gap-2"
                 onClick={handleMenuPassClick}
               >
-                <span>
-                  {fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}
-                </span>
+                <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
@@ -476,9 +443,7 @@ export function PaywallModal({
                 <div className="shrink-0 w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center mt-0.5">
                   <Check className="w-3 h-3 text-gold" />
                 </div>
-                <span className="text-sm text-charcoal/80">
-                  {copy.fullRecipesTechniques}
-                </span>
+                <span className="text-sm text-charcoal/80">{copy.fullRecipesTechniques}</span>
               </li>
               <li className="flex items-start gap-3">
                 <div className="shrink-0 w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center mt-0.5">
@@ -492,9 +457,7 @@ export function PaywallModal({
                 <div className="shrink-0 w-5 h-5 rounded-full bg-gold/10 flex items-center justify-center mt-0.5">
                   <Check className="w-3 h-3 text-gold" />
                 </div>
-                <span className="text-sm text-charcoal/80">
-                  {copy.allProMethods}
-                </span>
+                <span className="text-sm text-charcoal/80">{copy.allProMethods}</span>
               </li>
             </ul>
 
@@ -535,9 +498,7 @@ export function PaywallModal({
                   <span className="text-3xl font-bold text-charcoal">
                     {money(isAnnual ? annualPrice : monthlyPrice)}
                   </span>
-                  <span className="text-stone">
-                    /{isAnnual ? (copy.perYear) : copy.perMonth}
-                  </span>
+                  <span className="text-stone">/{isAnnual ? copy.perYear : copy.perMonth}</span>
                 </div>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
