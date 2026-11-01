@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-EXPECTED_VERSION="phase10-v2"
+EXPECTED_VERSION="phase10-v3"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0
 

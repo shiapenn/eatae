@@ -9,7 +9,7 @@ import {
   parseRefundEligibility,
   type SubscriptionRefundEligibility,
 } from "@/lib/refundEligibility";
-import { recordPdfExport, newExportJobKey } from "../../supabase/functions/_shared/export-log";
+import { chargePdfExport, newExportJobKey } from "../../supabase/functions/_shared/export-log";
 import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment";
 import { StripePaymentProvider } from "../../supabase/functions/_shared/payments/stripe-adapter";
 import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/payments/types";
@@ -60,28 +60,39 @@ describe("parseRefundEligibility (fail closed)", () => {
   });
 });
 
-describe("export log writer", () => {
+describe("atomic export charge", () => {
   it("uses one server-generated key per export and retries with the same key", async () => {
     const rpc = vi
       .fn()
-      .mockResolvedValueOnce({ error: { code: "08006" } })
-      .mockResolvedValueOnce({ error: null });
-    const key = await recordPdfExport(rpc, {
+      .mockResolvedValueOnce({ data: null, error: { code: "08006" } })
+      .mockResolvedValueOnce({
+        data: [{ allowed: true, used: 1, quota: 10, tier: "home_chef" }],
+        error: null,
+      });
+    const result = await chargePdfExport(rpc, {
       userId: "u",
       menuId: "m",
       menuPass: false,
+      consume: true,
       source: "export-menu",
     });
-    expect(key).toMatch(/^export-menu:[0-9a-f-]{36}$/);
+    expect(result.jobKey).toMatch(/^export-menu:[0-9a-f-]{36}$/);
+    expect(result).toMatchObject({ allowed: true, used: 1, quota: 10 });
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc.mock.calls[0][1].p_export_key).toBe(rpc.mock.calls[1][1].p_export_key);
     expect(newExportJobKey("a")).not.toBe(newExportJobKey("a"));
   });
   it("throws after repeated failures so the export fails closed", async () => {
-    const rpc = vi.fn(async () => ({ error: { code: "08006" } }));
+    const rpc = vi.fn(async () => ({ data: null, error: { code: "08006" } }));
     await expect(
-      recordPdfExport(rpc, { userId: "u", menuId: "m", menuPass: true, source: "export-menu" })
-    ).rejects.toThrow("export_log_unavailable");
+      chargePdfExport(rpc, {
+        userId: "u",
+        menuId: "m",
+        menuPass: true,
+        consume: false,
+        source: "export-menu",
+      })
+    ).rejects.toThrow("export_use_unavailable");
   });
 });
 

@@ -21,6 +21,6 @@ export async function retrieveReceipt(
     outcome = typeof url === "string" ? "available" : "unavailable";
     return typeof url === "string" ? url : null;
   } finally {
-    log({ v: "phase10-v2", duration_ms: Math.round(now() - started), outcome });
+    log({ v: "phase10-v3", duration_ms: Math.round(now() - started), outcome });
   }
 }

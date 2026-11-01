@@ -11,7 +11,7 @@ import {
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
 
-const FUNCTION_VERSION = "phase9-restore-v1";
+const FUNCTION_VERSION = "phase10-v3";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -70,6 +70,8 @@ serve(async (req) => {
         unlocked: Boolean(data),
         purchaseId,
         menuId: targetMenuId,
+        // A menu_purchases record is always a one-time Menu Pass.
+        purchaseType: "menu_pass",
       });
     };
     const body = await req.json().catch(() => ({}));
@@ -127,11 +129,6 @@ serve(async (req) => {
         return createJsonResponse({ error: `Stripe session lookup failed: ${msg}` }, 404);
       }
 
-      const targetMenuId = menuId || session.metadata?.menuId || session.metadata?.menu_id;
-      if (!targetMenuId) {
-        return createJsonResponse({ error: "Session missing menu metadata" }, 400);
-      }
-
       // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
       const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
       const sessionEmail = session.customer_details?.email || session.customer_email;
@@ -147,6 +144,23 @@ serve(async (req) => {
           userEmail: user.email,
         });
         return createJsonResponse({ error: "Session does not match authenticated user" }, 403);
+      }
+
+      // Subscription checkouts carry no menu: report the type from the Stripe session mode
+      // without touching purchase records (billing state is reconciled by the webhook).
+      if (session.mode === "subscription") {
+        const subscriptionPaid = session.payment_status === "paid" || session.status === "complete";
+        return createJsonResponse({
+          status: subscriptionPaid ? "paid" : session.payment_status || "unpaid",
+          unlocked: subscriptionPaid,
+          purchaseType: "subscription",
+          menuId: menuId ?? null,
+        });
+      }
+
+      const targetMenuId = menuId || session.metadata?.menuId || session.metadata?.menu_id;
+      if (!targetMenuId) {
+        return createJsonResponse({ error: "Session missing menu metadata" }, 400);
       }
 
       // Check payment status

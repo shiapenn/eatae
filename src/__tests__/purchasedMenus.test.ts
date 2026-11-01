@@ -13,6 +13,7 @@ import {
 const now = Date.parse("2026-10-30T03:00:00Z");
 const receipt: PurchasedMenu = {
   id: "receipt",
+  status: "paid",
   menu_id: "menu",
   amount_cents: 299,
   currency: "USD",

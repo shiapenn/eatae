@@ -11,7 +11,7 @@ import {
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
 
-const FUNCTION_VERSION = "phase10-v2";
+const FUNCTION_VERSION = "phase10-v3";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {

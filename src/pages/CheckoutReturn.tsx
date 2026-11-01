@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { readServiceFailure, clientReference } from "@/lib/serviceErrors";
+import { readPurchaseType, successSecondaryTarget, type PurchaseType } from "@/lib/checkoutReturn";
 import {
   CheckCircle2,
   Clock,
@@ -23,13 +24,13 @@ import {
 } from "lucide-react";
 
 type ReturnStatus = "confirming" | "unlocked" | "processing" | "failed";
-
 export default function CheckoutReturn() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const isZh = language === "zh";
+  const copy = t.checkoutReturn;
 
   const sessionId = searchParams.get("session_id");
   const menuId = searchParams.get("menu_id");
@@ -38,6 +39,7 @@ export default function CheckoutReturn() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [pollAttempt, setPollAttempt] = useState(0);
+  const [purchaseType, setPurchaseType] = useState<PurchaseType | null>(null);
 
   const activeRef = useRef(true);
 
@@ -101,6 +103,7 @@ export default function CheckoutReturn() {
           }
 
           if (data?.unlocked || data?.status === "paid") {
+            setPurchaseType(readPurchaseType(data));
             setStatus("unlocked");
             return;
           }
@@ -192,19 +195,23 @@ export default function CheckoutReturn() {
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gold/15 text-gold border border-gold/30 mb-2">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {isZh ? "Menu Pass 永久解锁" : "Lifetime Menu Pass Active"}
-                  </span>
+                  {purchaseType !== "subscription" && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gold/15 text-gold border border-gold/30 mb-2">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {isZh ? "Menu Pass 永久解锁" : "Lifetime Menu Pass Active"}
+                    </span>
+                  )}
                   <h1 className="text-2xl font-serif text-charcoal font-semibold">
                     {isZh ? "全套食谱已解锁！" : "Full Recipes Unlocked!"}
                   </h1>
                 </div>
 
                 <p className="text-sm text-stone max-w-md">
-                  {isZh
-                    ? "支付已确认。您现在拥有该菜单的完整烹饪步骤、主厨技法以及高清矢量 A4 PDF 导出权限。"
-                    : "Payment confirmed. You now have permanent lifetime access to full cooking recipes, chef plating notes, and clean vector PDF exports."}
+                  {purchaseType === "subscription"
+                    ? copy.subscriptionConfirmed
+                    : isZh
+                      ? "支付已确认。您现在拥有该菜单的完整烹饪步骤、主厨技法以及高清矢量 A4 PDF 导出权限。"
+                      : "Payment confirmed. You now have permanent lifetime access to full cooking recipes, chef plating notes, and clean vector PDF exports."}
                 </p>
 
                 <div className="w-full flex flex-col sm:flex-row gap-3 mt-4">
@@ -214,7 +221,7 @@ export default function CheckoutReturn() {
                       className="flex-1 gap-2"
                       onClick={() => navigate(`/menu/${menuId}`)}
                     >
-                      {isZh ? "查看完整菜单与食谱" : "View Full Menu"}
+                      {copy.viewFullMenu}
                       <ArrowRight className="w-4 h-4" />
                     </Button>
                   ) : (
@@ -226,12 +233,10 @@ export default function CheckoutReturn() {
                       {isZh ? "查看我的购买" : "View My Purchases"}
                     </Button>
                   )}
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => navigate("/account/billing")}
-                  >
-                    {isZh ? "账单与已购菜单" : "Billing & Purchases"}
+                  <Button variant="outline" className="flex-1" asChild>
+                    <Link to={successSecondaryTarget(purchaseType).route}>
+                      {copy[successSecondaryTarget(purchaseType).labelKey]}
+                    </Link>
                   </Button>
                 </div>
               </div>

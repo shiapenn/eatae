@@ -1111,6 +1111,22 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      use_pdf_export_for: {
+        Args: {
+          p_consume: boolean
+          p_export_key: string
+          p_menu: string
+          p_menu_pass: boolean
+          p_user: string
+        }
+        Returns: {
+          allowed: boolean
+          logged: boolean
+          quota: number
+          tier: string
+          used: number
+        }[]
+      }
       validate_setting_value: {
         Args: { p_constraints: Json; p_type: string; p_value: Json }
         Returns: undefined

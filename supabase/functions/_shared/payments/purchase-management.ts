@@ -13,7 +13,7 @@ import {
   type ExportStorage,
 } from "../menu-export-cleanup.ts";
 
-export const PURCHASE_MANAGEMENT_VERSION = "phase10-v2";
+export const PURCHASE_MANAGEMENT_VERSION = "phase10-v3";
 export interface ManagementMenu {
   id: string;
   user_id: string;

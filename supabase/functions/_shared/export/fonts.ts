@@ -66,13 +66,27 @@ export function unicodeRange(chars: string[]): string {
     .join(", ");
 }
 
+type ParsedRange = ReadonlyArray<readonly [number, number]>;
+const PARSED_RANGES = new Map<string, ParsedRange>();
+
+/** Parses a CSS unicode-range once; repeated lookups reuse the numeric intervals. */
+export function parseUnicodeRange(range: string): ParsedRange {
+  let parsed = PARSED_RANGES.get(range);
+  if (!parsed) {
+    parsed = range.split(",").flatMap((part) => {
+      const [start, end] = part.trim().replace(/^U\+/i, "").split("-");
+      const low = Number.parseInt(start, 16),
+        high = Number.parseInt(end ?? start, 16);
+      return Number.isFinite(low) && Number.isFinite(high) ? [[low, high] as const] : [];
+    });
+    PARSED_RANGES.set(range, parsed);
+  }
+  return parsed;
+}
+
 export function fontRangeContains(range: string, cp: number): boolean {
-  return range.split(",").some((part) => {
-    const [start, end] = part.trim().replace(/^U\+/i, "").split("-");
-    const low = Number.parseInt(start, 16),
-      high = Number.parseInt(end ?? start, 16);
-    return cp >= low && cp <= high;
-  });
+  for (const [low, high] of parseUnicodeRange(range)) if (cp >= low && cp <= high) return true;
+  return false;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -109,27 +123,23 @@ export async function buildEmbeddedFontCss(
   )
     throw new Error("font_origin_invalid");
   const missing: string[] = [];
-  const chars = [...latin, ...cjk];
+  // CPU budget: code points are computed once and every range is parsed once per
+  // isolate. Re-parsing range strings per character exceeded the edge CPU limit
+  // for CJK-heavy menus with recipes (~500 distinct glyphs x 113 faces).
+  const points = [...latin, ...cjk].map((ch) => ({ ch, cp: ch.codePointAt(0) ?? -1 }));
+  const cjkCovered = new Set<number>();
   const jobs = LOCAL_FONT_FACES.flatMap((face) => {
-    const covered = chars.filter((ch) => {
-      const cp = ch.codePointAt(0);
-      return cp !== undefined && fontRangeContains(face.unicodeRange, cp);
-    });
+    const ranges = parseUnicodeRange(face.unicodeRange);
+    const covered: string[] = [];
+    for (const { ch, cp } of points) {
+      if (!ranges.some(([low, high]) => cp >= low && cp <= high)) continue;
+      covered.push(ch);
+      if (face.family === "Noto Serif SC") cjkCovered.add(cp);
+    }
     return covered.length ? [{ face, covered }] : [];
   });
   // Unknown CJK codepoints must not silently become a renderer-system font.
-  if (
-    cjk.some((ch) => {
-      const cp = ch.codePointAt(0);
-      return (
-        cp !== undefined &&
-        !jobs.some(
-          ({ face }) => face.family === "Noto Serif SC" && fontRangeContains(face.unicodeRange, cp)
-        )
-      );
-    })
-  )
-    missing.push("Noto Serif SC");
+  if (cjk.some((ch) => !cjkCovered.has(ch.codePointAt(0) ?? -1))) missing.push("Noto Serif SC");
   const parts = await Promise.all(
     jobs.map(async ({ face, covered }) => {
       try {

@@ -41,9 +41,14 @@ describe("Phase 2 pre-download export authorization", () => {
     });
     const paths = vi.mocked(repository.request).mock.calls.map(([path]) => path);
     expect(paths).not.toContain("rpc/consume_usage_quota_for");
-    expect(paths).toEqual(["rpc/log_pdf_export"]);
+    expect(paths).toEqual(["rpc/use_pdf_export_for"]);
     const body = JSON.parse(String(vi.mocked(repository.request).mock.calls[0][1]?.body));
-    expect(body).toMatchObject({ p_user: "owner", p_menu: "menu", p_menu_pass: true });
+    expect(body).toMatchObject({
+      p_user: "owner",
+      p_menu: "menu",
+      p_menu_pass: true,
+      p_consume: false,
+    });
     expect(body.p_export_key).toMatch(/^authorize-menu-export:[0-9a-f-]{36}$/);
   });
   it("free owner cannot export and consumes no quota", async () => {
@@ -59,10 +64,9 @@ describe("Phase 2 pre-download export authorization", () => {
   it("subscriber atomically consumes quota using the verified viewer before export", async () => {
     const repository = repo(false, true);
     expect((await authorizeMenuExport(repository, "owner", "menu")).status).toBe(200);
-    expect(repository.request).toHaveBeenCalledWith("rpc/consume_usage_quota_for", {
-      method: "POST",
-      body: JSON.stringify({ p_kind: "pdf", p_user: "owner" }),
-    });
+    const [path, init] = vi.mocked(repository.request).mock.calls[0];
+    expect(path).toBe("rpc/use_pdf_export_for");
+    expect(JSON.parse(String(init?.body))).toMatchObject({ p_user: "owner", p_consume: true });
   });
   it("quota exhaustion denies before download", async () => {
     const repository = repo(false, true);
@@ -108,25 +112,46 @@ describe("Phase 2 pre-download export authorization", () => {
     const repository = repo(false, true);
     expect((await authorizeMenuExport(repository, "owner", "menu")).status).toBe(200);
     const calls = vi.mocked(repository.request).mock.calls;
-    expect(calls.map(([path]) => path)).toEqual([
-      "rpc/consume_usage_quota_for",
-      "rpc/log_pdf_export",
-    ]);
-    expect(JSON.parse(String(calls[1][1]?.body)).p_menu_pass).toBe(false);
+    // Credit and log are ONE database call (one transaction), never two writes.
+    expect(calls.map(([path]) => path)).toEqual(["rpc/use_pdf_export_for"]);
+    expect(JSON.parse(String(calls[0][1]?.body))).toMatchObject({
+      p_menu_pass: false,
+      p_consume: true,
+    });
   });
   it("quota denial logs nothing", async () => {
     const repository = repo(false, true);
     vi.mocked(repository.request).mockResolvedValue({ allowed: false, used: 10, quota: 10 });
     expect((await authorizeMenuExport(repository, "owner", "menu")).status).toBe(429);
     expect(vi.mocked(repository.request).mock.calls.map(([path]) => path)).toEqual([
-      "rpc/consume_usage_quota_for",
+      "rpc/use_pdf_export_for",
     ]);
   });
   it("a log outage fails closed instead of allowing an uncounted export", async () => {
     const repository = repo(true);
     vi.mocked(repository.request).mockRejectedValue(new Error("unavailable"));
     await expect(authorizeMenuExport(repository, "owner", "menu")).rejects.toThrow(
-      "export_log_unavailable"
+      "export_use_unavailable"
     );
+  });
+  it("forced log-write failure: the export fails, no separate credit call is made and retries reuse one key", async () => {
+    const repository = repo(false, true);
+    // The database rolls back the credit when the log insert fails (see export-credit DB suite).
+    vi.mocked(repository.request).mockRejectedValue(new Error("export_log_unavailable"));
+    const render = vi.fn(async () => {});
+    await expect(
+      runAuthorizedExport(
+        async () => (await authorizeMenuExport(repository, "owner", "menu")).body.allowed,
+        render
+      )
+    ).rejects.toThrow("export_use_unavailable");
+    expect(render).not.toHaveBeenCalled();
+    const calls = vi.mocked(repository.request).mock.calls;
+    expect(calls.map(([path]) => path)).toEqual([
+      "rpc/use_pdf_export_for",
+      "rpc/use_pdf_export_for",
+    ]);
+    const keys = calls.map(([, init]) => JSON.parse(String(init?.body)).p_export_key);
+    expect(new Set(keys).size).toBe(1);
   });
 });
