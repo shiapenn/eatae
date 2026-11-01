@@ -18,7 +18,12 @@ const scheduled = {
   items: { data: [{ id: "si_1", current_period_end: 1796108149 }] },
 };
 
-function load(file: string, stripe: Record<string, unknown>, users: Record<string, string>, row?: unknown) {
+function load(
+  file: string,
+  stripe: Record<string, unknown>,
+  users: Record<string, string>,
+  row?: unknown
+) {
   let handler: Handler | undefined;
   const capture = (fn: Handler) => {
     handler = fn;
@@ -28,7 +33,10 @@ function load(file: string, stripe: Record<string, unknown>, users: Record<strin
     auth: {
       getUser: async (token: string) =>
         users[token]
-          ? { data: { user: { id: users[token], email: `${users[token]}@example.test` } }, error: null }
+          ? {
+              data: { user: { id: users[token], email: `${users[token]}@example.test` } },
+              error: null,
+            }
           : { data: { user: null }, error: { message: "bad" } },
     },
     from: () => {
@@ -57,7 +65,9 @@ function load(file: string, stripe: Record<string, unknown>, users: Record<strin
     console: { log: vi.fn(), warn: vi.fn() },
     Deno: {
       serve: capture,
-      env: { get: (key: string) => (key.endsWith("KEY") ? "fixture-key" : "https://fixture.example") },
+      env: {
+        get: (key: string) => (key.endsWith("KEY") ? "fixture-key" : "https://fixture.example"),
+      },
     },
     require: (id: string) => {
       if (id.includes("std@")) return { serve: capture };
@@ -137,14 +147,23 @@ describe("customer-portal: repeated Cancel", () => {
       "owner-token": "owner",
     });
     const res = await handler(
-      post({ ...cancelBody, flowType: "subscription_update", tier: "pro_host", billingCycle: "monthly" })
+      post({
+        ...cancelBody,
+        flowType: "subscription_update",
+        tier: "pro_host",
+        billingCycle: "monthly",
+      })
     );
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: "resume_required" });
     expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
   });
   it("missing sign-in is a coded 401", async () => {
-    const { handler } = load("supabase/functions/customer-portal/index.ts", portalStripe(scheduled), {});
+    const { handler } = load(
+      "supabase/functions/customer-portal/index.ts",
+      portalStripe(scheduled),
+      {}
+    );
     const res = await handler(post(cancelBody, null));
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ code: "authentication_required" });
@@ -152,7 +171,11 @@ describe("customer-portal: repeated Cancel", () => {
 });
 
 describe("resume-subscription handler", () => {
-  const ownRow = { tier: "home_chef", stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1" };
+  const ownRow = {
+    tier: "home_chef",
+    stripe_subscription_id: "sub_1",
+    stripe_customer_id: "cus_1",
+  };
   function resumeStripe(subscription: Record<string, unknown>) {
     let current = { ...subscription };
     return {
