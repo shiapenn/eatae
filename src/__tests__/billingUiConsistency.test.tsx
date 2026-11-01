@@ -111,7 +111,12 @@ describe("Billing UI guard: tokens, locale text and plan data only", () => {
   });
 });
 
-const mocks = vi.hoisted(() => ({ language: "en" as "en" | "zh", invoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  language: "en" as "en" | "zh",
+  invoke: vi.fn(),
+  // Stable identity, like the real auth hook (a new object per render re-runs the verifier).
+  user: { id: "owner" },
+}));
 vi.mock("@/i18n/LanguageContext", async () => {
   const enJson = (await import("@/i18n/locales/en.json")).default;
   const zhJson = (await import("@/i18n/locales/zh.json")).default;
@@ -119,7 +124,7 @@ vi.mock("@/i18n/LanguageContext", async () => {
     useLanguage: () => ({ t: mocks.language === "zh" ? zhJson : enJson, language: mocks.language }),
   };
 });
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user, loading: false }) }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { functions: { invoke: mocks.invoke } },
 }));
