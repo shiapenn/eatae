@@ -44,6 +44,29 @@ export function validatePlaceholders(
 
 const PLAN_COPY_KEYS = Object.keys(planCopyValues("en"));
 
+/** Typed plan numbers (limits/prices) that must be placeholders in saved copy. */
+export const TYPED_PLAN_NUMBER_RULES: RegExp[] = [
+  /\b\d+\s*(?:menu\s+)?generations?\b/i,
+  /\b\d+\s*(?:clean\s+|watermarked\s+|weekly\s+)?(?:PDF|exports?)(?:s| exports?)?\b/i,
+  /\b\d+\s*(?:menu\s+limit|saved\s+menus?)\b/i,
+  /每周\s*(?:可(?:生成|导出)\s*)?\d+/,
+  /\d+\s*(?:个|次|份)\s*(?:菜单|PDF|保存)/,
+  /\$\s?\d/,
+  /(?:save|节省)\s*\d+\s*%/i,
+];
+
+/** Keys of saved text settings that still contain typed plan numbers. */
+export function copyWithTypedPlanNumbers(settings: Setting[]): string[] {
+  return settings
+    .filter((s) => s.value_type === "text_i18n" && s.value && typeof s.value === "object")
+    .filter((s) =>
+      Object.values(s.value as Record<string, unknown>).some(
+        (text) => typeof text === "string" && TYPED_PLAN_NUMBER_RULES.some((r) => r.test(text))
+      )
+    )
+    .map((s) => s.key);
+}
+
 export function runHealthDiagnostics(settings: Setting[]): HealthCheckItem[] {
   const index = new Map(settings.map((s) => [s.key, s]));
   const results: HealthCheckItem[] = [];
@@ -154,6 +177,18 @@ export function runHealthDiagnostics(settings: Setting[]): HealthCheckItem[] {
       details: "All copy placeholders match their registered constraint schemas.",
     });
   }
+
+  // 3b. Saved copy must not type plan numbers (they drift when limits/prices change).
+  const typed = copyWithTypedPlanNumbers(settings);
+  results.push({
+    id: "copy_typed_plan_numbers",
+    nameKey: "checkTypedPlanNumbers",
+    defaultName: "Copy Uses Plan Placeholders",
+    status: typed.length ? "error" : "pass",
+    details: typed.length
+      ? `Replace typed limits/prices with placeholders in: ${typed.join(", ")}`
+      : "No saved copy contains typed plan limits or prices.",
+  });
 
   // 4. Quota Hierarchy & Monotonicity Check
   const freeMenus = Number(index.get("limits.free.weekly_menus")?.value ?? 0);
