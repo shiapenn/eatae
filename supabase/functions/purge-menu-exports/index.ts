@@ -1,18 +1,18 @@
 /**
  * ## Modification Guide
- * Policy: gateway JWT + either (service credential + CRON_SECRET) or the Vault-held
- * `eatae_export_cron_secret`, verified by the service-only verify_export_cleanup_secret RPC.
- * The weekly cron job calls public.invoke_export_cleanup(false); dry runs pass true.
- * Logic: dry-run by default; no menu/purchase/ledger mutations.
+ * Policy: gateway JWT + a single-use `x-cleanup-code` issued in the database by
+ * public.issue_export_cleanup_code() (weekly cron job `eatae-export-cleanup`) and consumed
+ * atomically by the service-only consume_export_cleanup_code RPC. There is no other path:
+ * the former service-credential/CRON_SECRET and Vault-secret paths were removed.
+ * Never log the code or the Authorization header.
+ * Logic: `dry_run` defaults to true and returns the counts it would delete; no
+ * menu/purchase/ledger mutations.
  * Data: Storage created_at and exports.retention_days; lookup errors abort,
  * unknown paths stay untouched, individual removal failures do not stop others.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import {
-  EXPORT_CLEANUP_VERSION,
-  cleanupCallerAuthorized,
-} from "../_shared/menu-export-cleanup.ts";
+import { EXPORT_CLEANUP_VERSION, cleanupCodeAuthorized } from "../_shared/menu-export-cleanup.ts";
 import { runExportCleanup } from "../_shared/export-retention.ts";
 import type { SettingsRow } from "../_shared/settings.ts";
 Deno.serve(async (req) => {
@@ -28,14 +28,12 @@ Deno.serve(async (req) => {
     key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return json({ error: "export_cleanup_unavailable" }, 503);
   const db = createClient(url, key, { auth: { persistSession: false } });
-  const authorized = await cleanupCallerAuthorized({
+  const authorized = await cleanupCodeAuthorized({
     auth: req.headers.get("authorization"),
-    header: req.headers.get("x-cron-secret"),
-    serviceKey: key,
-    sharedSecret: Deno.env.get("CRON_SECRET"),
-    vaultSecretMatches: async (secret) => {
-      const { data, error } = await db.rpc("verify_export_cleanup_secret", { p_secret: secret });
-      if (error) throw new Error("secret_check_unavailable");
+    code: req.headers.get("x-cleanup-code"),
+    consume: async (code) => {
+      const { data, error } = await db.rpc("consume_export_cleanup_code", { p_code: code });
+      if (error) throw new Error("code_check_unavailable");
       return data === true;
     },
   });
@@ -46,8 +44,8 @@ Deno.serve(async (req) => {
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).some((k) => k !== "dryRun") ||
-      (body.dryRun !== undefined && typeof body.dryRun !== "boolean")
+      Object.keys(body).some((k) => k !== "dry_run") ||
+      (body.dry_run !== undefined && typeof body.dry_run !== "boolean")
     )
       return json({ error: "invalid_request" }, 400);
     const storage = db.storage.from("menu-exports");
@@ -66,7 +64,7 @@ Deno.serve(async (req) => {
     };
     const report = await runExportCleanup(
       { storage, existingMenus: findExisting, settings },
-      body.dryRun !== false
+      body.dry_run !== false
     );
     console.log(
       `[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] scanned=${report.scanned} candidates=${report.candidates} skipped=${report.skippedUnmapped} removed=${report.removed} failed=${report.failed} retention_days=${report.retentionDays} dryRun=${report.dryRun}`
