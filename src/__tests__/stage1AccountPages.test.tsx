@@ -41,6 +41,9 @@ vi.mock("@/hooks/usePurchasedMenus", () => ({
 }));
 vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: en, language: "en" }) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
+vi.mock("@/hooks/useSubscriptionRefunds", () => ({
+  useSubscriptionRefunds: () => ({ refunds: [], error: false, reload: async () => undefined }),
+}));
 vi.mock("@/components/UserDropdown", () => ({ UserDropdown: () => null }));
 vi.mock("@/components/AuthModal", () => ({ AuthModal: () => null }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
