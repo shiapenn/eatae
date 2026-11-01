@@ -6,6 +6,8 @@
 // customer-portal). Live Stripe status from check-subscription wins over the stored row.
 // After a portal return the card shows "Updating your subscription…" and re-checks Stripe
 // (server-side sync) for up to ~15 s; a stale "Next renewal" is never shown meanwhile.
+// Refunded subscriptions (subscription_refunds record) always show as Free with no renewal,
+// Cancel, Resume or Change Plan; the refund record card stays as a billing record.
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +17,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
+import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
+import { isRefundedSubscription } from "@/lib/subscriptionRefunds";
+import { SubscriptionRefundCard } from "@/components/pricing/SubscriptionRefundCard";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import {
   getTierConfig,
@@ -68,6 +73,12 @@ export default function AccountBilling() {
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
+  const { refunds, reload: reloadRefunds } = useSubscriptionRefunds(user?.id);
+  const reloadRefundsRef = useRef(reloadRefunds);
+  reloadRefundsRef.current = reloadRefunds;
+  useEffect(() => {
+    if (stripeStatus?.refunded) void reloadRefundsRef.current();
+  }, [stripeStatus?.refunded]);
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   // Backend refund decision (shared with support), fetched fresh when the dialog opens.
@@ -150,8 +161,10 @@ export default function AccountBilling() {
     billingCycle: BillingCycle,
     isIntervalDowngrade?: boolean
   ) => {
-    const currentTier = subscription?.tier || "free";
-    const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
+    const currentTier = planTier;
+    const subscriptionId = refundedStored
+      ? stripeStatus?.subscriptionId
+      : stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
 
     if (display.state === "cancel_scheduled") return;
     if (tier === "free") {
@@ -182,8 +195,14 @@ export default function AccountBilling() {
     }
   };
 
-  // Live Stripe status (check-subscription) wins; the stored row is the fallback.
-  const stateInput: SubscriptionStateInput | null = stripeStatus
+  // Live Stripe status (check-subscription) wins; the stored row is the fallback. A stored
+  // subscription with a refund record is never shown as paid (even before the check returns).
+  const refundedStored =
+    !stripeStatus?.subscribed &&
+    isRefundedSubscription(subscription?.stripeSubscriptionId, refunds);
+  const stateInput: SubscriptionStateInput | null = refundedStored
+    ? { tier: "free", status: "canceled" }
+    : stripeStatus
     ? {
         tier: stripeStatus.tier,
         status: stripeStatus.status ?? (stripeStatus.subscribed ? "active" : null),
@@ -213,6 +232,7 @@ export default function AccountBilling() {
   const isPastDue = display.state === "past_due";
   const isCanceled = display.state === "ended";
   const isScheduled = display.state === "cancel_scheduled";
+  const isRefunded = refundedStored || (stripeStatus?.refunded === true && !isPaidTier);
   const tierName = (tier: string | null) =>
     tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
   const formatDate = (iso: string | null) => formatLocaleDate(iso, language);
@@ -389,7 +409,7 @@ export default function AccountBilling() {
                           disabled={stripeLoading}
                         >
                           <TrendingUp className="w-4 h-4 mr-1" />
-                          {t.changePlan.title}
+                          {isRefunded ? t.billing.reactivate : t.changePlan.title}
                         </Button>
                         {isPaidTier && (
                           <Button
@@ -415,6 +435,9 @@ export default function AccountBilling() {
             </>
           )}
         </AccountSection>
+
+        {/* Refunded subscription charges stay listed as billing records. */}
+        <SubscriptionRefundCard refunds={refunds} />
 
         {/* Usage Warning Banner */}
         {usageWarning && usageWarning.upgradeTo && !isScheduled && (
@@ -448,7 +471,11 @@ export default function AccountBilling() {
       <ChangePlanModal
         open={showChangePlanModal}
         onOpenChange={setShowChangePlanModal}
-        subscription={subscription}
+        subscription={
+          subscription && isRefunded
+            ? { ...subscription, tier: "free", billingCycle: null, stripeSubscriptionId: null }
+            : subscription
+        }
         onConfirmChange={handleChangePlan}
         periodEndDate={stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined}
       />
