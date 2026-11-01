@@ -21,7 +21,7 @@ export function RefundPolicyLink({ className, variant = "default" }: RefundPolic
         <div className="text-stone">
           <span>{t.pricing.questionsAboutBilling || "Questions about billing?"} </span>
           <Link
-            to="/legal?doc=refund"
+            to="/legal/refund"
             className="text-gold hover:text-gold/80 underline underline-offset-2"
           >
             {t.pricing.view30DayRefundPolicy || "View our 30-day refund policy"}
@@ -33,7 +33,7 @@ export function RefundPolicyLink({ className, variant = "default" }: RefundPolic
 
   return (
     <Link
-      to="/legal?doc=refund"
+      to="/legal/refund"
       className={cn(
         "text-sm text-stone hover:text-charcoal transition-colors underline underline-offset-2",
         className

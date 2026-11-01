@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Refund-link frontend fix (2026-11-01)
+
+- [x] Diagnose and correct the shared pricing/checkout refund route without changing billing behavior.
+- [ ] Audit other refund links; add EN/ZH pricing navigation regressions.
+- [ ] Verify desktop and 375px EN/ZH navigation, keyboard/new-tab behavior and language persistence.
+- [ ] Run verification gates and repository-wide zero-warning lint; publish once with Build Stamp retained.
+
 ## Legal header cleanup and versioning policy (2026-10-31)
 
 - [x] Strip title/date/owner lines from bodies; dates from registry filename; header-free tests per document/language.
