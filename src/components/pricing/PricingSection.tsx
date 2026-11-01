@@ -54,7 +54,11 @@ export function PricingSection({
     currentTier !== "free";
 
   const menuPassDisplayName = settings.menuPassDisplayName[isZh ? "zh" : "en"] || "À la Carte";
-  const menuPassPriceFormatted = `$${(settings.menuPassPriceCents / 100).toFixed(2)}`;
+  const menuPassPriceFormatted = formatMoney(
+    settings.menuPassPriceCents / 100,
+    PLAN_PRICE_CURRENCY,
+    language
+  );
 
   // Tiers to show depending on subscription toggle (Free, Home Chef, Pro Host)
   const visibleTiers = settings.subscriptionEnabled
@@ -70,7 +74,7 @@ export function PricingSection({
       {settings.menuPassEnabled && !compact && (
         <section aria-labelledby="menu-pass-heading" className="max-w-xl mx-auto text-center mb-16">
           <h2 id="menu-pass-heading" className="text-2xl sm:text-3xl font-serif text-charcoal mb-4">
-            {isZh ? "获取您的单份菜单永久通行证" : "Get Your Permanent Menu Pass"}
+            {t.menuPassOffer.heading}
           </h2>
 
           <div className="flex flex-col items-center gap-3">
@@ -78,19 +82,17 @@ export function PricingSection({
 
             <div className="inline-flex items-center gap-2">
               <span className="text-sm text-stone">
-                {isZh
-                  ? "按需解锁单份菜单，无需订阅"
-                  : "Unlock any single menu without subscription"}
+                {t.menuPassOffer.subtitle}
               </span>
               <span className="inline-flex items-center text-xs bg-gold/15 text-gold border border-gold/30 px-2.5 py-0.5 rounded-full font-medium">
-                {isZh ? "终身可用" : "Lifetime"}
+                {t.menuPassOffer.lifetime}
               </span>
             </div>
 
             {/* Price matching $79/year text-4xl font-serif text-charcoal styling */}
             <div className="flex items-baseline justify-center gap-1 my-2">
               <span className="text-4xl font-serif text-charcoal">{menuPassPriceFormatted}</span>
-              <span className="text-stone text-sm">/{isZh ? "份菜单" : "menu"}</span>
+              <span className="text-stone text-sm">/{t.menuPassOffer.perMenu}</span>
             </div>
 
             {/* Benefit items in vertical list */}
@@ -98,23 +100,23 @@ export function PricingSection({
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
                 <span>
-                  {isZh ? "解锁指定菜单所有菜品完整食谱" : "Full recipes & techniques for 1 menu"}
+                  {t.menuPassOffer.benefitRecipes}
                 </span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
                 <span>
-                  {isZh ? "高清矢量 A4 菜单卡与食谱集导出" : "High-res vector A4 PDF export"}
+                  {t.menuPassOffer.benefitPdf}
                 </span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>{isZh ? "主厨私房烹饪与摆盘建议" : "Chef tips & plating techniques"}</span>
+                <span>{t.menuPassOffer.benefitTips}</span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
                 <span>
-                  {isZh ? "永久访问，无重复订阅扣费" : "Permanent access, no recurring fee"}
+                  {t.menuPassOffer.benefitPermanent}
                 </span>
               </li>
             </ul>
@@ -133,12 +135,8 @@ export function PricingSection({
                 }}
               >
                 {isAuthenticated
-                  ? isZh
-                    ? "在已存菜单中解锁"
-                    : "Unlock on Saved Menus"
-                  : isZh
-                    ? "生成菜单并体验"
-                    : "Create a Menu First"}
+                  ? t.menuPassOffer.unlockSaved
+                  : t.menuPassOffer.createFirst}
               </Button>
             </div>
           </div>
@@ -173,9 +171,7 @@ export function PricingSection({
           <Alert className="max-w-2xl mx-auto border-gold/30 bg-card py-4 mb-6">
             <Sparkles className="h-4 w-4 text-gold" />
             <AlertDescription className="text-charcoal">
-              {isZh
-                ? "会员订阅暂停接受新注册。免费功能与单份菜单通行证（À la Carte）正常提供服务。"
-                : "New subscriptions are temporarily closed. Free features and À la Carte menu unlocks remain fully active."}
+              {t.menuPassOffer.subscriptionsClosed}
             </AlertDescription>
           </Alert>
         )}
@@ -190,7 +186,9 @@ export function PricingSection({
               <span className="font-medium">
                 {t.pricing?.switchToAnnual || "Switch to annual billing"}
               </span>{" "}
-              {t.pricing?.andSave18 || "and save 18% on your"}{" "}
+              {fillCopy(t.pricing.andSave18, {
+                percent: getTierConfig(currentTier).annualSavingsPercent,
+              })}{" "}
               {currentTier === "home_chef"
                 ? t.pricing?.tiers?.homeChef || "Home Chef"
                 : t.pricing?.tiers?.proHost || "Pro Host"}{" "}

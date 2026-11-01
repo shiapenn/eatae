@@ -13,6 +13,8 @@ import {
 } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";
+import { formatMoney } from "@/lib/localeFormat";
+import { PLAN_PRICE_CURRENCY } from "@/types/subscription";
 
 interface PricingCardProps {
   tier: TierConfig;
@@ -35,7 +37,8 @@ export function PricingCard({
   onSelect,
   disabled = false,
 }: PricingCardProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const money = (amount: number) => formatMoney(amount, PLAN_PRICE_CURRENCY, language);
   const monthlyEquivalent = isAnnual ? getMonthlyEquivalent(tier.annualPrice) : tier.monthlyPrice;
   const annualSavings = getAnnualSavings(tier.monthlyPrice, tier.annualPrice);
   const isFree = tier.id === "free";
@@ -209,14 +212,14 @@ export function PricingCard({
       <div className="text-center mb-6 h-[88px] flex flex-col justify-start">
         {isFree ? (
           <>
-            <div className="text-4xl font-serif text-charcoal">$0</div>
+            <div className="text-4xl font-serif text-charcoal">{money(0)}</div>
             <p className="text-sm text-stone mt-1">{t.pricing.tasteTheMagic}</p>
           </>
         ) : (
           <>
             <div className="flex items-baseline justify-center gap-1">
               <span className="text-4xl font-serif text-charcoal">
-                ${isAnnual ? tier.annualPrice : tier.monthlyPrice}
+                {money(isAnnual ? tier.annualPrice : tier.monthlyPrice)}
               </span>
               <span className="text-stone text-sm">
                 /{isAnnual ? t.pricing.year : t.pricing.month}
@@ -224,13 +227,13 @@ export function PricingCard({
             </div>
             {isAnnual && tier.monthlyPrice > 0 && (
               <p className="text-sm text-stone mt-1">
-                (${monthlyEquivalent.toFixed(2)}
+                ({money(monthlyEquivalent)}
                 {t.pricing.perMonth})
               </p>
             )}
             {isAnnual && annualSavings > 0 && (
               <p className="text-sm text-gold font-medium mt-2">
-                {"\u2713"} {t.pricing.save} ${annualSavings.toFixed(2)} ({tier.annualSavingsPercent}
+                {"\u2713"} {t.pricing.save} {money(annualSavings)} ({tier.annualSavingsPercent}
                 %)
               </p>
             )}

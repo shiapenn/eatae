@@ -793,7 +793,7 @@
     "subscriptionCanceled": "Subscription canceled",
     "manageSubscription": "Manage Subscription",
     "switchToAnnual": "Switch to annual billing",
-    "andSave18": "and save {homeChefSavingsPercent}% on your",
+    "andSave18": "and save {percent}% on your",
     "subscription": "subscription",
     "orUpgradeToProHost": "Or upgrade to Pro Host annual for {proHostMenus} menu generations and {proHostPdfs} PDF exports per week.",
     "tiers": {
@@ -1224,5 +1224,18 @@
     "maybeLater": "Maybe later",
     "guarantee": "{days}-day money-back guarantee",
     "perMonthEquivalent": "({price}/mo)"
+  },
+  "menuPassOffer": {
+    "heading": "Get Your Permanent Menu Pass",
+    "subtitle": "Unlock any single menu without subscription",
+    "lifetime": "Lifetime",
+    "perMenu": "menu",
+    "benefitRecipes": "Full recipes & techniques for 1 menu",
+    "benefitPdf": "High-res vector A4 PDF export",
+    "benefitTips": "Chef tips & plating techniques",
+    "benefitPermanent": "Permanent access, no recurring fee",
+    "unlockSaved": "Unlock on Saved Menus",
+    "createFirst": "Create a Menu First",
+    "subscriptionsClosed": "New subscriptions are temporarily closed. Free features and À la Carte menu unlocks remain fully active."
   }
 }

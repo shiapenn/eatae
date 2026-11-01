@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { TierConfig, getMonthlyEquivalent, getAnnualSavings } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";
+import { formatMoney } from "@/lib/localeFormat";
+import { PLAN_PRICE_CURRENCY } from "@/types/subscription";
 
 interface CheckoutCardProps {
   tier: TierConfig;
@@ -25,7 +27,8 @@ export function CheckoutCard({
   onBack,
   showBackButton = false,
 }: CheckoutCardProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const money = (amount: number) => formatMoney(amount, PLAN_PRICE_CURRENCY, language);
   const monthlyEquivalent = isAnnual ? getMonthlyEquivalent(tier.annualPrice) : tier.monthlyPrice;
   const annualSavings = getAnnualSavings(tier.monthlyPrice, tier.annualPrice);
   const isPopular = tier.popular;
@@ -72,13 +75,13 @@ export function CheckoutCard({
       <div className="text-center mb-4">
         <div className="flex items-baseline justify-center gap-1">
           <span className="text-4xl font-serif text-charcoal">
-            ${isAnnual ? tier.annualPrice : tier.monthlyPrice}
+            {money(isAnnual ? tier.annualPrice : tier.monthlyPrice)}
           </span>
           <span className="text-stone text-sm">/{isAnnual ? t.pricing.year : t.pricing.month}</span>
         </div>
         {isAnnual && (
           <p className="text-sm text-stone mt-1">
-            (${monthlyEquivalent.toFixed(2)}
+            ({money(monthlyEquivalent)}
             {t.pricing.perMonth})
           </p>
         )}
@@ -88,7 +91,7 @@ export function CheckoutCard({
       {isAnnual && annualSavings > 0 && (
         <div className="flex justify-center mb-4">
           <span className="inline-flex items-center gap-1 bg-gold/10 text-foreground text-sm font-medium px-3 py-1.5 rounded-full">
-            ✓ {t.pricing.save} ${annualSavings.toFixed(2)} ({tier.annualSavingsPercent}%)
+            ✓ {t.pricing.save} {money(annualSavings)} ({tier.annualSavingsPercent}%)
           </span>
         </div>
       )}

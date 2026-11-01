@@ -711,7 +711,7 @@
     "subscriptionCanceled": "订阅已取消",
     "manageSubscription": "管理订阅",
     "switchToAnnual": "切换到年付",
-    "andSave18": "并节省{homeChefSavingsPercent}%的",
+    "andSave18": "并节省{percent}%的",
     "subscription": "订阅",
     "orUpgradeToProHost": "或升级到专业大厨年付享受每周 {proHostMenus} 次菜单生成和 {proHostPdfs} 次 PDF 导出。",
     "tiers": {
@@ -1142,5 +1142,18 @@
     "maybeLater": "稍后再说",
     "guarantee": "{days} 天全额退款保障",
     "perMonthEquivalent": "（{price}/月）"
+  },
+  "menuPassOffer": {
+    "heading": "获取您的单份菜单永久通行证",
+    "subtitle": "按需解锁单份菜单，无需订阅",
+    "lifetime": "终身可用",
+    "perMenu": "份菜单",
+    "benefitRecipes": "解锁指定菜单所有菜品完整食谱",
+    "benefitPdf": "高清矢量 A4 菜单卡与食谱集导出",
+    "benefitTips": "主厨私房烹饪与摆盘建议",
+    "benefitPermanent": "永久访问，无重复订阅扣费",
+    "unlockSaved": "在已存菜单中解锁",
+    "createFirst": "生成菜单并体验",
+    "subscriptionsClosed": "会员订阅暂停接受新注册。免费功能与单份菜单通行证（À la Carte）正常提供服务。"
   }
 }
