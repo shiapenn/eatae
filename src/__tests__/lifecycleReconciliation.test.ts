@@ -46,6 +46,12 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
           purchaseTitleSnapshot,
         };
       if (id.includes("subscription-state")) return subscriptionState;
+      if (id.includes("subscription-refund"))
+        return {
+          refundedSubscriptionIds: async () => new Set<string>(),
+          ensureRefundedSubscriptionCanceled: async () => true,
+        };
+      if (id.includes("stripe-refund-deps")) return { stripeRefundDeps: () => ({}) };
       if (id.includes("menu-export-cleanup"))
         return { listExportObjects, removeExportObjects, EXPORT_CLEANUP_VERSION };
       throw new Error(`Unexpected import ${id}`);
