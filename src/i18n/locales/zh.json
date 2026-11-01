@@ -147,8 +147,19 @@
       "authentication_required": "请重新登录后再管理订阅。",
       "portal_unavailable": "订阅管理暂时不可用，请稍后重试。",
       "resume_unavailable": "暂时无法恢复您的订阅，请稍后重试。",
-      "generic": "出现问题，请稍后重试。"
-    }
+      "generic": "出现问题，请稍后重试。",
+      "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。"
+    },
+    "refundRecordTitle": "退款记录",
+    "refundPlan": "{tier} · {cycle}",
+    "refundPlanUnknown": "订阅",
+    "cycleMonthly": "按月",
+    "cycleAnnual": "按年",
+    "refundAmount": "已退款 {refunded}（共 {paid}）",
+    "refundPaidOn": "付款日期：{date}",
+    "refundedOn": "退款日期：{date}",
+    "refundStatus": "已退款，订阅已终止",
+    "refundReceipt": "收据"
   },
   "auth": {
     "startCrafting": "开始创作。",
@@ -248,7 +259,8 @@
     },
     "refundedTitle": "已退款的购买",
     "refundedStatus": "已退款，访问权限已终止",
-    "disputedStatus": "争议中"
+    "disputedStatus": "争议中",
+    "refundedAmount": "已退款 {refunded}（共 {paid}）"
   },
   "checkoutReturn": {
     "missingIdentifier": "缺少支付会话或菜单标识，无法验证支付。",
