@@ -4,7 +4,7 @@ import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-
 import { authorizeMenuExport } from "../_shared/export-authorization.ts";
 import { failureReference } from "../_shared/failure.ts";
 Deno.serve(async (req) => {
-  console.log("[AUTHORIZE-MENU-EXPORT v=phase10-v2] request");
+  console.log("[AUTHORIZE-MENU-EXPORT v=phase10-v3] request");
   const cors = buildCorsHeaders(req);
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {

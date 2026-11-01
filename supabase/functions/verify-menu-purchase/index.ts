@@ -11,7 +11,7 @@ import {
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
 
-const FUNCTION_VERSION = "phase9-restore-v1";
+const FUNCTION_VERSION = "phase10-v3";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";

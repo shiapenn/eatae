@@ -12,7 +12,7 @@ import { portalTargetPrice } from "../_shared/payments/portal-selection.ts";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
-  console.log(`[CUSTOMER-PORTAL v=phase10-v2] ${step}${detailsStr}`);
+  console.log(`[CUSTOMER-PORTAL v=phase10-v3] ${step}${detailsStr}`);
 };
 
 serve(async (req) => {
