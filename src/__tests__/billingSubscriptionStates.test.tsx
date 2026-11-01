@@ -93,7 +93,10 @@ describe("Billing plan card by subscription state", () => {
       true;
     vi.clearAllMocks();
     sessionStorage.clear();
-    mocks.openCustomerPortal.mockResolvedValue({ ok: false, code: "cancellation_already_scheduled" });
+    mocks.openCustomerPortal.mockResolvedValue({
+      ok: false,
+      code: "cancellation_already_scheduled",
+    });
     mocks.resumeSubscription.mockResolvedValue({ ok: true, code: "resumed" });
     mocks.checkSubscription.mockResolvedValue(null);
     container = document.createElement("div");
@@ -220,10 +223,9 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
   });
   async function callPortal(error: unknown) {
     mocks.invoke.mockResolvedValue({ data: null, error });
-    const { useStripeSubscription } =
-      await vi.importActual<typeof import("@/hooks/useStripeSubscription")>(
-        "@/hooks/useStripeSubscription"
-      );
+    const { useStripeSubscription } = await vi.importActual<
+      typeof import("@/hooks/useStripeSubscription")
+    >("@/hooks/useStripeSubscription");
     let hook: ReturnType<typeof useStripeSubscription> | undefined;
     function Probe() {
       hook = useStripeSubscription({ id: "owner" } as never);
