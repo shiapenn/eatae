@@ -101,6 +101,7 @@ UPDATE public.menu_purchases SET updated_at=now() WHERE provider_session_id='ref
 SELECT t.ok((SELECT had_active_subscription_at_purchase FROM public.menu_purchases WHERE provider_session_id='refund-fixture-14'),'status at purchase decides even after the subscription ends');
 SELECT public.log_pdf_export(t.u(14),t.m(1401),true,'export-menu:fixture-14');
 SELECT t.ok((SELECT (t.pass(14,1401,now()+interval '5 days')->>'eligible')::boolean AND (t.pass(14,1401,now()+interval '5 days')->>'boughtDuringSubscription')::boolean),'bought during an active subscription, menu exported, day 5: eligible');
+SELECT t.menu(16,1601);
 INSERT INTO public.menu_purchases(user_id,menu_id,provider_session_id,status) VALUES (t.u(16),t.m(1601),'refund-fixture-16-pending','pending');
 UPDATE public.menu_purchases SET status='paid' WHERE provider_session_id='refund-fixture-16-pending';
 SELECT t.ok((SELECT NOT had_active_subscription_at_purchase FROM public.menu_purchases WHERE provider_session_id='refund-fixture-16-pending'),'purchase without a subscription is stamped as such');
