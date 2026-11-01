@@ -144,7 +144,12 @@ async function handleCheckoutCompleted(
       }
 
       let { data: updated, error: uError } = await persistPaidPurchase(updateData, (row) =>
-        db.from("menu_purchases").update(row).eq("id", purchase.id).in("status", ["pending", "failed"]).select("id, status")
+        db
+          .from("menu_purchases")
+          .update(row)
+          .eq("id", purchase.id)
+          .in("status", ["pending", "failed"])
+          .select("id, status")
       );
 
       if (
@@ -157,7 +162,12 @@ async function handleCheckoutCompleted(
         );
         delete updateData.menu_title_snapshot;
         const retry = await persistPaidPurchase(updateData, (row) =>
-          db.from("menu_purchases").update(row).eq("id", purchase.id).in("status", ["pending", "failed"]).select("id, status")
+          db
+            .from("menu_purchases")
+            .update(row)
+            .eq("id", purchase.id)
+            .in("status", ["pending", "failed"])
+            .select("id, status")
         );
         updated = retry.data;
         uError = retry.error;

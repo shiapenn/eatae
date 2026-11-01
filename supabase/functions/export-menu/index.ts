@@ -279,7 +279,6 @@ serve(async (req) => {
       });
     }
 
-
     // 8. Quota consumption (AFTER successful render, never before; Menu Pass bypasses quota)
     if (access.pdfQuota !== "unlimited") {
       try {

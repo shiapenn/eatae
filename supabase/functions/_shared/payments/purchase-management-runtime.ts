@@ -51,7 +51,8 @@ export function createPurchaseManagementHandler(kind: "receipt" | "delete") {
           timeout: 10000,
         });
         return retrieveReceipt(stripe.checkout.sessions, sessionId, (details) =>
-          console.log("[GET-PURCHASE-RECEIPT] Stripe retrieve", JSON.stringify(details)));
+          console.log("[GET-PURCHASE-RECEIPT] Stripe retrieve", JSON.stringify(details))
+        );
       },
       findMenu: async (id) => {
         const { data, error } = await client
