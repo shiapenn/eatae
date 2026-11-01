@@ -252,7 +252,9 @@ describe("Billing plan card by subscription state", () => {
           expect(record.textContent).toContain(t.billing.refundStatus);
           expect(record.textContent).toContain(t.pricing.tiers.homeChef);
           expect(record.textContent).toContain(t.billing.cycleMonthly);
-          expect(record.textContent).toContain(language === "zh" ? "2026年11月1日" : "November 1, 2026");
+          expect(record.textContent).toContain(
+            language === "zh" ? "2026年11月1日" : "November 1, 2026"
+          );
           expect(record.textContent).not.toMatch(/\{\w+\}/);
           expect(record.querySelector('a[href^="https://pay.stripe.com/"]')).not.toBeNull();
         } finally {
