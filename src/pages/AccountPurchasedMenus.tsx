@@ -1,8 +1,8 @@
-/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (email requests, no refund button). */
+/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (email requests, no refund button, one refund note inside "Your purchased menus"). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, RotateCcw, ArrowRight, ShoppingBag, Archive } from "lucide-react";
+import { Loader2, RotateCcw, ArrowRight, ShoppingBag, Archive, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -23,6 +23,9 @@ import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import {
   isDeletedPurchase,
+  isRevokedPurchase,
+  revokedStatusKey,
+  menuStillExists,
   purchasedMenuTitle,
   remainingDays,
   restoreErrorKey,
@@ -148,8 +151,46 @@ export default function AccountPurchasedMenus() {
       setDeletingId(null);
     }
   };
-  const active = purchases.filter((row) => !isDeletedPurchase(row));
-  const deleted = purchases.filter(isDeletedPurchase);
+  const paid = purchases.filter((row) => !isRevokedPurchase(row));
+  const active = paid.filter((row) => !isDeletedPurchase(row));
+  const deleted = paid.filter(isDeletedPurchase);
+  const revoked = purchases.filter(isRevokedPurchase);
+  // Refund date: not stored on purchase records today, so only the status is shown.
+  const renderRevokedRow = (row: PurchasedMenu) => (
+    <div
+      key={row.id}
+      data-testid="refunded-purchase"
+      data-menu-id={row.menu_id ?? ""}
+      className="py-4 first:pt-0 last:pb-0 space-y-3"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-medium text-charcoal break-words">
+            {row.menu_title_snapshot || purchasedMenuTitle(row) || copy.menuPass}
+          </h3>
+          <p className="text-xs text-stone">
+            {purchaseDate(row.created_at, language)} •{" "}
+            {purchaseAmount(row.amount_cents, row.currency, language)}
+          </p>
+        </div>
+        <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
+          {copy[revokedStatusKey(row)]}
+        </Badge>
+      </div>
+      {row.status === "refunded" && <p className="text-xs text-stone">{copy.refundedStatus}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        {menuStillExists(row) && (
+          <Button variant="outline" size="sm" asChild>
+            <Link to={`/menu/${row.menu_id}`}>
+              {copy.viewMenu}
+              <ArrowRight />
+            </Link>
+          </Button>
+        )}
+        <PurchaseReceiptLink purchaseId={row.id} />
+      </div>
+    </div>
+  );
   const renderRow = (row: PurchasedMenu, isDeleted: boolean) => {
     const gone = !row.menu_id || !row.saved_menus;
     const days = remainingDays(row.saved_menus?.purge_at ?? null, now);
@@ -274,6 +315,7 @@ export default function AccountPurchasedMenus() {
             ) : (
               <p className="text-sm text-stone">{copy.activeEmpty}</p>
             )}
+            {purchases.length > 0 && <RefundRequestNote className="text-sm" />}
           </AccountSection>
           <AccountSection>
             <div className="flex items-center gap-2">
@@ -289,10 +331,15 @@ export default function AccountPurchasedMenus() {
               <p className="text-sm text-stone">{copy.deletedEmpty}</p>
             )}
           </AccountSection>
-          {purchases.length > 0 && (
+          {revoked.length > 0 && (
             <AccountSection>
-              <AccountHeading>{copy.refundTitle}</AccountHeading>
-              <RefundRequestNote className="text-sm" />
+              <div className="flex items-center gap-2">
+                <ReceiptText className="w-5 h-5 text-gold" />
+                <AccountHeading>{copy.refundedTitle}</AccountHeading>
+              </div>
+              <div className="divide-y divide-stone/10 text-sm">
+                {revoked.map(renderRevokedRow)}
+              </div>
             </AccountSection>
           )}
         </div>
