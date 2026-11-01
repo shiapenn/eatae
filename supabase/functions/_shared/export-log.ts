@@ -43,3 +43,15 @@ export async function recordPdfExport(
   }
   throw new Error("export_log_unavailable", { cause: lastError });
 }
+
+/** Adapts the service REST repository (`rpc/<name>`) to the log writer. */
+export const repositoryExportLogRpc =
+  (repository: { request<T>(path: string, init?: RequestInit): Promise<T> }): ExportLogRpc =>
+  async (name, args) => {
+    try {
+      await repository.request(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+      return { error: null };
+    } catch (error) {
+      return { error };
+    }
+  };
