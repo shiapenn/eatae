@@ -140,6 +140,9 @@ serve(async (req) => {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const subscriptionCustomer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
       if (subscriptionCustomer !== customerId) throw new Error("subscription_not_owned");
+      const updateFields = stripeSubscriptionFields(subscription as unknown as Record<string, unknown>);
+      if (updateFields.cancelAtPeriodEnd || updateFields.cancelAt)
+        throw new PortalError("resume_required", 409);
       const subscriptionItemId = subscription.items.data[0]?.id;
 
       if (!subscriptionItemId) throw new Error("subscription_item_unavailable");
