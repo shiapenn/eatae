@@ -105,6 +105,24 @@ export function serviceCleanupAuthorized(
   if (!serviceKey || !sharedSecret || !auth || !header) return false;
   return sameValue(auth, `Bearer ${serviceKey}`) && sameValue(header, sharedSecret);
 }
+/** Scheduled caller: gateway-verified JWT plus the Vault-held cron secret, checked by a
+ * service-only RPC. Short, missing or unverifiable secrets are rejected (fail closed). */
+export async function cleanupCallerAuthorized(input: {
+  auth: string | null;
+  header: string | null;
+  serviceKey: string | undefined;
+  sharedSecret: string | undefined;
+  vaultSecretMatches: (secret: string) => Promise<boolean>;
+}): Promise<boolean> {
+  if (serviceCleanupAuthorized(input.auth, input.header, input.serviceKey, input.sharedSecret))
+    return true;
+  if (!input.auth || !input.header || input.header.length < 32) return false;
+  try {
+    return (await input.vaultSecretMatches(input.header)) === true;
+  } catch {
+    return false;
+  }
+}
 function sameValue(a: string, b: string): boolean {
   const x = new TextEncoder().encode(a),
     y = new TextEncoder().encode(b);
