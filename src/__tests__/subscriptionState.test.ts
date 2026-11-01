@@ -198,7 +198,10 @@ describe("webhook persists Stripe cancellation fields (additive, idempotent)", (
         }),
     };
     const db = {
-      from: () => ({
+      from: (table?: string) =>
+        table === "subscription_refunds"
+          ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }
+          : ({
         select: () => chain,
         update: (values: Record<string, unknown>) => {
           updates.push(values);

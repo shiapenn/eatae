@@ -110,7 +110,10 @@ describe("subscription start from existing Stripe events", () => {
     return {
       updates,
       rpc: vi.fn(async () => ({ data: true, error: rpcError })),
-      from: () => ({
+      from: (table?: string) =>
+        table === "subscription_refunds"
+          ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }
+          : ({
         ...chain,
         update: (values: Record<string, unknown>) => {
           updates.push(values);
