@@ -15,7 +15,7 @@ import {
   stripeSubscriptionFields,
 } from "../_shared/payments/subscription-state.ts";
 
-const FUNCTION_VERSION = "phase10-v4";
+const FUNCTION_VERSION = "phase10-v5";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -63,6 +63,7 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
+          authenticated: false,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -87,6 +88,7 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
+          authenticated: false,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
