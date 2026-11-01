@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { readServiceFailure, clientReference } from "@/lib/serviceErrors";
+import { readPurchaseType, successSecondaryTarget, type PurchaseType } from "@/lib/checkoutReturn";
 import {
   CheckCircle2,
   Clock,
@@ -23,26 +24,6 @@ import {
 } from "lucide-react";
 
 type ReturnStatus = "confirming" | "unlocked" | "processing" | "failed";
-/** Purchase type as reported by the server from the checkout (Stripe mode / purchase record). */
-export type PurchaseType = "menu_pass" | "subscription";
-
-/** Second success button: Menu Pass -> Purchased Menus; subscription -> Billing. */
-export function successSecondaryTarget(type: PurchaseType | null): {
-  route: string;
-  labelKey: "purchasedMenus" | "billingPurchases";
-} {
-  return type === "menu_pass"
-    ? { route: "/account/purchased-menus", labelKey: "purchasedMenus" }
-    : { route: "/account/billing", labelKey: "billingPurchases" };
-}
-
-function readPurchaseType(data: { purchaseType?: unknown; purchaseId?: unknown } | null) {
-  if (data?.purchaseType === "menu_pass" || data?.purchaseType === "subscription")
-    return data.purchaseType;
-  // Older verifier responses: a purchase record is always a one-time Menu Pass.
-  return typeof data?.purchaseId === "string" ? "menu_pass" : null;
-}
-
 export default function CheckoutReturn() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
