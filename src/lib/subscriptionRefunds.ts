@@ -32,7 +32,7 @@ export function isRefundedSubscription(
   );
 }
 
-/** Always shows minor units, so "Refunded $4.00 of $7.99" reads consistently. */
+/** Always shows minor units, so refunded and paid amounts read consistently. */
 export function centsToMoney(cents: number, currency: string, language: string): string {
   return purchaseAmount(cents, currency || "USD", language);
 }
