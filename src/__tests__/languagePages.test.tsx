@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import LegalPage from "@/pages/LegalPage";
@@ -10,6 +10,8 @@ import Pricing from "@/pages/Pricing";
 import AccountBilling from "@/pages/AccountBilling";
 import AccountPurchasedMenus from "@/pages/AccountPurchasedMenus";
 import MenuLibrary from "@/pages/MenuLibrary";
+import { legalContent } from "@/content/legal/registry";
+import { loadTranslations } from "@/i18n/loader";
 const state = vi.hoisted(() => ({ user: { id: "owner" } }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: state.user, loading: false }) }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
@@ -89,7 +91,9 @@ describe("page language round trips", () => {
     act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 40));
     });
-  const mount = async (path: string, Page: () => React.ReactElement | null) => {
+  const LocationProbe = () =>
+    createElement("output", { "data-testid": "location" }, useLocation().pathname);
+  const mount = async (path: string, Page: React.ComponentType) => {
     await act(async () =>
       root.render(
         createElement(
@@ -99,13 +103,19 @@ describe("page language round trips", () => {
             children: createElement(
               MemoryRouter,
               { initialEntries: [path] },
+              createElement(LocationProbe),
               createElement(
                 Routes,
                 {},
                 createElement(Route, {
                   path: path.startsWith("/legal/") ? "/legal/:type" : path,
                   element: createElement(Page),
-                })
+                }),
+                !path.startsWith("/legal/") &&
+                  createElement(Route, {
+                    path: "/legal/:type",
+                    element: createElement(LegalPage),
+                  })
               )
             ),
           })
@@ -141,6 +151,33 @@ describe("page language round trips", () => {
     clone.querySelectorAll('footer [role="menuitem"]').forEach((e) => e.remove());
     return clone.textContent || "";
   };
+  for (const language of ["en", "zh"] as const)
+    for (const cardIndex of [0, 1])
+      it(`pricing ${language} paid card ${cardIndex + 1} refund link navigates and retains language`, async () => {
+        localStorage.setItem("siteLang", language);
+        await mount("/pricing", Pricing);
+        const translations = await loadTranslations(language);
+        const links = Array.from(
+          container.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="plans-heading"] a')
+        ).filter((link) => link.textContent === translations.pricing.view30DayRefundPolicy);
+        expect(links).toHaveLength(2);
+        for (const link of links) {
+          expect(link.getAttribute("href")).toBe("/legal/refund");
+          expect(link.target).toBe("");
+        }
+        const link = links[cardIndex];
+        if (!link) throw new Error("Missing paid-card refund link");
+        await act(async () => link.click());
+        await settle();
+        expect(container.querySelector('[data-testid="location"]')?.textContent).toBe(
+          "/legal/refund"
+        );
+        expect(container.querySelector("article h1")?.textContent).toBe(
+          legalContent.refund[language].content.title
+        );
+        expect(localStorage.getItem("siteLang")).toBe(language);
+        expect(document.documentElement.lang).toBe(language === "zh" ? "zh-CN" : "en");
+      });
   for (const [path, Page] of pages)
     for (const order of [
       ["en", "zh", "en"],
