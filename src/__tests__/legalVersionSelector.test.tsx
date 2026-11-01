@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import LegalPage from "@/pages/LegalPage";
 import { buildLegalVersions, type LegalBody } from "@/content/legal/registry";
+import { loadTranslations } from "@/i18n/loader";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
@@ -44,6 +45,7 @@ describe("legal version dropdown with fixture registries", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     localStorage.clear();
+    localStorage.setItem("siteLang", "en");
     Element.prototype.scrollIntoView ??= () => {};
     Element.prototype.hasPointerCapture ??= () => false;
     Element.prototype.releasePointerCapture ??= () => {};
@@ -60,6 +62,7 @@ describe("legal version dropdown with fixture registries", () => {
   const settle = () => act(async () => new Promise((r) => setTimeout(r, 40)));
   const Probe = () => createElement("output", { "data-testid": "search" }, useLocation().search);
   const mount = async (registry: typeof single, path = "/legal/terms") => {
+    await loadTranslations(localStorage.getItem("siteLang") === "zh" ? "zh" : "en");
     await act(async () =>
       root.render(
         createElement(LanguageProvider, {
@@ -85,9 +88,17 @@ describe("legal version dropdown with fixture registries", () => {
     );
     await settle();
   };
-  const trigger = () => container.querySelector<HTMLButtonElement>('[role="combobox"]')!;
-  const search = () => container.querySelector('[data-testid="search"]')!.textContent;
-  const article = () => container.querySelector("article")!.textContent ?? "";
+  const trigger = () => {
+    const element = container.querySelector<HTMLButtonElement>('[role="combobox"]');
+    if (!element) throw new Error("Missing legal version selector");
+    return element;
+  };
+  const search = () => container.querySelector('[data-testid="search"]')?.textContent;
+  const article = () => {
+    const element = container.querySelector("article");
+    if (!element) throw new Error("Missing legal article");
+    return element.textContent ?? "";
+  };
   const openOptions = async () => {
     await act(async () => {
       trigger().focus();
@@ -104,7 +115,10 @@ describe("legal version dropdown with fixture registries", () => {
     await settle();
   };
   const switchLanguage = async (lang: "en" | "zh") => {
-    await act(async () => container.querySelector<HTMLElement>(`[data-lang="${lang}"]`)!.click());
+    await loadTranslations(lang);
+    const control = container.querySelector<HTMLElement>(`[data-lang="${lang}"]`);
+    if (!control) throw new Error("Missing language control");
+    await act(async () => control.click());
     await settle();
   };
 
