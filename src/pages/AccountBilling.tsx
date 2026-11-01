@@ -248,13 +248,15 @@ export default function AccountBilling() {
     : display.state === "renewing" && display.renewsAt
       ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
       : display.state === "cancel_scheduled"
-        ? t.billing.cancelScheduled
-            .replace("{tier}", tierName(display.tier))
-            .replace("{date}", formatDate(display.endsAt) ?? "")
+        ? fillCopy(t.billing.cancelScheduled, {
+            tier: tierName(display.tier),
+            date: formatDate(display.endsAt) ?? "",
+          })
         : display.state === "ended" && display.tier && display.endsAt
-          ? t.billing.endedNote
-              .replace("{tier}", tierName(display.tier))
-              .replace("{date}", formatDate(display.endsAt) ?? "")
+          ? fillCopy(t.billing.endedNote, {
+              tier: tierName(display.tier),
+              date: formatDate(display.endsAt) ?? "",
+            })
           : null;
 
   const planSummary = getPlanSummary();
