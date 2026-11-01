@@ -53,7 +53,13 @@ vi.mock("@/components/pricing", () => ({
 }));
 vi.mock("sonner", () => ({ toast: mocks.toast }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc: vi.fn(), functions: { invoke: mocks.invoke } },
+  supabase: {
+    rpc: vi.fn(),
+    functions: { invoke: mocks.invoke },
+    auth: {
+      getSession: vi.fn(async () => ({ data: { session: { access_token: "token" } } })),
+    },
+  },
 }));
 
 const END = "2099-12-01T06:55:49.000Z";
