@@ -319,4 +319,31 @@ describe("Purchased Menus restore flow", () => {
     await render();
     expect(restoreButton()?.disabled).toBe(true);
   });
+  const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
+  it("shows the backend Menu Pass refund result and the email/policy route, without a refund button", async () => {
+    await render();
+    expect(refundText()).toBe(en.purchasedMenus.refundEligible);
+    expect(container.querySelector('a[href="mailto:info@eatae.xyz"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/legal/refund"]')).not.toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some((b) => /refund/i.test(b.textContent ?? ""))
+    ).toBe(false);
+  });
+  for (const reason of ["exported_since_purchase", "outside_30_days"] as const)
+    it(`shows the not-eligible reason for ${reason}, including for a deleted menu`, async () => {
+      mocks.refund.mockResolvedValue({
+        data: refundResult({ eligible: false, reason, exportedSincePurchase: reason !== "outside_30_days" }),
+        error: null,
+      });
+      await render();
+      expect(refundText()).toBe(en.purchasedMenus.refundReasons[reason]);
+    });
+  it("a failed or malformed backend result never shows a menu as eligible", async () => {
+    mocks.refund.mockResolvedValue({ data: { menuPasses: [{ purchaseId: "receipt" }] }, error: null });
+    await render();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    expect(refundText()).toBe(en.purchasedMenus.refundReasons.unavailable);
+  });
 });
