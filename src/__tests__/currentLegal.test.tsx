@@ -90,4 +90,48 @@ describe("legal version contracts", () => {
     expect(html).toContain(CONTACT_HREF);
     expect(html).not.toContain("whateat");
   });
+
+  const sectionNumbers = (md: string) =>
+    [...md.matchAll(/^##\s+(\d+)\.\s/gm)].map((m) => Number(m[1]));
+  const section = (md: string, n: number) => {
+    const start = md.search(new RegExp(`^##\\s+${n}\\.\\s`, "m"));
+    const rest = md.slice(start + 3);
+    const end = rest.search(/^##\s+\d+\.\s/m);
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+  const retentionLabels = {
+    en: ["**Purchase records:**", "**PDF export records:**", "**Account deletion:**"],
+    zh: ["**购买记录：**", "**PDF 导出记录：**", "**账户删除：**"],
+  } as const;
+
+  for (const lang of ["en", "zh"] as const) {
+    it(`refund and privacy ${lang} have sections 1 to 12 in order`, () => {
+      const expected = Array.from({ length: 12 }, (_, i) => i + 1);
+      expect(sectionNumbers(legalContent.refund[lang].content.markdown)).toEqual(expected);
+      expect(sectionNumbers(legalContent.privacy[lang].content.markdown)).toEqual(expected);
+    });
+
+    it(`privacy ${lang} section 6 lists PDF export records between purchase records and account deletion`, () => {
+      const s6 = section(legalContent.privacy[lang].content.markdown, 6);
+      const bullets = s6.split("\n").filter((l) => l.startsWith("- "));
+      const at = retentionLabels[lang].map((label) =>
+        bullets.findIndex((b) => b.startsWith(`- ${label}`))
+      );
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect(at[1]).toBe(at[0] + 1);
+      expect(at[2]).toBe(at[1] + 1);
+    });
+
+    it(`refund and privacy ${lang} contact links are mailto:info@eatae.xyz only`, () => {
+      for (const doc of ["refund", "privacy"] as const) {
+        const md = legalContent[doc][lang].content.markdown;
+        expect(md).not.toMatch(/whateat/i);
+        const html = renderToStaticMarkup(createElement(LegalText, { text: md, markdown: true }));
+        const hrefs = [...html.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => m[1]);
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) expect(href).toBe("mailto:info@eatae.xyz");
+        expect(html).not.toMatch(/whateat/i);
+      }
+    });
+  }
 });
