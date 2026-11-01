@@ -217,8 +217,7 @@
     },
     "refundedTitle": "已退款的购买",
     "refundedStatus": "已退款，访问权限已终止",
-    "disputedStatus": "争议中",
-    "refundedOn": "退款于 {{date}}"
+    "disputedStatus": "争议中"
   },
   "checkoutReturn": {
     "viewFullMenu": "查看完整菜单与食谱",

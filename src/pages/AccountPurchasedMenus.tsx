@@ -177,7 +177,6 @@ export default function AccountPurchasedMenus() {
           {copy[revokedStatusKey(row)]}
         </Badge>
       </div>
-      {row.status === "refunded" && <p className="text-xs text-stone">{copy.refundedStatus}</p>}
       <div className="flex flex-wrap items-center gap-3">
         {menuStillExists(row) && (
           <Button variant="outline" size="sm" asChild>

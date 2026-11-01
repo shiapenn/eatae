@@ -217,8 +217,7 @@
     },
     "refundedTitle": "Refunded purchases",
     "refundedStatus": "Refunded, access ended",
-    "disputedStatus": "Disputed",
-    "refundedOn": "Refunded on {{date}}"
+    "disputedStatus": "Disputed"
   },
   "checkoutReturn": {
     "viewFullMenu": "View Full Menu",
