@@ -77,7 +77,7 @@ export async function chargePdfExport(
     }
     lastError = error ?? new Error("invalid_export_use_response");
   }
-  throw new Error("export_use_unavailable", { cause: lastError });
+  throw Object.assign(new Error("export_use_unavailable"), { cause: lastError });
 }
 
 /** Adapts the service REST repository (`rpc/<name>`) to the export charge. */
