@@ -43,7 +43,9 @@ const COLOR_RULES: Array<[string, RegExp]> = [
   ],
   [
     "raw palette class",
-    new RegExp(`\\b(?:bg|text|border|ring|from|via|to|fill|stroke)-(?:white|black|(?:${PALETTE})-\\d{2,3})\\b`),
+    new RegExp(
+      `\\b(?:bg|text|border|ring|from|via|to|fill|stroke)-(?:white|black|(?:${PALETTE})-\\d{2,3})\\b`
+    ),
   ],
 ];
 const LIMIT_RULES: Array<[string, RegExp]> = [
@@ -237,8 +239,8 @@ describe("rendered copy comes from locale + plan data", () => {
       });
       await renderReturn();
       await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-      const primary = Array.from(container.querySelectorAll("button")).find(
-        (b) => b.textContent?.includes(t.checkoutReturn.viewFullMenu)
+      const primary = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(t.checkoutReturn.viewFullMenu)
       );
       expect(primary?.className).toContain("bg-charcoal");
       expect(container.textContent).toContain(t.checkoutReturn.menuPassBadge);
