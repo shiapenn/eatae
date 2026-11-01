@@ -268,6 +268,18 @@ serve(async (req) => {
       downloadUrl = signData?.signedUrl ?? null;
     }
 
+    // 7b. Refund-eligibility log: one row per successful export (a usable download link),
+    // keyed by a server-generated job ID. Without the row the export fails closed.
+    if (downloadUrl) {
+      await recordPdfExport((name, args) => supabaseClient.rpc(name, args), {
+        userId: viewer,
+        menuId,
+        menuPass: access.reason === "paid_menu",
+        source: "export-menu",
+      });
+    }
+
+
     // 8. Quota consumption (AFTER successful render, never before; Menu Pass bypasses quota)
     if (access.pdfQuota !== "unlimited") {
       try {
