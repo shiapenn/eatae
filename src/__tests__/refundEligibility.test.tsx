@@ -113,15 +113,15 @@ describe("subscription start from existing Stripe events", () => {
       from: (table?: string) =>
         table === "subscription_refunds"
           ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }
-          : ({
-        ...chain,
-        update: (values: Record<string, unknown>) => {
-          updates.push(values);
-          return updateChain;
-        },
-        insert: () => chain,
-        delete: () => chain,
-      }),
+          : {
+              ...chain,
+              update: (values: Record<string, unknown>) => {
+                updates.push(values);
+                return updateChain;
+              },
+              insert: () => chain,
+              delete: () => chain,
+            },
     };
   };
   const event = (

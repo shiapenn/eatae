@@ -201,13 +201,13 @@ describe("webhook persists Stripe cancellation fields (additive, idempotent)", (
       from: (table?: string) =>
         table === "subscription_refunds"
           ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }
-          : ({
-        select: () => chain,
-        update: (values: Record<string, unknown>) => {
-          updates.push(values);
-          return { eq: async () => ({ error: null }) };
-        },
-      }),
+          : {
+              select: () => chain,
+              update: (values: Record<string, unknown>) => {
+                updates.push(values);
+                return { eq: async () => ({ error: null }) };
+              },
+            },
       rpc: vi.fn(async () => ({ data: true, error: null })),
     };
     await processPaymentEvent(db as never, normalized);
