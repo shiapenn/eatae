@@ -11,7 +11,7 @@ import {
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
 
-const FUNCTION_VERSION = "phase10-v1";
+const FUNCTION_VERSION = "phase10-v2";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -388,6 +388,21 @@ serve(async (req) => {
       },
       { onConflict: "user_id" }
     );
+
+    // Backup for the refund-guarantee start when a webhook is late; set-once in the database,
+    // so this can never move an existing start. Non-blocking: it never changes this response.
+    if (activeSubscription.status === "active" || activeSubscription.status === "past_due") {
+      const { error: startError } = await supabaseClient.rpc("record_subscription_start", {
+        p_user: user.id,
+        p_subscription: activeSubscription.id,
+        p_started_at: activeSubscription.start_date
+          ? new Date(activeSubscription.start_date * 1000).toISOString()
+          : null,
+        p_period_start: subscriptionStart,
+        p_period_end: subscriptionEnd,
+      });
+      if (startError) logStep("Subscription start record skipped", { code: startError.code });
+    }
 
     return new Response(
       JSON.stringify({

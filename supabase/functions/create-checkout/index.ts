@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 
-const FUNCTION_VERSION = "phase10-v1";
+const FUNCTION_VERSION = "phase10-v2";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";

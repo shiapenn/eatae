@@ -49,6 +49,11 @@ export interface NormalizedWebhookEvent {
     subscriptionTier?: string;
     billingCycle?: string;
     currentPeriodEnd?: string | null;
+    /** Subscription start (Stripe start_date) and the current period, read from the
+     * subscription or its first item; used only to record the refund-guarantee start. */
+    subscriptionStartedAt?: string | null;
+    periodStart?: string | null;
+    periodEnd?: string | null;
     metadata?: Record<string, string>;
     paymentStatus?: string;
     refundId?: string;

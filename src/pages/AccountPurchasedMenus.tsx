@@ -1,4 +1,4 @@
-/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC. */
+/** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (email requests, no refund button). */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePurchasedMenus, purchasedMenusKey } from "@/hooks/usePurchasedMenus";
+import { useRefundEligibility } from "@/hooks/useRefundEligibility";
+import { RefundRequestNote } from "@/components/pricing/RefundRequestNote";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { menuLibraryKey } from "@/hooks/useMenuLibrary";
@@ -37,6 +39,16 @@ export default function AccountPurchasedMenus() {
   const queryClient = useQueryClient();
   const { refreshUsage } = useSubscription(user);
   const { data: purchases = [], isPending, isError, refetch } = usePurchasedMenus(user?.id);
+  const refundQuery = useRefundEligibility(user?.id);
+  const refundByPurchase = new Map(
+    (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
+  );
+  const refundLine = (purchaseId: string) => {
+    if (refundQuery.isPending) return null;
+    const pass = refundByPurchase.get(purchaseId);
+    if (!pass) return copy.refundReasons.unavailable;
+    return pass.eligible ? copy.refundEligible : copy.refundReasons[pass.reason];
+  };
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -169,6 +181,11 @@ export default function AccountPurchasedMenus() {
             />
           )}
         </div>
+        {refundLine(row.id) && (
+          <p data-testid="menu-pass-refund" className="text-xs text-stone">
+            {refundLine(row.id)}
+          </p>
+        )}
         {isDeleted && (
           <div className="text-sm text-muted-foreground space-y-1">
             {gone ? (
@@ -272,6 +289,12 @@ export default function AccountPurchasedMenus() {
               <p className="text-sm text-stone">{copy.deletedEmpty}</p>
             )}
           </AccountSection>
+          {purchases.length > 0 && (
+            <AccountSection>
+              <AccountHeading>{copy.refundTitle}</AccountHeading>
+              <RefundRequestNote className="text-sm" />
+            </AccountSection>
+          )}
         </div>
       )}
     </AccountLayout>

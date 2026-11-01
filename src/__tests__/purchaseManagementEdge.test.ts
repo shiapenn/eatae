@@ -63,7 +63,7 @@ describe("owner-only purchase management", () => {
     expect(deps.findPaidPurchase).toHaveBeenCalledWith(purchase, owner);
     expect(await result.json()).toEqual({
       receipt_url: "https://pay.stripe.com/receipts/fixture",
-      version: "phase10-v1",
+      version: "phase10-v2",
     });
     expect(deps.deleteMenu).not.toHaveBeenCalled();
   });

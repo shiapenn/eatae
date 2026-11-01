@@ -67,7 +67,7 @@ describe("purge-menu-exports handler", () => {
       retentionDays: 14,
       candidates: 0,
       removed: 0,
-      version: "phase10-v1",
+      version: "phase10-v2",
     });
     expect(query.eq).toHaveBeenCalledWith("key", "exports.retention_days");
     expect(storage.remove).not.toHaveBeenCalled();

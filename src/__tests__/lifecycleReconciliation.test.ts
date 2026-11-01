@@ -196,6 +196,7 @@ describe("delete-account best-effort exports", () => {
           admin: { deleteUser },
         },
         storage: { from: () => storage },
+        rpc: vi.fn(async () => ({ data: 1, error: null })),
         from: (table: string) => {
           tables.push(table);
           return query({ data: null, error: null });
@@ -218,5 +219,101 @@ describe("delete-account best-effort exports", () => {
       );
       if (failure === "list") expect(storage.remove).not.toHaveBeenCalled();
       else expect(storage.remove).toHaveBeenCalled();
+    });
+  const deletionDb = (options: {
+    subscription?: Record<string, unknown> | null;
+    refundRecordsError?: unknown;
+  }) => {
+    const order: string[] = [];
+    const deleteUser = vi.fn(async () => {
+      order.push("auth.deleteUser");
+      return { error: null };
+    });
+    const rpc = vi.fn(async (name: string) => {
+      order.push(`rpc:${name}`);
+      return { data: 3, error: options.refundRecordsError ?? null };
+    });
+    const db = {
+      auth: {
+        getUser: async () => ({ data: { user: { id: "owner" } }, error: null }),
+        admin: { deleteUser },
+      },
+      storage: {
+        from: () => ({
+          list: async () => ({ data: [], error: null }),
+          remove: async () => ({ error: null }),
+        }),
+      },
+      rpc,
+      from: (table: string) => {
+        order.push(table);
+        return query({
+          data: table === "subscriptions" ? (options.subscription ?? null) : null,
+          error: null,
+        });
+      },
+    };
+    return { db, order, deleteUser, rpc };
+  };
+  const deleteRequest = () =>
+    new Request("http://localhost/delete", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-only" },
+      body: "{}",
+    });
+  it("deletes every export-log row after menus and before the account; purchases are never touched", async () => {
+    const { db, order, rpc } = deletionDb({});
+    const { handler } = loadHandler("delete-account", db);
+    const response = await handler(deleteRequest());
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("delete_refund_records_for", { p_user: "owner" });
+    expect(order.indexOf("saved_menus")).toBeLessThan(
+      order.indexOf("rpc:delete_refund_records_for")
+    );
+    expect(order.indexOf("rpc:delete_refund_records_for")).toBeLessThan(
+      order.indexOf("auth.deleteUser")
+    );
+    expect(order).not.toContain("menu_purchases");
+  });
+  it("stops with a clear error and keeps the account when export records cannot be deleted", async () => {
+    const { db, order, deleteUser } = deletionDb({ refundRecordsError: { code: "XX000" } });
+    const { handler } = loadHandler("delete-account", db);
+    const response = await handler(deleteRequest());
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ code: "export_records_deletion_failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(order).not.toContain("profiles");
+  });
+  for (const [label, subscription, error] of [
+    [
+      "an active subscriber",
+      {
+        tier: "home_chef",
+        status: "active",
+        cancel_at_period_end: false,
+        current_period_end: null,
+      },
+      "Cancel subscription first",
+    ],
+    [
+      "a cancelled subscriber still in the paid period",
+      {
+        tier: "pro_host",
+        status: "active",
+        cancel_at_period_end: true,
+        current_period_end: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+      "Wait until billing period ends",
+    ],
+  ] as const)
+    it(`blocks ${label} before any deletion`, async () => {
+      const { db, order, deleteUser, rpc } = deletionDb({ subscription });
+      const { handler } = loadHandler("delete-account", db);
+      const response = await handler(deleteRequest());
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toBe(error);
+      expect(order).toEqual(["subscriptions"]);
+      expect(rpc).not.toHaveBeenCalled();
+      expect(deleteUser).not.toHaveBeenCalled();
     });
 });

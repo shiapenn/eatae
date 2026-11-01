@@ -31,7 +31,7 @@ import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
 import { requiredSetting } from "../_shared/settings.ts";
 import { PUBLIC_BASE_URL_KEY } from "../_shared/public-site.ts";
 
-const FUNCTION_VERSION = "phase10-v1";
+const FUNCTION_VERSION = "phase10-v2";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -266,6 +266,17 @@ serve(async (req) => {
         .from(bucketName)
         .createSignedUrl(storagePath, 1800, { download: fileName });
       downloadUrl = signData?.signedUrl ?? null;
+    }
+
+    // 7b. Refund-eligibility log: one row per successful export (a usable download link),
+    // keyed by a server-generated job ID. Without the row the export fails closed.
+    if (downloadUrl) {
+      await recordPdfExport((name, args) => supabaseClient.rpc(name, args), {
+        userId: viewer,
+        menuId,
+        menuPass: access.reason === "paid_menu",
+        source: "export-menu",
+      });
     }
 
     // 8. Quota consumption (AFTER successful render, never before; Menu Pass bypasses quota)

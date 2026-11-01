@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 bun run scripts/monetization/checkMigrationNames.ts
 run() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X "$@"; }
 # Start from an empty database every time (disposable instance only).
-run -c "DROP SCHEMA IF EXISTS public, auth, storage, extensions, drizzle, t CASCADE; CREATE SCHEMA public;" >/dev/null 2>&1
+run -c "DROP SCHEMA IF EXISTS public, auth, storage, extensions, drizzle, t, stage7_backup CASCADE; CREATE SCHEMA public;" >/dev/null 2>&1
 run -f scripts/db-tests/shim.sql >/dev/null 2>&1
 for f in supabase/migrations/*.sql drizzle/migrations/*.sql; do
   sed -E -e '/CREATE EXTENSION IF NOT EXISTS "(supabase_vault|pg_graphql|pg_stat_statements)"/d' \

@@ -1,6 +1,9 @@
 // Cancellation Modal Component
 // Shows refund eligibility, tier-specific messaging, and retention nudge
-// Updated: 2026-01-16 - Enhanced per spec
+// ## Modification Guide
+// Refund eligibility comes only from the backend result (my_refund_eligibility, shared with
+// support); this dialog never computes it. Refunds are requested by email; cancelling opens
+// the Stripe portal and never issues a refund.
 
 import { useState } from "react";
 import {
@@ -16,12 +19,16 @@ import { Subscription } from "@/types/subscription";
 import { Check, X, AlertTriangle, Loader2, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
+import type { SubscriptionRefundEligibility } from "@/lib/refundEligibility";
+import { RefundRequestNote } from "./RefundRequestNote";
 
 interface CancellationModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   subscription: Subscription;
-  pdfExportsUsed: number;
+  /** Backend subscription refund result; null when there is no start record. */
+  refund: SubscriptionRefundEligibility | null;
+  refundStatus: "loading" | "ready" | "error";
   onConfirmCancel: () => Promise<void>;
   onSwitchToMonthly?: () => void;
 }
@@ -30,24 +37,32 @@ export function CancellationModal({
   open,
   onOpenChange,
   subscription,
-  pdfExportsUsed,
+  refund,
+  refundStatus,
   onConfirmCancel,
   onSwitchToMonthly,
 }: CancellationModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const { t } = useLanguage();
 
-  // Calculate refund eligibility
-  const subscriptionStart = subscription.currentPeriodStart
-    ? new Date(subscription.currentPeriodStart)
-    : new Date(subscription.canceledAt || Date.now());
-  const daysSinceSignup = Math.floor(
-    (Date.now() - subscriptionStart.getTime()) / (1000 * 60 * 60 * 24)
-  );
-
-  const isWithin30Days = daysSinceSignup <= 30;
-  const hasLowPdfUsage = pdfExportsUsed <= 3;
-  const isRefundEligible = isWithin30Days && hasLowPdfUsage;
+  // Refund eligibility: backend decision only (Refund Policy sections 1 and 9).
+  const checked = refundStatus === "ready" && refund !== null;
+  const isRefundEligible = checked && refund.eligible;
+  const reasonKey = !checked ? "unavailable" : refund.reason;
+  const copy = t.cancellation;
+  const conditions = checked
+    ? [
+        {
+          ok: refund.daysSinceStart <= 30 && refund.reason !== "outside_30_days",
+          label: `${copy.within30Days} (${refund.daysSinceStart} ${copy.days})`,
+        },
+        { ok: refund.inFirstCycle, label: copy.firstBillingCycle },
+        {
+          ok: refund.exportsCounted === 0,
+          label: copy.pdfExportsUsed.replace("{{used}}", String(refund.exportsCounted)),
+        },
+      ]
+    : [];
 
   // Calculate access end date
   const accessEndDate = subscription.currentPeriodEnd
@@ -131,53 +146,54 @@ export function CancellationModal({
               {t.cancellation?.refundEligibility || "Refund Eligibility"}
             </h4>
 
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm">
-                {isWithin30Days ? (
-                  <Check className="w-4 h-4 text-success" />
-                ) : (
-                  <X className="w-4 h-4 text-destructive" />
+            {refundStatus === "loading" ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-stone">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {copy.checkingRefund}
+              </p>
+            ) : (
+              <>
+                {conditions.length > 0 && (
+                  <ul className="space-y-2">
+                    {conditions.map((row) => (
+                      <li key={row.label} className="flex items-start gap-2 text-sm">
+                        {row.ok ? (
+                          <Check className="w-4 h-4 mt-0.5 shrink-0 text-success" aria-hidden />
+                        ) : (
+                          <X className="w-4 h-4 mt-0.5 shrink-0 text-destructive" aria-hidden />
+                        )}
+                        <span className={cn(row.ok ? "text-charcoal" : "text-stone")}>
+                          {row.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-                <span className={cn(isWithin30Days ? "text-charcoal" : "text-stone")}>
-                  {t.cancellation?.within30Days || "Within 30 days of signup"} ({daysSinceSignup}{" "}
-                  {t.cancellation?.days || "days"})
-                </span>
-              </div>
 
-              <div className="flex items-center gap-2 text-sm">
-                {hasLowPdfUsage ? (
-                  <Check className="w-4 h-4 text-success" />
-                ) : (
-                  <X className="w-4 h-4 text-destructive" />
-                )}
-                <span className={cn(hasLowPdfUsage ? "text-charcoal" : "text-stone")}>
-                  {t.cancellation?.pdfExportsUsed || "3 or fewer PDF exports used"} (
-                  {pdfExportsUsed} {t.cancellation?.used || "used"})
-                </span>
-              </div>
-            </div>
-
-            <div
-              className={cn(
-                "rounded-md p-3 text-sm",
-                isRefundEligible
-                  ? "bg-gold/5 border border-gold/20 text-charcoal"
-                  : "bg-muted/50 text-stone"
-              )}
-            >
-              {isRefundEligible ? (
-                <p>
-                  {t.cancellation?.eligibleForRefund ||
-                    "You're eligible for a full refund. We'll process it within 5-7 business days."}
-                </p>
-              ) : (
-                <p>
-                  {t.cancellation?.notEligibleForRefund ||
-                    "Your subscription doesn't qualify for a refund, but you'll retain access until"}{" "}
-                  {accessEndDate}.
-                </p>
-              )}
-            </div>
+                <div
+                  data-testid="refund-result"
+                  data-eligible={isRefundEligible}
+                  className={cn(
+                    "rounded-md p-3 text-sm space-y-1",
+                    isRefundEligible
+                      ? "bg-gold/5 border border-gold/20 text-charcoal"
+                      : "bg-muted/50 text-stone"
+                  )}
+                >
+                  {isRefundEligible ? (
+                    <p>{copy.eligibleForRefund}</p>
+                  ) : (
+                    <>
+                      <p>
+                        {copy.notEligibleForRefund} {accessEndDate}.
+                      </p>
+                      <p>{copy.refundReasons[reasonKey as keyof typeof copy.refundReasons]}</p>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+            <RefundRequestNote />
           </div>
 
           {/* Annual subscriber retention nudge */}
@@ -201,16 +217,6 @@ export function CancellationModal({
               </div>
             </div>
           )}
-
-          {/* Policy link */}
-          <p className="text-xs text-center text-stone">
-            <a
-              href="/legal/refund"
-              className="text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
-            >
-              {t.cancellation?.viewRefundPolicy || "View full Refund Policy"}
-            </a>
-          </p>
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">

@@ -15,7 +15,7 @@ describe("receipt transport", () => {
       expand: ["payment_intent.latest_charge"],
     });
     expect(log).toHaveBeenCalledExactlyOnceWith({
-      v: "phase10-v1",
+      v: "phase10-v2",
       duration_ms: 35,
       outcome: "available",
     });

@@ -8,6 +8,7 @@ import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
+import { useRefundEligibility } from "@/hooks/useRefundEligibility";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -31,6 +32,8 @@ export default function AccountBilling() {
   const isZh = language === "zh";
 
   const [showCancelModal, setShowCancelModal] = useState(false);
+  // Backend refund decision (shared with support), fetched fresh when the dialog opens.
+  const refundEligibility = useRefundEligibility(user?.id, showCancelModal);
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
 
   // Redirect if not authenticated
@@ -361,7 +364,10 @@ export default function AccountBilling() {
           open={showCancelModal}
           onOpenChange={setShowCancelModal}
           subscription={subscription}
-          pdfExportsUsed={usage?.weeklyPdfs || 0}
+          refund={refundEligibility.data?.subscription ?? null}
+          refundStatus={
+            refundEligibility.isError ? "error" : refundEligibility.data ? "ready" : "loading"
+          }
           onConfirmCancel={handleCancelSubscription}
           onSwitchToMonthly={() => {
             setShowCancelModal(false);

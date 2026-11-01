@@ -39,7 +39,12 @@ describe("Phase 2 pre-download export authorization", () => {
       status: 200,
       body: { allowed: true, quota_mode: "unlimited" },
     });
-    expect(repository.request).not.toHaveBeenCalled();
+    const paths = vi.mocked(repository.request).mock.calls.map(([path]) => path);
+    expect(paths).not.toContain("rpc/consume_usage_quota_for");
+    expect(paths).toEqual(["rpc/log_pdf_export"]);
+    const body = JSON.parse(String(vi.mocked(repository.request).mock.calls[0][1]?.body));
+    expect(body).toMatchObject({ p_user: "owner", p_menu: "menu", p_menu_pass: true });
+    expect(body.p_export_key).toMatch(/^authorize-menu-export:[0-9a-f-]{36}$/);
   });
   it("free owner cannot export and consumes no quota", async () => {
     const repository = repo(false);
@@ -98,5 +103,30 @@ describe("Phase 2 pre-download export authorization", () => {
       )
     ).toBe(true);
     expect(order).toEqual(["authorize", "download"]);
+  });
+  it("an approved subscriber export is logged once as a non-Menu-Pass export after quota", async () => {
+    const repository = repo(false, true);
+    expect((await authorizeMenuExport(repository, "owner", "menu")).status).toBe(200);
+    const calls = vi.mocked(repository.request).mock.calls;
+    expect(calls.map(([path]) => path)).toEqual([
+      "rpc/consume_usage_quota_for",
+      "rpc/log_pdf_export",
+    ]);
+    expect(JSON.parse(String(calls[1][1]?.body)).p_menu_pass).toBe(false);
+  });
+  it("quota denial logs nothing", async () => {
+    const repository = repo(false, true);
+    vi.mocked(repository.request).mockResolvedValue({ allowed: false, used: 10, quota: 10 });
+    expect((await authorizeMenuExport(repository, "owner", "menu")).status).toBe(429);
+    expect(vi.mocked(repository.request).mock.calls.map(([path]) => path)).toEqual([
+      "rpc/consume_usage_quota_for",
+    ]);
+  });
+  it("a log outage fails closed instead of allowing an uncounted export", async () => {
+    const repository = repo(true);
+    vi.mocked(repository.request).mockRejectedValue(new Error("unavailable"));
+    await expect(authorizeMenuExport(repository, "owner", "menu")).rejects.toThrow(
+      "export_log_unavailable"
+    );
   });
 });

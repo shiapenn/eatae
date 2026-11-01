@@ -5,7 +5,7 @@
  * Data: Storage API only; lookup errors never imply a missing menu.
  */
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const EXPORT_CLEANUP_VERSION = "phase10-v1";
+export const EXPORT_CLEANUP_VERSION = "phase10-v2";
 export interface StorageEntry {
   name: string;
   id?: string | null;

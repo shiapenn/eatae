@@ -1,5 +1,6 @@
 // ## Modification Guide
-// Menu deletion is the blocking first write; export cleanup is logged and best effort.
+// Menu deletion is the blocking first write, then refund export records (blocking);
+// export file cleanup is logged and best effort. Purchase records are never touched.
 // Keep subscription eligibility before writes and test failures with mocked services only.
 // Delete Account Edge Function
 // Handles secure account deletion with:
@@ -124,6 +125,23 @@ Deno.serve(async (req: Request) => {
           code: "menu_deletion_failed",
           error:
             "Your menus could not be removed. Your account has not been deleted. Please try again.",
+        }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Refund-eligibility records are personal data: every export-log row (and the
+    // subscription start link) is deleted before the account. Failure stops deletion.
+    const { error: refundRecordsError } = await supabaseAdmin.rpc("delete_refund_records_for", {
+      p_user: userId,
+    });
+    if (refundRecordsError) {
+      console.error(`[delete-account v=${EXPORT_CLEANUP_VERSION}] Export record removal failed`);
+      return new Response(
+        JSON.stringify({
+          code: "export_records_deletion_failed",
+          error:
+            "Your export records could not be removed. Your account has not been deleted. Please try again.",
         }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

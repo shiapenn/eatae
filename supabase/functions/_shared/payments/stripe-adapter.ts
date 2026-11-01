@@ -180,12 +180,21 @@ export class StripePaymentProvider implements PaymentProvider {
         ? new Date(obj.current_period_end * 1000).toISOString()
         : null;
 
+    const isoFromUnix = (value: unknown) =>
+      typeof value === "number" ? new Date(value * 1000).toISOString() : null;
+    let subscriptionStartedAt: string | null = null;
+    let periodStart: string | null = null;
+    let periodEnd: string | null = null;
+
     let subscriptionTier: string | undefined = undefined;
     let billingCycle: string | undefined = undefined;
 
     if (event.type.startsWith("customer.subscription.")) {
       const items = (obj.items as { data?: Array<Record<string, unknown>> })?.data;
       const firstItem = items?.[0];
+      subscriptionStartedAt = isoFromUnix(obj.start_date);
+      periodStart = isoFromUnix(obj.current_period_start ?? firstItem?.current_period_start);
+      periodEnd = isoFromUnix(obj.current_period_end ?? firstItem?.current_period_end);
       const priceObj = firstItem?.price as Record<string, unknown> | undefined;
       const recurring = priceObj?.recurring as { interval?: string } | undefined;
       if (recurring?.interval === "year") {
@@ -230,6 +239,9 @@ export class StripePaymentProvider implements PaymentProvider {
         subscriptionTier,
         billingCycle,
         currentPeriodEnd,
+        subscriptionStartedAt,
+        periodStart,
+        periodEnd,
         metadata,
         paymentStatus,
       },

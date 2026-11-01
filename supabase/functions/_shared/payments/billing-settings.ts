@@ -12,7 +12,8 @@ export interface BillingConfig {
   products: Map<string, PaidTier>;
 }
 export function parseBillingSettings(value: unknown): BillingConfig {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("stripe_settings_unavailable");
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("stripe_settings_unavailable");
   const values = value as Record<string, unknown>;
   const tiers = {} as BillingConfig["tiers"];
   const prices: BillingConfig["prices"] = new Map();
@@ -22,9 +23,15 @@ export function parseBillingSettings(value: unknown): BillingConfig {
     for (const cycle of ["monthly", "annual"] as const) {
       const priceId = values[`subscription.${tier}.${cycle}_price_id`];
       const productId = values[`subscription.${tier}.${cycle}_product_id`];
-      if (typeof priceId !== "string" || !/^price_[A-Za-z0-9]+$/.test(priceId) ||
-        typeof productId !== "string" || !/^prod_[A-Za-z0-9]+$/.test(productId)) throw new Error("stripe_settings_unavailable");
-      if (prices.has(priceId) || (products.has(productId) && products.get(productId) !== tier)) throw new Error("stripe_settings_conflict");
+      if (
+        typeof priceId !== "string" ||
+        !/^price_[A-Za-z0-9]+$/.test(priceId) ||
+        typeof productId !== "string" ||
+        !/^prod_[A-Za-z0-9]+$/.test(productId)
+      )
+        throw new Error("stripe_settings_unavailable");
+      if (prices.has(priceId) || (products.has(productId) && products.get(productId) !== tier))
+        throw new Error("stripe_settings_conflict");
       tiers[tier][cycle] = { priceId, productId };
       prices.set(priceId, { tier, billingCycle: cycle });
       products.set(productId, tier);

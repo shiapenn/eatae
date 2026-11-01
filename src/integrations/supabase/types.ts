@@ -290,12 +290,14 @@ export type Database = {
           amount_cents: number
           created_at: string
           currency: string
+          had_active_subscription_at_purchase: boolean | null
           id: string
           menu_id: string | null
           menu_title_snapshot: string | null
           provider: string
           provider_payment_ref: string | null
           provider_session_id: string
+          purchased_at: string | null
           refund_id: string | null
           refund_reason: string | null
           settings_version: string | null
@@ -307,12 +309,14 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string
+          had_active_subscription_at_purchase?: boolean | null
           id?: string
           menu_id?: string | null
           menu_title_snapshot?: string | null
           provider?: string
           provider_payment_ref?: string | null
           provider_session_id: string
+          purchased_at?: string | null
           refund_id?: string | null
           refund_reason?: string | null
           settings_version?: string | null
@@ -324,12 +328,14 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string
+          had_active_subscription_at_purchase?: boolean | null
           id?: string
           menu_id?: string | null
           menu_title_snapshot?: string | null
           provider?: string
           provider_payment_ref?: string | null
           provider_session_id?: string
+          purchased_at?: string | null
           refund_id?: string | null
           refund_reason?: string | null
           settings_version?: string | null
@@ -495,6 +501,36 @@ export type Database = {
           },
         ]
       }
+      pdf_export_log: {
+        Row: {
+          created_at: string
+          export_key: string
+          id: string
+          menu_id: string
+          menu_pass_at_export: boolean
+          subscription_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          export_key: string
+          id?: string
+          menu_id: string
+          menu_pass_at_export: boolean
+          subscription_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          export_key?: string
+          id?: string
+          menu_id?: string
+          menu_pass_at_export?: boolean
+          subscription_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -632,6 +668,30 @@ export type Database = {
           source_menu_id?: string | null
           status?: Database["public"]["Enums"]["menu_status"]
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      subscription_starts: {
+        Row: {
+          created_at: string
+          first_cycle_end: string
+          first_paid_at: string
+          stripe_subscription_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          first_cycle_end: string
+          first_paid_at: string
+          stripe_subscription_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          first_cycle_end?: string
+          first_paid_at?: string
+          stripe_subscription_id?: string
           user_id?: string
         }
         Relationships: []
@@ -789,6 +849,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_refund_eligibility: {
+        Args: { p_as_of?: string; p_email: string }
+        Returns: Json
+      }
       begin_generation_request: {
         Args: {
           p_input_hash: string
@@ -828,6 +892,7 @@ export type Database = {
           used: number
         }[]
       }
+      delete_refund_records_for: { Args: { p_user: string }; Returns: number }
       emit_menu_event: {
         Args: {
           p_app_version: string
@@ -920,6 +985,16 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      log_pdf_export: {
+        Args: {
+          p_export_key: string
+          p_menu: string
+          p_menu_pass: boolean
+          p_user: string
+        }
+        Returns: boolean
+      }
+      my_refund_eligibility: { Args: never; Returns: Json }
       persist_generated_menu: {
         Args: {
           p_input: Json
@@ -939,6 +1014,20 @@ export type Database = {
           ids: string[]
           purged_count: number
         }[]
+      }
+      record_subscription_start: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_started_at: string
+          p_subscription: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      refund_eligibility_for: {
+        Args: { p_as_of: string; p_user: string }
+        Returns: Json
       }
       refund_generation_quota: {
         Args: { p_request: string; p_user: string }

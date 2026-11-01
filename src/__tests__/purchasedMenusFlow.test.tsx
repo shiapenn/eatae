@@ -10,6 +10,7 @@ import { PURCHASED_MENU_SELECT, type PurchasedMenu } from "@/lib/purchasedMenus"
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  refund: vi.fn(),
   from: vi.fn(),
   usage: vi.fn(),
   success: vi.fn(),
@@ -25,7 +26,13 @@ vi.mock("@/i18n/LanguageContext", () => ({
   useLanguage: () => ({ t: en, language: mocks.language }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc: mocks.rpc, from: mocks.from, functions: { invoke: mocks.invoke } },
+  supabase: {
+    // The backend refund decision has its own mock so restore assertions stay exact.
+    rpc: (name: string, args?: unknown) =>
+      name === "my_refund_eligibility" ? mocks.refund() : mocks.rpc(name, args),
+    from: mocks.from,
+    functions: { invoke: mocks.invoke },
+  },
 }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
@@ -46,6 +53,25 @@ const receipt: PurchasedMenu = {
     purge_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
   },
 };
+const refundResult = (pass: Record<string, unknown> = {}) => ({
+  asOf: "2026-10-05T00:00:00Z",
+  subscription: null,
+  menuPasses: [
+    {
+      purchaseId: "receipt",
+      menuId: "menu",
+      menuTitle: "Frost on Bough",
+      status: "paid",
+      purchasedAt: "2026-10-01T00:00:00Z",
+      daysSincePurchase: 4,
+      boughtDuringSubscription: false,
+      exportedSincePurchase: false,
+      eligible: true,
+      reason: "eligible",
+      ...pass,
+    },
+  ],
+});
 describe("Purchased Menus restore flow", () => {
   let root: Root;
   let container: HTMLDivElement;
@@ -63,6 +89,7 @@ describe("Purchased Menus restore flow", () => {
       opener: null,
     } as unknown as Window);
     mocks.language = "en";
+    mocks.refund.mockResolvedValue({ data: refundResult(), error: null });
     mocks.invoke.mockResolvedValue({ data: { receipt_url: null }, error: null });
     rows = structuredClone([receipt]);
     const chain = {
@@ -291,5 +318,41 @@ describe("Purchased Menus restore flow", () => {
     if (rows[0].saved_menus) rows[0].saved_menus.purge_at = new Date(Date.now() - 1).toISOString();
     await render();
     expect(restoreButton()?.disabled).toBe(true);
+  });
+  const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
+  it("shows the backend Menu Pass refund result and the email/policy route, without a refund button", async () => {
+    await render();
+    expect(refundText()).toBe(en.purchasedMenus.refundEligible);
+    expect(container.querySelector('a[href="mailto:info@eatae.xyz"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/legal/refund"]')).not.toBeNull();
+    expect(
+      Array.from(container.querySelectorAll("button")).some((b) =>
+        /refund/i.test(b.textContent ?? "")
+      )
+    ).toBe(false);
+  });
+  for (const reason of ["exported_since_purchase", "outside_30_days"] as const)
+    it(`shows the not-eligible reason for ${reason}, including for a deleted menu`, async () => {
+      mocks.refund.mockResolvedValue({
+        data: refundResult({
+          eligible: false,
+          reason,
+          exportedSincePurchase: reason !== "outside_30_days",
+        }),
+        error: null,
+      });
+      await render();
+      expect(refundText()).toBe(en.purchasedMenus.refundReasons[reason]);
+    });
+  it("a failed or malformed backend result never shows a menu as eligible", async () => {
+    mocks.refund.mockResolvedValue({
+      data: { menuPasses: [{ purchaseId: "receipt" }] },
+      error: null,
+    });
+    await render();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    expect(refundText()).toBe(en.purchasedMenus.refundReasons.unavailable);
   });
 });
