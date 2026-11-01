@@ -9,6 +9,7 @@
  * Before public launch, overwrite the current version; after launch, add a new dated entry and keep older ones.
  * The newest date is labelled "(Latest)". LegalText owns typography and contact links.
  */
+import { formatDate } from "@/lib/localeFormat";
 export type LegalType = "terms" | "privacy" | "cookies" | "ai-disclaimer" | "refund";
 export type LegalLanguage = "en" | "zh";
 /** Stored file shape. */
@@ -43,12 +44,7 @@ export function buildLegalVersions(files: Record<string, { default: LegalBody }>
 
 /** Formats a version id for display in the active language. */
 export function formatLegalDate(id: string, language: LegalLanguage): string {
-  return new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${id}T00:00:00Z`));
+  return formatDate(id, language) ?? id;
 }
 
 export const legalVersions = buildLegalVersions(
