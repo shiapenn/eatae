@@ -1,5 +1,11 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Pricing/upgrade hard-coded limits and prices (2026-11-01)
+
+- [x] Pricing, plan cards, change-plan tips and upgrade pop-ups read limits/prices from plan data (EN/ZH)
+- [x] Guard test extended; verify, ESLint, DB suite pass; Pricing browser-checked 1440/375 EN/ZH
+- [ ] Hosted copy settings that still hold old typed numbers (not changed; needs owner decision)
+
 ## Billing UI consistency + hardcoding audit (2026-11-01)
 
 - [x] Scheduled state: Resume only (black `hero` primary), hint once; renewing unchanged.
