@@ -4,6 +4,8 @@
 #
 # ## Modification Guide
 # - Bump EXPECTED_VERSION together with FUNCTION_VERSION/log markers in supabase/functions.
+# - purge-menu-exports has its own marker (EXPORT_CLEANUP_VERSION); it is probed with the
+#   publishable key and no one-time code, so it must answer 403 with that marker.
 # - Only unauthenticated probes: no checkout sessions, payments or data writes.
 # - check-subscription returns its marker in the body; the others must reject anonymous
 #   callers (their marker is printed in the function logs on every request).
@@ -11,6 +13,7 @@
 set -uo pipefail
 
 EXPECTED_VERSION="phase10-v3"
+EXPORT_CLEANUP_VERSION="phase10-v4"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0
 
@@ -51,6 +54,23 @@ for probe in \
     FAILURES=$((FAILURES + 1))
   fi
 done
+
+# Publishable key only (never a service credential); read from the environment or .env.
+ANON_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-$(grep -s '^VITE_SUPABASE_PUBLISHABLE_KEY=' .env | cut -d= -f2- | tr -d '"')}"
+if [ -n "${ANON_KEY}" ]; then
+  EC_HTTP=$(curl -s -o "${TMP_RESP}" -w "%{http_code}" -X POST "${BASE_URL}/purge-menu-exports" \
+    -H "Content-Type: application/json" -H "apikey: ${ANON_KEY}" \
+    -H "Authorization: Bearer ${ANON_KEY}" -d '{"dry_run":true}' || true)
+  EC_VERSION=$(grep -o '"version":"[^"]*"' "${TMP_RESP}" | cut -d':' -f2 | tr -d '"' || true)
+  if [ "${EC_HTTP}" = "403" ] && [ "${EC_VERSION}" = "${EXPORT_CLEANUP_VERSION}" ]; then
+    echo "  PASS purge-menu-exports rejects a valid JWT without a one-time code (HTTP 403 version ${EC_VERSION})"
+  else
+    echo "  FAIL purge-menu-exports HTTP ${EC_HTTP} version '${EC_VERSION:-none}' (expected 403 ${EXPORT_CLEANUP_VERSION})"
+    FAILURES=$((FAILURES + 1))
+  fi
+else
+  echo "  SKIP purge-menu-exports code probe (publishable key unavailable)"
+fi
 
 if [ "${FAILURES}" -eq 0 ]; then
   echo "All probes passed. Confirm '[... v=${EXPECTED_VERSION}]' lines in the function logs."
