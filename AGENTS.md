@@ -1,4 +1,5 @@
 # Architecture rules
+
 - Subdirectories have their own AGENTS.md (src/content/legal, supabase/functions, scripts/db-tests); read it before changing files there.
 - Menu generation consumes weekly quota through the service-only `consume_usage_quota_for` RPC using the verified JWT subject; database or transport failures are service failures, never quota exhaustion, so hardening cannot create false paywalls.
 - Rate-limit upserts target the named database uniqueness constraint to avoid collisions between PL/pgSQL output parameters and column names while preserving atomic global counters.
