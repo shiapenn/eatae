@@ -15,23 +15,21 @@ import {
   BrowserlessRenderer,
   UnifiedPdfRenderer,
 } from "../_shared/export/renderers.ts";
+import { buildCompletePdfDocument } from "../_shared/export/templates.ts";
 import {
-  buildMenuCardPageHtml,
-  buildRecipePageHtml,
-  buildCompletePdfDocument,
-} from "../_shared/export/templates.ts";
-import { buildClientPageHtml } from "../_shared/export/templates.ts";
+  buildExportPages,
+  hasAllRecipes,
+  type ExportOverview,
+  type ExportRecipeRow,
+} from "../_shared/export/document.ts";
 import { buildEmbeddedFontCss } from "../_shared/export/fonts.ts";
-import {
-  parseExportTheme,
-  applyThemeToHtml,
-  sanitizeClientPageHtml,
-} from "../_shared/export/theme.ts";
+import { parseExportTheme, sanitizeClientPageHtml } from "../_shared/export/theme.ts";
+import { chargePdfExport } from "../_shared/export-log.ts";
 import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
 import { requiredSetting } from "../_shared/settings.ts";
 import { PUBLIC_BASE_URL_KEY } from "../_shared/public-site.ts";
 
-const FUNCTION_VERSION = "phase10-v2";
+const FUNCTION_VERSION = "phase10-v3";
 
 async function sha256Hex(text: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -122,14 +120,16 @@ serve(async (req) => {
       return json({ allowed: false, error: "recipes_unavailable" }, 503);
     }
 
-    const overview = (menuRow.menu_data ?? {}) as {
-      carteBlanche?: { phrase: string; phraseCn?: string; symbol: string };
-      manifesto?: string[];
-      dishes: Array<{ name: string; nameCn?: string; intro: string; cost: number }>;
-      totalCost?: number;
-    };
-
-    const recipes = (recipesRows || []).map((r) => r.recipe);
+    const overview = (menuRow.menu_data ?? {}) as ExportOverview;
+    const recipeRows = (recipesRows || []) as ExportRecipeRow[];
+    const recipes = recipeRows.map((r) => r.recipe);
+    // A full menu PDF must never silently ship without its recipes.
+    if ((type === "menu_pdf" || type === "dish_pack") && !hasAllRecipes(overview, recipeRows)) {
+      console.log(
+        `[export-menu v=${FUNCTION_VERSION}] recipes_incomplete dishes=${overview.dishes?.length ?? 0} recipes=${recipeRows.length}`
+      );
+      return json({ allowed: false, error: "recipes_unavailable" }, 503);
+    }
 
     // Compute content hash
     const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
@@ -155,35 +155,11 @@ serve(async (req) => {
       });
     }
 
-    // 5. Build HTML document based on requested export type
-    const pagesHtml: string[] = [];
-    if (type === "menu_card" || type === "menu_pdf") {
-      pagesHtml.push(
-        clientCard
-          ? buildClientPageHtml(clientCard)
-          : applyThemeToHtml(buildMenuCardPageHtml(overview, { language }), theme)
-      );
-    }
-
-    if (type === "dish_pack" || type === "menu_pdf") {
-      const dishes = overview.dishes || [];
-      dishes.forEach((dish, idx) => {
-        const dishWithRecipe = {
-          ...dish,
-          recipe: recipes[idx] as any,
-        };
-        pagesHtml.push(
-          applyThemeToHtml(
-            buildRecipePageHtml(dishWithRecipe, {
-              dishIndex: idx,
-              totalDishes: dishes.length,
-              language,
-            }),
-            theme
-          )
-        );
-      });
-    }
+    // 5. Build HTML pages: menu card, then one recipe page per dish (matched by dish_index).
+    const pagesHtml = buildExportPages(overview, recipeRows, { type, theme, clientCard, language });
+    console.log(
+      `[export-menu v=${FUNCTION_VERSION}] pages=${pagesHtml.length} dishes=${overview.dishes?.length ?? 0} recipes=${recipeRows.length}`
+    );
 
     const title = `Eatae Menu — ${overview.carteBlanche?.phrase || menuId.slice(0, 8)}`;
     const fontStart = Date.now();
@@ -268,28 +244,40 @@ serve(async (req) => {
       downloadUrl = signData?.signedUrl ?? null;
     }
 
-    // 7b. Refund-eligibility log: one row per successful export (a usable download link),
-    // keyed by a server-generated job ID. Without the row the export fails closed.
-    if (downloadUrl) {
-      await recordPdfExport((name, args) => supabaseClient.rpc(name, args), {
-        userId: viewer,
-        menuId,
-        menuPass: access.reason === "paid_menu",
-        source: "export-menu",
-      });
+    // 7b. Charge the export only once it is deliverable: weekly credit (subscriptions;
+    // Menu Pass never uses one) and the refund-eligibility log row in ONE transaction.
+    // Any failure undoes both, removes the file and returns a retryable error.
+    const discard = () =>
+      supabaseClient.storage
+        .from(bucketName)
+        .remove([storagePath])
+        .catch(() => {});
+    if (!downloadUrl) throw new Error("export_delivery_unavailable");
+    let charge;
+    try {
+      charge = await chargePdfExport(
+        async (name, args) => {
+          const { data, error } = await supabaseClient.rpc(name, args);
+          return { data, error };
+        },
+        {
+          userId: viewer,
+          menuId,
+          menuPass: access.reason === "paid_menu",
+          consume: access.pdfQuota !== "unlimited",
+          source: "export-menu",
+        }
+      );
+    } catch (chargeError) {
+      await discard();
+      throw chargeError;
     }
-
-    // 8. Quota consumption (AFTER successful render, never before; Menu Pass bypasses quota)
-    if (access.pdfQuota !== "unlimited") {
-      try {
-        await repository.request("rpc/consume_usage_quota_for", {
-          method: "POST",
-          body: JSON.stringify({ p_kind: "pdf", p_user: viewer }),
-        });
-      } catch (quotaErr) {
-        // Quota recording error after successful render is logged but does not block user download
-        console.error("Quota consumption error:", quotaErr);
-      }
+    if (!charge.allowed) {
+      await discard();
+      return json(
+        { allowed: false, error: "quota_exceeded", used: charge.used, quota: charge.quota },
+        429
+      );
     }
 
     console.log(
