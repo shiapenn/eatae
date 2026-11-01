@@ -15,13 +15,18 @@ export function useSubscriptionRefunds(userId: string | undefined) {
       setRefunds([]);
       return;
     }
-    const { data, error: readError } = await supabase
-      .from("subscription_refunds")
-      .select(SUBSCRIPTION_REFUND_SELECT)
-      .eq("user_id", userId)
-      .order("refunded_at", { ascending: false });
-    setError(Boolean(readError));
-    setRefunds(readError ? [] : ((data ?? []) as SubscriptionRefundRecord[]));
+    try {
+      const { data, error: readError } = await supabase
+        .from("subscription_refunds")
+        .select(SUBSCRIPTION_REFUND_SELECT)
+        .eq("user_id", userId)
+        .order("refunded_at", { ascending: false });
+      setError(Boolean(readError));
+      setRefunds(readError ? [] : ((data ?? []) as SubscriptionRefundRecord[]));
+    } catch {
+      setError(true);
+      setRefunds([]);
+    }
   }, [userId]);
   useEffect(() => {
     void load();
