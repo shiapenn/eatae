@@ -1,4 +1,5 @@
 /** ## Modification Guide: server facts determine lifecycle; dates only drive display. */
+import { formatDate } from "@/lib/localeFormat";
 export type PurchaseStatus = "paid" | "refunded" | "disputed";
 export interface PurchasedMenu {
   id: string;

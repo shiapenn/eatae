@@ -8,6 +8,7 @@
 // - Action bar: `src/components/menu-output/MenuActionsBar.tsx`.
 // - All overlay modals: `src/components/menu-output/MenuModalsStack.tsx`.
 import { Info, BadgeCheck } from "lucide-react";
+import { formatDate } from "@/lib/localeFormat";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { useMenuFeedback } from "@/components/MenuFeedback";
 import { useMenuOutputActions } from "@/hooks/useMenuOutputActions";
@@ -74,9 +75,7 @@ export function MenuOutput({
         <div className="text-center mb-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
           <span>{input.location}</span>
           <span>
-            {new Date(`${input.date}T12:00:00`).toLocaleDateString(
-              language === "zh" ? "zh-CN" : "en-US"
-            )}
+            {formatDate(input.date, language)}
           </span>
           {purchased && (
             <span
@@ -152,11 +151,7 @@ export function MenuOutput({
         <footer className="text-center mt-12 sm:mt-20 pt-8 sm:pt-12 border-t border-stone/10">
           <p className="text-xs text-stone">
             {t.menuOutput.footerGenerated} {"\u2022"} {input.location} {"\u2022"}{" "}
-            {new Date(input.date).toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
+            {formatDate(input.date, language)}
           </p>
         </footer>
       </div>

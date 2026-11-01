@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, RotateCcw, Loader2, Edit3 } from "lucide-react";
 import { toast } from "sonner";
@@ -379,10 +380,7 @@ export default function OptionsToolkit() {
                         )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">
-                        {new Intl.DateTimeFormat(language, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }).format(new Date(ver.created_at))}
+                        {formatDate(ver.created_at, language, "datetime")}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground truncate max-w-xs">
                         {ver.created_by ?? t.actorUnknown}

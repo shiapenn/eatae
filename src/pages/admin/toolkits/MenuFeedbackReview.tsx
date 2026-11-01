@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -336,7 +337,7 @@ export default function MenuFeedbackReview() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {format(new Date(row.updated_at), "MMM d, yyyy")}
+                      {formatDate(row.updated_at, language)}
                     </TableCell>
                   </TableRow>
                 ))

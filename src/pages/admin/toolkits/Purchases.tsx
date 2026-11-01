@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { RefreshCw, Loader2, ExternalLink } from "lucide-react";
@@ -139,10 +140,7 @@ export default function PurchasesToolkit() {
               {filtered.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap text-xs">
-                    {new Intl.DateTimeFormat(language, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }).format(new Date(row.created_at))}
+                    {formatDate(row.created_at, language, "datetime")}
                   </TableCell>
                   <TableCell className="font-semibold text-xs whitespace-nowrap">
                     ${(row.amount_cents / 100).toFixed(2)} {row.currency.toUpperCase()}

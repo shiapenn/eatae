@@ -7,6 +7,7 @@
 //   objects via i18n at render time and renders the dropdown + target-plan card.
 
 import { useMemo, useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import {
   Dialog,
   DialogContent,
@@ -75,11 +76,7 @@ export function ChangePlanModal({
   const currentBillingCycle: BillingCycle = subscription?.billingCycle || "annual";
 
   const formattedEndDate = periodEndDate
-    ? new Date(periodEndDate).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
+    ? (formatDate(periodEndDate, language) ?? "")
     : "";
 
   const getTierName = (tier: SubscriptionTier): string => {
