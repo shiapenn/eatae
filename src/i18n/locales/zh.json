@@ -205,7 +205,6 @@
     "permanentDeleteDescription": "此操作无法撤销。购买凭证和菜单标题将被保留。",
     "permanentDeleteSuccess": "菜单已永久删除。购买凭证和菜单标题已保留。",
     "permanentDeleteFailed": "无法永久删除这份菜单，请检查网络连接后重试。",
-    "refundTitle": "菜单通行证退款",
     "refundEligible": "退款：符合条件（须在购买后 30 天内申请）。",
     "refundReasons": {
       "eligible": "",
@@ -215,7 +214,19 @@
       "refunded": "退款：该菜单通行证已退款。",
       "disputed": "退款：该笔付款存在争议。",
       "unavailable": "目前无法检查退款资格。"
-    }
+    },
+    "refundHelpTitle": "退款",
+    "refundedTitle": "已退款的购买",
+    "refundedStatus": "已退款，访问权限已终止",
+    "disputedStatus": "争议中",
+    "purchasedOn": "购买于 {{date}}",
+    "refundedOn": "退款于 {{date}}"
+  },
+  "checkoutReturn": {
+    "viewFullMenu": "查看完整菜单与食谱",
+    "purchasedMenus": "已购菜单",
+    "billingPurchases": "账单与已购菜单",
+    "subscriptionConfirmed": "支付已确认。您的订阅已生效：在每周额度内可查看完整食谱并导出无水印 PDF。"
   },
   "retentionPolicy": {
     "heading": "菜单删除与保留期限",
@@ -305,7 +316,9 @@
     "export": "导出",
     "carteBlanche": "全权委托",
     "totalPerPerson": "每人总计",
-    "generatedBy": "由 Eatae 生成"
+    "generatedBy": "由 Eatae 生成",
+    "recipesUnavailable": "无法加载此菜单的食谱，因此未生成 PDF，也未使用 PDF 额度。请重试。",
+    "failedNoCredit": "PDF 导出失败，未使用 PDF 额度。请重试。"
   },
   "waitlist": {
     "chefFullRecipe": "主厨完整食谱",
