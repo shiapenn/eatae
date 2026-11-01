@@ -336,6 +336,7 @@ describe("AccountBilling feeds the backend subscription result to the dialog", (
       )
     );
     expect(mocks.rpc).not.toHaveBeenCalled();
+    console.log("BUTTONS", Array.from(container.querySelectorAll("button")).map((b) => b.textContent), container.textContent?.slice(0, 300));
     const cancel = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent === en.cancellation.title
     );
