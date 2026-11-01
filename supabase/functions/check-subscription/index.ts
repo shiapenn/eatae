@@ -14,8 +14,13 @@ import {
   resolveSubscriptionState,
   stripeSubscriptionFields,
 } from "../_shared/payments/subscription-state.ts";
+import {
+  ensureRefundedSubscriptionCanceled,
+  refundedSubscriptionIds,
+} from "../_shared/payments/subscription-refund.ts";
+import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
 
-const FUNCTION_VERSION = "phase10-v5";
+const FUNCTION_VERSION = "phase10-v6";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -101,6 +106,31 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
+    // Refund safety net: subscriptions with a refund record never grant paid access again
+    // (even when Stripe still reports them active, e.g. after a missed webhook).
+    const refundedIds = await refundedSubscriptionIds(supabaseClient, user.id);
+    const { data: latestRefundRows } = await supabaseClient
+      .from("subscription_refunds")
+      .select(
+        "tier, billing_cycle, amount_paid_cents, amount_refunded_cents, currency, paid_at, refunded_at, receipt_url"
+      )
+      .eq("user_id", user.id)
+      .order("refunded_at", { ascending: false })
+      .limit(1);
+    const latest = latestRefundRows?.[0];
+    const refund = latest
+      ? {
+          tier: latest.tier,
+          billingCycle: latest.billing_cycle,
+          amountPaidCents: latest.amount_paid_cents,
+          amountRefundedCents: latest.amount_refunded_cents,
+          currency: latest.currency,
+          paidAt: latest.paid_at,
+          refundedAt: latest.refunded_at,
+          receiptUrl: latest.receipt_url,
+        }
+      : null;
 
     // Optional body params for menu checkout reconciliation
     const body = await req.json().catch(() => ({}));
@@ -278,6 +308,8 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
+          refunded: refund !== null,
+          refund,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -296,10 +328,24 @@ serve(async (req) => {
       limit: 10,
     });
 
-    // Find the most relevant subscription (active or past_due)
+    const isLive = (sub: { status: string }) =>
+      sub.status === "active" || sub.status === "past_due" || sub.status === "trialing";
+    // Retry the cancel for refunded subscriptions Stripe still reports as live.
+    for (const sub of subscriptions.data) {
+      if (isLive(sub) && refundedIds.has(sub.id)) {
+        await ensureRefundedSubscriptionCanceled(
+          supabaseClient,
+          stripeRefundDeps(stripe, async () => await loadBillingSettings(supabaseClient)),
+          sub.id,
+          logStep,
+          sub as unknown as Record<string, unknown>
+        );
+      }
+    }
+
+    // Find the most relevant subscription (active or past_due), never a refunded one.
     const activeSubscription = subscriptions.data.find(
-      (sub: { status: string }) =>
-        sub.status === "active" || sub.status === "past_due" || sub.status === "trialing"
+      (sub: { id: string; status: string }) => isLive(sub) && !refundedIds.has(sub.id)
     );
 
     if (!activeSubscription) {
@@ -332,6 +378,8 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
+          refunded: refund !== null,
+          refund,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -439,6 +487,8 @@ serve(async (req) => {
         subscriptionId: activeSubscription.id,
         menuUnlocked,
         reconciledMenuId,
+        refunded: refund !== null,
+        refund,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -448,7 +498,9 @@ serve(async (req) => {
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage, version: FUNCTION_VERSION }), {
+    const ref = crypto.randomUUID().slice(0, 8);
+    logStep("ERROR reference", { ref });
+    return new Response(JSON.stringify({ error: "subscription_check_unavailable", ref, version: FUNCTION_VERSION }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
     });
