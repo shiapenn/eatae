@@ -10,7 +10,7 @@
  * - Premium options & generation limits never offer Menu Pass.
  * - When subscription is disabled, premium options show locked (no buy button)
  *   and generation limits show a reset countdown.
- * - Dual-offer triggers (recipe_access, pdf_export, pdf_limit) offer Menu Pass ($2.99)
+ * - Dual-offer triggers (recipe_access, pdf_export, pdf_limit) offer Menu Pass (price from settings)
  *   and Subscription upgrade when both are enabled.
  */
 
@@ -26,8 +26,15 @@ import { Button } from "@/components/ui/button";
 import { Check, Sparkles, Crown, Zap, Lock, Clock, FileText, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
-import { SubscriptionTier, getTierConfig } from "@/types/subscription";
+import {
+  SubscriptionTier,
+  getTierConfig,
+  getMonthlyEquivalent,
+  PLAN_PRICE_CURRENCY,
+} from "@/types/subscription";
 import { cn } from "@/lib/utils";
+import { fillCopy, formatMoney } from "@/lib/localeFormat";
+import { REFUND_WINDOW_DAYS } from "@/lib/refundEligibility";
 
 export type PaywallTriggerType =
   | "premium_equipment"
@@ -94,7 +101,8 @@ export function PaywallModal({
   onPurchaseMenuPass,
   previewOverrides,
 }: PaywallModalProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  const copy = t.paywallOffer;
   const lang = language === "zh" ? "zh" : "en";
   const settings = useMonetizationSettings();
 
@@ -106,7 +114,8 @@ export function PaywallModal({
   const menuPassEnabled = previewOverrides?.menuPassEnabled ?? settings.menuPassEnabled;
   const subscriptionEnabled = previewOverrides?.subscriptionEnabled ?? settings.subscriptionEnabled;
   const menuPassPriceCents = previewOverrides?.menuPassPriceCents ?? settings.menuPassPriceCents;
-  const menuPassFormattedPrice = `$${(menuPassPriceCents / 100).toFixed(2)}`;
+  const money = (amount: number) => formatMoney(amount, PLAN_PRICE_CURRENCY, language);
+  const menuPassFormattedPrice = money(menuPassPriceCents / 100);
 
   const allowedOffers = settings.getTriggerOffers(triggerId);
 
@@ -114,6 +123,8 @@ export function PaywallModal({
   const targetTier: SubscriptionTier =
     propTargetTier || (currentTier === "home_chef" ? "pro_host" : "home_chef");
   const targetConfig = getTierConfig(targetTier);
+  const tierName =
+    targetTier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
 
   // Permutation flags
   const showMenuPass = menuPassEnabled && allowedOffers.includes("menu_pass");
@@ -126,14 +137,14 @@ export function PaywallModal({
     previewOverrides?.title ||
     rawCopy.title
       .replace("{price}", menuPassFormattedPrice)
-      .replace("{tier}", targetConfig.name)
+      .replace("{tier}", tierName)
       .replace("{limit}", String(targetConfig.limits.weeklyMenuLimit));
 
   const description =
     previewOverrides?.description ||
     rawCopy.description
       .replace("{price}", menuPassFormattedPrice)
-      .replace("{tier}", targetConfig.name)
+      .replace("{tier}", tierName)
       .replace("{limit}", String(targetConfig.limits.weeklyMenuLimit));
 
   const cta = previewOverrides?.cta || rawCopy.cta;
@@ -246,7 +257,7 @@ export function PaywallModal({
   // Calculate subscription pricing
   const monthlyPrice = targetConfig.monthlyPrice;
   const annualPrice = targetConfig.annualPrice;
-  const monthlyEquivalent = Math.round((annualPrice / 12) * 100) / 100;
+  const monthlyEquivalent = getMonthlyEquivalent(annualPrice);
   const savingsPercent = targetConfig.annualSavingsPercent;
 
   return (
@@ -325,7 +336,7 @@ export function PaywallModal({
                     {copy.allInclusive}
                   </span>
                   <span className="text-lg font-serif font-bold text-charcoal">
-                    ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
+                    {money(isAnnual ? annualPrice : monthlyPrice)}
                     <span className="text-xs font-normal text-stone">
                       /{isAnnual ? (copy.perYearShort) : copy.perMonthShort}
                     </span>
@@ -522,7 +533,7 @@ export function PaywallModal({
               <div className="text-center">
                 <div className="flex items-baseline justify-center gap-1">
                   <span className="text-3xl font-bold text-charcoal">
-                    ${isAnnual ? annualPrice : monthlyPrice.toFixed(2)}
+                    {money(isAnnual ? annualPrice : monthlyPrice)}
                   </span>
                   <span className="text-stone">
                     /{isAnnual ? (copy.perYear) : copy.perMonth}
@@ -530,7 +541,7 @@ export function PaywallModal({
                 </div>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
-                    (${monthlyEquivalent.toFixed(2)}/mo) •{" "}
+                    {fillCopy(copy.perMonthEquivalent, { price: money(monthlyEquivalent) })} •{" "}
                     {copy.cancelAnytime}
                   </p>
                 )}
@@ -550,7 +561,7 @@ export function PaywallModal({
                 {copy.maybeLater}
               </Button>
               <p className="text-xs text-center text-stone/70">
-                {copy.guarantee}
+                {fillCopy(copy.guarantee, { days: REFUND_WINDOW_DAYS })}
               </p>
             </div>
           </div>
