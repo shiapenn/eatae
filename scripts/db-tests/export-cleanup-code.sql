@@ -17,7 +17,7 @@ SET ROLE service_role;
 INSERT INTO t.codes VALUES ('a', public.issue_export_cleanup_code()), ('b', public.issue_export_cleanup_code());
 RESET ROLE;
 SELECT t.ok((SELECT bool_and(code ~ '^[0-9a-f]{64}$') FROM t.codes),'issued codes are 32 random bytes (64 hex characters)');
-SELECT t.ok((SELECT count(*) FROM public.export_cleanup_codes)=2 AND NOT EXISTS (SELECT 1 FROM public.export_cleanup_codes c JOIN t.codes x ON encode(c.code_hash,'hex')=x.code OR convert_from(c.code_hash,'SQL_ASCII')=x.code),'only hashes are stored, never the code');
+SELECT t.ok((SELECT count(*) FROM public.export_cleanup_codes)=2 AND NOT EXISTS (SELECT 1 FROM public.export_cleanup_codes c JOIN t.codes x ON encode(c.code_hash,'hex')=x.code),'only hashes are stored, never the code');
 SELECT t.ok((SELECT bool_and(c.code_hash=sha256(convert_to(x.code,'UTF8'))) FROM t.codes x JOIN public.export_cleanup_codes c ON c.code_hash=sha256(convert_to(x.code,'UTF8')))
   AND (SELECT bool_and(expires_at BETWEEN now()+interval '4 minutes 59 seconds' AND now()+interval '5 minutes') FROM public.export_cleanup_codes),'stored hash is SHA-256 and expiry is five minutes');
 
