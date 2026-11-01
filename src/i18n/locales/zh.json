@@ -215,11 +215,9 @@
       "disputed": "退款：该笔付款存在争议。",
       "unavailable": "目前无法检查退款资格。"
     },
-    "refundHelpTitle": "退款",
     "refundedTitle": "已退款的购买",
     "refundedStatus": "已退款，访问权限已终止",
     "disputedStatus": "争议中",
-    "purchasedOn": "购买于 {{date}}",
     "refundedOn": "退款于 {{date}}"
   },
   "checkoutReturn": {

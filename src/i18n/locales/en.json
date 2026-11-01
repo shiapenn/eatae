@@ -215,11 +215,9 @@
       "disputed": "Refund: this payment is under dispute.",
       "unavailable": "Refund eligibility couldn't be checked right now."
     },
-    "refundHelpTitle": "Refunds",
     "refundedTitle": "Refunded purchases",
     "refundedStatus": "Refunded, access ended",
     "disputedStatus": "Disputed",
-    "purchasedOn": "Purchased {{date}}",
     "refundedOn": "Refunded on {{date}}"
   },
   "checkoutReturn": {
