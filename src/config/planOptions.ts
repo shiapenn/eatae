@@ -4,11 +4,13 @@
 //
 // ## Modification Guide
 // - To add or remove a transition, edit `PLAN_ROUTES` below.
-// - Pricing is centralized in `getPriceForPlan` — update it there if pricing changes.
+// - Prices come from TIER_CONFIGS via `getPriceForPlan`; change prices there.
 // - Value-prop bullets live in `VALUE_PROPS` and are looked up by tier.
 // - Tips/copy keys are looked up at render time via `t.changePlan`.
 
 import type { SubscriptionTier, BillingCycle } from "@/types/subscription";
+import { formatMoney } from "@/lib/localeFormat";
+import { getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
 
 export type PlanDirection = "upgrade" | "downgrade" | "switch";
 
@@ -227,11 +229,15 @@ export const VALUE_PROPS: Record<SubscriptionTier, string[]> = {
   pro_host: ["valuePropProHostMenus", "valuePropProHostSaved", "valuePropProHostPdfs"],
 };
 
-export function getPriceForPlan(tier: SubscriptionTier, cycle: BillingCycle): string {
-  if (tier === "free") return "$0";
-  if (tier === "home_chef") return cycle === "annual" ? "$79" : "$7.99";
-  if (tier === "pro_host") return cycle === "annual" ? "$169" : "$16.99";
-  return "";
+/** Price text for a plan, read from TIER_CONFIGS and formatted for the language. */
+export function getPriceForPlan(
+  tier: SubscriptionTier,
+  cycle: BillingCycle,
+  language = "en"
+): string {
+  const config = getTierConfig(tier);
+  const amount = tier === "free" ? 0 : cycle === "annual" ? config.annualPrice : config.monthlyPrice;
+  return formatMoney(amount, PLAN_PRICE_CURRENCY, language);
 }
 
 export function getPriceLabelForCycle(

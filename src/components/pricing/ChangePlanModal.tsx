@@ -67,7 +67,7 @@ export function ChangePlanModal({
   onConfirmChange,
   periodEndDate,
 }: ChangePlanModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -96,9 +96,9 @@ export function ChangePlanModal({
   const monthLabel = t.pricing?.month || "month";
 
   const currentPriceInfo = useMemo(() => {
-    if (currentTier === "free") return { price: "$0", label: "" };
+    if (currentTier === "free") return { price: getPriceForPlan("free", "monthly", language), label: "" };
     return {
-      price: getPriceForPlan(currentTier, currentBillingCycle),
+      price: getPriceForPlan(currentTier, currentBillingCycle, language),
       label: getPriceLabelForCycle(currentBillingCycle, currentTier, yearLabel, monthLabel),
     };
   }, [currentTier, currentBillingCycle, yearLabel, monthLabel]);
@@ -108,7 +108,7 @@ export function ChangePlanModal({
     return PLAN_ROUTES.filter(
       (route) => route.fromTier === currentTier && route.fromCycle === matchingCycle
     ).map((route) => {
-      const price = getPriceForPlan(route.toTier, route.toCycle);
+      const price = getPriceForPlan(route.toTier, route.toCycle, language);
       const priceLabel = getPriceLabelForCycle(route.toCycle, route.toTier, yearLabel, monthLabel);
       const tierName = getTierName(route.toTier);
       const displayName =
