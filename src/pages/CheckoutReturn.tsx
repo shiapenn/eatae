@@ -12,6 +12,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { readServiceFailure, clientReference } from "@/lib/serviceErrors";
 import { readPurchaseType, successSecondaryTarget, type PurchaseType } from "@/lib/checkoutReturn";
+import { fillCopy } from "@/lib/localeFormat";
 import {
   CheckCircle2,
   Clock,
@@ -24,12 +25,14 @@ import {
 } from "lucide-react";
 
 type ReturnStatus = "confirming" | "unlocked" | "processing" | "failed";
+/** Stripe confirmation polling: every 2 s for up to 30 s. */
+const POLL_INTERVAL_MS = 2000;
+const MAX_POLL_ATTEMPTS = 15;
 export default function CheckoutReturn() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { language, t } = useLanguage();
-  const isZh = language === "zh";
+  const { t } = useLanguage();
   const copy = t.checkoutReturn;
 
   const sessionId = searchParams.get("session_id");
@@ -48,11 +51,7 @@ export default function CheckoutReturn() {
       if (!sessionId && !menuId) {
         setStatus("failed");
         setReferenceId(clientReference());
-        setErrorMessage(
-          isZh
-            ? "缺少支付会话或菜单标识，无法验证支付。"
-            : "Missing session or menu identifier to verify payment."
-        );
+        setErrorMessage(copy.missingIdentifier);
         return;
       }
 
@@ -63,7 +62,7 @@ export default function CheckoutReturn() {
         setPollAttempt(0);
       }
 
-      const maxAttempts = 15; // 15 attempts * 2s = 30 seconds
+      const maxAttempts = MAX_POLL_ATTEMPTS;
       let attempt = 0;
 
       const runPoll = async () => {
@@ -94,11 +93,7 @@ export default function CheckoutReturn() {
             });
             setStatus("failed");
             setReferenceId(failure.reference);
-            setErrorMessage(
-              isZh
-                ? "无法验证您的支付，请重试。"
-                : "We couldn't confirm your payment, please retry."
-            );
+            setErrorMessage(copy.verifyFailed);
             return;
           }
 
@@ -110,7 +105,7 @@ export default function CheckoutReturn() {
 
           // Payment still unpaid/pending according to Stripe
           if (attempt < maxAttempts) {
-            setTimeout(runPoll, 2000);
+            setTimeout(runPoll, POLL_INTERVAL_MS);
           } else {
             // Reached 30s timeout without Stripe confirming payment
             setStatus("processing");
@@ -127,17 +122,13 @@ export default function CheckoutReturn() {
           // Requirement D.4: A 404/5xx/network error must show "We couldn't confirm your payment, retry", never "processing".
           setStatus("failed");
           setReferenceId(failure.reference);
-          setErrorMessage(
-            isZh
-              ? "无法连接至验证服务，请重试。"
-              : "We couldn't confirm your payment, please retry."
-          );
+          setErrorMessage(copy.connectFailed);
         }
       };
 
       void runPoll();
     },
-    [sessionId, menuId, isZh]
+    [sessionId, menuId, copy]
   );
 
   useEffect(() => {
@@ -158,11 +149,11 @@ export default function CheckoutReturn() {
   }, [authLoading, user, verifyPayment]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-cream/40">
+    <div className="min-h-screen flex flex-col">
       <AppHeader user={user} />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
-        <Card className="w-full max-w-lg border-stone/20 bg-white/90 backdrop-blur-sm shadow-md">
+        <Card className="w-full max-w-lg border-stone/20 bg-card/90 backdrop-blur-sm shadow-md">
           <CardContent className="pt-8 pb-8 px-6 text-center">
             {/* 1. CONFIRMING STATE */}
             {status === "confirming" && (
@@ -171,18 +162,14 @@ export default function CheckoutReturn() {
                   <Loader2 className="w-7 h-7 animate-spin" />
                 </div>
                 <h1 className="text-2xl font-serif text-charcoal font-medium">
-                  {isZh ? "正在确认您的支付…" : "Confirming your payment…"}
+                  {copy.confirmingTitle}
                 </h1>
-                <p className="text-sm text-stone max-w-sm">
-                  {isZh
-                    ? "我们正在与 Stripe 验证您的订单状态，这通常需要几秒钟。"
-                    : "We are verifying your order with Stripe. This usually takes just a few seconds."}
-                </p>
+                <p className="text-sm text-stone max-w-sm">{copy.confirmingBody}</p>
                 {pollAttempt > 3 && (
                   <p className="text-xs text-stone/70">
-                    {isZh
-                      ? `正在同步状态（${pollAttempt * 2}秒）…`
-                      : `Synchronizing status (${pollAttempt * 2}s)…`}
+                    {fillCopy(copy.syncing, {
+                      seconds: (pollAttempt * POLL_INTERVAL_MS) / 1000,
+                    })}
                   </p>
                 )}
               </div>
@@ -198,20 +185,18 @@ export default function CheckoutReturn() {
                   {purchaseType !== "subscription" && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gold/15 text-gold border border-gold/30 mb-2">
                       <Sparkles className="w-3.5 h-3.5" />
-                      {isZh ? "Menu Pass 永久解锁" : "Lifetime Menu Pass Active"}
+                      {copy.menuPassBadge}
                     </span>
                   )}
                   <h1 className="text-2xl font-serif text-charcoal font-semibold">
-                    {isZh ? "全套食谱已解锁！" : "Full Recipes Unlocked!"}
+                    {copy.unlockedTitle}
                   </h1>
                 </div>
 
                 <p className="text-sm text-stone max-w-md">
                   {purchaseType === "subscription"
                     ? copy.subscriptionConfirmed
-                    : isZh
-                      ? "支付已确认。您现在拥有该菜单的完整烹饪步骤、主厨技法以及高清矢量 A4 PDF 导出权限。"
-                      : "Payment confirmed. You now have permanent lifetime access to full cooking recipes, chef plating notes, and clean vector PDF exports."}
+                    : copy.menuPassConfirmed}
                 </p>
 
                 <div className="w-full flex flex-col sm:flex-row gap-3 mt-4">
@@ -230,7 +215,7 @@ export default function CheckoutReturn() {
                       className="flex-1"
                       onClick={() => navigate("/account/billing")}
                     >
-                      {isZh ? "查看我的购买" : "View My Purchases"}
+                      {copy.viewMyPurchases}
                     </Button>
                   )}
                   <Button variant="outline" className="flex-1" asChild>
@@ -249,13 +234,9 @@ export default function CheckoutReturn() {
                   <Clock className="w-8 h-8" />
                 </div>
                 <h1 className="text-2xl font-serif text-charcoal font-medium">
-                  {isZh ? "支付处理中" : "Payment Still Processing"}
+                  {copy.processingTitle}
                 </h1>
-                <p className="text-sm text-stone max-w-sm">
-                  {isZh
-                    ? "Stripe 仍在处理这笔支付。如果您已经完成了付款，通常会在 1 分钟内完成确认。"
-                    : "Stripe is still processing this payment. If you already completed payment, it can take up to a minute to finalize."}
-                </p>
+                <p className="text-sm text-stone max-w-sm">{copy.processingBody}</p>
 
                 <div className="w-full flex flex-col gap-2 mt-4">
                   <Button
@@ -264,7 +245,7 @@ export default function CheckoutReturn() {
                     onClick={() => verifyPayment(true)}
                   >
                     <RefreshCw className="w-4 h-4" />
-                    {isZh ? "再次检查支付状态" : "Check Status Again"}
+                    {copy.checkAgain}
                   </Button>
                   {menuId && (
                     <Button
@@ -272,7 +253,7 @@ export default function CheckoutReturn() {
                       className="w-full"
                       onClick={() => navigate(`/menu/${menuId}`)}
                     >
-                      {isZh ? "返回菜单页面" : "Return to Menu"}
+                      {copy.returnToMenu}
                     </Button>
                   )}
                   <div className="pt-2">
@@ -281,7 +262,7 @@ export default function CheckoutReturn() {
                       className="inline-flex items-center gap-1 text-xs text-stone hover:text-charcoal underline"
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
-                      {isZh ? "联系客服与技术支持" : "Need help? Contact support"}
+                      {copy.needHelp}
                     </Link>
                   </div>
                 </div>
@@ -295,17 +276,12 @@ export default function CheckoutReturn() {
                   <AlertTriangle className="w-8 h-8" />
                 </div>
                 <h1 className="text-2xl font-serif text-charcoal font-medium">
-                  {isZh ? "无法确认支付" : "We couldn't confirm your payment"}
+                  {copy.failedTitle}
                 </h1>
-                <p className="text-sm text-stone max-w-sm">
-                  {errorMessage ||
-                    (isZh
-                      ? "网络连接异常或尚未收到确认。请重试，或联系支持团队。"
-                      : "We couldn't confirm your payment, please retry or reach out to support.")}
-                </p>
+                <p className="text-sm text-stone max-w-sm">{errorMessage || copy.failedBody}</p>
                 {referenceId && (
                   <p className="text-xs text-stone font-mono">
-                    {isZh ? `参考编号: ${referenceId}` : `Ref: ${referenceId}`}
+                    {fillCopy(copy.reference, { id: referenceId })}
                   </p>
                 )}
 
@@ -316,7 +292,7 @@ export default function CheckoutReturn() {
                     onClick={() => verifyPayment(true)}
                   >
                     <RefreshCw className="w-4 h-4" />
-                    {isZh ? "重新尝试确认" : "Retry Verification"}
+                    {copy.retryVerification}
                   </Button>
                   {menuId && (
                     <Button
@@ -324,7 +300,7 @@ export default function CheckoutReturn() {
                       className="w-full"
                       onClick={() => navigate(`/menu/${menuId}`)}
                     >
-                      {isZh ? "返回菜单页面" : "Back to Menu"}
+                      {copy.backToMenu}
                     </Button>
                   )}
                   <div className="pt-2">
@@ -333,7 +309,7 @@ export default function CheckoutReturn() {
                       className="inline-flex items-center gap-1 text-xs text-stone hover:text-charcoal underline"
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
-                      {isZh ? "联系客服协助" : "Contact Support"}
+                      {copy.contactSupport}
                     </Link>
                   </div>
                 </div>

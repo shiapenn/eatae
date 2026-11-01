@@ -549,3 +549,9 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - Export regression root cause: `export-menu` hit the edge CPU limit in font range scanning for CJK-heavy menus with recipes (introduced with local fonts, Oct 31), so the browser fallback produced a menu-card-only PDF. Fixed: ranges parsed once (font step ~1 s → <0.1 s locally); full exports require every recipe (dish_index match); no placeholder PDF; browser fallback renders all recipe pages from `menu-content` before authorization.
 - Migration `0024_phase10_atomic_pdf_export_use.sql` (applied): service-only `use_pdf_export_for` takes the weekly credit and writes the export log in one transaction; idempotent per export key. Both export functions use it.
 - Functions phase10-v3 (all markers bumped; refund/revoke logic unchanged). Tests: verify 582 passed/7 skipped + build; repo lint clean; test:db 163 checks (export-credit 13). Signed-in kr.shiapenn checks UNVERIFIED (session mint not permitted); main commit/CI UNVERIFIED.
+
+### Billing UI consistency — frontend only, 2026-11-01 UTC
+
+- Cancellation-scheduled card shows only "Resume subscription" (shared `hero` black primary) plus one hint; disabled Change Plan removed.
+- Plan/cancellation/checkout-return copy moved to EN/ZH locales; limits filled from `USAGE_LIMITS`, prices/savings from `TIER_CONFIGS` (USD, Intl), dates via Intl. Fixed wrong "$25/year" savings and hardcoded `en-US` date in the cancellation dialog; `bg-white` card and undefined `bg-cream` on checkout return.
+- New guard `billingUiConsistency.test.tsx`; seed snapshot regenerated (copy keys only, nothing applied to hosted settings). No backend/migration/function changes. Main commit/CI UNVERIFIED.

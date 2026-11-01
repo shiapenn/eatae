@@ -7,6 +7,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
+import { fillCopy } from "@/lib/localeFormat";
+import { USAGE_LIMITS } from "@/config/usageLimits";
 
 const mocks = vi.hoisted(() => ({
   language: "en" as "en" | "zh",
@@ -149,8 +151,10 @@ describe("Billing plan card by subscription state", () => {
           const cancel = button(t.cancellation.title);
           const change = button(t.changePlan.title);
           const resume = button(t.billing.resume);
+          expect(card().textContent).not.toMatch(/\{\w+\}/);
           if (name === "renewing") {
             expect(status).toContain(t.billing.nextRenewal);
+            expect(container.textContent).not.toContain(t.billing.resumeToChangePlan);
             expect(cancel).toBeDefined();
             expect(change?.disabled).toBe(false);
             expect(resume).toBeUndefined();
@@ -158,12 +162,24 @@ describe("Billing plan card by subscription state", () => {
             expect(status).not.toContain(t.billing.nextRenewal);
             expect(status).toContain(t.billing.cancelScheduled.split("{tier}")[0].trim());
             expect(status).toContain(t.pricing.tiers.homeChef);
+            // Resume is the only action; no disabled Change Plan; the hint appears once.
             expect(resume).toBeDefined();
             expect(cancel).toBeUndefined();
-            expect(change?.disabled).toBe(true);
-            expect(container.textContent).toContain(t.billing.resumeToChangePlan);
-            // Plan details unchanged; no refund sentence on this card.
-            expect(card().textContent).toContain(t.billing.homeChefFeatures);
+            expect(change).toBeUndefined();
+            expect(container.querySelectorAll("button")).toHaveLength(1);
+            expect(container.textContent!.split(t.billing.resumeToChangePlan)).toHaveLength(2);
+            // Shared black primary (hero) variant, never the gold default or inline color.
+            expect(resume!.className).toContain("bg-charcoal");
+            expect(resume!.className).toContain("text-ivory");
+            expect(resume!.className).not.toContain("bg-primary");
+            expect(resume!.getAttribute("style")).toBeNull();
+            // Plan details unchanged (limits filled from plan data); no refund sentence.
+            const features = fillCopy(t.billing.homeChefFeatures, {
+              menus: USAGE_LIMITS.home_chef.weeklyMenuLimit,
+              pdfs: USAGE_LIMITS.home_chef.weeklyPdfLimit,
+            });
+            expect(features).not.toMatch(/\{\w+\}/);
+            expect(card().textContent).toContain(features);
             expect(card().textContent).not.toMatch(/refund|退款/i);
             expect(container.querySelector('a[href="/legal/refund"]')).toBeNull();
           } else if (name === "past_due") {

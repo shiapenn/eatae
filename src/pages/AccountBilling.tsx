@@ -16,7 +16,14 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
-import { getTierConfig, SubscriptionTier, BillingCycle } from "@/types/subscription";
+import {
+  getTierConfig,
+  planLimitValues,
+  PLAN_PRICE_CURRENCY,
+  SubscriptionTier,
+  BillingCycle,
+} from "@/types/subscription";
+import { fillCopy, formatDate as formatLocaleDate, formatMoney } from "@/lib/localeFormat";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
@@ -31,6 +38,8 @@ import {
 export const PORTAL_RETURN_KEY = "stripe_portal_active";
 export const PORTAL_SYNC_TIMEOUT_MS = 15000;
 const PORTAL_SYNC_INTERVAL_MS = 2500;
+/** Weekly usage share (percent) at which the "approaching limits" notice appears. */
+const USAGE_WARNING_PERCENT = 80;
 type PortalIntent = "cancel" | "update" | "manage";
 function markPortal(intent: PortalIntent) {
   sessionStorage.setItem(PORTAL_RETURN_KEY, JSON.stringify({ at: Date.now(), intent }));
@@ -59,7 +68,6 @@ export default function AccountBilling() {
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
-  const isZh = language === "zh";
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   // Backend refund decision (shared with support), fetched fresh when the dialog opens.
@@ -207,27 +215,31 @@ export default function AccountBilling() {
   const isScheduled = display.state === "cancel_scheduled";
   const tierName = (tier: string | null) =>
     tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
-  const formatDate = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString(isZh ? "zh-CN" : "en-US") : null;
+  const formatDate = (iso: string | null) => formatLocaleDate(iso, language);
 
   // Current plan summary (details stay unchanged while a cancellation is scheduled).
+  // Prices come from the plan config, limits from USAGE_LIMITS; copy only holds placeholders.
   const getPlanSummary = () => {
+    const featureCopy =
+      planTier === "free"
+        ? t.billing.freeFeatures
+        : planTier === "pro_host"
+          ? t.billing.proHostFeatures
+          : t.billing.homeChefFeatures;
+    const features = fillCopy(featureCopy, planLimitValues(planTier));
     if (planTier === "free") {
-      return {
-        name: t.pricing.tiers.free,
-        price: t.pricing?.tasteTheMagic || "",
-        features: t.billing.freeFeatures,
-      };
+      return { name: t.pricing.tiers.free, price: t.pricing.tasteTheMagic, features };
     }
-    const billingText =
-      billingCycle === "annual"
-        ? `$${tierConfig?.annualPrice || 0}/${t.pricing?.year || "year"}`
-        : `$${tierConfig?.monthlyPrice || 0}/${t.pricing?.month || "month"}`;
-    return {
-      name: tierName(planTier),
-      price: billingText,
-      features: planTier === "pro_host" ? t.billing.proHostFeatures : t.billing.homeChefFeatures,
-    };
+    const annual = billingCycle === "annual";
+    const price = fillCopy(t.billing.planPrice, {
+      price: formatMoney(
+        annual ? tierConfig.annualPrice : tierConfig.monthlyPrice,
+        PLAN_PRICE_CURRENCY,
+        language
+      ),
+      billingCycle: annual ? t.pricing.year : t.pricing.month,
+    });
+    return { name: tierName(planTier), price, features };
   };
 
   // One status line per state; never a stale renewal date while syncing or cancelling.
@@ -236,13 +248,15 @@ export default function AccountBilling() {
     : display.state === "renewing" && display.renewsAt
       ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
       : display.state === "cancel_scheduled"
-        ? t.billing.cancelScheduled
-            .replace("{tier}", tierName(display.tier))
-            .replace("{date}", formatDate(display.endsAt) ?? "")
+        ? fillCopy(t.billing.cancelScheduled, {
+            tier: tierName(display.tier),
+            date: formatDate(display.endsAt) ?? "",
+          })
         : display.state === "ended" && display.tier && display.endsAt
-          ? t.billing.endedNote
-              .replace("{tier}", tierName(display.tier))
-              .replace("{date}", formatDate(display.endsAt) ?? "")
+          ? fillCopy(t.billing.endedNote, {
+              tier: tierName(display.tier),
+              date: formatDate(display.endsAt) ?? "",
+            })
           : null;
 
   const planSummary = getPlanSummary();
@@ -250,35 +264,28 @@ export default function AccountBilling() {
   // Usage warning (menus & PDFs only, no saved menus)
   const usageWarning = useMemo(() => {
     if (!usage || !limits) return null;
-
-    const warnings: string[] = [];
+    const share = (used: number, limit: number) =>
+      limit > 0 ? Math.round((used / limit) * 100) : null;
+    const items: string[] = [];
+    for (const [percent, template] of [
+      [share(usage.weeklyMenus, limits.weeklyMenuLimit), t.billing.approachingMenus],
+      [share(usage.weeklyPdfs, limits.weeklyPdfLimit), t.billing.approachingPdfs],
+    ] as const) {
+      if (percent !== null && percent >= USAGE_WARNING_PERCENT && percent < 100)
+        items.push(fillCopy(template, { percent }));
+    }
+    if (items.length === 0) return null;
     const tier = subscription?.tier || "free";
-
-    // Weekly menus at 80%+
-    if (limits.weeklyMenuLimit !== -1) {
-      const menuPercent = (usage.weeklyMenus / limits.weeklyMenuLimit) * 100;
-      if (menuPercent >= 80 && menuPercent < 100) {
-        warnings.push(`menu generations (${Math.round(menuPercent)}%)`);
-      }
-    }
-
-    // Weekly PDFs at 80%+
-    if (limits.weeklyPdfLimit !== -1 && limits.weeklyPdfLimit > 0) {
-      const pdfPercent = (usage.weeklyPdfs / limits.weeklyPdfLimit) * 100;
-      if (pdfPercent >= 80 && pdfPercent < 100) {
-        warnings.push(`PDF exports (${Math.round(pdfPercent)}%)`);
-      }
-    }
-
-    if (warnings.length === 0) return null;
-
     return {
-      tier,
-      items: warnings,
-      message: `You're approaching your ${tier === "free" ? "free tier" : "plan"} limit for ${warnings.join(" and ")}.`,
-      upgradeTo: tier === "free" ? "Home Chef" : tier === "home_chef" ? "Pro Host" : null,
+      message: fillCopy(
+        tier === "free" ? t.billing.approachingBodyFree : t.billing.approachingBodyPaid,
+        {
+          name: items.join(t.billing.approachingJoin),
+        }
+      ),
+      upgradeTo: tier === "free" ? "home_chef" : tier === "home_chef" ? "pro_host" : null,
     };
-  }, [usage, limits, subscription?.tier]);
+  }, [usage, limits, subscription?.tier, t]);
 
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
@@ -325,13 +332,11 @@ export default function AccountBilling() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-gold" />
-              <h2 className="text-lg font-medium text-charcoal">
-                {t.changePlan?.currentPlan || "Current Plan"}
-              </h2>
+              <h2 className="text-lg font-medium text-charcoal">{t.changePlan.currentPlan}</h2>
             </div>
             {tierConfig?.popular && (
               <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
-                {t.pricing?.mostPopular || "Most Popular"}
+                {t.pricing.mostPopular}
               </span>
             )}
           </div>
@@ -362,41 +367,46 @@ export default function AccountBilling() {
               {!syncing && (
                 <div className="space-y-2 pt-2">
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    {isScheduled && (
+                    {isScheduled ? (
+                      // Cancellation scheduled: Resume is the only action (black primary).
                       <Button
+                        variant="hero"
                         size="sm"
                         className="flex-1"
                         onClick={() => void handleResume()}
                         disabled={stripeLoading}
+                        aria-describedby="resume-hint"
                       >
                         {stripeLoading ? t.billing.resuming : t.billing.resume}
                       </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => setShowChangePlanModal(true)}
-                      disabled={stripeLoading || isScheduled}
-                      aria-describedby={isScheduled ? "change-plan-hint" : undefined}
-                    >
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                      {t.changePlan?.title || "Change Plan"}
-                    </Button>
-                    {isPaidTier && !isScheduled && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setShowCancelModal(true)}
-                        disabled={stripeLoading}
-                      >
-                        {t.cancellation?.title || "Cancel Subscription"}
-                      </Button>
+                    ) : (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => setShowChangePlanModal(true)}
+                          disabled={stripeLoading}
+                        >
+                          <TrendingUp className="w-4 h-4 mr-1" />
+                          {t.changePlan.title}
+                        </Button>
+                        {isPaidTier && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setShowCancelModal(true)}
+                            disabled={stripeLoading}
+                          >
+                            {t.cancellation.title}
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                   {isScheduled && (
-                    <p id="change-plan-hint" className="text-xs text-muted-foreground">
+                    <p id="resume-hint" className="text-xs text-muted-foreground">
                       {t.billing.resumeToChangePlan}
                     </p>
                   )}
@@ -410,7 +420,7 @@ export default function AccountBilling() {
         {usageWarning && usageWarning.upgradeTo && !isScheduled && (
           <Alert className="border-gold/30 bg-card">
             <AlertCircle className="h-4 w-4 text-gold" />
-            <AlertTitle className="text-charcoal">Approaching Limits</AlertTitle>
+            <AlertTitle className="text-charcoal">{t.billing.approachingTitle}</AlertTitle>
             <AlertDescription className="text-muted-foreground">
               {usageWarning.message}
               <Button
@@ -418,7 +428,7 @@ export default function AccountBilling() {
                 className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
                 onClick={() => setShowChangePlanModal(true)}
               >
-                Upgrade to {usageWarning.upgradeTo} for more →
+                {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}
               </Button>
             </AlertDescription>
           </Alert>
@@ -427,13 +437,9 @@ export default function AccountBilling() {
         {/* Weekly Usage Section */}
         {usage && limits && (
           <AccountSection>
-            <h2 className="text-lg font-medium text-charcoal">
-              {t.billing?.usageThisWeek || "USAGE THIS WEEK"}
-            </h2>
+            <h2 className="text-lg font-medium text-charcoal">{t.billing.usageThisWeek}</h2>
             <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-            <p className="text-xs text-stone">
-              {t.billing?.resetsMonday || "Resets every Monday at 12am UTC"}
-            </p>
+            <p className="text-xs text-stone">{t.billing.resetsMonday}</p>
           </AccountSection>
         )}
       </div>

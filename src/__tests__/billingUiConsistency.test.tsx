@@ -1,0 +1,255 @@
+/** ## Modification Guide: guard for the Billing/Purchased Menus/checkout-return/cancellation UI.
+ * Add a component to GUARDED_FILES (and its locale section to GUARDED_SECTIONS) when it joins
+ * this surface. Rules: colors only through design tokens, text only through the locale files,
+ * limits/prices only from plan data (USAGE_LIMITS / TIER_CONFIGS). No network. */
+import { readFileSync } from "node:fs";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/i18n/locales/en.json";
+import zh from "@/i18n/locales/zh.json";
+import { USAGE_LIMITS } from "@/config/usageLimits";
+import { getAnnualSavings, getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
+import { fillCopy, formatDate, formatMoney } from "@/lib/localeFormat";
+import CheckoutReturn from "@/pages/CheckoutReturn";
+
+export const GUARDED_FILES = [
+  "src/pages/AccountBilling.tsx",
+  "src/pages/AccountPurchasedMenus.tsx",
+  "src/pages/CheckoutReturn.tsx",
+  "src/components/pricing/CancellationModal.tsx",
+  "src/components/pricing/RefundRequestNote.tsx",
+  "src/components/menu/PurchaseReceiptLink.tsx",
+  "src/components/menu/DeleteMenuDialog.tsx",
+  "src/components/menu/PermanentDeleteMenuDialog.tsx",
+  "src/components/account/AccountLayout.tsx",
+  "src/lib/checkoutReturn.ts",
+  "src/lib/purchasedMenus.ts",
+];
+const GUARDED_SECTIONS = ["billing", "cancellation", "checkoutReturn", "purchasedMenus"] as const;
+
+const PALETTE =
+  "slate|gray|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const COLOR_RULES: Array<[string, RegExp]> = [
+  ["raw hex color", /#[0-9a-fA-F]{3,8}\b/],
+  ["raw rgb/hsl color", /\b(?:rgba?|hsla?)\s*\(/],
+  [
+    "inline style color",
+    /style=\{\{[^}]*\b(?:color|background|backgroundColor|borderColor|fill|stroke)\b/,
+  ],
+  [
+    "arbitrary Tailwind color",
+    /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|shadow|decoration|accent|caret|placeholder)-\[(?:#|rgb|hsl|var\(|color:)/,
+  ],
+  [
+    "raw palette class",
+    new RegExp(
+      `\\b(?:bg|text|border|ring|from|via|to|fill|stroke)-(?:white|black|(?:${PALETTE})-\\d{2,3})\\b`
+    ),
+  ],
+];
+const LIMIT_RULES: Array<[string, RegExp]> = [
+  ["hardcoded generation limit", /\b\d+\s*(?:menu\s+)?generations?\b/i],
+  ["hardcoded PDF limit", /\b\d+\s*(?:clean\s+)?PDF(?:s| exports?)?\b/i],
+  ["hardcoded weekly limit (ZH)", /每周\s*\d+/],
+  ["hardcoded price", /\$\s?\d/],
+];
+const TEXT_RULES: Array<[string, RegExp]> = [
+  ["inline language ternary", /\bisZh\s*\?/],
+  ["English fallback literal", /\|\|\s*["'`][A-Z][a-z]+ [A-Za-z]/],
+  ["Chinese literal in source", /[\u4e00-\u9fff]/],
+];
+
+export function sourceViolations(source: string): string[] {
+  return [...COLOR_RULES, ...LIMIT_RULES, ...TEXT_RULES]
+    .filter(([, rule]) => rule.test(source))
+    .map(([name]) => name);
+}
+function strings(value: unknown, path: string): Array<[string, string]> {
+  if (typeof value === "string") return [[path, value]];
+  return value && typeof value === "object"
+    ? Object.entries(value).flatMap(([key, child]) => strings(child, `${path}.${key}`))
+    : [];
+}
+
+describe("Billing UI guard: tokens, locale text and plan data only", () => {
+  for (const file of GUARDED_FILES)
+    it(`${file} has no raw colors, inline text or hardcoded limits`, () => {
+      expect(sourceViolations(readFileSync(file, "utf8"))).toEqual([]);
+    });
+
+  it("guarded locale sections hold no limit numbers or prices (EN and ZH)", () => {
+    for (const [name, bundle] of [
+      ["en", en],
+      ["zh", zh],
+    ] as const)
+      for (const section of GUARDED_SECTIONS)
+        for (const [path, text] of strings(bundle[section], `${name}.${section}`))
+          for (const [rule, pattern] of LIMIT_RULES)
+            expect(pattern.test(text), `${path}: ${rule}: ${text}`).toBe(false);
+  });
+
+  it("every rule catches its violation", () => {
+    for (const sample of [
+      'className="text-[#111]"',
+      "color: rgb(0,0,0)",
+      "style={{ color: 'red' }}",
+      'className="bg-[hsl(var(--x))]"',
+      'className="bg-white"',
+      'className="text-gray-500"',
+      "20 generations/week",
+      "10 clean PDFs/week",
+      "每周 20 次",
+      "$7.99/month",
+      'isZh ? "a" : "b"',
+      '|| "Cancel Anyway"',
+      "取消订阅",
+    ])
+      expect(sourceViolations(sample), sample).not.toEqual([]);
+    expect(sourceViolations('className="bg-charcoal text-ivory border-stone/20"')).toEqual([]);
+  });
+});
+
+const mocks = vi.hoisted(() => ({
+  language: "en" as "en" | "zh",
+  invoke: vi.fn(),
+  // Stable identity, like the real auth hook (a new object per render re-runs the verifier).
+  user: { id: "owner" },
+}));
+vi.mock("@/i18n/LanguageContext", async () => {
+  const enJson = (await import("@/i18n/locales/en.json")).default;
+  const zhJson = (await import("@/i18n/locales/zh.json")).default;
+  return {
+    useLanguage: () => ({ t: mocks.language === "zh" ? zhJson : enJson, language: mocks.language }),
+  };
+});
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mocks.user, loading: false }) }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: mocks.invoke } },
+}));
+vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
+vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
+
+describe("rendered copy comes from locale + plan data", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
+    vi.clearAllMocks();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  const END = "2026-12-01T12:00:00Z";
+  for (const language of ["en", "zh"] as const)
+    for (const tier of ["home_chef", "pro_host"] as const)
+      it(`cancellation dialog (${language}, ${tier}, annual)`, async () => {
+        mocks.language = language;
+        const t = language === "zh" ? zh : en;
+        const { CancellationModal } = await import("@/components/pricing/CancellationModal");
+        await act(async () =>
+          root.render(
+            createElement(
+              MemoryRouter,
+              {},
+              createElement(CancellationModal, {
+                open: true,
+                onOpenChange: () => {},
+                subscription: {
+                  tier,
+                  billingCycle: "annual",
+                  status: "active",
+                  currentPeriodEnd: END,
+                } as never,
+                refund: null,
+                refundStatus: "ready",
+                onConfirmCancel: async () => {},
+                onSwitchToMonthly: () => {},
+              })
+            )
+          )
+        );
+        const text = document.body.textContent ?? "";
+        const tierName = tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
+        const config = getTierConfig(tier);
+        expect(text).toContain(fillCopy(t.cancellation.dialogTitle, { tier: tierName }));
+        expect(text).toContain(formatDate(END, language, "long")!);
+        expect(text).toContain(String(USAGE_LIMITS[tier].weeklyMenuLimit));
+        expect(text).toContain(
+          formatMoney(
+            getAnnualSavings(config.monthlyPrice, config.annualPrice),
+            PLAN_PRICE_CURRENCY,
+            language
+          )
+        );
+        expect(text).not.toMatch(/\{\w+\}/);
+        expect(text).not.toContain("$25");
+        if (language === "zh") expect(text).not.toMatch(/Cancel|You'll keep/);
+      });
+
+  const renderReturn = async () => {
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/checkout/return?session_id=cs_test_1&menu_id=menu-1"] },
+          createElement(
+            Routes,
+            {},
+            createElement(Route, {
+              path: "/checkout/return",
+              element: createElement(CheckoutReturn),
+            })
+          )
+        )
+      )
+    );
+  };
+  for (const language of ["en", "zh"] as const) {
+    const t = language === "zh" ? zh : en;
+    it(`checkout return failed state (${language})`, async () => {
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue({ data: null, error: { message: "boom" } });
+      await renderReturn();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      const text = container.textContent ?? "";
+      expect(text).toContain(t.checkoutReturn.failedTitle);
+      expect(text).toContain(t.checkoutReturn.verifyFailed);
+      expect(text).toContain(t.checkoutReturn.retryVerification);
+      expect(text).not.toMatch(/\{\w+\}/);
+    });
+    it(`checkout return processing state after 30 s (${language})`, async () => {
+      vi.useFakeTimers();
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue({ data: { status: "unpaid" }, error: null });
+      await renderReturn();
+      for (let i = 0; i < 16; i++) await act(async () => vi.advanceTimersByTimeAsync(2000));
+      const text = container.textContent ?? "";
+      expect(text).toContain(t.checkoutReturn.processingTitle);
+      expect(text).toContain(t.checkoutReturn.checkAgain);
+      expect(text).not.toMatch(/\{\w+\}/);
+    });
+    it(`checkout success buttons use the shared black primary (${language})`, async () => {
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue({
+        data: { status: "paid", unlocked: true, purchaseType: "menu_pass", purchaseId: "p1" },
+        error: null,
+      });
+      await renderReturn();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      const primary = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(t.checkoutReturn.viewFullMenu)
+      );
+      expect(primary?.className).toContain("bg-charcoal");
+      expect(container.textContent).toContain(t.checkoutReturn.menuPassBadge);
+    });
+  }
+});
