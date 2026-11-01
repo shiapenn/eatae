@@ -284,6 +284,8 @@ describe("CancellationModal refund section (backend result)", () => {
 
 describe("AccountBilling feeds the backend subscription result to the dialog", () => {
   it("opens the dialog with my_refund_eligibility, not the weekly PDF counter", async () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
     vi.resetModules();
     vi.doMock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
     vi.doMock("@/hooks/useSubscription", () => ({
@@ -336,7 +338,6 @@ describe("AccountBilling feeds the backend subscription result to the dialog", (
       )
     );
     expect(mocks.rpc).not.toHaveBeenCalled();
-    console.log("BUTTONS", Array.from(container.querySelectorAll("button")).map((b) => b.textContent), container.textContent?.slice(0, 300));
     const cancel = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent === en.cancellation.title
     );
