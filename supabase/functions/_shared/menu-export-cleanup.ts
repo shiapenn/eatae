@@ -5,7 +5,7 @@
  * Data: Storage API only; lookup errors never imply a missing menu.
  */
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const EXPORT_CLEANUP_VERSION = "phase10-v3";
+export const EXPORT_CLEANUP_VERSION = "phase10-v4";
 export interface StorageEntry {
   name: string;
   id?: string | null;
@@ -96,37 +96,21 @@ export async function orphanExportObjects(
     skippedUnmapped: mapped.filter((x) => !x.mapped).length,
   };
 }
-export function serviceCleanupAuthorized(
-  auth: string | null,
-  header: string | null,
-  serviceKey: string | undefined,
-  sharedSecret: string | undefined
-): boolean {
-  if (!serviceKey || !sharedSecret || !auth || !header) return false;
-  return sameValue(auth, `Bearer ${serviceKey}`) && sameValue(header, sharedSecret);
-}
-/** Scheduled caller: gateway-verified JWT plus the Vault-held cron secret, checked by a
- * service-only RPC. Short, missing or unverifiable secrets are rejected (fail closed). */
-export async function cleanupCallerAuthorized(input: {
+/** Scheduled caller: a gateway-verified JWT plus a single-use code issued by
+ * public.issue_export_cleanup_code() and consumed atomically by the service-only
+ * consume_export_cleanup_code RPC (the database compares SHA-256 hashes). Missing,
+ * malformed, expired, used or forged codes and RPC failures are all rejected alike. */
+export const CLEANUP_CODE_PATTERN = /^[0-9a-f]{64}$/;
+export async function cleanupCodeAuthorized(input: {
   auth: string | null;
-  header: string | null;
-  serviceKey: string | undefined;
-  sharedSecret: string | undefined;
-  vaultSecretMatches: (secret: string) => Promise<boolean>;
+  code: string | null;
+  consume: (code: string) => Promise<boolean>;
 }): Promise<boolean> {
-  if (serviceCleanupAuthorized(input.auth, input.header, input.serviceKey, input.sharedSecret))
-    return true;
-  if (!input.auth || !input.header || input.header.length < 32) return false;
+  if (!input.auth || !/^Bearer \S+$/.test(input.auth)) return false;
+  if (!input.code || !CLEANUP_CODE_PATTERN.test(input.code)) return false;
   try {
-    return (await input.vaultSecretMatches(input.header)) === true;
+    return (await input.consume(input.code)) === true;
   } catch {
     return false;
   }
-}
-function sameValue(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a),
-    y = new TextEncoder().encode(b);
-  let mismatch = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) mismatch |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return mismatch === 0;
 }
