@@ -78,7 +78,14 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     }
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("check-subscription");
+      // Send the hydrated session token explicitly; a check made before the session is ready
+      // would otherwise come back as an anonymous "free" answer and hide the real plan.
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) return null;
+      const { data, error: fnError } = await supabase.functions.invoke("check-subscription", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
 
       if (fnError) {
         console.error("Error checking subscription:", fnError);
@@ -89,6 +96,9 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         console.error("Subscription check error:", data.error);
         return null;
       }
+
+      // Anonymous fallback answers never override the signed-in user's stored plan.
+      if (data.authenticated === false) return null;
 
       const status: StripeSubscriptionStatus = {
         subscribed: data.subscribed,
