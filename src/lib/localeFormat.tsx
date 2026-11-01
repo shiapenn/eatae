@@ -5,7 +5,7 @@
  *   when adding a language.
  * Data source: plan prices/currency come from `TIER_CONFIGS` (src/types/subscription.ts) and
  *   limits from `USAGE_LIMITS` (src/config/usageLimits.ts); copy templates use `{{name}}`
- *   placeholders from the locale files, so numbers never live in translations.
+ *   or `{name}` placeholders from the locale files, so numbers never live in translations.
  */
 import { Fragment, type ReactNode } from "react";
 import type { SiteLanguage } from "@/i18n/types";
@@ -15,17 +15,22 @@ export function intlLocale(language: SiteLanguage | string): string {
   return language === "zh" ? "zh-CN" : "en-US";
 }
 
-/** Replace `{{name}}` placeholders; unknown placeholders stay visible so gaps are noticed. */
+/** Copy placeholders: `{{name}}` or the settings-schema form `{name}`. */
+const PLACEHOLDER = /\{\{(\w+)\}\}|\{(\w+)\}/g;
+
+/** Replace placeholders; unknown placeholders stay visible so gaps are noticed. */
 export function fillCopy(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
-    key in values ? String(values[key]) : match
-  );
+  return template.replace(PLACEHOLDER, (match, double?: string, single?: string) => {
+    const key = (double ?? single) as string;
+    return key in values ? String(values[key]) : match;
+  });
 }
 
 /** Like fillCopy, but placeholders may be React nodes (e.g. <strong>). */
 export function renderCopy(template: string, values: Record<string, ReactNode>): ReactNode[] {
-  return template.split(/(\{\{\w+\}\})/g).map((part, index) => {
-    const key = /^\{\{(\w+)\}\}$/.exec(part)?.[1];
+  return template.split(/(\{\{\w+\}\}|\{\w+\})/g).map((part, index) => {
+    const match = /^(?:\{\{(\w+)\}\}|\{(\w+)\})$/.exec(part);
+    const key = match?.[1] ?? match?.[2];
     return <Fragment key={index}>{key && key in values ? values[key] : part}</Fragment>;
   });
 }

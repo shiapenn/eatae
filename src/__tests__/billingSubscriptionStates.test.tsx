@@ -151,7 +151,7 @@ describe("Billing plan card by subscription state", () => {
           const cancel = button(t.cancellation.title);
           const change = button(t.changePlan.title);
           const resume = button(t.billing.resume);
-          expect(card().textContent).not.toContain("{{");
+          expect(card().textContent).not.toMatch(/\{\w+\}/);
           if (name === "renewing") {
             expect(status).toContain(t.billing.nextRenewal);
             expect(container.textContent).not.toContain(t.billing.resumeToChangePlan);
@@ -178,7 +178,7 @@ describe("Billing plan card by subscription state", () => {
               menus: USAGE_LIMITS.home_chef.weeklyMenuLimit,
               pdfs: USAGE_LIMITS.home_chef.weeklyPdfLimit,
             });
-            expect(features).not.toContain("{{");
+            expect(features).not.toMatch(/\{\w+\}/);
             expect(card().textContent).toContain(features);
             expect(card().textContent).not.toMatch(/refund|退款/i);
             expect(container.querySelector('a[href="/legal/refund"]')).toBeNull();

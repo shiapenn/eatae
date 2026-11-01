@@ -190,7 +190,7 @@ describe("rendered copy comes from locale + plan data", () => {
             language
           )
         );
-        expect(text).not.toContain("{{");
+        expect(text).not.toMatch(/\{\w+\}/);
         expect(text).not.toContain("$25");
         if (language === "zh") expect(text).not.toMatch(/Cancel|You'll keep/);
       });
@@ -224,7 +224,7 @@ describe("rendered copy comes from locale + plan data", () => {
       expect(text).toContain(t.checkoutReturn.failedTitle);
       expect(text).toContain(t.checkoutReturn.verifyFailed);
       expect(text).toContain(t.checkoutReturn.retryVerification);
-      expect(text).not.toContain("{{");
+      expect(text).not.toMatch(/\{\w+\}/);
     });
     it(`checkout return processing state after 30 s (${language})`, async () => {
       vi.useFakeTimers();
@@ -235,7 +235,7 @@ describe("rendered copy comes from locale + plan data", () => {
       const text = container.textContent ?? "";
       expect(text).toContain(t.checkoutReturn.processingTitle);
       expect(text).toContain(t.checkoutReturn.checkAgain);
-      expect(text).not.toContain("{{");
+      expect(text).not.toMatch(/\{\w+\}/);
     });
     it(`checkout success buttons use the shared black primary (${language})`, async () => {
       mocks.language = language;
