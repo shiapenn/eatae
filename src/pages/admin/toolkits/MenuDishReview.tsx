@@ -12,6 +12,7 @@
  */
 
 import { useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminExportDialog } from "@/components/admin/AdminExportDialog";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
-import { format } from "date-fns";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface MenuRecord {
   id: string;
@@ -77,6 +78,7 @@ function extractMenuId(input: string): string {
 }
 
 export default function MenuDishReview() {
+  const { language } = useLanguage();
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [menuRecord, setMenuRecord] = useState<MenuRecord | null>(null);
@@ -230,7 +232,7 @@ export default function MenuDishReview() {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>{format(new Date(menuRecord.dining_date), "MMM d, yyyy")}</span>
+                  <span>{formatDate(menuRecord.dining_date, language)}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />

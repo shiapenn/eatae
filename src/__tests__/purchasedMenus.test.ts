@@ -29,8 +29,8 @@ const receipt: PurchasedMenu = {
 };
 describe("purchased-menu lifecycle display", () => {
   it("formats purchase dates exactly for EN and ZH", () => {
-    expect(purchaseDate("2026-10-30T12:00:00Z", "en")).toBe("10/30/2026");
-    expect(purchaseDate("2026-10-30T12:00:00Z", "zh")).toBe("2026/10/30");
+    expect(purchaseDate("2026-10-30T12:00:00Z", "en")).toBe("October 30, 2026");
+    expect(purchaseDate("2026-10-30T12:00:00Z", "zh")).toBe("2026年10月30日");
   });
   it("uses actual cents and currency rather than a fixed Menu Pass price", () => {
     expect(purchaseAmount(299, "USD", "en")).toBe("$2.99");

@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Seo } from "@/components/Seo";
@@ -193,7 +194,7 @@ export default function MenuView() {
   // OG meta data
   const ogTitle = menuRecord?.carte_blanche_phrase || "Shared Menu";
   const ogDescription = menuRecord
-    ? `${t.shareMenu.date}: ${new Date(menuRecord.dining_date).toLocaleDateString()} • ${menuRecord.location}`
+    ? `${t.shareMenu.date}: ${formatDate(menuRecord.dining_date, language)} • ${menuRecord.location}`
     : "A personalized menu crafted by AI";
 
   if (loading) {

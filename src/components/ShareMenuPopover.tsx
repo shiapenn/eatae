@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { formatDate } from "@/lib/localeFormat";
 import { Button } from "@/components/ui/button";
 import { Share2, Link2, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ export function ShareMenuPopover({ menu, input, menuId }: ShareMenuPopoverProps)
           menuId
         );
 
-        return `${menu.carteBlanche.phrase} \u2022 ${new Date(input.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+        return `${menu.carteBlanche.phrase} \u2022 ${formatDate(input.date, input.language === "cn" ? "zh" : "en")}
 ${menuUrl}`;
       };
 
@@ -193,11 +194,7 @@ function generateMenuSummary(
   t: any
 ): string {
   const isChinese = input.language === "cn";
-  const dateStr = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const dateStr = formatDate(input.date, isChinese ? "zh" : "en") ?? "";
 
   // Use Chinese dish names when menu language is set to Chinese
   const dishes = menu.dishes

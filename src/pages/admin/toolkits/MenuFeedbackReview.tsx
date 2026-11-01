@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface FeedbackRow {
   id: string;
@@ -62,6 +64,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export default function MenuFeedbackReview() {
+  const { language } = useLanguage();
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -336,7 +339,7 @@ export default function MenuFeedbackReview() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {format(new Date(row.updated_at), "MMM d, yyyy")}
+                      {formatDate(row.updated_at, language)}
                     </TableCell>
                   </TableRow>
                 ))

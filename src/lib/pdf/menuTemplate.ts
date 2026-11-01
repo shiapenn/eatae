@@ -19,6 +19,7 @@
  */
 
 import { getInlinePatternSvg, getInlineTextureSvg, PAGE_BORDER_MARGIN } from "@/lib/pdf/visualSvg";
+import { formatDate } from "@/lib/localeFormat";
 import type { PdfTemplate } from "@/lib/pdf/templates";
 import type { PatternId } from "@/data/design-tokens/patterns";
 import type { TextureId } from "@/data/design-tokens/textures";
@@ -160,11 +161,7 @@ export function buildMenuHtml(params: MenuTemplateInput): string {
     .join("");
 
   // Footer date
-  const formattedDate = new Date(input.date).toLocaleDateString(isChinese ? "zh-CN" : "en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const formattedDate = formatDate(input.date, isChinese ? "zh" : "en") ?? "";
   const footerFont = isChinese ? FONT_SERIF_CN : FONT_SERIF_EN;
   const perPersonTotal = formatCost(menu.totalCost / input.persons);
 

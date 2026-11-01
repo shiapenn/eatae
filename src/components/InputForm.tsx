@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 
 import { Calendar as CalendarIcon, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
 import { format, parseISO } from "date-fns";
+import { formatDate } from "@/lib/localeFormat";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -36,7 +37,7 @@ interface InputFormProps {
 }
 
 export function InputForm({ onGenerate, initialInput }: InputFormProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const subscription = useSubscription(user);
   const upgradeTriggers = useUpgradeTriggers();
@@ -307,11 +308,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4 text-gold" />
-                        {input.date ? (
-                          format(parseISO(input.date), "PPP")
-                        ) : (
-                          <span>{t.form.date}</span>
-                        )}
+                        {input.date ? formatDate(input.date, language) : <span>{t.form.date}</span>}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">

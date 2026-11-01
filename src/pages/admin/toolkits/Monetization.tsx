@@ -5,6 +5,7 @@
  * Data: loadConsole reads settings/history/resolved policy, never local defaults.
  */
 import { useState } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, RotateCcw, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -439,10 +440,7 @@ export default function Monetization() {
                     {query.data?.history.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell className="whitespace-nowrap">
-                          {new Intl.DateTimeFormat(language, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(row.changed_at))}
+                          {formatDate(row.changed_at, language, "datetime")}
                         </TableCell>
                         <TableCell className="font-mono text-xs max-w-64 break-words">
                           {row.key}

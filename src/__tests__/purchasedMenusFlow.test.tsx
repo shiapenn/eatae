@@ -404,7 +404,7 @@ describe("Purchased Menus restore flow", () => {
     expect(sectionHeadings()).toContain(en.purchasedMenus.refundedTitle);
     const [row] = refundedRows();
     expect(row.textContent).toContain("Frost and Hearth");
-    expect(row.textContent).toContain("10/01/2026");
+    expect(row.textContent).toContain("October 1, 2026");
     expect(row.textContent).toContain("Refunded, access ended");
     expect(row.querySelector('a[href="/menu/menu"]')?.textContent).toContain("View Menu");
     expect(row.textContent).toContain(en.purchasedMenus.receipt);
@@ -433,6 +433,6 @@ describe("Purchased Menus restore flow", () => {
     expect(zh.purchasedMenus.refundedTitle).toBe("已退款的购买");
     expect(zh.purchasedMenus.refundedStatus).toBe("已退款，访问权限已终止");
     expect(zh.purchasedMenus.disputedStatus).toBe("争议中");
-    expect(refundedRows()[0].textContent).toContain("2026/10/01");
+    expect(refundedRows()[0].textContent).toContain("2026年10月1日");
   });
 });

@@ -46,16 +46,37 @@ export function formatMoney(amount: number, currency: string, language: string):
   }).format(amount);
 }
 
+/** Calendar-only values such as a dining date ("2026-12-01"); shown without timezone shift. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The single app-wide date formatter. Two styles only:
+ *   "date"     → "December 1, 2026" / "2026年12月1日"
+ *   "datetime" → "December 1, 2026, 2:46 PM" / "2026年12月1日 14:46"
+ * Legacy "long"/"short" arguments map to "date".
+ */
 export function formatDate(
-  iso: string | null | undefined,
+  iso: string | Date | null | undefined,
   language: string,
-  style: "short" | "long" = "short"
+  style: "date" | "datetime" | "long" | "short" = "date"
 ): string | null {
   if (!iso) return null;
-  const date = new Date(iso);
+  const dateOnly = typeof iso === "string" && DATE_ONLY.test(iso);
+  const date = typeof iso === "string" ? new Date(dateOnly ? `${iso}T00:00:00Z` : iso) : iso;
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(
-    intlLocale(language),
-    style === "long" ? { year: "numeric", month: "long", day: "numeric" } : undefined
-  ).format(date);
+  const locale = intlLocale(language);
+  const zone: Intl.DateTimeFormatOptions = dateOnly ? { timeZone: "UTC" } : {};
+  const day = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    ...zone,
+  }).format(date);
+  if (style !== "datetime") return day;
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    ...zone,
+  }).format(date);
+  return language === "zh" ? `${day} ${time}` : `${day}, ${time}`;
 }
