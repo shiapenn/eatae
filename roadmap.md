@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Stage 6 completion (2026-11-01)
+
+- [x] CI formatting fix (menuLifecycle test).
+- [x] One-time-code migration, cleanup function phase10-v4 (dry_run, code-only auth), deploy, verify script.
+- [x] Dry run, weekly schedule (cron count 3), one real run (0 removed); unused Vault secret deleted.
+- [x] Unit + DB tests; full verify, repo lint, DB suite.
+- [ ] Remove refund-request sentence from Purchased Menus card (blocked: owner said no frontend change this turn).
+
 ## Walkthrough fixes (2026-11-01)
 
 - [x] 1. Success-page second button by purchase type (Menu Pass -> Purchased Menus; subscription -> Billing); EN/ZH; tests.
