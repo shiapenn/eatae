@@ -110,6 +110,24 @@ export type Database = {
           },
         ]
       }
+      export_cleanup_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          expires_at: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          expires_at: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           browser_info: string | null
@@ -874,6 +892,10 @@ export type Database = {
       cleanup_expired_rate_limit_windows: { Args: never; Returns: undefined }
       cleanup_generation_requests: { Args: never; Returns: number }
       clone_shared_menu: { Args: { p_source: string }; Returns: string }
+      consume_export_cleanup_code: {
+        Args: { p_code: string }
+        Returns: boolean
+      }
       consume_usage_quota: {
         Args: { p_kind: string }
         Returns: {
@@ -985,6 +1007,7 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      issue_export_cleanup_code: { Args: never; Returns: string }
       log_pdf_export: {
         Args: {
           p_export_key: string

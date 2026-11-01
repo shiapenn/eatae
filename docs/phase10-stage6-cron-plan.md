@@ -1,4 +1,14 @@
-# Stage 6 — scheduling plan (partially executed 2026-11-01)
+# Stage 6 — scheduling plan (executed 2026-11-01)
+
+## Completion — 2026-11-01 (owner approved one-time-code design)
+
+- Migration `0025_phase10_export_cleanup_one_time_codes`: `export_cleanup_codes` stores only SHA-256 hash + 5-minute expiry (RLS on, no client grants); `issue_export_cleanup_code()` (32 random bytes) and `consume_export_cleanup_code(text)` (atomic single use, purges expired codes) are SECURITY DEFINER, `search_path=''`, service-role only.
+- `purge-menu-exports` phase10-v4: gateway JWT + `x-cleanup-code`; the former service-credential/CRON_SECRET and Vault paths were removed. `dry_run` (default true) returns counts only.
+- Dry run via the same route: scanned 0, candidates 0 (retention 14 days). Real run once: removed 0.
+- Scheduled `eatae-export-cleanup` `30 2 * * 0` (Sundays 02:30 UTC); each run issues its own code inside the database. cron.job = 3.
+- Unused Vault secret `eatae_export_cron_secret` deleted.
+- Rollback: `cron.unschedule('eatae-export-cleanup')`; the code table/functions are inert without the job.
+
 
 ## Execution — 2026-11-01 (GO STAGE 6)
 

@@ -9,8 +9,7 @@ import {
   listExportObjects,
   orphanExportObjects,
   removeExportObjects,
-  serviceCleanupAuthorized,
-  cleanupCallerAuthorized,
+  cleanupCodeAuthorized,
   type ExportStorage,
 } from "../../supabase/functions/_shared/menu-export-cleanup";
 import {
@@ -116,48 +115,34 @@ describe("phase9 export cleanup", () => {
       "export_storage_remove_failed"
     );
   });
-  it("requires service credential AND shared secret; rejects ordinary and anonymous callers", () => {
-    expect(
-      serviceCleanupAuthorized("Bearer service-test", "shared-test", "service-test", "shared-test")
-    ).toBe(true);
-    expect(
-      serviceCleanupAuthorized("Bearer user-test", "shared-test", "service-test", "shared-test")
-    ).toBe(false);
-    expect(
-      serviceCleanupAuthorized("Bearer service-test", "wrong", "service-test", "shared-test")
-    ).toBe(false);
-    expect(serviceCleanupAuthorized(null, null, "service-test", "shared-test")).toBe(false);
-    expect(
-      serviceCleanupAuthorized("Bearer service-test", "shared-test", undefined, "shared-test")
-    ).toBe(false);
-  });
-  it("scheduled caller needs the Vault cron secret; lookup failures and short secrets fail closed", async () => {
-    const vaultSecret = "v".repeat(64);
-    const base = { auth: "Bearer anon-jwt", serviceKey: "service-test", sharedSecret: "shared-test" };
-    const matches = async (s: string) => s === vaultSecret;
-    expect(
-      await cleanupCallerAuthorized({ ...base, header: vaultSecret, vaultSecretMatches: matches })
-    ).toBe(true);
-    expect(
-      await cleanupCallerAuthorized({ ...base, header: "w".repeat(64), vaultSecretMatches: matches })
-    ).toBe(false);
-    const lookup = vi.fn(async () => true);
-    expect(await cleanupCallerAuthorized({ ...base, header: "short", vaultSecretMatches: lookup })).toBe(
+  it("single-use cleanup code: valid once; replay, expiry, forged and missing codes fail closed", async () => {
+    const valid = "c".repeat(64),
+      expired = "e".repeat(64);
+    const store = new Map([
+      [valid, Date.now() + 300_000],
+      [expired, Date.now() - 1],
+    ]);
+    const consume = vi.fn(async (code: string) => {
+      const expiry = store.get(code);
+      store.delete(code);
+      return expiry !== undefined && expiry > Date.now();
+    });
+    const auth = "Bearer anon-jwt";
+    expect(await cleanupCodeAuthorized({ auth, code: valid, consume })).toBe(true);
+    expect(await cleanupCodeAuthorized({ auth, code: valid, consume })).toBe(false);
+    expect(await cleanupCodeAuthorized({ auth, code: expired, consume })).toBe(false);
+    expect(await cleanupCodeAuthorized({ auth, code: "f".repeat(64), consume })).toBe(false);
+    const calls = consume.mock.calls.length;
+    for (const code of [null, "", "short", "C".repeat(64), "g".repeat(64)])
+      expect(await cleanupCodeAuthorized({ auth, code, consume })).toBe(false);
+    expect(await cleanupCodeAuthorized({ auth: null, code: "d".repeat(64), consume })).toBe(false);
+    expect(consume.mock.calls.length).toBe(calls);
+    const failing = async () => {
+      throw new Error("rpc_unavailable");
+    };
+    expect(await cleanupCodeAuthorized({ auth, code: "d".repeat(64), consume: failing })).toBe(
       false
     );
-    expect(lookup).not.toHaveBeenCalled();
-    expect(
-      await cleanupCallerAuthorized({ ...base, auth: null, header: vaultSecret, vaultSecretMatches: lookup })
-    ).toBe(false);
-    expect(
-      await cleanupCallerAuthorized({
-        ...base,
-        header: vaultSecret,
-        vaultSecretMatches: async () => {
-          throw new Error("rpc_unavailable");
-        },
-      })
-    ).toBe(false);
   });
 });
 
