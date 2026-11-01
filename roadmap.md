@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Billing UI consistency + hardcoding audit (2026-11-01)
+
+- [x] Scheduled state: Resume only (black `hero` primary), hint once; renewing unchanged.
+- [x] Audit plan card, cancellation dialog, success page, Purchased Menus; move text to EN/ZH locales, limits/prices from plan data, locale dates/currency.
+- [x] Guard test (colors, inline text, limit numbers) + component tests; seed snapshot regenerated.
+- [x] Prettier, verify, repo lint, DB suite; browser check signed-out states 1440/375 EN/ZH; publish once.
+
 ## Subscription cancel flow + Purchased Menus cleanup (2026-11-01)
 
 - [x] Remove generic refund sentence from Purchased Menus (EN/ZH) + test.
