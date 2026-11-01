@@ -66,7 +66,11 @@ function fakeDb(seed: Record<string, Row[]>) {
           const existing = tables[table].find((r) => r[key] === values[key]);
           if (existing) Object.assign(existing, values);
           else
-            tables[table].push({ stripe_cancel_status: "pending", stripe_cancel_error: null, ...values });
+            tables[table].push({
+              stripe_cancel_status: "pending",
+              stripe_cancel_error: null,
+              ...values,
+            });
           return { data: null, error: null };
         },
       } as never;
@@ -214,18 +218,21 @@ describe("subscription refund webhook", () => {
     const db = fakeDb({ subscriptions: [paidRow()] });
     const { deps } = fakeStripe();
     await processPaymentEvent(db as never, refundEvent(), { stripe: deps });
-    await processPaymentEvent(db as never, {
-      id: "evt_u",
-      type: "subscription.updated",
-      rawType: "customer.subscription.updated",
-      data: {
-        customerId: "cus_1",
-        subscriptionId: "sub_1",
-        subscriptionStatus: "active",
-        subscriptionTier: "home_chef",
-        currentPeriodEnd: "2026-12-01T06:55:49.000Z",
-      },
-    } as NormalizedWebhookEvent);
+    await processPaymentEvent(
+      db as never,
+      {
+        id: "evt_u",
+        type: "subscription.updated",
+        rawType: "customer.subscription.updated",
+        data: {
+          customerId: "cus_1",
+          subscriptionId: "sub_1",
+          subscriptionStatus: "active",
+          subscriptionTier: "home_chef",
+          currentPeriodEnd: "2026-12-01T06:55:49.000Z",
+        },
+      } as NormalizedWebhookEvent
+    );
     expect(db.tables.subscriptions[0]).toMatchObject({ tier: "free", status: "canceled" });
   });
 
@@ -264,7 +271,14 @@ describe("subscription refund webhook", () => {
   it("Menu Pass refund is unchanged and stores the refunded amount", async () => {
     const db = fakeDb({
       menu_purchases: [
-        { id: "p1", user_id: USER, menu_id: "m1", amount_cents: 299, provider_payment_ref: "pi_pass", status: "paid" },
+        {
+          id: "p1",
+          user_id: USER,
+          menu_id: "m1",
+          amount_cents: 299,
+          provider_payment_ref: "pi_pass",
+          status: "paid",
+        },
       ],
     });
     const { deps } = fakeStripe();
@@ -381,22 +395,25 @@ describe("refund safety net", () => {
     await processPaymentEvent(db as never, refundEvent(), { stripe: deps });
     // New subscription sub_2 arrives (created/updated webhook).
     db.tables.subscriptions[0].stripe_subscription_id = "sub_2";
-    const result = await processPaymentEvent(db as never, {
-      id: "evt_new",
-      type: "subscription.updated",
-      rawType: "customer.subscription.created",
-      data: {
-        customerId: "cus_1",
-        subscriptionId: "sub_2",
-        subscriptionStatus: "active",
-        subscriptionTier: "pro_host",
-        billingCycle: "annual",
-        currentPeriodEnd: "2027-11-01T00:00:00.000Z",
-        subscriptionStartedAt: "2026-11-02T00:00:00.000Z",
-        periodStart: "2026-11-02T00:00:00.000Z",
-        periodEnd: "2027-11-01T00:00:00.000Z",
-      },
-    } as NormalizedWebhookEvent);
+    const result = await processPaymentEvent(
+      db as never,
+      {
+        id: "evt_new",
+        type: "subscription.updated",
+        rawType: "customer.subscription.created",
+        data: {
+          customerId: "cus_1",
+          subscriptionId: "sub_2",
+          subscriptionStatus: "active",
+          subscriptionTier: "pro_host",
+          billingCycle: "annual",
+          currentPeriodEnd: "2027-11-01T00:00:00.000Z",
+          subscriptionStartedAt: "2026-11-02T00:00:00.000Z",
+          periodStart: "2026-11-02T00:00:00.000Z",
+          periodEnd: "2027-11-01T00:00:00.000Z",
+        },
+      } as NormalizedWebhookEvent
+    );
     expect(result.status).toBe("processed");
     expect(db.tables.subscriptions[0]).toMatchObject({ tier: "pro_host", status: "active" });
     // New start record for the new Stripe subscription (first-payment guarantee restarts).
@@ -407,12 +424,15 @@ describe("refund safety net", () => {
     const ids = await refundedSubscriptionIds(db as never, USER);
     expect(ids.has("sub_2")).toBe(false);
     // A late event for the old refunded subscription leaves the new plan untouched.
-    await processPaymentEvent(db as never, {
-      id: "evt_old",
-      type: "subscription.deleted",
-      rawType: "customer.subscription.deleted",
-      data: { customerId: "cus_1", subscriptionId: "sub_1", subscriptionStatus: "canceled" },
-    } as NormalizedWebhookEvent);
+    await processPaymentEvent(
+      db as never,
+      {
+        id: "evt_old",
+        type: "subscription.deleted",
+        rawType: "customer.subscription.deleted",
+        data: { customerId: "cus_1", subscriptionId: "sub_1", subscriptionStatus: "canceled" },
+      } as NormalizedWebhookEvent
+    );
     expect(db.tables.subscriptions[0]).toMatchObject({ tier: "pro_host", status: "active" });
   });
 });
