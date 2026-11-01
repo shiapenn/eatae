@@ -237,11 +237,11 @@ export default function AccountBilling() {
       ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
       : display.state === "cancel_scheduled"
         ? t.billing.cancelScheduled
-            .replace("{{plan}}", tierName(display.tier))
+            .replace("{{tier}}", tierName(display.tier))
             .replace("{{date}}", formatDate(display.endsAt) ?? "")
         : display.state === "ended" && display.tier && display.endsAt
           ? t.billing.endedNote
-              .replace("{{plan}}", tierName(display.tier))
+              .replace("{{tier}}", tierName(display.tier))
               .replace("{{date}}", formatDate(display.endsAt) ?? "")
           : null;
 

@@ -109,8 +109,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "Cancellation scheduled. Your {{plan}} plan ends on {{date}}. You keep full access until then.",
-        "zh": "已安排取消。您的{{plan}}方案将于 {{date}} 结束，在此之前您仍可使用全部权益。"
+        "en": "Cancellation scheduled. Your {{tier}} plan ends on {{date}}. You keep full access until then.",
+        "zh": "已安排取消。您的{{tier}}方案将于 {{date}} 结束，在此之前您仍可使用全部权益。"
       },
       "constraints": {
         "max_length": 4000,
@@ -153,8 +153,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "Your {{plan}} subscription ended on {{date}}.",
-        "zh": "您的{{plan}}订阅已于 {{date}} 结束。"
+        "en": "Your {{tier}} subscription ended on {{date}}.",
+        "zh": "您的{{tier}}订阅已于 {{date}} 结束。"
       },
       "constraints": {
         "max_length": 4000,
