@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { fillCopy, formatMoney } from "@/lib/localeFormat";
 import { REFUND_WINDOW_DAYS } from "@/lib/refundEligibility";
+import { planCopyValues } from "@/i18n/planCopy";
 
 export type PaywallTriggerType =
   | "premium_equipment"
@@ -131,20 +132,16 @@ export function PaywallModal({
     subscriptionEnabled && allowedOffers.includes("subscription") && currentTier !== "pro_host";
 
   // Copy strings with placeholder formatting
+  // Saved (admin-editable) copy uses placeholders; plan numbers always come from plan data.
   const rawCopy = settings.getTriggerCopy(triggerId, lang);
-  const title =
-    previewOverrides?.title ||
-    rawCopy.title
-      .replace("{price}", menuPassFormattedPrice)
-      .replace("{tier}", tierName)
-      .replace("{limit}", String(targetConfig.limits.weeklyMenuLimit));
-
-  const description =
-    previewOverrides?.description ||
-    rawCopy.description
-      .replace("{price}", menuPassFormattedPrice)
-      .replace("{tier}", tierName)
-      .replace("{limit}", String(targetConfig.limits.weeklyMenuLimit));
+  const copyValues = {
+    ...planCopyValues(language),
+    price: menuPassFormattedPrice,
+    tier: tierName,
+    limit: targetConfig.limits.weeklyMenuLimit,
+  };
+  const title = previewOverrides?.title || fillCopy(rawCopy.title, copyValues);
+  const description = previewOverrides?.description || fillCopy(rawCopy.description, copyValues);
 
   const cta = previewOverrides?.cta || rawCopy.cta;
 
