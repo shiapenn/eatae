@@ -156,7 +156,7 @@ describe("Billing plan card by subscription state", () => {
             expect(resume).toBeUndefined();
           } else if (name === "cancel_scheduled") {
             expect(status).not.toContain(t.billing.nextRenewal);
-            expect(status).toContain(t.billing.cancelScheduled.split("{{tier}}")[0].trim());
+            expect(status).toContain(t.billing.cancelScheduled.split("{tier}")[0].trim());
             expect(status).toContain(t.pricing.tiers.homeChef);
             expect(resume).toBeDefined();
             expect(cancel).toBeUndefined();
