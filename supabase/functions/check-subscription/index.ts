@@ -500,9 +500,12 @@ serve(async (req) => {
     logStep("ERROR", { message: errorMessage });
     const ref = crypto.randomUUID().slice(0, 8);
     logStep("ERROR reference", { ref });
-    return new Response(JSON.stringify({ error: "subscription_check_unavailable", ref, version: FUNCTION_VERSION }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    return new Response(
+      JSON.stringify({ error: "subscription_check_unavailable", ref, version: FUNCTION_VERSION }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+      }
+    );
   }
 });

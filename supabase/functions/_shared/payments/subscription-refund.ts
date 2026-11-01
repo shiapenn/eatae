@@ -62,8 +62,7 @@ export function invoiceSubscriptionId(invoice: Record<string, unknown> | null): 
 function subscriptionPlan(sub: Record<string, unknown> | null) {
   const item = (sub?.items as { data?: Array<Record<string, unknown>> } | undefined)?.data?.[0];
   const price = item?.price as
-    | { product?: unknown; recurring?: { interval?: string } | null }
-    | undefined;
+    { product?: unknown; recurring?: { interval?: string } | null } | undefined;
   const interval = price?.recurring?.interval;
   return {
     productId: idOf(price?.product),

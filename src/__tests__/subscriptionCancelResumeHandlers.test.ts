@@ -85,7 +85,9 @@ function load(
       if (id.endsWith("billing-settings.ts")) return { loadBillingSettings: async () => ({}) };
       if (id.endsWith("portal-selection.ts")) return { portalTargetPrice: () => "price_x" };
       if (id.endsWith("subscription-refund.ts"))
-        return { subscriptionHasRefund: async (_db: unknown, sid: string) => refunded.includes(sid) };
+        return {
+          subscriptionHasRefund: async (_db: unknown, sid: string) => refunded.includes(sid),
+        };
       throw new Error(`Unexpected import ${id}`);
     },
   });

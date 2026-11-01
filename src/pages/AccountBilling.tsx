@@ -204,22 +204,22 @@ export default function AccountBilling() {
   const stateInput: SubscriptionStateInput | null = refundedStored
     ? { tier: "free", status: "canceled" }
     : stripeStatus
-    ? {
-        tier: stripeStatus.tier,
-        status: stripeStatus.status ?? (stripeStatus.subscribed ? "active" : null),
-        cancelAtPeriodEnd: stripeStatus.cancelAtPeriodEnd,
-        cancelAt: stripeStatus.cancelAt ?? null,
-        currentPeriodEnd: stripeStatus.subscriptionEnd,
-      }
-    : subscription
       ? {
-          tier: subscription.tier,
-          status: subscription.status,
-          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-          cancelAt: subscription.cancelAt ?? null,
-          currentPeriodEnd: subscription.currentPeriodEnd,
+          tier: stripeStatus.tier,
+          status: stripeStatus.status ?? (stripeStatus.subscribed ? "active" : null),
+          cancelAtPeriodEnd: stripeStatus.cancelAtPeriodEnd,
+          cancelAt: stripeStatus.cancelAt ?? null,
+          currentPeriodEnd: stripeStatus.subscriptionEnd,
         }
-      : null;
+      : subscription
+        ? {
+            tier: subscription.tier,
+            status: subscription.status,
+            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+            cancelAt: subscription.cancelAt ?? null,
+            currentPeriodEnd: subscription.currentPeriodEnd,
+          }
+        : null;
   const display = resolveSubscriptionState(stateInput);
   const planTier: SubscriptionTier =
     display.state === "renewing" ||

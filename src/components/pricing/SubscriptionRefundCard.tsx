@@ -58,7 +58,9 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
               </p>
               <div className="space-y-0.5 text-xs text-stone">
                 {record.paid_at && (
-                  <p>{fillCopy(copy.refundPaidOn, { date: refundDate(record.paid_at, language) })}</p>
+                  <p>
+                    {fillCopy(copy.refundPaidOn, { date: refundDate(record.paid_at, language) })}
+                  </p>
                 )}
                 <p>
                   {fillCopy(copy.refundedOn, { date: refundDate(record.refunded_at, language) })}

@@ -26,7 +26,9 @@ export function isRefundedSubscription(
   subscriptionId: string | null | undefined,
   refunds: Pick<SubscriptionRefundRecord, "stripe_subscription_id">[]
 ): boolean {
-  return Boolean(subscriptionId && refunds.some((r) => r.stripe_subscription_id === subscriptionId));
+  return Boolean(
+    subscriptionId && refunds.some((r) => r.stripe_subscription_id === subscriptionId)
+  );
 }
 
 export function centsToMoney(cents: number, currency: string, language: string): string {
@@ -36,7 +38,10 @@ export function centsToMoney(cents: number, currency: string, language: string):
 /** "Refunded $X of $Y" (template placeholders {refunded} and {paid}). */
 export function refundAmountLine(
   template: string,
-  record: Pick<SubscriptionRefundRecord, "amount_paid_cents" | "amount_refunded_cents" | "currency">,
+  record: Pick<
+    SubscriptionRefundRecord,
+    "amount_paid_cents" | "amount_refunded_cents" | "currency"
+  >,
   language: string
 ): string {
   return fillCopy(template, {
