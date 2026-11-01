@@ -3,9 +3,10 @@
 ## Refund-link frontend fix (2026-11-01)
 
 - [x] Diagnose and correct the shared pricing/checkout refund route without changing billing behavior.
-- [ ] Audit other refund links; add EN/ZH pricing navigation regressions.
-- [ ] Verify desktop and 375px EN/ZH navigation, keyboard/new-tab behavior and language persistence.
-- [ ] Run verification gates and repository-wide zero-warning lint; publish once with Build Stamp retained.
+- [x] Audit other refund links; add EN/ZH pricing navigation regressions for both paid cards. Checkout shares the fixed link; cancellation/footer routes already correct; upgrade notes are not links.
+- [x] Verify desktop and 375px EN/ZH navigation, keyboard/new-tab behavior and language/reload persistence; zero page errors/overflow.
+- [x] Format, source lint, full unit suite (523 passed/7 opt-in skipped) and repository-wide zero-warning lint; automatic build/type-check pass. Full verify command not executed: build/type-check are harness-managed.
+- [ ] Request one publication with Build Stamp retained.
 
 ## Legal header cleanup and versioning policy (2026-10-31)
 
