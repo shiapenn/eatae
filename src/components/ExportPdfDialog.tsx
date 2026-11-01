@@ -5,6 +5,10 @@
 //   shared with AdminExportDialog).
 // - PDF/JPG capture and library loading: `src/lib/pdf/pdfExporter.ts`.
 // - Menu HTML template: `src/lib/pdf/menuTemplate.ts` (shared with admin).
+// - Render paths: server first (Cloudflare primary, Browserless fallback); if the
+//   server fails, the browser renders the card plus one recipe page per dish
+//   (`recipePages.ts`). Recipes load BEFORE authorization, so a recipe failure
+//   never uses a PDF credit and the browser never ships a menu-only PDF.
 //   This file owns the dialog UI, template selection, and a thin React
 //   wrapper that renders the same HTML used for capture so the preview is
 //   true WYSIWYG.
@@ -26,7 +30,9 @@ import { PdfTemplate, getTemplatesForAtmosphere } from "@/lib/pdf/templates";
 import { generateSafeFilename } from "@/lib/pdf/pdfUtils";
 import { sanitizeField } from "@/lib/sanitize";
 import { getDynamicSizing } from "@/lib/pdf/renderSpec";
-import { exportToPdf } from "@/lib/pdf/pdfExporter";
+import { exportToPdf, exportMenuWithRecipesPdf } from "@/lib/pdf/pdfExporter";
+import { buildRecipePagesHtml, type RecipeLike } from "@/lib/pdf/recipePages";
+import { toast } from "sonner";
 import { A4_HEIGHT, A4_WIDTH } from "@/lib/pdf/types";
 import { buildMenuHtml, type MenuTemplateInput } from "@/lib/pdf/menuTemplate";
 import { runAuthorizedExport } from "@/lib/pdf/authorizedExport";
@@ -61,6 +67,8 @@ interface ExportPdfDialogProps {
   currencySymbol: string;
   menuId?: string;
   authorizeExport: () => Promise<boolean>;
+  /** Fresh full recipes for the browser fallback (null = not available). */
+  loadRecipes?: () => Promise<RecipeLike[] | null>;
   onExportSuccess?: () => void;
 }
 
@@ -112,6 +120,7 @@ export function ExportPdfDialog({
   currencySymbol,
   menuId,
   authorizeExport,
+  loadRecipes,
   onExportSuccess,
 }: ExportPdfDialogProps) {
   const { t } = useLanguage();
@@ -233,6 +242,16 @@ export function ExportPdfDialog({
     let tempContainer: HTMLDivElement | null = null;
 
     try {
+      // Owner menu exports include every recipe; load them before any credit is used.
+      let recipePages: string[] | null = null;
+      if (menuId && loadRecipes) {
+        const recipes = await loadRecipes().catch(() => null);
+        if (!recipes) {
+          toast.error(t.exportPdf.recipesUnavailable);
+          return;
+        }
+        recipePages = buildRecipePagesHtml(menu.dishes, recipes, input.language);
+      }
       tempContainer = document.createElement("div");
       tempContainer.style.position = "absolute";
       tempContainer.style.left = "-9999px";
@@ -260,7 +279,11 @@ export function ExportPdfDialog({
 
       const filename = generateSafeFilename(input.location, input.date, input.language);
       if (
-        !(await runAuthorizedExport(authorizeExport, () => exportToPdf(contentElement, filename)))
+        !(await runAuthorizedExport(authorizeExport, () =>
+          recipePages
+            ? exportMenuWithRecipesPdf(contentElement, recipePages, filename)
+            : exportToPdf(contentElement, filename)
+        ))
       )
         return;
 

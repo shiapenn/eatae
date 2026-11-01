@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
 import { recipeOnly } from "../../supabase/functions/_shared/menu-contract";
+import { readServiceFailure } from "@/lib/serviceErrors";
+import { recipesFromMenuContent, type RecipeLike } from "@/lib/pdf/recipePages";
 
 export function useMenuOutputActions({
   menu,
@@ -150,10 +152,23 @@ export function useMenuOutputActions({
       body: { menuId },
     });
     if (error || data?.allowed !== true) {
-      toast.error(t.messages.somethingWentWrong);
+      const failure = await readServiceFailure(error, data);
+      if (failure.status === 429) {
+        upgradeTriggers.triggerUpgrade("pdf_limit", { targetTier: "pro_host", menuId });
+      } else {
+        // Credit use and export log are one server transaction: a failure never uses a credit.
+        toast.error(t.exportPdf.failedNoCredit);
+      }
       return false;
     }
     return true;
+  };
+  /** Fresh full recipes for the browser PDF fallback; null when the server grants no full recipes. */
+  const loadExportRecipes = async (): Promise<RecipeLike[] | null> => {
+    if (!user || !menuId || !isOwner) return null;
+    const { data, error } = await supabase.functions.invoke("menu-content", { body: { menuId } });
+    if (error) return null;
+    return recipesFromMenuContent(data?.content, menu.dishes.length);
   };
   const handleViewRecipe = async (dish: Dish) => {
     if (!user || !menuId || !isOwner) return;
@@ -254,6 +269,7 @@ export function useMenuOutputActions({
     setShowExportPdfDialog,
     handleExportPDF,
     authorizeExport,
+    loadExportRecipes,
     handleSaveMenu,
     handleViewRecipe,
     handleUpgradeFromTrigger,
