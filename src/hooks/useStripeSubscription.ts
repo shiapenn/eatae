@@ -6,6 +6,15 @@ import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { toast } from "sonner";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
+import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
+
+/** Result of a portal/resume request: `code` is the backend's stable outcome code. */
+export interface SubscriptionActionResult {
+  ok: boolean;
+  code?: string;
+}
 
 interface StripeSubscriptionStatus {
   subscribed: boolean;
@@ -13,6 +22,10 @@ interface StripeSubscriptionStatus {
   billingCycle: BillingCycle | null;
   subscriptionEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Stripe cancel_at (scheduled cancellation time), if any. */
+  cancelAt?: string | null;
+  /** Shared display state computed by check-subscription. */
+  state?: SubscriptionDisplayState;
   status?: string;
   subscriptionId?: string; // Stripe subscription ID for portal flows
 }
@@ -36,7 +49,8 @@ interface UseStripeSubscriptionReturn {
       billingCycle?: BillingCycle;
       isIntervalDowngrade?: boolean;
     }
-  ) => Promise<void>;
+  ) => Promise<SubscriptionActionResult>;
+  resumeSubscription: () => Promise<SubscriptionActionResult>;
   savePaymentContext: (
     intendedAction: string,
     menuId?: string,
@@ -53,6 +67,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeSubscriptionStatus | null>(null);
+  const { t } = useLanguage();
+  const errors = t.billing.errors as Record<string, string>;
 
   // Check subscription status from Stripe
   const checkSubscription = useCallback(async (): Promise<StripeSubscriptionStatus | null> => {
@@ -80,6 +96,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         billingCycle: data.billingCycle || null,
         subscriptionEnd: data.subscriptionEnd || null,
         cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
+        cancelAt: data.cancelAt || null,
+        state: data.state,
         status: data.status,
         subscriptionId: data.subscriptionId || undefined,
       };
@@ -163,7 +181,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     [user, checkSubscription]
   );
 
-  // Open Stripe customer portal with optional flow_data for direct navigation
+  // Open Stripe customer portal with optional flow_data for direct navigation.
+  // Expected backend outcomes arrive as a `code`; the toast is always a translated message.
   const openCustomerPortal = useCallback(
     async (
       returnUrl?: string,
@@ -174,19 +193,17 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         billingCycle?: BillingCycle;
         isIntervalDowngrade?: boolean;
       }
-    ) => {
+    ): Promise<SubscriptionActionResult> => {
       if (!user) {
-        toast.error("Please sign in to manage subscription");
-        return;
+        toast.error(errors.authentication_required);
+        return { ok: false, code: "authentication_required" };
       }
 
       setIsLoading(true);
       setError(null);
 
       try {
-        // Use current page as return URL if not specified
         const effectiveReturnUrl = returnUrl || window.location.href;
-
         const { data, error: fnError } = await supabase.functions.invoke("customer-portal", {
           body: {
             returnUrl: effectiveReturnUrl,
@@ -197,30 +214,54 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             isIntervalDowngrade: options?.isIntervalDowngrade,
           },
         });
-
-        if (fnError) {
-          throw new Error(fnError.message);
+        if (fnError || !data?.url) {
+          const code = (fnError ? await functionErrorCode(fnError) : null) ?? data?.code ?? null;
+          const message = subscriptionErrorMessage(errors, code);
+          setError(message);
+          if (code === "cancellation_already_scheduled") toast.info(message);
+          else toast.error(message);
+          return { ok: false, code: code ?? undefined };
         }
-
-        if (data.error) {
-          throw new Error(data.error);
-        }
-
-        if (data.url) {
-          window.location.href = data.url;
-        } else {
-          throw new Error("No portal URL returned");
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to open customer portal";
+        window.location.href = data.url;
+        return { ok: true };
+      } catch {
+        const message = subscriptionErrorMessage(errors, null);
         setError(message);
         toast.error(message);
+        return { ok: false };
       } finally {
         setIsLoading(false);
       }
     },
-    [user]
+    [user, errors]
   );
+
+  // Resume a scheduled cancellation (owner's own subscription only, server-side).
+  const resumeSubscription = useCallback(async (): Promise<SubscriptionActionResult> => {
+    if (!user) return { ok: false, code: "authentication_required" };
+    setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("resume-subscription", {
+        body: {},
+      });
+      if (fnError) {
+        const code = await functionErrorCode(fnError);
+        const message = subscriptionErrorMessage(errors, code ?? "resume_unavailable");
+        setError(message);
+        toast.error(message);
+        return { ok: false, code: code ?? undefined };
+      }
+      toast.success(t.billing.resumed);
+      await checkSubscription();
+      return { ok: true, code: data?.code };
+    } catch {
+      toast.error(errors.resume_unavailable);
+      return { ok: false };
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, errors, t.billing.resumed, checkSubscription]);
 
   // Save payment context for post-payment restoration
   const savePaymentContext = useCallback(
@@ -310,6 +351,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     createCheckout,
     checkSubscription,
     openCustomerPortal,
+    resumeSubscription,
     savePaymentContext,
     restorePaymentContext,
   };
