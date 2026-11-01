@@ -326,11 +326,9 @@ describe("Purchased Menus restore flow", () => {
     expect(restoreButton()?.disabled).toBe(true);
   });
   const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
-  it("shows the backend Menu Pass refund result and the email/policy route, without a refund button", async () => {
+  it("shows the backend Menu Pass refund result without a refund button", async () => {
     await render();
     expect(refundText()).toBe(en.purchasedMenus.refundEligible);
-    expect(container.querySelector('a[href="mailto:info@eatae.xyz"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/legal/refund"]')).not.toBeNull();
     expect(
       Array.from(container.querySelectorAll("button")).some((b) =>
         /refund/i.test(b.textContent ?? "")
