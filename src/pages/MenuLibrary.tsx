@@ -2,6 +2,7 @@
 // Improve: Uses centralized useAuth hook and AppHeader component
 
 import { useState, useEffect } from "react";
+import { formatDate } from "@/lib/localeFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
