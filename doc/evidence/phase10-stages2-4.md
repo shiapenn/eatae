@@ -14,7 +14,7 @@ Deployed with existing `verify_jwt=true` plus in-code JWT verification:
 Both POST requests without authentication returned:
 
 ```json
-{"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization header"}
+{ "code": "UNAUTHORIZED_NO_AUTH_HEADER", "message": "Missing authorization header" }
 ```
 
 HTTP 401. Anonymous legacy JWT also rejected before either handler; OPTIONS preflights returned 200. No receipt lookup or deletion was invoked.

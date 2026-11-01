@@ -90,16 +90,28 @@ serve(async (req) => {
     let targetPriceId: string | null = null;
     let isIntervalDowngrade: boolean = false;
     let body: Record<string, unknown> = {};
-    try { body = await req.json(); } catch { /* General portal needs no body. */ }
-    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("invalid_request");
-    if (body.flowType != null && body.flowType !== "subscription_update" && body.flowType !== "subscription_cancel") throw new Error("invalid_flow");
-    if (body.subscriptionId != null && typeof body.subscriptionId !== "string") throw new Error("invalid_subscription");
+    try {
+      body = await req.json();
+    } catch {
+      /* General portal needs no body. */
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      throw new Error("invalid_request");
+    if (
+      body.flowType != null &&
+      body.flowType !== "subscription_update" &&
+      body.flowType !== "subscription_cancel"
+    )
+      throw new Error("invalid_flow");
+    if (body.subscriptionId != null && typeof body.subscriptionId !== "string")
+      throw new Error("invalid_subscription");
 
     try {
       if (body.returnUrl) {
         if (typeof body.returnUrl !== "string") throw new Error("invalid_return_url");
         const target = new URL(body.returnUrl);
-        if (target.origin !== origin || target.username || target.password) throw new Error("invalid_return_url");
+        if (target.origin !== origin || target.username || target.password)
+          throw new Error("invalid_return_url");
         returnUrl = target.toString();
       }
       if (body.flowType) {
@@ -109,7 +121,11 @@ serve(async (req) => {
         subscriptionId = body.subscriptionId as string;
       }
       if (flowType === "subscription_update") {
-        targetPriceId = portalTargetPrice(await loadBillingSettings(supabaseClient), body.tier, body.billingCycle);
+        targetPriceId = portalTargetPrice(
+          await loadBillingSettings(supabaseClient),
+          body.tier,
+          body.billingCycle
+        );
       }
       if (body.isIntervalDowngrade) {
         isIntervalDowngrade = body.isIntervalDowngrade === true;
@@ -138,9 +154,14 @@ serve(async (req) => {
     if (flowType === "subscription_update" && subscriptionId && targetPriceId) {
       // Get subscription to find the item ID
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-      const subscriptionCustomer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
+      const subscriptionCustomer =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer?.id;
       if (subscriptionCustomer !== customerId) throw new Error("subscription_not_owned");
-      const updateFields = stripeSubscriptionFields(subscription as unknown as Record<string, unknown>);
+      const updateFields = stripeSubscriptionFields(
+        subscription as unknown as Record<string, unknown>
+      );
       if (updateFields.cancelAtPeriodEnd || updateFields.cancelAt)
         throw new PortalError("resume_required", 409);
       const subscriptionItemId = subscription.items.data[0]?.id;
@@ -178,7 +199,10 @@ serve(async (req) => {
       }
     } else if (flowType === "subscription_cancel" && subscriptionId) {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-      const owner = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
+      const owner =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer?.id;
       if (owner !== customerId) throw new Error("subscription_not_owned");
       const fields = stripeSubscriptionFields(subscription as unknown as Record<string, unknown>);
       const current = resolveSubscriptionState({

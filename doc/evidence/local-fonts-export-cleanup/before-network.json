@@ -2,11 +2,7 @@
   "records": [
     {
       "route": "/",
-      "domains": [
-        "fonts.googleapis.com",
-        "fonts.gstatic.com",
-        "Lovable Cloud (backend/storage)"
-      ],
+      "domains": ["fonts.googleapis.com", "fonts.gstatic.com", "Lovable Cloud (backend/storage)"],
       "requests": [
         {
           "domain": "fonts.googleapis.com",
@@ -53,20 +49,12 @@
           "type": "image"
         }
       ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "menuTitle": [
-        "Eatae \u2014 Balanced Dining, Anywhere You Are"
-      ]
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "menuTitle": ["Eatae \u2014 Balanced Dining, Anywhere You Are"]
     },
     {
       "route": "/pricing",
-      "domains": [
-        "fonts.googleapis.com",
-        "fonts.gstatic.com",
-        "Lovable Cloud (backend/storage)"
-      ],
+      "domains": ["fonts.googleapis.com", "fonts.gstatic.com", "Lovable Cloud (backend/storage)"],
       "requests": [
         {
           "domain": "fonts.googleapis.com",
@@ -169,20 +157,12 @@
           "type": "fetch"
         }
       ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "menuTitle": [
-        "Choose Your Plan"
-      ]
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "menuTitle": ["Choose Your Plan"]
     },
     {
       "route": "/menu/cd61573e-2ac3-48d5-a43f-7dc298ca15cd",
-      "domains": [
-        "fonts.googleapis.com",
-        "fonts.gstatic.com",
-        "Lovable Cloud (backend/storage)"
-      ],
+      "domains": ["fonts.googleapis.com", "fonts.gstatic.com", "Lovable Cloud (backend/storage)"],
       "requests": [
         {
           "domain": "fonts.googleapis.com",
@@ -245,12 +225,8 @@
           "type": "fetch"
         }
       ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "menuTitle": [
-        "Menu Not Found"
-      ]
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "menuTitle": ["Menu Not Found"]
     }
   ],
   "errors": []

@@ -9,18 +9,12 @@
       }
     ],
     "errors": [],
-    "title": [
-      "Eatae \u2014 Balanced Dining, Anywhere You Are"
-    ],
-    "stamp": [
-      "Eatae \u00b7 20261030-phase10-v1"
-    ]
+    "title": ["Eatae \u2014 Balanced Dining, Anywhere You Are"],
+    "stamp": ["Eatae \u00b7 20261030-phase10-v1"]
   },
   {
     "route": "/pricing",
-    "domains": [
-      "Lovable Cloud (backend/storage)"
-    ],
+    "domains": ["Lovable Cloud (backend/storage)"],
     "fonts": [
       {
         "path": "/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2",
@@ -32,18 +26,12 @@
       }
     ],
     "errors": [],
-    "title": [
-      "Choose Your Plan"
-    ],
-    "stamp": [
-      "Eatae \u00b7 20261030-phase10-v1"
-    ]
+    "title": ["Choose Your Plan"],
+    "stamp": ["Eatae \u00b7 20261030-phase10-v1"]
   },
   {
     "route": "/menu/492b7adf-0957-4589-af8c-7f38b4ec71ed",
-    "domains": [
-      "Lovable Cloud (backend/storage)"
-    ],
+    "domains": ["Lovable Cloud (backend/storage)"],
     "fonts": [
       {
         "path": "/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2",
@@ -67,11 +55,7 @@
       }
     ],
     "errors": [],
-    "title": [
-      "Hearth of London Autumn"
-    ],
-    "stamp": [
-      "Eatae \u00b7 20261030-phase10-v1"
-    ]
+    "title": ["Hearth of London Autumn"],
+    "stamp": ["Eatae \u00b7 20261030-phase10-v1"]
   }
 ]

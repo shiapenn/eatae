@@ -21,10 +21,10 @@ account and showing as **Active**.
 
 Current correct DNS configuration for the `eatae.xyz` zone:
 
-| Type  | Name | Content                  | Proxy status |
-| ----- | ---- | ------------------------ | ------------ |
-| CNAME | @    | ibuildeatae.lovable.app  | Proxied      |
-| CNAME | www  | ibuildeatae.lovable.app  | Proxied      |
+| Type  | Name | Content                 | Proxy status |
+| ----- | ---- | ----------------------- | ------------ |
+| CNAME | @    | ibuildeatae.lovable.app | Proxied      |
+| CNAME | www  | ibuildeatae.lovable.app | Proxied      |
 
 If someone ever changes these back to the A record (`185.158.133.1`), the
 social previews will silently stop working again — the site will keep working,
@@ -161,7 +161,7 @@ time. About 5 minutes.
    - **Zone**: `eatae.xyz`
    - **Route**: `eatae.xyz/menu/*`
    - **Failure mode**: leave **Fail open**
-   Click **Add route**.
+     Click **Add route**.
 8. Repeat step 7 once more with the route `www.eatae.xyz/menu/*`.
 9. Self-check: open `https://eatae.xyz/menu` in a browser — the menu library
    must load normally. Open a menu from it — the menu must open normally.

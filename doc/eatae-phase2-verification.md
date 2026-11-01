@@ -5,6 +5,7 @@
 The selected ordinary-user account is signed in. Its real identity was verified against auth, confirmed different from the menu owner and confirmed non-admin before any checks. All shared-link, `menu-content`, admin-reader and direct REST recipe-read captures were re-run against the live deployment with this session and passed; no different account was substituted and no roles or subscriptions were changed.
 
 Two acceptance checks were added:
+
 1. **No non-owner path returns `input_data`.** Every non-owner capture (other-user and anonymous shared-menu/menu-content, both `menu-og` previews) was scanned and contains no `input_data`. The clone RPC response returns the clone's own safe input to the clone owner — an owner path — and contains only public whitelist fields.
 2. **Clones are built from the public whitelist only.** Migration 0013 constructs the clone input from public columns (location, date, diners, currency, language) with neutral defaults (budget 0, empty devices, empty special ingredient). Verified live: the source owner's input held budget 100 plus private fields (allergens, atmosphere, restrictions, cooking methods, custom preferences); the clone holds budget 0 and none of the private fields.
 
@@ -31,12 +32,12 @@ Administrator review/export is preserved through a separate verified JWT/adminis
 
 All named cases below are in `src/__tests__/resolver.test.ts` and passed:
 
-| Requested rule | Tests |
-| --- | --- |
+| Requested rule                                              | Tests                                                                                                                                   |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `past_due` and `canceled` become free immediately, no grace | `past_due is free immediately, even with a future paid period; no grace logic`; corresponding `canceled` case; status/menu/offer matrix |
-| Only `active` and `trialing` count | `only current active subscription grants subscriber access`; corresponding `trialing` case; status/menu/offer matrix |
-| Subscription offer off grants no tier benefits | `subscription toggle off grants no tier benefits and does not query subscription`; subscription-off matrix cases |
-| Existing Menu Pass remains honored with new sales off | `honors existing Menu Pass while new Menu Pass sales are off`; purchased-menu matrix cases |
+| Only `active` and `trialing` count                          | `only current active subscription grants subscriber access`; corresponding `trialing` case; status/menu/offer matrix                    |
+| Subscription offer off grants no tier benefits              | `subscription toggle off grants no tier benefits and does not query subscription`; subscription-off matrix cases                        |
+| Existing Menu Pass remains honored with new sales off       | `honors existing Menu Pass while new Menu Pass sales are off`; purchased-menu matrix cases                                              |
 
 `phase2Content.test.ts` exercises actual server projections, labeled bounded teaser, paid full recipes, and no recipe repository calls for anonymous/other shared viewers. These tests are now supplemented by real ordinary-user HTTP and browser captures.
 
@@ -44,18 +45,18 @@ All named cases below are in `src/__tests__/resolver.test.ts` and passed:
 
 The accompanying archive contains response status, selected response headers and exact response bodies. Request authorization, cookies, API keys and access tokens are omitted. Recipe-field assertions inspect payload content, not the resolver decision's string-valued `recipe` property.
 
-| Exit check | Capture | Observed result |
-| --- | --- | --- |
-| Real generation | `generate-menu.http` | HTTP 200; overview and menuId; no recipe objects |
-| Direct owner saved menu query | `owner-table-current.http` | HTTP 200; overview only |
-| Direct owner recipe table query | `owner-recipes.http` | HTTP 403; permission denied |
-| Anonymous shared endpoint | `anon-shared-menu.http` | HTTP 200; shared whitelist, no private input or recipe objects |
-| Anonymous shared browser content | `anon-shared-browser-content.http` | HTTP 200; content mode `none`, dishes empty |
-| Another logged-in user shared link | `other-user-shared-menu.http`, `other-user-menu-content.http`, `other-user-browser-content.http` | HTTP 200; shared whitelist; role shared_viewer, content mode none, dishes empty |
-| Free owner | `free-owner-content.http` | HTTP 200; mode `teaser`, `is_teaser: true`, bounded content |
-| Menu Pass owner | `paid-owner-content.http` | HTTP 200; mode `full`, full protected recipe |
-| Direct anon-key REST recipe attempt | `anon-rest-recipes.http` | HTTP 401; SQL permission-denied code 42501 |
-| Direct user-token REST recipe attempt | `owner-recipes.http` | HTTP 403; SQL permission-denied code 42501 |
+| Exit check                            | Capture                                                                                          | Observed result                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Real generation                       | `generate-menu.http`                                                                             | HTTP 200; overview and menuId; no recipe objects                                |
+| Direct owner saved menu query         | `owner-table-current.http`                                                                       | HTTP 200; overview only                                                         |
+| Direct owner recipe table query       | `owner-recipes.http`                                                                             | HTTP 403; permission denied                                                     |
+| Anonymous shared endpoint             | `anon-shared-menu.http`                                                                          | HTTP 200; shared whitelist, no private input or recipe objects                  |
+| Anonymous shared browser content      | `anon-shared-browser-content.http`                                                               | HTTP 200; content mode `none`, dishes empty                                     |
+| Another logged-in user shared link    | `other-user-shared-menu.http`, `other-user-menu-content.http`, `other-user-browser-content.http` | HTTP 200; shared whitelist; role shared_viewer, content mode none, dishes empty |
+| Free owner                            | `free-owner-content.http`                                                                        | HTTP 200; mode `teaser`, `is_teaser: true`, bounded content                     |
+| Menu Pass owner                       | `paid-owner-content.http`                                                                        | HTTP 200; mode `full`, full protected recipe                                    |
+| Direct anon-key REST recipe attempt   | `anon-rest-recipes.http`                                                                         | HTTP 401; SQL permission-denied code 42501                                      |
+| Direct user-token REST recipe attempt | `owner-recipes.http`                                                                             | HTTP 403; SQL permission-denied code 42501                                      |
 
 The paid capture used one clearly tagged synthetic ledger purchase, not a Stripe checkout. It was removed after each test; zero synthetic purchases remain. Actual payments/webhook fulfillment are Phase 4 work.
 
@@ -78,14 +79,14 @@ The export fix protects the supported download action: fresh access and atomic t
 
 ## Approved purge: inventory and afterwards
 
-| Table | Before | Immediately after cleanup |
-| --- | ---: | ---: |
-| saved_menus | 112 | 0 |
-| menu_feedback | 4 | 0 |
-| usage_counters | 3 | 0 |
-| payment_contexts | 0 | 0 |
-| menu_events | 0 | 0 |
-| menu_recipes | 0 | 0 |
+| Table            | Before | Immediately after cleanup |
+| ---------------- | -----: | ------------------------: |
+| saved_menus      |    112 |                         0 |
+| menu_feedback    |      4 |                         0 |
+| usage_counters   |      3 |                         0 |
+| payment_contexts |      0 |                         0 |
+| menu_events      |      0 |                         0 |
+| menu_recipes     |      0 |                         0 |
 
 Settings, settings history, option catalog/policy, roles and subscriptions were excluded: retained counts were 141 / 118 / 97 / 1 / 1 / 4. Profiles, unrelated feedback and waitlist were excluded too. The Cloud data tooling requires row deletion through its data tools rather than a schema migration. Menu-delete bookkeeping recreated three zeroed counters, which were subsequently removed. No repeat purge occurred.
 

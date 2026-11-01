@@ -49,7 +49,6 @@ export function PricingSection({
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const settings = useMonetizationSettings();
-  const isZh = language === "zh";
 
   // Default to annual billing
   const [isAnnual, setIsAnnual] = useState(true);

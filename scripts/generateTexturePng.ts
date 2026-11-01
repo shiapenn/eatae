@@ -39,35 +39,35 @@
  *   Documented inline in the TEXTURE_CONFIGS array below.
  */
 
-import * as fs   from "fs";
+import * as fs from "fs";
 import * as path from "path";
-import sharp     from "sharp";
+import sharp from "sharp";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface FbmConfig {
-  type:        "fbm";
-  octaves:     number;
+  type: "fbm";
+  octaves: number;
   persistence: number;
-  lacunarity:  number;
-  baseFreq:    number;
+  lacunarity: number;
+  baseFreq: number;
   /** Anisotropy: scale the y-axis frequency independently. Default 1.0. */
   freqScaleY?: number;
   /** Rotate the noise field by N degrees before sampling. */
   rotationDeg?: number;
   /** Output gamma curve (<1 brightens midtones, >1 darkens them). */
-  gamma:       number;
+  gamma: number;
 }
 
 interface WorleyConfig {
-  type:   "worley";
+  type: "worley";
   jitter: number;
-  gamma:  number;
+  gamma: number;
 }
 
 interface TextureConfig {
-  id:          string;
-  noise:       FbmConfig | WorleyConfig;
+  id: string;
+  noise: FbmConfig | WorleyConfig;
   /** Extra brightness boost applied after gamma (0–1 range scaling). */
   brightness?: number;
 }
@@ -98,10 +98,10 @@ function valueNoise(x: number, y: number): number {
   const ux = smoothstep(fx);
   const uy = smoothstep(fy);
 
-  const v00 = hash(ix,   iy);
-  const v10 = hash(ix+1, iy);
-  const v01 = hash(ix,   iy+1);
-  const v11 = hash(ix+1, iy+1);
+  const v00 = hash(ix, iy);
+  const v10 = hash(ix + 1, iy);
+  const v01 = hash(ix, iy + 1);
+  const v11 = hash(ix + 1, iy + 1);
 
   return lerp(lerp(v00, v10, ux), lerp(v01, v11, ux), uy);
 }
@@ -118,14 +118,11 @@ function tiledValueNoise(px: number, py: number, size: number, freq: number): nu
 }
 
 /** fBm: fractal Brownian motion, tileable. */
-function fbm(
-  px: number, py: number, size: number,
-  cfg: FbmConfig,
-): number {
+function fbm(px: number, py: number, size: number, cfg: FbmConfig): number {
   let value = 0;
   let amplitude = 1;
   let frequency = cfg.baseFreq;
-  let maxValue  = 0;
+  let maxValue = 0;
 
   const rad = ((cfg.rotationDeg ?? 0) * Math.PI) / 180;
   const cos = Math.cos(rad);
@@ -136,7 +133,7 @@ function fbm(
     const rx = px * cos - py * sin;
     const ry = (px * sin + py * cos) * (cfg.freqScaleY ?? 1);
 
-    value    += tiledValueNoise(rx, ry, size, frequency) * amplitude;
+    value += tiledValueNoise(rx, ry, size, frequency) * amplitude;
     maxValue += amplitude;
     amplitude *= cfg.persistence;
     frequency *= cfg.lacunarity;
@@ -146,13 +143,10 @@ function fbm(
 }
 
 /** Worley F2−F1 cellular noise, tileable. */
-function worley(
-  px: number, py: number, size: number,
-  cfg: WorleyConfig,
-): number {
+function worley(px: number, py: number, size: number, cfg: WorleyConfig): number {
   const freq = 6; // feature point density
-  const ix = Math.floor(px * freq / size);
-  const iy = Math.floor(py * freq / size);
+  const ix = Math.floor((px * freq) / size);
+  const iy = Math.floor((py * freq) / size);
 
   let f1 = Infinity;
   let f2 = Infinity;
@@ -163,13 +157,17 @@ function worley(
       const ny = iy + dy;
       const fx = (nx + hash(nx, ny * 7 + 1) * cfg.jitter) * (size / freq);
       const fy = (ny + hash(nx * 3 + 5, ny) * cfg.jitter) * (size / freq);
-      const d  = Math.hypot(px - fx, py - fy);
-      if (d < f1) { f2 = f1; f1 = d; }
-      else if (d < f2) { f2 = d; }
+      const d = Math.hypot(px - fx, py - fy);
+      if (d < f1) {
+        f2 = f1;
+        f1 = d;
+      } else if (d < f2) {
+        f2 = d;
+      }
     }
   }
 
-  return Math.min((f2 - f1) / (size / freq) * 2, 1);
+  return Math.min(((f2 - f1) / (size / freq)) * 2, 1);
 }
 
 // ─── PNG generation ───────────────────────────────────────────────────────────
@@ -216,31 +214,67 @@ async function generateTexturePng(cfg: TextureConfig): Promise<string> {
 const TEXTURE_CONFIGS: TextureConfig[] = [
   {
     id: "paper",
-    noise: { type: "fbm", octaves: 6, persistence: 0.55, lacunarity: 2.1, baseFreq: 0.04, gamma: 0.7 },
+    noise: {
+      type: "fbm",
+      octaves: 6,
+      persistence: 0.55,
+      lacunarity: 2.1,
+      baseFreq: 0.04,
+      gamma: 0.7,
+    },
     brightness: 1.6,
   },
   {
     id: "silk",
-    noise: { type: "fbm", octaves: 3, persistence: 0.35, lacunarity: 3.0, baseFreq: 0.12,
-             rotationDeg: 30, freqScaleY: 0.2, gamma: 0.85 },
+    noise: {
+      type: "fbm",
+      octaves: 3,
+      persistence: 0.35,
+      lacunarity: 3.0,
+      baseFreq: 0.12,
+      rotationDeg: 30,
+      freqScaleY: 0.2,
+      gamma: 0.85,
+    },
     brightness: 2.0,
   },
   {
     id: "stone",
-    noise: { type: "fbm", octaves: 4, persistence: 0.6, lacunarity: 1.8, baseFreq: 0.015, gamma: 0.9 },
+    noise: {
+      type: "fbm",
+      octaves: 4,
+      persistence: 0.6,
+      lacunarity: 1.8,
+      baseFreq: 0.015,
+      gamma: 0.9,
+    },
     brightness: 1.4,
   },
   {
     id: "bamboo",
-    noise: { type: "fbm", octaves: 2, persistence: 0.4, lacunarity: 2.5,
-             baseFreq: 0.02, freqScaleY: 6.0, gamma: 0.8 },
+    noise: {
+      type: "fbm",
+      octaves: 2,
+      persistence: 0.4,
+      lacunarity: 2.5,
+      baseFreq: 0.02,
+      freqScaleY: 6.0,
+      gamma: 0.8,
+    },
     brightness: 1.8,
   },
   {
     id: "water",
     // Radial-warped ripple: achieved by high y-anisotropy fBm
-    noise: { type: "fbm", octaves: 3, persistence: 0.45, lacunarity: 2.2,
-             baseFreq: 0.06, freqScaleY: 0.15, gamma: 0.75 },
+    noise: {
+      type: "fbm",
+      octaves: 3,
+      persistence: 0.45,
+      lacunarity: 2.2,
+      baseFreq: 0.06,
+      freqScaleY: 0.15,
+      gamma: 0.75,
+    },
     brightness: 2.0,
   },
   {
@@ -250,7 +284,14 @@ const TEXTURE_CONFIGS: TextureConfig[] = [
   },
   {
     id: "cloud",
-    noise: { type: "fbm", octaves: 5, persistence: 0.65, lacunarity: 1.9, baseFreq: 0.025, gamma: 0.6 },
+    noise: {
+      type: "fbm",
+      octaves: 5,
+      persistence: 0.65,
+      lacunarity: 1.9,
+      baseFreq: 0.025,
+      gamma: 0.6,
+    },
     brightness: 1.8,
   },
 ];
@@ -282,15 +323,12 @@ ${entries.join("\n")}
 };
 `;
 
-  const outPath = path.resolve(
-    process.cwd(),
-    "src/lib/pdf/texturePngData.generated.ts"
-  );
+  const outPath = path.resolve(process.cwd(), "src/lib/pdf/texturePngData.generated.ts");
   fs.writeFileSync(outPath, output, "utf8");
   console.log(`\nWrote ${TEXTURE_CONFIGS.length} textures to:\n  ${outPath}`);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
