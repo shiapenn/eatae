@@ -157,7 +157,7 @@ export function useMenuOutputActions({
         upgradeTriggers.triggerUpgrade("pdf_limit", { targetTier: "pro_host", menuId });
       } else {
         // Credit use and export log are one server transaction: a failure never uses a credit.
-        toast.error(t.exportPdf.failedNoCredit);
+        toast.error(t.exportFailures.failedNoCredit);
       }
       return false;
     }

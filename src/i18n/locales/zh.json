@@ -313,7 +313,9 @@
     "export": "导出",
     "carteBlanche": "全权委托",
     "totalPerPerson": "每人总计",
-    "generatedBy": "由 Eatae 生成",
+    "generatedBy": "由 Eatae 生成"
+  },
+  "exportFailures": {
     "recipesUnavailable": "无法加载此菜单的食谱，因此未生成 PDF，也未使用 PDF 额度。请重试。",
     "failedNoCredit": "PDF 导出失败，未使用 PDF 额度。请重试。"
   },

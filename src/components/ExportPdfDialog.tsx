@@ -247,7 +247,7 @@ export function ExportPdfDialog({
       if (menuId && loadRecipes) {
         const recipes = await loadRecipes().catch(() => null);
         if (!recipes) {
-          toast.error(t.exportPdf.recipesUnavailable);
+          toast.error(t.exportFailures.recipesUnavailable);
           return;
         }
         recipePages = buildRecipePagesHtml(menu.dishes, recipes, input.language);
