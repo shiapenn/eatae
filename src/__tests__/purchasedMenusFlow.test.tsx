@@ -40,6 +40,7 @@ vi.mock("@/components/Seo", () => ({ Seo: () => null }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
 const receipt: PurchasedMenu = {
   id: "receipt",
+  status: "paid",
   menu_id: "menu",
   amount_cents: 299,
   currency: "USD",
@@ -108,6 +109,10 @@ describe("Purchased Menus restore flow", () => {
         return chain;
       },
       eq: (name: string, value: string) => {
+        filters(name, value);
+        return chain;
+      },
+      in: (name: string, value: string[]) => {
         filters(name, value);
         return chain;
       },
@@ -251,7 +256,7 @@ describe("Purchased Menus restore flow", () => {
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith("menu_purchases");
     expect(select).toHaveBeenCalledWith(PURCHASED_MENU_SELECT);
     expect(filters).toHaveBeenCalledWith("user_id", "owner");
-    expect(filters).toHaveBeenCalledWith("status", "paid");
+    expect(filters).toHaveBeenCalledWith("status", ["paid", "refunded", "disputed"]);
   });
   it("failed permanent deletion retains the menu and purchase, without usage changes", async () => {
     mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
@@ -354,5 +359,67 @@ describe("Purchased Menus restore flow", () => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     });
     expect(refundText()).toBe(en.purchasedMenus.refundReasons.unavailable);
+  });
+  const sectionHeadings = () =>
+    Array.from(container.querySelectorAll("h2,h3")).map((node) => node.textContent);
+  const refundedRows = () =>
+    Array.from(container.querySelectorAll('[data-testid="refunded-purchase"]'));
+  it("has no separate Menu Pass refunds card but keeps one refund note inside Your purchased menus", async () => {
+    rows = [{ ...receipt, saved_menus: { ...receipt.saved_menus!, status: "saved" } }];
+    await render();
+    expect(sectionHeadings()).not.toContain("Menu Pass refunds");
+    expect("refundTitle" in en.purchasedMenus).toBe(false);
+    expect(container.querySelectorAll('a[href="/legal/refund"]')).toHaveLength(1);
+    expect(container.querySelectorAll('a[href="mailto:info@eatae.xyz"]')).toHaveLength(1);
+    expect(refundText()).toBe(en.purchasedMenus.refundEligible);
+  });
+  it("hides the Refunded purchases section when there are none", async () => {
+    await render();
+    expect(sectionHeadings()).not.toContain(en.purchasedMenus.refundedTitle);
+    expect(refundedRows()).toHaveLength(0);
+  });
+  it("lists a refunded purchase with its snapshot title, date, status, receipt and View Menu for an existing menu", async () => {
+    rows = [
+      {
+        ...receipt,
+        status: "refunded",
+        menu_title_snapshot: "Frost and Hearth",
+        saved_menus: { ...receipt.saved_menus!, menu_name: "Renamed", status: "saved" },
+      },
+    ];
+    await render();
+    expect(sectionHeadings()).toContain(en.purchasedMenus.refundedTitle);
+    const [row] = refundedRows();
+    expect(row.textContent).toContain("Frost and Hearth");
+    expect(row.textContent).toContain("10/01/2026");
+    expect(row.textContent).toContain("Refunded, access ended");
+    expect(row.querySelector('a[href="/menu/menu"]')?.textContent).toContain("View Menu");
+    expect(row.textContent).toContain(en.purchasedMenus.receipt);
+    // Not an active purchase: the active card keeps its empty text.
+    expect(container.textContent).toContain(en.purchasedMenus.activeEmpty);
+    expect(row.querySelector('[data-testid="menu-pass-refund"]')).toBeNull();
+  });
+  it("keeps a refunded purchase whose menu was deleted, without a View Menu button", async () => {
+    rows = [{ ...receipt, status: "refunded", menu_id: null, saved_menus: null }];
+    await render();
+    const [row] = refundedRows();
+    expect(row.textContent).toContain("Frost on Bough");
+    expect(row.querySelector('a[href^="/menu/"]')).toBeNull();
+  });
+  it("shows Disputed for a disputed purchase", async () => {
+    rows = [{ ...receipt, status: "disputed" }];
+    await render();
+    expect(refundedRows()[0].textContent).toContain("Disputed");
+  });
+  it("shows the refunded section in Chinese", async () => {
+    mocks.language = "zh";
+    rows = [{ ...receipt, status: "refunded" }];
+    await render();
+    // Copy comes from the mocked bundle; the Chinese bundle must carry the same keys.
+    const zh = (await import("@/i18n/locales/zh.json")).default;
+    expect(zh.purchasedMenus.refundedTitle).toBe("已退款的购买");
+    expect(zh.purchasedMenus.refundedStatus).toBe("已退款，访问权限已终止");
+    expect(zh.purchasedMenus.disputedStatus).toBe("争议中");
+    expect(refundedRows()[0].textContent).toContain("2026/10/01");
   });
 });
