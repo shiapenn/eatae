@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePurchasedMenus, purchasedMenusKey } from "@/hooks/usePurchasedMenus";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
+import { RefundRequestNote } from "@/components/pricing/RefundRequestNote";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { menuLibraryKey } from "@/hooks/useMenuLibrary";
@@ -313,6 +314,7 @@ export default function AccountPurchasedMenus() {
             ) : (
               <p className="text-sm text-stone">{copy.activeEmpty}</p>
             )}
+            {purchases.length > 0 && <RefundRequestNote className="text-sm" />}
           </AccountSection>
           <AccountSection>
             <div className="flex items-center gap-2">

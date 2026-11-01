@@ -325,9 +325,11 @@ describe("Purchased Menus restore flow", () => {
     expect(restoreButton()?.disabled).toBe(true);
   });
   const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
-  it("shows the backend Menu Pass refund result without a refund button", async () => {
+  it("shows the backend Menu Pass refund result and the email/policy route, without a refund button", async () => {
     await render();
     expect(refundText()).toBe(en.purchasedMenus.refundEligible);
+    expect(container.querySelector('a[href="mailto:info@eatae.xyz"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/legal/refund"]')).not.toBeNull();
     expect(
       Array.from(container.querySelectorAll("button")).some((b) =>
         /refund/i.test(b.textContent ?? "")
@@ -362,12 +364,13 @@ describe("Purchased Menus restore flow", () => {
     Array.from(container.querySelectorAll("h2,h3")).map((node) => node.textContent);
   const refundedRows = () =>
     Array.from(container.querySelectorAll('[data-testid="refunded-purchase"]'));
-  it("has no refund-request note or links inside Your purchased menus", async () => {
+  it("has no separate Menu Pass refunds card but keeps one refund note inside Your purchased menus", async () => {
     rows = [{ ...receipt, saved_menus: { ...receipt.saved_menus!, status: "saved" } }];
     await render();
     expect(sectionHeadings()).not.toContain("Menu Pass refunds");
-    expect(container.querySelectorAll('a[href="/legal/refund"]')).toHaveLength(0);
-    expect(container.querySelectorAll('a[href="mailto:info@eatae.xyz"]')).toHaveLength(0);
+    expect("refundTitle" in en.purchasedMenus).toBe(false);
+    expect(container.querySelectorAll('a[href="/legal/refund"]')).toHaveLength(1);
+    expect(container.querySelectorAll('a[href="mailto:info@eatae.xyz"]')).toHaveLength(1);
     expect(refundText()).toBe(en.purchasedMenus.refundEligible);
   });
   it("hides the Refunded purchases section when there are none", async () => {
