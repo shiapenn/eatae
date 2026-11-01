@@ -12,6 +12,7 @@ import zh from "@/i18n/locales/zh.json";
 import { USAGE_LIMITS } from "@/config/usageLimits";
 import { getAnnualSavings, getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
 import { fillCopy, formatDate, formatMoney } from "@/lib/localeFormat";
+import CheckoutReturn from "@/pages/CheckoutReturn";
 
 export const GUARDED_FILES = [
   "src/pages/AccountBilling.tsx",
@@ -200,7 +201,7 @@ describe("rendered copy comes from locale + plan data", () => {
             {},
             createElement(Route, {
               path: "/checkout/return",
-              element: createElement((await import("@/pages/CheckoutReturn")).default),
+              element: createElement(CheckoutReturn),
             })
           )
         )
