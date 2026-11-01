@@ -110,27 +110,6 @@ serve(async (req) => {
     // Refund safety net: subscriptions with a refund record never grant paid access again
     // (even when Stripe still reports them active, e.g. after a missed webhook).
     const refundedIds = await refundedSubscriptionIds(supabaseClient, user.id);
-    const { data: latestRefundRows } = await supabaseClient
-      .from("subscription_refunds")
-      .select(
-        "tier, billing_cycle, amount_paid_cents, amount_refunded_cents, currency, paid_at, refunded_at, receipt_url"
-      )
-      .eq("user_id", user.id)
-      .order("refunded_at", { ascending: false })
-      .limit(1);
-    const latest = latestRefundRows?.[0];
-    const refund = latest
-      ? {
-          tier: latest.tier,
-          billingCycle: latest.billing_cycle,
-          amountPaidCents: latest.amount_paid_cents,
-          amountRefundedCents: latest.amount_refunded_cents,
-          currency: latest.currency,
-          paidAt: latest.paid_at,
-          refundedAt: latest.refunded_at,
-          receiptUrl: latest.receipt_url,
-        }
-      : null;
 
     // Optional body params for menu checkout reconciliation
     const body = await req.json().catch(() => ({}));
@@ -308,8 +287,7 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
-          refunded: refund !== null,
-          refund,
+          refunded: refundedIds.size > 0,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -378,8 +356,7 @@ serve(async (req) => {
           cancelAtPeriodEnd: false,
           menuUnlocked,
           reconciledMenuId,
-          refunded: refund !== null,
-          refund,
+          refunded: refundedIds.size > 0,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -487,8 +464,7 @@ serve(async (req) => {
         subscriptionId: activeSubscription.id,
         menuUnlocked,
         reconciledMenuId,
-        refunded: refund !== null,
-        refund,
+        refunded: refundedIds.size > 0,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
