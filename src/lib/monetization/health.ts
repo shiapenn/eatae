@@ -1,3 +1,4 @@
+import { planCopyValues } from "@/i18n/planCopy";
 /**
  * Monetization Health Checks & Diagnostics (Phase 7).
  *
@@ -40,6 +41,8 @@ export function validatePlaceholders(
 
   return { valid: true };
 }
+
+const PLAN_COPY_KEYS = Object.keys(planCopyValues("en"));
 
 export function runHealthDiagnostics(settings: Setting[]): HealthCheckItem[] {
   const index = new Map(settings.map((s) => [s.key, s]));
@@ -102,7 +105,8 @@ export function runHealthDiagnostics(settings: Setting[]): HealthCheckItem[] {
     }
 
     const constraints = s.constraints as { placeholders?: string[] } | null;
-    const allowed = constraints?.placeholders ?? [];
+    // Plan-fact placeholders are filled from plan data by the translation loader.
+    const allowed = [...(constraints?.placeholders ?? []), ...PLAN_COPY_KEYS];
 
     if (val.en) {
       const v = validatePlaceholders(val.en, allowed);

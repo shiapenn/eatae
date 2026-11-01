@@ -14,6 +14,10 @@ import { PREFERENCE_ITEMS } from "../../src/data/preferences/items";
 import en from "../../src/i18n/locales/en.json";
 import zh from "../../src/i18n/locales/zh.json";
 import defaults from "../../src/data/monetization/launch-defaults.json";
+import { planCopyValues } from "../../src/i18n/planCopy";
+
+/** Plan-fact placeholders the translation loader fills from plan data. */
+const PLAN_COPY_KEYS = Object.keys(planCopyValues("en"));
 
 export interface SettingSeed {
   key: string;
@@ -134,7 +138,10 @@ export function buildSeeds() {
         `copy.trigger.${id}.${field}`,
         "text_i18n",
         { en: english, zh: chinese },
-        { max_length: 4000, placeholders: ["price", "limit", "tier", "count", "date"] }
+        {
+          max_length: 4000,
+          placeholders: ["price", "limit", "tier", "count", "date", ...PLAN_COPY_KEYS],
+        }
       );
     }
   }
@@ -171,6 +178,7 @@ export function buildSeeds() {
               "billingCycle",
               "remaining",
               "resetDate",
+              ...PLAN_COPY_KEYS,
             ],
           }
         );

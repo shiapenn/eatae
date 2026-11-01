@@ -44,7 +44,6 @@ export default {
     const match = matchRoute(url.pathname);
     if (!match) return passthrough(request);
 
-
     const { route, params } = match;
 
     try {

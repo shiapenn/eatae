@@ -7,7 +7,11 @@
  * the prompt is never empty when `hasAny`.
  */
 
-import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  assert,
+  assertEquals,
+  assertStringIncludes,
+} from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { getSystemPrompt, getUserPrompt, sanitizeForPrompt } from "../prompt-engineer.ts";
 import type { MenuInput } from "../types.ts";
 

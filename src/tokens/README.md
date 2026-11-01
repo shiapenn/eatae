@@ -39,7 +39,9 @@ primitives.css        → semantic (index.css)        → component (Tailwind / 
 3. Expose it in `tailwind.config.ts`:
    ```ts
    colors: {
-     info: { DEFAULT: "hsl(var(--info))" }
+     info: {
+       DEFAULT: "hsl(var(--info))";
+     }
    }
    ```
 4. Use in components: `bg-info text-info-foreground`.
@@ -123,5 +125,5 @@ the design scale cannot model:
   layer is documented as a standalone primitive system (literal hex required
   by html2canvas/jsPDF).
 
-Any *new* arbitrary-value escape outside these categories is debt and must
+Any _new_ arbitrary-value escape outside these categories is debt and must
 be tokenized before merge.

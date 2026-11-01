@@ -73,6 +73,67 @@ function strings(value: unknown, path: string): Array<[string, string]> {
     : [];
 }
 
+/** Pricing page, plan cards, change-plan and upgrade pop-ups: same rules. */
+export const PRICING_FILES = [
+  "src/components/pricing/PaywallModal.tsx",
+  "src/components/pricing/PricingSection.tsx",
+  "src/components/pricing/PricingCard.tsx",
+  "src/components/pricing/CheckoutCard.tsx",
+  "src/components/pricing/ChangePlanModal.tsx",
+  "src/components/pricing/UpgradeModal.tsx",
+  "src/config/planOptions.ts",
+];
+const PRICING_SECTIONS = [
+  "pricing",
+  "changePlan",
+  "upgradeTriggers",
+  "upgrade",
+  "paywallOffer",
+  "menuPassOffer",
+] as const;
+
+describe("Pricing UI guard: plan numbers come only from plan data", () => {
+  for (const file of PRICING_FILES)
+    it(`${file} has no raw colors, inline text or hardcoded limits`, () => {
+      expect(sourceViolations(readFileSync(file, "utf8"))).toEqual([]);
+    });
+
+  it("pricing/upgrade locale sections hold no limit numbers or prices (EN and ZH)", () => {
+    for (const [name, bundle] of [
+      ["en", en],
+      ["zh", zh],
+    ] as const)
+      for (const section of PRICING_SECTIONS)
+        for (const [path, text] of strings(bundle[section], `${name}.${section}`))
+          for (const [rule, pattern] of LIMIT_RULES)
+            expect(pattern.test(text), `${path}: ${rule}: ${text}`).toBe(false);
+  });
+
+  it("the loader fills plan placeholders from USAGE_LIMITS and TIER_CONFIGS", async () => {
+    const { applyPlanCopy } = await import("@/i18n/planCopy");
+    const filled = applyPlanCopy(en, "en");
+    const home = getTierConfig("home_chef");
+    expect(filled.pricing.features.homeChefMenusPerWeek).toBe(
+      `${USAGE_LIMITS.home_chef.weeklyMenuLimit} menu generations/week`
+    );
+    expect(filled.pricing.features.proHostCleanPdfs).toBe(
+      `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports/week`
+    );
+    expect(filled.changePlan.tipsFreeToHomeChefMonthly).toContain(
+      formatMoney(home.monthlyPrice, PLAN_PRICE_CURRENCY, "en")
+    );
+    expect(filled.changePlan.tipsHomeChefAnnualToProAnnual).toContain("{date}");
+    const zhFilled = applyPlanCopy(zh, "zh");
+    expect(zhFilled.upgrade.freeMenuLimit.description).toContain(
+      String(USAGE_LIMITS.free.weeklyMenuLimit)
+    );
+    const leftovers = strings(filled, "en").filter(([, text]) =>
+      /\{(?:free|homeChef|proHost)[A-Za-z]*\}/.test(text)
+    );
+    expect(leftovers).toEqual([]);
+  });
+});
+
 describe("Billing UI guard: tokens, locale text and plan data only", () => {
   for (const file of GUARDED_FILES)
     it(`${file} has no raw colors, inline text or hardcoded limits`, () => {

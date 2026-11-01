@@ -14,10 +14,7 @@
  */
 
 export type EnforcementLevel =
-  | "hardConstraint"
-  | "warning"
-  | "softPreference"
-  | "temporalConstraint";
+  "hardConstraint" | "warning" | "softPreference" | "temporalConstraint";
 
 export interface PreferenceCategory {
   id: string;

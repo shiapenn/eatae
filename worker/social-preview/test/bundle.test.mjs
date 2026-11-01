@@ -70,7 +70,10 @@ res = await get(
   `/menu/${MENU_ID}`,
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/128 Safari/537.36"
 );
-check("browser passthrough", passthroughHits === before + 1 && !res.headers.get("x-social-preview"));
+check(
+  "browser passthrough",
+  passthroughHits === before + 1 && !res.headers.get("x-social-preview")
+);
 
 // 4. bot on an unregistered route -> passthrough
 const before2 = passthroughHits;

@@ -2,49 +2,27 @@
   "records": [
     {
       "route": "/",
-      "domains": [
-        "Lovable Cloud (backend/storage)"
-      ],
-      "localFonts": [
-        "/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2"
-      ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "title": [
-        "Eatae \u2014 Balanced Dining, Anywhere You Are"
-      ]
+      "domains": ["Lovable Cloud (backend/storage)"],
+      "localFonts": ["/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2"],
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "title": ["Eatae \u2014 Balanced Dining, Anywhere You Are"]
     },
     {
       "route": "/pricing",
-      "domains": [
-        "Lovable Cloud (backend/storage)"
-      ],
+      "domains": ["Lovable Cloud (backend/storage)"],
       "localFonts": [
         "/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2",
         "/fonts/noto-serif-sc/noto-serif-sc-87-wght-normal.woff2"
       ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "title": [
-        "Choose Your Plan"
-      ]
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "title": ["Choose Your Plan"]
     },
     {
       "route": "/menu/cd61573e-2ac3-48d5-a43f-7dc298ca15cd",
-      "domains": [
-        "Lovable Cloud (backend/storage)"
-      ],
-      "localFonts": [
-        "/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2"
-      ],
-      "stamp": [
-        "Eatae \u00b7 20261030-phase10-v1"
-      ],
-      "title": [
-        "Menu Not Found"
-      ]
+      "domains": ["Lovable Cloud (backend/storage)"],
+      "localFonts": ["/fonts/cormorant-garamond/cormorant-garamond-latin-wght-normal.woff2"],
+      "stamp": ["Eatae \u00b7 20261030-phase10-v1"],
+      "title": ["Menu Not Found"]
     }
   ],
   "errors": []

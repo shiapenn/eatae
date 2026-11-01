@@ -12,7 +12,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Check } from "lucide-react";
 import { PricingCard } from "./PricingCard";
-import { TIER_CONFIGS, SubscriptionTier, Subscription } from "@/types/subscription";
+import {
+  TIER_CONFIGS,
+  SubscriptionTier,
+  Subscription,
+  getTierConfig,
+  PLAN_PRICE_CURRENCY,
+} from "@/types/subscription";
+import { fillCopy, formatMoney } from "@/lib/localeFormat";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
@@ -42,7 +49,6 @@ export function PricingSection({
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const settings = useMonetizationSettings();
-  const isZh = language === "zh";
 
   // Default to annual billing
   const [isAnnual, setIsAnnual] = useState(true);
@@ -53,7 +59,8 @@ export function PricingSection({
     currentSubscription?.billingCycle === "monthly" &&
     currentTier !== "free";
 
-  const menuPassDisplayName = settings.menuPassDisplayName[isZh ? "zh" : "en"] || "À la Carte";
+  const menuPassDisplayName =
+    settings.menuPassDisplayName[language === "zh" ? "zh" : "en"] || "À la Carte";
   const menuPassPriceFormatted = formatMoney(
     settings.menuPassPriceCents / 100,
     PLAN_PRICE_CURRENCY,
@@ -81,15 +88,13 @@ export function PricingSection({
             <h3 className="text-xl font-serif text-gold font-medium">{menuPassDisplayName}</h3>
 
             <div className="inline-flex items-center gap-2">
-              <span className="text-sm text-stone">
-                {t.menuPassOffer.subtitle}
-              </span>
+              <span className="text-sm text-stone">{t.menuPassOffer.subtitle}</span>
               <span className="inline-flex items-center text-xs bg-gold/15 text-gold border border-gold/30 px-2.5 py-0.5 rounded-full font-medium">
                 {t.menuPassOffer.lifetime}
               </span>
             </div>
 
-            {/* Price matching $79/year text-4xl font-serif text-charcoal styling */}
+            {/* Price uses the same text-4xl serif styling as the plan cards */}
             <div className="flex items-baseline justify-center gap-1 my-2">
               <span className="text-4xl font-serif text-charcoal">{menuPassPriceFormatted}</span>
               <span className="text-stone text-sm">/{t.menuPassOffer.perMenu}</span>
@@ -99,15 +104,11 @@ export function PricingSection({
             <ul className="text-left space-y-2.5 my-3 max-w-md mx-auto">
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitRecipes}
-                </span>
+                <span>{t.menuPassOffer.benefitRecipes}</span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitPdf}
-                </span>
+                <span>{t.menuPassOffer.benefitPdf}</span>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
@@ -115,9 +116,7 @@ export function PricingSection({
               </li>
               <li className="flex items-start gap-2.5 text-sm text-charcoal/85">
                 <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>
-                  {t.menuPassOffer.benefitPermanent}
-                </span>
+                <span>{t.menuPassOffer.benefitPermanent}</span>
               </li>
             </ul>
 
@@ -134,9 +133,7 @@ export function PricingSection({
                   }
                 }}
               >
-                {isAuthenticated
-                  ? t.menuPassOffer.unlockSaved
-                  : t.menuPassOffer.createFirst}
+                {isAuthenticated ? t.menuPassOffer.unlockSaved : t.menuPassOffer.createFirst}
               </Button>
             </div>
           </div>
@@ -183,15 +180,11 @@ export function PricingSection({
           >
             <Sparkles className="h-4 w-4 text-gold" />
             <AlertDescription className="text-charcoal">
-              <span className="font-medium">
-                {t.pricing?.switchToAnnual || "Switch to annual billing"}
-              </span>{" "}
+              <span className="font-medium">{t.pricing?.switchToAnnual}</span>{" "}
               {fillCopy(t.pricing.andSave18, {
-                percent: getTierConfig(currentTier).annualSavingsPercent,
+                percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
               })}{" "}
-              {currentTier === "home_chef"
-                ? t.pricing?.tiers?.homeChef || "Home Chef"
-                : t.pricing?.tiers?.proHost || "Pro Host"}{" "}
+              {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
               {t.pricing?.subscription || "subscription"}.
               {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
             </AlertDescription>
@@ -257,8 +250,7 @@ export function PricingSection({
         {/* Upgrade/Downgrade Note */}
         {!compact && settings.subscriptionEnabled && (
           <p className="text-center text-sm text-muted-foreground mt-6 max-w-2xl mx-auto">
-            {t.pricing.upgradeDowngradeNote ||
-              "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then."}
+            {t.pricing.upgradeDowngradeNote}
           </p>
         )}
 

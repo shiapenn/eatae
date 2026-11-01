@@ -3,9 +3,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { PaywallModal } from "@/components/pricing/PaywallModal";
 
-vi.mock("@/i18n/LanguageContext", () => ({
-  useLanguage: () => ({ language: "en" }),
-}));
+vi.mock("@/i18n/LanguageContext", async () => {
+  const en = (await import("@/i18n/locales/en.json")).default;
+  const { applyPlanCopy } = await import("@/i18n/planCopy");
+  const t = applyPlanCopy(en, "en");
+  return { useLanguage: () => ({ language: "en", t }) };
+});
 
 vi.mock("@/hooks/useMonetizationSettings", () => ({
   useMonetizationSettings: () => ({

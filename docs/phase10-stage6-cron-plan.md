@@ -9,7 +9,6 @@
 - Unused Vault secret `eatae_export_cron_secret` deleted.
 - Rollback: `cron.unschedule('eatae-export-cleanup')`; the code table/functions are inert without the job.
 
-
 ## Execution — 2026-11-01 (GO STAGE 6)
 
 - Dry runs (exact predicates, no dry-run parameter exists): purge 0 menus (0 soft-deleted); expiry 0 of 1 pending (22.6 h old, eligible at 48 h).

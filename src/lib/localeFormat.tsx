@@ -36,9 +36,14 @@ export function renderCopy(template: string, values: Record<string, ReactNode>):
 }
 
 export function formatMoney(amount: number, currency: string, language: string): string {
-  return new Intl.NumberFormat(intlLocale(language), { style: "currency", currency }).format(
-    amount
-  );
+  // Whole amounts show no cents ($79), others show two decimals ($7.99).
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat(intlLocale(language), {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
 }
 
 export function formatDate(

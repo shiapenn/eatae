@@ -6,7 +6,9 @@ export function billingIdViolations(files: Array<{ path: string; source: string 
     .filter(
       ({ path, source }) =>
         !/(?:^|\/)__tests__\//.test(path) &&
-        /(?:["'`]\s*(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+["'`]|\b(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+\s*:)/.test(source)
+        /(?:["'`]\s*(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+["'`]|\b(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+\s*:)/.test(
+          source
+        )
     )
     .map(({ path }) => path);
 }
