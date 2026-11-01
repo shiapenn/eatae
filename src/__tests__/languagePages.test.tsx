@@ -158,7 +158,9 @@ describe("page language round trips", () => {
         await mount("/pricing", Pricing);
         const translations = await loadTranslations(language);
         const links = Array.from(
-          container.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="plans-heading"] a')
+          container.querySelectorAll<HTMLAnchorElement>(
+            'section[aria-labelledby="plans-heading"] a'
+          )
         ).filter((link) => link.textContent === translations.pricing.view30DayRefundPolicy);
         expect(links).toHaveLength(2);
         for (const link of links) {
