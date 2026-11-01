@@ -22,7 +22,8 @@ function load(
   file: string,
   stripe: Record<string, unknown>,
   users: Record<string, string>,
-  row?: unknown
+  row?: unknown,
+  refunded: string[] = []
 ) {
   let handler: Handler | undefined;
   const capture = (fn: Handler) => {
@@ -83,6 +84,10 @@ function load(
       if (id.endsWith("subscription-resume.ts")) return resumeCore;
       if (id.endsWith("billing-settings.ts")) return { loadBillingSettings: async () => ({}) };
       if (id.endsWith("portal-selection.ts")) return { portalTargetPrice: () => "price_x" };
+      if (id.endsWith("subscription-refund.ts"))
+        return {
+          subscriptionHasRefund: async (_db: unknown, sid: string) => refunded.includes(sid),
+        };
       throw new Error(`Unexpected import ${id}`);
     },
   });
@@ -207,7 +212,7 @@ describe("resume-subscription handler", () => {
     );
     const first = await handler(post({}));
     expect(first.status).toBe(200);
-    expect(await first.json()).toMatchObject({ code: "resumed", version: "phase10-v4" });
+    expect(await first.json()).toMatchObject({ code: "resumed", version: "phase10-v6" });
     expect(rowUpdates[0]).toMatchObject({ cancel_at_period_end: false, cancel_at: null });
     stripe.subscriptions.update.mockClear();
     const again = await handler(post({}));
@@ -241,5 +246,37 @@ describe("resume-subscription handler", () => {
     const res = await handler(post({}));
     expect(res.status).toBe(403);
     expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+  it("a refunded subscription is never resumed (409 subscription_refunded, no Stripe call)", async () => {
+    const stripe = resumeStripe(scheduled);
+    const { handler } = load(
+      "supabase/functions/resume-subscription/index.ts",
+      stripe,
+      { "owner-token": "owner" },
+      ownRow,
+      ["sub_1"]
+    );
+    const res = await handler(post({}));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "subscription_refunded" });
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("customer-portal: refunded subscription", () => {
+  it("offers no cancel or change-plan flow (409 subscription_refunded, no portal session)", async () => {
+    const stripe = portalStripe({ ...scheduled, cancel_at_period_end: false, cancel_at: null });
+    const { handler } = load(
+      "supabase/functions/customer-portal/index.ts",
+      stripe,
+      { "owner-token": "owner" },
+      undefined,
+      ["sub_1"]
+    );
+    const res = await handler(post(cancelBody));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "subscription_refunded" });
+    expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
   });
 });

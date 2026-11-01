@@ -10,8 +10,9 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { resumeOwnSubscription } from "../_shared/payments/subscription-resume.ts";
+import { subscriptionHasRefund } from "../_shared/payments/subscription-refund.ts";
 
-const FUNCTION_VERSION = "phase10-v4";
+const FUNCTION_VERSION = "phase10-v6";
 
 Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
@@ -68,6 +69,7 @@ Deno.serve(async (req) => {
             id,
             params as Stripe.SubscriptionUpdateParams
           )) as unknown as Record<string, unknown>,
+        hasRefund: (subscriptionId) => subscriptionHasRefund(db, subscriptionId),
         persist: async (id, subscriptionId, fields) => {
           const { error } = await db
             .from("subscriptions")

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   language: "en" as "en" | "zh",
   subscription: null as Record<string, unknown> | null,
   stripeStatus: null as Record<string, unknown> | null,
+  refunds: [] as Array<Record<string, unknown>>,
   openCustomerPortal: vi.fn(),
   resumeSubscription: vi.fn(),
   checkSubscription: vi.fn(),
@@ -39,6 +40,9 @@ vi.mock("@/hooks/useSubscription", () => ({
 }));
 vi.mock("@/hooks/useRefundEligibility", () => ({
   useRefundEligibility: () => ({ data: null, isError: false }),
+}));
+vi.mock("@/hooks/useSubscriptionRefunds", () => ({
+  useSubscriptionRefunds: () => ({ refunds: mocks.refunds, error: false, reload: vi.fn() }),
 }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
@@ -92,6 +96,18 @@ const STATES = {
   ended: { row: { ...paidRow, tier: "free", status: "canceled" }, stripe: null },
   free: { row: { ...paidRow, tier: "free", currentPeriodEnd: null }, stripe: null },
 } as const;
+const REFUND = {
+  charge_id: "ch_1",
+  stripe_subscription_id: "sub_1",
+  tier: "home_chef",
+  billing_cycle: "monthly",
+  amount_paid_cents: 799,
+  amount_refunded_cents: 400,
+  currency: "USD",
+  paid_at: "2026-11-01T06:55:49.000Z",
+  refunded_at: "2026-11-01T10:00:00.000Z",
+  receipt_url: "https://pay.stripe.com/receipts/x",
+};
 
 describe("Billing plan card by subscription state", () => {
   let root: Root;
@@ -200,6 +216,51 @@ describe("Billing plan card by subscription state", () => {
             if (name === "ended") expect(container.textContent).toContain(t.billing.canceledTitle);
           }
         });
+
+  // Refund: Stripe still reports the subscription active and the stored row is stale (missed
+  // webhook) -> the card still shows Free, with no renewal/Cancel/Resume/Change Plan.
+  for (const language of ["en", "zh"] as const)
+    for (const width of [375, 1280])
+      it(`${language} ${width}px: refunded subscription shows Free plus the refund record`, async () => {
+        Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+        mocks.language = language;
+        mocks.subscription = paidRow;
+        mocks.stripeStatus = null;
+        mocks.refunds = [REFUND];
+        const t = language === "zh" ? zh : en;
+        try {
+          await render();
+          expect(card().dataset.state).toBe("ended");
+          expect(card().textContent).toContain(t.pricing.tiers.free);
+          expect(container.querySelector('[data-testid="plan-status"]')).toBeNull();
+          expect(button(t.cancellation.title)).toBeUndefined();
+          expect(button(t.billing.resume)).toBeUndefined();
+          expect(button(t.changePlan.title)).toBeUndefined();
+          expect(button(t.billing.reactivate)?.disabled).toBe(false);
+          const record = container.querySelector(
+            '[data-testid="subscription-refund-record"]'
+          ) as HTMLElement;
+          expect(record).not.toBeNull();
+          const money = (cents: number) =>
+            new Intl.NumberFormat(language === "zh" ? "zh-CN" : "en-US", {
+              style: "currency",
+              currency: "USD",
+            }).format(cents / 100);
+          expect(record.textContent).toContain(
+            fillCopy(t.billing.refundAmount, { refunded: money(400), paid: money(799) })
+          );
+          expect(record.textContent).toContain(t.billing.refundStatus);
+          expect(record.textContent).toContain(t.pricing.tiers.homeChef);
+          expect(record.textContent).toContain(t.billing.cycleMonthly);
+          expect(record.textContent).toContain(
+            language === "zh" ? "2026年11月1日" : "November 1, 2026"
+          );
+          expect(record.textContent).not.toMatch(/\{\w+\}/);
+          expect(record.querySelector('a[href^="https://pay.stripe.com/"]')).not.toBeNull();
+        } finally {
+          mocks.refunds = [];
+        }
+      });
 
   it("Resume calls the resume action and re-reads the state", async () => {
     mocks.language = "en";

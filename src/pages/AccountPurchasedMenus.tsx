@@ -1,6 +1,6 @@
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { useEffect, useState } from "react";
-import { formatDate } from "@/lib/localeFormat";
+import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, RotateCcw, ArrowRight, ShoppingBag, Archive, ReceiptText } from "lucide-react";
@@ -167,6 +167,14 @@ export default function AccountPurchasedMenus() {
             {purchaseDate(row.created_at, language)} •{" "}
             {purchaseAmount(row.amount_cents, row.currency, language)}
           </p>
+          {row.status === "refunded" && typeof row.refunded_amount_cents === "number" && (
+            <p className="text-xs text-stone" data-testid="refunded-amount">
+              {fillCopy(copy.refundedAmount, {
+                refunded: purchaseAmount(row.refunded_amount_cents, row.currency, language),
+                paid: purchaseAmount(row.amount_cents, row.currency, language),
+              })}
+            </p>
+          )}
         </div>
         <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
           {copy[revokedStatusKey(row)]}

@@ -28,6 +28,8 @@ interface StripeSubscriptionStatus {
   state?: SubscriptionDisplayState;
   status?: string;
   subscriptionId?: string; // Stripe subscription ID for portal flows
+  /** A refund record exists; with `subscribed: false` the plan shows as Free. */
+  refunded?: boolean;
 }
 
 interface UseStripeSubscriptionReturn {
@@ -110,6 +112,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         state: data.state,
         status: data.status,
         subscriptionId: data.subscriptionId || undefined,
+        refunded: data.refunded === true,
       };
 
       setStripeStatus(status);

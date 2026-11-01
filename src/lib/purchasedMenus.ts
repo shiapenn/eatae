@@ -6,6 +6,8 @@ export interface PurchasedMenu {
   status: PurchaseStatus;
   menu_id: string | null;
   amount_cents: number;
+  /** Cumulative refunded cents (refunded rows only; null on older records). */
+  refunded_amount_cents?: number | null;
   currency: string;
   created_at: string;
   menu_title_snapshot: string | null;
@@ -18,7 +20,7 @@ export interface PurchasedMenu {
   } | null;
 }
 export const PURCHASED_MENU_SELECT =
-  "id, status, menu_id, amount_cents, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
+  "id, status, menu_id, amount_cents, refunded_amount_cents, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
 /** Billing records shown on Purchased Menus: active passes plus refunded/disputed ones (owner rows only via RLS). */
 export const PURCHASED_MENU_STATUSES: PurchaseStatus[] = ["paid", "refunded", "disputed"];
 /** Refunded or disputed: access has ended; the row stays listed as a billing record. */

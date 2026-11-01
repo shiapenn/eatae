@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-EXPECTED_VERSION="phase10-v4"
+EXPECTED_VERSION="phase10-v6"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0

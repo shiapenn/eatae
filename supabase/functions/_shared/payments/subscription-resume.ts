@@ -25,6 +25,8 @@ export interface ResumeDeps {
   retrieve(subscriptionId: string): Promise<Record<string, unknown>>;
   update(subscriptionId: string, params: Record<string, unknown>): Promise<Record<string, unknown>>;
   persist(userId: string, subscriptionId: string, fields: Record<string, unknown>): Promise<void>;
+  /** True when the subscription has a refund record (refunded subscriptions never resume). */
+  hasRefund?(subscriptionId: string): Promise<boolean>;
   now?: () => number;
 }
 
@@ -65,6 +67,8 @@ export async function resumeOwnSubscription(
   const row = await deps.loadOwnRow(userId);
   if (!row?.stripe_subscription_id || !row.stripe_customer_id)
     return { status: 404, body: { code: "no_subscription" } };
+  if (deps.hasRefund && (await deps.hasRefund(row.stripe_subscription_id)))
+    return { status: 409, body: { code: "subscription_refunded" } };
   let sub = await deps.retrieve(row.stripe_subscription_id);
   if (customerOf(sub) !== row.stripe_customer_id)
     return { status: 403, body: { code: "subscription_not_owned" } };

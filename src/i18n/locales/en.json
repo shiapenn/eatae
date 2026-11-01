@@ -147,8 +147,19 @@
       "authentication_required": "Please sign in again to manage your subscription.",
       "portal_unavailable": "Subscription management is temporarily unavailable. Please try again in a moment.",
       "resume_unavailable": "We couldn't resume your subscription right now. Please try again in a moment.",
-      "generic": "Something went wrong. Please try again in a moment."
-    }
+      "generic": "Something went wrong. Please try again in a moment.",
+      "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time."
+    },
+    "refundRecordTitle": "Refund records",
+    "refundPlan": "{tier} · {cycle}",
+    "refundPlanUnknown": "Subscription",
+    "cycleMonthly": "Monthly",
+    "cycleAnnual": "Annual",
+    "refundAmount": "Refunded {refunded} of {paid}",
+    "refundPaidOn": "Paid on {date}",
+    "refundedOn": "Refunded on {date}",
+    "refundStatus": "Refunded, subscription ended",
+    "refundReceipt": "Receipt"
   },
   "auth": {
     "startCrafting": "Start Crafting.",
@@ -248,7 +259,8 @@
     },
     "refundedTitle": "Refunded purchases",
     "refundedStatus": "Refunded, access ended",
-    "disputedStatus": "Disputed"
+    "disputedStatus": "Disputed",
+    "refundedAmount": "Refunded {refunded} of {paid}"
   },
   "checkoutReturn": {
     "missingIdentifier": "Missing session or menu identifier to verify payment.",

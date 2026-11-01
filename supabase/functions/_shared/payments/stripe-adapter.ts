@@ -133,6 +133,7 @@ export class StripePaymentProvider implements PaymentProvider {
     )) as {
       id: string;
       type: string;
+      created?: number;
       data: { object: Record<string, unknown> };
     };
 
@@ -233,6 +234,33 @@ export class StripePaymentProvider implements PaymentProvider {
       }
     }
 
+    // Charge events: cumulative refund facts and the invoice when the payload still names it.
+    const charge: Partial<NormalizedWebhookEvent["data"]> = {};
+    if (event.type.startsWith("charge.") && typeof obj.id === "string" && obj.object === "charge") {
+      const refunds = (obj.refunds as { data?: Array<{ id?: string; created?: number }> } | null)
+        ?.data;
+      const latest = refunds?.length
+        ? refunds.reduce((a, b) => ((b.created ?? 0) > (a.created ?? 0) ? b : a))
+        : null;
+      const invoice = obj.invoice;
+      Object.assign(charge, {
+        chargeId: obj.id,
+        chargeAmountCents: typeof obj.amount === "number" ? obj.amount : undefined,
+        amountRefundedCents:
+          typeof obj.amount_refunded === "number" ? obj.amount_refunded : undefined,
+        invoiceId:
+          typeof invoice === "string"
+            ? invoice
+            : invoice && typeof invoice === "object"
+              ? ((invoice as { id?: string }).id ?? null)
+              : null,
+        receiptUrl: typeof obj.receipt_url === "string" ? obj.receipt_url : null,
+        chargeCreatedAt: isoFromUnix(obj.created),
+        refundedAt: isoFromUnix(latest?.created) ?? isoFromUnix(event.created),
+        ...(latest?.id ? { refundId: latest.id } : {}),
+      });
+    }
+
     return {
       id: event.id,
       type: normalizedType,
@@ -256,6 +284,7 @@ export class StripePaymentProvider implements PaymentProvider {
         periodEnd,
         metadata,
         paymentStatus,
+        ...charge,
       },
     };
   }
