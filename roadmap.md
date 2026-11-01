@@ -2,12 +2,12 @@
 
 ## Walkthrough fixes (2026-11-01)
 
-- [ ] 1. Success-page second button by purchase type (Menu Pass -> Purchased Menus; subscription -> Billing); EN/ZH; tests.
-- [ ] 2. Remove "Menu Pass refunds" card; keep per-menu refund line, one /legal/refund link and email instruction.
-- [ ] 3. "Refunded purchases" section (own rows only, title snapshot, dates, receipt, View Menu, Disputed); EN/ZH; tests.
-- [ ] 4. Export PDF regression (Menu Pass recipes missing): find render path/root cause, fix all paths, per-path tests, read Menu B data.
-- [ ] 5. Atomic PDF credit + export log (or compensation); forced-failure test.
-- [ ] Verify, repo lint, DB suite; deploy (migration, functions phase10-v3, frontend); browser checks; publish once.
+- [x] 1. Success-page second button by purchase type (Menu Pass -> Purchased Menus; subscription -> Billing); EN/ZH; tests.
+- [x] 2. Remove "Menu Pass refunds" card; keep per-menu refund line, one /legal/refund link and email instruction.
+- [x] 3. "Refunded purchases" section (own rows only, title snapshot, dates, receipt, View Menu, Disputed); EN/ZH; tests.
+- [x] 4. Export PDF regression (Menu Pass recipes missing): find render path/root cause, fix all paths, per-path tests, read Menu B data.
+- [x] 5. Atomic PDF credit + export log (or compensation); forced-failure test.
+- [x] Verify, repo lint, DB suite; deploy (migration, functions phase10-v3, frontend); browser checks; publish once.
 
 ## Legal Oct 31 overwrite + refund eligibility (2026-11-01)
 
