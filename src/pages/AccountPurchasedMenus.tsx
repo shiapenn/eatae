@@ -167,6 +167,14 @@ export default function AccountPurchasedMenus() {
             {purchaseDate(row.created_at, language)} •{" "}
             {purchaseAmount(row.amount_cents, row.currency, language)}
           </p>
+          {row.status === "refunded" && typeof row.refunded_amount_cents === "number" && (
+            <p className="text-xs text-stone" data-testid="refunded-amount">
+              {fillCopy(copy.refundedAmount, {
+                refunded: purchaseAmount(row.refunded_amount_cents, row.currency, language),
+                paid: purchaseAmount(row.amount_cents, row.currency, language),
+              })}
+            </p>
+          )}
         </div>
         <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
           {copy[revokedStatusKey(row)]}
