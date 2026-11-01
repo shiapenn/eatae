@@ -65,7 +65,10 @@ describe("atomic export charge", () => {
     const rpc = vi
       .fn()
       .mockResolvedValueOnce({ data: null, error: { code: "08006" } })
-      .mockResolvedValueOnce({ data: [{ allowed: true, used: 1, quota: 10, tier: "home_chef" }], error: null });
+      .mockResolvedValueOnce({
+        data: [{ allowed: true, used: 1, quota: 10, tier: "home_chef" }],
+        error: null,
+      });
     const result = await chargePdfExport(rpc, {
       userId: "u",
       menuId: "m",
