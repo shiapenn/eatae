@@ -42,9 +42,10 @@ vi.mock("@/lib/pdf/pdfExporter", () => ({
   exportToPdf: mocks.exportToPdf,
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
-vi.mock("@/i18n/LanguageContext", async () => ({
-  useLanguage: () => ({ t: (await import("@/i18n/locales/en.json")).default, language: "en" }),
-}));
+vi.mock("@/i18n/LanguageContext", async () => {
+  const en = (await import("@/i18n/locales/en.json")).default;
+  return { useLanguage: () => ({ t: en, language: "en" }) };
+});
 
 const LANGS = {
   en: {
