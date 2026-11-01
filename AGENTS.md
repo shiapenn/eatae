@@ -1,6 +1,5 @@
 # Architecture rules
-
-- Subdirectories may have their own AGENTS.md (e.g. src/content/legal); read it before changing files there.
+- Subdirectories have their own AGENTS.md (src/content/legal, supabase/functions, scripts/db-tests); read it before changing files there.
 - Menu generation consumes weekly quota through the service-only `consume_usage_quota_for` RPC using the verified JWT subject; database or transport failures are service failures, never quota exhaustion, so hardening cannot create false paywalls.
 - Rate-limit upserts target the named database uniqueness constraint to avoid collisions between PL/pgSQL output parameters and column names while preserving atomic global counters.
 - Quota adapters test production logic without runtime globals.
@@ -12,7 +11,6 @@
 - Shared settings/event adapters remain runtime-independent and fail closed; events accept only allowlisted scalar metadata, never recipes or raw form input.
 - Generation provenance is server-stamped from request-bound model, settings/policy versions and measured latency at atomic persistence; clones and non-request rows explicitly retain unavailable generation-time measurements.
 - Admin monetization shell reuses existing table, tabs, dialog and button primitives and lazy admin locale resources; Phase 7 adds editing and guided Stripe price sync.
-- PDF rendering uses a swappable primary/fallback interface with queued pacing, fallback on primary throttling/timeouts and preserved Retry-After without 4xx retries; renderers block external requests and never log credential URLs or raw errors.
 - Generated menu persistence is atomic and service-only: overview whitelists enter saved_menus, recipes enter client-inaccessible menu_recipes, and clients read recipe/teaser content exclusively through the fresh server resolver.
 - Public menu reads require explicit is_shared consent, omit input_data and owner identifiers, and clone recipes server-side without transferring purchases; no client ownership or recipe writes.
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
@@ -25,18 +23,13 @@
 - Preview source watching uses polling and serve-time file-mtime invalidation because workspace writes can miss native events; validate a visible source stamp before evidence, never substitute browser modules.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
-
-- Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.
-- Privileged database safeguards run against a disposable Postgres that replays every repository migration over a shim mirroring hosted roles and default privileges; replayed functions, grants and policies were verified identical to hosted, so no hosted grant is widened for tests.
 - Browser-dependent regressions run only through test:browser in a Chromium-installed CI job; default verify never launches a browser, and dependency auditing remains in that isolated job to preserve three CI jobs.
 - CI matches active SQL names to the tool journal and replays no archived SQL. Lifecycle tests roll back synthetic JWT fixtures. Webhooks converge on purchase records; exports render fresh without absent ledgers.
 - Public share URLs and crawler metadata resolve the same public app_settings key through a runtime-independent URL helper; current origin is only a fallback, while signup confirmation always returns to its own origin.
-- Server PDF export renders the client's sanitized preview card plus server-built recipe pages themed by validated template tokens, with per-export font subsets inlined as data URIs so the renderer needs no network and CJK glyphs never depend on renderer system fonts.
 - Saved-menu lifecycle is enforced by an invoker trigger and owner/paid/expiry-checked restore RPC; clients cannot physically delete menus, while service purge keeps purchase snapshots and skips recent pending payments. Cleanup is unscheduled by default so irreversible work requires explicit authorization.
-- Export cleanup requires service credential/shared secret; mapped UUID paths expire by settings-driven created_at age OR orphan status, default dry-run, continuing deletion failures. Unknown paths/lookup failures stay protected. Paid FK races retry null menu links.
 - Account deletion first atomically deletes menus, then refund export records (both blocking); export file failures are non-blocking. Orphan cleanup fails closed; FK-race recovery and retention safeguards remain.
 - Purchased Menus alone reads paid joins. Receipt clicks synchronously open a tab, fetch once with expanded charge, and cache in mounted memory only. Shared deletion UI/cache prevents drift; owner-deleted permanent removal preserves receipts with best-effort export cleanup. Restore is RPC-only.
 - Update doc/eatae-monetization-modernization-handover.md last when status, architecture, config, tests, risks or open items change; report the resulting commit verified or UNVERIFIED pending sync.
 - LanguageProvider commits locale/bundle together through the dynamic loader; deduplicated requests and cancellation prevent stale commits and mixed-language pages.
 - Fontsource generates local font files/CSS/edge metadata; PDFs embed public-site subsets, refusing missing fonts. Feedback region is browser-language metadata, never external IP lookup.
-- Refund eligibility is decided only by the service-side `refund_eligibility_for` over a server-written export log (server-generated job keys, no menu/billing FKs), set-once per-subscription starts and set-once Menu Pass purchase context; the app and support read it through owner/admin wrappers and never compute it, so all surfaces agree and logs survive file and menu purges.
+- Refund eligibility comes only from service-side `refund_eligibility_for` over server-written, set-once records (export log without menu/billing FKs, subscription starts, Menu Pass context); app and support read it via owner/admin wrappers, never compute it.
