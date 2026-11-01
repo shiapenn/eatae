@@ -1,4 +1,13 @@
-# Stage 6 — reviewed scheduling plan, NOT executed
+# Stage 6 — scheduling plan (partially executed 2026-11-01)
+
+## Execution — 2026-11-01 (GO STAGE 6)
+
+- Dry runs (exact predicates, no dry-run parameter exists): purge 0 menus (0 soft-deleted); expiry 0 of 1 pending (22.6 h old, eligible at 48 h).
+- Scheduled (pg_cron, runs as postgres): `eatae-pending-expiry` `0 * * * *` hourly; `eatae-menu-purge` `10 1 * * *` daily. Job count 2.
+- Export cleanup NOT scheduled: the platform blocks agent SQL that reads `vault.decrypted_secrets` (migration and query both rejected), so neither the cron command nor a verifier RPC can read a Vault secret. One random secret `eatae_export_cron_secret` was created in Vault (value never printed) and is currently unused. Export dry run not run; bucket holds 0 objects.
+- Rollback: `cron.unschedule('eatae-pending-expiry')`, `cron.unschedule('eatae-menu-purge')`.
+
+## Original plan (reviewed before execution)
 
 No extension, Vault secret or cron job was created. `cron.job` currently has **0 rows**. Legal review of pages does not itself authorize cleanup scheduling; exact `GO STAGE 6` and approval of retention/deletion operations remain required.
 

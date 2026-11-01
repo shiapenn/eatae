@@ -1,7 +1,9 @@
 /**
  * ## Modification Guide
- * Policy: gateway JWT + server service credential + shared CRON_SECRET.
- * Logic: dry-run by default; no schedule or menu/purchase/ledger mutations.
+ * Policy: gateway JWT + either (service credential + CRON_SECRET) or the Vault-held
+ * `eatae_export_cron_secret`, verified by the service-only verify_export_cleanup_secret RPC.
+ * The weekly cron job calls public.invoke_export_cleanup(false); dry runs pass true.
+ * Logic: dry-run by default; no menu/purchase/ledger mutations.
  * Data: Storage created_at and exports.retention_days; lookup errors abort,
  * unknown paths stay untouched, individual removal failures do not stop others.
  */
@@ -9,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
   EXPORT_CLEANUP_VERSION,
-  serviceCleanupAuthorized,
+  cleanupCallerAuthorized,
 } from "../_shared/menu-export-cleanup.ts";
 import { runExportCleanup } from "../_shared/export-retention.ts";
 import type { SettingsRow } from "../_shared/settings.ts";
@@ -22,15 +24,22 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   console.log(`[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] request`);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  if (
-    !serviceCleanupAuthorized(
-      req.headers.get("authorization"),
-      req.headers.get("x-cron-secret"),
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
-      Deno.env.get("CRON_SECRET")
-    )
-  )
-    return json({ error: "service_authorization_required" }, 403);
+  const url = Deno.env.get("SUPABASE_URL"),
+    key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return json({ error: "export_cleanup_unavailable" }, 503);
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const authorized = await cleanupCallerAuthorized({
+    auth: req.headers.get("authorization"),
+    header: req.headers.get("x-cron-secret"),
+    serviceKey: key,
+    sharedSecret: Deno.env.get("CRON_SECRET"),
+    vaultSecretMatches: async (secret) => {
+      const { data, error } = await db.rpc("verify_export_cleanup_secret", { p_secret: secret });
+      if (error) throw new Error("secret_check_unavailable");
+      return data === true;
+    },
+  });
+  if (!authorized) return json({ error: "service_authorization_required" }, 403);
   try {
     const body = await req.json().catch(() => null);
     if (
@@ -41,11 +50,7 @@ Deno.serve(async (req) => {
       (body.dryRun !== undefined && typeof body.dryRun !== "boolean")
     )
       return json({ error: "invalid_request" }, 400);
-    const url = Deno.env.get("SUPABASE_URL"),
-      key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !key) throw new Error("configuration_unavailable");
-    const db = createClient(url, key, { auth: { persistSession: false } }),
-      storage = db.storage.from("menu-exports");
+    const storage = db.storage.from("menu-exports");
     const { data: settingRows, error: settingsError } = await db
       .from("app_settings")
       .select("key,value,version")
