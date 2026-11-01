@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Legal Oct 31 overwrite + refund eligibility (2026-11-01)
+
+- [x] Refund EN/ZH = Legal's file (header stripped); Privacy = live text + "PDF export records" bullet + Legal's "Purchase records" wording (owner choice). Summary of Changes saved under docs/legal (no site slot). Section/bullet/contact tests added.
+- [x] Migration 0023: export log, set-once subscription starts, Menu Pass purchase context, shared eligibility + owner/admin wrappers; 43 DB checks.
+- [x] Export logging (export-menu, authorize-menu-export), webhook/check-subscription start recording, delete-account log removal; phase10-v2 deployed and probed.
+- [x] Cancellation dialog and Purchased Menus show backend results; EN/ZH copy; unit tests; verify, repo lint and DB suite pass.
+- [x] Publish once; live legal check EN/ZH desktop/375.
+
 ## Refund-link frontend fix (2026-11-01)
 
 - [x] Diagnose and correct the shared pricing/checkout refund route without changing billing behavior.
