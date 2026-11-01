@@ -10,8 +10,12 @@ import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
+import {
+  resolveSubscriptionState,
+  stripeSubscriptionFields,
+} from "../_shared/payments/subscription-state.ts";
 
-const FUNCTION_VERSION = "phase10-v3";
+const FUNCTION_VERSION = "phase10-v4";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -310,6 +314,8 @@ serve(async (req) => {
           stripe_customer_id: customerId,
           current_period_start: null,
           current_period_end: null,
+          cancel_at_period_end: false,
+          cancel_at: null,
         },
         { onConflict: "user_id" }
       );
@@ -363,6 +369,18 @@ serve(async (req) => {
       subscriptionEnd,
     });
 
+    // Shared state mapping (same function as the Billing page and customer-portal).
+    const cancelFields = stripeSubscriptionFields(
+      activeSubscription as unknown as Record<string, unknown>
+    );
+    const displayState = resolveSubscriptionState({
+      tier,
+      status: activeSubscription.status,
+      cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+      cancelAt: cancelFields.cancelAt,
+      currentPeriodEnd: subscriptionEnd,
+    });
+
     // Sync subscription to database
     const dbStatus =
       activeSubscription.status === "trialing"
@@ -382,6 +400,7 @@ serve(async (req) => {
         current_period_start: subscriptionStart,
         current_period_end: subscriptionEnd,
         cancel_at_period_end: activeSubscription.cancel_at_period_end,
+        cancel_at: cancelFields.cancelAt,
         canceled_at: activeSubscription.canceled_at
           ? new Date(activeSubscription.canceled_at * 1000).toISOString()
           : null,
@@ -412,6 +431,8 @@ serve(async (req) => {
         billingCycle,
         subscriptionEnd,
         cancelAtPeriodEnd: activeSubscription.cancel_at_period_end,
+        cancelAt: cancelFields.cancelAt,
+        state: displayState.state,
         status: activeSubscription.status,
         subscriptionId: activeSubscription.id,
         menuUnlocked,
