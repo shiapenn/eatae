@@ -75,9 +75,7 @@ export function ChangePlanModal({
   const currentTier = subscription?.tier || "free";
   const currentBillingCycle: BillingCycle = subscription?.billingCycle || "annual";
 
-  const formattedEndDate = periodEndDate
-    ? (formatDate(periodEndDate, language) ?? "")
-    : "";
+  const formattedEndDate = periodEndDate ? (formatDate(periodEndDate, language) ?? "") : "";
 
   const getTierName = (tier: SubscriptionTier): string => {
     if (tier === "free") return t.pricing?.tiers?.free;

@@ -74,9 +74,7 @@ export function MenuOutput({
 
         <div className="text-center mb-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
           <span>{input.location}</span>
-          <span>
-            {formatDate(input.date, language)}
-          </span>
+          <span>{formatDate(input.date, language)}</span>
           {purchased && (
             <span
               data-testid="menu-purchased-badge"

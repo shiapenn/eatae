@@ -239,7 +239,10 @@ export default function AccountPurchasedMenus() {
                 </p>
                 {row.saved_menus?.purge_at && (
                   <p className="text-xs">
-                    {copy.deletionDate.replace("{{date}}", formatPurgeDate(row.saved_menus.purge_at))}
+                    {copy.deletionDate.replace(
+                      "{{date}}",
+                      formatPurgeDate(row.saved_menus.purge_at)
+                    )}
                   </p>
                 )}
               </>
