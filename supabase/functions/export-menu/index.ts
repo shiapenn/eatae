@@ -209,19 +209,12 @@ serve(async (req) => {
     );
     const unifiedRenderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
 
-    let renderOutput: Uint8Array;
-    let renderDuration = 0;
-
-    if (unifiedRenderer.available()) {
-      const result = await unifiedRenderer.render(fullHtml, { format: "A4" });
-      renderOutput = result.data;
-      renderDuration = result.durationMs;
-    } else {
-      // In sandbox/test environment with no external rendering keys, generate a clean minimal PDF header
-      const fallbackPdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 595 842]/Parent 2 0 R/Contents 4 0 R>>endobj\n4 0 obj<</Length 55>>stream\nBT /F1 14 Tf 50 800 Td (${title}) Tj ET\nendstream\nendobj\nxref\n0 5\n0000000000 65535 f\n0000000009 00000 n\n0000000056 00000 n\n0000000111 00000 n\n0000000212 00000 n\ntrailer<</Size 5/Root 1 0 R>>\nstartxref\n318\n%%EOF`;
-      renderOutput = new TextEncoder().encode(fallbackPdf);
-      renderDuration = Date.now() - startTime;
-    }
+    // No renderer configured: fail (the client renders its own full PDF) instead of
+    // shipping a placeholder document without the menu and recipes.
+    if (!unifiedRenderer.available()) throw new Error("renderer_unavailable");
+    const result = await unifiedRenderer.render(fullHtml, { format: "A4" });
+    const renderOutput: Uint8Array = result.data;
+    const renderDuration = result.durationMs;
 
     // 7. Store in private bucket
     const storagePath = `${viewer}/${menuId}/${type}_${contentHash.slice(0, 16)}.${format}`;
@@ -281,7 +274,7 @@ serve(async (req) => {
     }
 
     console.log(
-      `[export-menu v=${FUNCTION_VERSION}] rendered bytes=${renderOutput.length} render_ms=${renderDuration} total_ms=${Date.now() - startTime}`
+      `[export-menu v=${FUNCTION_VERSION}] rendered renderer=${result.rendererName} bytes=${renderOutput.length} render_ms=${renderDuration} total_ms=${Date.now() - startTime}`
     );
     return json({
       allowed: true,
