@@ -293,6 +293,19 @@ describe("rendered copy comes from locale + plan data", () => {
       expect(text).toContain(t.checkoutReturn.retryVerification);
       expect(text).not.toMatch(/\{\w+\}/);
     });
+    it(`checkout verification 429 (${language}) is localized and stops polling`, async () => {
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue({ data: null, error: {
+        message: "Edge Function returned a non-2xx status code",
+        context: new Response(JSON.stringify({ code: "rate_limit_exceeded", error: "rate_limit_exceeded", reference: "ABC1234567" }), { status: 429 }),
+      } });
+      await renderReturn();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(container.textContent).toContain(t.billing.errors.rate_limit_exceeded);
+      expect(container.textContent).toContain("ABC1234567");
+      expect(container.textContent).not.toContain("non-2xx");
+      expect(mocks.invoke).toHaveBeenCalledTimes(1);
+    });
     it(`checkout return processing state after 30 s (${language})`, async () => {
       vi.useFakeTimers();
       mocks.language = language;
