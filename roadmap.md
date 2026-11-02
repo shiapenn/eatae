@@ -2,10 +2,10 @@
 
 ## Email step account status (2026-11-02)
 
-- [ ] Service-only account-status lookup + DB tests (migration first)
-- [ ] check-email-status function (hashed-email/global/advisory-IP limits, padding, allowlist) + deploy check
-- [ ] Log In / Create Account email step: switch flows, unconfirmed resend, Google/other provider, fail-safe notices (EN/ZH)
-- [ ] Tests, browser check 1440/375, docs, publish once
+- [x] Service-only `auth_email_status` (migration 0030) + 4 DB checks; hosted grants verified
+- [x] check-email-status phase10-v9 deployed (hashed-email/global/advisory-IP limits, padding, allowlist); deploy probe passes
+- [x] Email step: flow switch, unconfirmed resend, Google/other provider, fail-safe notices (EN/ZH); browser 1440/375
+- [x] Tests, docs/auth-account-status-disclosure.md, publish once
 
 ## Missed subscription refund recovery (2026-11-02)
 
