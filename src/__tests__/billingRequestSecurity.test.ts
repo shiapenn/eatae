@@ -132,7 +132,10 @@ describe("billing endpoint safeguards", () => {
         const response = await handler(req(body));
         expect(response.status).toBe(500);
         const data = await response.json();
-        expect(data).toMatchObject({ code: "billing_unavailable", version: endpoint === "check-subscription" ? "phase10-v8" : "phase10-v7" });
+        expect(data).toMatchObject({
+          code: "billing_unavailable",
+          version: endpoint === "check-subscription" ? "phase10-v8" : "phase10-v7",
+        });
         expect(data.reference).toMatch(/^[A-Z0-9]{10}$/);
         expect(JSON.stringify(data)).not.toMatch(/private|secret|non-2xx/);
         expect(log).toHaveBeenCalledWith(expect.stringContaining(data.reference));
