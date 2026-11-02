@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Save, Mail, User as UserIcon, Lock } from "lucide-react";
-import { AccountLayout } from "@/components/account/AccountLayout";
+import { AccountLayout, AccountHeading } from "@/components/account/AccountLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useAvatar } from "@/hooks/useAvatar";
 import { DeleteAccountSection } from "@/components/account";

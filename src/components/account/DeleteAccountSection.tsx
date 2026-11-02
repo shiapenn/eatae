@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DeleteFeedbackDialog } from "./DeleteFeedbackDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { AccountHeading } from "@/components/account/AccountLayout";
 import { decideAccountDeletion, type DeletionDecision } from "@/lib/accountDeletionState";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 
