@@ -602,6 +602,26 @@ describe("missed subscription refund recovery", () => {
     expect(db.tables.subscription_refunds[0].stripe_cancel_status).toBe("failed");
   });
 
+  it("recovery persistence failure logs a reference and returns stored-access fallback, never a page failure", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const from = db.from;
+    db.from = (table) => table === "subscription_refunds" ? { ...from(table), upsert: async () => ({ error: { code: "40001" } }) } as never : from(table);
+    const { deps } = fakeStripe();
+    const log = vi.fn();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, reader(), log)).toMatchObject({ status: "unverified", reference: expect.stringMatching(/^[A-Z0-9]{10}$/) });
+    expect(db.tables.subscriptions[0].tier).toBe("home_chef");
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("a terminal cancellation skips Stripe even with a stale active snapshot", async () => {
+    const db = fakeDb({ subscription_refunds: [{ stripe_subscription_id: "sub_1", stripe_cancel_status: "canceled" }] });
+    const { deps } = fakeStripe();
+    expect(await ensureRefundedSubscriptionCanceled(db, deps, "sub_1", vi.fn(), liveSub())).toBe(true);
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+  });
+
   it("missing invoice expansion fails safe without another read", async () => {
     const read = reader();
     await expect(latestPaidCharge({ ...liveSub(), latest_invoice: "in_1" }, read)).rejects.toThrow(
