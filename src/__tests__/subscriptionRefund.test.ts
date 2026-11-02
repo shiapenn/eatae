@@ -3,6 +3,7 @@
  * refund record). Runs the real fulfillment/refund/resume/deletion logic over an in-memory
  * database and a fake Stripe; no network. */
 import { describe, expect, it, vi } from "vitest";
+import * as checkoutSessionAuthorization from "../../supabase/functions/_shared/payments/checkout-session-authorization";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -707,6 +708,7 @@ describe("missed subscription refund recovery", () => {
           if (path.includes("cors")) return { buildCorsHeaders: () => ({}) };
           if (path.includes("recovery-flight"))
             return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
+          if (path.includes("checkout-session-authorization")) return checkoutSessionAuthorization;
           if (path.includes("billing-request")) return billingRequestModule;
           if (path.includes("failure")) return failureModule;
           if (path.includes("subscription-refund")) return refundModule;

@@ -16,8 +16,19 @@ import {
   checkStripeRateLimit,
 } from "../_shared/payments/billing-request.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
+import {
+  authorizeMenuPassSession,
+  boundLocalSession,
+  isCheckoutSessionId,
+  isMenuId,
+  paymentIntentId,
+  REFUSAL_STATUS,
+  SESSION_EXPAND,
+  type SessionFacts,
+  type SessionRefusal,
+} from "../_shared/payments/checkout-session-authorization.ts";
 
-const FUNCTION_VERSION = "phase10-v7";
+const FUNCTION_VERSION = "phase10-v12";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -49,15 +60,15 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return createJsonResponse({ error: "Missing authorization header" }, 401);
+      return createJsonResponse({ error: "unauthorized", code: "unauthorized" }, 401);
     }
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
 
     if (userError || !userData?.user) {
-      logStep("Auth verification failed", { error: userError?.message });
-      return createJsonResponse({ error: "Unauthorized" }, 401);
+      logStep("Auth verification failed");
+      return createJsonResponse({ error: "unauthorized", code: "unauthorized" }, 401);
     }
 
     const user = userData.user;
@@ -70,8 +81,27 @@ serve(async (req) => {
     );
     if (!limited.allowed)
       return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
+    const refuse = (code: SessionRefusal) =>
+      createJsonResponse(
+        {
+          status: code === "session_unpaid" ? "unpaid" : "refused",
+          unlocked: false,
+          code,
+          ...(code === "session_unpaid" ? {} : { error: code }),
+        },
+        REFUSAL_STATUS[code]
+      );
+
     // Recording money is separate from recipe access: deleted menus never unlock.
-    const paidResponse = async (purchaseId: string, targetMenuId: string) => {
+    const paidResponse = async (purchaseId: string, targetMenuId: string | null) => {
+      if (!targetMenuId)
+        return createJsonResponse({
+          status: "paid",
+          unlocked: false,
+          purchaseId,
+          menuId: null,
+          purchaseType: "menu_pass",
+        });
       const { data, error } = await supabaseClient
         .from("saved_menus")
         .select("id")
@@ -89,417 +119,201 @@ serve(async (req) => {
         purchaseType: "menu_pass",
       });
     };
+
     const body = await req.json().catch(() => ({}));
-    const menuId = body.menuId || body.menu_id;
-    const sessionId = body.sessionId || body.session_id;
+    const rawMenuId = body?.menuId || body?.menu_id || null;
+    const rawSessionId = body?.sessionId || body?.session_id || null;
+    if (!rawMenuId && !rawSessionId) return refuse("invalid_request");
+    if ((rawMenuId && !isMenuId(rawMenuId)) || (rawSessionId && !isCheckoutSessionId(rawSessionId)))
+      return refuse("invalid_request");
+    const menuId: string | null = rawMenuId;
+    const sessionId: string | null = rawSessionId;
 
-    if (!menuId && !sessionId) {
-      return createJsonResponse({ error: "Missing menuId or sessionId" }, 400);
-    }
+    logStep("Verifying purchase", { userId: user.id, hasMenu: !!menuId, hasSession: !!sessionId });
 
-    logStep("Verifying purchase for user", { userId: user.id, menuId, sessionId });
-
-    // 1. If menuId provided, check if already paid in local database
+    // 1. Menu already paid by THIS user (local, no provider call).
     if (menuId) {
       const { data: existingPaid, error: pError } = await supabaseClient
         .from("menu_purchases")
-        .select("id, status, menu_id, user_id")
+        .select("id")
         .eq("menu_id", menuId)
         .eq("user_id", user.id)
         .eq("status", "paid")
         .limit(1);
-
-      if (pError) {
-        logStep("Database query error on existing paid check", { error: pError.message });
-        throw new Error(`Database query failed: ${pError.message}`);
-      }
-
-      if (existingPaid && existingPaid.length > 0) {
-        logStep("Menu already paid in local database", { purchaseId: existingPaid[0].id });
-        return paidResponse(existingPaid[0].id, menuId);
-      }
+      if (pError) throw new Error("Paid purchase lookup failed");
+      if (existingPaid && existingPaid.length > 0) return paidResponse(existingPaid[0].id, menuId);
     }
+
+    // The menu owner is read on the server; a purged menu has no owner (payment still records).
+    const menuOwner = async (id: string | null): Promise<string | null> => {
+      if (!id || !isMenuId(id)) return null;
+      const { data, error } = await supabaseClient
+        .from("saved_menus")
+        .select("user_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw new Error("Menu owner lookup failed");
+      return (data?.user_id as string | undefined) ?? null;
+    };
+
+    // Shared fulfilment for a locally bound, fully authorized session (idempotent by row id;
+    // refunded/disputed/paid rows are never rewritten).
+    const fulfil = async (
+      session: Stripe.Checkout.Session,
+      local: { id: string; menu_title_snapshot?: string | null },
+      targetMenuId: string
+    ) => {
+      const { data: menuRow } = await supabaseClient
+        .from("saved_menus")
+        .select("carte_blanche_phrase, menu_name")
+        .eq("id", targetMenuId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const values: Record<string, unknown> = {
+        status: "paid",
+        provider_session_id: session.id,
+        provider_payment_ref: paymentIntentId(session as unknown as SessionFacts),
+        amount_cents: session.amount_total ?? 299,
+        currency: (session.currency ?? "usd").toUpperCase(),
+        menu_title_snapshot: purchaseTitleSnapshot(
+          local.menu_title_snapshot,
+          menuRow ?? null,
+          session.metadata ?? {}
+        ),
+        updated_at: new Date().toISOString(),
+      };
+      const { data: updated, error: updateError } = await persistPaidPurchase(values, (row) =>
+        supabaseClient
+          .from("menu_purchases")
+          .update(row)
+          .eq("id", local.id)
+          .eq("user_id", user.id)
+          .in("status", ["pending", "failed"])
+          .select("id, status")
+      );
+      if (updateError) {
+        if (
+          updateError.code === "23505" ||
+          updateError.message?.includes("menu_purchases_one_paid_per_menu")
+        ) {
+          const { data: ownPaid } = await supabaseClient
+            .from("menu_purchases")
+            .select("id")
+            .eq("menu_id", targetMenuId)
+            .eq("user_id", user.id)
+            .eq("status", "paid")
+            .limit(1);
+          if (ownPaid && ownPaid.length > 0) return paidResponse(ownPaid[0].id, targetMenuId);
+        }
+        throw new Error("Purchase update failed");
+      }
+      if (!updated || updated.length === 0) {
+        // Concurrent replay already settled the row: answer from its stored state only.
+        const { data: settled } = await supabaseClient
+          .from("menu_purchases")
+          .select("id, status")
+          .eq("id", local.id)
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (settled?.status === "paid") return paidResponse(settled.id, targetMenuId);
+        return refuse(
+          settled?.status === "refunded" || settled?.status === "disputed"
+            ? "purchase_refunded"
+            : "session_not_found"
+        );
+      }
+      try {
+        await emitServerEvent(supabaseClient, {
+          type: "purchase_completed",
+          userId: user.id,
+          menuId: targetMenuId,
+          appVersion: FUNCTION_VERSION,
+          props: {
+            amount_cents: session.amount_total ?? 299,
+            currency: (session.currency ?? "usd").toUpperCase(),
+          },
+        });
+      } catch {
+        console.warn("[VERIFY-MENU-PURCHASE] Event emit warning");
+      }
+      return paidResponse(updated[0].id, targetMenuId);
+    };
 
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) {
-      logStep("STRIPE_SECRET_KEY not set; returning current status");
-      return createJsonResponse({
-        status: "pending",
-        unlocked: false,
-        message: "Payment reconciliation pending",
-      });
-    }
+    const stripe = stripeKey ? new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" }) : null;
 
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-
-    // 2. If sessionId is provided, retrieve Stripe session directly
-    if (sessionId) {
-      logStep("Retrieving Stripe checkout session", { sessionId });
+    // Authorize a locally bound row against its Stripe session, then fulfil.
+    const reconcile = async (local: {
+      id: string;
+      user_id: string | null;
+      menu_id: string | null;
+      status: string;
+      provider_session_id: string;
+      menu_title_snapshot?: string | null;
+    }) => {
+      if (!stripe)
+        return createJsonResponse({ status: "pending", unlocked: false, code: "pending" });
       let session: Stripe.Checkout.Session;
       try {
-        session = await stripe.checkout.sessions.retrieve(sessionId);
+        session = await stripe.checkout.sessions.retrieve(local.provider_session_id, {
+          expand: SESSION_EXPAND,
+        });
       } catch (stripeErr) {
-        // Provider lookup failures are service failures, never leaked as raw 404 details.
         return billingUnavailable("verify-menu-purchase", stripeErr, FUNCTION_VERSION, corsHeaders);
       }
-
-      // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
-      const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
-      const isOwner = Boolean(sessionUserId && sessionUserId === user.id);
-
-      if (!isOwner) {
-        logStep("Session does not belong to authenticated user", {
-          userId: user.id,
-        });
-        return createJsonResponse({ error: "Session does not match authenticated user" }, 403);
-      }
-
-      // Subscription checkouts carry no menu: report the type from the Stripe session mode
-      // without touching purchase records (billing state is reconciled by the webhook).
-      if (session.mode === "subscription") {
-        const subscriptionPaid = session.payment_status === "paid" || session.status === "complete";
-        return createJsonResponse({
-          status: subscriptionPaid ? "paid" : session.payment_status || "unpaid",
-          unlocked: subscriptionPaid,
-          purchaseType: "subscription",
-          menuId: menuId ?? null,
-        });
-      }
-
-      // The purchased menu is the one recorded in the verified session, never the caller's choice.
-      const targetMenuId = session.metadata?.menuId || session.metadata?.menu_id;
-      if (!targetMenuId) {
-        return createJsonResponse({ error: "Session missing menu metadata" }, 400);
-      }
-      if (menuId && menuId !== targetMenuId) {
-        return createJsonResponse({ error: "Session does not match menu" }, 403);
-      }
-
-      // Check payment status
-      const isPaid = session.payment_status === "paid" || session.status === "complete";
-      if (!isPaid) {
-        logStep("Stripe session not paid yet", {
-          status: session.status,
-          paymentStatus: session.payment_status,
-        });
-        return createJsonResponse({
-          status: session.payment_status || "unpaid",
-          unlocked: false,
-          message: `Payment status is ${session.payment_status}`,
-        });
-      }
-
-      // Payment is confirmed paid on Stripe! Now update or insert into menu_purchases
-      logStep("Stripe confirmed payment paid; fulfilling menu purchase", {
-        sessionId: session.id,
-        menuId: targetMenuId,
+      const metaMenu = session.metadata?.menuId || session.metadata?.menu_id || null;
+      const decision = authorizeMenuPassSession({
+        session: session as unknown as SessionFacts,
+        callerId: user.id,
+        requestedMenuId: menuId,
+        localMenuId: local.menu_id,
+        menuOwnerId: await menuOwner(metaMenu),
       });
+      if (!decision.ok) {
+        logStep("Session refused", { code: decision.code });
+        return refuse(decision.code);
+      }
+      return fulfil(session, local, decision.targetMenuId);
+    };
 
-      // 1. Look up exact row by provider_session_id first
-      let existing: { id: string; status: string; menu_title_snapshot?: string | null } | null =
-        null;
+    const purchaseColumns =
+      "id, user_id, menu_id, status, provider_session_id, menu_title_snapshot";
 
-      const { data: sessionRows, error: sError } = await supabaseClient
+    // 2. Explicit session: bound to a purchase row this caller owns BEFORE any Stripe call.
+    if (sessionId) {
+      const { data: rows, error: sError } = await supabaseClient
         .from("menu_purchases")
-        .select("id, status, provider_session_id, menu_title_snapshot")
-        .eq("provider_session_id", session.id)
+        .select(purchaseColumns)
+        .eq("provider_session_id", sessionId)
         .eq("user_id", user.id)
         .limit(1);
-
-      if (sError) {
-        logStep("Database query error on session lookup", { error: sError.message });
-        throw new Error(`Database query failed: ${sError.message}`);
-      }
-
-      if (sessionRows && sessionRows.length > 0) {
-        existing = sessionRows[0];
-        logStep("Found matching purchase by provider_session_id", {
-          purchaseId: existing.id,
-          status: existing.status,
-        });
-      } else {
-        // Fall back to matching most recent pending row for (user_id, targetMenuId)
-        const { data: userPendingRows } = await supabaseClient
-          .from("menu_purchases")
-          .select("id, status, provider_session_id, menu_title_snapshot")
-          .eq("user_id", user.id)
-          .eq("menu_id", targetMenuId)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false })
-          .limit(1);
-
-        if (userPendingRows && userPendingRows.length > 0) {
-          existing = userPendingRows[0];
-          logStep("Found pending purchase by user/menu fallback", {
-            purchaseId: existing.id,
-            status: existing.status,
-          });
-        }
-      }
-
-      // Fetch menu title snapshot for deletion resilience
-      let titleSnapshot = purchaseTitleSnapshot(
-        existing?.menu_title_snapshot,
-        null,
-        session.metadata ?? {}
-      );
-      if (targetMenuId) {
-        try {
-          const { data: menuRow } = await supabaseClient
-            .from("saved_menus")
-            .select("carte_blanche_phrase, menu_name")
-            .eq("id", targetMenuId)
-            .limit(1);
-          if (menuRow && menuRow.length > 0) {
-            titleSnapshot = purchaseTitleSnapshot(
-              titleSnapshot,
-              menuRow[0],
-              session.metadata ?? {}
-            );
-          }
-        } catch {
-          // Non-blocking snapshot
-        }
-      }
-
-      if (existing) {
-        if (existing.status === "paid") {
-          return paidResponse(existing.id, targetMenuId);
-        }
-
-        const updateData: Record<string, unknown> = {
-          status: "paid",
-          provider_session_id: session.id,
-          provider_payment_ref: (session.payment_intent as string) || null,
-          amount_cents: session.amount_total ?? 299,
-          currency: (session.currency ?? "usd").toUpperCase(),
-          updated_at: new Date().toISOString(),
-        };
-        if (titleSnapshot) {
-          updateData.menu_title_snapshot = titleSnapshot;
-        }
-
-        let { data: updated, error: updateError } = await persistPaidPurchase(updateData, (row) =>
-          supabaseClient
-            .from("menu_purchases")
-            .update(row)
-            .eq("id", existing.id)
-            .select("id, status")
-        );
-
-        if (
-          updateError &&
-          updateData.menu_title_snapshot &&
-          (updateError.code === "42703" || updateError.message?.includes("menu_title_snapshot"))
-        ) {
-          logStep("menu_title_snapshot missing in DB; retrying update without it");
-          delete updateData.menu_title_snapshot;
-          const retry = await persistPaidPurchase(updateData, (row) =>
-            supabaseClient
-              .from("menu_purchases")
-              .update(row)
-              .eq("id", existing.id)
-              .select("id, status")
-          );
-          updated = retry.data;
-          updateError = retry.error;
-        }
-
-        if (updateError) {
-          if (
-            updateError.code === "23505" ||
-            updateError.message?.includes("menu_purchases_one_paid_per_menu")
-          ) {
-            logStep("Unique constraint 23505 collision; verifying existing paid row");
-            const { data: existingPaidCheck } = await supabaseClient
-              .from("menu_purchases")
-              .select("id, status")
-              .eq("menu_id", targetMenuId)
-              .eq("status", "paid")
-              .limit(1);
-
-            if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return paidResponse(existingPaidCheck[0].id, targetMenuId);
-            }
-          }
-
-          logStep("Database update error on menu_purchases", { error: updateError.message });
-          throw new Error(`Database update failed: ${updateError.message}`);
-        }
-
-        if (!updated || updated.length === 0) {
-          throw new Error(`Zero rows updated for purchase ID ${existing.id}`);
-        }
-
-        try {
-          await emitServerEvent(supabaseClient, {
-            type: "purchase_completed",
-            userId: user.id,
-            menuId: targetMenuId,
-            appVersion: FUNCTION_VERSION,
-            props: {
-              amount_cents: session.amount_total ?? 299,
-              currency: (session.currency ?? "usd").toUpperCase(),
-            },
-          });
-        } catch (eventErr) {
-          console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
-        }
-
-        return paidResponse(updated[0].id, targetMenuId);
-      } else {
-        // Insert new paid row
-        const insertData: Record<string, unknown> = {
-          user_id: user.id,
-          menu_id: targetMenuId,
-          provider: "stripe",
-          provider_session_id: session.id,
-          provider_payment_ref: (session.payment_intent as string) || null,
-          amount_cents: session.amount_total ?? 299,
-          currency: (session.currency ?? "usd").toUpperCase(),
-          status: "paid",
-          updated_at: new Date().toISOString(),
-        };
-        if (titleSnapshot) {
-          insertData.menu_title_snapshot = titleSnapshot;
-        }
-
-        let { data: inserted, error: insertError } = await persistPaidPurchase(insertData, (row) =>
-          supabaseClient.from("menu_purchases").insert(row).select("id, status")
-        );
-
-        if (
-          insertError &&
-          insertData.menu_title_snapshot &&
-          (insertError.code === "42703" || insertError.message?.includes("menu_title_snapshot"))
-        ) {
-          logStep("menu_title_snapshot missing in DB; retrying insert without it");
-          delete insertData.menu_title_snapshot;
-          const retry = await persistPaidPurchase(insertData, (row) =>
-            supabaseClient.from("menu_purchases").insert(row).select("id, status")
-          );
-          inserted = retry.data;
-          insertError = retry.error;
-        }
-
-        if (insertError) {
-          if (
-            insertError.code === "23505" ||
-            insertError.message?.includes("menu_purchases_one_paid_per_menu")
-          ) {
-            logStep("Unique constraint 23505 on insert; verifying existing paid row");
-            const { data: existingPaidCheck } = await supabaseClient
-              .from("menu_purchases")
-              .select("id, status")
-              .eq("menu_id", targetMenuId)
-              .eq("status", "paid")
-              .limit(1);
-
-            if (existingPaidCheck && existingPaidCheck.length > 0) {
-              return paidResponse(existingPaidCheck[0].id, targetMenuId);
-            }
-          }
-
-          logStep("Database insert error on menu_purchases", { error: insertError.message });
-          throw new Error(`Database insert failed: ${insertError.message}`);
-        }
-
-        if (!inserted || inserted.length === 0) {
-          throw new Error("Zero rows inserted for menu purchase");
-        }
-
-        try {
-          await emitServerEvent(supabaseClient, {
-            type: "purchase_completed",
-            userId: user.id,
-            menuId: targetMenuId,
-            appVersion: FUNCTION_VERSION,
-            props: {
-              amount_cents: session.amount_total ?? 299,
-              currency: (session.currency ?? "usd").toUpperCase(),
-            },
-          });
-        } catch (eventErr) {
-          console.warn("[VERIFY-MENU-PURCHASE] Event emit warning:", eventErr);
-        }
-
-        return paidResponse(inserted[0].id, targetMenuId);
-      }
+      if (sError) throw new Error("Session lookup failed");
+      const local = rows?.[0] ?? null;
+      const bound = boundLocalSession(local, user.id);
+      if (!bound.ok) return refuse(bound.code);
+      if (menuId && local!.menu_id && local!.menu_id !== menuId) return refuse("menu_mismatch");
+      // Replay of a settled purchase: idempotent answer from local state, no provider call.
+      if (local!.status === "paid") return paidResponse(local!.id, local!.menu_id);
+      return reconcile(local!);
     }
 
-    // 3. Fallback: menuId without sessionId: check pending purchases for this user and menu
+    // 3. menuId only: reconcile this caller's latest pending purchase for that menu.
     const { data: pendingPurchases } = await supabaseClient
       .from("menu_purchases")
-      .select("id, provider_session_id, amount_cents, currency, menu_title_snapshot")
+      .select(purchaseColumns)
       .eq("user_id", user.id)
       .eq("menu_id", menuId)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(1);
-
-    const pendingPurchase = pendingPurchases?.[0];
-
-    if (pendingPurchase?.provider_session_id) {
-      logStep("Checking Stripe Checkout session for pending purchase", {
-        sessionId: pendingPurchase.provider_session_id,
-      });
-
-      try {
-        const session = await stripe.checkout.sessions.retrieve(
-          pendingPurchase.provider_session_id
-        );
-
-        if (session.payment_status === "paid" || session.status === "complete") {
-          logStep("Stripe confirmed payment paid; upgrading local status to paid", {
-            sessionId: session.id,
-          });
-
-          const { data: menuRows } = await supabaseClient
-            .from("saved_menus")
-            .select("carte_blanche_phrase,menu_name")
-            .eq("id", menuId)
-            .limit(1);
-          const values = {
-            status: "paid",
-            menu_title_snapshot: purchaseTitleSnapshot(
-              pendingPurchase.menu_title_snapshot,
-              menuRows?.[0] ?? null,
-              session.metadata ?? {}
-            ),
-            provider_payment_ref: (session.payment_intent as string) || null,
-            amount_cents: session.amount_total ?? pendingPurchase.amount_cents,
-            currency: (session.currency ?? pendingPurchase.currency ?? "usd").toUpperCase(),
-            updated_at: new Date().toISOString(),
-          };
-          const { data: updated, error: updateError } = await persistPaidPurchase(values, (row) =>
-            supabaseClient
-              .from("menu_purchases")
-              .update(row)
-              .eq("id", pendingPurchase.id)
-              .select("id, status")
-          );
-
-          if (updateError) {
-            logStep("Database update error on pending upgrade", { error: updateError.message });
-            throw new Error(`Database update failed: ${updateError.message}`);
-          }
-
-          if (!updated || updated.length === 0) {
-            throw new Error(`Zero rows updated for pending purchase ID ${pendingPurchase.id}`);
-          }
-
-          return paidResponse(pendingPurchase.id, menuId);
-        }
-      } catch (stripeErr) {
-        return billingUnavailable("verify-menu-purchase", stripeErr, FUNCTION_VERSION, corsHeaders);
-      }
+    const pending = pendingPurchases?.[0];
+    if (pending?.provider_session_id) {
+      const result = await reconcile(pending);
+      // Unpaid/expired pending sessions are a normal "not paid yet" answer for menu polling.
+      if (result.status === 200 || result.status >= 500) return result;
     }
 
-    return createJsonResponse({
-      status: "unpaid",
-      unlocked: false,
-      menuId,
-    });
+    return createJsonResponse({ status: "unpaid", unlocked: false, menuId });
   } catch (error) {
     return billingUnavailable("verify-menu-purchase", error, FUNCTION_VERSION, corsHeaders);
   }

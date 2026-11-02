@@ -24,7 +24,16 @@ import { reconcileSubscriptionRefund } from "../_shared/payments/subscription-re
 import { claimRecovery, releaseRecovery } from "../_shared/payments/recovery-flight.ts";
 import { failureReference } from "../_shared/failure.ts";
 
-const FUNCTION_VERSION = "phase10-v10";
+import {
+  authorizeMenuPassSession,
+  boundLocalSession,
+  isCheckoutSessionId,
+  isMenuId,
+  paymentIntentId,
+  SESSION_EXPAND,
+  type SessionFacts,
+} from "../_shared/payments/checkout-session-authorization.ts";
+const FUNCTION_VERSION = "phase10-v12";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -194,7 +203,7 @@ serve(async (req) => {
         }
         const values: Record<string, unknown> = {
           status: "paid",
-          provider_payment_ref: (session.payment_intent as string) || null,
+          provider_payment_ref: paymentIntentId(session as unknown as SessionFacts),
           amount_cents: session.amount_total ?? 299,
           currency: (session.currency ?? "usd").toUpperCase(),
           menu_title_snapshot: snapshot,
@@ -214,6 +223,7 @@ serve(async (req) => {
                 .update(row)
                 .eq("id", purchase.id)
                 .eq("user_id", user.id)
+                .in("status", ["pending", "failed"])
                 .select("id, status")
             : supabaseClient.from("menu_purchases").insert(row).select("id, status")
         );
@@ -230,38 +240,49 @@ serve(async (req) => {
         return !availabilityError && Boolean(available);
       };
 
-      // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...)
-      if (reqSessionId) {
-        logStep("Checking explicit Stripe checkout session", { sessionId: reqSessionId });
-        try {
-          const session = await stripe.checkout.sessions.retrieve(reqSessionId);
-          const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
-          const sessionMenuId =
-            (session.metadata?.menuId as string) || (session.metadata?.menu_id as string) || null;
-          const boundToCaller = sessionUserId === user.id && session.mode === "payment";
-          const menuMatches = !reqMenuId || reqMenuId === sessionMenuId;
-          if (
-            boundToCaller &&
-            menuMatches &&
-            (session.payment_status === "paid" || session.status === "complete")
-          ) {
-            const targetMenuId = sessionMenuId;
-
-            if (targetMenuId) {
-              const { data: existing } = await supabaseClient
-                .from("menu_purchases")
-                .select("id, menu_id, menu_title_snapshot")
-                .eq("provider_session_id", session.id)
-                .eq("user_id", user.id)
-                .limit(1);
-
-              menuUnlocked = await reconcilePurchase(session, existing?.[0] ?? null, targetMenuId);
-              reconciledMenuId = menuUnlocked ? targetMenuId : null;
-              logStep("Menu purchase marked paid from explicit session", { menuId: targetMenuId });
+      // 1. Reconcile explicit checkout session (fast path on return redirect ?session_id=cs_...).
+      // The session is bound to a pending purchase row THIS caller owns before any Stripe call;
+      // refunded/disputed/paid rows are never rewritten.
+      if (isCheckoutSessionId(reqSessionId)) {
+        const { data: bound } = await supabaseClient
+          .from("menu_purchases")
+          .select("id, user_id, menu_id, status, menu_title_snapshot")
+          .eq("provider_session_id", reqSessionId)
+          .eq("user_id", user.id)
+          .limit(1);
+        const local = bound?.[0] ?? null;
+        if (boundLocalSession(local, user.id).ok && local!.status === "pending") {
+          try {
+            const session = await stripe.checkout.sessions.retrieve(reqSessionId, {
+              expand: SESSION_EXPAND,
+            });
+            const metaMenu = session.metadata?.menuId || session.metadata?.menu_id || null;
+            let owner: string | null = null;
+            if (isMenuId(metaMenu)) {
+              const { data: menuRow } = await supabaseClient
+                .from("saved_menus")
+                .select("user_id")
+                .eq("id", metaMenu)
+                .maybeSingle();
+              owner = (menuRow?.user_id as string | undefined) ?? null;
             }
+            const decision = authorizeMenuPassSession({
+              session: session as unknown as SessionFacts,
+              callerId: user.id,
+              requestedMenuId: isMenuId(reqMenuId) ? reqMenuId : null,
+              localMenuId: local!.menu_id,
+              menuOwnerId: owner,
+            });
+            if (decision.ok) {
+              menuUnlocked = await reconcilePurchase(session, local, decision.targetMenuId);
+              reconciledMenuId = menuUnlocked ? decision.targetMenuId : null;
+              logStep("Menu purchase marked paid from explicit session");
+            } else {
+              logStep("Explicit session refused", { code: decision.code });
+            }
+          } catch {
+            logStep("Explicit session reconciliation failed; retaining pending status");
           }
-        } catch (sessErr) {
-          logStep("Error retrieving session", { error: String(sessErr) });
         }
       }
 
@@ -278,9 +299,18 @@ serve(async (req) => {
         for (const p of pendingPurchases) {
           if (p.provider_session_id) {
             try {
-              const s = await stripe.checkout.sessions.retrieve(p.provider_session_id);
-              if (s.payment_status === "paid" || s.status === "complete") {
-                const available = await reconcilePurchase(s, p, p.menu_id);
+              const s = await stripe.checkout.sessions.retrieve(p.provider_session_id, {
+                expand: SESSION_EXPAND,
+              });
+              const pendingDecision = authorizeMenuPassSession({
+                session: s as unknown as SessionFacts,
+                callerId: user.id,
+                localMenuId: p.menu_id,
+                // Pending rows are created only for the caller's own menu by create-checkout.
+                menuOwnerId: null,
+              });
+              if (pendingDecision.ok) {
+                const available = await reconcilePurchase(s, p, pendingDecision.targetMenuId);
 
                 if (available && reqMenuId && p.menu_id === reqMenuId) {
                   menuUnlocked = true;

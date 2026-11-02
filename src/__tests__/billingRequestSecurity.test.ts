@@ -6,11 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
 import * as failureModule from "../../supabase/functions/_shared/failure";
 import { billingClientIp } from "../../supabase/functions/_shared/payments/billing-ip";
+import * as sessionAuthorization from "../../supabase/functions/_shared/payments/checkout-session-authorization";
 import { billingErrorMessage } from "@/lib/billingError";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
 
 type Handler = (req: Request) => Promise<Response>;
+const SESSION = "cs_test_fixture123";
+const MENU = "d1000000-0000-4000-8000-000000000001";
 const req = (body: unknown = {}, user = "owner", ip = "203.0.113.5") =>
   new Request("https://eatae.xyz", {
     method: "POST",
@@ -24,6 +27,14 @@ function setup(name: string, fail = false, limiterFailure = false) {
   const counters = new Map<string, number>();
   const stripeCall = vi.fn(async () => {
     if (fail) throw new Error("private Stripe/database detail https://secret.test/token");
+    if (name === "verify-menu-purchase")
+      return {
+        id: SESSION,
+        mode: "payment",
+        status: "open",
+        payment_status: "unpaid",
+        metadata: { user_id: caller, type: "menu_unlock", menu_id: MENU },
+      };
     return {
       data: [],
       id: "session",
@@ -55,14 +66,30 @@ function setup(name: string, fail = false, limiterFailure = false) {
       counters.set(args.p_key, count);
       return { data: [{ allowed: count <= args.p_max_count }], error: null };
     }),
-    from: () => {
+    from: (table: string) => {
+      // verify-menu-purchase needs the caller's own pending row bound to the session.
+      const row =
+        name !== "verify-menu-purchase"
+          ? null
+          : table === "menu_purchases"
+            ? {
+                id: "p1",
+                user_id: caller,
+                menu_id: MENU,
+                status: "pending",
+                provider_session_id: SESSION,
+              }
+            : { id: MENU, user_id: caller };
       const q = {
         select: () => q,
         eq: () => q,
+        in: () => q,
         order: () => q,
         limit: () => q,
+        maybeSingle: async () => ({ data: row, error: null }),
         upsert: async () => ({ error: null }),
-        then: (resolve: (value: unknown) => void) => resolve({ data: [], error: null }),
+        then: (resolve: (value: unknown) => void) =>
+          resolve({ data: row ? [row] : [], error: null }),
       };
       return q;
     },
@@ -108,6 +135,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
         return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
       if (id.includes("failure")) return failureModule;
       if (id.includes("billing-ip")) return { billingClientIp };
+      if (id.includes("checkout-session-authorization")) return sessionAuthorization;
       if (id.includes("billing-settings"))
         return {
           loadBillingSettings: async () => ({
@@ -128,7 +156,7 @@ describe("billing endpoint safeguards", () => {
     const body =
       endpoint === "create-checkout"
         ? { tier: "home_chef", billingCycle: "monthly" }
-        : { sessionId: "cs_fixture" };
+        : { sessionId: SESSION };
     it(`${endpoint} masks internal errors with the export reference logger`, async () => {
       const log = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
@@ -138,7 +166,7 @@ describe("billing endpoint safeguards", () => {
         const data = await response.json();
         expect(data).toMatchObject({
           code: "billing_unavailable",
-          version: endpoint === "check-subscription" ? "phase10-v10" : "phase10-v7",
+          version: "phase10-v12",
         });
         expect(data.reference).toMatch(/^[A-Z0-9]{10}$/);
         expect(JSON.stringify(data)).not.toMatch(/private|secret|non-2xx/);
@@ -153,7 +181,7 @@ describe("billing endpoint safeguards", () => {
     const body =
       endpoint === "create-checkout"
         ? { tier: "home_chef", billingCycle: "monthly" }
-        : { sessionId: "cs_fixture" };
+        : { sessionId: SESSION };
     it(`${endpoint} normal flow passes; exact per-user boundary rejects before Stripe`, async () => {
       const { handler, stripeCall, db } = setup(endpoint);
       const max = endpoint === "create-checkout" ? 30 : 60;

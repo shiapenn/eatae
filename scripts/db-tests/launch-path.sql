@@ -156,4 +156,24 @@ SELECT set_config('request.jwt.claim.sub', :other, true);
 SELECT t.raises(format('SELECT clone_shared_menu(%L)', :'menu1'), 'configured daily clone cap (20) is enforced');
 RESET ROLE;
 
+-- Other-user payment isolation: a signed-in user can never read, write or unlock another
+-- user's Menu Pass purchase or session (verify-menu-purchase/check-subscription bind on this).
+INSERT INTO menu_purchases(user_id,menu_id,provider,provider_session_id,amount_cents,currency,status)
+VALUES (:new, :'menu1', 'stripe', 'cs_test_launchOwnerA', 299, 'USD', 'pending');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :other, true);
+SELECT t.ok((SELECT count(*) FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA')=0, 'other user cannot read the owner''s checkout session row');
+SELECT t.raises($$INSERT INTO menu_purchases(user_id,menu_id,provider,provider_session_id,amount_cents,currency,status) VALUES (auth.uid(), NULL, 'stripe', 'cs_test_forged', 299, 'USD', 'paid')$$, 'signed-in user cannot write a paid purchase');
+DO $$ DECLARE n integer := 0; BEGIN
+ BEGIN UPDATE menu_purchases SET status='paid' WHERE provider_session_id='cs_test_launchOwnerA'; GET DIAGNOSTICS n = ROW_COUNT;
+ EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+ PERFORM t.ok(n = 0, 'other user cannot unlock the owner''s purchase (denied or 0 rows)'); END $$;
+SET ROLE anon;
+DO $$ DECLARE n integer := 0; BEGIN
+ BEGIN SELECT count(*) INTO n FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA';
+ EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+ PERFORM t.ok(n = 0, 'signed-out caller cannot read purchases (denied or 0 rows)'); END $$;
+RESET ROLE;
+SELECT t.ok((SELECT status FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA')='pending', 'owner purchase unchanged by other-user attempts');
+
 ROLLBACK;
