@@ -15,6 +15,8 @@ import { fillCopy, formatDate, formatMoney } from "@/lib/localeFormat";
 import CheckoutReturn from "@/pages/CheckoutReturn";
 
 export const GUARDED_FILES = [
+  "src/components/PageDataBoundary.tsx",
+  "src/components/ui/alert.tsx",
   "src/pages/AccountBilling.tsx",
   "src/pages/AccountPurchasedMenus.tsx",
   "src/pages/CheckoutReturn.tsx",

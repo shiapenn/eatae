@@ -2,46 +2,41 @@
  * Data: profiles.subscription_end_notice_dismissed (owner-read via RLS); writes go only through
  * the owner-only dismiss_subscription_end_notice RPC, which updates that single field.
  * Failure: a failed read shows the notice; a failed write still hides it for this visit. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { profileOptions } from "@/hooks/useAccountPageData";
 import { supabase } from "@/integrations/supabase/client";
 
 export function useEndNoticeDismissal(userId: string | undefined) {
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const client = useQueryClient();
+  const [local, setLocal] = useState<{ userId: string | undefined; key: string } | null>(null);
+  const query = useQuery({ ...profileOptions(userId), enabled: Boolean(userId) });
+  const dismissedKey =
+    local && local.userId === userId
+      ? local.key
+      : (query.data?.subscription_end_notice_dismissed ?? null);
 
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    const read = async () => {
+  const dismiss = useCallback(
+    async (key: string) => {
+      setLocal({ userId, key });
       try {
-        const { data } = await supabase
-          .from("profiles")
-          .select("subscription_end_notice_dismissed")
-          .eq("user_id", userId)
-          .maybeSingle();
-        return data?.subscription_end_notice_dismissed ?? null;
+        const { error } = await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
+        if (!error)
+          client.setQueryData<typeof query.data>(profileOptions(userId).queryKey, (prev) =>
+            prev ? { ...prev, subscription_end_notice_dismissed: key } : prev
+          );
       } catch {
-        return null; // Unreadable: show the notice rather than hide billing information.
+        // Hidden for this visit; the next visit asks again.
       }
-    };
-    void read().then((key) => {
-      if (!active) return;
-      setDismissedKey(key);
-      setLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+    },
+    [userId, client]
+  );
 
-  const dismiss = useCallback(async (key: string) => {
-    setDismissedKey(key);
-    try {
-      await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
-    } catch {
-      // Hidden for this visit; the next visit asks again.
-    }
-  }, []);
-
-  return { dismissedKey, loaded, dismiss };
+  return {
+    dismissedKey,
+    loaded: !query.isPending && !query.isFetching,
+    error: query.isError,
+    retry: query.refetch,
+    dismiss,
+  };
 }

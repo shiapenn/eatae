@@ -43,6 +43,9 @@ vi.mock("@/components/pricing", () => ({
 vi.mock("@/hooks/useEndNoticeDismissal", () => ({
   useEndNoticeDismissal: () => ({ dismissedKey: null, loaded: true, dismiss: vi.fn() }),
 }));
+vi.mock("@/hooks/useSubscriptionRefunds", () => ({
+  useSubscriptionRefunds: () => ({ refunds: [], loading: false, error: false, reload: vi.fn() }),
+}));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
 
 describe("AccountBilling feeds the backend subscription result to the dialog", () => {

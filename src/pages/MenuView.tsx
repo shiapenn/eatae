@@ -29,6 +29,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
+import { boundedPageRead } from "@/lib/pageData";
+import { PageSkeleton } from "@/components/PageDataBoundary";
+import { usePageDataGate } from "@/hooks/usePageDataGate";
 
 type MenuStatus = "saved";
 
@@ -58,6 +61,11 @@ export default function MenuView() {
   const [failure, setFailure] = useState<ServiceFailure | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
+  const gate = usePageDataGate(
+    `menu:${menuId}:${user?.id}:${retryCount}`,
+    [{ id: "menu", pending: loading }],
+    authLoading
+  );
   const [menuContent, setMenuContent] = useState<{
     mode: "none" | "teaser" | "full";
     dishes: Array<{ dish_index: number; recipe: unknown }>;
@@ -157,9 +165,11 @@ export default function MenuView() {
       setMenuRecord(null);
       try {
         // Fresh server authorization; no client recipe-table access.
-        const { data, error: fetchError } = await supabase.functions.invoke("menu-content", {
-          body: { menuId },
-        });
+        const { data, error: fetchError } = await boundedPageRead(() =>
+          supabase.functions.invoke("menu-content", {
+            body: { menuId },
+          })
+        );
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {
@@ -215,7 +225,7 @@ export default function MenuView() {
     ? `${t.shareMenu.date}: ${formatDate(menuRecord.dining_date, language)} • ${menuRecord.location}`
     : "A personalized menu crafted by AI";
 
-  if (loading) {
+  if (gate.pending) {
     return (
       <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
         <AppHeader
@@ -227,18 +237,15 @@ export default function MenuView() {
           showAuthButtons={true}
           onMenuClick={() => openAuthModal("signup")}
         />
-        <div className="flex-1 flex items-center justify-center pt-16">
-          <div className="flex flex-col items-center gap-4">
-            <Loader2 className="w-8 h-8 animate-spin text-gold" />
-            <p className="text-stone">{t.common.loading}</p>
-          </div>
+        <div className="flex-1 pt-28 pb-12 px-4 sm:px-6 max-w-4xl w-full mx-auto">
+          <PageSkeleton layout="menu" />
         </div>
         <LegalFooter />
       </main>
     );
   }
 
-  if (error || !menuRecord) {
+  if (error || !menuRecord || gate.unavailable("menu")) {
     return (
       <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
         <Seo
@@ -261,14 +268,18 @@ export default function MenuView() {
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
             <h1 className="text-2xl font-serif text-charcoal">
-              {error === "unavailable" ? t.menuView.unavailable : t.menuView.notFound}
+              {error === "unavailable" || gate.unavailable("menu")
+                ? t.menuView.unavailable
+                : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {error !== "unavailable"
-                ? t.menuView.notFoundDescription
-                : failure?.transport
-                  ? t.menuView.connectionFailed
-                  : t.menuView.unavailableDescription}
+              {gate.unavailable("menu")
+                ? t.billing.errors.generic
+                : error !== "unavailable"
+                  ? t.menuView.notFoundDescription
+                  : failure?.transport
+                    ? t.menuView.connectionFailed
+                    : t.menuView.unavailableDescription}
             </p>
             {error === "unavailable" && failure?.reference && (
               <p data-testid="menu-error-reference" className="text-xs text-muted-foreground">
@@ -276,7 +287,7 @@ export default function MenuView() {
               </p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {error === "unavailable" ? (
+              {error === "unavailable" || gate.unavailable("menu") ? (
                 <Button
                   data-testid="retry-menu"
                   variant="outline"

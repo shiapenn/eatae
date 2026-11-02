@@ -12,7 +12,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, TrendingUp, AlertCircle, X } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, AlertCircle, ChartNoAxesCombined } from "lucide-react";
+import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
+import { usePageDataGate } from "@/hooks/usePageDataGate";
 import { useEndNoticeDismissal } from "@/hooks/useEndNoticeDismissal";
 import { subscriptionEndNoticeKey, showEndNotice } from "@/lib/subscriptionEndNotice";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,7 +33,7 @@ import {
   BillingCycle,
 } from "@/types/subscription";
 import { fillCopy, formatDate as formatLocaleDate, formatMoney } from "@/lib/localeFormat";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle, AlertDismiss } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
@@ -64,7 +66,14 @@ function readPortalIntent(raw: string | null): PortalIntent | null {
 export default function AccountBilling() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { subscription, usage, limits, loading: subLoading, refreshUsage } = useSubscription(user);
+  const {
+    subscription,
+    usage,
+    limits,
+    loading: subLoading,
+    error: subError,
+    refreshUsage,
+  } = useSubscription(user);
   const {
     openCustomerPortal,
     resumeSubscription,
@@ -72,16 +81,33 @@ export default function AccountBilling() {
     checkSubscription,
     stripeStatus,
     isLoading: stripeLoading,
+    statusLoading,
+    statusError: stripeError,
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
-  const { refunds, reload: reloadRefunds } = useSubscriptionRefunds(user?.id);
+  const {
+    refunds,
+    loading: refundsLoading,
+    error: refundsError,
+    reload: reloadRefunds,
+  } = useSubscriptionRefunds(user?.id);
   const endNotice = useEndNoticeDismissal(user?.id);
-  const reloadRefundsRef = useRef(reloadRefunds);
-  reloadRefundsRef.current = reloadRefunds;
-  useEffect(() => {
-    if (stripeStatus?.refunded) void reloadRefundsRef.current();
-  }, [stripeStatus?.refunded]);
+  const gate = usePageDataGate(
+    `billing:${user?.id}`,
+    [
+      { id: "plan", pending: subLoading || statusLoading, error: Boolean(subError || stripeError) },
+      { id: "usage", pending: subLoading || statusLoading, error: Boolean(subError) },
+      { id: "refunds", pending: refundsLoading || statusLoading, error: refundsError },
+      { id: "notice", pending: !endNotice.loaded || statusLoading, error: endNotice.error },
+    ],
+    authLoading
+  );
+  const retryPage = () => {
+    gate.retry();
+    void Promise.all([refreshUsage(), checkSubscription(), reloadRefunds(), endNotice.retry?.()]);
+  };
+  // Refund/status/profile reads enter the same gate; no late history request after reveal.
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   // Backend refund decision (shared with support), fetched fresh when the dialog opens.
@@ -318,218 +344,239 @@ export default function AccountBilling() {
     refunds,
   });
   const endNoticeVisible =
-    !syncing && endNotice.loaded && showEndNotice(endNoticeKey, endNotice.dismissedKey);
+    !syncing &&
+    !gate.unavailable("notice") &&
+    !gate.unavailable("plan") &&
+    !gate.unavailable("refunds") &&
+    endNotice.loaded &&
+    showEndNotice(endNoticeKey, endNotice.dismissedKey);
 
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-      {/* Order in every state: notifications, Current plan, Usage this week, Refund records. */}
-      <div className="space-y-6" data-testid="billing-cards">
-        {/* Status alerts for past_due or ended subscriptions */}
-        {isPastDue && !syncing && (
-          <Alert variant="destructive" className="border-destructive/30" data-card="notice">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>{t.billing.pastDueTitle}</AlertTitle>
-            <AlertDescription className="space-y-2">
-              <p>{t.billing.pastDueBody}</p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-destructive text-destructive hover:bg-destructive/10"
-                onClick={() => {
-                  markPortal("manage");
-                  void openCustomerPortal(window.location.origin + "/account/billing");
-                }}
-                disabled={stripeLoading}
-              >
-                {t.billing.updatePaymentMethod}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+      <PageDataBoundary pending={gate.pending} layout="billing">
+        {/* Order in every state: notifications, Current plan, Usage this week, Refund records. */}
+        <div className="space-y-6" data-testid="billing-cards">
+          {gate.unavailable("notice") && <PageCardError onRetry={retryPage} />}
+          {/* Status alerts for past_due or ended subscriptions */}
+          {isPastDue && !syncing && !gate.unavailable("plan") && (
+            <Alert variant="destructive" className="border-destructive/30" data-card="notice">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>{t.billing.pastDueTitle}</AlertTitle>
+              <AlertDescription className="space-y-2">
+                <p>{t.billing.pastDueBody}</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-destructive text-destructive hover:bg-destructive/10"
+                  onClick={() => {
+                    markPortal("manage");
+                    void openCustomerPortal(window.location.origin + "/account/billing");
+                  }}
+                  disabled={stripeLoading}
+                >
+                  {t.billing.updatePaymentMethod}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {endNoticeVisible && endNoticeKey && (
-          <Alert
-            className="border-gold/30 bg-card pr-12"
-            data-card="notice"
-            data-testid="subscription-ended-notice"
-          >
-            <AlertCircle className="h-4 w-4 text-gold" />
-            <AlertTitle>{t.billing.canceledTitle}</AlertTitle>
-            <AlertDescription>
-              <p>{t.billing.canceledBody}</p>
-            </AlertDescription>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-2 top-2 h-8 w-8"
-              aria-label={t.billing.dismissNotice}
-              onClick={() => void endNotice.dismiss(endNoticeKey)}
+          {endNoticeVisible && endNoticeKey && (
+            <Alert
+              className="border-gold/30 bg-card pr-20 sm:pr-16"
+              data-card="notice"
+              data-testid="subscription-ended-notice"
             >
-              <X className="h-4 w-4" aria-hidden />
-            </Button>
-          </Alert>
-        )}
+              <AlertCircle className="h-4 w-4 text-gold" />
+              <AlertTitle>{t.billing.canceledTitle}</AlertTitle>
+              <AlertDescription>
+                <p>{t.billing.canceledBody}</p>
+              </AlertDescription>
+              <AlertDismiss
+                label={t.billing.dismissNotice}
+                onDismiss={() => void endNotice.dismiss(endNoticeKey)}
+              />
+            </Alert>
+          )}
 
-        {/* Usage Warning Banner */}
-        {usageWarning && usageWarning.upgradeTo && !isScheduled && (
-          <Alert className="border-gold/30 bg-card" data-card="notice">
-            <AlertCircle className="h-4 w-4 text-gold" />
-            <AlertTitle className="text-charcoal">{t.billing.approachingTitle}</AlertTitle>
-            <AlertDescription className="text-muted-foreground">
-              {usageWarning.message}
-              <Button
-                variant="link"
-                className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
-                onClick={() => setShowChangePlanModal(true)}
-              >
-                {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+          {/* Usage Warning Banner */}
+          {usageWarning && usageWarning.upgradeTo && !isScheduled && !gate.unavailable("usage") && (
+            <Alert className="border-gold/30 bg-card" data-card="notice">
+              <AlertCircle className="h-4 w-4 text-gold" />
+              <AlertTitle>{t.billing.approachingTitle}</AlertTitle>
+              <AlertDescription>
+                {usageWarning.message}
+                <Button
+                  variant="link"
+                  className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
+                  onClick={() => setShowChangePlanModal(true)}
+                >
+                  {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {/* Current Plan Summary */}
-        <div data-card="current-plan">
-          <AccountSection>
-            <div className="flex items-center justify-between">
-              <AccountHeading>
-                <CreditCard className="w-5 h-5 text-gold" aria-hidden />
-                {t.billing.currentPlanTitle}
-              </AccountHeading>
-              {tierConfig?.popular && (
-                <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
-                  {t.pricing.mostPopular}
-                </span>
-              )}
-            </div>
-
-            {subLoading ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="w-5 h-5 animate-spin text-gold" />
-              </div>
+          {/* Current Plan Summary */}
+          <div data-card="current-plan">
+            {gate.unavailable("plan") ? (
+              <PageCardError title={t.billing.currentPlanTitle} onRetry={retryPage} />
             ) : (
-              <>
-                <div className="space-y-1" data-testid="plan-card" data-state={display.state}>
-                  <p className="text-xl font-serif text-charcoal">
-                    {planSummary.name} • {planSummary.price}
-                  </p>
-                  {statusLine && (
-                    <p
-                      role={syncing ? "status" : undefined}
-                      data-testid="plan-status"
-                      className="text-sm text-muted-foreground flex items-center gap-2"
-                    >
-                      {syncing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
-                      {statusLine}
-                    </p>
+              <AccountSection className="min-h-52">
+                <div className="flex items-center justify-between">
+                  <AccountHeading icon={CreditCard}>{t.billing.currentPlanTitle}</AccountHeading>
+                  {tierConfig?.popular && (
+                    <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
+                      {t.pricing.mostPopular}
+                    </span>
                   )}
-                  <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
                 </div>
 
-                {!syncing && (
-                  <div className="space-y-2 pt-2">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      {isScheduled ? (
-                        // Cancellation scheduled: Resume is the only action (black primary).
-                        <Button
-                          variant="hero"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => void handleResume()}
-                          disabled={stripeLoading}
-                          aria-describedby="resume-hint"
-                        >
-                          {stripeLoading ? t.billing.resuming : t.billing.resume}
-                        </Button>
-                      ) : (
-                        <>
-                          {/* Free plan: "Choose a plan" is the only, primary action (black). */}
-                          <Button
-                            variant={isPaidTier ? "outline" : "hero"}
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => setShowChangePlanModal(true)}
-                            disabled={stripeLoading}
-                          >
-                            <TrendingUp className="w-4 h-4 mr-1" />
-                            {isPaidTier ? t.changePlan.title : t.billing.reactivate}
-                          </Button>
-                          {isPaidTier && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setShowCancelModal(true)}
-                              disabled={stripeLoading}
-                            >
-                              {t.cancellation.title}
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    {isScheduled && (
-                      <p id="resume-hint" className="text-xs text-muted-foreground">
-                        {t.billing.resumeToChangePlan}
-                      </p>
-                    )}
+                {subLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="w-5 h-5 animate-spin text-gold" />
                   </div>
+                ) : (
+                  <>
+                    <div className="space-y-1" data-testid="plan-card" data-state={display.state}>
+                      <p className="text-xl font-serif text-charcoal">
+                        {planSummary.name} • {planSummary.price}
+                      </p>
+                      {statusLine && (
+                        <p
+                          role={syncing ? "status" : undefined}
+                          data-testid="plan-status"
+                          className="text-sm text-muted-foreground flex items-center gap-2"
+                        >
+                          {syncing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+                          {statusLine}
+                        </p>
+                      )}
+                      <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
+                    </div>
+
+                    {!syncing && (
+                      <div className="space-y-2 pt-2">
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          {isScheduled ? (
+                            // Cancellation scheduled: Resume is the only action (black primary).
+                            <Button
+                              variant="hero"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => void handleResume()}
+                              disabled={stripeLoading}
+                              aria-describedby="resume-hint"
+                            >
+                              {stripeLoading ? t.billing.resuming : t.billing.resume}
+                            </Button>
+                          ) : (
+                            <>
+                              {/* Free plan: "Choose a plan" is the only, primary action (black). */}
+                              <Button
+                                variant={isPaidTier ? "outline" : "hero"}
+                                size="sm"
+                                className="flex-1"
+                                onClick={() => setShowChangePlanModal(true)}
+                                disabled={stripeLoading}
+                              >
+                                <TrendingUp className="w-4 h-4 mr-1" />
+                                {isPaidTier ? t.changePlan.title : t.billing.reactivate}
+                              </Button>
+                              {isPaidTier && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => setShowCancelModal(true)}
+                                  disabled={stripeLoading}
+                                >
+                                  {t.cancellation.title}
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        {isScheduled && (
+                          <p id="resume-hint" className="text-xs text-muted-foreground">
+                            {t.billing.resumeToChangePlan}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
+              </AccountSection>
             )}
-          </AccountSection>
+          </div>
+
+          {/* Weekly Usage Section */}
+          {gate.unavailable("usage") ? (
+            <div data-card="usage">
+              <PageCardError title={t.billing.usageThisWeek} onRetry={retryPage} />
+            </div>
+          ) : (
+            usage &&
+            limits && (
+              <div data-card="usage">
+                <AccountSection className="min-h-56">
+                  <AccountHeading icon={ChartNoAxesCombined}>
+                    {t.billing.usageThisWeek}
+                  </AccountHeading>
+                  <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
+                  <p className="text-xs text-stone">{t.billing.resetsMonday}</p>
+                </AccountSection>
+              </div>
+            )
+          )}
+
+          {/* Refunded subscription charges stay listed as billing records (history last). */}
+          {gate.unavailable("refunds") ? (
+            <div data-card="refund-records">
+              <PageCardError title={t.billing.refundRecordTitle} onRetry={retryPage} />
+            </div>
+          ) : (
+            refunds.length > 0 && (
+              <div data-card="refund-records">
+                <SubscriptionRefundCard refunds={refunds} />
+              </div>
+            )
+          )}
         </div>
 
-        {/* Weekly Usage Section */}
-        {usage && limits && (
-          <div data-card="usage">
-            <AccountSection>
-              <AccountHeading>{t.billing.usageThisWeek}</AccountHeading>
-              <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-              <p className="text-xs text-stone">{t.billing.resetsMonday}</p>
-            </AccountSection>
-          </div>
-        )}
-
-        {/* Refunded subscription charges stay listed as billing records (history last). */}
-        {refunds.length > 0 && (
-          <div data-card="refund-records">
-            <SubscriptionRefundCard refunds={refunds} />
-          </div>
-        )}
-      </div>
-
-      {/* Change Plan Modal */}
-      <ChangePlanModal
-        open={showChangePlanModal}
-        onOpenChange={setShowChangePlanModal}
-        subscription={
-          subscription && isRefunded
-            ? { ...subscription, tier: "free", billingCycle: null, stripeSubscriptionId: null }
-            : subscription
-        }
-        onConfirmChange={handleChangePlan}
-        periodEndDate={stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined}
-      />
-
-      {/* Cancellation Modal */}
-      {subscription && isPaidTier && !isScheduled && (
-        <CancellationModal
-          open={showCancelModal}
-          onOpenChange={setShowCancelModal}
-          subscription={subscription}
-          refund={refundEligibility.data?.subscription ?? null}
-          refundStatus={
-            refundEligibility.isError ? "error" : refundEligibility.data ? "ready" : "loading"
+        {/* Change Plan Modal */}
+        <ChangePlanModal
+          open={showChangePlanModal}
+          onOpenChange={setShowChangePlanModal}
+          subscription={
+            subscription && isRefunded
+              ? { ...subscription, tier: "free", billingCycle: null, stripeSubscriptionId: null }
+              : subscription
           }
-          onConfirmCancel={handleCancelSubscription}
-          onSwitchToMonthly={() => {
-            setShowCancelModal(false);
-            setShowChangePlanModal(true);
-          }}
+          onConfirmChange={handleChangePlan}
+          periodEndDate={
+            stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined
+          }
         />
-      )}
+
+        {/* Cancellation Modal */}
+        {subscription && isPaidTier && !isScheduled && (
+          <CancellationModal
+            open={showCancelModal}
+            onOpenChange={setShowCancelModal}
+            subscription={subscription}
+            refund={refundEligibility.data?.subscription ?? null}
+            refundStatus={
+              refundEligibility.isError ? "error" : refundEligibility.data ? "ready" : "loading"
+            }
+            onConfirmCancel={handleCancelSubscription}
+            onSwitchToMonthly={() => {
+              setShowCancelModal(false);
+              setShowChangePlanModal(true);
+            }}
+          />
+        )}
+      </PageDataBoundary>
     </AccountLayout>
   );
 }

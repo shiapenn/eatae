@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import type { LucideIcon } from "lucide-react";
 
 export function AccountLayout({
   user,
@@ -34,8 +36,18 @@ export function AccountLayout({
     </main>
   );
 }
-export function AccountSection({ children }: { children: ReactNode }) {
-  return <Card className="border-stone/10 p-4 sm:p-6 space-y-4 shadow-none">{children}</Card>;
+export function AccountSection({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Card className={cn("border-stone/10 p-4 sm:p-6 space-y-4 shadow-none", className)}>
+      {children}
+    </Card>
+  );
 }
 /**
  * The only card-title style on the account pages (Billing, Purchased Menus, Account Settings).
@@ -45,9 +57,11 @@ export function AccountSection({ children }: { children: ReactNode }) {
 export function AccountHeading({
   children,
   size = "md",
+  icon: Icon,
 }: {
   children: ReactNode;
   size?: "md" | "sm";
+  icon: LucideIcon;
 }) {
   return (
     <h2
@@ -58,6 +72,10 @@ export function AccountHeading({
           : "text-lg font-medium normal-case text-charcoal flex items-center gap-2"
       }
     >
+      <Icon
+        aria-hidden
+        className={size === "sm" ? "h-4 w-4 shrink-0 text-gold" : "h-5 w-5 shrink-0 text-gold"}
+      />
       {children}
     </h2>
   );

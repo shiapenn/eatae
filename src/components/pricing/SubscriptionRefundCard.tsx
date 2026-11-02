@@ -29,11 +29,8 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
   const cycleName = (cycle: string | null) =>
     cycle === "annual" ? copy.cycleAnnual : cycle === "monthly" ? copy.cycleMonthly : null;
   return (
-    <AccountSection>
-      <AccountHeading>
-        <ReceiptText className="w-5 h-5 text-gold" aria-hidden />
-        {copy.refundRecordTitle}
-      </AccountHeading>
+    <AccountSection className="min-h-40">
+      <AccountHeading icon={ReceiptText}>{copy.refundRecordTitle}</AccountHeading>
       <div className="divide-y divide-border">
         {refunds.map((record) => {
           const cycle = cycleName(record.billing_cycle);

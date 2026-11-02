@@ -165,6 +165,9 @@ describe("Billing plan card by subscription state", () => {
         )
       )
     );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
   }
   const card = () => container.querySelector('[data-testid="plan-card"]') as HTMLElement;
   const button = (label: string) =>
@@ -405,16 +408,21 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     mocks.invoke.mockResolvedValueOnce({ data: { subscribed: false, tier: "free" }, error: null });
-    await act(async () => root.render(createElement(Probe)));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root.render(createElement(QueryClientProvider, { client }, createElement(Probe)))
+    );
     mocks.invoke.mockResolvedValue({ data: null, error });
     let result: unknown;
     await act(async () => {
-      result = await hook!.openCustomerPortal("https://eatae.xyz/account/billing", {
+      if (!hook) throw new Error("hook not mounted");
+      result = await hook.openCustomerPortal("https://eatae.xyz/account/billing", {
         flowType: "subscription_cancel",
         subscriptionId: "sub_1",
       });
     });
     act(() => root.unmount());
+    client.clear();
     return result;
   }
   const allToasts = () =>

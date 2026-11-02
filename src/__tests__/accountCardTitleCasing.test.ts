@@ -31,6 +31,7 @@ describe("account card titles use one shared sentence-case style", () => {
       const src = readFileSync(file, "utf8");
       expect(src).not.toMatch(/<h2[\s>]/);
       expect(src).not.toMatch(/\buppercase\b/);
+      expect(src).not.toMatch(/<AccountHeading(?=\s|>)(?![^>]*\bicon=)/);
     });
   it("EN titles are sentence case; ZH titles are not Latin capitals", () => {
     for (const title of TITLES(en)) expect(sentenceCase(title), title).toBe(true);
@@ -39,5 +40,8 @@ describe("account card titles use one shared sentence-case style", () => {
   it("the guard catches a violation", () => {
     expect(sentenceCase("USAGE THIS WEEK")).toBe(false);
     expect("<h2 className>").toMatch(/<h2[\s>]/);
+    expect("<AccountHeading>{title}</AccountHeading>").toMatch(
+      /<AccountHeading(?=\s|>)(?![^>]*\bicon=)/
+    );
   });
 });
