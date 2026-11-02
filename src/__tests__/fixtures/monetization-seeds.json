@@ -593,6 +593,70 @@
       "audit_only": false
     },
     {
+      "key": "copy.billing.currentPlanTitle",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Current plan",
+        "zh": "当前计划"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.currentPlanTitle",
+        "zh": "copy.billing.currentPlanTitle"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.billing.cycleAnnual",
       "group_name": "copy",
       "value_type": "text_i18n",
@@ -715,6 +779,70 @@
       "description": {
         "en": "copy.billing.cycleMonthly",
         "zh": "copy.billing.cycleMonthly"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.dismissNotice",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Dismiss notification",
+        "zh": "关闭通知"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.dismissNotice",
+        "zh": "copy.billing.dismissNotice"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,
@@ -3477,7 +3605,7 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "USAGE THIS WEEK",
+        "en": "Usage this week",
         "zh": "本周使用情况"
       },
       "constraints": {

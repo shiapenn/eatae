@@ -12,16 +12,23 @@ export function useEndNoticeDismissal(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void supabase
-      .from("profiles")
-      .select("subscription_end_notice_dismissed")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!active) return;
-        setDismissedKey(data?.subscription_end_notice_dismissed ?? null);
-        setLoaded(true);
-      });
+    const read = async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("subscription_end_notice_dismissed")
+          .eq("user_id", userId)
+          .maybeSingle();
+        return data?.subscription_end_notice_dismissed ?? null;
+      } catch {
+        return null; // Unreadable: show the notice rather than hide billing information.
+      }
+    };
+    void read().then((key) => {
+      if (!active) return;
+      setDismissedKey(key);
+      setLoaded(true);
+    });
     return () => {
       active = false;
     };
@@ -29,7 +36,11 @@ export function useEndNoticeDismissal(userId: string | undefined) {
 
   const dismiss = useCallback(async (key: string) => {
     setDismissedKey(key);
-    await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
+    try {
+      await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
+    } catch {
+      // Hidden for this visit; the next visit asks again.
+    }
   }, []);
 
   return { dismissedKey, loaded, dismiss };

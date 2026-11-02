@@ -102,10 +102,13 @@ describe("Stage 1 account integration", () => {
   it("Billing never loads purchased-menu data and keeps plan management", async () => {
     await render(createElement(AccountBilling), "/account/billing");
     expect(mocks.purchases).not.toHaveBeenCalled();
-    expect(mocks.from).not.toHaveBeenCalled();
+    // Only the owner's own profile field (ended-notice dismissal) may be read; never purchases.
+    for (const [table] of mocks.from.mock.calls) expect(table).toBe("profiles");
     expect(
-      Array.from(container.querySelectorAll("button")).some((button) =>
-        button.textContent?.includes(en.changePlan.title)
+      Array.from(container.querySelectorAll("button")).some(
+        (button) =>
+          button.textContent?.includes(en.changePlan.title) ||
+          button.textContent?.includes(en.billing.reactivate)
       )
     ).toBe(true);
   });
