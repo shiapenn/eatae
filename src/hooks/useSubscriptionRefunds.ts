@@ -24,7 +24,7 @@ export function useSubscriptionRefunds(userId: string | undefined) {
   return {
     refunds: query.data ?? [],
     error: query.isError,
-    loading: Boolean(userId) && query.isPending,
+    loading: Boolean(userId) && (query.isPending || query.isFetching),
     reload: query.refetch,
   };
 }

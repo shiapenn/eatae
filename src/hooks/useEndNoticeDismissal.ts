@@ -34,7 +34,7 @@ export function useEndNoticeDismissal(userId: string | undefined) {
 
   return {
     dismissedKey,
-    loaded: !query.isPending,
+    loaded: !query.isPending && !query.isFetching,
     error: query.isError,
     retry: query.refetch,
     dismiss,

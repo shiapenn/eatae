@@ -55,7 +55,7 @@ export function MenuOutput({
   return (
     <section className="min-h-screen min-h-screen-dvh py-12 sm:py-20 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
-        <header className="text-center mb-10 sm:mb-16 opacity-0 animate-fade-up">
+        <header className="text-center mb-10 sm:mb-16">
           <div className="inline-block mb-3 sm:mb-4">
             <span className="text-gold text-xs sm:text-sm tracking-eatae-tight sm:tracking-eatae-wide uppercase">
               {t.menuOutput.carteBlanche}
@@ -85,7 +85,7 @@ export function MenuOutput({
             </span>
           )}
         </div>
-        <div className="text-center mb-12 sm:mb-20 opacity-0 animate-fade-up stagger-1">
+        <div className="text-center mb-12 sm:mb-20">
           <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">
             {menu.manifesto.map((line, i) => (
               <p
@@ -110,7 +110,7 @@ export function MenuOutput({
           showRecipes={isOwner && Boolean(menuId && user)}
         />
 
-        <div className="border-t border-stone/20 pt-8 sm:pt-12 opacity-0 animate-fade-up stagger-5">
+        <div className="border-t border-stone/20 pt-8 sm:pt-12">
           <div className="flex items-center justify-between mb-8 sm:mb-12">
             <span className="text-base sm:text-lg text-stone">{t.menuOutput.totalPerPerson}</span>
             <span className={cn("text-2xl sm:text-3xl text-charcoal", fontClass)}>

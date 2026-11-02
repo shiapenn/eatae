@@ -43,7 +43,7 @@ export default function AccountSettings() {
   const gate = usePageDataGate(
     `settings:${user?.id}`,
     [
-      { id: "profile", pending: profileQuery.isPending, error: profileQuery.isError },
+      { id: "profile", pending: profileQuery.isPending || profileQuery.isFetching, error: profileQuery.isError },
       { id: "deletion", pending: subscriptionLoading, error: Boolean(subscriptionError) },
     ],
     authLoading
