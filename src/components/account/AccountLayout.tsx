@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
 import { Card } from "@/components/ui/card";
+import { CircleUserRound, type LucideIcon } from "lucide-react";
 
 export function AccountLayout({
   user,
@@ -45,9 +46,11 @@ export function AccountSection({ children }: { children: ReactNode }) {
 export function AccountHeading({
   children,
   size = "md",
+  icon: Icon = CircleUserRound,
 }: {
   children: ReactNode;
   size?: "md" | "sm";
+  icon?: LucideIcon;
 }) {
   return (
     <h2
@@ -58,6 +61,7 @@ export function AccountHeading({
           : "text-lg font-medium normal-case text-charcoal flex items-center gap-2"
       }
     >
+      <Icon aria-hidden className={size === "sm" ? "h-4 w-4 shrink-0 text-gold" : "h-5 w-5 shrink-0 text-gold"} />
       {children}
     </h2>
   );
