@@ -1130,6 +1130,9 @@
     "connectionFailed": "此页面无法连接菜单服务。请检查网络后重试；已保存的菜单并未被删除。"
   },
   "emptyStates": {
+    "pageNotFound": "页面未找到",
+    "pageNotFoundDescription": "此页面不存在或链接无效。",
+    "returnHome": "返回首页",
     "noResults": "暂无匹配结果。",
     "noFeedback": "暂无菜单反馈。"
   },

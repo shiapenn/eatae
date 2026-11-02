@@ -1212,6 +1212,9 @@
     "connectionFailed": "This page could not reach the menu service. Check your connection and try again; your saved menu has not been removed."
   },
   "emptyStates": {
+    "pageNotFound": "Page not found",
+    "pageNotFoundDescription": "This page does not exist or the link is invalid.",
+    "returnHome": "Return to home",
     "noResults": "No matching results.",
     "noFeedback": "No menu feedback yet."
   },
