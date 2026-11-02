@@ -323,7 +323,7 @@ export default function AccountPurchasedMenus() {
             <>
               {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
 
-              <AccountSection>
+              <AccountSection className="min-h-40">
                 <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
                 {active.length ? (
                   <div className="divide-y divide-stone/10 text-sm">
@@ -333,7 +333,7 @@ export default function AccountPurchasedMenus() {
                   <p className="text-sm text-stone">{copy.activeEmpty}</p>
                 )}
               </AccountSection>
-              <AccountSection>
+              <AccountSection className="min-h-40">
                 <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
                 <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
                 {deleted.length ? (
@@ -345,7 +345,7 @@ export default function AccountPurchasedMenus() {
                 )}
               </AccountSection>
               {revoked.length > 0 && (
-                <AccountSection>
+                <AccountSection className="min-h-40">
                   <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
                   <div className="divide-y divide-stone/10 text-sm">
                     {revoked.map(renderRevokedRow)}

@@ -2,10 +2,11 @@
 
 ## Account/menu loading and Billing polish (2026-11-02)
 
-- [ ] Fix shared alert dismissal alignment; normalize shared heading icons and saved usage title.
-- [ ] One shared cached page gate, parallel requests, final-layout skeletons, bounded secondary failures/retry and account-menu prefetch across five pages.
-- [ ] Per-page loading/state/language tests; public browser checks at 1440/375 EN/ZH; formatting, lint, unit and isolated DB checks.
-- [ ] Document the standard, publish once, verify public pages, update handover last.
+- [x] Fix shared alert dismissal alignment and mandatory shared heading icons.
+- [ ] Saved usage title: `copy.billing.usageThisWeek` EN remains uppercase/version 1; blocked on admin preview sign-in (self has no account; explicit mint denied). No bypass/direct settings write.
+- [x] One shared cached page gate, parallel requests, final-layout skeletons, bounded secondary failures/retry and account-menu prefetch across five pages.
+- [x] Per-page loading/state/language tests; public browser checks at 1440/375 EN/ZH; formatting, lint, unit and isolated DB checks.
+- [ ] Single publication/live public verification and handover-last documentation.
 
 ## Email step account status (2026-11-02)
 

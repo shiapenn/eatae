@@ -422,7 +422,7 @@ export default function AccountBilling() {
             {gate.unavailable("plan") ? (
               <PageCardError title={t.billing.currentPlanTitle} onRetry={retryPage} />
             ) : (
-              <AccountSection>
+              <AccountSection className="min-h-52">
                 <div className="flex items-center justify-between">
                   <AccountHeading icon={CreditCard}>{t.billing.currentPlanTitle}</AccountHeading>
                   {tierConfig?.popular && (
@@ -519,7 +519,7 @@ export default function AccountBilling() {
             usage &&
             limits && (
               <div data-card="usage">
-                <AccountSection>
+              <AccountSection className="min-h-56">
                   <AccountHeading icon={ChartNoAxesCombined}>
                     {t.billing.usageThisWeek}
                   </AccountHeading>
