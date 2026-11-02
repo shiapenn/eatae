@@ -57,7 +57,10 @@ describe.skipIf(!reachable)("footer language switch in Chromium", () => {
           ] as const) {
             await switchTo(page, label);
             await assertClean(page);
-            await page.locator("header").getByRole("button", { name: pricing, exact: true }).click();
+            await page
+              .locator("header")
+              .getByRole("button", { name: pricing, exact: true })
+              .click();
             await page.waitForURL(/\/pricing$/);
             await page.locator("header button").first().click(); // logo
             await page.waitForURL(new RegExp(`^${APP_URL}/?$`));
