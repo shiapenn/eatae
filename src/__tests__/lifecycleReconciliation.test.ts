@@ -76,6 +76,7 @@ function query(result: unknown, onValues?: (values: Record<string, unknown>) => 
   for (const method of [
     "select",
     "eq",
+    "in",
     "order",
     "limit",
     "single",
@@ -99,11 +100,15 @@ describe("check-subscription reconciliation handler", () => {
       const writes: Record<string, unknown>[] = [];
       let purchaseReads = 0;
       let menuReads = 0;
+      const MENU = "d1000000-0000-4000-8000-000000000001";
+      const SESSION = "cs_test_session0001";
       const existing = {
         id: "purchase",
-        menu_id: "menu",
+        user_id: "owner",
+        status: "pending",
+        menu_id: MENU,
         menu_title_snapshot: "Original title",
-        provider_session_id: "session",
+        provider_session_id: SESSION,
       };
       const db = {
         auth: {
@@ -135,13 +140,18 @@ describe("check-subscription reconciliation handler", () => {
         },
       };
       const session = {
-        id: "session",
+        id: SESSION,
         payment_status: "paid",
         payment_intent: "payment",
         amount_total: 299,
         currency: "usd",
         mode: "payment",
-        metadata: { menuId: "menu", userId: "owner", menu_title_snapshot: "Checkout snapshot" },
+        metadata: {
+          type: "menu_unlock",
+          menuId: MENU,
+          userId: "owner",
+          menu_title_snapshot: "Checkout snapshot",
+        },
       };
       class StripeMock {
         checkout = { sessions: { retrieve: async () => session } };
@@ -152,10 +162,16 @@ describe("check-subscription reconciliation handler", () => {
         new Request("http://localhost/check", {
           method: "POST",
           headers: { Authorization: "Bearer test-only" },
-          body: JSON.stringify(mode === "pending update" ? {} : { sessionId: "session" }),
+          body: JSON.stringify(mode === "pending update" ? {} : { sessionId: SESSION }),
         })
       );
       expect(response.status).toBe(200);
+      if (mode === "explicit insert") {
+        // phase10-v12: a session with no purchase row owned by the caller is never looked up
+        // or inserted from the client path (the signed webhook still records it).
+        expect(writes).toHaveLength(0);
+        return;
+      }
       expect((await response.json()).menuUnlocked).toBe(false);
       expect(writes).toHaveLength(2);
       expect(writes[1]).toMatchObject({
