@@ -2,11 +2,11 @@
 
 ## Missed subscription refund recovery (2026-11-02)
 
-- [ ] Read-only confirm the named sandbox subscription/charge and previous publication.
-- [ ] Share webhook/reconcile handling; detect active latest-paid-invoice refunds with one extra read at most and safe read-failure fallback.
-- [ ] Test missed/replayed/racing/full/partial refunds, unaffected subscriptions and read failures; run permitted verification and isolated DB suite.
-- [ ] Deploy required migration first, then functions phase10-v8; verify live markers without invoking the named account.
-- [ ] Update handover last; no frontend, checkout, payment or manual account reconciliation.
+- [x] Read-only sandbox: named subscription active/not canceling; charge USD 799/799 refunded; account Home Chef/zero refund records. Live EN/ZH new billing-error locale assets and safe decoder confirm previous publication without the fixed stamp.
+- [x] Shared webhook/reconcile handler; active latest-paid-invoice old/new payment shapes; one extra read at most; failed reads return stored access without upgrade/sync. Atomic insertion/no-regrant/monotonic safeguards applied in sole migration 0029.
+- [x] 759 unit passed/7 opt-in skipped; format and repository ESLint exit 0; isolated DB exit 0/219 checks. Automatic build/type-check OK; full verify command not run because manual builds/type-checks are harness-managed.
+- [x] Migration applied before functions phase10-v8; anonymous probes and live version logs verified. Named account not invoked; next authenticated load heals it, unless Stripe is unavailable (stored plan + logged reference, retry next load).
+- [x] Handover updated last; no frontend, publication, checkout, payment or manual account reconciliation.
 
 ## Pre-launch audit closure (2026-11-02)
 
@@ -16,7 +16,7 @@
 - [x] Deploy three functions phase10-v7; live anonymous probes and all three version logs verified; format/repository lint exit 0, 739 unit passed/7 skipped, 214 isolated DB checks pass, automatic preview build/type-check OK.
 - [x] Signed-in EN/ZH 500/429 notices browser-verified with intercepted checkout calls. Initial un-intercepted click accidentally created one unpaid sandbox session; disclosed, no payment or further live checkout.
 - [ ] Trusted cross-account IP enforcement awaits a documented ingress header contract; verified-user limits remain authoritative.
-- [x] One frontend publication requested; live public Pricing has no placeholders/page errors and retains Build Stamp. New localized message asset not observed yet (propagation unverified); no second publication.
+- [x] One frontend publication requested; public Pricing has no placeholders/page errors. November 2 follow-up confirms exact new EN/ZH billing messages in live locale assets; no second publication.
 - [x] Handover updated last. Full verify command not run because manual builds/type-checks are harness-managed; format, lint, unit, DB suites and latest automatic build/type-check pass independently.
 
 ## Pricing/upgrade hard-coded limits and prices (2026-11-01)
