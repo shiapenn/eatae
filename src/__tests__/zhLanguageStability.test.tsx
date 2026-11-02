@@ -69,7 +69,8 @@ function LoopProbe() {
   const [, setTick] = useState(0);
   const check = useCallback(() => setTick((n) => n + 1), [errors]);
   useEffect(() => {
-    check();
+    // Cap so a regression fails the assertion instead of hanging the runner.
+    if (renders < 200) check();
   }, [check]);
   renders += 1;
   return createElement(
