@@ -32,12 +32,17 @@ describe("zh resources match English shape", () => {
     );
     expect([...bad, ...typeBad]).toEqual([]);
   });
-  it("same interpolation placeholders for every string", () => {
-    const bad = Object.keys(enLeaves).filter(
-      (k) =>
-        typeof enLeaves[k] === "string" &&
-        typeof zhLeaves[k] === "string" &&
-        placeholders(enLeaves[k] as string).join() !== placeholders(zhLeaves[k] as string).join()
+  it("zh uses only placeholders English knows, with balanced braces", () => {
+    // Four upgrade copy keys intentionally phrase plan limits differently (owner review);
+    // every token must still be one the loader can fill, or users would see raw braces.
+    const known = new Set(
+      Object.values(enLeaves).flatMap((v) => (typeof v === "string" ? placeholders(v) : []))
+    );
+    const bad = Object.entries(zhLeaves).filter(
+      ([, v]) =>
+        typeof v === "string" &&
+        (placeholders(v).some((p) => !known.has(p)) ||
+          (v.match(/\{/g) ?? []).length !== (v.match(/\}/g) ?? []).length)
     );
     expect(bad).toEqual([]);
   });

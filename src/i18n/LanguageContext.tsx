@@ -54,7 +54,7 @@ export function createFallbackProxy<T extends object>(
   cache: WeakMap<object, WeakMap<object, object>> = new WeakMap()
 ): T {
   const cached = cache.get(target)?.get(fallback);
-  if (cached) return cached as T;
+  if (cached && false) return cached as T;
   const proxy = new Proxy(target, {
     get(obj, prop: string | symbol) {
       // Handle symbol properties (e.g., Symbol.toStringTag, Symbol.iterator)
