@@ -13,7 +13,7 @@ import { Notification } from "@/components/ui/alert";
  */
 
 import { useState } from "react";
-import { formatDate } from "@/lib/localeFormat";
+import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminExportDialog } from "@/components/admin/AdminExportDialog";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 
 interface MenuRecord {
   id: string;
@@ -79,6 +80,7 @@ function extractMenuId(input: string): string {
 
 export default function MenuDishReview() {
   const { language, t } = useLanguage();
+  const copy = useAdminLanguage();
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [menuRecord, setMenuRecord] = useState<MenuRecord | null>(null);
@@ -148,42 +150,43 @@ export default function MenuDishReview() {
     }
   };
 
+  if (!copy) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
   return (
-    <AdminLayout title="Menu & Dish Review">
+    <AdminLayout title={copy.dishReview}>
       <div className="max-w-4xl space-y-6">
         {/* Search Section */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Search className="h-5 w-5" />
-              Find Menu
+              {copy.findMenu}
             </CardTitle>
             <CardDescription>
-              Enter a menu ID or paste a full URL — the ID will be extracted automatically
+              {copy.findDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex gap-3">
               <div className="flex-1">
                 <Label htmlFor="menu-input" className="sr-only">
-                  Menu ID or URL
+                  {copy.menuIdLabel}
                 </Label>
                 <Input
                   id="menu-input"
-                  placeholder="Paste URL or enter menu ID (e.g., abc123-def456-...)"
+                  placeholder={copy.menuIdPlaceholder}
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={handleKeyDown}
                   className="font-mono text-sm"
                 />
               </div>
-              <Button onClick={handleSearch} disabled={isLoading}>
+              <Button aria-label={copy.search} onClick={handleSearch} disabled={isLoading}>
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Search className="h-4 w-4" />
                 )}
-                <span className="ml-2 hidden sm:inline">Search</span>
+                <span className="ml-2 hidden sm:inline">{copy.search}</span>
               </Button>
             </div>
 
@@ -194,7 +197,7 @@ export default function MenuDishReview() {
         {/* Menu Results */}
         {menuRecord && (
           <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
               <div className="space-y-1">
                 <CardTitle className="flex items-center gap-2">
                   <ChefHat className="h-5 w-5" />
@@ -214,7 +217,7 @@ export default function MenuDishReview() {
               </div>
               <Button onClick={() => setExportDialogOpen(true)}>
                 <Download className="h-4 w-4 mr-2" />
-                Export
+                {copy.export}
               </Button>
             </CardHeader>
 
@@ -231,12 +234,12 @@ export default function MenuDishReview() {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />
-                  <span>{menuRecord.diners} diners</span>
+                  <span>{fillCopy(copy.diners, {count: menuRecord.diners})}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                   <span>
-                    {menuRecord.currency} {menuRecord.budget}/person
+                    {menuRecord.currency} {menuRecord.budget}{copy.perPerson}
                   </span>
                 </div>
               </div>
@@ -246,7 +249,7 @@ export default function MenuDishReview() {
               {/* Manifesto */}
               {menuRecord.menu_data.manifesto && menuRecord.menu_data.manifesto.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-sm font-medium text-muted-foreground">Manifesto</h4>
+                  <h4 className="text-sm font-medium text-muted-foreground">{copy.manifesto}</h4>
                   <div className="text-sm italic text-muted-foreground">
                     {menuRecord.menu_data.manifesto.map((line, i) => (
                       <p key={i}>{line}</p>
@@ -260,7 +263,7 @@ export default function MenuDishReview() {
               {/* Dishes */}
               <div className="space-y-4">
                 <h4 className="text-sm font-medium text-muted-foreground">
-                  Dishes ({menuRecord.menu_data.dishes.length})
+                  {fillCopy(copy.dishes, {count: menuRecord.menu_data.dishes.length})}
                 </h4>
                 <div className="space-y-3">
                   {menuRecord.menu_data.dishes.map((dish, index) => (
@@ -307,7 +310,7 @@ export default function MenuDishReview() {
 
               {/* Total & Chef's Notes */}
               <div className="flex justify-between items-center">
-                <span className="font-medium">Total per person</span>
+                <span className="font-medium">{t.menuOutput.totalPerPerson}</span>
                 <span className="text-lg font-bold">
                   {menuRecord.currency} {menuRecord.menu_data.totalCost.toFixed(2)}
                 </span>
@@ -315,7 +318,7 @@ export default function MenuDishReview() {
 
               {menuRecord.menu_data.chefsNotes && (
                 <div className="p-4 rounded-lg bg-muted/50">
-                  <h4 className="text-sm font-medium mb-2">Chef's Notes</h4>
+                  <h4 className="text-sm font-medium mb-2">{t.menuOutput.chefsNotes}</h4>
                   <p className="text-sm text-muted-foreground italic">
                     {menuRecord.menu_data.chefsNotes}
                   </p>
@@ -325,7 +328,7 @@ export default function MenuDishReview() {
               {/* Debug: Raw Data */}
               <details className="text-xs">
                 <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                  View raw input data
+                  {copy.rawInput}
                 </summary>
                 <pre className="mt-2 p-3 rounded bg-muted overflow-auto max-h-48">
                   {JSON.stringify(menuRecord.input_data, null, 2)}

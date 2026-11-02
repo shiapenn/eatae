@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
  */
 
 import { useState, useEffect } from "react";
-import { formatDate } from "@/lib/localeFormat";
+import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Download, Search, ThumbsUp, ThumbsDown, Loader2, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 
 interface FeedbackRow {
   id: string;
@@ -48,17 +49,10 @@ interface FeedbackRow {
   user_email?: string;
 }
 
-const REASON_LABELS: Record<string, string> = {
-  ingredient_authenticity: "Ingredient Authenticity",
-  technique_justification: "Technique Justification",
-  budget_alignment: "Budget Alignment",
-  cultural_sensitivity: "Cultural Sensitivity",
-  narrative_cohesion: "Narrative Cohesion",
-  other: "Other",
-};
-
 export default function MenuFeedbackReview() {
   const { language, t } = useLanguage();
+  const copy = useAdminLanguage();
+  const reasonLabels = copy?.feedbackReasons ?? {};
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +108,7 @@ export default function MenuFeedbackReview() {
       const enrichedData: FeedbackRow[] = feedback.map((f) => ({
         ...f,
         rating: f.rating as "up" | "down",
-        menu_name: menuMap.get(f.menu_id) || "Unknown Menu",
+        menu_name: menuMap.get(f.menu_id) || copy?.unknownMenu || t.emptyStates.noResults,
         // Profiles are not globally readable; fall back to user_id so the table still has useful identity.
         user_email: userMap.get(f.user_id) || f.user_id,
       }));
@@ -163,7 +157,7 @@ export default function MenuFeedbackReview() {
       row.menu_name || "",
       row.user_email || "",
       row.rating,
-      row.reason ? REASON_LABELS[row.reason] || row.reason : "",
+      row.reason ? (reasonLabels as Record<string,string>)[row.reason] || row.reason : "",
       row.other_text || "",
       row.created_at,
       row.updated_at,
@@ -196,26 +190,27 @@ export default function MenuFeedbackReview() {
     thumbsDown: feedbackData.filter((f) => f.rating === "down").length,
   };
 
+  if (!copy) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
   return (
-    <AdminLayout title="Menu Feedback Review">
+    <AdminLayout title={copy.feedbackReview}>
       {/* Error State */}
       {error && <Notification variant="error">{error}</Notification>}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-sm text-muted-foreground">Total Feedback</p>
+          <p className="text-sm text-muted-foreground">{copy.totalFeedback}</p>
           <p className="text-2xl font-semibold">{stats.total}</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm text-muted-foreground flex items-center gap-1">
-            <ThumbsUp className="w-4 h-4 text-success" /> Positive
+            <ThumbsUp className="w-4 h-4 text-success" /> {copy.positive}
           </p>
           <p className="text-2xl font-semibold text-success">{stats.thumbsUp}</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm text-muted-foreground flex items-center gap-1">
-            <ThumbsDown className="w-4 h-4 text-destructive" /> Negative
+            <ThumbsDown className="w-4 h-4 text-destructive" /> {copy.negative}
           </p>
           <p className="text-2xl font-semibold text-destructive">{stats.thumbsDown}</p>
         </div>
@@ -226,7 +221,8 @@ export default function MenuFeedbackReview() {
         <div className="relative flex-1 min-w-52">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search by menu, user, or text..."
+            aria-label={copy.feedbackSearch}
+            placeholder={copy.feedbackSearch}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-9"
@@ -238,22 +234,22 @@ export default function MenuFeedbackReview() {
           onValueChange={(v) => setRatingFilter(v as typeof ratingFilter)}
         >
           <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="Rating" />
+            <SelectValue placeholder={copy.rating} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Ratings</SelectItem>
-            <SelectItem value="up">Thumbs Up</SelectItem>
-            <SelectItem value="down">Thumbs Down</SelectItem>
+            <SelectItem value="all">{copy.allRatings}</SelectItem>
+            <SelectItem value="up">{copy.thumbsUp}</SelectItem>
+            <SelectItem value="down">{copy.thumbsDown}</SelectItem>
           </SelectContent>
         </Select>
 
         <Select value={reasonFilter} onValueChange={setReasonFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Reason" />
+            <SelectValue placeholder={copy.reason} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Reasons</SelectItem>
-            {Object.entries(REASON_LABELS).map(([key, label]) => (
+            <SelectItem value="all">{copy.allReasons}</SelectItem>
+            {Object.entries(reasonLabels).map(([key, label]) => (
               <SelectItem key={key} value={key}>
                 {label}
               </SelectItem>
@@ -263,7 +259,7 @@ export default function MenuFeedbackReview() {
 
         <Button variant="outline" onClick={exportToCSV}>
           <Download className="w-4 h-4 mr-2" />
-          Export CSV
+          {copy.exportCsv}
         </Button>
       </div>
 
@@ -277,12 +273,12 @@ export default function MenuFeedbackReview() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Menu</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Rating</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>Details</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead>{copy.menu}</TableHead>
+                <TableHead>{copy.user}</TableHead>
+                <TableHead>{copy.rating}</TableHead>
+                <TableHead>{copy.reason}</TableHead>
+                <TableHead>{copy.details}</TableHead>
+                <TableHead>{copy.date}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -317,18 +313,18 @@ export default function MenuFeedbackReview() {
                       {row.rating === "up" ? (
                         <Badge variant="outline" className="border-success text-success">
                           <ThumbsUp className="w-3 h-3 mr-1" />
-                          Up
+                          {copy.thumbsUp}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="border-destructive text-destructive">
                           <ThumbsDown className="w-3 h-3 mr-1" />
-                          Down
+                          {copy.thumbsDown}
                         </Badge>
                       )}
                     </TableCell>
                     <TableCell>
                       {row.reason ? (
-                        <span className="text-sm">{REASON_LABELS[row.reason] || row.reason}</span>
+                        <span className="text-sm">{(reasonLabels as Record<string,string>)[row.reason] || row.reason}</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -353,7 +349,7 @@ export default function MenuFeedbackReview() {
 
       {/* Results count */}
       <p className="text-sm text-muted-foreground mt-4">
-        Showing {filteredData.length} of {feedbackData.length} entries
+        {fillCopy(copy.showingEntries, {shown:filteredData.length, total:feedbackData.length})}
       </p>
     </AdminLayout>
   );
