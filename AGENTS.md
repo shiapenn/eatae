@@ -11,7 +11,7 @@
 - Live settings integration tests require an explicit opt-in and a tagged temporary subscriber provisioned and removed by privileged data tools; ordinary CI runs pure drift and resolver tests without mutating hosted settings.
 - Shared settings/event adapters remain runtime-independent and fail closed; events accept only allowlisted scalar metadata, never recipes or raw form input.
 - Generation provenance is server-stamped from request-bound model, settings/policy versions and measured latency at atomic persistence; clones and non-request rows explicitly retain unavailable generation-time measurements.
-- Admin monetization shell reuses existing table, tabs, dialog and button primitives and lazy admin locale resources; Phase 7 adds editing and guided Stripe price sync.
+- Admin monetization shell reuses existing UI primitives and lazy admin locale resources.
 - Generated menu persistence is atomic and service-only: overview whitelists enter saved_menus, recipes enter client-inaccessible menu_recipes, and clients read recipe/teaser content exclusively through the fresh server resolver.
 - Public menu reads require explicit is_shared consent, omit input_data and owner identifiers, and clone recipes server-side without transferring purchases; no client ownership or recipe writes.
 - Deployed RPC safeguard parity uses repository-derived body hashes plus security/search-path/grant checks; real non-admin HTTP probes remain independently repeatable with an explicitly selected session.
