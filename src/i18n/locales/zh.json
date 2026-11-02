@@ -103,6 +103,8 @@
     "pictureUpdated": "头像已更新"
   },
   "billing": {
+    "currentPlanTitle": "当前计划",
+    "dismissNotice": "关闭通知",
     "usageThisWeek": "本周使用情况",
     "storageLimits": "存储限制",
     "resetsMonday": "每周一凌晨 12 点 (UTC) 重置",

@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DeleteFeedbackDialog } from "./DeleteFeedbackDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { AccountHeading } from "@/components/account/AccountLayout";
 import { decideAccountDeletion, type DeletionDecision } from "@/lib/accountDeletionState";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 
@@ -145,10 +146,10 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     <>
       <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
         <div>
-          <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
-            <Trash2 className="w-4 h-4 text-gold" />
-            {t.deleteAccount?.title || "Delete Account"}
-          </h2>
+          <AccountHeading size="sm">
+            <Trash2 className="w-4 h-4 text-gold" aria-hidden />
+            {t.deleteAccount?.title || "Delete account"}
+          </AccountHeading>
           <p className="text-xs text-stone mt-1">
             {deletionState.enabled
               ? t.deleteAccount?.descriptionEnabled ||

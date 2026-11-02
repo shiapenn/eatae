@@ -197,6 +197,13 @@
       "when": 1793531217502,
       "tag": "0027_phase10_subscription_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793583153969,
+      "tag": "0028_subscription_end_notice_dismissal",
+      "breakpoints": true
     }
   ]
 }

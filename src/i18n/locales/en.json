@@ -103,7 +103,9 @@
     "pictureUpdated": "Profile picture updated"
   },
   "billing": {
-    "usageThisWeek": "USAGE THIS WEEK",
+    "currentPlanTitle": "Current plan",
+    "dismissNotice": "Dismiss notification",
+    "usageThisWeek": "Usage this week",
     "storageLimits": "STORAGE LIMITS",
     "resetsMonday": "Resets every Monday at 12am UTC",
     "storageNote": "Total saved menus across your account (does not reset)",
@@ -1146,7 +1148,7 @@
     "maybeLater": "Maybe later"
   },
   "deleteAccount": {
-    "title": "Delete Account",
+    "title": "Delete account",
     "button": "Delete your account",
     "descriptionEnabled": "Permanently remove all your data from Eatae.",
     "stateActiveMessage": "You can cancel your subscription now. Your account will remain active until {endDate}. You may delete your account after that date.",

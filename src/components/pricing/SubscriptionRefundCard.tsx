@@ -6,7 +6,7 @@
 import { ExternalLink, ReceiptText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AccountSection } from "@/components/account/AccountLayout";
+import { AccountHeading, AccountSection } from "@/components/account/AccountLayout";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { fillCopy } from "@/lib/localeFormat";
 import { validReceiptUrl } from "@/lib/purchasedMenus";
@@ -30,10 +30,10 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
     cycle === "annual" ? copy.cycleAnnual : cycle === "monthly" ? copy.cycleMonthly : null;
   return (
     <AccountSection>
-      <div className="flex items-center gap-2">
+      <AccountHeading>
         <ReceiptText className="w-5 h-5 text-gold" aria-hidden />
-        <h2 className="text-lg font-medium text-charcoal">{copy.refundRecordTitle}</h2>
-      </div>
+        {copy.refundRecordTitle}
+      </AccountHeading>
       <div className="divide-y divide-border">
         {refunds.map((record) => {
           const cycle = cycleName(record.billing_cycle);
