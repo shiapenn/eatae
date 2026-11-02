@@ -23,10 +23,10 @@ describe("one root toast system", () => {
     const root = createRoot(host);
     await act(async () => root.render(createElement(App)));
     await act(async () => new Promise((r) => setTimeout(r, 100)));
-    expect(document.querySelectorAll("[data-sonner-toaster]")).toHaveLength(1);
     for (const file of producers) {
       const id = toast.info(file, { duration: Infinity });
       await act(async () => new Promise((r) => setTimeout(r, 10)));
+      expect(document.querySelectorAll("[data-sonner-toaster]")).toHaveLength(1);
       expect(document.querySelector("[data-sonner-toaster]")?.textContent).toContain(file);
       toast.dismiss(id);
     }
