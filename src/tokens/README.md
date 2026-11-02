@@ -56,13 +56,11 @@ does not feed `index.css`. See `src/data/design-tokens/README.md`.
 
 ### `text-primary` / `text-gold` / `text-accent`
 
-These utilities apply brand gold (`hsl(42 42% 59%)`, L≈0.405) as the text
-color. Gold on the default `--background` (ivory-50, L≈0.957) yields
-**2.23:1** — below WCAG AA (4.5:1) for normal text.
+These text utilities resolve the dedicated `--gold-text` shade (light: 42 42% 30%; dark: 42 42% 72%). Brand fill/border gold is unchanged at 42 42% 59%. The old 2.23:1 text/page pairing is replaced by a measured 5.70:1 pairing. SVG decorations explicitly retain brand gold; focus rings use the accessible ring shade.
 
 **Permitted uses:**
 
-- Large text (≥18px regular or ≥14px bold) — passes AA at the 3:1 threshold.
+- Large text (≥24px regular or ≥18.66px bold) must pass 3:1; the old 2.23:1 gold did not.
 - Decorative / non-informational elements (icons, dividers, bullet glyphs,
   accent rules) where the color is not the sole information channel.
 - On sufficiently dark surfaces (`bg-charcoal`, dark mode) where the
@@ -78,6 +76,8 @@ When in doubt, use `text-foreground` (charcoal) for the text and apply
 gold as a `border-`, `ring-`, or `bg-gold/10` tint instead. See the
 contrast remediation in `AuthModal.tsx` for
 the canonical pattern (`text-foreground` link with optional gold accent).
+
+Computed `uiTokenGuard` tests cover actual light/dark declarations, normal body/muted/caption/link/state/button pairs, literals and inline stacking/font sizes. Rendered browser checks additionally catch inherited/composited colors; disabled Button/Input/Label text uses caption on muted, never whole-label opacity. Explicit on-fill foreground mappings prevent Tailwind's extended textColor object from dropping nested state colors.
 
 ## Z-index scale invariant
 
