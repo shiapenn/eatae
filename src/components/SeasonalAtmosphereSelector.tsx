@@ -3,7 +3,6 @@ import { Sparkles } from "lucide-react";
 import { chipVariants } from "@/components/ui/chip";
 import { Label } from "@/components/ui/label";
 import { getAtmosphereOptions, AtmosphereOption } from "@/data/cultural-events";
-import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
