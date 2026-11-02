@@ -8,6 +8,7 @@ export default defineConfig({
     include: [
       "src/__tests__/recipeModalBrowser.test.ts",
       "src/__tests__/localFontsBrowser.test.ts",
+      "src/__tests__/languageSwitchBrowser.test.ts",
     ],
   },
 });
