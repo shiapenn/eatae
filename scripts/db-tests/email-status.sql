@@ -42,9 +42,6 @@ BEGIN
     RAISE EXCEPTION 'FAIL: email status must be SECURITY DEFINER with fixed search_path';
   END IF;
   RAISE NOTICE 'PASS: email status is service-role only, SECURITY DEFINER, fixed search_path';
-  IF (SELECT array_agg(attname ORDER BY attnum) FROM pg_attribute
-      WHERE attrelid=(SELECT prorettype FROM pg_proc WHERE oid='public.auth_email_status(text)'::regprocedure)
-      ) IS NOT NULL THEN NULL; END IF;
   IF (SELECT proargnames FROM pg_proc WHERE oid='public.auth_email_status(text)'::regprocedure)
      IS DISTINCT FROM ARRAY['p_email','status','provider'] THEN
     RAISE EXCEPTION 'FAIL: email status must return only status and provider';
