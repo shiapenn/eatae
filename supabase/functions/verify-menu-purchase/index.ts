@@ -132,16 +132,11 @@ serve(async (req) => {
       // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
       const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
       const sessionEmail = session.customer_details?.email || session.customer_email;
-      const isOwner =
-        (sessionUserId && sessionUserId === user.id) ||
-        (sessionEmail && user.email && sessionEmail.toLowerCase() === user.email.toLowerCase());
+      const isOwner = Boolean(sessionUserId && sessionUserId === user.id);
 
       if (!isOwner) {
         logStep("Session does not belong to authenticated user", {
-          sessionUserId,
-          sessionEmail,
           userId: user.id,
-          userEmail: user.email,
         });
         return createJsonResponse({ error: "Session does not match authenticated user" }, 403);
       }
@@ -158,9 +153,13 @@ serve(async (req) => {
         });
       }
 
-      const targetMenuId = menuId || session.metadata?.menuId || session.metadata?.menu_id;
+      // The purchased menu is the one recorded in the verified session, never the caller's choice.
+      const targetMenuId = session.metadata?.menuId || session.metadata?.menu_id;
       if (!targetMenuId) {
         return createJsonResponse({ error: "Session missing menu metadata" }, 400);
+      }
+      if (menuId && menuId !== targetMenuId) {
+        return createJsonResponse({ error: "Session does not match menu" }, 403);
       }
 
       // Check payment status

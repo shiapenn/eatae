@@ -27,7 +27,7 @@ async function sendEmailNotification(feedback: {
   // For now, we'll log the feedback and it can be reviewed in the database
   // To enable email notifications, add RESEND_API_KEY secret and uncomment below
 
-  console.log("📧 New Feedback Received:", JSON.stringify(feedback, null, 2));
+  console.log("New feedback received", { category: (feedback as { category?: string }).category });
 
   // TODO: Uncomment when RESEND_API_KEY is configured
   /*

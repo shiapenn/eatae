@@ -179,11 +179,17 @@ serve(async (req) => {
       logStep("Checking explicit Stripe checkout session", { sessionId: reqSessionId });
       try {
         const session = await stripe.checkout.sessions.retrieve(reqSessionId);
-        if (session.payment_status === "paid" || session.status === "complete") {
-          const targetMenuId =
-            reqMenuId ||
-            (session.metadata?.menuId as string) ||
-            (session.metadata?.menu_id as string);
+        const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
+        const sessionMenuId =
+          (session.metadata?.menuId as string) || (session.metadata?.menu_id as string) || null;
+        const boundToCaller = sessionUserId === user.id && session.mode === "payment";
+        const menuMatches = !reqMenuId || reqMenuId === sessionMenuId;
+        if (
+          boundToCaller &&
+          menuMatches &&
+          (session.payment_status === "paid" || session.status === "complete")
+        ) {
+          const targetMenuId = sessionMenuId;
 
           if (targetMenuId) {
             const { data: existing } = await supabaseClient
