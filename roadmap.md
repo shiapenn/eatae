@@ -2,10 +2,11 @@
 
 ## Empty states and purchased refund details (2026-11-02)
 
-- [ ] Inventory all empty states; introduce shared neutral EmptyState and migrate all consumers; retain genuine notices.
-- [ ] Verify stored refund amount/date availability read-only; render valid facts without historical guesses; add regression guards.
-- [ ] Document inventory/notice distinction, run formatting/repo ESLint/unit/DB suites and public EN/ZH browser checks at 1440/375.
-- [ ] Publish once, update handover last and report limitations without CI claims.
+- [x] Inventory all empty states; eight existing presentations migrated, unused CommandEmpty aligned and three silent admin branches filled; 27 genuine notices retained plus one admin read-error notice.
+- [x] Read-only Frost and Hearth has NULL refund amount; its refund predates amount-column migration. No purchase refund-date column exists. Valid/missing/malformed/disputed amount/date cases tested EN/ZH, no data/schema changes.
+- [x] Inventory/notice distinction documented; formatting and repo ESLint exit 0, 884 unit passed/7 skipped, DB exit 0/228 checks. Public browser 1440/375 EN/ZH passed neutral single-action states using controlled menu not-found responses; genuine service failures remain alerts.
+- [x] Publication requested exactly once; Build Stamp retained; handover updated last, no CI claim.
+- [ ] Signed-in live Purchased Menus unavailable (self has no app account); menu live not-found empty response unavailable (service failure), verified with controlled response instead. Publication completion unverified; no backend/date-persistence work authorized.
 
 ## Billing recovery, notifications and card heights (2026-11-02)
 
