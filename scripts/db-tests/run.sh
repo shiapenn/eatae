@@ -15,7 +15,7 @@ bash scripts/db-tests/replay.sh
 bun run scripts/db-tests/seed.ts > /tmp/eatae-seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f /tmp/eatae-seed.sql >/dev/null
 # The suite runs in one transaction that is rolled back, so it can be re-run safely.
-for suite in launch-path lifecycle payment-retention billing-settings refund-eligibility export-credit export-cleanup-code subscription-entitlement subscription-refunds billing-rate-limit; do
+for suite in launch-path lifecycle payment-retention billing-settings refund-eligibility export-credit export-cleanup-code subscription-entitlement subscription-refunds billing-rate-limit email-status; do
   if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f "scripts/db-tests/$suite.sql" >"/tmp/eatae-$suite.out" 2>&1; then
     grep -oE "PASS: .*" "/tmp/eatae-$suite.out"; echo "$suite database suite passed ($(grep -c 'PASS:' "/tmp/eatae-$suite.out") checks)"
   else

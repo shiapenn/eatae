@@ -42,3 +42,7 @@ verify_jwt = true
 # Owner-only resume of a scheduled cancellation; the JWT is verified again in code.
 [functions.resume-subscription]
 verify_jwt = true
+
+# Signed-out email-step status lookup; origin allowlist and atomic counters are enforced in code.
+[functions.check-email-status]
+verify_jwt = false
