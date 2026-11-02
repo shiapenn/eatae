@@ -936,6 +936,7 @@
     "switchToMonthly": "Switch to Monthly"
   },
   "common": {
+    "language": "Language",
     "opensNewWindow": "{label} (opens in a new window)",
     "retry": "Try again",
     "cancel": "Cancel",

@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface LanguageDropdownProps {
   className?: string;
@@ -21,21 +22,17 @@ const languages: { key: SiteLanguage; label: string }[] = [
 ];
 
 export function LanguageDropdown({ className }: LanguageDropdownProps) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   const currentLang = languages.find((l) => l.key === language) || languages[0];
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          "inline-flex items-center gap-1 font-serif text-xs text-stone hover:text-charcoal underline-offset-4 hover:underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm",
-          className
-        )}
-        aria-label="Language"
-      >
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className={cn("h-11 min-w-11 sm:h-8 sm:min-w-8 px-2 font-serif text-xs text-stone", className)} aria-label={t.common.language}>
         <span>{currentLang.key === "en" ? "EN" : "中文"}</span>
         <ChevronDown className="h-3 w-3" />
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-32">
         {languages.map((lang) => (

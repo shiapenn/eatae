@@ -936,6 +936,7 @@
     "switchToMonthly": "切换到月付"
   },
   "common": {
+    "language": "语言",
     "opensNewWindow": "{label}（在新窗口中打开）",
     "retry": "重试",
     "cancel": "取消",

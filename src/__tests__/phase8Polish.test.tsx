@@ -143,7 +143,7 @@ describe("Phase 8 UI & Performance Polish", () => {
         expect(modal.className).toContain("flex");
         expect(modal.className).toContain("flex-col");
         expect(modal.className).toContain("supports-[height:100dvh]:max-h-[90dvh]");
-        expect(modal.className).toContain("max-h-[90vh]");
+        expect(modal.className).toContain("max-h-content-viewport");
 
         const content = modal.querySelector(".overflow-y-auto") as HTMLElement;
         expect(content).not.toBeNull();
