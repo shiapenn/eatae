@@ -122,8 +122,16 @@ describe("decideEmailStep", () => {
       { kind: "status", status: "registered", provider: "other" },
       { mode: "signin", step: "email", notice: "providerOther" },
     ],
-    ["signup", { kind: "rate_limited" }, { mode: "signup", step: "password", notice: "rateLimited" }],
-    ["signin", { kind: "unavailable" }, { mode: "signin", step: "password", notice: "unavailable" }],
+    [
+      "signup",
+      { kind: "rate_limited" },
+      { mode: "signup", step: "password", notice: "rateLimited" },
+    ],
+    [
+      "signin",
+      { kind: "unavailable" },
+      { mode: "signin", step: "password", notice: "unavailable" },
+    ],
   ] as const)("%s + %j", (mode, lookup, expected) => {
     expect(decideEmailStep(mode, lookup as EmailLookup)).toEqual(expected);
   });
@@ -288,7 +296,10 @@ describe.each(["en", "zh"] as const)("AuthModal email step (%s)", (language) => 
   );
 
   it("rate limited shows the friendly 429 notice", async () => {
-    mocks.invoke.mockResolvedValue({ data: null, error: httpError(429, { code: "rate_limit_exceeded" }) });
+    mocks.invoke.mockResolvedValue({
+      data: null,
+      error: httpError(429, { code: "rate_limit_exceeded" }),
+    });
     await render("signin");
     await continueWith("anyone@example.test");
     expect(notice()?.textContent).toContain(t.auth.notices.rateLimited);
@@ -297,7 +308,10 @@ describe.each(["en", "zh"] as const)("AuthModal email step (%s)", (language) => 
 
   it("sign-up answered with an identity-less user falls back to the Log In notice", async () => {
     mocks.invoke.mockRejectedValue(new TypeError("Failed to fetch"));
-    mocks.signUp.mockResolvedValue({ data: { user: { identities: [] }, session: null }, error: null });
+    mocks.signUp.mockResolvedValue({
+      data: { user: { identities: [] }, session: null },
+      error: null,
+    });
     await render("signup");
     await continueWith("known@example.test");
     const pw = document.querySelector<HTMLInputElement>('input[type="password"]')!;
