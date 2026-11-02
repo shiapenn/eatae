@@ -19,19 +19,20 @@ import { fillCopy, formatDate } from "@/lib/localeFormat";
 
 interface DeleteAccountSectionProps {
   userId: string;
+  initialDecision?: DeletionDecision;
 }
 
 // setTimeout overflows above ~24.8 days; re-check at most this often.
 const MAX_TIMER_MS = 2_147_000_000;
 
-export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
+export function DeleteAccountSection({ userId, initialDecision }: DeleteAccountSectionProps) {
   const { t, language } = useLanguage();
-  const [decision, setDecision] = useState<DeletionDecision>({
+  const [decision, setDecision] = useState<DeletionDecision>(initialDecision ?? {
     enabled: false,
     block: null,
     endsAt: null,
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialDecision);
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [selectedFeedback, setSelectedFeedback] = useState<string[]>([]);
@@ -58,8 +59,9 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
   }, [userId]);
 
   useEffect(() => {
-    fetchDeletionState();
-  }, [fetchDeletionState]);
+    if (initialDecision) { setDecision(initialDecision); setLoading(false); }
+    else void fetchDeletionState();
+  }, [fetchDeletionState, initialDecision?.enabled, initialDecision?.block, initialDecision?.endsAt]);
 
   // Unlock the button automatically once the paid period ends while the page stays open.
   useEffect(() => {
@@ -146,8 +148,7 @@ export function DeleteAccountSection({ userId }: DeleteAccountSectionProps) {
     <>
       <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
         <div>
-          <AccountHeading size="sm">
-            <Trash2 className="w-4 h-4 text-gold" aria-hidden />
+          <AccountHeading size="sm" icon={Trash2}>
             {t.deleteAccount?.title || "Delete account"}
           </AccountHeading>
           <p className="text-xs text-stone mt-1">
