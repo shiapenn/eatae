@@ -97,9 +97,9 @@ export default function AccountBilling() {
     `billing:${user?.id}`,
     [
       { id: "plan", pending: subLoading || statusLoading, error: Boolean(subError || stripeError) },
-      { id: "usage", pending: subLoading, error: Boolean(subError) },
-      { id: "refunds", pending: refundsLoading, error: refundsError },
-      { id: "notice", pending: !endNotice.loaded, error: endNotice.error },
+      { id: "usage", pending: subLoading || statusLoading, error: Boolean(subError) },
+      { id: "refunds", pending: refundsLoading || statusLoading, error: refundsError },
+      { id: "notice", pending: !endNotice.loaded || statusLoading, error: endNotice.error },
     ],
     authLoading
   );

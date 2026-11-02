@@ -73,6 +73,7 @@ interface UseStripeSubscriptionReturn {
 export function useStripeSubscription(user: User | null): UseStripeSubscriptionReturn {
   const client = useQueryClient();
   const [statusLoading, setStatusLoading] = useState(Boolean(user));
+  const [settledIdentity, setSettledIdentity] = useState<string | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +134,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         refunded: data.refunded === true,
       };
 
+      // The status reader may reconcile billing rows. Refresh observed display reads together
+      // before the page gate opens, including refund history created by that reconciliation.
+      await Promise.all([
+        client.refetchQueries({ queryKey: ["account-subscription", user.id], type: "active" }),
+        client.refetchQueries({ queryKey: ["subscription-refunds", user.id], type: "active" }),
+      ]);
       setStripeStatus(status);
       setStatusError(false);
       setError(null);
@@ -144,6 +151,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       toast.error(message, { id: "billing-status-error" });
       return null;
     } finally {
+      setSettledIdentity(user.id);
       setStatusLoading(false);
     }
   }, [user?.id, errors, t.checkoutReturn.reference, client]);
@@ -393,7 +401,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
   return {
     statusError,
-    statusLoading,
+    statusLoading: Boolean(user) && (statusLoading || settledIdentity !== user?.id),
     isLoading,
     error,
     stripeStatus,
