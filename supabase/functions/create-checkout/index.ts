@@ -13,7 +13,7 @@ import {
 } from "../_shared/payments/billing-request.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 
-const FUNCTION_VERSION = "phase10-v7";
+const FUNCTION_VERSION = "phase10-v12";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -59,7 +59,7 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     // Parse request body
     const body = await req.json();
