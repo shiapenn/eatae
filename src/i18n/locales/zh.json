@@ -212,7 +212,18 @@
     "enhancedDietaryTitle": "保存您的饮食偏好",
     "enhancedDietarySubtitle": "您已配置了复杂的饮食偏好！创建账户以保存并解锁完整食谱。",
     "enhancedEquipmentTitle": "解锁专业技巧",
-    "enhancedEquipmentSubtitle": "专业设备值得专业食谱。注册解锁技术优化菜单。"
+    "enhancedEquipmentSubtitle": "专业设备值得专业食谱。注册解锁技术优化菜单。",
+    "notices": {
+      "accountExists": "该邮箱已注册账户。请改为登录。",
+      "noAccount": "未找到该邮箱对应的账户。创建一个账户即可开始。",
+      "unconfirmed": "该邮箱已注册但尚未验证。请在收件箱中查找验证链接，或重新发送。",
+      "providerGoogle": "该邮箱关联的是 Google 账户。请使用“使用 Google 继续”登录。",
+      "providerOther": "该邮箱使用其他登录方式。请使用创建账户时的方式登录。",
+      "rateLimited": "邮箱查询过于频繁。请稍等几分钟再试，或直接在下方继续。",
+      "unavailable": "暂时无法查询该邮箱。您仍可继续。",
+      "resendFailed": "暂时无法重新发送验证邮件。请稍等几分钟再试。",
+      "resendConfirmation": "重新发送验证邮件"
+    }
   },
   "userMenu": {
     "account": "账户",
