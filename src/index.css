@@ -133,6 +133,17 @@
   }
 }
 
+/* Text uses accessible semantic shades; decorative SVGs retain brand gold. */
+@layer utilities {
+  svg.text-gold,
+  svg.text-primary {
+    color: hsl(var(--gold));
+  }
+  .text-caption {
+    color: hsl(var(--caption));
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

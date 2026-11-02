@@ -104,6 +104,12 @@ export default {
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
       },
       textColor: {
+        gold: "hsl(var(--gold-text))",
+        primary: "hsl(var(--gold-text))",
+        accent: "hsl(var(--gold-text))",
+        success: "hsl(var(--success-text))",
+        destructive: "hsl(var(--destructive-text))",
+        warning: "hsl(var(--warning-text))",
         "success-text": "hsl(var(--success-text))",
         "destructive-text": "hsl(var(--destructive-text))",
         "warning-text": "hsl(var(--warning-text))",
