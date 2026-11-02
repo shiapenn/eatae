@@ -21,15 +21,13 @@ export async function claimRecovery(
     .lt("created_at", new Date(now - RECOVERY_LEASE_MS).toISOString());
   if (cleanupError) throw cleanupError;
   const token = crypto.randomUUID();
-  const { error } = await db
-    .from("rate_limit_windows")
-    .insert({
-      id: token,
-      key,
-      window_start: WINDOW,
-      count: 0,
-      created_at: new Date(now).toISOString(),
-    });
+  const { error } = await db.from("rate_limit_windows").insert({
+    id: token,
+    key,
+    window_start: WINDOW,
+    count: 0,
+    created_at: new Date(now).toISOString(),
+  });
   if (error?.code === "23505") return null;
   if (error) throw error;
   return token;
