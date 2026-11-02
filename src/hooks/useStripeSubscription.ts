@@ -8,6 +8,7 @@ import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
+import { billingErrorMessage } from "@/lib/billingError";
 import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
 
 /** Result of a portal/resume request: `code` is the backend's stable outcome code. */
@@ -89,13 +90,10 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
-      if (fnError) {
-        console.error("Error checking subscription:", fnError);
-        return null;
-      }
-
-      if (data.error) {
-        console.error("Subscription check error:", data.error);
+      if (fnError || data?.error) {
+        const message = await billingErrorMessage(fnError, data, errors, t.checkoutReturn.reference);
+        setError(message);
+        toast.error(message, { id: "billing-status-error" });
         return null;
       }
 
@@ -116,12 +114,15 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       };
 
       setStripeStatus(status);
+      setError(null);
       return status;
     } catch (err) {
-      console.error("Failed to check subscription:", err);
+      const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
+      setError(message);
+      toast.error(message, { id: "billing-status-error" });
       return null;
     }
-  }, [user]);
+  }, [user, errors, t.checkoutReturn.reference]);
 
   // Check subscription on mount and when user changes
   useEffect(() => {
@@ -140,7 +141,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       contextId?: string
     ) => {
       if (!user) {
-        toast.error("Please sign in to subscribe");
+        toast.error(errors.authentication_required);
         return;
       }
 
@@ -157,12 +158,11 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           },
         });
 
-        if (fnError) {
-          throw new Error(fnError.message);
-        }
-
-        if (data.error) {
-          throw new Error(data.error);
+        if (fnError || data?.error) {
+          const message = await billingErrorMessage(fnError, data, errors, t.checkoutReturn.reference);
+          setError(message);
+          toast.error(message);
+          return;
         }
 
         // Handle direct subscription upgrade (no redirect needed)
@@ -184,14 +184,14 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           throw new Error("No checkout URL returned");
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to create checkout";
+        const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
         setError(message);
         toast.error(message);
       } finally {
         setIsLoading(false);
       }
     },
-    [user, checkSubscription]
+    [user, checkSubscription, errors, t.checkoutReturn.reference]
   );
 
   // Open Stripe customer portal with optional flow_data for direct navigation.

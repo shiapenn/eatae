@@ -10,8 +10,10 @@ import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
+import { billingRateLimited, billingUnavailable, checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
+import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 
-const FUNCTION_VERSION = "phase10-v3";
+const FUNCTION_VERSION = "phase10-v7";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -55,6 +57,9 @@ serve(async (req) => {
     }
 
     const user = userData.user;
+    // Count verification polling (including cached paid answers), before every Stripe path.
+    const limited = await checkStripeRateLimit(supabaseClient, "verify-menu-purchase", user.id, billingClientIp(req));
+    if (!limited.allowed) return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
     // Recording money is separate from recipe access: deleted menus never unlock.
     const paidResponse = async (purchaseId: string, targetMenuId: string) => {
       const { data, error } = await supabaseClient
@@ -124,9 +129,8 @@ serve(async (req) => {
       try {
         session = await stripe.checkout.sessions.retrieve(sessionId);
       } catch (stripeErr) {
-        const msg = stripeErr instanceof Error ? stripeErr.message : String(stripeErr);
-        logStep("Failed to retrieve Stripe session", { error: msg });
-        return createJsonResponse({ error: `Stripe session lookup failed: ${msg}` }, 404);
+        // Provider lookup failures are service failures, never leaked as raw 404 details.
+        return billingUnavailable("verify-menu-purchase", stripeErr, FUNCTION_VERSION, corsHeaders);
       }
 
       // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
@@ -477,9 +481,7 @@ serve(async (req) => {
           return paidResponse(pendingPurchase.id, menuId);
         }
       } catch (stripeErr) {
-        logStep("Failed to retrieve Stripe session", {
-          error: stripeErr instanceof Error ? stripeErr.message : String(stripeErr),
-        });
+        return billingUnavailable("verify-menu-purchase", stripeErr, FUNCTION_VERSION, corsHeaders);
       }
     }
 
@@ -489,8 +491,6 @@ serve(async (req) => {
       menuId,
     });
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    logStep("ERROR in verify-menu-purchase", { error: errorMsg });
-    return createJsonResponse({ error: errorMsg }, 500);
+    return billingUnavailable("verify-menu-purchase", error, FUNCTION_VERSION, corsHeaders);
   }
 });

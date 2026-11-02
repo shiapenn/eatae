@@ -149,6 +149,8 @@
       "authentication_required": "Please sign in again to manage your subscription.",
       "portal_unavailable": "Subscription management is temporarily unavailable. Please try again in a moment.",
       "resume_unavailable": "We couldn't resume your subscription right now. Please try again in a moment.",
+      "billing_unavailable": "Billing is temporarily unavailable. Please try again in a moment.",
+      "rate_limit_exceeded": "Too many billing requests. Please wait a few minutes and try again.",
       "generic": "Something went wrong. Please try again in a moment.",
       "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time."
     },

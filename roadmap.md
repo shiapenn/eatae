@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Pre-launch audit closure (2026-11-02)
+
+- [ ] Mask failures in three billing functions and display localized, reference-linked errors.
+- [ ] Apply existing atomic user/IP rate limits before checkout and purchase-verification Stripe calls; regression-test normal/burst/outage paths.
+- [ ] Document the public option-policy view exception and admin-only sidebar cookie; leave Sentry untouched.
+- [ ] Bump affected functions/deploy checks; format, verify, repository lint and isolated DB suite; deploy functions before one frontend publication.
+- [ ] Verify browser errors and live markers; update handover last and report unverified items.
+
 ## Pricing/upgrade hard-coded limits and prices (2026-11-01)
 
 - [x] Pricing, plan cards, change-plan tips and upgrade pop-ups read limits/prices from plan data (EN/ZH)

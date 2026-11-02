@@ -28,6 +28,7 @@ import { Loader2, BadgeCheck, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
+import { billingErrorMessage } from "@/lib/billingError";
 
 type MenuStatus = "saved";
 
@@ -85,11 +86,16 @@ export default function MenuView() {
 
     const reconcile = async () => {
       try {
-        const { data } = await supabase.functions.invoke("verify-menu-purchase", {
+        const { data, error: verifyError } = await supabase.functions.invoke("verify-menu-purchase", {
           body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
         });
 
         if (!active) return;
+        if (verifyError || data?.error) {
+          toast.error(await billingErrorMessage(verifyError, data, t.billing.errors, t.checkoutReturn.reference));
+          setPurchaseStatus("pending");
+          return;
+        }
 
         if (data?.unlocked || data?.status === "paid" || data?.menuUnlocked) {
           setPurchaseStatus("success");
@@ -110,7 +116,7 @@ export default function MenuView() {
         }
       } catch (err) {
         if (!active) return;
-        console.error("Failed to verify menu purchase:", err);
+        toast.error(await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference));
         setPurchaseStatus("pending");
       }
     };
