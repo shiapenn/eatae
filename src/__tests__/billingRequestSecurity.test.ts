@@ -104,7 +104,8 @@ function setup(name: string, fail = false, limiterFailure = false) {
           resolveOrigin: () => "https://eatae.xyz",
         };
       if (id.includes("billing-request")) return billingRequest;
-      if (id.includes("recovery-flight")) return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
+      if (id.includes("recovery-flight"))
+        return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
       if (id.includes("failure")) return failureModule;
       if (id.includes("billing-ip")) return { billingClientIp };
       if (id.includes("billing-settings"))
