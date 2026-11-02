@@ -57,7 +57,11 @@ export async function latestPaidCharge(
         .filter((p) => object(p)?.status === "paid")
         .map((p) => paymentCharge(object(object(p)?.payment)))
         .find((c) => Number(c?.amount_refunded) > 0) ??
-      payments.filter((p) => object(p)?.status === "paid").map((p) => paymentCharge(object(object(p)?.payment))).find(Boolean) ?? null;
+      payments
+        .filter((p) => object(p)?.status === "paid")
+        .map((p) => paymentCharge(object(object(p)?.payment)))
+        .find(Boolean) ??
+      null;
   if (!charge) {
     const chargeId = id(invoice.charge);
     const intentId = id(invoice.payment_intent);
