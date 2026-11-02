@@ -53,7 +53,7 @@ export default function AccountPurchasedMenus() {
   const gate = usePageDataGate(
     `purchases:${user?.id}`,
     [
-      { id: "purchases", pending: isPending || isFetching, error: isError },
+      { id: "purchases", pending: isPending || isFetching, error: isError, source: "page" },
       {
         id: "eligibility",
         pending: refundQuery.isPending || refundQuery.isFetching,
@@ -63,8 +63,9 @@ export default function AccountPurchasedMenus() {
     authLoading
   );
   const retryPage = () => {
+    const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([refetch(), refundQuery.refetch()]);
+    void Promise.all([failed.includes("purchases") && refetch(), failed.includes("eligibility") && refundQuery.refetch()]);
   };
   const refundByPurchase = new Map(
     (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
@@ -315,16 +316,15 @@ export default function AccountPurchasedMenus() {
   return (
     <AccountLayout user={user} title={t.userMenu.purchasedMenus}>
       <Seo meta={ROUTE_SEO.accountPurchasedMenus} />
-      <PageDataBoundary pending={gate.pending} layout="purchases">
+      <PageDataBoundary pending={gate.pending} layout="purchases" failed={gate.sharedFailure} onRetry={retryPage}>
         <div className="space-y-6" data-testid="purchases-cards">
           {gate.unavailable("purchases") ? (
-            <PageCardError onRetry={retryPage} />
+            <PageCardError title={copy.activeTitle} icon={ShoppingBag} onRetry={retryPage} />
           ) : (
             <>
-              {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
-
-              <AccountSection className="min-h-40">
+              <AccountSection>
                 <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
+                {gate.unavailable("eligibility") && <PageCardError title={t.cancellation.refundEligibility} icon={ReceiptText} onRetry={retryPage} />}
                 {active.length ? (
                   <div className="divide-y divide-stone/10 text-sm">
                     {active.map((row) => renderRow(row, false))}
@@ -333,7 +333,7 @@ export default function AccountPurchasedMenus() {
                   <p className="text-sm text-stone">{copy.activeEmpty}</p>
                 )}
               </AccountSection>
-              <AccountSection className="min-h-40">
+              <AccountSection>
                 <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
                 <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
                 {deleted.length ? (
@@ -345,7 +345,7 @@ export default function AccountPurchasedMenus() {
                 )}
               </AccountSection>
               {revoked.length > 0 && (
-                <AccountSection className="min-h-40">
+                <AccountSection>
                   <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
                   <div className="divide-y divide-stone/10 text-sm">
                     {revoked.map(renderRevokedRow)}

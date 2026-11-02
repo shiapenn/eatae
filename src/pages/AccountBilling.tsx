@@ -12,7 +12,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, TrendingUp, AlertCircle, ChartNoAxesCombined } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, ChartNoAxesCombined, ReceiptText } from "lucide-react";
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
 import { useEndNoticeDismissal } from "@/hooks/useEndNoticeDismissal";
@@ -33,7 +33,7 @@ import {
   BillingCycle,
 } from "@/types/subscription";
 import { fillCopy, formatDate as formatLocaleDate, formatMoney } from "@/lib/localeFormat";
-import { Alert, AlertDescription, AlertTitle, AlertDismiss } from "@/components/ui/alert";
+import { Notification } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
@@ -83,6 +83,7 @@ export default function AccountBilling() {
     isLoading: stripeLoading,
     statusLoading,
     statusError: stripeError,
+    statusReference,
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
@@ -96,16 +97,22 @@ export default function AccountBilling() {
   const gate = usePageDataGate(
     `billing:${user?.id}`,
     [
-      { id: "plan", pending: subLoading || statusLoading, error: Boolean(subError || stripeError) },
-      { id: "usage", pending: subLoading || statusLoading, error: Boolean(subError) },
-      { id: "refunds", pending: refundsLoading || statusLoading, error: refundsError },
-      { id: "notice", pending: !endNotice.loaded || statusLoading, error: endNotice.error },
+      { id: "status", pending: statusLoading, error: stripeError, primary: true, source: "page" },
+      { id: "plan", pending: subLoading, error: Boolean(subError), source: "subscription" },
+      { id: "usage", pending: subLoading, error: Boolean(subError), source: "subscription" },
+      { id: "refunds", pending: refundsLoading, error: refundsError },
+      { id: "notice", pending: !endNotice.loaded, error: endNotice.error, silent: true },
     ],
     authLoading
   );
   const retryPage = () => {
+    const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([refreshUsage(), checkSubscription(), reloadRefunds(), endNotice.retry?.()]);
+    void Promise.all([
+      (failed.includes("plan") || failed.includes("usage")) && refreshUsage(),
+      failed.includes("status") && checkSubscription(),
+      failed.includes("refunds") && reloadRefunds(),
+    ]);
   };
   // Refund/status/profile reads enter the same gate; no late history request after reveal.
 
@@ -354,21 +361,15 @@ export default function AccountBilling() {
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-      <PageDataBoundary pending={gate.pending} layout="billing">
+      <PageDataBoundary pending={gate.pending} layout="billing" failed={gate.sharedFailure} onRetry={retryPage} reference={statusReference}>
         {/* Order in every state: notifications, Current plan, Usage this week, Refund records. */}
         <div className="space-y-6" data-testid="billing-cards">
-          {gate.unavailable("notice") && <PageCardError onRetry={retryPage} />}
           {/* Status alerts for past_due or ended subscriptions */}
           {isPastDue && !syncing && !gate.unavailable("plan") && (
-            <Alert variant="destructive" className="border-destructive/30" data-card="notice">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>{t.billing.pastDueTitle}</AlertTitle>
-              <AlertDescription className="space-y-2">
-                <p>{t.billing.pastDueBody}</p>
+            <Notification variant="warning" data-card="notice" title={t.billing.pastDueTitle} actions={
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive/10"
                   onClick={() => {
                     markPortal("manage");
                     void openCustomerPortal(window.location.origin + "/account/billing");
@@ -377,35 +378,25 @@ export default function AccountBilling() {
                 >
                   {t.billing.updatePaymentMethod}
                 </Button>
-              </AlertDescription>
-            </Alert>
+            }>{t.billing.pastDueBody}</Notification>
           )}
 
           {endNoticeVisible && endNoticeKey && (
-            <Alert
-              className="border-gold/30 bg-card pr-20 sm:pr-16"
+            <Notification
+              variant="info"
               data-card="notice"
               data-testid="subscription-ended-notice"
+              title={t.billing.canceledTitle}
+              dismissLabel={t.billing.dismissNotice}
+              onDismiss={() => void endNotice.dismiss(endNoticeKey)}
             >
-              <AlertCircle className="h-4 w-4 text-gold" />
-              <AlertTitle>{t.billing.canceledTitle}</AlertTitle>
-              <AlertDescription>
-                <p>{t.billing.canceledBody}</p>
-              </AlertDescription>
-              <AlertDismiss
-                label={t.billing.dismissNotice}
-                onDismiss={() => void endNotice.dismiss(endNoticeKey)}
-              />
-            </Alert>
+              {t.billing.canceledBody}
+            </Notification>
           )}
 
           {/* Usage Warning Banner */}
           {usageWarning && usageWarning.upgradeTo && !isScheduled && !gate.unavailable("usage") && (
-            <Alert className="border-gold/30 bg-card" data-card="notice">
-              <AlertCircle className="h-4 w-4 text-gold" />
-              <AlertTitle>{t.billing.approachingTitle}</AlertTitle>
-              <AlertDescription>
-                {usageWarning.message}
+            <Notification variant="warning" data-card="notice" title={t.billing.approachingTitle} actions={
                 <Button
                   variant="link"
                   className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
@@ -413,16 +404,15 @@ export default function AccountBilling() {
                 >
                   {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}
                 </Button>
-              </AlertDescription>
-            </Alert>
+            }>{usageWarning.message}</Notification>
           )}
 
           {/* Current Plan Summary */}
           <div data-card="current-plan">
             {gate.unavailable("plan") ? (
-              <PageCardError title={t.billing.currentPlanTitle} onRetry={retryPage} />
+              <PageCardError title={t.billing.currentPlanTitle} icon={CreditCard} onRetry={retryPage} />
             ) : (
-              <AccountSection className="min-h-52">
+              <AccountSection>
                 <div className="flex items-center justify-between">
                   <AccountHeading icon={CreditCard}>{t.billing.currentPlanTitle}</AccountHeading>
                   {tierConfig?.popular && (
@@ -513,13 +503,13 @@ export default function AccountBilling() {
           {/* Weekly Usage Section */}
           {gate.unavailable("usage") ? (
             <div data-card="usage">
-              <PageCardError title={t.billing.usageThisWeek} onRetry={retryPage} />
+              <PageCardError title={t.billing.usageThisWeek} icon={ChartNoAxesCombined} onRetry={retryPage} />
             </div>
           ) : (
             usage &&
             limits && (
               <div data-card="usage">
-                <AccountSection className="min-h-56">
+                <AccountSection>
                   <AccountHeading icon={ChartNoAxesCombined}>
                     {t.billing.usageThisWeek}
                   </AccountHeading>
@@ -533,7 +523,7 @@ export default function AccountBilling() {
           {/* Refunded subscription charges stay listed as billing records (history last). */}
           {gate.unavailable("refunds") ? (
             <div data-card="refund-records">
-              <PageCardError title={t.billing.refundRecordTitle} onRetry={retryPage} />
+              <PageCardError title={t.billing.refundRecordTitle} icon={ReceiptText} onRetry={retryPage} />
             </div>
           ) : (
             refunds.length > 0 && (

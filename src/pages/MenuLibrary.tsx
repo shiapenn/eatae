@@ -43,7 +43,7 @@ export default function MenuLibrary() {
   const gate = usePageDataGate(
     `library:${user?.id}`,
     [
-      { id: "menus", pending: loading || isFetching, error: menusError },
+      { id: "menus", pending: loading || isFetching, error: menusError, source: "page" },
       {
         id: "purchases",
         pending: purchases.isPending || purchases.isFetching,
@@ -55,8 +55,9 @@ export default function MenuLibrary() {
   const purchasedMenuIds = new Set(gate.unavailable("purchases") ? [] : (purchases.data ?? []));
   const purchasesKnown = !gate.unavailable("purchases");
   const retryPage = () => {
+    const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([refetch(), purchases.refetch()]);
+    void Promise.all([failed.includes("menus") && refetch(), failed.includes("purchases") && purchases.refetch()]);
   };
 
   // Redirect if not authenticated
@@ -145,8 +146,8 @@ export default function MenuLibrary() {
             </Button>
           </div>
 
-          <PageDataBoundary pending={gate.pending} layout="library">
-            {gate.unavailable("purchases") && <PageCardError onRetry={retryPage} />}
+          <PageDataBoundary pending={gate.pending} layout="library" failed={gate.sharedFailure} onRetry={retryPage}>
+            {gate.unavailable("purchases") && <PageCardError title={t.userMenu.purchasedMenus} icon={BadgeCheck} onRetry={retryPage} />}
             {gate.unavailable("menus") ? (
               <PageCardError onRetry={retryPage} />
             ) : menus.length === 0 ? (
