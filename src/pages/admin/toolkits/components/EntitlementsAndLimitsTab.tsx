@@ -323,7 +323,7 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
             </Button>
             <Button disabled={busy || reason.trim().length < 3} onClick={handleUpdate}>
               {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {t.saveChanges || "Save Changes"}
+              {t.saveChanges || "Save changes"}
             </Button>
           </DialogFooter>
         </DialogContent>

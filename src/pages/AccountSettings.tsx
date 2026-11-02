@@ -286,7 +286,7 @@ export default function AccountSettings() {
                   ) : (
                     <Save className="w-4 h-4 mr-2" />
                   )}
-                  {t.account?.saveChanges || "Save Changes"}
+                  {t.account?.saveChanges || "Save changes"}
                 </Button>
               </div>
             </>

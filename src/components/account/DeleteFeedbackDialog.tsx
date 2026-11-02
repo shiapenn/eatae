@@ -129,7 +129,7 @@ export function DeleteFeedbackDialog({
             {t.common?.cancel || "Cancel"}
           </Button>
           <Button variant="destructive" onClick={onContinue}>
-            {t.deleteAccount?.continueToDelete || "Continue to Deletion"}
+            {t.deleteAccount?.continueToDelete || "Continue to deletion"}
           </Button>
         </DialogFooter>
       </DialogContent>

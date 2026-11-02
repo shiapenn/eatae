@@ -409,7 +409,7 @@ export default function MenuView() {
                     window.scrollTo({ top: 380, behavior: "smooth" });
                   }}
                 >
-                  {language === "zh" ? "查看完整食谱" : "View Full Recipes"}
+                  {language === "zh" ? "查看完整食谱" : "View full recipes"}
                 </Button>
               </div>
             </div>

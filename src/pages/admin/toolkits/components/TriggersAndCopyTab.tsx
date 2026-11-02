@@ -385,7 +385,7 @@ export function TriggersAndCopyTab({ index, onRefresh }: TriggersAndCopyTabProps
               onClick={handleSaveCopy}
             >
               {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {t.saveChanges || "Save Changes"}
+              {t.saveChanges || "Save changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -424,7 +424,7 @@ export function TriggersAndCopyTab({ index, onRefresh }: TriggersAndCopyTabProps
               onClick={handleSaveUpdate}
             >
               {updateBusy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {t.saveChanges || "Save Changes"}
+              {t.saveChanges || "Save changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
