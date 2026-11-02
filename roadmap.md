@@ -2,11 +2,13 @@
 
 ## Pre-launch audit closure (2026-11-02)
 
-- [ ] Mask failures in three billing functions and display localized, reference-linked errors.
-- [ ] Apply existing atomic user/IP rate limits before checkout and purchase-verification Stripe calls; regression-test normal/burst/outage paths.
-- [ ] Document the public option-policy view exception and admin-only sidebar cookie; leave Sentry untouched.
-- [ ] Bump affected functions/deploy checks; format, verify, repository lint and isolated DB suite; deploy functions before one frontend publication.
-- [ ] Verify browser errors and live markers; update handover last and report unverified items.
+- [x] Mask failures in three billing functions and display localized, reference-linked errors.
+- [x] Apply existing atomic user/hashed advisory-IP rate limits before Stripe; production-handler normal/burst/outage tests and five real database boundary/grant checks pass.
+- [x] Document the public option-policy view exception and admin-only sidebar cookie; leave Sentry untouched.
+- [x] Deploy three functions phase10-v7; live anonymous probes and all three version logs verified; format/repository lint exit 0, 739 unit passed/7 skipped, 214 isolated DB checks pass, automatic preview build/type-check OK.
+- [x] Signed-in EN/ZH 500/429 notices browser-verified with intercepted checkout calls. Initial un-intercepted click accidentally created one unpaid sandbox session; disclosed, no payment or further live checkout.
+- [ ] Trusted cross-account IP enforcement awaits a documented ingress header contract; verified-user limits remain authoritative.
+- [ ] One frontend publication, public live check, and handover-last update.
 
 ## Pricing/upgrade hard-coded limits and prices (2026-11-01)
 
