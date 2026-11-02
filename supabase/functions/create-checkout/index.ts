@@ -4,7 +4,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { buildCorsHeaders } from "../_shared/cors.ts";
+import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 
 const FUNCTION_VERSION = "phase10-v3";
@@ -44,12 +44,30 @@ serve(async (req) => {
 
     // Parse request body
     const body = await req.json();
-    const { mode, tier, billingCycle, contextId, returnUrl, upgradeMode } = body;
+    const { mode, tier, billingCycle, contextId, upgradeMode } = body;
     const menuId: string | undefined = body.menuId ?? body.menu_id;
     logStep("Request parsed", { mode, menuId, tier, billingCycle, contextId, upgradeMode });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
+    // Only approved app origins; caller-supplied return URLs must stay on that origin.
+    const origin = resolveOrigin(req);
+    let returnUrl: string | undefined;
+    if (body.returnUrl != null) {
+      let target: URL | null = null;
+      try {
+        target = typeof body.returnUrl === "string" ? new URL(body.returnUrl) : null;
+      } catch {
+        target = null;
+      }
+      if (!target || target.origin !== origin || target.username || target.password) {
+        return new Response(JSON.stringify({ error: "invalid_return_url" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Keep Stripe's {CHECKOUT_SESSION_ID} template literal intact.
+      returnUrl = target.toString().replace(/%7BCHECKOUT_SESSION_ID%7D/g, "{CHECKOUT_SESSION_ID}");
+    }
 
     // Check if customer already exists in Stripe
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });

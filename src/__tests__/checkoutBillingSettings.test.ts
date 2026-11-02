@@ -51,7 +51,8 @@ function setup(missing = false) {
         };
       if (id.includes("stripe@")) return { default: StripeMock };
       if (id.includes("supabase-js")) return { createClient: () => db };
-      if (id.includes("cors")) return { buildCorsHeaders: () => ({}) };
+      if (id.includes("cors"))
+        return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
       throw new Error(`Unexpected import ${id}`);
     },

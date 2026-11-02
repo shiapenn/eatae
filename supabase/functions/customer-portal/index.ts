@@ -10,7 +10,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { buildCorsHeaders } from "../_shared/cors.ts";
+import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { subscriptionHasRefund } from "../_shared/payments/subscription-refund.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 import { portalTargetPrice } from "../_shared/payments/portal-selection.ts";
@@ -82,7 +82,7 @@ serve(async (req) => {
     const customerId = customers.data[0].id;
     logStep("Found Stripe customer", { customerId });
 
-    const origin = req.headers.get("origin") || "https://ibuildeatae.lovable.app";
+    const origin = resolveOrigin(req);
 
     // Parse request for options
     let returnUrl = `${origin}/account/billing`;

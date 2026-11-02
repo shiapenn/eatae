@@ -177,7 +177,16 @@ export default function MenuFeedbackReview() {
 
     const csvContent = [
       headers.join(","),
-      ...rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
+      ...rows.map((r) =>
+        r
+          .map((cell) => {
+            // Neutralize spreadsheet formulas (=, +, -, @, tab, CR) before quoting.
+            const text = String(cell);
+            const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+            return `"${safe.replace(/"/g, '""')}"`;
+          })
+          .join(",")
+      ),
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
