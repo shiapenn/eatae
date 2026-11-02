@@ -91,7 +91,7 @@ function load(name: string): Handler {
     Set,
     crypto,
     structuredClone,
-    console: { log: () => {}, error: () => {}, warn: () => {} },
+    console: { log: () => {}, error: (...a: unknown[]) => process.env.DBG && console.log(...a), warn: () => {} },
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
       if (id.includes("http/server")) return { serve: (fn: Handler) => void (handler = fn) };
