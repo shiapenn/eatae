@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { formatDate } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, RotateCcw, Loader2, Edit3 } from "lucide-react";
@@ -295,6 +296,7 @@ export default function OptionsToolkit() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {!query.isPending && !query.isError && !filteredCatalog.length && <TableRow><TableCell colSpan={6}><EmptyState>{catalog.length ? t.emptyResults : t.emptyOptions}</EmptyState></TableCell></TableRow>}
                   {filteredCatalog.map((row) => (
                     <TableRow key={row.option_id}>
                       <TableCell className="font-mono text-xs font-semibold">
@@ -369,6 +371,7 @@ export default function OptionsToolkit() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {!query.isPending && !query.isError && !versions.length && <TableRow><TableCell colSpan={7}><EmptyState>{t.emptyPolicyHistory}</EmptyState></TableCell></TableRow>}
                   {versions.map((ver) => (
                     <TableRow key={ver.version}>
                       <TableCell className="font-mono font-bold">

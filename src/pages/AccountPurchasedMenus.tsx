@@ -33,6 +33,7 @@ import {
   restoreErrorKey,
   purchaseDate,
   purchaseAmount,
+  purchaseRefundDetails,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
 
@@ -178,7 +179,7 @@ export default function AccountPurchasedMenus() {
   const active = paid.filter((row) => !isDeletedPurchase(row));
   const deleted = paid.filter(isDeletedPurchase);
   const revoked = purchases.filter(isRevokedPurchase);
-  // Refund date: not stored on purchase records today, so only the status is shown.
+  // Historical nulls are unknown, not zero; never use a purchase/update date as a refund date.
   const renderRevokedRow = (row: PurchasedMenu) => (
     <div
       key={row.id}
@@ -195,14 +196,15 @@ export default function AccountPurchasedMenus() {
             {purchaseDate(row.created_at, language)} •{" "}
             {purchaseAmount(row.amount_cents, row.currency, language)}
           </p>
-          {row.status === "refunded" && typeof row.refunded_amount_cents === "number" && (
+          {purchaseRefundDetails(row, language).amount !== null && (
             <p className="text-xs text-stone" data-testid="refunded-amount">
               {fillCopy(copy.refundedAmount, {
-                refunded: purchaseAmount(row.refunded_amount_cents, row.currency, language),
+                refunded: purchaseRefundDetails(row, language).amount ?? "",
                 paid: purchaseAmount(row.amount_cents, row.currency, language),
               })}
             </p>
           )}
+          {purchaseRefundDetails(row, language).date && <p className="text-xs text-stone" data-testid="refunded-date">{fillCopy(copy.refundedDate, { date: purchaseRefundDetails(row, language).date ?? "" })}</p>}
         </div>
         <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
           {copy[revokedStatusKey(row)]}

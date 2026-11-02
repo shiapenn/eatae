@@ -1,4 +1,5 @@
 import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 /**
  * ## Modification Guide
  * Design: existing Table/Tabs/Badge/Dialog/Button and semantic tokens only.
@@ -70,6 +71,7 @@ export default function Monetization() {
   const [conflicted, setConflicted] = useState(false);
   if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />;
   const settings = query.data?.settings ?? [];
+  const filteredSettings = settings.filter((row) => row.key.includes(filter));
   const index = new Map(settings.map((row) => [row.key, row]));
   const policy = query.data?.policy.policy as
     { premiumIds?: string[]; freeMaxPrefs?: number } | undefined;
@@ -368,9 +370,7 @@ export default function Monetization() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {settings
-                              .filter((row) => row.key.includes(filter))
-                              .map((row) => (
+                            {filteredSettings.map((row) => (
                                 <TableRow key={row.key} id={row.key}>
                                   <TableCell className="font-mono text-xs max-w-64 break-words">
                                     {row.key}
@@ -390,6 +390,7 @@ export default function Monetization() {
                                   <TableCell>{row.version}</TableCell>
                                 </TableRow>
                               ))}
+                            {!filteredSettings.length && <TableRow><TableCell colSpan={6}><EmptyState>{settings.length ? t.emptyResults : t.emptySettings}</EmptyState></TableCell></TableRow>}
                           </TableBody>
                         </Table>
                       </div>
@@ -483,7 +484,7 @@ export default function Monetization() {
                   </TableBody>
                 </Table>
                 {!query.data?.history.length && (
-                  <Notification variant="info">{t.emptyHistory}</Notification>
+                  <EmptyState>{t.emptyHistory}</EmptyState>
                 )}
               </TabsContent>
             </>

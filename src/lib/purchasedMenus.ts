@@ -8,6 +8,9 @@ export interface PurchasedMenu {
   amount_cents: number;
   /** Cumulative refunded cents (refunded rows only; null on older records). */
   refunded_amount_cents?: number | null;
+  /** Only an explicit stored refund timestamp is displayable; never substitute updated_at/created_at.
+   * The current menu_purchases schema has no such column, so the joined query intentionally omits it. */
+  refunded_at?: string | null;
   currency: string;
   created_at: string;
   menu_title_snapshot: string | null;
@@ -43,6 +46,13 @@ export function purchaseAmount(cents: number, currency: string, language: string
     style: "currency",
     currency,
   }).format(cents / 100);
+}
+export function purchaseRefundDetails(row: PurchasedMenu, language: string) {
+  if (row.status !== "refunded") return { amount: null, date: null };
+  const cents = row.refunded_amount_cents;
+  const amount = typeof cents === "number" && Number.isFinite(cents) && cents >= 0 && Number.isInteger(cents) && cents <= row.amount_cents
+    ? purchaseAmount(cents, row.currency, language) : null;
+  return { amount, date: formatDate(row.refunded_at, language) };
 }
 export function validReceiptUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;

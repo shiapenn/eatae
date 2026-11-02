@@ -32,6 +32,7 @@ import { billingErrorMessage } from "@/lib/billingError";
 import { quietPageRead } from "@/lib/pageData";
 import { PageSkeleton, PageFailure } from "@/components/PageDataBoundary";
 import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
 
 type MenuStatus = "saved";
@@ -256,7 +257,7 @@ export default function MenuView() {
             ...ROUTE_SEO.sharedMenu,
             title: t.menuView?.notFound
               ? `${t.menuView.notFound} | Eatae`
-              : "Menu Not Found | Eatae",
+              : `${t.menuView.notFound} | Eatae`,
           }}
         />
         <AppHeader
@@ -269,29 +270,19 @@ export default function MenuView() {
           onMenuClick={() => openAuthModal("signup")}
         />
         <div className="flex-1 flex items-center justify-center pt-16">
-          <div className="flex flex-col items-center gap-6 text-center px-4">
+          <div className="w-full max-w-4xl px-4 sm:px-6">
             {error === "unavailable" || gate.unavailable("menu") ? (
               <PageFailure
                 reference={failure?.reference}
                 onRetry={() => setRetryCount((count) => count + 1)}
               />
             ) : (
-              <>
-                <h1 className="text-2xl font-serif text-charcoal">{t.menuView.notFound}</h1>
-                <Notification variant="info">{t.menuView.notFoundDescription}</Notification>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  <Button
-                    data-testid="back-to-library"
-                    variant="outline"
-                    onClick={() => navigate("/menu")}
-                  >
-                    {language === "zh" ? "返回我的菜单" : "Back to My Menus"}
-                  </Button>
-                  <Button variant="hero" onClick={() => navigate("/")}>
-                    {t.menuView?.createNew || "Create a New Menu"}
-                  </Button>
-                </div>
-              </>
+              <EmptyState
+                title={<h1>{t.menuView.notFound}</h1>}
+                action={<Button variant="hero" size="sm" onClick={() => navigate("/", { state: { startInput: true } })}>{t.menuView.createNew}</Button>}
+              >
+                {t.menuView.notFoundDescription}
+              </EmptyState>
             )}
           </div>
         </div>

@@ -69,7 +69,7 @@
     "createNew": "创建",
     "createNewMobile": "新建",
     "emptyTitle": "您的菜单集为空",
-    "emptyDescription": "生成具有时令食材和当地风味的个性化菜单。",
+    "emptyDescription": "创建您的第一个菜单，开始收藏。",
     "createFirst": "创建您的第一个菜单",
     "details": "详情",
     "basicMenu": "基础菜单",
@@ -275,7 +275,8 @@
     "refundedTitle": "已退款的购买",
     "refundedStatus": "已退款，访问权限已终止",
     "disputedStatus": "争议中",
-    "refundedAmount": "已退款 {refunded}（共 {paid}）"
+    "refundedAmount": "已退款 {refunded}（共 {paid}）",
+    "refundedDate": "退款日期：{date}"
   },
   "checkoutReturn": {
     "missingIdentifier": "缺少支付会话或菜单标识，无法验证支付。",
@@ -1127,6 +1128,10 @@
     "createNew": "创建新菜单",
     "reference": "参考编号：{{ref}}",
     "connectionFailed": "此页面无法连接菜单服务。请检查网络后重试；已保存的菜单并未被删除。"
+  },
+  "emptyStates": {
+    "noResults": "暂无匹配结果。",
+    "noFeedback": "暂无菜单反馈。"
   },
   "paywallOffer": {
     "lockedTitle": "功能暂未开放",
