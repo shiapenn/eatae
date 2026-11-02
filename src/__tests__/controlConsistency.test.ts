@@ -73,7 +73,7 @@ describe("canonical secondary border", () => {
       ["src/pages/MenuLibrary.tsx", /variant="outline"[\s\S]{0,120}handleView/],
       ["src/pages/AccountSettings.tsx", /variant="outline"/],
       ["src/components/AppHeader.tsx", /variant="outline"/],
-      ["src/components/account/ReceiptButton.tsx", /variant="outline"/],
+      ["src/components/ReceiptButton.tsx", /variant="outline"/],
     ];
     for (const [file, re] of checks) expect(readFileSync(file, "utf8"), file).toMatch(re);
   });
