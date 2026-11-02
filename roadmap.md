@@ -6,7 +6,7 @@
 - [ ] Saved usage title: `copy.billing.usageThisWeek` EN remains uppercase/version 1; blocked on admin preview sign-in (self has no account; explicit mint denied). No bypass/direct settings write.
 - [x] One shared cached page gate, parallel requests, final-layout skeletons, bounded secondary failures/retry and account-menu prefetch across five pages.
 - [x] Per-page loading/state/language tests; public browser checks at 1440/375 EN/ZH; formatting, lint, unit and isolated DB checks.
-- [x] Shared standard documented; one publication requested; four signed-out live browser checks pass without overflow/errors. New loading stamp not yet propagated; publication completion unverified. Handover updated last.
+- [x] Shared standard documented; one publication requested; four signed-out live browser checks pass without overflow/errors. New loading stamp `account-pages-v1` confirmed live in all four width/language checks; publication verified. Handover updated last.
 - [ ] Authenticated browser/data checks and saved title wait on authorized admin preview sign-in; no shared saved menu exists for a public populated-view test. Full `bun run verify` not executed because manual builds/typechecks are harness-managed; separate format/lint/tests/DB and automatic build pass.
 
 ## Email step account status (2026-11-02)
