@@ -172,7 +172,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 w-9"
+                      className="h-11 w-11"
                       aria-label={copy.openNav}
                     >
                       <Menu className="h-5 w-5" />

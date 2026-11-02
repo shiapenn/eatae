@@ -166,7 +166,7 @@ export default function AccountSettings() {
               {/* Profile Picture Section */}
               {user && (
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  <Label htmlFor="account-display-name" className="flex items-center gap-2 text-charcoal text-sm">
                     {t.account?.profilePicture || "Profile Picture"}
                   </Label>
                   <ProfileAvatarUpload
@@ -186,6 +186,7 @@ export default function AccountSettings() {
                     {t.account?.displayName || "Display Name"}
                   </Label>
                   <Input
+                    id="account-display-name"
                     type="text"
                     placeholder={t.account?.displayNamePlaceholder || "Your display name"}
                     value={displayName}
@@ -200,11 +201,12 @@ export default function AccountSettings() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                  <Label htmlFor="account-email" className="flex items-center gap-2 text-charcoal text-sm">
                     <Mail className="w-4 h-4 text-gold" />
                     {t.account?.email || "Email"}
                   </Label>
                   <Input
+                    id="account-email"
                     type="email"
                     value={profile?.email || user?.email || ""}
                     disabled

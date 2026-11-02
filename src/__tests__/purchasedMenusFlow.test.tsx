@@ -364,6 +364,12 @@ describe("Purchased Menus restore flow", () => {
   const refundedRows = () =>
     Array.from(container.querySelectorAll('[data-testid="refunded-purchase"]'));
   for (const language of ["en", "zh"] as const) {
+    it(`${language}: deletion deadline replaces the locale placeholder`, async () => {
+      mocks.language = language;
+      await render();
+      expect(container.textContent).not.toMatch(/\{\{?date\}\}?/);
+      expect(container.textContent).toContain(language === "zh" ? "永久删除日期：" : "Permanently deleted on ");
+    });
     it(`${language}: empty purchased sections are neutral, not alerts/notices`, async () => {
       mocks.language = language;
       rows = [];
