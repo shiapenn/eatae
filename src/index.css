@@ -134,11 +134,13 @@
 }
 
 /* Text uses accessible semantic shades; decorative SVGs retain brand gold. */
+/* Keep compound SVG selectors outside Tailwind's variant-generating layer. */
+svg.text-gold,
+svg.text-primary {
+  color: hsl(var(--gold));
+}
+
 @layer utilities {
-  svg.text-gold,
-  svg.text-primary {
-    color: hsl(var(--gold));
-  }
   .text-caption {
     color: hsl(var(--caption));
   }

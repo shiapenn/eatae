@@ -1,5 +1,9 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Preview CSS build repair (2026-11-02)
+
+- [ ] Fix malformed gold-icon variants and verify CSS minification with a regression test; no publication or data changes.
+
 ## Consolidated UI repair (2026-11-02)
 
 - [ ] Phase 0: exact baseline tests, DB checks and styling inventory.
