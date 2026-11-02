@@ -164,9 +164,15 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :other, true);
 SELECT t.ok((SELECT count(*) FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA')=0, 'other user cannot read the owner''s checkout session row');
 SELECT t.raises($$INSERT INTO menu_purchases(user_id,menu_id,provider,provider_session_id,amount_cents,currency,status) VALUES (auth.uid(), NULL, 'stripe', 'cs_test_forged', 299, 'USD', 'paid')$$, 'signed-in user cannot write a paid purchase');
-SELECT t.raises($$UPDATE menu_purchases SET status='paid' WHERE provider_session_id='cs_test_launchOwnerA' RETURNING 1/0$$, 'other user cannot unlock the owner''s purchase');
+DO $$ DECLARE n integer := 0; BEGIN
+ BEGIN UPDATE menu_purchases SET status='paid' WHERE provider_session_id='cs_test_launchOwnerA'; GET DIAGNOSTICS n = ROW_COUNT;
+ EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+ PERFORM t.ok(n = 0, 'other user cannot unlock the owner''s purchase (denied or 0 rows)'); END $$;
 SET ROLE anon;
-SELECT t.raises($$SELECT 1/0 FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA'$$, 'signed-out caller cannot read purchases');
+DO $$ DECLARE n integer := 0; BEGIN
+ BEGIN SELECT count(*) INTO n FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA';
+ EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+ PERFORM t.ok(n = 0, 'signed-out caller cannot read purchases (denied or 0 rows)'); END $$;
 RESET ROLE;
 SELECT t.ok((SELECT status FROM menu_purchases WHERE provider_session_id='cs_test_launchOwnerA')='pending', 'owner purchase unchanged by other-user attempts');
 
