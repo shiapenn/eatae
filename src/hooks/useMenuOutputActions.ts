@@ -19,6 +19,7 @@ import { PENDING_CLONE_KEY } from "@/lib/pendingGeneration";
 import { recipeOnly } from "../../supabase/functions/_shared/menu-contract";
 import { readServiceFailure } from "@/lib/serviceErrors";
 import { recipesFromMenuContent, type RecipeLike } from "@/lib/pdf/recipePages";
+import { billingErrorMessage } from "@/lib/billingError";
 
 export function useMenuOutputActions({
   menu,
@@ -233,26 +234,12 @@ export function useMenuOutputActions({
         },
       });
       if (error || data?.error || !data?.url) {
-        let serverError: string | undefined = data?.error;
-        if (!serverError && error && typeof error === "object" && "context" in error) {
-          try {
-            const body = await (error as { context: Response }).context.json();
-            serverError = body?.error || body?.message;
-          } catch {
-            // context read optional
-          }
-        }
-        console.error(
-          "[BUY-MENU-PASS] create-checkout failed:",
-          serverError || error || data?.error
-        );
-        toast.error(serverError || t.messages.somethingWentWrong);
+        toast.error(await billingErrorMessage(error, data, t.billing.errors, t.checkoutReturn.reference));
         return;
       }
       window.location.href = data.url;
     } catch (err) {
-      console.error("[BUY-MENU-PASS] Exception during checkout:", err);
-      toast.error(t.messages.somethingWentWrong);
+      toast.error(await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference));
     }
   };
   return {

@@ -93,7 +93,7 @@ export default function CheckoutReturn() {
             });
             setStatus("failed");
             setReferenceId(failure.reference);
-            setErrorMessage(copy.verifyFailed);
+            setErrorMessage(failure.kind === "rate_limited" ? t.billing.errors.rate_limit_exceeded : copy.verifyFailed);
             return;
           }
 
@@ -128,7 +128,7 @@ export default function CheckoutReturn() {
 
       void runPoll();
     },
-    [sessionId, menuId, copy]
+    [sessionId, menuId, copy, t.billing.errors.rate_limit_exceeded]
   );
 
   useEffect(() => {

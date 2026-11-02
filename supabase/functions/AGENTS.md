@@ -1,5 +1,6 @@
 # Edge function rules
 
+- Billing failures use the shared reference logger and localized client codes; checkout/verification use endpoint-scoped atomic user/IP counters before Stripe, with forwarding IPs advisory until ingress trust is verified, so spoofing cannot bypass the user cap.
 - PDF rendering uses a swappable primary/fallback interface with queued pacing, fallback on primary throttling/timeouts and preserved Retry-After without 4xx retries; renderers block external requests and never log credential URLs or raw errors.
 - Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.
 - Server PDF export renders the client's sanitized preview card plus server-built recipe pages themed by validated template tokens, with per-export font subsets inlined as data URIs so the renderer needs no network and CJK glyphs never depend on renderer system fonts. Font unicode ranges are parsed once per isolate to stay inside the edge CPU limit; full exports require every dish's recipe (matched by dish_index), never shipping a menu-only or placeholder PDF, and the browser fallback renders the same recipe pages from the fresh content resolver.

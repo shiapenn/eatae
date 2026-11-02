@@ -149,6 +149,8 @@
       "authentication_required": "请重新登录后再管理订阅。",
       "portal_unavailable": "订阅管理暂时不可用，请稍后重试。",
       "resume_unavailable": "暂时无法恢复您的订阅，请稍后重试。",
+      "billing_unavailable": "账单服务暂时不可用，请稍后重试。",
+      "rate_limit_exceeded": "账单请求过于频繁，请稍等几分钟后重试。",
       "generic": "出现问题，请稍后重试。",
       "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。"
     },
