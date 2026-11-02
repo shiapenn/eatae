@@ -111,7 +111,14 @@ export function Notification({
     >
       <Icon aria-hidden className={onDismiss ? "mt-3 sm:mt-1.5" : undefined} />
       <div className={onDismiss ? "pr-14 sm:pr-10" : undefined}>
-        {title && (onDismiss ? <div className="min-h-11 sm:min-h-8 flex items-center"><AlertTitle>{title}</AlertTitle></div> : <AlertTitle>{title}</AlertTitle>)}
+        {title &&
+          (onDismiss ? (
+            <div className="min-h-11 sm:min-h-8 flex items-center">
+              <AlertTitle>{title}</AlertTitle>
+            </div>
+          ) : (
+            <AlertTitle>{title}</AlertTitle>
+          ))}
         {children && <AlertDescription>{children}</AlertDescription>}
         {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
       </div>

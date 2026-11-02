@@ -277,12 +277,12 @@ export default function CheckoutReturn() {
             {status === "failed" && (
               <div className="flex flex-col items-center gap-4 py-2">
                 <Notification variant="error" title={<h1>{copy.failedTitle}</h1>}>
-                <p>{errorMessage || copy.failedBody}</p>
-                {referenceId && (
-                  <p className="text-xs text-stone font-mono">
-                    {fillCopy(copy.reference, { id: referenceId })}
-                  </p>
-                )}
+                  <p>{errorMessage || copy.failedBody}</p>
+                  {referenceId && (
+                    <p className="text-xs text-stone font-mono">
+                      {fillCopy(copy.reference, { id: referenceId })}
+                    </p>
+                  )}
                 </Notification>
 
                 <div className="w-full flex flex-col gap-2 mt-4">
