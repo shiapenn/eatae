@@ -13,44 +13,127 @@ import Purchases from "@/pages/AccountPurchasedMenus";
 import Library from "@/pages/MenuLibrary";
 import MenuView from "@/pages/MenuView";
 const state = vi.hoisted(() => ({
-  language: "en", slow: true, status: "active", refunds: [] as unknown[],
+  language: "en",
+  slow: true,
+  status: "active",
+  refunds: [] as unknown[],
   profile: { id: "p", display_name: "Test", email: "test@example.invalid" },
-  invoke: vi.fn(), retry: vi.fn(),
+  invoke: vi.fn(),
+  retry: vi.fn(),
 }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "test-owner", email: "test@example.invalid" }, loading: false }) }));
-vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: state.language === "zh" ? zh : en, language: state.language }) }));
-vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => ({
-  subscription: { tier: state.status === "canceled" ? "free" : "home_chef", status: state.status, currentPeriodEnd: "2099-12-01T00:00:00Z" },
-  usage: { weeklyMenus: 1, weeklyPdfs: 1 }, limits: { weeklyMenuLimit: 20, weeklyPdfLimit: 10 },
-  loading: false, refreshUsage: state.retry,
-}) }));
-vi.mock("@/hooks/useStripeSubscription", () => ({ useStripeSubscription: () => ({ statusLoading: state.slow, checkSubscription: state.retry }) }));
-vi.mock("@/hooks/useSubscriptionRefunds", () => ({ useSubscriptionRefunds: () => ({ refunds: state.refunds, loading: state.slow, error: false, reload: state.retry }) }));
-vi.mock("@/hooks/useEndNoticeDismissal", () => ({ useEndNoticeDismissal: () => ({ loaded: !state.slow, dismissedKey: null, dismiss: state.retry }) }));
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ user: { id: "test-owner", email: "test@example.invalid" }, loading: false }),
+}));
+vi.mock("@/i18n/LanguageContext", () => ({
+  useLanguage: () => ({ t: state.language === "zh" ? zh : en, language: state.language }),
+}));
+vi.mock("@/hooks/useSubscription", () => ({
+  useSubscription: () => ({
+    subscription: {
+      tier: state.status === "canceled" ? "free" : "home_chef",
+      status: state.status,
+      currentPeriodEnd: "2099-12-01T00:00:00Z",
+    },
+    usage: { weeklyMenus: 1, weeklyPdfs: 1 },
+    limits: { weeklyMenuLimit: 20, weeklyPdfLimit: 10 },
+    loading: false,
+    refreshUsage: state.retry,
+  }),
+}));
+vi.mock("@/hooks/useStripeSubscription", () => ({
+  useStripeSubscription: () => ({ statusLoading: state.slow, checkSubscription: state.retry }),
+}));
+vi.mock("@/hooks/useSubscriptionRefunds", () => ({
+  useSubscriptionRefunds: () => ({
+    refunds: state.refunds,
+    loading: state.slow,
+    error: false,
+    reload: state.retry,
+  }),
+}));
+vi.mock("@/hooks/useEndNoticeDismissal", () => ({
+  useEndNoticeDismissal: () => ({ loaded: !state.slow, dismissedKey: null, dismiss: state.retry }),
+}));
 vi.mock("@/hooks/useAccountPageData", () => ({
-  useAccountProfile: () => ({ data: state.profile, isPending: state.slow, isError: false, refetch: state.retry }),
+  useAccountProfile: () => ({
+    data: state.profile,
+    isPending: state.slow,
+    isError: false,
+    refetch: state.retry,
+  }),
   usePaidMenuIds: () => ({ data: [], isPending: state.slow, isError: false, refetch: state.retry }),
 }));
-vi.mock("@/hooks/usePurchasedMenus", () => ({ usePurchasedMenus: () => ({ data: [], isPending: false, isError: false, refetch: state.retry }), purchasedMenusKey: () => ["purchases"] }));
-vi.mock("@/hooks/useRefundEligibility", () => ({ useRefundEligibility: () => ({ data: { menuPasses: [] }, isPending: state.slow, isError: false, refetch: state.retry }) }));
-vi.mock("@/hooks/useMenuLibrary", () => ({ useMenuLibrary: () => ({ data: [], isPending: false, isError: false, refetch: state.retry }), menuLibraryKey: () => ["menus"] }));
+vi.mock("@/hooks/usePurchasedMenus", () => ({
+  usePurchasedMenus: () => ({ data: [], isPending: false, isError: false, refetch: state.retry }),
+  purchasedMenusKey: () => ["purchases"],
+}));
+vi.mock("@/hooks/useRefundEligibility", () => ({
+  useRefundEligibility: () => ({
+    data: { menuPasses: [] },
+    isPending: state.slow,
+    isError: false,
+    refetch: state.retry,
+  }),
+}));
+vi.mock("@/hooks/useMenuLibrary", () => ({
+  useMenuLibrary: () => ({ data: [], isPending: false, isError: false, refetch: state.retry }),
+  menuLibraryKey: () => ["menus"],
+}));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
-vi.mock("@/components/account/ProfileAvatarUpload", () => ({ ProfileAvatarUpload: () => createElement("div", { "data-profile-upload": true }) }));
-vi.mock("@/components/MenuOutput", () => ({ MenuOutput: () => createElement("output", { "data-menu-loaded": true }) }));
-vi.mock("@/components/pricing", () => ({ ChangePlanModal: () => null, CancellationModal: () => null, UsageDisplay: () => null }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: state.invoke } } }));
+vi.mock("@/components/account/ProfileAvatarUpload", () => ({
+  ProfileAvatarUpload: () => createElement("div", { "data-profile-upload": true }),
+}));
+vi.mock("@/components/MenuOutput", () => ({
+  MenuOutput: () => createElement("output", { "data-menu-loaded": true }),
+}));
+vi.mock("@/components/pricing", () => ({
+  ChangePlanModal: () => null,
+  CancellationModal: () => null,
+  UsageDisplay: () => null,
+}));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: state.invoke } },
+}));
 
 describe("each page reveals dependent cards together", () => {
   let root: ReturnType<typeof createRoot>, container: HTMLDivElement, client: QueryClient;
   beforeEach(() => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); window.scrollTo = vi.fn(); sessionStorage.clear();
-    state.slow = true; state.status = "active"; state.refunds = [];
-    container = document.createElement("div"); root = createRoot(container); client = new QueryClient();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    window.scrollTo = vi.fn();
+    sessionStorage.clear();
+    state.slow = true;
+    state.status = "active";
+    state.refunds = [];
+    container = document.createElement("div");
+    root = createRoot(container);
+    client = new QueryClient();
   });
-  afterEach(async () => { await act(async () => root.unmount()); client.clear(); vi.unstubAllGlobals(); });
-  const mount = async (Page: typeof Billing, path = "/") => { await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, {}, createElement(Route, { path: "*", element: createElement(Page) })))))); };
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    client.clear();
+    vi.unstubAllGlobals();
+  });
+  const mount = async (Page: typeof Billing, path = "/") => {
+    await act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [path] },
+            createElement(
+              Routes,
+              {},
+              createElement(Route, { path: "*", element: createElement(Page) })
+            )
+          )
+        )
+      )
+    );
+  };
   for (const language of ["en", "zh"])
     for (const width of [375, 1440]) {
       for (const [Page, layout, titleKeys] of [
@@ -60,26 +143,63 @@ describe("each page reveals dependent cards together", () => {
         [Library, "library", []],
       ] as const)
         it(`${layout} ${language} ${width}: delayed secondary read cannot stagger cards`, async () => {
-          state.language = language; Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
-          await mount(Page); expect(container.querySelector(`[data-page-skeleton="${layout}"]`)).not.toBeNull();
+          state.language = language;
+          Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+          await mount(Page);
+          expect(container.querySelector(`[data-page-skeleton="${layout}"]`)).not.toBeNull();
           expect(container.querySelector("[data-card-title]")).toBeNull();
-          state.slow = false; await mount(Page);
+          state.slow = false;
+          await mount(Page);
           expect(container.querySelector("[data-page-skeleton]")).toBeNull();
           const titles = Array.from(container.querySelectorAll("[data-card-title]"));
           const t = language === "en" ? en : zh;
-          const expected = titleKeys.map(key => key in t.billing ? t.billing[key as keyof typeof t.billing] : key in t.account ? t.account[key as keyof typeof t.account] : t.purchasedMenus[key as keyof typeof t.purchasedMenus]);
-          expect(titles.slice(0, expected.length).map(el => el.textContent)).toEqual(expected);
-          const positions = Array.from(container.querySelectorAll("[data-card], [data-card-title]"));
+          const expected = titleKeys.map((key) =>
+            key in t.billing
+              ? t.billing[key as keyof typeof t.billing]
+              : key in t.account
+                ? t.account[key as keyof typeof t.account]
+                : t.purchasedMenus[key as keyof typeof t.purchasedMenus]
+          );
+          expect(titles.slice(0, expected.length).map((el) => el.textContent)).toEqual(expected);
+          const positions = Array.from(
+            container.querySelectorAll("[data-card], [data-card-title]")
+          );
           await mount(Page);
-          expect(Array.from(container.querySelectorAll("[data-card], [data-card-title]"))).toEqual(positions);
+          expect(Array.from(container.querySelectorAll("[data-card], [data-card-title]"))).toEqual(
+            positions
+          );
         });
       it(`menu ${language} ${width}: fresh authorized content replaces the shared skeleton once`, async () => {
-        state.language = language; let complete: ((value: unknown) => void) | undefined;
-        state.invoke.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
-        await act(async () => root.render(createElement(MemoryRouter, { initialEntries: ["/menu/test"] }, createElement(Routes, {}, createElement(Route, { path: "/menu/:menuId", element: createElement(MenuView) })))));
+        state.language = language;
+        let complete: ((value: unknown) => void) | undefined;
+        state.invoke.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              complete = resolve;
+            })
+        );
+        await act(async () =>
+          root.render(
+            createElement(
+              MemoryRouter,
+              { initialEntries: ["/menu/test"] },
+              createElement(
+                Routes,
+                {},
+                createElement(Route, { path: "/menu/:menuId", element: createElement(MenuView) })
+              )
+            )
+          )
+        );
         expect(container.querySelector('[data-page-skeleton="menu"]')).not.toBeNull();
-        await act(async () => complete?.({ data: { menu: { is_owner: true, menu_data: { dishes: [] }, input_data: {} } }, error: null }));
-        const content = container.querySelector("[data-menu-loaded]"); expect(content).not.toBeNull();
+        await act(async () =>
+          complete?.({
+            data: { menu: { is_owner: true, menu_data: { dishes: [] }, input_data: {} } },
+            error: null,
+          })
+        );
+        const content = container.querySelector("[data-menu-loaded]");
+        expect(content).not.toBeNull();
         expect(container.querySelector("[data-page-skeleton]")).toBeNull();
         expect(state.invoke).toHaveBeenCalledWith("menu-content", { body: { menuId: "test" } });
       });
