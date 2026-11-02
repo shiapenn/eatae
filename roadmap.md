@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Account/menu loading and Billing polish (2026-11-02)
+
+- [ ] Fix shared alert dismissal alignment; normalize shared heading icons and saved usage title.
+- [ ] One shared cached page gate, parallel requests, final-layout skeletons, bounded secondary failures/retry and account-menu prefetch across five pages.
+- [ ] Per-page loading/state/language tests; public browser checks at 1440/375 EN/ZH; formatting, lint, unit and isolated DB checks.
+- [ ] Document the standard, publish once, verify public pages, update handover last.
+
 ## Email step account status (2026-11-02)
 
 - [x] Service-only `auth_email_status` (migration 0030) + 4 DB checks; hosted grants verified
