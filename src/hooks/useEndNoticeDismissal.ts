@@ -10,16 +10,26 @@ import { supabase } from "@/integrations/supabase/client";
 export function useEndNoticeDismissal(userId: string | undefined) {
   const [local, setLocal] = useState<{ userId: string | undefined; key: string } | null>(null);
   const query = useQuery({ ...profileOptions(userId), enabled: Boolean(userId) });
-  const dismissedKey = local?.userId === userId ? local.key : query.data?.subscription_end_notice_dismissed ?? null;
+  const dismissedKey =
+    local?.userId === userId ? local.key : (query.data?.subscription_end_notice_dismissed ?? null);
 
-  const dismiss = useCallback(async (key: string) => {
-    setLocal({ userId, key });
-    try {
-      await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
-    } catch {
-      // Hidden for this visit; the next visit asks again.
-    }
-  }, [userId]);
+  const dismiss = useCallback(
+    async (key: string) => {
+      setLocal({ userId, key });
+      try {
+        await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
+      } catch {
+        // Hidden for this visit; the next visit asks again.
+      }
+    },
+    [userId]
+  );
 
-  return { dismissedKey, loaded: !query.isPending, error: query.isError, retry: query.refetch, dismiss };
+  return {
+    dismissedKey,
+    loaded: !query.isPending,
+    error: query.isError,
+    retry: query.refetch,
+    dismiss,
+  };
 }

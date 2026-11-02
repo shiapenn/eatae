@@ -10,19 +10,29 @@ import { purchasedMenusOptions } from "@/hooks/usePurchasedMenus";
 import { menuLibraryOptions } from "@/hooks/useMenuLibrary";
 import { refundEligibilityOptions } from "@/hooks/useRefundEligibility";
 
-export const profileOptions = (userId: string | undefined) => pageQueryOptions(["account-profile", userId], async () => {
-  if (!userId) return null;
-  const { data, error } = await supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("profile_unavailable");
-  return data;
-});
-export const paidMenuIdsOptions = (userId: string | undefined) => pageQueryOptions(["paid-menu-ids", userId], async () => {
-  if (!userId) return [] as string[];
-  const { data, error } = await supabase.from("menu_purchases").select("menu_id").eq("user_id", userId).eq("status", "paid");
-  if (error) throw error;
-  return (data ?? []).flatMap(row => row.menu_id ? [row.menu_id] : []);
-});
+export const profileOptions = (userId: string | undefined) =>
+  pageQueryOptions(["account-profile", userId], async () => {
+    if (!userId) return null;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("profile_unavailable");
+    return data;
+  });
+export const paidMenuIdsOptions = (userId: string | undefined) =>
+  pageQueryOptions(["paid-menu-ids", userId], async () => {
+    if (!userId) return [] as string[];
+    const { data, error } = await supabase
+      .from("menu_purchases")
+      .select("menu_id")
+      .eq("user_id", userId)
+      .eq("status", "paid");
+    if (error) throw error;
+    return (data ?? []).flatMap((row) => (row.menu_id ? [row.menu_id] : []));
+  });
 export function useAccountProfile(userId: string | undefined) {
   return useQuery({ ...profileOptions(userId), enabled: Boolean(userId) });
 }

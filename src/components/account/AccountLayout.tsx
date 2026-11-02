@@ -61,7 +61,10 @@ export function AccountHeading({
           : "text-lg font-medium normal-case text-charcoal flex items-center gap-2"
       }
     >
-      <Icon aria-hidden className={size === "sm" ? "h-4 w-4 shrink-0 text-gold" : "h-5 w-5 shrink-0 text-gold"} />
+      <Icon
+        aria-hidden
+        className={size === "sm" ? "h-4 w-4 shrink-0 text-gold" : "h-5 w-5 shrink-0 text-gold"}
+      />
       {children}
     </h2>
   );

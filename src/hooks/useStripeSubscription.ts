@@ -92,13 +92,16 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) return null;
-      const { data, error: fnError } = await client.fetchQuery(pageQueryOptions(["stripe-status", user.id], async () => {
-        const result = await supabase.functions.invoke("check-subscription", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        if (result.error || result.data?.error) throw result.error ?? new Error("billing_unavailable");
-        return result;
-      }));
+      const { data, error: fnError } = await client.fetchQuery(
+        pageQueryOptions(["stripe-status", user.id], async () => {
+          const result = await supabase.functions.invoke("check-subscription", {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (result.error || result.data?.error)
+            throw result.error ?? new Error("billing_unavailable");
+          return result;
+        })
+      );
 
       if (fnError || data?.error) {
         const message = await billingErrorMessage(

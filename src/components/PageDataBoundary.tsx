@@ -30,9 +30,18 @@ const heights = {
 export function PageSkeleton({ layout }: { layout: PageLayout }) {
   const { t } = useLanguage();
   return (
-    <div role="status" aria-label={t.common.loading} data-page-skeleton={layout} className="space-y-6">
+    <div
+      role="status"
+      aria-label={t.common.loading}
+      data-page-skeleton={layout}
+      className="space-y-6"
+    >
       {PAGE_LAYOUTS[layout].map((slot, index) => (
-        <div key={index} data-skeleton-slot={slot} className={`${heights[slot]} border border-border rounded-lg p-4 sm:p-6 space-y-4`}>
+        <div
+          key={index}
+          data-skeleton-slot={slot}
+          className={`${heights[slot]} border border-border rounded-lg p-4 sm:p-6 space-y-4`}
+        >
           <Skeleton className="h-6 w-1/2" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-3/4" />
@@ -42,7 +51,15 @@ export function PageSkeleton({ layout }: { layout: PageLayout }) {
   );
 }
 
-export function PageDataBoundary({ pending, layout, children }: { pending: boolean; layout: PageLayout; children: ReactNode }) {
+export function PageDataBoundary({
+  pending,
+  layout,
+  children,
+}: {
+  pending: boolean;
+  layout: PageLayout;
+  children: ReactNode;
+}) {
   return pending ? <PageSkeleton layout={layout} /> : <>{children}</>;
 }
 
@@ -54,7 +71,8 @@ export function PageCardError({ title, onRetry }: { title?: string; onRetry: () 
       <AlertDescription>
         <p>{t.common.pageLoadFailed}</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-          <RotateCcw aria-hidden />{t.common.retry}
+          <RotateCcw aria-hidden />
+          {t.common.retry}
         </Button>
       </AlertDescription>
     </Alert>

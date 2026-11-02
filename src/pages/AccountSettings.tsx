@@ -30,16 +30,38 @@ export default function AccountSettings() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const profileQuery = useAccountProfile(user?.id);
-  const { subscription, loading: subscriptionLoading, error: subscriptionError, refreshUsage } = useSubscription(user);
+  const {
+    subscription,
+    loading: subscriptionLoading,
+    error: subscriptionError,
+    refreshUsage,
+  } = useSubscription(user);
   const profile = profileQuery.data;
-  const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
+  const avatarUrl =
+    profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
   const tier = subscription?.tier ?? "free";
-  const gate = usePageDataGate(`settings:${user?.id}`, [
-    { id: "profile", pending: profileQuery.isPending, error: profileQuery.isError },
-    { id: "deletion", pending: subscriptionLoading, error: Boolean(subscriptionError) },
-  ], authLoading);
-  const retryPage = () => { gate.retry(); void Promise.all([profileQuery.refetch(), refreshUsage()]); };
-  const deletionDecision = decideAccountDeletion(subscription ? { tier: subscription.tier, status: subscription.status, cancel_at_period_end: subscription.cancelAtPeriodEnd, current_period_end: subscription.currentPeriodEnd } : null);
+  const gate = usePageDataGate(
+    `settings:${user?.id}`,
+    [
+      { id: "profile", pending: profileQuery.isPending, error: profileQuery.isError },
+      { id: "deletion", pending: subscriptionLoading, error: Boolean(subscriptionError) },
+    ],
+    authLoading
+  );
+  const retryPage = () => {
+    gate.retry();
+    void Promise.all([profileQuery.refetch(), refreshUsage()]);
+  };
+  const deletionDecision = decideAccountDeletion(
+    subscription
+      ? {
+          tier: subscription.tier,
+          status: subscription.status,
+          cancel_at_period_end: subscription.cancelAtPeriodEnd,
+          current_period_end: subscription.currentPeriodEnd,
+        }
+      : null
+  );
   const { t } = useLanguage();
 
   const [displayName, setDisplayName] = useState("");
@@ -55,7 +77,9 @@ export default function AccountSettings() {
     }
   }, [user, authLoading, navigate]);
 
-  useEffect(() => { setDisplayName(profile?.display_name ?? ""); }, [profile?.display_name]);
+  useEffect(() => {
+    setDisplayName(profile?.display_name ?? "");
+  }, [profile?.display_name]);
 
   const handleSave = async () => {
     if (!profile) return;
@@ -122,128 +146,136 @@ export default function AccountSettings() {
 
       <PageDataBoundary pending={gate.pending} layout="settings">
         <div className="space-y-6" data-testid="settings-cards">
-          {gate.unavailable("profile") ? <PageCardError onRetry={retryPage} /> : <>
-          {/* Profile Picture Section */}
-          {user && (
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                {t.account?.profilePicture || "Profile Picture"}
-              </Label>
-              <ProfileAvatarUpload
-                userId={user.id}
-                avatarUrl={avatarUrl}
-                tier={tier}
-                onAvatarUpdated={() => void profileQuery.refetch()}
-              />
-            </div>
-          )}
-
-          {/* Profile Section */}
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <UserIcon className="w-4 h-4 text-gold" />
-                {t.account?.displayName || "Display Name"}
-              </Label>
-              <Input
-                type="text"
-                placeholder={t.account?.displayNamePlaceholder || "Your display name"}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                maxLength={DISPLAY_NAME_MAX_LENGTH}
-                className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-              />
-              <p className="text-xs text-stone">
-                {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
-                {t.account?.characters || "characters"}
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-charcoal text-sm">
-                <Mail className="w-4 h-4 text-gold" />
-                {t.account?.email || "Email"}
-              </Label>
-              <Input
-                type="email"
-                value={profile?.email || user?.email || ""}
-                disabled
-                className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
-              />
-              <p className="text-xs text-stone">
-                {t.account?.emailCantChange || "Email cannot be changed"}
-              </p>
-            </div>
-
-            <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
-              <div>
-                <AccountHeading size="sm" icon={Lock}>
-                  {t.account?.setPassword || "Set password"}
-                </AccountHeading>
-                <p className="text-xs text-stone mt-1">
-                  {t.account?.setPasswordHint ||
-                    "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs text-stone">
-                  {t.account?.newPassword || "New password"}
-                </Label>
-                <Input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs text-stone">
-                  {t.account?.confirmPassword || "Confirm password"}
-                </Label>
-                <Input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
-                  placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
-                />
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={handleUpdatePassword}
-                disabled={updatingPassword}
-                className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
-              >
-                {updatingPassword ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  t.account?.setPasswordBtn || "Set password"
-                )}
-              </Button>
-            </div>
-
-            <Button
-              variant="hero"
-              size="lg"
-              className="w-full h-11 sm:h-12"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
+          {gate.unavailable("profile") ? (
+            <PageCardError onRetry={retryPage} />
+          ) : (
+            <>
+              {/* Profile Picture Section */}
+              {user && (
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    {t.account?.profilePicture || "Profile Picture"}
+                  </Label>
+                  <ProfileAvatarUpload
+                    userId={user.id}
+                    avatarUrl={avatarUrl}
+                    tier={tier}
+                    onAvatarUpdated={() => void profileQuery.refetch()}
+                  />
+                </div>
               )}
-              {t.account?.saveChanges || "Save Changes"}
-            </Button>
 
-          </div></>}
+              {/* Profile Section */}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    <UserIcon className="w-4 h-4 text-gold" />
+                    {t.account?.displayName || "Display Name"}
+                  </Label>
+                  <Input
+                    type="text"
+                    placeholder={t.account?.displayNamePlaceholder || "Your display name"}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    maxLength={DISPLAY_NAME_MAX_LENGTH}
+                    className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  />
+                  <p className="text-xs text-stone">
+                    {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
+                    {t.account?.characters || "characters"}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-charcoal text-sm">
+                    <Mail className="w-4 h-4 text-gold" />
+                    {t.account?.email || "Email"}
+                  </Label>
+                  <Input
+                    type="email"
+                    value={profile?.email || user?.email || ""}
+                    disabled
+                    className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
+                  />
+                  <p className="text-xs text-stone">
+                    {t.account?.emailCantChange || "Email cannot be changed"}
+                  </p>
+                </div>
+
+                <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
+                  <div>
+                    <AccountHeading size="sm" icon={Lock}>
+                      {t.account?.setPassword || "Set password"}
+                    </AccountHeading>
+                    <p className="text-xs text-stone mt-1">
+                      {t.account?.setPasswordHint ||
+                        "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-stone">
+                      {t.account?.newPassword || "New password"}
+                    </Label>
+                    <Input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-stone">
+                      {t.account?.confirmPassword || "Confirm password"}
+                    </Label>
+                    <Input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
+                    />
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    onClick={handleUpdatePassword}
+                    disabled={updatingPassword}
+                    className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                  >
+                    {updatingPassword ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      t.account?.setPasswordBtn || "Set password"
+                    )}
+                  </Button>
+                </div>
+
+                <Button
+                  variant="hero"
+                  size="lg"
+                  className="w-full h-11 sm:h-12"
+                  onClick={handleSave}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2" />
+                  )}
+                  {t.account?.saveChanges || "Save Changes"}
+                </Button>
+              </div>
+            </>
+          )}
           <div data-card="deletion">
-            {gate.unavailable("deletion") ? <PageCardError title={t.deleteAccount.title} onRetry={retryPage} /> : user && <DeleteAccountSection userId={user.id} initialDecision={deletionDecision} /> }
+            {gate.unavailable("deletion") ? (
+              <PageCardError title={t.deleteAccount.title} onRetry={retryPage} />
+            ) : (
+              user && <DeleteAccountSection userId={user.id} initialDecision={deletionDecision} />
+            )}
           </div>
         </div>
       </PageDataBoundary>

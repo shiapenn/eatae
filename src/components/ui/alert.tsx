@@ -52,8 +52,13 @@ AlertDescription.displayName = "AlertDescription";
 function AlertDismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
   return (
     <div className="absolute right-4 top-4 !p-0 !translate-y-0">
-      <Button variant="ghost" size="icon" aria-label={label} onClick={onDismiss}
-        className="h-11 w-11 sm:h-8 sm:w-8 -mt-2 sm:-mt-1.5 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-gold">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        onClick={onDismiss}
+        className="h-11 w-11 sm:h-8 sm:w-8 -mt-2 sm:-mt-1.5 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-gold"
+      >
         <X aria-hidden className="h-4 w-4 shrink-0" />
       </Button>
     </div>

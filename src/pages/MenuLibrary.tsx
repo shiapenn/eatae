@@ -32,15 +32,27 @@ export default function MenuLibrary() {
   const { t, language } = useLanguage();
   const { refreshUsage } = useSubscription(user);
   const queryClient = useQueryClient();
-  const { data: menus = [], isPending: loading, isError: menusError, refetch } = useMenuLibrary(user?.id);
+  const {
+    data: menus = [],
+    isPending: loading,
+    isError: menusError,
+    refetch,
+  } = useMenuLibrary(user?.id);
   const purchases = usePaidMenuIds(user?.id);
-  const gate = usePageDataGate(`library:${user?.id}`, [
-    { id: "menus", pending: loading, error: menusError },
-    { id: "purchases", pending: purchases.isPending, error: purchases.isError },
-  ], authLoading);
-  const purchasedMenuIds = new Set(gate.unavailable("purchases") ? [] : purchases.data ?? []);
+  const gate = usePageDataGate(
+    `library:${user?.id}`,
+    [
+      { id: "menus", pending: loading, error: menusError },
+      { id: "purchases", pending: purchases.isPending, error: purchases.isError },
+    ],
+    authLoading
+  );
+  const purchasedMenuIds = new Set(gate.unavailable("purchases") ? [] : (purchases.data ?? []));
   const purchasesKnown = !gate.unavailable("purchases");
-  const retryPage = () => { gate.retry(); void Promise.all([refetch(), purchases.refetch()]); };
+  const retryPage = () => {
+    gate.retry();
+    void Promise.all([refetch(), purchases.refetch()]);
+  };
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -129,129 +141,131 @@ export default function MenuLibrary() {
           </div>
 
           <PageDataBoundary pending={gate.pending} layout="library">
-          {gate.unavailable("purchases") && <PageCardError onRetry={retryPage} />}
-          {gate.unavailable("menus") ? <PageCardError onRetry={retryPage} /> : menus.length === 0 ? (
-            <div className="text-center py-24 px-8">
-              <div className="relative inline-block mb-8">
-                <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
-                <div className="relative w-24 h-24 bg-gradient-to-br from-gold/20 to-gold/5 rounded-full flex items-center justify-center mx-auto border border-gold/20">
-                  <ChefHat className="w-12 h-12 text-gold/60" />
+            {gate.unavailable("purchases") && <PageCardError onRetry={retryPage} />}
+            {gate.unavailable("menus") ? (
+              <PageCardError onRetry={retryPage} />
+            ) : menus.length === 0 ? (
+              <div className="text-center py-24 px-8">
+                <div className="relative inline-block mb-8">
+                  <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
+                  <div className="relative w-24 h-24 bg-gradient-to-br from-gold/20 to-gold/5 rounded-full flex items-center justify-center mx-auto border border-gold/20">
+                    <ChefHat className="w-12 h-12 text-gold/60" />
+                  </div>
                 </div>
-              </div>
-              <h2 className="text-2xl font-serif text-charcoal mb-3">{t.library.emptyTitle}</h2>
-              <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-                {t.library.emptyDescription}
-              </p>
-              <Button
-                variant="hero"
-                size="lg"
-                onClick={() => navigate("/", { state: { startInput: true } })}
-                className="gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                {t.library.createFirst}
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:gap-4">
-              {menus.map((menu) => (
-                <div
-                  key={menu.id}
-                  className="group bg-card rounded-lg border border-stone/10 p-3 sm:p-6 hover:border-gold/30 transition-colors relative"
+                <h2 className="text-2xl font-serif text-charcoal mb-3">{t.library.emptyTitle}</h2>
+                <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
+                  {t.library.emptyDescription}
+                </p>
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={() => navigate("/", { state: { startInput: true } })}
+                  className="gap-2"
                 >
-                  <div className="flex flex-col gap-2 sm:gap-4">
-                    {/* Top: Title, Badge, and Delete */}
-                    <div className="flex items-start justify-between gap-2 sm:gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
-                          {menu.carte_blanche_symbol && (
-                            <span className="text-base sm:text-xl flex-shrink-0">
-                              {menu.carte_blanche_symbol}
-                            </span>
-                          )}
-                          <h2
-                            className={cn(
-                              "text-base sm:text-xl text-charcoal truncate",
-                              /[\u4e00-\u9fff]/.test(menu.menu_name)
-                                ? "font-serif-cn"
-                                : "font-serif"
+                  <Plus className="w-4 h-4" />
+                  {t.library.createFirst}
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:gap-4">
+                {menus.map((menu) => (
+                  <div
+                    key={menu.id}
+                    className="group bg-card rounded-lg border border-stone/10 p-3 sm:p-6 hover:border-gold/30 transition-colors relative"
+                  >
+                    <div className="flex flex-col gap-2 sm:gap-4">
+                      {/* Top: Title, Badge, and Delete */}
+                      <div className="flex items-start justify-between gap-2 sm:gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
+                            {menu.carte_blanche_symbol && (
+                              <span className="text-base sm:text-xl flex-shrink-0">
+                                {menu.carte_blanche_symbol}
+                              </span>
                             )}
-                          >
-                            {menu.menu_name}
-                          </h2>
-                          {purchasedMenuIds.has(menu.id) && (
-                            <span
-                              data-testid="library-menu-purchased-badge"
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-gold bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
-                            >
-                              <BadgeCheck className="w-3 h-3 text-gold" />
-                              {t.menuOutput.purchased}
-                            </span>
-                          )}
-                        </div>
-                        {/* Show carte blanche phrase if different from menu_name */}
-                        {menu.carte_blanche_phrase &&
-                          menu.carte_blanche_phrase !== menu.menu_name && (
-                            <p
+                            <h2
                               className={cn(
-                                "text-xs sm:text-sm text-stone/70 italic truncate",
-                                /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase)
+                                "text-base sm:text-xl text-charcoal truncate",
+                                /[\u4e00-\u9fff]/.test(menu.menu_name)
                                   ? "font-serif-cn"
                                   : "font-serif"
                               )}
                             >
-                              "{menu.carte_blanche_phrase}"
-                            </p>
-                          )}
+                              {menu.menu_name}
+                            </h2>
+                            {purchasedMenuIds.has(menu.id) && (
+                              <span
+                                data-testid="library-menu-purchased-badge"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-gold bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
+                              >
+                                <BadgeCheck className="w-3 h-3 text-gold" />
+                                {t.menuOutput.purchased}
+                              </span>
+                            )}
+                          </div>
+                          {/* Show carte blanche phrase if different from menu_name */}
+                          {menu.carte_blanche_phrase &&
+                            menu.carte_blanche_phrase !== menu.menu_name && (
+                              <p
+                                className={cn(
+                                  "text-xs sm:text-sm text-stone/70 italic truncate",
+                                  /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase)
+                                    ? "font-serif-cn"
+                                    : "font-serif"
+                                )}
+                              >
+                                "{menu.carte_blanche_phrase}"
+                              </p>
+                            )}
+                        </div>
+                        <DeleteMenuDialog
+                          paid={purchasedMenuIds.has(menu.id)}
+                          disabled={!purchasesKnown}
+                          onDelete={() => handleDelete(menu.id)}
+                        />
                       </div>
-                      <DeleteMenuDialog
-                        paid={purchasedMenuIds.has(menu.id)}
-                        disabled={!purchasesKnown}
-                        onDelete={() => handleDelete(menu.id)}
-                      />
-                    </div>
 
-                    {/* Middle: Meta info - Location, Date, Guests, Budget */}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-stone">
-                      <span className="flex items-center gap-1 sm:gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate max-w-44 sm:max-w-none">{menu.location}</span>
-                      </span>
-                      <span className="flex items-center gap-1 sm:gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        {formatDate(menu.dining_date, language)}
-                      </span>
-                      <span className="flex items-center gap-1 sm:gap-1.5">
-                        <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                        {menu.diners}
-                      </span>
-                      <span className="text-xs sm:text-sm">
-                        {getCurrencySymbol(menu.currency)}
-                        {menu.budget}
-                        {t.library.perPerson}
-                      </span>
-                    </div>
+                      {/* Middle: Meta info - Location, Date, Guests, Budget */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-stone">
+                        <span className="flex items-center gap-1 sm:gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                          <span className="truncate max-w-44 sm:max-w-none">{menu.location}</span>
+                        </span>
+                        <span className="flex items-center gap-1 sm:gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                          {formatDate(menu.dining_date, language)}
+                        </span>
+                        <span className="flex items-center gap-1 sm:gap-1.5">
+                          <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                          {menu.diners}
+                        </span>
+                        <span className="text-xs sm:text-sm">
+                          {getCurrencySymbol(menu.currency)}
+                          {menu.budget}
+                          {t.library.perPerson}
+                        </span>
+                      </div>
 
-                    {/* Bottom: Details button and Created at */}
-                    <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-stone/10">
-                      <Button
-                        variant="minimal"
-                        size="sm"
-                        onClick={() => handleView(menu)}
-                        className="text-xs sm:text-sm h-8"
-                      >
-                        {t.library.details}
-                      </Button>
-                      <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone">
-                        <Clock className="w-3 h-3" />
-                        <span>{formatCreatedAt(menu.created_at)}</span>
-                      </span>
+                      {/* Bottom: Details button and Created at */}
+                      <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-stone/10">
+                        <Button
+                          variant="minimal"
+                          size="sm"
+                          onClick={() => handleView(menu)}
+                          className="text-xs sm:text-sm h-8"
+                        >
+                          {t.library.details}
+                        </Button>
+                        <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone">
+                          <Clock className="w-3 h-3" />
+                          <span>{formatCreatedAt(menu.created_at)}</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
           </PageDataBoundary>
         </div>
       </div>

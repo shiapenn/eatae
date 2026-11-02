@@ -36,7 +36,12 @@ export function UserDropdown({ user }: UserDropdownProps) {
   };
 
   return (
-    <DropdownMenu modal={false} onOpenChange={(open) => { if (open) prefetchAccountPages(client, user); }}>
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(open) => {
+        if (open) prefetchAccountPages(client, user);
+      }}
+    >
       <DropdownMenuTrigger
         aria-label={t.userMenu.account}
         className="flex items-center gap-1.5 outline-none"

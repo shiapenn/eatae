@@ -29,7 +29,8 @@ interface UseSubscriptionReturn {
   getUpgradeReason: (action: "menu" | "pdf" | "save" | "recipe") => string | null;
 }
 
-export const subscriptionKey = (userId: string | undefined) => ["account-subscription", userId] as const;
+export const subscriptionKey = (userId: string | undefined) =>
+  ["account-subscription", userId] as const;
 
 function getWeekStart(): string {
   const now = new Date();
@@ -41,108 +42,106 @@ function getWeekStart(): string {
 
 export function subscriptionOptions(user: User) {
   return pageQueryOptions(subscriptionKey(user.id), async () => {
-      const [resolved, subResult, usageResult] = await Promise.all([
-        supabase.rpc("get_effective_limits"),
-        supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("usage_counters").select("*").eq("user_id", user.id).maybeSingle(),
-      ]);
-      const current = resolved.data?.[0];
-      if (resolved.error || !current) throw new Error("Limits unavailable");
-      const nextLimits: TierLimits = {
-        weeklyMenuLimit: current.weekly_menu_limit,
-        weeklyPdfLimit: current.weekly_pdf_limit,
-        savedMenuLimit: current.saved_menu_limit,
-        canViewFullRecipes: current.can_view_full_recipes,
-        pdfWatermarked: current.pdf_watermarked,
+    const [resolved, subResult, usageResult] = await Promise.all([
+      supabase.rpc("get_effective_limits"),
+      supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("usage_counters").select("*").eq("user_id", user.id).maybeSingle(),
+    ]);
+    const current = resolved.data?.[0];
+    if (resolved.error || !current) throw new Error("Limits unavailable");
+    const nextLimits: TierLimits = {
+      weeklyMenuLimit: current.weekly_menu_limit,
+      weeklyPdfLimit: current.weekly_pdf_limit,
+      savedMenuLimit: current.saved_menu_limit,
+      canViewFullRecipes: current.can_view_full_recipes,
+      pdfWatermarked: current.pdf_watermarked,
+    };
+
+    // Fetch subscription
+    const { data: subData, error: subError } = subResult;
+
+    if (subError && subError.code !== "PGRST116") {
+      throw subError;
+    }
+
+    let nextSubscription: Subscription;
+    if (subData) {
+      nextSubscription = {
+        id: subData.id,
+        userId: subData.user_id,
+        tier: subData.tier as SubscriptionTier,
+        billingCycle: subData.billing_cycle as Subscription["billingCycle"],
+        status: subData.status as Subscription["status"],
+        stripeSubscriptionId: subData.stripe_subscription_id,
+        stripeCustomerId: subData.stripe_customer_id,
+        currentPeriodStart: subData.current_period_start,
+        currentPeriodEnd: subData.current_period_end,
+        cancelAtPeriodEnd: subData.cancel_at_period_end,
+        cancelAt: subData.cancel_at ?? null,
+        canceledAt: subData.canceled_at,
+        pdfExportsAtCancel: subData.pdf_exports_at_cancel,
       };
+    } else {
+      // No row yet — the handle_new_user_tier trigger creates the free
+      // subscription on signup, and check-subscription (service role) keeps
+      // it in sync. Surface a safe in-memory default; do not write from the
+      // client (RLS blocks subscription writes to prevent tier escalation).
+      nextSubscription = {
+        id: "",
+        userId: user.id,
+        tier: "free",
+        billingCycle: null,
+        status: "active",
+        stripeSubscriptionId: null,
+        stripeCustomerId: null,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+        pdfExportsAtCancel: null,
+      };
+    }
 
+    // Fetch usage counters
+    const { data: usageData, error: usageError } = usageResult;
 
-      // Fetch subscription
-      const { data: subData, error: subError } = subResult;
+    if (usageError && usageError.code !== "PGRST116") {
+      throw usageError;
+    }
 
-      if (subError && subError.code !== "PGRST116") {
-        throw subError;
-      }
+    let nextUsage: UsageCounters;
+    if (usageData) {
+      // Weekly counters are reset server-side inside consume_usage_quota();
+      // when the stored week is stale we simply display zeroes until then.
+      const currentWeekStart = getWeekStart();
+      const isStaleWeek = usageData.week_start_date !== currentWeekStart;
 
-      let nextSubscription: Subscription;
-      if (subData) {
-        nextSubscription = {
-          id: subData.id,
-          userId: subData.user_id,
-          tier: subData.tier as SubscriptionTier,
-          billingCycle: subData.billing_cycle as Subscription["billingCycle"],
-          status: subData.status as Subscription["status"],
-          stripeSubscriptionId: subData.stripe_subscription_id,
-          stripeCustomerId: subData.stripe_customer_id,
-          currentPeriodStart: subData.current_period_start,
-          currentPeriodEnd: subData.current_period_end,
-          cancelAtPeriodEnd: subData.cancel_at_period_end,
-          cancelAt: subData.cancel_at ?? null,
-          canceledAt: subData.canceled_at,
-          pdfExportsAtCancel: subData.pdf_exports_at_cancel,
-        };
-      } else {
-        // No row yet — the handle_new_user_tier trigger creates the free
-        // subscription on signup, and check-subscription (service role) keeps
-        // it in sync. Surface a safe in-memory default; do not write from the
-        // client (RLS blocks subscription writes to prevent tier escalation).
-        nextSubscription = {
-          id: "",
-          userId: user.id,
-          tier: "free",
-          billingCycle: null,
-          status: "active",
-          stripeSubscriptionId: null,
-          stripeCustomerId: null,
-          currentPeriodStart: null,
-          currentPeriodEnd: null,
-          cancelAtPeriodEnd: false,
-          canceledAt: null,
-          pdfExportsAtCancel: null,
-        };
-      }
-
-
-      // Fetch usage counters
-      const { data: usageData, error: usageError } = usageResult;
-
-      if (usageError && usageError.code !== "PGRST116") {
-        throw usageError;
-      }
-
-      let nextUsage: UsageCounters;
-      if (usageData) {
-        // Weekly counters are reset server-side inside consume_usage_quota();
-        // when the stored week is stale we simply display zeroes until then.
-        const currentWeekStart = getWeekStart();
-        const isStaleWeek = usageData.week_start_date !== currentWeekStart;
-
-        nextUsage = {
-          weeklyMenus: isStaleWeek ? 0 : usageData.weekly_menus,
-          weeklyPdfs: isStaleWeek ? 0 : usageData.weekly_pdfs,
-          totalSavedMenus: usageData.total_saved_menus,
-          weekStartDate: currentWeekStart,
-        };
-      } else {
-        // Counters are created by the signup trigger and by the saved-menu
-        // trigger; until one exists, show an empty usage state.
-        nextUsage = {
-          weeklyMenus: 0,
-          weeklyPdfs: 0,
-          totalSavedMenus: 0,
-          weekStartDate: getWeekStart(),
-        };
-      }
-      return { subscription: nextSubscription, usage: nextUsage, limits: nextLimits };
-
-
+      nextUsage = {
+        weeklyMenus: isStaleWeek ? 0 : usageData.weekly_menus,
+        weeklyPdfs: isStaleWeek ? 0 : usageData.weekly_pdfs,
+        totalSavedMenus: usageData.total_saved_menus,
+        weekStartDate: currentWeekStart,
+      };
+    } else {
+      // Counters are created by the signup trigger and by the saved-menu
+      // trigger; until one exists, show an empty usage state.
+      nextUsage = {
+        weeklyMenus: 0,
+        weeklyPdfs: 0,
+        totalSavedMenus: 0,
+        weekStartDate: getWeekStart(),
+      };
+    }
+    return { subscription: nextSubscription, usage: nextUsage, limits: nextLimits };
   });
 }
 
 export function useSubscription(user: User | null): UseSubscriptionReturn {
   const client = useQueryClient();
   const query = useQuery({
-    ...pageQueryOptions(subscriptionKey(user?.id), async () => user ? subscriptionOptions(user).queryFn() : null),
+    ...pageQueryOptions(subscriptionKey(user?.id), async () =>
+      user ? subscriptionOptions(user).queryFn() : null
+    ),
     enabled: Boolean(user),
   });
   const subscription = query.data?.subscription ?? null;
@@ -157,7 +156,9 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       return nextUsage ? { ...prev, usage: nextUsage } : prev;
     });
   };
-  const fetchData = async () => { await query.refetch(); };
+  const fetchData = async () => {
+    await query.refetch();
+  };
 
   // Get current tier limits
 

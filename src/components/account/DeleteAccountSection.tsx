@@ -27,11 +27,13 @@ const MAX_TIMER_MS = 2_147_000_000;
 
 export function DeleteAccountSection({ userId, initialDecision }: DeleteAccountSectionProps) {
   const { t, language } = useLanguage();
-  const [decision, setDecision] = useState<DeletionDecision>(initialDecision ?? {
-    enabled: false,
-    block: null,
-    endsAt: null,
-  });
+  const [decision, setDecision] = useState<DeletionDecision>(
+    initialDecision ?? {
+      enabled: false,
+      block: null,
+      endsAt: null,
+    }
+  );
   const [loading, setLoading] = useState(!initialDecision);
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -59,9 +61,16 @@ export function DeleteAccountSection({ userId, initialDecision }: DeleteAccountS
   }, [userId]);
 
   useEffect(() => {
-    if (initialDecision) { setDecision(initialDecision); setLoading(false); }
-    else void fetchDeletionState();
-  }, [fetchDeletionState, initialDecision?.enabled, initialDecision?.block, initialDecision?.endsAt]);
+    if (initialDecision) {
+      setDecision(initialDecision);
+      setLoading(false);
+    } else void fetchDeletionState();
+  }, [
+    fetchDeletionState,
+    initialDecision?.enabled,
+    initialDecision?.block,
+    initialDecision?.endsAt,
+  ]);
 
   // Unlock the button automatically once the paid period ends while the page stays open.
   useEffect(() => {

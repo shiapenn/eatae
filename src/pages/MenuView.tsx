@@ -61,7 +61,11 @@ export default function MenuView() {
   const [failure, setFailure] = useState<ServiceFailure | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
-  const gate = usePageDataGate(`menu:${menuId}:${user?.id}:${retryCount}`, [{ id: "menu", pending: loading }], authLoading);
+  const gate = usePageDataGate(
+    `menu:${menuId}:${user?.id}:${retryCount}`,
+    [{ id: "menu", pending: loading }],
+    authLoading
+  );
   const [menuContent, setMenuContent] = useState<{
     mode: "none" | "teaser" | "full";
     dishes: Array<{ dish_index: number; recipe: unknown }>;
@@ -161,9 +165,11 @@ export default function MenuView() {
       setMenuRecord(null);
       try {
         // Fresh server authorization; no client recipe-table access.
-        const { data, error: fetchError } = await boundedPageRead(() => supabase.functions.invoke("menu-content", {
-          body: { menuId },
-        }));
+        const { data, error: fetchError } = await boundedPageRead(() =>
+          supabase.functions.invoke("menu-content", {
+            body: { menuId },
+          })
+        );
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {

@@ -44,11 +44,18 @@ export default function AccountPurchasedMenus() {
   const { refreshUsage } = useSubscription(user);
   const { data: purchases = [], isPending, isError, refetch } = usePurchasedMenus(user?.id);
   const refundQuery = useRefundEligibility(user?.id);
-  const gate = usePageDataGate(`purchases:${user?.id}`, [
-    { id: "purchases", pending: isPending, error: isError },
-    { id: "eligibility", pending: refundQuery.isPending, error: refundQuery.isError },
-  ], authLoading);
-  const retryPage = () => { gate.retry(); void Promise.all([refetch(), refundQuery.refetch()]); };
+  const gate = usePageDataGate(
+    `purchases:${user?.id}`,
+    [
+      { id: "purchases", pending: isPending, error: isError },
+      { id: "eligibility", pending: refundQuery.isPending, error: refundQuery.isError },
+    ],
+    authLoading
+  );
+  const retryPage = () => {
+    gate.retry();
+    void Promise.all([refetch(), refundQuery.refetch()]);
+  };
   const refundByPurchase = new Map(
     (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
   );
@@ -300,39 +307,43 @@ export default function AccountPurchasedMenus() {
       <Seo meta={ROUTE_SEO.accountPurchasedMenus} />
       <PageDataBoundary pending={gate.pending} layout="purchases">
         <div className="space-y-6" data-testid="purchases-cards">
-          {gate.unavailable("purchases") ? <PageCardError onRetry={retryPage} /> : <>
-          {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
+          {gate.unavailable("purchases") ? (
+            <PageCardError onRetry={retryPage} />
+          ) : (
+            <>
+              {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
 
-          <AccountSection>
-            <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
-            {active.length ? (
-              <div className="divide-y divide-stone/10 text-sm">
-                {active.map((row) => renderRow(row, false))}
-              </div>
-            ) : (
-              <p className="text-sm text-stone">{copy.activeEmpty}</p>
-            )}
-          </AccountSection>
-          <AccountSection>
-            <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
-            <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
-            {deleted.length ? (
-              <div className="divide-y divide-stone/10 text-sm">
-                {deleted.map((row) => renderRow(row, true))}
-              </div>
-            ) : (
-              <p className="text-sm text-stone">{copy.deletedEmpty}</p>
-            )}
-          </AccountSection>
-          {revoked.length > 0 && (
-            <AccountSection>
-              <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
-              <div className="divide-y divide-stone/10 text-sm">
-                {revoked.map(renderRevokedRow)}
-              </div>
-            </AccountSection>
+              <AccountSection>
+                <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
+                {active.length ? (
+                  <div className="divide-y divide-stone/10 text-sm">
+                    {active.map((row) => renderRow(row, false))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-stone">{copy.activeEmpty}</p>
+                )}
+              </AccountSection>
+              <AccountSection>
+                <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
+                <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
+                {deleted.length ? (
+                  <div className="divide-y divide-stone/10 text-sm">
+                    {deleted.map((row) => renderRow(row, true))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-stone">{copy.deletedEmpty}</p>
+                )}
+              </AccountSection>
+              {revoked.length > 0 && (
+                <AccountSection>
+                  <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
+                  <div className="divide-y divide-stone/10 text-sm">
+                    {revoked.map(renderRevokedRow)}
+                  </div>
+                </AccountSection>
+              )}
+            </>
           )}
-          </>}
         </div>
       </PageDataBoundary>
     </AccountLayout>
