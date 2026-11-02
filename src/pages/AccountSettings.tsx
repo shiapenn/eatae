@@ -166,7 +166,10 @@ export default function AccountSettings() {
               {/* Profile Picture Section */}
               {user && (
                 <div className="space-y-2">
-                  <Label htmlFor="account-display-name" className="flex items-center gap-2 text-charcoal text-sm">
+                  <Label
+                    htmlFor="account-display-name"
+                    className="flex items-center gap-2 text-charcoal text-sm"
+                  >
                     {t.account?.profilePicture || "Profile Picture"}
                   </Label>
                   <ProfileAvatarUpload
@@ -201,7 +204,10 @@ export default function AccountSettings() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="account-email" className="flex items-center gap-2 text-charcoal text-sm">
+                  <Label
+                    htmlFor="account-email"
+                    className="flex items-center gap-2 text-charcoal text-sm"
+                  >
                     <Mail className="w-4 h-4 text-gold" />
                     {t.account?.email || "Email"}
                   </Label>

@@ -161,9 +161,7 @@ export default function MenuDishReview() {
               <Search className="h-5 w-5" />
               {copy.findMenu}
             </CardTitle>
-            <CardDescription>
-              {copy.findDescription}
-            </CardDescription>
+            <CardDescription>{copy.findDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex gap-3">
@@ -234,12 +232,13 @@ export default function MenuDishReview() {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />
-                  <span>{fillCopy(copy.diners, {count: menuRecord.diners})}</span>
+                  <span>{fillCopy(copy.diners, { count: menuRecord.diners })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                   <span>
-                    {menuRecord.currency} {menuRecord.budget}{copy.perPerson}
+                    {menuRecord.currency} {menuRecord.budget}
+                    {copy.perPerson}
                   </span>
                 </div>
               </div>
@@ -263,7 +262,7 @@ export default function MenuDishReview() {
               {/* Dishes */}
               <div className="space-y-4">
                 <h4 className="text-sm font-medium text-muted-foreground">
-                  {fillCopy(copy.dishes, {count: menuRecord.menu_data.dishes.length})}
+                  {fillCopy(copy.dishes, { count: menuRecord.menu_data.dishes.length })}
                 </h4>
                 <div className="space-y-3">
                   {menuRecord.menu_data.dishes.map((dish, index) => (

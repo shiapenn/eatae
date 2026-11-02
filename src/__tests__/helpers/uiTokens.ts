@@ -9,7 +9,11 @@ export function cssTokens(dark = false): Record<string, string> {
     Object.fromEntries([...text.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
   const light = semantics.split(":root {")[1]?.split("\n  }")[0] ?? "";
   const night = semantics.split(".dark {")[1]?.split("\n  }")[0] ?? "";
-  return { ...declarations(primitives), ...declarations(light), ...(dark ? declarations(night) : {}) };
+  return {
+    ...declarations(primitives),
+    ...declarations(light),
+    ...(dark ? declarations(night) : {}),
+  };
 }
 export function tokenRgb(name: string, tokens: Record<string, string>): RGB {
   let value: string | undefined = tokens[name];
@@ -37,14 +41,32 @@ export function blend(fg: RGB, bg: RGB, alpha = 1): RGB {
 }
 export function contrast(a: RGB, b: RGB): number {
   const luminance = (rgb: RGB) =>
-    rgb.reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] *
-      (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), 0);
-  const x = luminance(a), y = luminance(b);
+    rgb.reduce(
+      (sum, v, i) =>
+        sum +
+        [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+      0
+    );
+  const x = luminance(a),
+    y = luminance(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 export const textPairs = [
   ...["background", "card", "popover", "muted"].flatMap((bg) =>
-    ["foreground", "muted-foreground", "stone", "caption", "gold-text", "success-text", "destructive-text", "warning-text", "charcoal"].map((fg) => [fg, bg] as const)),
-  ...["primary", "secondary", "accent", "destructive", "success", "warning", "hero"].map((bg) => [`${bg}-foreground`, bg] as const),
+    [
+      "foreground",
+      "muted-foreground",
+      "stone",
+      "caption",
+      "gold-text",
+      "success-text",
+      "destructive-text",
+      "warning-text",
+      "charcoal",
+    ].map((fg) => [fg, bg] as const)
+  ),
+  ...["primary", "secondary", "accent", "destructive", "success", "warning", "hero"].map(
+    (bg) => [`${bg}-foreground`, bg] as const
+  ),
   ["ivory", "charcoal"],
 ] as const;

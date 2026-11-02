@@ -8,13 +8,36 @@ import { describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import en from "@/i18n/locales/en.json";
 vi.mock("@/pages/Index", () => ({ default: () => null }));
-vi.mock("@/i18n/LanguageContext", () => ({ LanguageProvider: ({ children }: {children: React.ReactNode}) => children, useLanguage: () => ({t: en, language: "en"}) }));
-const collect = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((p): string[] =>
-  p.isDirectory() ? (p.name === "__tests__" ? [] : collect(join(dir, p.name))) : /\.tsx?$/.test(p.name) ? [join(dir, p.name)] : []);
-const producers = collect("src").filter((f) => /from ["']sonner["']/.test(readFileSync(f, "utf8")) && /\btoast(?:\.|\()/.test(readFileSync(f, "utf8")) && !f.endsWith("ui/sonner.tsx"));
+vi.mock("@/i18n/LanguageContext", () => ({
+  LanguageProvider: ({ children }: { children: React.ReactNode }) => children,
+  useLanguage: () => ({ t: en, language: "en" }),
+}));
+const collect = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((p): string[] =>
+    p.isDirectory()
+      ? p.name === "__tests__"
+        ? []
+        : collect(join(dir, p.name))
+      : /\.tsx?$/.test(p.name)
+        ? [join(dir, p.name)]
+        : []
+  );
+const producers = collect("src").filter(
+  (f) =>
+    /from ["']sonner["']/.test(readFileSync(f, "utf8")) &&
+    /\btoast(?:\.|\()/.test(readFileSync(f, "utf8")) &&
+    !f.endsWith("ui/sonner.tsx")
+);
 describe("one root toast system", () => {
   it("no application producer uses the legacy toast hook", () => {
-    expect(collect("src").filter((f) => !f.endsWith("ui/toaster.tsx") && !f.endsWith("ui/use-toast.ts") && /from ["'][^"']*use-toast["']/.test(readFileSync(f, "utf8")))).toEqual([]);
+    expect(
+      collect("src").filter(
+        (f) =>
+          !f.endsWith("ui/toaster.tsx") &&
+          !f.endsWith("ui/use-toast.ts") &&
+          /from ["'][^"']*use-toast["']/.test(readFileSync(f, "utf8"))
+      )
+    ).toEqual([]);
     expect(producers.length).toBeGreaterThanOrEqual(26);
     expect(readFileSync("src/App.tsx", "utf8")).not.toContain("<Toaster");
   });

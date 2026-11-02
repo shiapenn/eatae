@@ -145,7 +145,7 @@ export default function PurchasesToolkit() {
                     {formatDate(row.created_at, language, "datetime")}
                   </TableCell>
                   <TableCell className="font-semibold text-xs whitespace-nowrap">
-                    {formatMoney(row.amount_cents / 100,row.currency,language)}
+                    {formatMoney(row.amount_cents / 100, row.currency, language)}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -160,7 +160,15 @@ export default function PurchasesToolkit() {
                       }
                       className="text-xs"
                     >
-                      {({paid:t.paid,pending:t.pending,refunded:t.refunded,failed:t.failed,disputed:t.disputed} as Record<string,string>)[row.status] ?? row.status}
+                      {(
+                        {
+                          paid: t.paid,
+                          pending: t.pending,
+                          refunded: t.refunded,
+                          failed: t.failed,
+                          disputed: t.disputed,
+                        } as Record<string, string>
+                      )[row.status] ?? row.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs font-mono">

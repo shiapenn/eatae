@@ -6,32 +6,54 @@ import zh from "@/i18n/locales/zh.json";
 import { ReceiptButton } from "@/components/ReceiptButton";
 import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 const state = vi.hoisted(() => ({ language: "en", invoke: vi.fn() }));
-vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: state.language === "zh" ? zh : en }) }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: state.invoke } } }));
+vi.mock("@/i18n/LanguageContext", () => ({
+  useLanguage: () => ({ t: state.language === "zh" ? zh : en }),
+}));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: state.invoke } },
+}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ""; });
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+});
 describe("one shared receipt control", () => {
-  for (const language of ["en", "zh"]) it(`URL receipt opens named new window (${language})`, async () => {
-    state.language = language;
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(host);
-    await act(async () => root.render(createElement(ReceiptButton, { href: "https://pay.stripe.com/receipts/fixture" })));
-    const link = host.querySelector("a");
-    expect(link?.getAttribute("target")).toBe("_blank");
-    expect(link?.getAttribute("aria-label")).toContain(language === "zh" ? "在新窗口中打开" : "opens in a new window");
-    expect(link?.className).toContain("border-input");
-    expect(link?.querySelector("svg")).not.toBeNull();
-    await act(async () => root.unmount());
-  });
+  for (const language of ["en", "zh"])
+    it(`URL receipt opens named new window (${language})`, async () => {
+      state.language = language;
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      await act(async () =>
+        root.render(
+          createElement(ReceiptButton, { href: "https://pay.stripe.com/receipts/fixture" })
+        )
+      );
+      const link = host.querySelector("a");
+      expect(link?.getAttribute("target")).toBe("_blank");
+      expect(link?.getAttribute("aria-label")).toContain(
+        language === "zh" ? "在新窗口中打开" : "opens in a new window"
+      );
+      expect(link?.className).toContain("border-input");
+      expect(link?.querySelector("svg")).not.toBeNull();
+      await act(async () => root.unmount());
+    });
   it("purchase receipt never fetches on load, opens before fetch and caches per mount", async () => {
     state.language = "en";
     const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
     const events: string[] = [];
-    vi.spyOn(window, "open").mockImplementation(() => { events.push("open"); return tab as unknown as Window; });
-    state.invoke.mockImplementation(async () => { events.push("fetch"); return { data: { receipt_url: "https://pay.stripe.com/receipts/fixture" }, error: null }; });
+    vi.spyOn(window, "open").mockImplementation(() => {
+      events.push("open");
+      return tab as unknown as Window;
+    });
+    state.invoke.mockImplementation(async () => {
+      events.push("fetch");
+      return { data: { receipt_url: "https://pay.stripe.com/receipts/fixture" }, error: null };
+    });
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    await act(async () => root.render(createElement(PurchaseReceiptLink, { purchaseId: "purchase-fixture" })));
+    await act(async () =>
+      root.render(createElement(PurchaseReceiptLink, { purchaseId: "purchase-fixture" }))
+    );
     expect(events).toEqual([]);
     await act(async () => host.querySelector("button")?.click());
     expect(events).toEqual(["open", "fetch"]);

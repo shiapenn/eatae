@@ -157,7 +157,7 @@ export default function MenuFeedbackReview() {
       row.menu_name || "",
       row.user_email || "",
       row.rating,
-      row.reason ? (reasonLabels as Record<string,string>)[row.reason] || row.reason : "",
+      row.reason ? (reasonLabels as Record<string, string>)[row.reason] || row.reason : "",
       row.other_text || "",
       row.created_at,
       row.updated_at,
@@ -324,7 +324,9 @@ export default function MenuFeedbackReview() {
                     </TableCell>
                     <TableCell>
                       {row.reason ? (
-                        <span className="text-sm">{(reasonLabels as Record<string,string>)[row.reason] || row.reason}</span>
+                        <span className="text-sm">
+                          {(reasonLabels as Record<string, string>)[row.reason] || row.reason}
+                        </span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -349,7 +351,7 @@ export default function MenuFeedbackReview() {
 
       {/* Results count */}
       <p className="text-sm text-muted-foreground mt-4">
-        {fillCopy(copy.showingEntries, {shown:filteredData.length, total:feedbackData.length})}
+        {fillCopy(copy.showingEntries, { shown: filteredData.length, total: feedbackData.length })}
       </p>
     </AdminLayout>
   );
