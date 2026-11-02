@@ -8,6 +8,7 @@
 // - Action bar: `src/components/menu-output/MenuActionsBar.tsx`.
 // - All overlay modals: `src/components/menu-output/MenuModalsStack.tsx`.
 import { Info, BadgeCheck } from "lucide-react";
+import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { formatDate } from "@/lib/localeFormat";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
 import { useMenuFeedback } from "@/components/MenuFeedback";
@@ -53,9 +54,9 @@ export function MenuOutput({
   const fontClass = isChinese ? "font-serif-cn" : "font-serif";
 
   return (
-    <section className="min-h-screen min-h-screen-dvh py-12 sm:py-20 px-4 sm:px-6">
-      <div className="max-w-4xl mx-auto">
-        <header className="text-center mb-10 sm:mb-16">
+    <section className={MENU_VIEW.section}>
+      <div className={MENU_VIEW.container}>
+        <header className={MENU_VIEW.header}>
           <div className="inline-block mb-3 sm:mb-4">
             <span className="text-gold text-xs sm:text-sm tracking-eatae-tight sm:tracking-eatae-wide uppercase">
               {t.menuOutput.carteBlanche}
@@ -72,7 +73,7 @@ export function MenuOutput({
           <p className="text-gold text-base sm:text-lg">{menu.carteBlanche.symbol}</p>
         </header>
 
-        <div className="text-center mb-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+        <div className={MENU_VIEW.meta}>
           <span>{input.location}</span>
           <span>{formatDate(input.date, language)}</span>
           {purchased && (
@@ -85,8 +86,8 @@ export function MenuOutput({
             </span>
           )}
         </div>
-        <div className="text-center mb-12 sm:mb-20">
-          <div className="border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8">
+        <div className={MENU_VIEW.manifestoWrap}>
+          <div className={MENU_VIEW.manifesto}>
             {menu.manifesto.map((line, i) => (
               <p
                 key={i}

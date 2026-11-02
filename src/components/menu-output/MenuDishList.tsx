@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
+import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GeneratedMenu, MenuInput } from "@/types/menu";
@@ -28,7 +29,7 @@ export function MenuDishList({
   const [hoveredDish, setHoveredDish] = useState<number | null>(null);
 
   return (
-    <div className="space-y-8 sm:space-y-12 mb-12 sm:mb-20">
+    <div className={MENU_VIEW.dishList}>
       {dishes.map((dish, index) => (
         <article
           key={index}
@@ -45,7 +46,7 @@ export function MenuDishList({
             {String(index + 1).padStart(2, "0")}
           </div>
 
-          <div className="pl-0 sm:pl-8 md:pl-0">
+          <div className={MENU_VIEW.dishBody}>
             <span className={cn("text-caption text-sm mb-1 block sm:hidden", fontClass)}>
               {String(index + 1).padStart(2, "0")}
             </span>

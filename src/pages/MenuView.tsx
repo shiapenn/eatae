@@ -30,7 +30,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
 import { quietPageRead } from "@/lib/pageData";
-import { PageSkeleton, PageFailure } from "@/components/PageDataBoundary";
+import { PageFailure } from "@/components/PageDataBoundary";
+import { MenuDetailSkeleton } from "@/components/skeletons/LayoutSkeletons";
+import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
@@ -241,8 +243,8 @@ export default function MenuView() {
           showAuthButtons={true}
           onMenuClick={() => openAuthModal("signup")}
         />
-        <div className="flex-1 pt-28 pb-12 px-4 sm:px-6 max-w-4xl w-full mx-auto">
-          <PageSkeleton layout="menu" />
+        <div className={MENU_VIEW.page}>
+          <MenuDetailSkeleton />
         </div>
         <LegalFooter />
       </main>
@@ -327,7 +329,7 @@ export default function MenuView() {
         onMenuClick={() => openAuthModal("signup")}
       />
 
-      <div className="flex-1 flex flex-col pt-16">
+      <div className={MENU_VIEW.page}>
         <MenuOutput
           menu={menuRecord.menu_data}
           input={
