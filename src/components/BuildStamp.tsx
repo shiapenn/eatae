@@ -5,7 +5,7 @@
  * Data: source identifier, not a claim about the published deployment.
  */
 export const BUILD_STAMP = "Eatae · 20261030-phase10-v1";
-export const PAGE_LOADING_STAMP = "account-pages-v1";
+export const PAGE_LOADING_STAMP = "account-pages-v2";
 
 export function BuildStamp() {
   return (

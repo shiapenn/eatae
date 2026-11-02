@@ -3,9 +3,11 @@
 import type { ReactNode } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Notification } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, CircleAlert, type LucideIcon } from "lucide-react";
+import { AccountSection, AccountHeading } from "@/components/account/AccountLayout";
+import { fillCopy } from "@/lib/localeFormat";
 
 export const PAGE_LAYOUTS = {
   billing: ["notice", "plan", "usage", "history"],
@@ -55,26 +57,77 @@ export function PageDataBoundary({
   pending,
   layout,
   children,
+  failed = false,
+  onRetry,
+  reference,
 }: {
   pending: boolean;
   layout: PageLayout;
   children: ReactNode;
+  failed?: boolean;
+  onRetry?: () => void;
+  reference?: string | null;
 }) {
-  return pending ? <PageSkeleton layout={layout} /> : <>{children}</>;
+  return pending ? (
+    <PageSkeleton layout={layout} />
+  ) : failed ? (
+    <PageFailure onRetry={onRetry} reference={reference} />
+  ) : (
+    <>{children}</>
+  );
 }
 
-export function PageCardError({ title, onRetry }: { title?: string; onRetry: () => void }) {
+export function PageFailure({
+  onRetry,
+  reference,
+  title,
+}: {
+  onRetry?: () => void;
+  reference?: string | null;
+  title?: ReactNode;
+}) {
   const { t } = useLanguage();
   return (
-    <Alert variant="destructive" data-page-error className="min-h-32">
-      {title && <AlertTitle>{title}</AlertTitle>}
-      <AlertDescription>
-        <p>{t.billing.errors.generic}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-          <RotateCcw aria-hidden />
-          {t.common.retry}
-        </Button>
-      </AlertDescription>
-    </Alert>
+    <Notification
+      variant="error"
+      data-page-error
+      title={title ?? t.messages.somethingWentWrong}
+      actions={
+        onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden />
+            {t.common.retry}
+          </Button>
+        )
+      }
+    >
+      <p>{t.billing.errors.generic}</p>
+      {reference && /^[A-Z0-9-]{8,24}$/.test(reference) && (
+        <p>{fillCopy(t.checkoutReturn.reference, { id: reference })}</p>
+      )}
+    </Notification>
+  );
+}
+
+export function PageCardError({
+  title,
+  icon = CircleAlert,
+  onRetry,
+  reference,
+  inline = false,
+}: {
+  title?: string;
+  icon?: LucideIcon;
+  onRetry: () => void;
+  reference?: string | null;
+  inline?: boolean;
+}) {
+  const { t } = useLanguage();
+  if (inline) return <PageFailure onRetry={onRetry} reference={reference} />;
+  return (
+    <AccountSection>
+      <AccountHeading icon={icon}>{title ?? t.messages.somethingWentWrong}</AccountHeading>
+      <PageFailure onRetry={onRetry} reference={reference} />
+    </AccountSection>
   );
 }

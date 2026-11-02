@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * Offers & Prices Tab (Phase 7).
  *
@@ -8,7 +9,7 @@
  */
 
 import { useState } from "react";
-import { Loader2, DollarSign, RefreshCw, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Loader2, DollarSign, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,7 +108,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         } else if (error.message.includes("active_subscribers_require_override")) {
           toast.error(t.overrideSubscribersNote || "Active subscribers require explicit override.");
         } else if (error.message.includes("at_least_one_offer_required")) {
-          toast.error("Cannot disable both offers. At least one offer must remain active.");
+          toast.error(t.oneOfferRequired);
         } else {
           toast.error(error.message || t.unavailable);
         }
@@ -129,7 +130,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   const handleGuidedSync = async () => {
     const cents = Math.round(parseFloat(syncPriceDollars) * 100);
     if (isNaN(cents) || cents <= 0) {
-      toast.error("Please enter a valid price in USD.");
+      toast.error(t.validPriceRequired);
       return;
     }
     if (syncReason.trim().length < 3) {
@@ -414,14 +415,8 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
             {/* Subscriber override checkbox when disabling subscriptions */}
             {editingKey === "offers.subscription.enabled" && newValue === false && (
-              <div className="p-3 border border-destructive/30 bg-destructive/10 rounded-lg space-y-2 text-charcoal">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
-                  <div className="text-xs">
-                    <p className="font-semibold text-destructive">{t.overrideSubscribers}</p>
-                    <p className="text-muted-foreground mt-0.5">{t.overrideSubscribersNote}</p>
-                  </div>
-                </div>
+              <Notification variant="warning" title={t.overrideSubscribers}>
+                <p>{t.overrideSubscribersNote}</p>
                 <div className="flex items-center gap-2 pt-1">
                   <Checkbox
                     id="override-subs"
@@ -429,10 +424,10 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                     onCheckedChange={(c) => setOverrideSubscribers(c === true)}
                   />
                   <Label htmlFor="override-subs" className="text-xs cursor-pointer font-medium">
-                    Confirm override of active subscriber protection
+                    {t.overrideSubscribers}
                   </Label>
                 </div>
-              </div>
+              </Notification>
             )}
 
             <div className="space-y-1.5">

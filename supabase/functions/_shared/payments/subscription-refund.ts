@@ -12,6 +12,7 @@
  * Data: public.subscription_refunds (service-only writes, owner reads).
  */
 import type { NormalizedWebhookEvent } from "./types.ts";
+import { failureReference } from "../failure.ts";
 
 export interface RefundStripeDeps {
   /** Invoice (and its subscription) paid by a payment intent; null when not an invoice. */
@@ -103,6 +104,14 @@ export async function ensureRefundedSubscriptionCanceled(
   known?: Record<string, unknown> | null
 ): Promise<boolean> {
   try {
+    const { data: terminal, error: terminalError } = await db
+      .from("subscription_refunds")
+      .select("stripe_cancel_status")
+      .eq("stripe_subscription_id", subscriptionId)
+      .eq("stripe_cancel_status", "canceled")
+      .limit(1);
+    if (terminalError) throw terminalError;
+    if (terminal?.length) return true;
     const sub = known ?? (await stripe.retrieveSubscription(subscriptionId));
     const status = typeof sub.status === "string" ? sub.status : "";
     if (!ENDED.has(status)) await stripe.cancelSubscription(subscriptionId);
@@ -115,8 +124,15 @@ export async function ensureRefundedSubscriptionCanceled(
     log("ERROR: refunded subscription cancel failed; will retry", {
       subscriptionId,
       code: String(code),
+      reference: failureReference("subscription_refund_cancel_failed", error),
     });
-    await markCancel(db, subscriptionId, "failed", String(code).slice(0, 120));
+    try {
+      await markCancel(db, subscriptionId, "failed", String(code).slice(0, 120));
+    } catch (recordError) {
+      log("Refund cancellation bookkeeping unavailable; will retry", {
+        reference: failureReference("subscription_refund_cancel_record_failed", recordError),
+      });
+    }
     return false;
   }
 }

@@ -15,7 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { Notification } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface AgeVerificationGateProps {
@@ -116,12 +117,7 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
             </Select>
           </div>
 
-          {error && (
-            <div className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive text-sm">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              {error}
-            </div>
-          )}
+          {error && <Notification variant="error">{error}</Notification>}
 
           <Button
             variant="hero"

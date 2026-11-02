@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { usePageDataGate, type PageResource } from "@/hooks/usePageDataGate";
 import { boundedPageRead, pageQueryOptions } from "@/lib/pageData";
+import { quietPageRead } from "@/lib/pageData";
 import { PageDataBoundary, PageCardError, PAGE_LAYOUTS } from "@/components/PageDataBoundary";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
@@ -155,5 +156,14 @@ describe("one bounded page reveal", () => {
   });
   it("bounded reads pass through promptly on success", async () => {
     expect(await boundedPageRead(async () => 42)).toBe(42);
+  });
+  it("quiet retry uses a short backoff and succeeds before surfacing an error", async () => {
+    const read = vi.fn().mockRejectedValueOnce(new Error("temporary")).mockResolvedValueOnce(42);
+    const result = quietPageRead(read);
+    await vi.advanceTimersByTimeAsync(249);
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toBe(42);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });

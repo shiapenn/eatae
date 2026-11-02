@@ -16,6 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Notification } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -241,13 +242,13 @@ export function ChangePlanModal({
                 tone="subtle"
               />
 
-              <div className="rounded-lg p-3 sm:p-4 text-xs sm:text-sm text-charcoal/90 bg-gold/5 border border-gold/20">
+              <Notification variant="info">
                 <p>
                   {selectedOption.tips
                     .split(/\*\*/)
                     .map((part, i) => (i % 2 === 0 ? part : <strong key={i}>{part}</strong>))}
                 </p>
-              </div>
+              </Notification>
             </div>
           )}
         </div>

@@ -8,9 +8,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Notification } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { PricingCard } from "./PricingCard";
 import {
   TIER_CONFIGS,
@@ -165,30 +165,24 @@ export function PricingSection({
 
         {/* Subscription paused banner */}
         {!settings.subscriptionEnabled && (
-          <Alert className="max-w-2xl mx-auto border-gold/30 bg-card py-4 mb-6">
-            <Sparkles className="h-4 w-4 text-gold" />
-            <AlertDescription className="text-charcoal">
-              {t.menuPassOffer.subscriptionsClosed}
-            </AlertDescription>
-          </Alert>
+          <div className="max-w-2xl mx-auto mb-6">
+            <Notification variant="info">{t.menuPassOffer.subscriptionsClosed}</Notification>
+          </div>
         )}
 
         {/* Annual Billing Optimization Banner - Trigger #18 */}
         {showAnnualOptimization && (
-          <Alert
-            className={cn("max-w-2xl mx-auto border-gold/30 bg-card py-4", dense ? "mb-4" : "mb-8")}
-          >
-            <Sparkles className="h-4 w-4 text-gold" />
-            <AlertDescription className="text-charcoal">
+          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
+            <Notification variant="info">
               <span className="font-medium">{t.pricing?.switchToAnnual}</span>{" "}
               {fillCopy(t.pricing.andSave18, {
                 percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
               })}{" "}
               {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
-              {t.pricing?.subscription || "subscription"}.
+              {t.pricing.subscription}
               {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
-            </AlertDescription>
-          </Alert>
+            </Notification>
+          </div>
         )}
 
         {/* Billing Toggle (only visible when subscriptions are enabled) */}

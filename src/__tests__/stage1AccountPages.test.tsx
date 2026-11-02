@@ -44,6 +44,9 @@ vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/hooks/useSubscriptionRefunds", () => ({
   useSubscriptionRefunds: () => ({ refunds: [], error: false, reload: async () => undefined }),
 }));
+vi.mock("@/hooks/useEndNoticeDismissal", () => ({
+  useEndNoticeDismissal: () => ({ loaded: true, dismissedKey: null, error: false }),
+}));
 vi.mock("@/components/UserDropdown", () => ({ UserDropdown: () => null }));
 vi.mock("@/components/AuthModal", () => ({ AuthModal: () => null }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));

@@ -357,7 +357,9 @@
     "premiumOptionRestricted": "所选内容包含付费方案专属选项（高级烹饪方式、自定义条目或超过 3 项偏好）。请减少选择或升级方案。",
     "generationUnavailable": "菜单生成暂时不可用，本周额度未被扣除。请重试。",
     "generationRateLimited": "短时间内请求过多，请稍等几分钟后重试。",
-    "errorReference": "参考编号：{{ref}}"
+    "errorReference": "参考编号：{{ref}}",
+    "exportCompleted": "导出完成！",
+    "passwordConfirmationRequired": "请输入并确认新密码。"
   },
   "recipeTeaser": {
     "teaserLabel": "食谱预览 · 非完整食谱",

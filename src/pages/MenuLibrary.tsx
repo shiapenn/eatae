@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 // Optimized from Version 1
 // Improve: Uses centralized useAuth hook and AppHeader component
 
@@ -43,7 +44,7 @@ export default function MenuLibrary() {
   const gate = usePageDataGate(
     `library:${user?.id}`,
     [
-      { id: "menus", pending: loading || isFetching, error: menusError },
+      { id: "menus", pending: loading || isFetching, error: menusError, source: "page" },
       {
         id: "purchases",
         pending: purchases.isPending || purchases.isFetching,
@@ -55,8 +56,12 @@ export default function MenuLibrary() {
   const purchasedMenuIds = new Set(gate.unavailable("purchases") ? [] : (purchases.data ?? []));
   const purchasesKnown = !gate.unavailable("purchases");
   const retryPage = () => {
+    const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([refetch(), purchases.refetch()]);
+    void Promise.all([
+      failed.includes("menus") && refetch(),
+      failed.includes("purchases") && purchases.refetch(),
+    ]);
   };
 
   // Redirect if not authenticated
@@ -145,8 +150,19 @@ export default function MenuLibrary() {
             </Button>
           </div>
 
-          <PageDataBoundary pending={gate.pending} layout="library">
-            {gate.unavailable("purchases") && <PageCardError onRetry={retryPage} />}
+          <PageDataBoundary
+            pending={gate.pending}
+            layout="library"
+            failed={gate.sharedFailure}
+            onRetry={retryPage}
+          >
+            {gate.unavailable("purchases") && (
+              <PageCardError
+                title={t.userMenu.purchasedMenus}
+                icon={BadgeCheck}
+                onRetry={retryPage}
+              />
+            )}
             {gate.unavailable("menus") ? (
               <PageCardError onRetry={retryPage} />
             ) : menus.length === 0 ? (
@@ -157,10 +173,11 @@ export default function MenuLibrary() {
                     <ChefHat className="w-12 h-12 text-gold/60" />
                   </div>
                 </div>
-                <h2 className="text-2xl font-serif text-charcoal mb-3">{t.library.emptyTitle}</h2>
-                <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-                  {t.library.emptyDescription}
-                </p>
+                <div className="mb-8">
+                  <Notification variant="info" title={t.library.emptyTitle}>
+                    {t.library.emptyDescription}
+                  </Notification>
+                </div>
                 <Button
                   variant="hero"
                   size="lg"

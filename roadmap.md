@@ -1,5 +1,14 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Billing recovery, notifications and card heights (2026-11-02)
+
+- [x] Read-only incident records support the three-second timeout race; original HTTP/code/reference unavailable in incident logs. Recovery concurrency/fallback reproduced and tested; service-only token-fenced lease added.
+- [x] Shared localized notifications, source inventory/guard/standard, sign-in spacing/focus and quiet retry across five pages.
+- [x] Shared page failures, titled card-local errors, silent notice omission and failed-query-only retry tested EN/ZH.
+- [x] Loaded-card minimum heights removed; formatting/lint 0, 870 unit passed/7 skipped, DB 228 checks, automatic build OK. Browser public auth notices/focus/layout at 1440/375 EN/ZH passed.
+- [x] check-subscription phase10-v10 and shared webhook handler deployed; probes/log marker verified. One publication requested with account-pages-v2; first live check still saw account-pages-v1 (propagation unverified, no republish). Handover updated last.
+- [ ] Exact incident status/reference and signed-in live recovery remain unavailable: incident logs empty; no authorized owner session. Full verify command not run because manual builds/typechecks are harness-managed. No shared populated public menu exists.
+
 ## Account/menu loading and Billing polish (2026-11-02)
 
 - [x] Fix shared alert dismissal alignment and mandatory shared heading icons.

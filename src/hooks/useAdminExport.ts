@@ -178,7 +178,7 @@ export function useAdminExport({
               document.body.appendChild(link);
               link.click();
               link.remove();
-              toast.success("Export completed!");
+              toast.success(t.messages.exportCompleted);
               onComplete();
               setIsExporting(false);
               return;
@@ -208,16 +208,16 @@ export function useAdminExport({
               })
           );
         }
-        toast.success("Export completed!");
+        toast.success(t.messages.exportCompleted);
         onComplete();
       } catch (error) {
         console.error("Export failed:", error);
-        toast.error("Export failed. Please try again.");
+        toast.error(t.messages.failedToExportPdf);
       } finally {
         setIsExporting(false);
       }
     },
-    [exportAsJson, exportAsJpg, exportMenuPdf, menuData, menuId, inputData, onComplete]
+    [exportAsJson, exportAsJpg, exportMenuPdf, menuData, menuId, inputData, onComplete, t]
   );
 
   return { isExporting, handleExport };

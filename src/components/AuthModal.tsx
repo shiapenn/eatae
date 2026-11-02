@@ -26,6 +26,7 @@ import { useAuthForm, type AuthMode } from "@/hooks/useAuthForm";
 import { CheckEmailView } from "@/components/auth/CheckEmailView";
 import { PasswordStepForm } from "@/components/auth/PasswordStepForm";
 import { AuthEmailNotice } from "@/components/auth/AuthEmailNotice";
+import { useEffect, useRef } from "react";
 
 // Enhanced messaging context from silent triggers
 export interface EnhancedAuthContext {
@@ -82,6 +83,19 @@ export function AuthModal({
     switchMode,
     restartSignup,
   } = form;
+
+  const emailRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open && step === "email" && !checkingEmail) emailRef.current?.focus();
+  }, [open, mode, notice, step, checkingEmail]);
+  const emailNotice = notice ? (
+    <AuthEmailNotice
+      notice={notice}
+      loading={loading}
+      onResend={handleResendConfirmation}
+      onGoogle={handleGoogleAuth}
+    />
+  ) : null;
 
   const getEnhancedTitle = () => {
     if (enhancedContext?.hasPremiumEquipment) {
@@ -148,7 +162,7 @@ export function AuthModal({
           <DialogDescription className="text-stone">{getEnhancedSubtitle()}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 pt-4">
+        <div className="space-y-4">
           <Button
             variant="outline"
             size="lg"
@@ -186,20 +200,16 @@ export function AuthModal({
             </div>
           </div>
 
-          {notice && (
-            <AuthEmailNotice
-              notice={notice}
-              loading={loading}
-              onResend={handleResendConfirmation}
-              onGoogle={handleGoogleAuth}
-            />
-          )}
-
           {step === "email" ? (
             <form onSubmit={handleEmailContinue} className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-charcoal text-sm">{t.auth.email}</Label>
+                <Label htmlFor="auth-email" className="text-charcoal text-sm">
+                  {t.auth.email}
+                </Label>
                 <Input
+                  ref={emailRef}
+                  id="auth-email"
+                  aria-describedby={notice ? "auth-email-status" : undefined}
                   type="email"
                   placeholder={t.auth.emailPlaceholder}
                   value={email}
@@ -210,8 +220,7 @@ export function AuthModal({
                   autoFocus
                 />
               </div>
-
-              {mode === "signup" && <TermsText />}
+              {emailNotice && <div id="auth-email-status">{emailNotice}</div>}
 
               <Button
                 type="submit"
@@ -230,6 +239,8 @@ export function AuthModal({
                 )}
               </Button>
 
+              {mode === "signup" && <TermsText />}
+
               <p className="text-center text-sm text-stone">
                 {mode === "signin" ? t.auth.noAccount : t.auth.haveAccount}{" "}
                 <button
@@ -242,23 +253,26 @@ export function AuthModal({
               </p>
             </form>
           ) : (
-            <PasswordStepForm
-              mode={mode}
-              normalizedEmail={normalizedEmail}
-              password={password}
-              setPassword={setPassword}
-              showPassword={showPassword}
-              setShowPassword={setShowPassword}
-              loading={loading}
-              hasMinLength={hasMinLength}
-              hasNumber={hasNumber}
-              isPasswordValid={isPasswordValid}
-              onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
-              onEditEmail={handleEditEmail}
-              onForgotPassword={handleForgotPassword}
-              onSwitchMode={switchMode}
-              termsSlot={<TermsText />}
-            />
+            <>
+              {emailNotice}
+              <PasswordStepForm
+                mode={mode}
+                normalizedEmail={normalizedEmail}
+                password={password}
+                setPassword={setPassword}
+                showPassword={showPassword}
+                setShowPassword={setShowPassword}
+                loading={loading}
+                hasMinLength={hasMinLength}
+                hasNumber={hasNumber}
+                isPasswordValid={isPasswordValid}
+                onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
+                onEditEmail={handleEditEmail}
+                onForgotPassword={handleForgotPassword}
+                onSwitchMode={switchMode}
+                termsSlot={<TermsText />}
+              />
+            </>
           )}
         </div>
       </DialogContent>

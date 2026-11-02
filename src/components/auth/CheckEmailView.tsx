@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Mail } from "lucide-react";
+import { Notification } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface CheckEmailViewProps {
@@ -42,10 +42,7 @@ export function CheckEmailView({
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
-          <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 text-center">
-            <Mail className="w-12 h-12 text-gold mx-auto mb-3" />
-            <p className="text-charcoal text-sm">{t.auth.clickLinkToVerify}</p>
-          </div>
+          <Notification variant="info">{t.auth.clickLinkToVerify}</Notification>
 
           <p className="text-center text-sm text-stone">
             {t.auth.didntReceive}{" "}

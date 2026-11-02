@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * ## Modification Guide
  * Design: existing admin shell and semantic tokens.
@@ -13,9 +14,7 @@ export default function ExportsToolkit() {
   if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
   return (
     <AdminLayout title={t.exportsToolkit}>
-      <p role="status" className="py-8 text-sm text-muted-foreground">
-        {t.exportHistoryUnavailable}
-      </p>
+      <Notification variant="info">{t.exportHistoryUnavailable}</Notification>
     </AdminLayout>
   );
 }

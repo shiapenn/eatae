@@ -188,6 +188,9 @@ describe.each(["en", "zh"] as const)("AuthModal email step (%s)", (language) => 
     expect(emailValue()).toBe("Known@Example.test");
     expect(notice()?.textContent).toContain(t.auth.notices.accountExists);
     expect(notice()?.getAttribute("role")).toBe("status");
+    expect(document.activeElement).toBe(document.querySelector('input[type="email"]'));
+    expect(document.querySelector('input[type="email"]')?.nextElementSibling).toBeNull();
+    expect(document.querySelector("form")?.children[1]?.contains(notice())).toBe(true);
     // Continue again goes to the password step without a second lookup.
     await continueWith("Known@Example.test");
     expect(hasPassword()).toBe(true);
@@ -205,6 +208,8 @@ describe.each(["en", "zh"] as const)("AuthModal email step (%s)", (language) => 
     expect(subtitle()).toBe(t.auth.signUpSubtitle);
     expect(emailValue()).toBe("new@example.test");
     expect(notice()?.textContent).toContain(t.auth.notices.noAccount);
+    expect(document.activeElement).toBe(document.querySelector('input[type="email"]'));
+    expect(notice()?.getAttribute("aria-live")).toBe("polite");
     await continueWith("new@example.test");
     expect(hasPassword()).toBe(true);
     const pw = document.querySelector<HTMLInputElement>('input[type="password"]')!;

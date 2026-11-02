@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * Menu & Dish Review Admin Tool
  *
@@ -30,7 +31,6 @@ import {
   Users,
   DollarSign,
   ChefHat,
-  AlertCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -78,7 +78,7 @@ function extractMenuId(input: string): string {
 }
 
 export default function MenuDishReview() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [menuRecord, setMenuRecord] = useState<MenuRecord | null>(null);
@@ -87,7 +87,7 @@ export default function MenuDishReview() {
 
   const handleSearch = async () => {
     if (!inputValue.trim()) {
-      toast.error("Please enter a menu ID or URL");
+      toast.error(t.menuView.notFoundDescription);
       return;
     }
 
@@ -102,7 +102,7 @@ export default function MenuDishReview() {
       menuId
     );
     if (!isValidUuid) {
-      setError("Invalid menu ID format. Please enter a valid UUID or menu URL.");
+      setError(t.messages.somethingWentWrong);
       setIsLoading(false);
       return;
     }
@@ -118,15 +118,15 @@ export default function MenuDishReview() {
 
       if (fetchError) {
         if (fetchError.code === "PGRST116") {
-          setError("Menu not found. Please check the ID and try again.");
+          setError(t.messages.somethingWentWrong);
         } else {
-          setError(`Database error: ${fetchError.message}`);
+          setError(t.messages.somethingWentWrong);
         }
         return;
       }
 
       if (!data) {
-        setError("Menu not found. Please check the ID and try again.");
+        setError(t.messages.somethingWentWrong);
         return;
       }
       setMenuRecord({
@@ -136,7 +136,7 @@ export default function MenuDishReview() {
       });
     } catch (err) {
       console.error("Search error:", err);
-      setError("An unexpected error occurred. Please try again.");
+      setError(t.messages.somethingWentWrong);
     } finally {
       setIsLoading(false);
     }
@@ -187,12 +187,7 @@ export default function MenuDishReview() {
               </Button>
             </div>
 
-            {error && (
-              <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-                <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+            {error && <Notification variant="error">{error}</Notification>}
           </CardContent>
         </Card>
 

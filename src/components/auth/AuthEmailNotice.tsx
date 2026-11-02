@@ -6,8 +6,7 @@
 // - Copy: `t.auth.notices.<key>` in the locale files; keys come from `AuthNotice`.
 // - Visuals: shared Alert component + semantic tokens only.
 // - Actions are passed in by AuthModal; logic lives in `useAuthForm`.
-import { Info } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Notification } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { AuthNotice } from "@/lib/emailStatus";
@@ -29,16 +28,11 @@ export function AuthEmailNotice({ notice, loading, onResend, onGoogle }: AuthEma
         : null;
 
   return (
-    <Alert
-      role="status"
+    <Notification
       data-testid="auth-email-notice"
       data-notice={notice}
-      className="border-border bg-muted/40"
-    >
-      <Info className="h-4 w-4" aria-hidden="true" />
-      <AlertDescription className="space-y-3 text-foreground">
-        <p>{t.auth.notices[notice]}</p>
-        {action && (
+      actions={
+        action && (
           <Button
             type="button"
             variant="outline"
@@ -48,8 +42,10 @@ export function AuthEmailNotice({ notice, loading, onResend, onGoogle }: AuthEma
           >
             {action.label}
           </Button>
-        )}
-      </AlertDescription>
-    </Alert>
+        )
+      }
+    >
+      {t.auth.notices[notice]}
+    </Notification>
   );
 }

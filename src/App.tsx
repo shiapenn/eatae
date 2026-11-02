@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
+import { Notification } from "@/components/ui/alert";
 import { HelmetProvider } from "react-helmet-async";
 import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
 import { BuildStamp } from "@/components/BuildStamp";
@@ -60,16 +61,16 @@ const queryClient = new QueryClient({
 const ErrorFallback = ({ resetError }: { resetError: () => void }) => {
   const { t } = useLanguage();
   return (
-    <div
-      role="alert"
-      className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center"
-    >
-      <div>
-        <h1 className="text-xl font-semibold mb-2">{t.messages.somethingWentWrong}</h1>
-        <Button variant="outline" onClick={resetError}>
-          {t.common.retry}
-        </Button>
-      </div>
+    <div className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center">
+      <Notification
+        variant="error"
+        title={t.messages.somethingWentWrong}
+        actions={
+          <Button variant="outline" onClick={resetError}>
+            {t.common.retry}
+          </Button>
+        }
+      />
     </div>
   );
 };

@@ -3,7 +3,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { pageQueryOptions, boundedPageRead } from "@/lib/pageData";
+import { pageQueryOptions, BILLING_RECOVERY_TIMEOUT_MS } from "@/lib/pageData";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
@@ -38,6 +38,7 @@ interface StripeSubscriptionStatus {
 interface UseStripeSubscriptionReturn {
   statusError: boolean;
   statusLoading: boolean;
+  statusReference: string | null;
   isLoading: boolean;
   error: string | null;
   stripeStatus: StripeSubscriptionStatus | null;
@@ -75,6 +76,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   const [statusLoading, setStatusLoading] = useState(Boolean(user));
   const [settledIdentity, setSettledIdentity] = useState<string | null>(null);
   const [statusError, setStatusError] = useState(false);
+  const [statusReference, setStatusReference] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeSubscriptionStatus | null>(null);
@@ -92,18 +94,41 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     try {
       // Send the hydrated session token explicitly; a check made before the session is ready
       // would otherwise come back as an anonymous "free" answer and hide the real plan.
-      const { data: sessionData } = await boundedPageRead(() => supabase.auth.getSession());
-      const accessToken = sessionData.session?.access_token;
-      if (!accessToken) throw new Error("session_unavailable");
       const { data, error: fnError } = await client.fetchQuery(
-        pageQueryOptions(["stripe-status", user.id], async () => {
-          const result = await supabase.functions.invoke("check-subscription", {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (result.error || result.data?.error)
-            throw result.error ?? new Error("billing_unavailable");
-          return result;
-        })
+        pageQueryOptions(
+          ["stripe-status", user.id],
+          async () => {
+            const { data: sessionData } = await supabase.auth.getSession();
+            const accessToken = sessionData.session?.access_token;
+            if (!accessToken) throw new Error("session_unavailable");
+            const result = await supabase.functions.invoke("check-subscription", {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (result.error || result.data?.error)
+              throw result.error ?? new Error("billing_unavailable");
+            if (result.data?.refundCheck === "in_progress") {
+              await new Promise((resolve) => setTimeout(resolve, 750));
+              const followup = await supabase.functions.invoke("check-subscription", {
+                headers: { Authorization: `Bearer ${accessToken}` },
+              });
+              if (followup.error) throw followup.error;
+              result.data = followup.data;
+            }
+            // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
+            await Promise.all([
+              client.refetchQueries({
+                queryKey: ["account-subscription", user.id],
+                type: "active",
+              }),
+              client.refetchQueries({
+                queryKey: ["subscription-refunds", user.id],
+                type: "active",
+              }),
+            ]);
+            return result;
+          },
+          BILLING_RECOVERY_TIMEOUT_MS
+        )
       );
 
       if (fnError || data?.error) {
@@ -114,12 +139,11 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           t.checkoutReturn.reference
         );
         setError(message);
-        toast.error(message, { id: "billing-status-error" });
         return null;
       }
 
       // Anonymous fallback answers never override the signed-in user's stored plan.
-      if (data.authenticated === false) return null;
+      if (data.authenticated === false) throw new Error("session_unavailable");
 
       const status: StripeSubscriptionStatus = {
         subscribed: data.subscribed,
@@ -136,19 +160,16 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
       // The status reader may reconcile billing rows. Refresh observed display reads together
       // before the page gate opens, including refund history created by that reconciliation.
-      await Promise.all([
-        client.refetchQueries({ queryKey: ["account-subscription", user.id], type: "active" }),
-        client.refetchQueries({ queryKey: ["subscription-refunds", user.id], type: "active" }),
-      ]);
       setStripeStatus(status);
       setStatusError(false);
+      setStatusReference(null);
       setError(null);
       return status;
     } catch (err) {
       const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
       setError(message);
       setStatusError(true);
-      toast.error(message, { id: "billing-status-error" });
+      setStatusReference(message.match(/\b[A-Z0-9-]{8,24}\b/)?.[0] ?? null);
       return null;
     } finally {
       setSettledIdentity(user.id);
@@ -209,7 +230,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
         // Handle direct subscription upgrade (no redirect needed)
         if (data.success && data.upgraded) {
-          toast.success(data.message || `Successfully upgraded to ${tier}!`);
+          toast.success(t.billing.resumed);
           // Refresh subscription status
           await checkSubscription();
           return;
@@ -218,7 +239,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         // Handle portal redirect (for same plan or management)
         if (data.url) {
           if (data.isPortal) {
-            toast.info(data.message || "Opening subscription management...");
+            toast.info(t.billing.updating);
           }
           // Open Stripe checkout/portal in same tab for consistent UX
           window.location.href = data.url;
@@ -401,6 +422,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
   return {
     statusError,
+    statusReference,
     statusLoading: Boolean(user) && (statusLoading || settledIdentity !== user?.id),
     isLoading,
     error,

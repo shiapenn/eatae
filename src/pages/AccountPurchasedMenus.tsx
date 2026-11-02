@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
@@ -53,7 +54,7 @@ export default function AccountPurchasedMenus() {
   const gate = usePageDataGate(
     `purchases:${user?.id}`,
     [
-      { id: "purchases", pending: isPending || isFetching, error: isError },
+      { id: "purchases", pending: isPending || isFetching, error: isError, source: "page" },
       {
         id: "eligibility",
         pending: refundQuery.isPending || refundQuery.isFetching,
@@ -63,8 +64,12 @@ export default function AccountPurchasedMenus() {
     authLoading
   );
   const retryPage = () => {
+    const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([refetch(), refundQuery.refetch()]);
+    void Promise.all([
+      failed.includes("purchases") && refetch(),
+      failed.includes("eligibility") && refundQuery.refetch(),
+    ]);
   };
   const refundByPurchase = new Map(
     (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
@@ -315,25 +320,36 @@ export default function AccountPurchasedMenus() {
   return (
     <AccountLayout user={user} title={t.userMenu.purchasedMenus}>
       <Seo meta={ROUTE_SEO.accountPurchasedMenus} />
-      <PageDataBoundary pending={gate.pending} layout="purchases">
+      <PageDataBoundary
+        pending={gate.pending}
+        layout="purchases"
+        failed={gate.sharedFailure}
+        onRetry={retryPage}
+      >
         <div className="space-y-6" data-testid="purchases-cards">
           {gate.unavailable("purchases") ? (
-            <PageCardError onRetry={retryPage} />
+            <PageCardError title={copy.activeTitle} icon={ShoppingBag} onRetry={retryPage} />
           ) : (
             <>
-              {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
-
-              <AccountSection className="min-h-40">
+              <AccountSection>
                 <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
+                {gate.unavailable("eligibility") && (
+                  <PageCardError
+                    inline
+                    title={t.cancellation.refundEligibility}
+                    icon={ReceiptText}
+                    onRetry={retryPage}
+                  />
+                )}
                 {active.length ? (
                   <div className="divide-y divide-stone/10 text-sm">
                     {active.map((row) => renderRow(row, false))}
                   </div>
                 ) : (
-                  <p className="text-sm text-stone">{copy.activeEmpty}</p>
+                  <Notification variant="info">{copy.activeEmpty}</Notification>
                 )}
               </AccountSection>
-              <AccountSection className="min-h-40">
+              <AccountSection>
                 <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
                 <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
                 {deleted.length ? (
@@ -341,11 +357,11 @@ export default function AccountPurchasedMenus() {
                     {deleted.map((row) => renderRow(row, true))}
                   </div>
                 ) : (
-                  <p className="text-sm text-stone">{copy.deletedEmpty}</p>
+                  <Notification variant="info">{copy.deletedEmpty}</Notification>
                 )}
               </AccountSection>
               {revoked.length > 0 && (
-                <AccountSection className="min-h-40">
+                <AccountSection>
                   <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
                   <div className="divide-y divide-stone/10 text-sm">
                     {revoked.map(renderRevokedRow)}

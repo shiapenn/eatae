@@ -28,6 +28,9 @@ import {
 } from "../../supabase/functions/_shared/payments/subscription-reconcile";
 import { handleSubscriptionRefund } from "../../supabase/functions/_shared/payments/subscription-refund";
 
+import * as billingRequestModule from "../../supabase/functions/_shared/payments/billing-request";
+import * as failureModule from "../../supabase/functions/_shared/failure";
+
 type Row = Record<string, unknown>;
 
 /** Minimal chainable table store: select/eq/neq/limit/order/maybeSingle/update/upsert/insert. */
@@ -599,6 +602,37 @@ describe("missed subscription refund recovery", () => {
     expect(db.tables.subscription_refunds[0].stripe_cancel_status).toBe("failed");
   });
 
+  it("recovery persistence failure logs a reference and returns stored-access fallback, never a page failure", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const from = db.from;
+    db.from = (table) =>
+      table === "subscription_refunds"
+        ? (Object.assign(from(table) as object, {
+            upsert: async () => ({ error: { code: "40001" } }),
+          }) as never)
+        : from(table);
+    const { deps } = fakeStripe();
+    const log = vi.fn();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      await reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, reader(), log)
+    ).toMatchObject({ status: "unverified", reference: expect.stringMatching(/^[A-Z0-9]{10}$/) });
+    expect(db.tables.subscriptions[0].tier).toBe("home_chef");
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("a terminal cancellation skips Stripe even with a stale active snapshot", async () => {
+    const db = fakeDb({
+      subscription_refunds: [{ stripe_subscription_id: "sub_1", stripe_cancel_status: "canceled" }],
+    });
+    const { deps } = fakeStripe();
+    expect(await ensureRefundedSubscriptionCanceled(db, deps, "sub_1", vi.fn(), liveSub())).toBe(
+      true
+    );
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+  });
+
   it("missing invoice expansion fails safe without another read", async () => {
     const read = reader();
     await expect(latestPaidCharge({ ...liveSub(), latest_invoice: "in_1" }, read)).rejects.toThrow(
@@ -671,6 +705,10 @@ describe("missed subscription refund recovery", () => {
               }),
             };
           if (path.includes("cors")) return { buildCorsHeaders: () => ({}) };
+          if (path.includes("recovery-flight"))
+            return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
+          if (path.includes("billing-request")) return billingRequestModule;
+          if (path.includes("failure")) return failureModule;
           if (path.includes("subscription-refund")) return refundModule;
           if (path.includes("subscription-reconcile")) return reconcileModule;
           if (path.includes("subscription-state")) return stateModule;

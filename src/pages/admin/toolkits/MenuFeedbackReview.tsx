@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * Admin Menu Feedback Review
  *
@@ -29,15 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Download,
-  Search,
-  ThumbsUp,
-  ThumbsDown,
-  Loader2,
-  ExternalLink,
-  AlertCircle,
-} from "lucide-react";
+import { Download, Search, ThumbsUp, ThumbsDown, Loader2, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useLanguage } from "@/i18n/LanguageContext";
 
@@ -64,7 +57,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export default function MenuFeedbackReview() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +121,7 @@ export default function MenuFeedbackReview() {
       setFeedbackData(enrichedData);
     } catch (e) {
       console.error("Failed to load feedback:", e);
-      setError("Failed to load feedback data. Please try again.");
+      setError(t.messages.somethingWentWrong);
     } finally {
       setIsLoading(false);
     }
@@ -205,12 +198,7 @@ export default function MenuFeedbackReview() {
   return (
     <AdminLayout title="Menu Feedback Review">
       {/* Error State */}
-      {error && (
-        <div className="mb-6 flex items-start gap-2 p-4 rounded-lg bg-destructive/10 text-destructive text-sm">
-          <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <Notification variant="error">{error}</Notification>}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
@@ -300,7 +288,7 @@ export default function MenuFeedbackReview() {
               {filteredData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    No feedback found
+                    {t.library.emptyTitle}
                   </TableCell>
                 </TableRow>
               ) : (
