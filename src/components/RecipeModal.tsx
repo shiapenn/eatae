@@ -1,4 +1,5 @@
-import { X, Clock, Users, ChefHat, Lightbulb } from "lucide-react";
+import { X, Clock, Users, ChefHat } from "lucide-react";
+import { Notification } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dish, MenuInput } from "@/types/menu";
 
@@ -98,13 +99,7 @@ export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
 
           {/* Chef's Tips */}
           {dish.recipe.tips && (
-            <div className="bg-gold/5 rounded-lg p-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
-                <Lightbulb className="w-4 h-4" />
-                {t.recipeModal.chefsTips}
-              </h3>
-              <p className="text-sm text-charcoal/70">{dish.recipe.tips}</p>
-            </div>
+            <Notification variant="info" title={t.recipeModal.chefsTips}>{dish.recipe.tips}</Notification>
           )}
 
           {/* Origin info */}

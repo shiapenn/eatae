@@ -301,7 +301,7 @@ const Index = () => {
         {appState === "input" && (
           <>
             {generationError && (
-              <div role="alert" className="mx-auto w-full max-w-2xl px-4 pt-6 text-destructive">
+              <div className="mx-auto w-full max-w-2xl px-4 pt-6"><Notification variant="error" title={t.messages.failedToGenerateMenu}>
                 <p>{generationError}</p>
                 <Button
                   variant="outline"
@@ -314,7 +314,7 @@ const Index = () => {
                 >
                   {t.common.retry}
                 </Button>
-              </div>
+              </Notification></div>
             )}
             <InputForm onGenerate={handleGenerate} initialInput={menuInput} />
           </>

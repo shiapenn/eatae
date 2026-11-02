@@ -14,7 +14,8 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, X, Heart, ChevronDown, ChevronRight } from "lucide-react";
+import { X, Heart, ChevronDown, ChevronRight } from "lucide-react";
+import { Notification } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -173,22 +174,14 @@ export function PreferencesAccordion({
               {visibleWarnings.map((w, i) => {
                 const key = `${w.triggeredBy}|${w.conflictingWith.join(",")}`;
                 return (
-                  <div
+                  <Notification
                     key={`${key}-${i}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-warning-subtle border border-warning/40 text-charcoal text-xs"
+                    variant="warning"
+                    dismissLabel={t.common.close}
+                    onDismiss={() => setDismissedWarnings((prev) => new Set(prev).add(key))}
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-warning" />
-
-                    <span className="flex-1">{formatWarning(w)}</span>
-                    <button
-                      type="button"
-                      onClick={() => setDismissedWarnings((prev) => new Set(prev).add(key))}
-                      className="p-0.5 hover:bg-warning/20 rounded"
-                      aria-label="Dismiss"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
+                    {formatWarning(w)}
+                  </Notification>
                 );
               })}
             </div>

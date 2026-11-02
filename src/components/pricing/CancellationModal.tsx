@@ -22,7 +22,8 @@ import {
   planLimitValues,
   PLAN_PRICE_CURRENCY,
 } from "@/types/subscription";
-import { Check, X, AlertTriangle, Loader2, Lightbulb } from "lucide-react";
+import { Check, X, AlertTriangle, Loader2 } from "lucide-react";
+import { Notification } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { REFUND_WINDOW_DAYS, type SubscriptionRefundEligibility } from "@/lib/refundEligibility";
@@ -119,7 +120,7 @@ export function CancellationModal({
 
         <div className="space-y-4 py-4">
           {/* Benefits retention info */}
-          <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+          <Notification variant="info">
             <p className="text-sm text-charcoal">
               {renderCopy(copy.keepUntil, {
                 benefits: <strong>{benefitsText}</strong>,
@@ -128,7 +129,7 @@ export function CancellationModal({
             </p>
             <p className="text-sm text-stone">{afterCancelText}</p>
             <p className="text-sm text-stone italic">{copy.allDataRemains}</p>
-          </div>
+          </Notification>
 
           {/* Refund eligibility */}
           <div className="border rounded-lg p-4 space-y-3">
@@ -158,15 +159,10 @@ export function CancellationModal({
                   </ul>
                 )}
 
-                <div
+                <Notification
+                  variant={isRefundEligible ? "success" : "info"}
                   data-testid="refund-result"
                   data-eligible={isRefundEligible}
-                  className={cn(
-                    "rounded-md p-3 text-sm space-y-1",
-                    isRefundEligible
-                      ? "bg-gold/5 border border-gold/20 text-charcoal"
-                      : "bg-muted/50 text-stone"
-                  )}
                 >
                   {isRefundEligible ? (
                     <p>{copy.eligibleForRefund}</p>
@@ -178,7 +174,7 @@ export function CancellationModal({
                       <p>{copy.refundReasons[reasonKey as keyof typeof copy.refundReasons]}</p>
                     </>
                   )}
-                </div>
+                </Notification>
               </>
             )}
             <RefundRequestNote />
@@ -186,13 +182,7 @@ export function CancellationModal({
 
           {/* Annual subscriber retention nudge */}
           {isAnnual && onSwitchToMonthly && (
-            <div className="bg-gold/5 border border-gold/20 rounded-lg p-4">
-              <div className="flex items-start gap-2">
-                <Lightbulb className="w-4 h-4 text-gold mt-0.5 flex-shrink-0" />
-                <div className="space-y-2">
-                  <p className="text-sm text-charcoal">
-                    {fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}
-                  </p>
+            <Notification variant="info" actions={
                   <Button
                     variant="link"
                     className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
@@ -200,9 +190,7 @@ export function CancellationModal({
                   >
                     {copy.switchToMonthly} →
                   </Button>
-                </div>
-              </div>
-            </div>
+            }>{fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}</Notification>
           )}
         </div>
 
