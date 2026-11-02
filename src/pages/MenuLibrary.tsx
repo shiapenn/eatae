@@ -1,4 +1,4 @@
-import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 // Optimized from Version 1
 // Improve: Uses centralized useAuth hook and AppHeader component
 
@@ -166,28 +166,22 @@ export default function MenuLibrary() {
             {gate.unavailable("menus") ? (
               <PageCardError onRetry={retryPage} />
             ) : menus.length === 0 ? (
-              <div className="text-center py-24 px-8">
-                <div className="relative inline-block mb-8">
-                  <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
-                  <div className="relative w-24 h-24 bg-gradient-to-br from-gold/20 to-gold/5 rounded-full flex items-center justify-center mx-auto border border-gold/20">
-                    <ChefHat className="w-12 h-12 text-gold/60" />
-                  </div>
-                </div>
-                <div className="mb-8">
-                  <Notification variant="info" title={t.library.emptyTitle}>
-                    {t.library.emptyDescription}
-                  </Notification>
-                </div>
-                <Button
-                  variant="hero"
-                  size="lg"
-                  onClick={() => navigate("/", { state: { startInput: true } })}
-                  className="gap-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  {t.library.createFirst}
-                </Button>
-              </div>
+              <EmptyState
+                icon={ChefHat}
+                title={t.library.emptyTitle}
+                action={
+                  <Button
+                    variant="hero"
+                    size="sm"
+                    onClick={() => navigate("/", { state: { startInput: true } })}
+                  >
+                    <Plus />
+                    {t.library.createFirst}
+                  </Button>
+                }
+              >
+                {t.library.emptyDescription}
+              </EmptyState>
             ) : (
               <div className="grid gap-3 sm:gap-4">
                 {menus.map((menu) => (

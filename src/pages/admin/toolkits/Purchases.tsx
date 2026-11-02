@@ -1,4 +1,5 @@
 import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 /**
  * Purchases Ledger Toolkit (Phase 7).
  *
@@ -188,8 +189,15 @@ export default function PurchasesToolkit() {
             </TableBody>
           </Table>
 
-          {!filtered.length && !query.isPending && (
-            <Notification variant="info">{t.emptyLedger}</Notification>
+          {query.isError ? (
+            <Notification variant="error">{t.unavailable}</Notification>
+          ) : (
+            !filtered.length &&
+            !query.isPending && (
+              <div className="px-4">
+                <EmptyState>{purchases.length ? t.emptyResults : t.emptyLedger}</EmptyState>
+              </div>
+            )
           )}
         </div>
       </div>

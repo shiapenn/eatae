@@ -1,4 +1,5 @@
 import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 /**
  * Admin Menu Feedback Review
  *
@@ -287,8 +288,12 @@ export default function MenuFeedbackReview() {
             <TableBody>
               {filteredData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    {t.library.emptyTitle}
+                  <TableCell colSpan={6}>
+                    {!error && (
+                      <EmptyState>
+                        {feedbackData.length ? t.emptyStates.noResults : t.emptyStates.noFeedback}
+                      </EmptyState>
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (

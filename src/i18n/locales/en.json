@@ -69,8 +69,8 @@
     "createNew": "Create",
     "createNewMobile": "New",
     "emptyTitle": "Your menu collection is empty",
-    "emptyDescription": "Generate personalized menus with seasonal ingredients and local flavors.",
-    "createFirst": "Create Your First Menu",
+    "emptyDescription": "Create your first menu to start your collection.",
+    "createFirst": "Create your first menu",
     "details": "Details",
     "basicMenu": "Basic Menu",
     "perPerson": "/person",
@@ -275,7 +275,8 @@
     "refundedTitle": "Refunded purchases",
     "refundedStatus": "Refunded, access ended",
     "disputedStatus": "Disputed",
-    "refundedAmount": "Refunded {refunded} of {paid}"
+    "refundedAmount": "Refunded {refunded} of {paid}",
+    "refundedDate": "Refunded on {date}"
   },
   "checkoutReturn": {
     "missingIdentifier": "Missing session or menu identifier to verify payment.",
@@ -1204,11 +1205,18 @@
   "menuView": {
     "unavailable": "Menu temporarily unavailable",
     "unavailableDescription": "Your menu could not be loaded. Please try again; your saved menu has not been removed.",
-    "notFound": "Menu Not Found",
+    "notFound": "Menu not found",
     "notFoundDescription": "This menu may have been deleted or the link is invalid.",
-    "createNew": "Create a New Menu",
+    "createNew": "Create a new menu",
     "reference": "Reference: {{ref}}",
     "connectionFailed": "This page could not reach the menu service. Check your connection and try again; your saved menu has not been removed."
+  },
+  "emptyStates": {
+    "pageNotFound": "Page not found",
+    "pageNotFoundDescription": "This page does not exist or the link is invalid.",
+    "returnHome": "Return to home",
+    "noResults": "No matching results.",
+    "noFeedback": "No menu feedback yet."
   },
   "paywallOffer": {
     "lockedTitle": "Feature Unavailable",

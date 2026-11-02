@@ -1,4 +1,4 @@
-import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
@@ -33,6 +33,7 @@ import {
   restoreErrorKey,
   purchaseDate,
   purchaseAmount,
+  purchaseRefundDetails,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
 
@@ -178,7 +179,7 @@ export default function AccountPurchasedMenus() {
   const active = paid.filter((row) => !isDeletedPurchase(row));
   const deleted = paid.filter(isDeletedPurchase);
   const revoked = purchases.filter(isRevokedPurchase);
-  // Refund date: not stored on purchase records today, so only the status is shown.
+  // Historical nulls are unknown, not zero; never use a purchase/update date as a refund date.
   const renderRevokedRow = (row: PurchasedMenu) => (
     <div
       key={row.id}
@@ -195,11 +196,18 @@ export default function AccountPurchasedMenus() {
             {purchaseDate(row.created_at, language)} •{" "}
             {purchaseAmount(row.amount_cents, row.currency, language)}
           </p>
-          {row.status === "refunded" && typeof row.refunded_amount_cents === "number" && (
+          {purchaseRefundDetails(row, language).amount !== null && (
             <p className="text-xs text-stone" data-testid="refunded-amount">
               {fillCopy(copy.refundedAmount, {
-                refunded: purchaseAmount(row.refunded_amount_cents, row.currency, language),
+                refunded: purchaseRefundDetails(row, language).amount ?? "",
                 paid: purchaseAmount(row.amount_cents, row.currency, language),
+              })}
+            </p>
+          )}
+          {purchaseRefundDetails(row, language).date && (
+            <p className="text-xs text-stone" data-testid="refunded-date">
+              {fillCopy(copy.refundedDate, {
+                date: purchaseRefundDetails(row, language).date ?? "",
               })}
             </p>
           )}
@@ -346,7 +354,7 @@ export default function AccountPurchasedMenus() {
                     {active.map((row) => renderRow(row, false))}
                   </div>
                 ) : (
-                  <Notification variant="info">{copy.activeEmpty}</Notification>
+                  <EmptyState>{copy.activeEmpty}</EmptyState>
                 )}
               </AccountSection>
               <AccountSection>
@@ -357,7 +365,7 @@ export default function AccountPurchasedMenus() {
                     {deleted.map((row) => renderRow(row, true))}
                   </div>
                 ) : (
-                  <Notification variant="info">{copy.deletedEmpty}</Notification>
+                  <EmptyState>{copy.deletedEmpty}</EmptyState>
                 )}
               </AccountSection>
               {revoked.length > 0 && (
