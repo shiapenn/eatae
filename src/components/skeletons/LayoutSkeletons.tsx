@@ -18,7 +18,7 @@ import {
 export function MenuDetailSkeleton({ dishes = 4 }: { dishes?: number }) {
   const { t } = useLanguage();
   return (
-    <section
+    <div
       role="status"
       aria-label={t.common.loading}
       data-page-skeleton="menu"
@@ -54,7 +54,7 @@ export function MenuDetailSkeleton({ dishes = 4 }: { dishes?: number }) {
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
