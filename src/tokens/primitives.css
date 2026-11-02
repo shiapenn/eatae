@@ -12,6 +12,16 @@
 :root {
   /* ---------- Brand color primitives (HSL triplets) ---------- */
   --brand-gold-500: 42 42% 59%;
+  --brand-gold-text: 42 42% 30%;
+  --brand-gold-text-dark: 42 42% 72%;
+  --brand-warning-text: 28 80% 29%;
+  --brand-success-text-dark: 142 50% 68%;
+  --brand-error-text-dark: 0 72% 76%;
+  --brand-warning-text-dark: 40 80% 76%;
+  --brand-caption: 30 10% 34%;
+  --brand-caption-dark: 38 14% 69%;
+  --brand-input-line: 30 10% 52%;
+  --brand-input-line-dark: 38 14% 52%;
   --brand-gold-300: 45 45% 72%;
   --brand-stone-400: 38 14% 68%;
   --brand-stone-200: 40 20% 92%;
@@ -108,6 +118,14 @@
   --z-modal: 500;
   --z-toast: 600;
   --z-tooltip: 700;
+
+  /* Shared viewport/menu dimensions and interaction transforms. */
+  --size-dialog-viewport: 95vw;
+  --size-content-viewport: 90vh;
+  --size-picker-viewport: 60vh;
+  --size-menu-min: 8rem;
+  --scale-press: 0.99;
+  --scale-lift: 1.02;
 
   /* ---------- Border radius ---------- */
   --radius-base: 0.25rem;

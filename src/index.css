@@ -26,8 +26,15 @@
     --primary-foreground: var(--neutral-ink-on-gold);
     --accent: var(--brand-gold-500);
     --accent-foreground: var(--brand-ink-900);
-    --ring: var(--brand-gold-500);
+    --ring: var(--brand-gold-text);
     --gold: var(--brand-gold-500);
+    --gold-text: var(--brand-gold-text);
+    --success-text: var(--brand-green-700);
+    --destructive-text: var(--brand-red-700);
+    --warning-text: var(--brand-warning-text);
+    --caption: var(--brand-caption);
+    --hero: var(--brand-ink-900);
+    --hero-foreground: var(--brand-ivory-50);
     --tier-home-chef: var(--brand-gold-500);
 
     --secondary: var(--brand-stone-400);
@@ -48,7 +55,7 @@
     --warning-subtle: var(--brand-amber-100);
 
     --border: var(--brand-stone-100);
-    --input: var(--brand-stone-100);
+    --input: var(--brand-input-line);
 
     --radius: var(--radius-base);
 
@@ -84,7 +91,14 @@
     --primary-foreground: var(--brand-bg-d950);
     --accent: var(--brand-gold-500);
     --accent-foreground: var(--brand-bg-d950);
-    --ring: var(--brand-gold-500);
+    --ring: var(--brand-gold-text-dark);
+    --gold-text: var(--brand-gold-text-dark);
+    --success-text: var(--brand-success-text-dark);
+    --destructive-text: var(--brand-error-text-dark);
+    --warning-text: var(--brand-warning-text-dark);
+    --caption: var(--brand-caption-dark);
+    --charcoal: var(--brand-ivory-d50);
+    --ivory: var(--brand-bg-d950);
 
     --secondary: var(--brand-stone-d700);
     --secondary-foreground: var(--brand-ivory-d50);
@@ -95,7 +109,7 @@
     --destructive: var(--brand-red-d800);
     --destructive-foreground: var(--brand-ivory-d50);
 
-    --success: var(--brand-green-d700);
+    --success: var(--brand-green-700);
     --success-foreground: var(--brand-ivory-d50);
     --success-subtle: var(--brand-green-900);
 
@@ -104,7 +118,7 @@
     --warning-subtle: var(--brand-amber-700);
 
     --border: var(--brand-line-d700);
-    --input: var(--brand-line-d700);
+    --input: var(--brand-input-line-dark);
 
     --tier-free: var(--brand-stone-d500);
     --tier-home-chef: var(--brand-gold-d300);

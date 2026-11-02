@@ -212,7 +212,7 @@ export default function MenuLibrary() {
                             {purchasedMenuIds.has(menu.id) && (
                               <span
                                 data-testid="library-menu-purchased-badge"
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-gold bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-gold-text bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
                               >
                                 <BadgeCheck className="w-3 h-3 text-gold" />
                                 {t.menuOutput.purchased}
@@ -224,7 +224,7 @@ export default function MenuLibrary() {
                             menu.carte_blanche_phrase !== menu.menu_name && (
                               <p
                                 className={cn(
-                                  "text-xs sm:text-sm text-stone/70 italic truncate",
+                                  "text-xs sm:text-sm text-caption italic truncate",
                                   /[\u4e00-\u9fff]/.test(menu.carte_blanche_phrase)
                                     ? "font-serif-cn"
                                     : "font-serif"

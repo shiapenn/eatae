@@ -25,9 +25,9 @@ export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
+      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-content-viewport supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
         {/* Header */}
-        <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-10">
+        <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-raised">
           <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
           <button
             onClick={onClose}
@@ -88,7 +88,7 @@ export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
             <ol className="space-y-4">
               {dish.recipe.steps.map((step, i) => (
                 <li key={i} className="flex gap-4">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold-text text-sm flex items-center justify-center font-medium">
                     {i + 1}
                   </span>
                   <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">{step}</p>
@@ -135,7 +135,7 @@ export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 bg-ivory border-t border-stone/10 px-6 py-4 z-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 bg-ivory border-t border-stone/10 px-6 py-4 z-raised pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button variant="hero" onClick={onClose} className="w-full">
             {t.recipeModal.closeRecipe}
           </Button>

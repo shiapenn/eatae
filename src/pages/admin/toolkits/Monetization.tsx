@@ -322,7 +322,7 @@ export default function Monetization() {
                                       {cell.keys.map((key) => (
                                         <p
                                           key={key}
-                                          className="font-mono text-[11px] text-muted-foreground truncate mb-0.5"
+                                          className="font-mono text-xs text-muted-foreground truncate mb-0.5"
                                         >
                                           {key}: {display(index.get(key)?.value, language)}
                                         </p>

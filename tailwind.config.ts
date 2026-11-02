@@ -78,6 +78,12 @@ export default {
         charcoal: "hsl(var(--charcoal))",
         gold: {
           DEFAULT: "hsl(var(--gold))",
+          text: "hsl(var(--gold-text))",
+        },
+        caption: "hsl(var(--caption))",
+        hero: {
+          DEFAULT: "hsl(var(--hero))",
+          foreground: "hsl(var(--hero-foreground))",
         },
         tier: {
           free: "hsl(var(--tier-free))",
@@ -97,6 +103,18 @@ export default {
         ],
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
       },
+      textColor: {
+        "success-text": "hsl(var(--success-text))",
+        "destructive-text": "hsl(var(--destructive-text))",
+        "warning-text": "hsl(var(--warning-text))",
+      },
+      width: { "dialog-viewport": "var(--size-dialog-viewport)" },
+      maxHeight: {
+        "content-viewport": "var(--size-content-viewport)",
+        "picker-viewport": "var(--size-picker-viewport)",
+      },
+      minWidth: { menu: "var(--size-menu-min)" },
+      scale: { press: "var(--scale-press)", lift: "var(--scale-lift)" },
       fontSize: {
         xs: ["var(--font-size-xs)", { lineHeight: "1rem" }],
         sm: ["var(--font-size-sm)", { lineHeight: "1.25rem" }],
@@ -106,7 +124,7 @@ export default {
         "2xl": ["var(--font-size-2xl)", { lineHeight: "2rem" }],
         "3xl": ["var(--font-size-3xl)", { lineHeight: "2.25rem" }],
         "4xl": ["var(--font-size-4xl)", { lineHeight: "2.5rem" }],
-        display: ["var(--font-size-display)", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+        display: ["var(--font-size-display)", { lineHeight: "1.1", letterSpacing: "0" }],
       },
       letterSpacing: {
         "eatae-tight": "0.2em",
