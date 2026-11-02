@@ -607,7 +607,9 @@ describe("missed subscription refund recovery", () => {
     const from = db.from;
     db.from = (table) =>
       table === "subscription_refunds"
-        ? ({ ...from(table), upsert: async () => ({ error: { code: "40001" } }) } as never)
+        ? (Object.assign(from(table) as object, {
+            upsert: async () => ({ error: { code: "40001" } }),
+          }) as never)
         : from(table);
     const { deps } = fakeStripe();
     const log = vi.fn();
