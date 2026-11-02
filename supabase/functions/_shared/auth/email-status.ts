@@ -67,7 +67,8 @@ export async function handleEmailStatus(req: Request, deps: EmailStatusDeps): Pr
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const random = deps.random ?? Math.random;
   const log =
-    deps.log ?? ((line: string) => console.log(`[CHECK-EMAIL-STATUS v=${EMAIL_STATUS_VERSION}] ${line}`));
+    deps.log ??
+    ((line: string) => console.log(`[CHECK-EMAIL-STATUS v=${EMAIL_STATUS_VERSION}] ${line}`));
   const cors = buildCorsHeaders(req);
   const version = EMAIL_STATUS_VERSION;
 

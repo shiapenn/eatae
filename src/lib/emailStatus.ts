@@ -44,7 +44,10 @@ export function parseEmailStatus(data: unknown): EmailLookup {
   const { status, provider } = body;
   if (status !== "registered" && status !== "not_registered" && status !== "unconfirmed")
     return { kind: "unavailable" };
-  if (provider !== undefined && !(status === "registered" && (provider === "google" || provider === "other")))
+  if (
+    provider !== undefined &&
+    !(status === "registered" && (provider === "google" || provider === "other"))
+  )
     return { kind: "unavailable" };
   return { kind: "status", status, provider: (provider as EmailProvider | undefined) ?? null };
 }

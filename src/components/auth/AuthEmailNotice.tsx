@@ -29,7 +29,12 @@ export function AuthEmailNotice({ notice, loading, onResend, onGoogle }: AuthEma
         : null;
 
   return (
-    <Alert role="status" data-testid="auth-email-notice" data-notice={notice} className="border-border bg-muted/40">
+    <Alert
+      role="status"
+      data-testid="auth-email-notice"
+      data-notice={notice}
+      className="border-border bg-muted/40"
+    >
       <Info className="h-4 w-4" aria-hidden="true" />
       <AlertDescription className="space-y-3 text-foreground">
         <p>{t.auth.notices[notice]}</p>

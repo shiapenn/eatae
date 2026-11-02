@@ -98,8 +98,7 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
       return;
     }
     // Only definitive statuses are cached; outages and limits are re-asked next time.
-    let lookup =
-      lookupCache.current?.email === normalizedEmail ? lookupCache.current.lookup : null;
+    let lookup = lookupCache.current?.email === normalizedEmail ? lookupCache.current.lookup : null;
     if (!lookup) {
       setCheckingEmail(true);
       try {

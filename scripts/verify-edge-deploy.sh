@@ -6,6 +6,8 @@
 # - Bump EXPECTED_VERSION together with FUNCTION_VERSION/log markers in supabase/functions.
 # - purge-menu-exports has its own marker (EXPORT_CLEANUP_VERSION); it is probed with the
 #   publishable key and no one-time code, so it must answer 403 with that marker.
+# - check-email-status (EMAIL_STATUS_VERSION) is probed without an Origin header: it must answer
+#   403 with its marker and never perform a lookup.
 # - Only unauthenticated probes: no checkout sessions, payments or data writes.
 # - check-subscription returns its marker in the body; the others must reject anonymous
 #   callers (their marker is printed in the function logs on every request).
@@ -16,6 +18,7 @@ EXPECTED_VERSION="phase10-v6"
 BILLING_AUDIT_VERSION="phase10-v7"
 REFUND_RECOVERY_VERSION="phase10-v8"
 EXPORT_CLEANUP_VERSION="phase10-v4"
+EMAIL_STATUS_VERSION="phase10-v9"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0
 
@@ -30,6 +33,16 @@ if [ "${DEPLOYED_VERSION}" = "${REFUND_RECOVERY_VERSION}" ]; then
   echo "  PASS check-subscription HTTP ${CS_HTTP} version ${DEPLOYED_VERSION}"
 else
   echo "  FAIL check-subscription HTTP ${CS_HTTP} version '${DEPLOYED_VERSION:-none}'"
+  FAILURES=$((FAILURES + 1))
+fi
+
+ES_HTTP=$(curl -s -o "${TMP_RESP}" -w "%{http_code}" -X POST "${BASE_URL}/check-email-status" \
+  -H "Content-Type: application/json" -d '{"email":"probe@example.invalid"}' || true)
+ES_VERSION=$(grep -o '"version":"[^"]*"' "${TMP_RESP}" | cut -d':' -f2 | tr -d '"' || true)
+if [ "${ES_HTTP}" = "403" ] && [ "${ES_VERSION}" = "${EMAIL_STATUS_VERSION}" ]; then
+  echo "  PASS check-email-status refuses a request without an allowed origin (HTTP 403 version ${ES_VERSION})"
+else
+  echo "  FAIL check-email-status HTTP ${ES_HTTP} version '${ES_VERSION:-none}' (expected 403 ${EMAIL_STATUS_VERSION})"
   FAILURES=$((FAILURES + 1))
 fi
 
@@ -98,7 +111,7 @@ else
 fi
 
 if [ "${FAILURES}" -eq 0 ]; then
-  echo "All probes passed. Confirm refund recovery v=${REFUND_RECOVERY_VERSION} for check-subscription/stripe-webhook, billing audit v=${BILLING_AUDIT_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
+  echo "All probes passed. Confirm refund recovery v=${REFUND_RECOVERY_VERSION} for check-subscription/stripe-webhook, billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
 else
   echo "${FAILURES} probe(s) failed."
   exit 1
