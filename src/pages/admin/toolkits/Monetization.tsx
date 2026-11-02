@@ -483,7 +483,7 @@ export default function Monetization() {
                   </TableBody>
                 </Table>
                 {!query.data?.history.length && (
-                  <p className="py-8 text-muted-foreground">{t.emptyHistory}</p>
+                  <Notification variant="info">{t.emptyHistory}</Notification>
                 )}
               </TabsContent>
             </>

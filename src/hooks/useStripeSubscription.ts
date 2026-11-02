@@ -108,7 +108,9 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
               throw result.error ?? new Error("billing_unavailable");
             if (result.data?.refundCheck === "in_progress") {
               await new Promise((resolve) => setTimeout(resolve, 750));
-              const followup = await supabase.functions.invoke("check-subscription", { headers: { Authorization: `Bearer ${accessToken}` } });
+              const followup = await supabase.functions.invoke("check-subscription", {
+                headers: { Authorization: `Bearer ${accessToken}` },
+              });
               if (followup.error) throw followup.error;
               result.data = followup.data;
             }

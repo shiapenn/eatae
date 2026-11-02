@@ -175,5 +175,9 @@
   "descLabel": "Description",
   "ctaLabel": "CTA Button",
   "changeReasonRequired": "Reason must be at least 3 characters",
-  "tier": "Tier"
+  "tier": "Tier",
+  "bilingualCopyRequired": "Both English and Chinese text are required.",
+  "copyInvalid": "The copy contains unsupported placeholders.",
+  "oneOfferRequired": "At least one offer must remain active.",
+  "validPriceRequired": "Please enter a valid price in USD."
 }

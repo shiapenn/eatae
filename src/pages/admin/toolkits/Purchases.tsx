@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * Purchases Ledger Toolkit (Phase 7).
  *
@@ -188,7 +189,7 @@ export default function PurchasesToolkit() {
           </Table>
 
           {!filtered.length && !query.isPending && (
-            <p className="p-8 text-center text-sm text-muted-foreground">{t.emptyLedger}</p>
+            <Notification variant="info">{t.emptyLedger}</Notification>
           )}
         </div>
       </div>

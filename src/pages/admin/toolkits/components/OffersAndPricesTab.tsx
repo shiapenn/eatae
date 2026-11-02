@@ -108,7 +108,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         } else if (error.message.includes("active_subscribers_require_override")) {
           toast.error(t.overrideSubscribersNote || "Active subscribers require explicit override.");
         } else if (error.message.includes("at_least_one_offer_required")) {
-          toast.error("Cannot disable both offers. At least one offer must remain active.");
+          toast.error(t.oneOfferRequired);
         } else {
           toast.error(error.message || t.unavailable);
         }
@@ -130,7 +130,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   const handleGuidedSync = async () => {
     const cents = Math.round(parseFloat(syncPriceDollars) * 100);
     if (isNaN(cents) || cents <= 0) {
-      toast.error("Please enter a valid price in USD.");
+      toast.error(t.validPriceRequired);
       return;
     }
     if (syncReason.trim().length < 3) {

@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
 import { usePageDataGate } from "@/hooks/usePageDataGate";

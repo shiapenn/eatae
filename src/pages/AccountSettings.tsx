@@ -93,7 +93,7 @@ export default function AccountSettings() {
     if (!profile) return;
 
     if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
-      toast.error(`Display name must be ${DISPLAY_NAME_MAX_LENGTH} characters or less`);
+      toast.error(t.messages.displayNameTooLong);
       return;
     }
 
@@ -105,10 +105,10 @@ export default function AccountSettings() {
         .eq("user_id", user?.id ?? "");
 
       if (error) throw error;
-      toast.success("Profile updated");
+      toast.success(t.messages.profileUpdated);
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast.error("Failed to update profile");
+      toast.error(t.messages.failedToUpdateProfile);
     } finally {
       setSaving(false);
     }
@@ -116,17 +116,17 @@ export default function AccountSettings() {
 
   const handleUpdatePassword = async () => {
     if (!newPassword || !confirmPassword) {
-      toast.error("Please enter and confirm your new password");
+      toast.error(t.messages.passwordConfirmationRequired);
       return;
     }
 
     if (newPassword.length < PASSWORD_MIN_LENGTH) {
-      toast.error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters`);
+      toast.error(t.messages.passwordTooShort);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
+      toast.error(t.messages.passwordsDoNotMatch);
       return;
     }
 
@@ -137,10 +137,10 @@ export default function AccountSettings() {
 
       setNewPassword("");
       setConfirmPassword("");
-      toast.success("Password set. You can now sign in with email + password.");
+      toast.success(t.messages.passwordSet);
     } catch (e) {
       console.error("Error updating password:", e);
-      toast.error("Failed to set password");
+      toast.error(t.messages.failedToSetPassword);
     } finally {
       setUpdatingPassword(false);
     }

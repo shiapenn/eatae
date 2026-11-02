@@ -43,7 +43,9 @@ export function UpgradeModal({
             {t.changePlan.title}
           </DialogTitle>
           {reason && (
-            <DialogDescription asChild><Notification variant="info">{reason}</Notification></DialogDescription>
+            <DialogDescription asChild>
+              <Notification variant="info">{reason}</Notification>
+            </DialogDescription>
           )}
         </DialogHeader>
 

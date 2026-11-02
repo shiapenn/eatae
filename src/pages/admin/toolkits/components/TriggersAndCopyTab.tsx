@@ -76,7 +76,7 @@ export function TriggersAndCopyTab({ index, onRefresh }: TriggersAndCopyTabProps
     if (!current) return;
 
     if (!enValue.trim() || !zhValue.trim()) {
-      toast.error("Both English and Chinese text are required.");
+      toast.error(t.bilingualCopyRequired);
       return;
     }
 
@@ -91,12 +91,12 @@ export function TriggersAndCopyTab({ index, onRefresh }: TriggersAndCopyTabProps
 
     const enValid = validatePlaceholders(enValue, allowed);
     if (!enValid.valid) {
-      toast.error(`English copy error: ${enValid.error}`);
+      toast.error(t.copyInvalid);
       return;
     }
     const zhValid = validatePlaceholders(zhValue, allowed);
     if (!zhValid.valid) {
-      toast.error(`Chinese copy error: ${zhValid.error}`);
+      toast.error(t.copyInvalid);
       return;
     }
 

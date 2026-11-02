@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 // Optimized from Version 1
 // Improve: Uses centralized useAuth hook and AppHeader component
 
@@ -172,7 +173,11 @@ export default function MenuLibrary() {
                     <ChefHat className="w-12 h-12 text-gold/60" />
                   </div>
                 </div>
-                <div className="mb-8"><Notification variant="info" title={t.library.emptyTitle}>{t.library.emptyDescription}</Notification></div>
+                <div className="mb-8">
+                  <Notification variant="info" title={t.library.emptyTitle}>
+                    {t.library.emptyDescription}
+                  </Notification>
+                </div>
                 <Button
                   variant="hero"
                   size="lg"

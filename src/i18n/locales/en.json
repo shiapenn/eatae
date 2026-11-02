@@ -357,7 +357,9 @@
     "premiumOptionRestricted": "Your selection includes options available on paid plans (premium cooking methods, custom entries or more than 3 preferences). Remove some or upgrade.",
     "generationUnavailable": "Menu creation is temporarily unavailable. Your weekly allowance was not used. Please try again.",
     "generationRateLimited": "Too many menu requests in a short time. Please wait a few minutes and try again.",
-    "errorReference": "Reference: {{ref}}"
+    "errorReference": "Reference: {{ref}}",
+    "exportCompleted": "Export completed!",
+    "passwordConfirmationRequired": "Please enter and confirm your new password"
   },
   "recipeTeaser": {
     "teaserLabel": "Recipe teaser · preview only",

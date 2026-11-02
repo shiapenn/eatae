@@ -57,7 +57,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export default function MenuFeedbackReview() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +121,7 @@ export default function MenuFeedbackReview() {
       setFeedbackData(enrichedData);
     } catch (e) {
       console.error("Failed to load feedback:", e);
-      setError("Failed to load feedback data. Please try again.");
+      setError(t.messages.somethingWentWrong);
     } finally {
       setIsLoading(false);
     }
@@ -288,7 +288,7 @@ export default function MenuFeedbackReview() {
               {filteredData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    No feedback found
+                    {t.library.emptyTitle}
                   </TableCell>
                 </TableRow>
               ) : (

@@ -24,7 +24,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Loader2, BadgeCheck, Check, Clock } from "lucide-react";
+import { Loader2, BadgeCheck, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
