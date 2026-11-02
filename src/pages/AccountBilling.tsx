@@ -519,7 +519,7 @@ export default function AccountBilling() {
             usage &&
             limits && (
               <div data-card="usage">
-              <AccountSection className="min-h-56">
+                <AccountSection className="min-h-56">
                   <AccountHeading icon={ChartNoAxesCombined}>
                     {t.billing.usageThisWeek}
                   </AccountHeading>

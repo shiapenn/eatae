@@ -36,8 +36,18 @@ export function AccountLayout({
     </main>
   );
 }
-export function AccountSection({ children, className }: { children: ReactNode; className?: string }) {
-  return <Card className={cn("border-stone/10 p-4 sm:p-6 space-y-4 shadow-none", className)}>{children}</Card>;
+export function AccountSection({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Card className={cn("border-stone/10 p-4 sm:p-6 space-y-4 shadow-none", className)}>
+      {children}
+    </Card>
+  );
 }
 /**
  * The only card-title style on the account pages (Billing, Purchased Menus, Account Settings).
