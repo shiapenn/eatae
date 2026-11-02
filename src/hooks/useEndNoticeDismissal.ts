@@ -12,14 +12,19 @@ export function useEndNoticeDismissal(userId: string | undefined) {
   const [local, setLocal] = useState<{ userId: string | undefined; key: string } | null>(null);
   const query = useQuery({ ...profileOptions(userId), enabled: Boolean(userId) });
   const dismissedKey =
-    local && local.userId === userId ? local.key : (query.data?.subscription_end_notice_dismissed ?? null);
+    local && local.userId === userId
+      ? local.key
+      : (query.data?.subscription_end_notice_dismissed ?? null);
 
   const dismiss = useCallback(
     async (key: string) => {
       setLocal({ userId, key });
       try {
         const { error } = await supabase.rpc("dismiss_subscription_end_notice", { p_key: key });
-        if (!error) client.setQueryData<typeof query.data>(profileOptions(userId).queryKey, (prev) => prev ? { ...prev, subscription_end_notice_dismissed: key } : prev);
+        if (!error)
+          client.setQueryData<typeof query.data>(profileOptions(userId).queryKey, (prev) =>
+            prev ? { ...prev, subscription_end_notice_dismissed: key } : prev
+          );
       } catch {
         // Hidden for this visit; the next visit asks again.
       }

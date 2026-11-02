@@ -40,6 +40,8 @@ describe("account card titles use one shared sentence-case style", () => {
   it("the guard catches a violation", () => {
     expect(sentenceCase("USAGE THIS WEEK")).toBe(false);
     expect("<h2 className>").toMatch(/<h2[\s>]/);
-    expect("<AccountHeading>{title}</AccountHeading>").toMatch(/<AccountHeading(?=\s|>)(?![^>]*\bicon=)/);
+    expect("<AccountHeading>{title}</AccountHeading>").toMatch(
+      /<AccountHeading(?=\s|>)(?![^>]*\bicon=)/
+    );
   });
 });

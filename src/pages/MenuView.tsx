@@ -268,14 +268,18 @@ export default function MenuView() {
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
             <h1 className="text-2xl font-serif text-charcoal">
-              {error === "unavailable" || gate.unavailable("menu") ? t.menuView.unavailable : t.menuView.notFound}
+              {error === "unavailable" || gate.unavailable("menu")
+                ? t.menuView.unavailable
+                : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {gate.unavailable("menu") ? t.common.pageLoadFailed : error !== "unavailable"
-                ? t.menuView.notFoundDescription
-                : failure?.transport
-                  ? t.menuView.connectionFailed
-                  : t.menuView.unavailableDescription}
+              {gate.unavailable("menu")
+                ? t.common.pageLoadFailed
+                : error !== "unavailable"
+                  ? t.menuView.notFoundDescription
+                  : failure?.transport
+                    ? t.menuView.connectionFailed
+                    : t.menuView.unavailableDescription}
             </p>
             {error === "unavailable" && failure?.reference && (
               <p data-testid="menu-error-reference" className="text-xs text-muted-foreground">

@@ -14,9 +14,15 @@ interface UseAvatarReturn {
 export function useAvatar(user: User | null): UseAvatarReturn {
   const profile = useAccountProfile(user?.id);
   const { subscription, loading, refreshUsage } = useSubscription(user);
-  const refetch = useCallback(async () => { await Promise.all([profile.refetch(), refreshUsage()]); }, [profile.refetch, refreshUsage]);
+  const refetch = useCallback(async () => {
+    await Promise.all([profile.refetch(), refreshUsage()]);
+  }, [profile.refetch, refreshUsage]);
   return {
-    avatarUrl: profile.data?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null,
+    avatarUrl:
+      profile.data?.avatar_url ||
+      user?.user_metadata?.avatar_url ||
+      user?.user_metadata?.picture ||
+      null,
     displayName: profile.data?.display_name || user?.email?.split("@")[0] || "",
     tier: subscription?.tier ?? "free",
     loading: Boolean(user) && (profile.isPending || loading),

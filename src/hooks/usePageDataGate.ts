@@ -24,16 +24,17 @@ export function usePageDataGate(identity: string, resources: PageResource[], aut
     const current = active.current;
     const timer = setTimeout(() => {
       if (active.current !== current) return;
-      current.late = latest.current.filter(r => r.pending).map(r => r.id);
+      current.late = latest.current.filter((r) => r.pending).map((r) => r.id);
       current.opened = true;
-      setDeadline(value => value + 1);
+      setDeadline((value) => value + 1);
     }, PAGE_DATA_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [identity, cycle, authLoading, waiting, deadline]);
   if (!authLoading && !waiting) active.current.opened = true;
   return {
     pending: authLoading || !active.current.opened,
-    unavailable: (id: string) => active.current.late.includes(id) || Boolean(resources.find((r) => r.id === id)?.error),
+    unavailable: (id: string) =>
+      active.current.late.includes(id) || Boolean(resources.find((r) => r.id === id)?.error),
     retry: () => setCycle((value) => value + 1),
   };
 }

@@ -165,7 +165,9 @@ describe("Billing plan card by subscription state", () => {
         )
       )
     );
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
   }
   const card = () => container.querySelector('[data-testid="plan-card"]') as HTMLElement;
   const button = (label: string) =>
@@ -407,7 +409,9 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
     const root = createRoot(container);
     mocks.invoke.mockResolvedValueOnce({ data: { subscribed: false, tier: "free" }, error: null });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Probe))));
+    await act(async () =>
+      root.render(createElement(QueryClientProvider, { client }, createElement(Probe)))
+    );
     mocks.invoke.mockResolvedValue({ data: null, error });
     let result: unknown;
     await act(async () => {
