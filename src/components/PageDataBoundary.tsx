@@ -60,6 +60,7 @@ export function PageDataBoundary({
   failed = false,
   onRetry,
   reference,
+  title,
 }: {
   pending: boolean;
   layout: PageLayout;
@@ -67,6 +68,7 @@ export function PageDataBoundary({
   failed?: boolean;
   onRetry?: () => void;
   reference?: string | null;
+  title?: ReactNode;
 }) {
   return pending ? (
     <PageSkeleton layout={layout} />
@@ -89,7 +91,7 @@ export function PageFailure({
     <Notification
       variant="error"
       data-page-error
-      title={t.messages.somethingWentWrong}
+      title={title ?? t.messages.somethingWentWrong}
       actions={
         onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry}>
@@ -112,13 +114,16 @@ export function PageCardError({
   icon = CircleAlert,
   onRetry,
   reference,
+  inline = false,
 }: {
   title?: string;
   icon?: LucideIcon;
   onRetry: () => void;
   reference?: string | null;
+  inline?: boolean;
 }) {
   const { t } = useLanguage();
+  if (inline) return <PageFailure onRetry={onRetry} reference={reference} />;
   return (
     <AccountSection>
       <AccountHeading icon={icon}>{title ?? t.messages.somethingWentWrong}</AccountHeading>
