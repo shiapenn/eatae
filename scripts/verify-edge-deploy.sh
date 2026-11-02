@@ -52,7 +52,7 @@ for probe in \
     -H "Content-Type: application/json" -d '{}' || true)
   if [[ "${expected}" == *" ${code} "* ]]; then
     echo "  PASS ${name} rejects anonymous callers (HTTP ${code})"
-    if [[ "${name}" == "create-checkout" || "${name}" == "verify-menu-purchase" ]]; then
+    if [[ "${name}" == "create-checkout" ]]; then
       version=$(grep -o '"version":"[^"]*"' "${TMP_RESP}" | cut -d':' -f2 | tr -d '"' || true)
       if [ "${version}" = "${BILLING_AUDIT_VERSION}" ]; then
         echo "  PASS ${name} version ${version}"
@@ -78,6 +78,18 @@ if [ -n "${ANON_KEY}" ]; then
     echo "  PASS purge-menu-exports rejects a valid JWT without a one-time code (HTTP 403 version ${EC_VERSION})"
   else
     echo "  FAIL purge-menu-exports HTTP ${EC_HTTP} version '${EC_VERSION:-none}' (expected 403 ${EXPORT_CLEANUP_VERSION})"
+    FAILURES=$((FAILURES + 1))
+  fi
+  # verify-menu-purchase requires a gateway JWT; a publishable JWT reaches in-code
+  # auth refusal without reading purchases or calling Stripe.
+  VP_HTTP=$(curl -s -o "${TMP_RESP}" -w "%{http_code}" -X POST "${BASE_URL}/verify-menu-purchase" \
+    -H "Content-Type: application/json" -H "apikey: ${ANON_KEY}" \
+    -H "Authorization: Bearer ${ANON_KEY}" -d '{}' || true)
+  VP_VERSION=$(grep -o '"version":"[^"]*"' "${TMP_RESP}" | cut -d':' -f2 | tr -d '"' || true)
+  if [ "${VP_HTTP}" = "401" ] && [ "${VP_VERSION}" = "${BILLING_AUDIT_VERSION}" ]; then
+    echo "  PASS verify-menu-purchase in-code anonymous rejection (HTTP 401 version ${VP_VERSION})"
+  else
+    echo "  FAIL verify-menu-purchase gateway JWT probe HTTP ${VP_HTTP} version '${VP_VERSION:-none}'"
     FAILURES=$((FAILURES + 1))
   fi
 else
