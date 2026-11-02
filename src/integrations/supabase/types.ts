@@ -562,6 +562,7 @@ export type Database = {
           email: string
           first_waitlist_submitted_at: string | null
           id: string
+          subscription_end_notice_dismissed: string | null
           updated_at: string
           user_id: string
           waitlist_intent: string[] | null
@@ -576,6 +577,7 @@ export type Database = {
           email: string
           first_waitlist_submitted_at?: string | null
           id?: string
+          subscription_end_notice_dismissed?: string | null
           updated_at?: string
           user_id: string
           waitlist_intent?: string[] | null
@@ -590,6 +592,7 @@ export type Database = {
           email?: string
           first_waitlist_submitted_at?: string | null
           id?: string
+          subscription_end_notice_dismissed?: string | null
           updated_at?: string
           user_id?: string
           waitlist_intent?: string[] | null
@@ -987,6 +990,10 @@ export type Database = {
         }[]
       }
       delete_refund_records_for: { Args: { p_user: string }; Returns: number }
+      dismiss_subscription_end_notice: {
+        Args: { p_key: string }
+        Returns: boolean
+      }
       emit_menu_event: {
         Args: {
           p_app_version: string
