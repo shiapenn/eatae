@@ -33,7 +33,7 @@ export function usePageDataGate(identity: string, resources: PageResource[], aut
         current.opened = true;
         setDeadline((value) => value + 1);
       },
-      primaryWaiting ? BILLING_RECOVERY_TIMEOUT_MS : PAGE_DATA_TIMEOUT_MS * 2 + 500
+      primaryWaiting ? BILLING_RECOVERY_TIMEOUT_MS : PAGE_DATA_TIMEOUT_MS
     );
     return () => clearTimeout(timer);
   }, [identity, cycle, authLoading, waiting, deadline]);

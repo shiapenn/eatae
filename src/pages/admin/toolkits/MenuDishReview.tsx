@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * Menu & Dish Review Admin Tool
  *
@@ -30,7 +31,6 @@ import {
   Users,
   DollarSign,
   ChefHat,
-  AlertCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -187,12 +187,7 @@ export default function MenuDishReview() {
               </Button>
             </div>
 
-            {error && (
-              <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-                <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+            {error && <Notification variant="error">{error}</Notification>}
           </CardContent>
         </Card>
 

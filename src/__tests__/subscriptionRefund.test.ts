@@ -28,6 +28,9 @@ import {
 } from "../../supabase/functions/_shared/payments/subscription-reconcile";
 import { handleSubscriptionRefund } from "../../supabase/functions/_shared/payments/subscription-refund";
 
+import * as billingRequestModule from "../../supabase/functions/_shared/payments/billing-request";
+import * as failureModule from "../../supabase/functions/_shared/failure";
+
 type Row = Record<string, unknown>;
 
 /** Minimal chainable table store: select/eq/neq/limit/order/maybeSingle/update/upsert/insert. */
@@ -671,6 +674,10 @@ describe("missed subscription refund recovery", () => {
               }),
             };
           if (path.includes("cors")) return { buildCorsHeaders: () => ({}) };
+          if (path.includes("recovery-flight"))
+            return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
+          if (path.includes("billing-request")) return billingRequestModule;
+          if (path.includes("failure")) return failureModule;
           if (path.includes("subscription-refund")) return refundModule;
           if (path.includes("subscription-reconcile")) return reconcileModule;
           if (path.includes("subscription-state")) return stateModule;

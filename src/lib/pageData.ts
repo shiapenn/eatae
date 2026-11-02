@@ -25,6 +25,23 @@ export async function boundedPageRead<T>(
   }
 }
 
+/** One quiet retry shares the original deadline; it cannot double the wait budget. */
+export async function quietPageRead<T>(
+  read: () => PromiseLike<T>,
+  timeoutMs = PAGE_DATA_TIMEOUT_MS
+): Promise<T> {
+  return boundedPageRead(async () => {
+    try {
+      return await read();
+    } catch (error) {
+      const status = (error as { context?: { status?: number } })?.context?.status;
+      if (status && status >= 400 && status < 500 && status !== 429) throw error;
+      await new Promise((resolve) => setTimeout(resolve, PAGE_RETRY_DELAY_MS));
+      return read();
+    }
+  }, timeoutMs);
+}
+
 export function pageQueryOptions<T>(
   queryKey: readonly unknown[],
   read: () => PromiseLike<T>,
@@ -32,10 +49,9 @@ export function pageQueryOptions<T>(
 ) {
   return {
     queryKey,
-    queryFn: () => boundedPageRead(read, timeoutMs),
+    queryFn: () => quietPageRead(read, timeoutMs),
     staleTime: PAGE_DATA_STALE_MS,
-    retry: 1,
-    retryDelay: PAGE_RETRY_DELAY_MS,
+    retry: false as const,
     refetchOnWindowFocus: false,
   };
 }

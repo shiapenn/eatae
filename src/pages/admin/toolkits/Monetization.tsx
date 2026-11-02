@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * ## Modification Guide
  * Design: existing Table/Tabs/Badge/Dialog/Button and semantic tokens only.
@@ -120,9 +121,7 @@ export default function Monetization() {
           {query.isPending ? (
             <p role="status">{t.loading}</p>
           ) : query.isError ? (
-            <p role="alert" className="text-destructive">
-              {t.unavailable}
-            </p>
+            <Notification variant="error">{t.unavailable}</Notification>
           ) : (
             <>
               <TabsContent value="overview" className="space-y-6">
@@ -505,9 +504,7 @@ export default function Monetization() {
           <p className="font-mono text-xs break-words">{selected?.key}</p>
           {conflicted && (
             <div className="space-y-3">
-              <p role="alert" className="text-destructive">
-                {t.conflict}
-              </p>
+              <Notification variant="warning">{t.conflict}</Notification>
               <Button
                 variant="outline"
                 disabled={query.isFetching}
