@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
 import { Card } from "@/components/ui/card";
-import { CircleUserRound, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export function AccountLayout({
   user,
@@ -46,11 +46,11 @@ export function AccountSection({ children }: { children: ReactNode }) {
 export function AccountHeading({
   children,
   size = "md",
-  icon: Icon = CircleUserRound,
+  icon: Icon,
 }: {
   children: ReactNode;
   size?: "md" | "sm";
-  icon?: LucideIcon;
+  icon: LucideIcon;
 }) {
   return (
     <h2
