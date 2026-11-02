@@ -52,7 +52,18 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 function DialogDismiss() {
   const { t } = useLanguage();
-  return <DialogPrimitive.Close asChild><Button variant="ghost" size="icon" aria-label={t.common.close} className="absolute right-4 top-4 h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-gold"><X aria-hidden className="h-4 w-4 shrink-0" /></Button></DialogPrimitive.Close>;
+  return (
+    <DialogPrimitive.Close asChild>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t.common.close}
+        className="absolute right-4 top-4 h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-gold"
+      >
+        <X aria-hidden className="h-4 w-4 shrink-0" />
+      </Button>
+    </DialogPrimitive.Close>
+  );
 }
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
