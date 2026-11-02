@@ -102,7 +102,11 @@ function load(name: string): Handler {
       if (id.includes("billing-ip")) return { billingClientIp };
       if (id.includes("checkout-session-authorization")) return auth;
       if (id.includes("menu-persistence")) return persistence;
-      if (id.includes("failure")) return failureModule;
+      if (id.includes("failure"))
+        return {
+          ...failureModule,
+          failureReference: (e: string, err: unknown, c?: never) => (process.env.DBG && console.log(String(err), (err as Error)?.stack), failureModule.failureReference(e, err, c)),
+        };
       if (id.includes("events")) return { emitServerEvent: async () => {} };
       if (id.includes("recovery-flight"))
         return { claimRecovery: async () => "lease", releaseRecovery: async () => {} };
