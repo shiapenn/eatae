@@ -6,7 +6,11 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
-import { billingRateLimited, billingUnavailable, checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
+import {
+  billingRateLimited,
+  billingUnavailable,
+  checkStripeRateLimit,
+} from "../_shared/payments/billing-request.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 
 const FUNCTION_VERSION = "phase10-v7";
@@ -34,17 +38,27 @@ serve(async (req) => {
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return new Response(JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    if (!authHeader)
+      return new Response(
+        JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
 
     const user = userData.user;
-    if (userError || !user?.email) return new Response(JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    if (userError || !user?.email)
+      return new Response(
+        JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     // Parse request body
@@ -80,8 +94,14 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
       { auth: { persistSession: false } }
     );
-    const limited = await checkStripeRateLimit(limiterClient, "create-checkout", user.id, billingClientIp(req));
-    if (!limited.allowed) return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
+    const limited = await checkStripeRateLimit(
+      limiterClient,
+      "create-checkout",
+      user.id,
+      billingClientIp(req)
+    );
+    if (!limited.allowed)
+      return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
 
     // Check if customer already exists in Stripe
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });

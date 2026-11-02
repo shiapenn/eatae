@@ -86,13 +86,23 @@ export default function MenuView() {
 
     const reconcile = async () => {
       try {
-        const { data, error: verifyError } = await supabase.functions.invoke("verify-menu-purchase", {
-          body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
-        });
+        const { data, error: verifyError } = await supabase.functions.invoke(
+          "verify-menu-purchase",
+          {
+            body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
+          }
+        );
 
         if (!active) return;
         if (verifyError || data?.error) {
-          toast.error(await billingErrorMessage(verifyError, data, t.billing.errors, t.checkoutReturn.reference));
+          toast.error(
+            await billingErrorMessage(
+              verifyError,
+              data,
+              t.billing.errors,
+              t.checkoutReturn.reference
+            )
+          );
           setPurchaseStatus("pending");
           return;
         }
@@ -116,7 +126,9 @@ export default function MenuView() {
         }
       } catch (err) {
         if (!active) return;
-        toast.error(await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference));
+        toast.error(
+          await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference)
+        );
         setPurchaseStatus("pending");
       }
     };

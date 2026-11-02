@@ -31,7 +31,9 @@ export async function checkStripeRateLimit(
   if (ip) {
     // Never store/log raw IPs in the limiter; normalize at the gateway adapter boundary.
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(
+      ""
+    );
     keys.push([`billing:${endpoint}:ip:${hash}`, policy.ip]);
   }
   const results = await Promise.all(
@@ -42,7 +44,8 @@ export async function checkStripeRateLimit(
         p_max_count: max,
       });
       const row = Array.isArray(data) ? data[0] : null;
-      if (error || typeof row?.allowed !== "boolean") throw new Error("billing_limiter_unavailable");
+      if (error || typeof row?.allowed !== "boolean")
+        throw new Error("billing_limiter_unavailable");
       return row.allowed;
     })
   );
@@ -85,7 +88,11 @@ export function billingRateLimited(
     }),
     {
       status: 429,
-      headers: { ...headers, "Content-Type": "application/json", "Retry-After": String(retryAfter) },
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "Retry-After": String(retryAfter),
+      },
     }
   );
 }

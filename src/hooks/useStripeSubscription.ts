@@ -91,7 +91,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       });
 
       if (fnError || data?.error) {
-        const message = await billingErrorMessage(fnError, data, errors, t.checkoutReturn.reference);
+        const message = await billingErrorMessage(
+          fnError,
+          data,
+          errors,
+          t.checkoutReturn.reference
+        );
         setError(message);
         toast.error(message, { id: "billing-status-error" });
         return null;
@@ -159,7 +164,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         });
 
         if (fnError || data?.error) {
-          const message = await billingErrorMessage(fnError, data, errors, t.checkoutReturn.reference);
+          const message = await billingErrorMessage(
+            fnError,
+            data,
+            errors,
+            t.checkoutReturn.reference
+          );
           setError(message);
           toast.error(message);
           return;

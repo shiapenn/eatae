@@ -27,7 +27,10 @@ function setup(missing = false) {
         error: null,
       }),
     },
-    rpc: vi.fn(async (name: string) => ({ data: name === "check_rate_limit" ? [{ allowed: true }] : settings, error: null })),
+    rpc: vi.fn(async (name: string) => ({
+      data: name === "check_rate_limit" ? [{ allowed: true }] : settings,
+      error: null,
+    })),
   };
   class StripeMock {
     customers = { list: async () => ({ data: [] }) };
@@ -95,7 +98,10 @@ describe("actual checkout uses settings only", () => {
       })
     );
     expect(response.status).toBe(500);
-    expect(await response.json()).toMatchObject({ error: "billing_unavailable", reference: expect.any(String) });
+    expect(await response.json()).toMatchObject({
+      error: "billing_unavailable",
+      reference: expect.any(String),
+    });
     expect(create).not.toHaveBeenCalled();
   });
 });
