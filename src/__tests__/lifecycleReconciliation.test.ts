@@ -35,7 +35,7 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
       if (id.includes("http/server")) return { serve };
       if (id.includes("stripe@")) return { default: stripe };
       if (id.includes("supabase-js")) return { createClient: () => db };
-      if (id.includes("cors")) return { buildCorsHeaders: () => ({}) };
+      if (id.includes("cors")) return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
       if (id.includes("menu-persistence"))
         return {

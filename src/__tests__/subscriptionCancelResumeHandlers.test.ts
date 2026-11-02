@@ -79,7 +79,7 @@ function load(
           },
         };
       if (id.includes("supabase-js")) return { createClient: () => db };
-      if (id.endsWith("cors.ts")) return { buildCorsHeaders: () => ({}) };
+      if (id.endsWith("cors.ts")) return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.endsWith("subscription-state.ts")) return state;
       if (id.endsWith("subscription-resume.ts")) return resumeCore;
       if (id.endsWith("billing-settings.ts")) return { loadBillingSettings: async () => ({}) };
