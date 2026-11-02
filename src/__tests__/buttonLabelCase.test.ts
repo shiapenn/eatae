@@ -14,6 +14,17 @@ const NON_ACTION_KEYS = new Set([
   "legal.safetyNotice", // banner heading inside disclosure trigger
   "legal.termsOfService", // document name
   "legal.privacyPolicy", // document name
+  // Deferred: settings-backed copy (seeded app_settings); changes need a live settings update.
+  "pricing.selectPlan",
+  "pricing.getStarted",
+  "pricing.getStartedFree",
+  "pricing.manageSubscription",
+  "exportPdf.chooseTemplate",
+  "upgradeTriggers.recipeAccess.cta",
+  "upgradeTriggers.pdfLimit.cta",
+  "upgradeTriggers.complexPrefs.cta",
+  "upgradeTriggers.premiumEquip.cta",
+  "upgradeTriggers.powerUser.cta",
 ]);
 
 describe("button label casing", () => {

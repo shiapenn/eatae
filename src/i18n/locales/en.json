@@ -163,9 +163,7 @@
     "refundPaidOn": "Paid on {date}",
     "refundedOn": "Refunded on {date}",
     "refundStatus": "Refunded, subscription ended",
-    "refundReceipt": "Receipt",
-    "changePlanAction": "Change plan",
-    "cancelSubscriptionAction": "Cancel subscription"
+    "refundReceipt": "Receipt"
   },
   "auth": {
     "startCrafting": "Start Crafting.",
@@ -389,7 +387,7 @@
   "exportPdf": {
     "title": "Export PDF",
     "description": "Select a template and preview your menu before exporting as PDF.",
-    "chooseTemplate": "Choose a template",
+    "chooseTemplate": "Choose a Template",
     "templates": "Templates",
     "preview": "Preview",
     "exporting": "Exporting...",
@@ -810,8 +808,8 @@
     "perMonth": "/month",
     "save": "SAVE",
     "currentPlan": "Current Plan",
-    "getStarted": "Get started",
-    "selectPlan": "Select plan",
+    "getStarted": "Get Started",
+    "selectPlan": "Select Plan",
     "mostPopular": "MOST POPULAR",
     "moneyBackGuarantee": "30-day money-back guarantee",
     "cancelAnytime": "Cancel anytime",
@@ -823,7 +821,7 @@
     "returnToMenu": "Return to your menu",
     "subscriptionSuccess": "Subscription activated!",
     "subscriptionCanceled": "Subscription canceled",
-    "manageSubscription": "Manage subscription",
+    "manageSubscription": "Manage Subscription",
     "switchToAnnual": "Switch to annual billing",
     "andSave18": "and save {percent}% on your",
     "subscription": "subscription",
@@ -848,7 +846,7 @@
       "premiumOptions": "Premium methods & preferences",
       "proHostSpeed": "3× generation speed"
     },
-    "getStartedFree": "Get started free",
+    "getStartedFree": "Get Started Free",
     "upgradeTo": "Upgrade to",
     "downgradeTo": "Downgrade to",
     "currentPlanTooltip": "Your current plan - manage billing in Account settings",
@@ -1278,5 +1276,9 @@
     "unlockSaved": "Unlock on saved menus",
     "createFirst": "Create a menu first",
     "subscriptionsClosed": "New subscriptions are temporarily closed. Free features and À la Carte menu unlocks remain fully active."
+  },
+  "accountActions": {
+    "changePlan": "Change plan",
+    "cancelSubscription": "Cancel subscription"
   }
 }
