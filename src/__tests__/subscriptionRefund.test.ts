@@ -73,7 +73,7 @@ function fakeDb(seed: Record<string, Row[]>) {
           tables[table].push({ ...values });
           return { data: [values], error: null };
         },
-        upsert: async (values: Row, opts?: { onConflict?: string }) => {
+        upsert: (values: Row, opts?: { onConflict?: string }) => {
           const key = opts?.onConflict ?? keyOf[table] ?? "id";
           const existing = tables[table].find((r) => r[key] === values[key]);
           if (existing) Object.assign(existing, values);
@@ -83,7 +83,8 @@ function fakeDb(seed: Record<string, Row[]>) {
               stripe_cancel_error: null,
               ...values,
             });
-          return { data: null, error: null };
+          const result = { data: null, error: null };
+          return { ...result, then: (resolve: (v: unknown) => void) => resolve(result), select: () => ({ single: async () => ({ data: tables[table].find((r) => r[key] === values[key]), error: null }) }) };
         },
       } as never;
     },
@@ -589,7 +590,13 @@ describe("missed subscription refund recovery", () => {
     expect(db.tables.subscription_refunds[0].stripe_cancel_status).toBe("failed");
   });
 
-  for (const scenario of ["refunded", "read fails paid", "read fails free"] as const)
+  it("missing invoice expansion fails safe without another read", async () => {
+    const read = reader();
+    await expect(latestPaidCharge({ ...liveSub(), latest_invoice: "in_1" }, read)).rejects.toThrow("refund_invoice_not_expanded");
+    expect(read.invoicePayments).not.toHaveBeenCalled();
+  });
+
+  for (const scenario of ["refunded", "read fails paid", "read fails free", "no refund"] as const)
     it(`actual check-subscription handler: ${scenario}`, async () => {
       const db = fakeDb({
         subscriptions: [
@@ -598,9 +605,9 @@ describe("missed subscription refund recovery", () => {
       });
       const cancel = vi.fn(async () => ({ ...sub(), status: "canceled" }));
       const payments = vi.fn(async () => {
-        if (scenario !== "refunded") throw new Error("Stripe read unavailable");
+        if (scenario.startsWith("read fails")) throw new Error("Stripe read unavailable");
         return {
-          data: [{ status: "paid", payment: { payment_intent: { latest_charge: charge() } } }],
+          data: [{ status: "paid", payment: { payment_intent: { latest_charge: charge(scenario === "no refund" ? 0 : 799) } } }],
         };
       });
       const sdk = {
@@ -669,7 +676,7 @@ describe("missed subscription refund recovery", () => {
       );
       expect(response.status).toBe(200);
       const result = await response.json();
-      expect(result.tier).toBe(scenario === "read fails paid" ? "home_chef" : "free");
+      expect(result.tier).toBe(scenario === "read fails paid" || scenario === "no refund" ? "home_chef" : "free");
       expect(payments).toHaveBeenCalledTimes(1);
       expect(sdk.subscriptions.retrieve).not.toHaveBeenCalled();
       if (scenario === "refunded") {
@@ -679,7 +686,7 @@ describe("missed subscription refund recovery", () => {
         });
         expect(result.refunded).toBe(true);
         expect(db.tables.subscription_refunds).toHaveLength(1);
-      } else {
+      } else if (scenario.startsWith("read fails")) {
         expect(result.refundCheck).toBe("unavailable");
         expect(result.reference).toMatch(/^[A-Z0-9]{10}$/);
         expect(cancel).not.toHaveBeenCalled();
@@ -687,6 +694,10 @@ describe("missed subscription refund recovery", () => {
           scenario === "read fails paid" ? "home_chef" : "free"
         );
         expect(db.rpc).not.toHaveBeenCalled();
+      } else {
+        expect(result.subscribed).toBe(true);
+        expect(result.refunded).toBe(false);
+        expect(cancel).not.toHaveBeenCalled();
       }
       errors.mockRestore();
     });
