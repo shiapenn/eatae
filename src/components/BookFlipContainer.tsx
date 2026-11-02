@@ -64,8 +64,8 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
     >
       {/* Hero Page (Screen 1) */}
       <div
-        className={`w-full h-full overflow-hidden transition-all ${
-          prefersReducedMotion ? "duration-200" : "duration-700"
+        className={`w-full h-full overflow-hidden transition-control ${
+          prefersReducedMotion ? "duration-fast" : "duration-slow"
         } ${
           prefersReducedMotion
             ? showManifesto
@@ -99,7 +99,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
       <div
         className={`w-full h-full overflow-hidden ${
           prefersReducedMotion
-            ? `transition-opacity duration-200 ${showManifesto ? "opacity-100" : "opacity-0 pointer-events-none absolute inset-0"}`
+            ? `transition-opacity duration-fast ${showManifesto ? "opacity-100" : "opacity-0 pointer-events-none absolute inset-0"}`
             : ""
         }`}
         style={

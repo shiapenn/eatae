@@ -86,7 +86,7 @@ export function MenuDishList({
 
             <div
               className={cn(
-                "overflow-hidden transition-all duration-300",
+                "overflow-hidden transition-control duration-base",
                 hoveredDish === index ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
               )}
             >

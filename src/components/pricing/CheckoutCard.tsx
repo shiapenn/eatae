@@ -54,7 +54,7 @@ export function CheckoutCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-2xl border p-6 transition-all",
+        "relative flex flex-col rounded-2xl border p-6 transition-control",
         isPopular ? "border-gold bg-gold/5 shadow-lg" : "border-stone/20 bg-card"
       )}
     >

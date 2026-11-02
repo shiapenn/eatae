@@ -1,5 +1,5 @@
 /** All production toast producers are inventoried from imports and checked against the real root mount. */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -33,11 +33,11 @@ describe("one root toast system", () => {
     expect(
       collect("src").filter(
         (f) =>
-          !f.endsWith("ui/toaster.tsx") &&
-          !f.endsWith("ui/use-toast.ts") &&
           /from ["'][^"']*use-toast["']/.test(readFileSync(f, "utf8"))
       )
     ).toEqual([]);
+    for (const legacy of ["src/components/ui/toast.tsx", "src/components/ui/toaster.tsx", "src/hooks/use-toast.ts"])
+      expect(existsSync(legacy), legacy).toBe(false);
     expect(producers.length).toBeGreaterThanOrEqual(26);
     expect(readFileSync("src/App.tsx", "utf8")).not.toContain("<Toaster");
   });

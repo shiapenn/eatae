@@ -57,7 +57,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
         {/* Progress bar */}
         <div className="relative h-1 bg-stone-light rounded-full overflow-hidden mb-8">
           <div
-            className="absolute inset-y-0 left-0 bg-gold transition-all duration-300 ease-out"
+            className="absolute inset-y-0 left-0 bg-gold transition-control duration-base ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -74,7 +74,7 @@ export function GeneratingState({ onComplete }: GeneratingStateProps) {
           {STEPS.map((_, i) => (
             <div
               key={i}
-              className={`w-2 h-2 rounded-full transition-all duration-300 ${
+              className={`w-2 h-2 rounded-full transition-control duration-base ${
                 i <= currentStep ? "bg-gold" : "bg-stone-light"
               }`}
             />

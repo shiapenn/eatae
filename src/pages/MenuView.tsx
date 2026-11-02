@@ -305,7 +305,7 @@ export default function MenuView() {
   }
 
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col transition-colors duration-500">
+    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col transition-colors duration-slow">
       {/* noindex: shared menus are access-by-link personal documents. Link-preview
           bots get real og:* tags from the `menu-og` edge function instead. */}
       <Seo

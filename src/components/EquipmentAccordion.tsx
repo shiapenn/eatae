@@ -157,7 +157,7 @@ export function EquipmentAccordion({
         </span>
         <ChevronDown
           className={cn(
-            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            "w-4 h-4 text-stone ml-auto transition-transform duration-fast",
             expanded && "rotate-180"
           )}
         />

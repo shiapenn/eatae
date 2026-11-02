@@ -247,7 +247,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         <div className="flex items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-12">
           <div
             className={cn(
-              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-control",
               step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
@@ -255,13 +255,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           </div>
           <div
             className={cn(
-              "w-8 sm:w-12 h-px transition-all",
+              "w-8 sm:w-12 h-px transition-control",
               step >= 2 ? "bg-charcoal" : "bg-stone-light"
             )}
           />
           <div
             className={cn(
-              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-control",
               step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
