@@ -42,13 +42,23 @@ export default function AccountPurchasedMenus() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { refreshUsage } = useSubscription(user);
-  const { data: purchases = [], isPending, isFetching, isError, refetch } = usePurchasedMenus(user?.id);
+  const {
+    data: purchases = [],
+    isPending,
+    isFetching,
+    isError,
+    refetch,
+  } = usePurchasedMenus(user?.id);
   const refundQuery = useRefundEligibility(user?.id);
   const gate = usePageDataGate(
     `purchases:${user?.id}`,
     [
       { id: "purchases", pending: isPending || isFetching, error: isError },
-      { id: "eligibility", pending: refundQuery.isPending || refundQuery.isFetching, error: refundQuery.isError },
+      {
+        id: "eligibility",
+        pending: refundQuery.isPending || refundQuery.isFetching,
+        error: refundQuery.isError,
+      },
     ],
     authLoading
   );

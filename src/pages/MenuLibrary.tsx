@@ -44,7 +44,11 @@ export default function MenuLibrary() {
     `library:${user?.id}`,
     [
       { id: "menus", pending: loading || isFetching, error: menusError },
-      { id: "purchases", pending: purchases.isPending || purchases.isFetching, error: purchases.isError },
+      {
+        id: "purchases",
+        pending: purchases.isPending || purchases.isFetching,
+        error: purchases.isError,
+      },
     ],
     authLoading
   );
