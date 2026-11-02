@@ -7,7 +7,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-hero text-hero-foreground font-serif text-base tracking-wide hover:bg-hero/90 hover:scale-lift active:scale-[0.98]",
+        default:
+          "bg-hero text-hero-foreground font-serif text-base tracking-wide hover:bg-hero/90 hover:scale-lift active:scale-[0.98]",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-press",
         outline:

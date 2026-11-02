@@ -19,7 +19,15 @@ export function rawUiValues(text: string): boolean {
 }
 describe("UI token acceptance guard", () => {
   it("catches literal color, font and stacking regressions", () => {
-    for (const bad of ["#ffffff", "rgb(1,2,3)", "z-10", "z-[20]", "text-[11px]", "zIndex: -1", "fontSize: 11"])
+    for (const bad of [
+      "#ffffff",
+      "rgb(1,2,3)",
+      "z-10",
+      "z-[20]",
+      "text-[11px]",
+      "zIndex: -1",
+      "fontSize: 11",
+    ])
       expect(rawUiValues(bad)).toBe(true);
     expect(rawUiValues("text-xs text-gold-text z-raised")).toBe(false);
   });

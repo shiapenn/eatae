@@ -63,9 +63,7 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                   {fillCopy(copy.refundedOn, { date: refundDate(record.refunded_at, language) })}
                 </p>
               </div>
-              {validReceiptUrl(record.receipt_url) && (
-                <ReceiptButton href={record.receipt_url} />
-              )}
+              {validReceiptUrl(record.receipt_url) && <ReceiptButton href={record.receipt_url} />}
             </div>
           );
         })}

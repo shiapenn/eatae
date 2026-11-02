@@ -368,7 +368,9 @@ describe("Purchased Menus restore flow", () => {
       mocks.language = language;
       await render();
       expect(container.textContent).not.toMatch(/\{\{?date\}\}?/);
-      expect(container.textContent).toContain(language === "zh" ? "永久删除日期：" : "Permanently deleted on ");
+      expect(container.textContent).toContain(
+        language === "zh" ? "永久删除日期：" : "Permanently deleted on "
+      );
     });
     it(`${language}: empty purchased sections are neutral, not alerts/notices`, async () => {
       mocks.language = language;

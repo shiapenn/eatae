@@ -73,8 +73,18 @@ export function AdminExportDialog({
 
   if (!copy) return null;
   const scopeOptions = [
-    { value: "dishes", label: copy.scopeDishes, description: copy.scopeDishesDescription, hasTemplates: false },
-    { value: "menu", label: copy.scopeMenu, description: copy.scopeMenuDescription, hasTemplates: true },
+    {
+      value: "dishes",
+      label: copy.scopeDishes,
+      description: copy.scopeDishesDescription,
+      hasTemplates: false,
+    },
+    {
+      value: "menu",
+      label: copy.scopeMenu,
+      description: copy.scopeMenuDescription,
+      hasTemplates: true,
+    },
   ];
   const formatOptions = [
     { value: "pdf", label: "PDF", description: copy.pdfDescription },
@@ -180,7 +190,7 @@ export function AdminExportDialog({
                             </div>
                           </ScrollArea>
                           <p className="text-xs text-muted-foreground mt-1">
-                            {fillCopy(copy.availableTemplates, {count: templates.length})}
+                            {fillCopy(copy.availableTemplates, { count: templates.length })}
                           </p>
                         </div>
                       )}

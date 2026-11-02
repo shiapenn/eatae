@@ -10,7 +10,6 @@
 - [ ] Phase 5: fixture-render all account/admin states at 1440/375 and fix mechanical failures.
 - [ ] Phase 6: re-audit F-01–F-09 (only F-08 deferred), acceptance gates, publish once, published EN/ZH browser checks.
 
-
 ## Empty states and purchased refund details (2026-11-02)
 
 - [x] Inventory all empty states; eight existing presentations migrated, unused CommandEmpty aligned and three silent admin branches filled; 27 genuine notices retained plus one admin read-error notice.

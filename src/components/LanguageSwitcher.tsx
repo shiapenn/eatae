@@ -24,7 +24,9 @@ export function LanguageSwitcher() {
       >
         EN
       </Button>
-      <span aria-hidden className="text-stone mx-0.5">|</span>
+      <span aria-hidden className="text-stone mx-0.5">
+        |
+      </span>
       <Button
         variant="ghost"
         size="icon"
