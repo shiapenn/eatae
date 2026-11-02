@@ -8,8 +8,12 @@ import zh from "@/i18n/locales/zh.json";
 import CheckoutReturn from "@/pages/CheckoutReturn";
 import { readPurchaseType, successSecondaryTarget } from "@/lib/checkoutReturn";
 
-const mocks = vi.hoisted(() => ({ invoke: vi.fn(), language: "en" as "en" | "zh" }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
+const mocks = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  language: "en" as "en" | "zh",
+  auth: { user: { id: "owner" }, loading: false },
+}));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/i18n/LanguageContext", async () => {
   const enBundle = (await import("@/i18n/locales/en.json")).default;
   const zhBundle = (await import("@/i18n/locales/zh.json")).default;
