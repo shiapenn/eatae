@@ -19,8 +19,9 @@ import {
   refundedSubscriptionIds,
 } from "../_shared/payments/subscription-refund.ts";
 import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
+import { billingUnavailable } from "../_shared/payments/billing-request.ts";
 
-const FUNCTION_VERSION = "phase10-v6";
+const FUNCTION_VERSION = "phase10-v7";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -478,16 +479,6 @@ serve(async (req) => {
       }
     );
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR", { message: errorMessage });
-    const ref = crypto.randomUUID().slice(0, 8);
-    logStep("ERROR reference", { ref });
-    return new Response(
-      JSON.stringify({ error: "subscription_check_unavailable", ref, version: FUNCTION_VERSION }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 500,
-      }
-    );
+    return billingUnavailable("check-subscription", error, FUNCTION_VERSION, corsHeaders);
   }
 });
