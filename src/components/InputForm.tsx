@@ -255,7 +255,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           </div>
           <div
             className={cn(
-              "w-8 sm:w-12 h-px transition-control",
+              "w-8 sm:w-12 h-px transition-colors duration-base motion-reduce:transition-none",
               step >= 2 ? "bg-charcoal" : "bg-stone-light"
             )}
           />

@@ -25,7 +25,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
             <div className="absolute inset-0 overflow-hidden">
               {/* Base corner */}
               <div
-                className="absolute bottom-0 right-0 w-12 h-12 transition-control duration-base ease-out group-hover:w-14 group-hover:h-14"
+                className="absolute bottom-0 right-0 w-12 h-12 transition-[width,height] duration-base motion-reduce:transition-none ease-out group-hover:w-14 group-hover:h-14"
                 style={{
                   background: `linear-gradient(
                     135deg,
@@ -39,7 +39,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
               />
               {/* Curl shadow */}
               <div
-                className="absolute bottom-0 right-0 w-10 h-10 transition-control duration-base ease-out group-hover:w-12 group-hover:h-12"
+                className="absolute bottom-0 right-0 w-10 h-10 transition-[width,height] duration-base motion-reduce:transition-none ease-out group-hover:w-12 group-hover:h-12"
                 style={{
                   background: `linear-gradient(
                     135deg,
@@ -50,7 +50,7 @@ export function PageFlipIndicator({ onClick }: PageFlipIndicatorProps) {
                 }}
               />
               {/* Subtle page line */}
-              <div className="absolute bottom-1.5 right-1.5 w-8 h-px bg-stone/30 rotate-45 origin-center transition-control duration-base group-hover:w-10" />
+              <div className="absolute bottom-1.5 right-1.5 w-8 h-px bg-stone/30 rotate-45 origin-center transition-[width,height] duration-base motion-reduce:transition-none group-hover:w-10" />
             </div>
           </button>
         </TooltipTrigger>

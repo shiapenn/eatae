@@ -64,7 +64,7 @@ export function BookFlipContainer({ onStart }: BookFlipContainerProps) {
     >
       {/* Hero Page (Screen 1) */}
       <div
-        className={`w-full h-full overflow-hidden transition-control ${
+        className={`w-full h-full overflow-hidden transition-[opacity,transform] duration-book-flip motion-reduce:transition-none ${
           prefersReducedMotion ? "duration-fast" : "duration-slow"
         } ${
           prefersReducedMotion
