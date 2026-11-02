@@ -131,7 +131,6 @@ serve(async (req) => {
 
       // Verify session ownership: metadata.userId/user_id matches user.id OR customer email matches user.email
       const sessionUserId = session.metadata?.userId || session.metadata?.user_id;
-      const sessionEmail = session.customer_details?.email || session.customer_email;
       const isOwner = Boolean(sessionUserId && sessionUserId === user.id);
 
       if (!isOwner) {
