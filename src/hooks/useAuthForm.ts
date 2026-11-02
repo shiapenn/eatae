@@ -1,11 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { signupRedirect } from "../../supabase/functions/_shared/public-site";
+import {
+  decideEmailStep,
+  lookupEmailStatus,
+  type AuthMode,
+  type AuthNotice,
+  type EmailLookup,
+} from "@/lib/emailStatus";
 
-export type AuthMode = "signin" | "signup";
+export type { AuthMode } from "@/lib/emailStatus";
 export type AuthStep = "email" | "password" | "check-email";
 
 interface UseAuthFormOptions {
@@ -15,18 +22,25 @@ interface UseAuthFormOptions {
 }
 
 /**
- * Encapsulates auth form state, validation, and Supabase calls.
+ * Encapsulates auth form state, validation, and auth calls.
  * Keeps AuthModal purely presentational.
+ *
+ * ## Modification Guide
+ * - The Continue step asks `check-email-status` once per email (cached for this dialog) and
+ *   follows `decideEmailStep`; sign-up/sign-in themselves always go through the auth service.
+ * - Notices are keys of `t.auth.notices`, rendered by AuthEmailNotice.
  */
 export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [step, setStep] = useState<AuthStep>("email");
-  const [email, setEmail] = useState("");
+  const [email, setEmailValue] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [checkingEmail] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [notice, setNotice] = useState<AuthNotice | null>(null);
+  const lookupCache = useRef<{ email: string; lookup: EmailLookup } | null>(null);
 
   const hasMinLength = password.length >= 8;
   const hasNumber = /\d/.test(password);
@@ -37,8 +51,10 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     if (!open) return;
     setMode(defaultMode);
     setStep("email");
-    setEmail("");
+    setEmailValue("");
     setPassword("");
+    setNotice(null);
+    lookupCache.current = null;
   }, [open, defaultMode]);
 
   useEffect(() => {
@@ -50,6 +66,11 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     });
     return () => subscription.unsubscribe();
   }, [open, onClose]);
+
+  const setEmail = (value: string) => {
+    setEmailValue(value);
+    setNotice(null);
+  };
 
   const handleGoogleAuth = async () => {
     setLoading(true);
@@ -65,7 +86,7 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     }
   };
 
-  const handleEmailContinue = (e: React.FormEvent) => {
+  const handleEmailContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!normalizedEmail) {
       toast.error(t.messages.pleaseEnterEmail);
@@ -76,7 +97,44 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
       toast.error(t.messages.pleaseEnterValidEmail);
       return;
     }
-    setStep("password");
+    // Only definitive statuses are cached; outages and limits are re-asked next time.
+    let lookup =
+      lookupCache.current?.email === normalizedEmail ? lookupCache.current.lookup : null;
+    if (!lookup) {
+      setCheckingEmail(true);
+      try {
+        lookup = await lookupEmailStatus(normalizedEmail);
+      } finally {
+        setCheckingEmail(false);
+      }
+      lookupCache.current = lookup.kind === "status" ? { email: normalizedEmail, lookup } : null;
+    }
+    const next = decideEmailStep(mode, lookup);
+    setMode(next.mode);
+    setStep(next.step);
+    setNotice(next.notice);
+    setPassword("");
+  };
+
+  const handleResendConfirmation = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizedEmail,
+        options: { emailRedirectTo: signupRedirect(window.location.origin) },
+      });
+      if (error) {
+        setNotice("resendFailed");
+        return;
+      }
+      setNotice(null);
+      setStep("check-email");
+    } catch {
+      setNotice("resendFailed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -94,6 +152,9 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
       if (error) {
         if (error.message.includes("Invalid login credentials")) {
           toast.error(t.auth.invalidCredentials);
+        } else if (/email not confirmed/i.test(error.message)) {
+          setStep("email");
+          setNotice("unconfirmed");
         } else {
           toast.error(error.message);
         }
@@ -115,7 +176,7 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: normalizedEmail,
         password,
         options: { emailRedirectTo: signupRedirect(window.location.origin) },
@@ -124,6 +185,15 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
         toast.error(error.message);
         return;
       }
+      // The auth service answers an existing confirmed email with an identity-less user.
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setMode("signin");
+        setStep("email");
+        setPassword("");
+        setNotice("accountExists");
+        return;
+      }
+      setNotice(null);
       setStep("check-email");
     } catch {
       toast.error(t.messages.somethingWentWrong);
@@ -157,17 +227,20 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
   const handleEditEmail = () => {
     setStep("email");
     setPassword("");
+    setNotice(null);
   };
 
   const switchMode = () => {
     setMode(mode === "signin" ? "signup" : "signin");
     setStep("email");
     setPassword("");
+    setNotice(null);
   };
 
   const restartSignup = () => {
     setStep("email");
     setMode("signup");
+    setNotice(null);
   };
 
   return {
@@ -181,12 +254,14 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     setShowPassword,
     loading,
     checkingEmail,
+    notice,
     hasMinLength,
     hasNumber,
     isPasswordValid,
     normalizedEmail,
     handleGoogleAuth,
     handleEmailContinue,
+    handleResendConfirmation,
     handleSignIn,
     handleSignUp,
     handleForgotPassword,

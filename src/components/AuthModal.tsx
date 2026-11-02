@@ -6,6 +6,7 @@
 // - Auth side-effects: `src/hooks/useAuthForm.ts`.
 // - Email confirmation view: `src/components/auth/CheckEmailView.tsx`.
 // - Password capture form: `src/components/auth/PasswordStepForm.tsx`.
+// - Email-step notices: `src/components/auth/AuthEmailNotice.tsx` (decision in `src/lib/emailStatus.ts`).
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import { Link } from "react-router-dom";
 import { useAuthForm, type AuthMode } from "@/hooks/useAuthForm";
 import { CheckEmailView } from "@/components/auth/CheckEmailView";
 import { PasswordStepForm } from "@/components/auth/PasswordStepForm";
+import { AuthEmailNotice } from "@/components/auth/AuthEmailNotice";
 
 // Enhanced messaging context from silent triggers
 export interface EnhancedAuthContext {
@@ -65,12 +67,14 @@ export function AuthModal({
     setShowPassword,
     loading,
     checkingEmail,
+    notice,
     hasMinLength,
     hasNumber,
     isPasswordValid,
     normalizedEmail,
     handleGoogleAuth,
     handleEmailContinue,
+    handleResendConfirmation,
     handleSignIn,
     handleSignUp,
     handleForgotPassword,
@@ -181,6 +185,15 @@ export function AuthModal({
               <span className="bg-background px-4 text-stone">{t.auth.or}</span>
             </div>
           </div>
+
+          {notice && (
+            <AuthEmailNotice
+              notice={notice}
+              loading={loading}
+              onResend={handleResendConfirmation}
+              onGoogle={handleGoogleAuth}
+            />
+          )}
 
           {step === "email" ? (
             <form onSubmit={handleEmailContinue} className="space-y-4">
