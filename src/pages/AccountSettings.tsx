@@ -11,7 +11,11 @@ import { toast } from "sonner";
 import { Loader2, Save, Mail, User as UserIcon, Lock } from "lucide-react";
 import { AccountLayout, AccountHeading } from "@/components/account/AccountLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { useAvatar } from "@/hooks/useAvatar";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useAccountProfile } from "@/hooks/useAccountPageData";
+import { usePageDataGate } from "@/hooks/usePageDataGate";
+import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
+import { decideAccountDeletion } from "@/lib/accountDeletionState";
 import { DeleteAccountSection } from "@/components/account";
 import { ProfileAvatarUpload } from "@/components/account/ProfileAvatarUpload";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -22,22 +26,23 @@ import { ROUTE_SEO } from "@/config/seo";
 const DISPLAY_NAME_MAX_LENGTH = 30;
 const PASSWORD_MIN_LENGTH = 6;
 
-interface Profile {
-  id: string;
-  user_id: string;
-  display_name: string | null;
-  email: string;
-}
-
 export default function AccountSettings() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { avatarUrl, tier, refetch: refetchAvatar } = useAvatar(user);
+  const profileQuery = useAccountProfile(user?.id);
+  const { subscription, loading: subscriptionLoading, error: subscriptionError, refreshUsage } = useSubscription(user);
+  const profile = profileQuery.data;
+  const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
+  const tier = subscription?.tier ?? "free";
+  const gate = usePageDataGate(`settings:${user?.id}`, [
+    { id: "profile", pending: profileQuery.isPending, error: profileQuery.isError },
+    { id: "deletion", pending: subscriptionLoading, error: Boolean(subscriptionError) },
+  ], authLoading);
+  const retryPage = () => { gate.retry(); void Promise.all([profileQuery.refetch(), refreshUsage()]); };
+  const deletionDecision = decideAccountDeletion(subscription ? { tier: subscription.tier, status: subscription.status, cancel_at_period_end: subscription.cancelAtPeriodEnd, current_period_end: subscription.currentPeriodEnd } : null);
   const { t } = useLanguage();
 
-  const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState("");
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -50,53 +55,7 @@ export default function AccountSettings() {
     }
   }, [user, authLoading, navigate]);
 
-  useEffect(() => {
-    if (user) {
-      fetchProfile();
-    }
-  }, [user]);
-
-  const fetchProfile = async () => {
-    if (!user?.id) {
-      setLoading(false);
-      return;
-    }
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
-      if (error) {
-        if (error.code === "PGRST116") {
-          const { data: newProfile, error: createError } = await supabase
-            .from("profiles")
-            .insert({
-              user_id: user.id,
-              email: user.email || "",
-              display_name: user.email?.split("@")[0] || "",
-            } as never)
-            .select()
-            .single();
-
-          if (createError) throw createError;
-          setProfile(newProfile);
-          setDisplayName(newProfile?.display_name || "");
-        } else {
-          throw error;
-        }
-      } else {
-        setProfile(data);
-        setDisplayName(data?.display_name || "");
-      }
-    } catch (error) {
-      console.error("Error fetching profile:", error);
-      toast.error("Failed to load profile");
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => { setDisplayName(profile?.display_name ?? ""); }, [profile?.display_name]);
 
   const handleSave = async () => {
     if (!profile) return;
@@ -161,12 +120,9 @@ export default function AccountSettings() {
     <AccountLayout user={user} title={t.userMenu.accountSettings}>
       <Seo meta={ROUTE_SEO.accountSettings} />
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-8 h-8 animate-spin text-gold" />
-        </div>
-      ) : (
-        <div className="space-y-6">
+      <PageDataBoundary pending={gate.pending} layout="settings">
+        <div className="space-y-6" data-testid="settings-cards">
+          {gate.unavailable("profile") ? <PageCardError onRetry={retryPage} /> : <>
           {/* Profile Picture Section */}
           {user && (
             <div className="space-y-2">
@@ -177,7 +133,7 @@ export default function AccountSettings() {
                 userId={user.id}
                 avatarUrl={avatarUrl}
                 tier={tier}
-                onAvatarUpdated={() => refetchAvatar()}
+                onAvatarUpdated={() => void profileQuery.refetch()}
               />
             </div>
           )}
@@ -221,8 +177,7 @@ export default function AccountSettings() {
 
             <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
               <div>
-                <AccountHeading size="sm">
-                  <Lock className="w-4 h-4 text-gold" aria-hidden />
+                <AccountHeading size="sm" icon={Lock}>
                   {t.account?.setPassword || "Set password"}
                 </AccountHeading>
                 <p className="text-xs text-stone mt-1">
@@ -286,11 +241,12 @@ export default function AccountSettings() {
               {t.account?.saveChanges || "Save Changes"}
             </Button>
 
-            {/* Delete Account Section */}
-            {user && <DeleteAccountSection userId={user.id} />}
+          </div></>}
+          <div data-card="deletion">
+            {gate.unavailable("deletion") ? <PageCardError title={t.deleteAccount.title} onRetry={retryPage} /> : user && <DeleteAccountSection userId={user.id} initialDecision={deletionDecision} /> }
           </div>
         </div>
-      )}
+      </PageDataBoundary>
     </AccountLayout>
   );
 }

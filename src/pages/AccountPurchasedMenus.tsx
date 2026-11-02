@@ -1,4 +1,6 @@
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
+import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
+import { usePageDataGate } from "@/hooks/usePageDataGate";
 import { useEffect, useState } from "react";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { Link, useNavigate } from "react-router-dom";
@@ -18,7 +20,6 @@ import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import {
@@ -43,11 +44,16 @@ export default function AccountPurchasedMenus() {
   const { refreshUsage } = useSubscription(user);
   const { data: purchases = [], isPending, isError, refetch } = usePurchasedMenus(user?.id);
   const refundQuery = useRefundEligibility(user?.id);
+  const gate = usePageDataGate(`purchases:${user?.id}`, [
+    { id: "purchases", pending: isPending, error: isError },
+    { id: "eligibility", pending: refundQuery.isPending, error: refundQuery.isError },
+  ], authLoading);
+  const retryPage = () => { gate.retry(); void Promise.all([refetch(), refundQuery.refetch()]); };
   const refundByPurchase = new Map(
     (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
   );
   const refundLine = (purchaseId: string) => {
-    if (refundQuery.isPending) return null;
+    if (gate.unavailable("eligibility")) return copy.refundReasons.unavailable;
     const pass = refundByPurchase.get(purchaseId);
     if (!pass) return copy.refundReasons.unavailable;
     return pass.eligible ? copy.refundEligible : copy.refundReasons[pass.reason];
@@ -292,27 +298,13 @@ export default function AccountPurchasedMenus() {
   return (
     <AccountLayout user={user} title={t.userMenu.purchasedMenus}>
       <Seo meta={ROUTE_SEO.accountPurchasedMenus} />
-      {isPending || authLoading ? (
-        <div role="status" className="flex items-center justify-center gap-2 py-16 text-stone">
-          <Loader2 className="w-6 h-6 animate-spin text-gold" />
-          <span className="sr-only">{t.common.loading}</span>
-        </div>
-      ) : isError ? (
-        <Alert variant="destructive">
-          <AlertDescription className="space-y-3">
-            <p>{copy.loadFailed}</p>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              {t.common.retry}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <div className="space-y-6">
+      <PageDataBoundary pending={gate.pending} layout="purchases">
+        <div className="space-y-6" data-testid="purchases-cards">
+          {gate.unavailable("purchases") ? <PageCardError onRetry={retryPage} /> : <>
+          {gate.unavailable("eligibility") && <PageCardError onRetry={retryPage} />}
+
           <AccountSection>
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-gold" />
-              <AccountHeading>{copy.activeTitle}</AccountHeading>
-            </div>
+            <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
             {active.length ? (
               <div className="divide-y divide-stone/10 text-sm">
                 {active.map((row) => renderRow(row, false))}
@@ -322,10 +314,7 @@ export default function AccountPurchasedMenus() {
             )}
           </AccountSection>
           <AccountSection>
-            <div className="flex items-center gap-2">
-              <Archive className="w-5 h-5 text-gold" />
-              <AccountHeading>{copy.deletedTitle}</AccountHeading>
-            </div>
+            <AccountHeading icon={Archive}>{copy.deletedTitle}</AccountHeading>
             <p className="text-sm text-muted-foreground">{copy.retentionNotice}</p>
             {deleted.length ? (
               <div className="divide-y divide-stone/10 text-sm">
@@ -337,17 +326,15 @@ export default function AccountPurchasedMenus() {
           </AccountSection>
           {revoked.length > 0 && (
             <AccountSection>
-              <div className="flex items-center gap-2">
-                <ReceiptText className="w-5 h-5 text-gold" />
-                <AccountHeading>{copy.refundedTitle}</AccountHeading>
-              </div>
+              <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
               <div className="divide-y divide-stone/10 text-sm">
                 {revoked.map(renderRevokedRow)}
               </div>
             </AccountSection>
           )}
+          </>}
         </div>
-      )}
+      </PageDataBoundary>
     </AccountLayout>
   );
 }

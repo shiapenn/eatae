@@ -1,13 +1,13 @@
 // Optimized from Version 1
 // Improve: Uses centralized useAuth hook and AppHeader component
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { formatDate } from "@/lib/localeFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Plus, Calendar, Users, Loader2, ChefHat, MapPin, Clock, BadgeCheck } from "lucide-react";
+import { Plus, Calendar, Users, ChefHat, MapPin, Clock, BadgeCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 import { CURRENCIES } from "@/types/menu";
@@ -17,6 +17,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { LegalFooter } from "@/components/legal";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
+import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
+import { usePageDataGate } from "@/hooks/usePageDataGate";
+import { usePaidMenuIds } from "@/hooks/useAccountPageData";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useQueryClient } from "@tanstack/react-query";
 import { purchasedMenusKey } from "@/hooks/usePurchasedMenus";
@@ -29,9 +32,15 @@ export default function MenuLibrary() {
   const { t, language } = useLanguage();
   const { refreshUsage } = useSubscription(user);
   const queryClient = useQueryClient();
-  const { data: menus = [], isPending: loading, isError: menusError } = useMenuLibrary(user?.id);
-  const [purchasedMenuIds, setPurchasedMenuIds] = useState<Set<string>>(new Set());
-  const [purchasesKnown, setPurchasesKnown] = useState(false);
+  const { data: menus = [], isPending: loading, isError: menusError, refetch } = useMenuLibrary(user?.id);
+  const purchases = usePaidMenuIds(user?.id);
+  const gate = usePageDataGate(`library:${user?.id}`, [
+    { id: "menus", pending: loading, error: menusError },
+    { id: "purchases", pending: purchases.isPending, error: purchases.isError },
+  ], authLoading);
+  const purchasedMenuIds = new Set(gate.unavailable("purchases") ? [] : purchases.data ?? []);
+  const purchasesKnown = !gate.unavailable("purchases");
+  const retryPage = () => { gate.retry(); void Promise.all([refetch(), purchases.refetch()]); };
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -39,34 +48,6 @@ export default function MenuLibrary() {
       navigate("/", { replace: true });
     }
   }, [user, authLoading, navigate]);
-
-  useEffect(() => {
-    let active = true;
-    setPurchasesKnown(false);
-    if (user)
-      void (async () => {
-        const { data, error } = await supabase
-          .from("menu_purchases")
-          .select("menu_id")
-          .eq("user_id", user.id)
-          .eq("status", "paid");
-        if (!active) return;
-        if (error) {
-          toast.error(t.messages.failedToLoadMenus);
-          return;
-        }
-        setPurchasedMenuIds(
-          new Set((data ?? []).flatMap((row) => (row.menu_id ? [row.menu_id] : [])))
-        );
-        setPurchasesKnown(true);
-      })();
-    return () => {
-      active = false;
-    };
-  }, [user, t.messages.failedToLoadMenus]);
-  useEffect(() => {
-    if (menusError) toast.error(t.messages.failedToLoadMenus);
-  }, [menusError, t.messages.failedToLoadMenus]);
 
   const handleDelete = async (id: string): Promise<boolean> => {
     if (!user) return false;
@@ -147,11 +128,9 @@ export default function MenuLibrary() {
             </Button>
           </div>
 
-          {loading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="w-8 h-8 animate-spin text-gold" />
-            </div>
-          ) : menus.length === 0 ? (
+          <PageDataBoundary pending={gate.pending} layout="library">
+          {gate.unavailable("purchases") && <PageCardError onRetry={retryPage} />}
+          {gate.unavailable("menus") ? <PageCardError onRetry={retryPage} /> : menus.length === 0 ? (
             <div className="text-center py-24 px-8">
               <div className="relative inline-block mb-8">
                 <div className="absolute inset-0 bg-gold/5 rounded-full blur-2xl scale-150" />
@@ -273,6 +252,7 @@ export default function MenuLibrary() {
               ))}
             </div>
           )}
+          </PageDataBoundary>
         </div>
       </div>
 
