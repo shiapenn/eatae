@@ -276,8 +276,13 @@ export default function CheckoutReturn() {
             {/* 4. FAILED / ERROR STATE */}
             {status === "failed" && (
               <div className="flex flex-col items-center gap-4 py-2">
+                {/* The page's single h1 carries the title for assistive tech; the visible
+                    notice title is decorative so the title is announced once, not twice. */}
                 <h1 className="sr-only">{copy.failedTitle}</h1>
-                <Notification variant="error" title={copy.failedTitle}>
+                <Notification
+                  variant="error"
+                  title={<span aria-hidden="true">{copy.failedTitle}</span>}
+                >
                   <p>{errorMessage || copy.failedBody}</p>
                   {referenceId && (
                     <p className="text-xs text-stone font-mono">
