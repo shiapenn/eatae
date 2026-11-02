@@ -8,6 +8,8 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { TierAvatarRing } from "@/components/TierAvatarRing";
 import { useAvatar } from "@/hooks/useAvatar";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchAccountPages } from "@/hooks/useAccountPageData";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +23,7 @@ interface UserDropdownProps {
 }
 
 export function UserDropdown({ user }: UserDropdownProps) {
+  const client = useQueryClient();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { avatarUrl, displayName, tier } = useAvatar(user);
@@ -33,7 +36,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
   };
 
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={(open) => { if (open) prefetchAccountPages(client, user); }}>
       <DropdownMenuTrigger
         aria-label={t.userMenu.account}
         className="flex items-center gap-1.5 outline-none"

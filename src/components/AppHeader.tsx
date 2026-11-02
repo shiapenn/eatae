@@ -7,6 +7,8 @@ import { User } from "@supabase/supabase-js";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserDropdown } from "@/components/UserDropdown";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchAccountPages } from "@/hooks/useAccountPageData";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
@@ -40,6 +42,7 @@ export function AppHeader({
   onMenuClick,
 }: AppHeaderProps) {
   const navigate = useNavigate();
+  const client = useQueryClient();
   const location = useLocation();
   const { t } = useLanguage();
   const isMobile = useIsMobile();
@@ -49,6 +52,7 @@ export function AppHeader({
 
   const handleMenuClick = () => {
     if (user) {
+      prefetchAccountPages(client, user);
       navigate("/menu");
     } else {
       toast.info(t.navigation.createAccountToViewMenus, {

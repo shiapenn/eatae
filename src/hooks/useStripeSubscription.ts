@@ -2,6 +2,8 @@
 // Handles Stripe checkout, subscription status, and customer portal
 
 import { useState, useCallback, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { pageQueryOptions } from "@/lib/pageData";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
@@ -34,6 +36,7 @@ interface StripeSubscriptionStatus {
 }
 
 interface UseStripeSubscriptionReturn {
+  statusLoading: boolean;
   isLoading: boolean;
   error: string | null;
   stripeStatus: StripeSubscriptionStatus | null;
@@ -67,6 +70,8 @@ interface UseStripeSubscriptionReturn {
 }
 
 export function useStripeSubscription(user: User | null): UseStripeSubscriptionReturn {
+  const client = useQueryClient();
+  const [statusLoading, setStatusLoading] = useState(Boolean(user));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeSubscriptionStatus | null>(null);
@@ -80,15 +85,20 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       return null;
     }
 
+    setStatusLoading(true);
     try {
       // Send the hydrated session token explicitly; a check made before the session is ready
       // would otherwise come back as an anonymous "free" answer and hide the real plan.
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) return null;
-      const { data, error: fnError } = await supabase.functions.invoke("check-subscription", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const { data, error: fnError } = await client.fetchQuery(pageQueryOptions(["stripe-status", user.id], async () => {
+        const result = await supabase.functions.invoke("check-subscription", {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (result.error || result.data?.error) throw result.error ?? new Error("billing_unavailable");
+        return result;
+      }));
 
       if (fnError || data?.error) {
         const message = await billingErrorMessage(
@@ -126,8 +136,15 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       setError(message);
       toast.error(message, { id: "billing-status-error" });
       return null;
+    } finally {
+      setStatusLoading(false);
     }
-  }, [user, errors, t.checkoutReturn.reference]);
+  }, [user, errors, t.checkoutReturn.reference, client]);
+
+  const refreshSubscription = useCallback(async () => {
+    await client.invalidateQueries({ queryKey: ["stripe-status", user?.id], refetchType: "none" });
+    return checkSubscription();
+  }, [client, user?.id, checkSubscription]);
 
   // Check subscription on mount and when user changes
   useEffect(() => {
@@ -368,11 +385,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   );
 
   return {
+    statusLoading,
     isLoading,
     error,
     stripeStatus,
     createCheckout,
-    checkSubscription,
+    checkSubscription: refreshSubscription,
     openCustomerPortal,
     resumeSubscription,
     savePaymentContext,
