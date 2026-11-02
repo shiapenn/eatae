@@ -20,7 +20,14 @@ const NotFound = () => {
       <Seo meta={ROUTE_SEO.notFound} />
       <div className="flex min-h-screen min-h-screen-dvh items-center justify-center bg-muted">
         <div className="w-full max-w-4xl px-4 sm:px-6">
-          <EmptyState title={<h1>{t.emptyStates.pageNotFound}</h1>} action={<Button variant="hero" size="sm" asChild><Link to="/">{t.emptyStates.returnHome}</Link></Button>}>
+          <EmptyState
+            title={<h1>{t.emptyStates.pageNotFound}</h1>}
+            action={
+              <Button variant="hero" size="sm" asChild>
+                <Link to="/">{t.emptyStates.returnHome}</Link>
+              </Button>
+            }
+          >
             {t.emptyStates.pageNotFoundDescription}
           </EmptyState>
         </div>

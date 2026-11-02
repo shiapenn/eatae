@@ -14,17 +14,17 @@ Absence of content/results is not feedback: use `EmptyState` from `src/component
 
 Audit: migrated eight existing empty presentations (five info notifications, the missing-menu info notification, the feedback table cell and the missing-page wrapper), aligned the unused CommandEmpty primitive, and filled three previously silent admin empty branches. Current source has 12 EmptyState consumers (11 active sites + unused CommandEmpty) and 28 genuine Notification sites (27 retained, plus the admin purchase read error separated from absence). Settings/Billing refund sections intentionally remain absent when there are no records, not extra cards. Location/seasonal pickers omit unavailable suggestions/options and had no empty-message box; no features added.
 
-| File | Empty-state EN text (ZH equivalent in locale resources) |
-| --- | --- |
-| src/pages/AccountPurchasedMenus.tsx | No active purchased menus yet.; No deleted purchased menus. |
-| src/pages/MenuLibrary.tsx | Your menu collection is empty; Create your first menu to start your collection. |
-| src/pages/MenuView.tsx | Menu not found; This menu may have been deleted or the link is invalid. |
-| src/pages/NotFound.tsx | Page not found; This page does not exist or the link is invalid. |
-| src/pages/admin/toolkits/Purchases.tsx | No purchases recorded yet.; No matching results. |
-| src/pages/admin/toolkits/Monetization.tsx | No settings changes yet.; No settings yet.; No matching results. |
+| File                                            | Empty-state EN text (ZH equivalent in locale resources)                                         |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| src/pages/AccountPurchasedMenus.tsx             | No active purchased menus yet.; No deleted purchased menus.                                     |
+| src/pages/MenuLibrary.tsx                       | Your menu collection is empty; Create your first menu to start your collection.                 |
+| src/pages/MenuView.tsx                          | Menu not found; This menu may have been deleted or the link is invalid.                         |
+| src/pages/NotFound.tsx                          | Page not found; This page does not exist or the link is invalid.                                |
+| src/pages/admin/toolkits/Purchases.tsx          | No purchases recorded yet.; No matching results.                                                |
+| src/pages/admin/toolkits/Monetization.tsx       | No settings changes yet.; No settings yet.; No matching results.                                |
 | src/pages/admin/toolkits/MenuFeedbackReview.tsx | No menu feedback yet.; No matching results. (previously reused “Your menu collection is empty”) |
-| src/pages/admin/toolkits/Options.tsx | No options yet.; No matching results.; No option policy changes yet. (previously silent) |
-| src/components/ui/command.tsx | Localized caller content; currently unused. |
+| src/pages/admin/toolkits/Options.tsx            | No options yet.; No matching results.; No option policy changes yet. (previously silent)        |
+| src/components/ui/command.tsx                   | Localized caller content; currently unused.                                                     |
 
 Purchased refund facts: read-only Cloud row “Frost and Hearth” is refunded, paid USD 299 cents, refund amount NULL, updated November 1 05:40:24 UTC. Amount-column migration 0027 has repository SHA256 `4fab987a90c49ffae8453ea9cca1d1886f483b5515071ab578d55d80ead77ed9`, matching Cloud journal entry 28 applied November 1 11:06:57 UTC: this refund predates amount tracking. The live purchase schema has no refund timestamp. Never call created_at/updated_at a refund date or backfill guesses. UI renders finite stored refund cents (including zero) and an explicit valid refund timestamp if supplied, independently; current joined transport deliberately cannot supply a date. Tests cover stored/missing/malformed/disputed values and both locales. No schema/backend/data changes authorized or made.
 
