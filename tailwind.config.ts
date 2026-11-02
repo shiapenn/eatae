@@ -161,6 +161,9 @@ export default {
       minHeight: {
         "screen-dvh": "100dvh",
       },
+      transitionProperty: {
+        control: "background-color, color, opacity, transform",
+      },
       transitionDuration: {
         fast: "var(--duration-fast)",
         DEFAULT: "var(--duration-base)",

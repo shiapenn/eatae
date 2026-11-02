@@ -262,7 +262,7 @@ export function EquipmentAccordion({
                             key={`custom-${category.id}-${entry}`}
                             type="button"
                             onClick={() => removeCustom(category.id, entry)}
-                            className={cn(chipBase, "bg-charcoal text-ivory border-charcoal")}
+                            className={chipVariants({ selected: true })}
                           >
                             {entry}
                             <X className="w-3 h-3" />
