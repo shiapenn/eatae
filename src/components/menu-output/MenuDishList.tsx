@@ -32,7 +32,7 @@ export function MenuDishList({
       {dishes.map((dish, index) => (
         <article
           key={index}
-          className={cn("group relative opacity-0 animate-fade-up", `stagger-${index + 2}`)}
+          className="group relative"
           onMouseEnter={() => setHoveredDish(index)}
           onMouseLeave={() => setHoveredDish(null)}
         >
