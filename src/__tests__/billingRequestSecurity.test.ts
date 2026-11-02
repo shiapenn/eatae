@@ -134,7 +134,7 @@ describe("billing endpoint safeguards", () => {
         const data = await response.json();
         expect(data).toMatchObject({
           code: "billing_unavailable",
-          version: endpoint === "check-subscription" ? "phase10-v8" : "phase10-v7",
+          version: endpoint === "check-subscription" ? "phase10-v10" : "phase10-v7",
         });
         expect(data.reference).toMatch(/^[A-Z0-9]{10}$/);
         expect(JSON.stringify(data)).not.toMatch(/private|secret|non-2xx/);

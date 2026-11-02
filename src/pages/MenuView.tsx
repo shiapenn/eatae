@@ -277,25 +277,8 @@ export default function MenuView() {
               />
             ) : (
               <>
-                <h1 className="text-2xl font-serif text-charcoal">
-                  {error === "unavailable" || gate.unavailable("menu")
-                    ? t.menuView.unavailable
-                    : t.menuView.notFound}
-                </h1>
-                <p className="text-stone max-w-md">
-                  {gate.unavailable("menu")
-                    ? t.billing.errors.generic
-                    : error !== "unavailable"
-                      ? t.menuView.notFoundDescription
-                      : failure?.transport
-                        ? t.menuView.connectionFailed
-                        : t.menuView.unavailableDescription}
-                </p>
-                {error === "unavailable" && failure?.reference && (
-                  <p data-testid="menu-error-reference" className="text-xs text-muted-foreground">
-                    {t.menuView.reference.replace("{{ref}}", failure.reference)}
-                  </p>
-                )}
+                <h1 className="text-2xl font-serif text-charcoal">{t.menuView.notFound}</h1>
+                <Notification variant="info">{t.menuView.notFoundDescription}</Notification>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <Button
                     data-testid="back-to-library"
