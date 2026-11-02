@@ -3,6 +3,13 @@
  * refund record). Runs the real fulfillment/refund/resume/deletion logic over an in-memory
  * database and a fake Stripe; no network. */
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import * as refundModule from "../../supabase/functions/_shared/payments/subscription-refund";
+import * as stateModule from "../../supabase/functions/_shared/payments/subscription-state";
+import * as reconcileModule from "../../supabase/functions/_shared/payments/subscription-reconcile";
+import { stripeRefundDeps } from "../../supabase/functions/_shared/payments/stripe-refund-deps";
 import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment";
 import {
   ensureRefundedSubscriptionCanceled,
@@ -581,4 +588,56 @@ describe("missed subscription refund recovery", () => {
     expect(db.tables.subscriptions[0].tier).toBe("free");
     expect(db.tables.subscription_refunds[0].stripe_cancel_status).toBe("failed");
   });
+
+  for (const scenario of ["refunded", "read fails paid", "read fails free"] as const)
+    it(`actual check-subscription handler: ${scenario}`, async () => {
+      const db = fakeDb({ subscriptions: [scenario === "read fails free" ? { ...paidRow(), tier: "free" } : paidRow()] });
+      const cancel = vi.fn(async () => ({ ...sub(), status: "canceled" }));
+      const payments = vi.fn(async () => {
+        if (scenario !== "refunded") throw new Error("Stripe read unavailable");
+        return { data: [{ status: "paid", payment: { payment_intent: { latest_charge: charge() } } }] };
+      });
+      const sdk = {
+        customers: { list: vi.fn(async () => ({ data: [{ id: "cus_1" }] })) },
+        subscriptions: { list: vi.fn(async () => ({ data: [sub()] })), cancel, retrieve: vi.fn() },
+        invoicePayments: { list: payments },
+      };
+      let handler: ((request: Request) => Promise<Response>) | undefined;
+      const source = ts.transpileModule(readFileSync("supabase/functions/check-subscription/index.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      runInNewContext(source, {
+        exports: {}, Request, Response, console: { log: vi.fn() }, Deno: { env: { get: () => "synthetic" } },
+        require: (path: string) => {
+          if (path.includes("http/server")) return { serve: (fn: typeof handler) => { handler = fn; } };
+          if (path.includes("stripe@")) return { default: function () { return sdk; } };
+          if (path.includes("supabase-js")) return { createClient: () => ({ ...db, auth: { getUser: async () => ({ data: { user: { id: USER, email: "test@example.test" } }, error: null }) } }) };
+          if (path.includes("cors")) return { buildCorsHeaders: () => ({}) };
+          if (path.includes("subscription-refund")) return refundModule;
+          if (path.includes("subscription-reconcile")) return reconcileModule;
+          if (path.includes("subscription-state")) return stateModule;
+          if (path.includes("stripe-refund-deps")) return { stripeRefundDeps };
+          if (path.includes("billing-settings")) return { loadBillingSettings: async () => ({ products: new Map([["prod_home", "home_chef"]]) }) };
+          return {};
+        },
+      });
+      if (!handler) throw new Error("handler not registered");
+      const response = await handler(new Request("https://eatae.xyz", { method: "POST", headers: { Authorization: "Bearer synthetic" }, body: "{}" }));
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result.tier).toBe(scenario === "read fails paid" ? "home_chef" : "free");
+      expect(payments).toHaveBeenCalledTimes(1);
+      expect(sdk.subscriptions.retrieve).not.toHaveBeenCalled();
+      if (scenario === "refunded") {
+        expect(cancel).toHaveBeenCalledExactlyOnceWith("sub_1", { prorate: false, invoice_now: false });
+        expect(result.refunded).toBe(true);
+        expect(db.tables.subscription_refunds).toHaveLength(1);
+      } else {
+        expect(result.refundCheck).toBe("unavailable");
+        expect(result.reference).toMatch(/^[A-Z0-9]{10}$/);
+        expect(cancel).not.toHaveBeenCalled();
+        expect(db.tables.subscriptions[0].tier).toBe(scenario === "read fails paid" ? "home_chef" : "free");
+        expect(db.rpc).not.toHaveBeenCalled();
+      }
+      errors.mockRestore();
+    });
 });
