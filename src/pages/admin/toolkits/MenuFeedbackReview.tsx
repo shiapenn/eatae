@@ -1,5 +1,6 @@
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
+import { AdminTableSkeleton, AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 /**
  * Admin Menu Feedback Review
  *
@@ -31,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { Download, Search, ThumbsUp, ThumbsDown, Loader2, ExternalLink } from "lucide-react";
+import { Download, Search, ThumbsUp, ThumbsDown, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAdminLanguage } from "@/hooks/useAdminLanguage";
@@ -190,7 +191,7 @@ export default function MenuFeedbackReview() {
     thumbsDown: feedbackData.filter((f) => f.rating === "down").length,
   };
 
-  if (!copy) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
+  if (!copy) return <AdminToolkitSkeleton />;
   return (
     <AdminLayout title={copy.feedbackReview}>
       {/* Error State */}
@@ -265,9 +266,7 @@ export default function MenuFeedbackReview() {
 
       {/* Table */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
+        <AdminTableSkeleton />
       ) : (
         <div className="border border-border rounded-lg overflow-hidden">
           <Table>

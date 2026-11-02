@@ -13,6 +13,7 @@
 //   wrapper that renders the same HTML used for capture so the preview is
 //   true WYSIWYG.
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { optionTileVariants } from "@/components/ui/chip";
 import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -345,10 +346,8 @@ export function ExportPdfDialog({
                         key={template.id}
                         onClick={() => setSelectedTemplate(template.id)}
                         className={cn(
-                          "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
-                          selectedTemplate === template.id
-                            ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                            : "border-border hover:border-gold/50 hover:bg-muted/50 active:border-gold/50 active:bg-muted/50"
+                          "flex-shrink-0 w-28 p-2",
+                          optionTileVariants({ selected: selectedTemplate === template.id })
                         )}
                       >
                         <div
@@ -374,10 +373,8 @@ export function ExportPdfDialog({
                       key={template.id}
                       onClick={() => setSelectedTemplate(template.id)}
                       className={cn(
-                        "w-full p-3 rounded-lg border text-left transition-all",
-                        selectedTemplate === template.id
-                          ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                          : "border-border hover:border-gold/50 hover:bg-muted/50 active:border-gold/50 active:bg-muted/50"
+                        "w-full p-3",
+                        optionTileVariants({ selected: selectedTemplate === template.id })
                       )}
                     >
                       <div

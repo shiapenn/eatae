@@ -9,6 +9,7 @@
 // - PDF/JPG capture: `src/lib/pdf/pdfExporter.ts`.
 // - Export orchestration lives in `src/hooks/useAdminExport.ts`.
 import { useState, useEffect } from "react";
+import { optionTileVariants } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -169,10 +170,10 @@ export function AdminExportDialog({
                                   type="button"
                                   onClick={() => setSelectedTemplate(template.id)}
                                   className={cn(
-                                    "flex-shrink-0 w-28 p-2 rounded-lg border text-left transition-all",
-                                    selectedTemplate === template.id
-                                      ? "border-gold ring-2 ring-gold/20 bg-gold/5"
-                                      : "border-border hover:border-gold/50 hover:bg-muted/50 active:border-gold/50 active:bg-muted/50"
+                                    "flex-shrink-0 w-28 p-2",
+                                    optionTileVariants({
+                                      selected: selectedTemplate === template.id,
+                                    })
                                   )}
                                 >
                                   <div

@@ -586,3 +586,6 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - Cancellation-scheduled card shows only "Resume subscription" (shared `hero` black primary) plus one hint; disabled Change Plan removed.
 - Plan/cancellation/checkout-return copy moved to EN/ZH locales; limits filled from `USAGE_LIMITS`, prices/savings from `TIER_CONFIGS` (USD, Intl), dates via Intl. Fixed wrong "$25/year" savings and hardcoded `en-US` date in the cancellation dialog; `bg-white` card and undefined `bg-cream` on checkout return.
 - New guard `billingUiConsistency.test.tsx`; seed snapshot regenerated (copy keys only, nothing applied to hosted settings). No backend/migration/function changes. Main commit/CI UNVERIFIED.
+
+## 2026-11-02 UI consolidation (C-01–C-11)
+- Frontend only: canonical outline border (`border-input`), breathing removed, motion tokens, shared chips, layout-sourced skeletons (menu, library, admin), sentence-case EN labels and "Log in". Unit 1020 passed/7 skipped; DB 237 checks; published once. Settings-backed pricing/upgrade labels keep title case until a live settings update. Commit UNVERIFIED pending sync.

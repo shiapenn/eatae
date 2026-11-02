@@ -1276,5 +1276,9 @@
     "unlockSaved": "在已存菜单中解锁",
     "createFirst": "生成菜单并体验",
     "subscriptionsClosed": "会员订阅暂停接受新注册。免费功能与单份菜单通行证（À la Carte）正常提供服务。"
+  },
+  "accountActions": {
+    "changePlan": "更改计划",
+    "cancelSubscription": "取消订阅"
   }
 }

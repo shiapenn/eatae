@@ -166,7 +166,7 @@ export function AuthModal({
           <Button
             variant="outline"
             size="lg"
-            className="w-full h-12 border-stone/20 hover:border-gold active:border-gold/70 hover:bg-gold/5 active:bg-gold/10 font-serif"
+            className="w-full h-12 font-serif"
             onClick={handleGoogleAuth}
             disabled={loading}
           >
@@ -214,7 +214,7 @@ export function AuthModal({
                   placeholder={t.auth.emailPlaceholder}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="h-12 bg-ivory"
                   disabled={loading || checkingEmail}
                   autoComplete="email"
                   autoFocus

@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { chipVariants } from "@/components/ui/chip";
 import { X, Heart, ChevronDown, ChevronRight } from "lucide-react";
 import { Notification } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -161,7 +162,7 @@ export function PreferencesAccordion({
         </span>
         <ChevronDown
           className={cn(
-            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            "w-4 h-4 text-stone ml-auto transition-transform duration-fast",
             expanded && "rotate-180"
           )}
         />
@@ -252,13 +253,7 @@ export function PreferencesAccordion({
                             role={isSingle ? "radio" : undefined}
                             aria-checked={isSingle ? isSelected : undefined}
                             aria-pressed={!isSingle ? isSelected : undefined}
-                            className={cn(
-                              "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5",
-                              isSelected
-                                ? "bg-charcoal text-ivory border-charcoal"
-                                : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
-                              isDisabled && "opacity-40 cursor-not-allowed hover:border-stone/30"
-                            )}
+                            className={chipVariants({ selected: isSelected })}
                           >
                             {getLabel(item.id)}
                             {hasWarning && !isDisabled && (

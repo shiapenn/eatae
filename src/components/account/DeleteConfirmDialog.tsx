@@ -60,7 +60,7 @@ export function DeleteConfirmDialog({
                 {t.deleteAccount?.deleting || "Deleting..."}
               </>
             ) : (
-              t.deleteAccount?.confirmButton || "Confirm Deletion"
+              t.deleteAccount?.confirmButton || "Confirm deletion"
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

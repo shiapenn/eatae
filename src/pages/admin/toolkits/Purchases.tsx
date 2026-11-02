@@ -1,5 +1,6 @@
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
+import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 /**
  * Purchases Ledger Toolkit (Phase 7).
  *
@@ -13,7 +14,7 @@ import { useState } from "react";
 import { formatDate, formatMoney } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { RefreshCw, Loader2, ExternalLink } from "lucide-react";
+import { RefreshCw, ExternalLink } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,7 +76,7 @@ export default function PurchasesToolkit() {
     retry: false,
   });
 
-  if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
+  if (!t) return <AdminToolkitSkeleton />;
 
   const purchases = query.data ?? [];
   const filtered = purchases.filter((row) => {

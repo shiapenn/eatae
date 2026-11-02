@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { EmptyState } from "@/components/EmptyState";
 import { formatDate } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
@@ -125,7 +126,7 @@ export default function OptionsToolkit() {
     retry: false,
   });
 
-  if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
+  if (!t) return <AdminToolkitSkeleton />;
 
   const catalog = query.data?.catalog ?? [];
   const versions = query.data?.versions ?? [];

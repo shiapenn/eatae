@@ -116,7 +116,7 @@ export function DeleteFeedbackDialog({
                   value={otherFeedback}
                   onChange={(e) => onOtherFeedbackChange(e.target.value)}
                   placeholder={t.deleteAccount?.feedbackOtherPlaceholder || "Tell us more..."}
-                  className="ml-7 h-10 w-full max-w-[calc(100%-1.75rem)] bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="ml-7 h-10 w-full max-w-[calc(100%-1.75rem)] bg-ivory"
                   maxLength={300}
                 />
               )}
@@ -129,7 +129,7 @@ export function DeleteFeedbackDialog({
             {t.common?.cancel || "Cancel"}
           </Button>
           <Button variant="destructive" onClick={onContinue}>
-            {t.deleteAccount?.continueToDelete || "Continue to Deletion"}
+            {t.deleteAccount?.continueToDelete || "Continue to deletion"}
           </Button>
         </DialogFooter>
       </DialogContent>

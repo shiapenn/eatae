@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/EmptyState";
 // Improve: Uses centralized useAuth hook and AppHeader component
 
 import { useEffect } from "react";
+import { LIBRARY } from "@/components/layout/pageLayouts";
 import { formatDate } from "@/lib/localeFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -183,11 +184,14 @@ export default function MenuLibrary() {
                 {t.library.emptyDescription}
               </EmptyState>
             ) : (
-              <div className="grid gap-3 sm:gap-4">
+              <div className={LIBRARY.grid}>
                 {menus.map((menu) => (
                   <div
                     key={menu.id}
-                    className="group bg-card rounded-lg border border-stone/10 p-3 sm:p-6 hover:border-gold/30 transition-colors relative"
+                    className={cn(
+                      LIBRARY.card,
+                      "transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
+                    )}
                   >
                     <div className="flex flex-col gap-2 sm:gap-4">
                       {/* Top: Title, Badge, and Delete */}
@@ -265,7 +269,7 @@ export default function MenuLibrary() {
                       {/* Bottom: Details button and Created at */}
                       <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-stone/10">
                         <Button
-                          variant="minimal"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleView(menu)}
                           className="text-xs sm:text-sm h-8"

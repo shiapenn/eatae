@@ -59,7 +59,6 @@ describe("notification standard", () => {
     for (const file of [
       "src/components/ui/alert.tsx",
       "src/components/ui/sonner.tsx",
-      "src/components/ui/toast.tsx",
       "src/components/auth/AuthEmailNotice.tsx",
     ]) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(

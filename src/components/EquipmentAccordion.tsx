@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
+import { chipVariants } from "@/components/ui/chip";
 import { ChefHat, ChevronDown, ChevronRight, Crown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -51,9 +52,6 @@ interface EquipmentAccordionProps {
   selectedPreferences?: string[];
   diningDate?: string;
 }
-
-/** Shared chip class — keeps EquipmentAccordion + PreferencesAccordion in lockstep. */
-const chipBase = "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5";
 
 export function EquipmentAccordion({
   selectedDevices,
@@ -158,7 +156,7 @@ export function EquipmentAccordion({
         </span>
         <ChevronDown
           className={cn(
-            "w-4 h-4 text-stone ml-auto transition-transform duration-200",
+            "w-4 h-4 text-stone ml-auto transition-transform duration-fast",
             expanded && "rotate-180"
           )}
         />
@@ -228,14 +226,7 @@ export function EquipmentAccordion({
                                   type="button"
                                   disabled={isDisabled}
                                   onClick={() => toggleDevice(m.id)}
-                                  className={cn(
-                                    chipBase,
-                                    isSelected
-                                      ? "bg-charcoal text-ivory border-charcoal"
-                                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold",
-                                    isDisabled &&
-                                      "opacity-40 cursor-not-allowed hover:border-stone/30"
-                                  )}
+                                  className={chipVariants({ selected: isSelected })}
                                   aria-pressed={isSelected}
                                 >
                                   {m.isPremium && <Crown className="w-3 h-3 text-gold" />}
@@ -270,7 +261,7 @@ export function EquipmentAccordion({
                             key={`custom-${category.id}-${entry}`}
                             type="button"
                             onClick={() => removeCustom(category.id, entry)}
-                            className={cn(chipBase, "bg-charcoal text-ivory border-charcoal")}
+                            className={chipVariants({ selected: true })}
                           >
                             {entry}
                             <X className="w-3 h-3" />

@@ -101,10 +101,7 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
                 setError(null);
               }}
             >
-              <SelectTrigger
-                id="birth-year"
-                className="h-12 bg-background border-border focus:border-primary"
-              >
+              <SelectTrigger id="birth-year" className="h-12 bg-background">
                 <SelectValue placeholder={t.legal.selectBirthYear} />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">

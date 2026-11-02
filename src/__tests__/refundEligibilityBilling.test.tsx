@@ -82,7 +82,7 @@ describe("AccountBilling feeds the backend subscription result to the dialog", (
     );
     expect(mocks.rpc).not.toHaveBeenCalled();
     const cancel = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === en.cancellation.title
+      (b) => b.textContent === en.accountActions.cancelSubscription
     );
     await act(async () => cancel?.click());
     await act(async () => {

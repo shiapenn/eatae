@@ -1,6 +1,7 @@
 /** ## Modification Guide: shared page skeleton/error slots; layout sizes are semantic presets.
  * All page shells stay mounted. Text comes from lazy locales; reduced motion disables pulsing. */
 import type { ReactNode } from "react";
+import { MenuDetailSkeleton, MenuGridSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notification } from "@/components/ui/alert";
@@ -31,6 +32,8 @@ const heights = {
 
 export function PageSkeleton({ layout }: { layout: PageLayout }) {
   const { t } = useLanguage();
+  if (layout === "library") return <MenuGridSkeleton />;
+  if (layout === "menu") return <MenuDetailSkeleton />;
   return (
     <div
       role="status"

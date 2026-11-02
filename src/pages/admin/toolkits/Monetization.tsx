@@ -1,5 +1,6 @@
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
+import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 /**
  * ## Modification Guide
  * Design: existing Table/Tabs/Badge/Dialog/Button and semantic tokens only.
@@ -69,7 +70,7 @@ export default function Monetization() {
   const [busy, setBusy] = useState(false);
   const [expectedVersion, setExpectedVersion] = useState<number | null>(null);
   const [conflicted, setConflicted] = useState(false);
-  if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />;
+  if (!t) return <AdminToolkitSkeleton />;
   const settings = query.data?.settings ?? [];
   const filteredSettings = settings.filter((row) => row.key.includes(filter));
   const index = new Map(settings.map((row) => [row.key, row]));

@@ -257,3 +257,22 @@ svg.text-primary {
 ::selection {
   background: hsl(var(--brand-gold-500) / 0.3);
 }
+
+/* Reduced motion: looping/attention animations stop; entrance animations land at their end
+   state; progress spinners slow down (still signal activity). Input caret is exempt. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-pulse-soft,
+  .animate-shimmer,
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-accordion-down,
+  .animate-accordion-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .animate-spin {
+    animation-duration: 2s !important;
+  }
+}

@@ -30,7 +30,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
 import { quietPageRead } from "@/lib/pageData";
-import { PageSkeleton, PageFailure } from "@/components/PageDataBoundary";
+import { PageFailure } from "@/components/PageDataBoundary";
+import { MenuDetailSkeleton } from "@/components/skeletons/LayoutSkeletons";
+import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
@@ -241,8 +243,8 @@ export default function MenuView() {
           showAuthButtons={true}
           onMenuClick={() => openAuthModal("signup")}
         />
-        <div className="flex-1 pt-28 pb-12 px-4 sm:px-6 max-w-4xl w-full mx-auto">
-          <PageSkeleton layout="menu" />
+        <div className={MENU_VIEW.page}>
+          <MenuDetailSkeleton />
         </div>
         <LegalFooter />
       </main>
@@ -305,7 +307,7 @@ export default function MenuView() {
   }
 
   return (
-    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col transition-colors duration-500">
+    <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col transition-colors duration-slow">
       {/* noindex: shared menus are access-by-link personal documents. Link-preview
           bots get real og:* tags from the `menu-og` edge function instead. */}
       <Seo
@@ -327,7 +329,7 @@ export default function MenuView() {
         onMenuClick={() => openAuthModal("signup")}
       />
 
-      <div className="flex-1 flex flex-col pt-16">
+      <div className={MENU_VIEW.page}>
         <MenuOutput
           menu={menuRecord.menu_data}
           input={
@@ -407,7 +409,7 @@ export default function MenuView() {
                     window.scrollTo({ top: 380, behavior: "smooth" });
                   }}
                 >
-                  {language === "zh" ? "查看完整食谱" : "View Full Recipes"}
+                  {language === "zh" ? "查看完整食谱" : "View full recipes"}
                 </Button>
               </div>
             </div>

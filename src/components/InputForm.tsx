@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 
 import { Calendar as CalendarIcon, Users, Leaf, Globe, Coins, Banknote } from "lucide-react";
+import { chipVariants } from "@/components/ui/chip";
 import { format, parseISO } from "date-fns";
 import { formatDate } from "@/lib/localeFormat";
 import { Calendar } from "@/components/ui/calendar";
@@ -246,7 +247,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
         <div className="flex items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-12">
           <div
             className={cn(
-              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-control",
               step >= 1 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
@@ -254,13 +255,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
           </div>
           <div
             className={cn(
-              "w-8 sm:w-12 h-px transition-all",
+              "w-8 sm:w-12 h-px transition-colors duration-base motion-reduce:transition-none",
               step >= 2 ? "bg-charcoal" : "bg-stone-light"
             )}
           />
           <div
             className={cn(
-              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all",
+              "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm font-medium transition-control",
               step >= 2 ? "bg-charcoal text-ivory" : "bg-stone-light text-stone"
             )}
           >
@@ -303,7 +304,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                       <Button
                         variant="outline"
                         className={cn(
-                          "h-12 w-full justify-start text-left font-normal bg-ivory border-stone/20 hover:bg-ivory hover:border-gold focus:border-gold focus:ring-gold/20 text-charcoal",
+                          "h-12 w-full justify-start text-left font-normal bg-ivory hover:bg-ivory text-charcoal",
                           !input.date && "text-stone"
                         )}
                       >
@@ -342,7 +343,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   onBlur={() => {
                     if (input.persons < 1) setInput((prev) => ({ ...prev, persons: 1 }));
                   }}
-                  className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                  className="h-12 bg-ivory"
                 />
               </div>
             </div>
@@ -375,7 +376,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                       if (input.budget > config.max)
                         setInput((prev) => ({ ...prev, budget: config.max }));
                     }}
-                    className="h-12 pl-[3.75rem] pr-3 w-full text-right tabular-nums bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    className="h-12 pl-[3.75rem] pr-3 w-full text-right tabular-nums bg-ivory"
                   />
                 </div>
               </div>
@@ -388,7 +389,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                   value={input.currency}
                   onValueChange={(v) => setInput((prev) => ({ ...prev, currency: v }))}
                 >
-                  <SelectTrigger className="h-12 w-full bg-ivory border-stone/20 text-charcoal focus:border-gold focus:ring-gold/20">
+                  <SelectTrigger className="h-12 w-full bg-ivory text-charcoal">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
@@ -439,7 +440,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 onChange={(e) =>
                   setInput((prev) => ({ ...prev, specialIngredient: e.target.value }))
                 }
-                className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                className="h-12 bg-ivory"
               />
             </div>
 
@@ -480,12 +481,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                         language: lang.code as MenuInput["language"],
                       }))
                     }
-                    className={cn(
-                      "px-3 py-1.5 text-sm rounded-full border transition-all",
-                      input.language === lang.code
-                        ? "bg-charcoal text-ivory border-charcoal"
-                        : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                    )}
+                    className={chipVariants({ selected: input.language === lang.code })}
                   >
                     {t.menuLanguages[lang.code as keyof typeof t.menuLanguages]}
                   </button>
@@ -502,7 +498,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
 
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
               <Button
-                variant="minimal"
+                variant="outline"
                 size="lg"
                 onClick={() => setStep(1)}
                 className="font-serif order-2 sm:order-1 h-12 md:h-14"

@@ -185,8 +185,8 @@ describe("Billing plan card by subscription state", () => {
           await render();
           expect(card().dataset.state).toBe(name);
           const status = container.querySelector('[data-testid="plan-status"]')?.textContent ?? "";
-          const cancel = button(t.cancellation.title);
-          const change = button(t.changePlan.title);
+          const cancel = button(t.accountActions.cancelSubscription);
+          const change = button(t.accountActions.changePlan);
           const resume = button(t.billing.resume);
           expect(card().textContent).not.toMatch(/\{\w+\}/);
           if (name === "renewing") {
@@ -251,9 +251,9 @@ describe("Billing plan card by subscription state", () => {
           expect(card().dataset.state).toBe("ended");
           expect(card().textContent).toContain(t.pricing.tiers.free);
           expect(container.querySelector('[data-testid="plan-status"]')).toBeNull();
-          expect(button(t.cancellation.title)).toBeUndefined();
+          expect(button(t.accountActions.cancelSubscription)).toBeUndefined();
           expect(button(t.billing.resume)).toBeUndefined();
-          expect(button(t.changePlan.title)).toBeUndefined();
+          expect(button(t.accountActions.changePlan)).toBeUndefined();
           expect(button(t.billing.reactivate)?.disabled).toBe(false);
           const record = container.querySelector(
             '[data-testid="subscription-refund-record"]'
@@ -294,7 +294,7 @@ describe("Billing plan card by subscription state", () => {
     mocks.subscription = STATES.renewing.row;
     mocks.stripeStatus = null;
     await render();
-    await act(async () => button(en.cancellation.title)!.click());
+    await act(async () => button(en.accountActions.cancelSubscription)!.click());
     await act(async () =>
       (container.querySelector('[data-testid="confirm-cancel"]') as HTMLButtonElement).click()
     );
@@ -313,7 +313,7 @@ describe("Billing plan card by subscription state", () => {
     const status = container.querySelector('[data-testid="plan-status"]')?.textContent ?? "";
     expect(status).toContain(en.billing.updating);
     expect(status).not.toContain(en.billing.nextRenewal);
-    expect(button(en.cancellation.title)).toBeUndefined();
+    expect(button(en.accountActions.cancelSubscription)).toBeUndefined();
   });
   // Card order in every state: notices, Current plan, Usage this week, Refund records.
   const ORDER_STATES = ["renewing", "cancel_scheduled", "ended", "past_due", "refunded"] as const;
