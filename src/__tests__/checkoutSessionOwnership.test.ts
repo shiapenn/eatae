@@ -95,7 +95,12 @@ function load(name: string): Handler {
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
       if (id.includes("http/server")) return { serve: (fn: Handler) => void (handler = fn) };
-      if (id.includes("stripe@")) return { default: () => stripe };
+      if (id.includes("stripe@"))
+        return {
+          default: function () {
+            return stripe;
+          },
+        };
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.includes("cors")) return { buildCorsHeaders: () => ({}), resolveOrigin: () => "" };
       if (id.includes("billing-request")) return billingRequest;
