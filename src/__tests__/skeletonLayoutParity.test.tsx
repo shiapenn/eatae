@@ -33,7 +33,9 @@ describe("menu detail skeleton parity", () => {
     expect(cls(host.querySelector('[data-skeleton-slot="header"]'))).toBe(MENU_VIEW.header);
     expect(MENU_VIEW.header).toContain("text-center");
     expect(cls(host.querySelector('[data-skeleton-slot="meta"]'))).toBe(MENU_VIEW.meta);
-    expect(cls(host.querySelector('[data-skeleton-slot="manifesto"]'))).toBe(MENU_VIEW.manifestoWrap);
+    expect(cls(host.querySelector('[data-skeleton-slot="manifesto"]'))).toBe(
+      MENU_VIEW.manifestoWrap
+    );
     expect(cls(host.querySelector('[data-skeleton-slot="dishes"]'))).toBe(MENU_VIEW.dishList);
     // unboxed: no account-style bordered cards inside the menu skeleton
     expect(host.querySelector(".rounded-lg.border")).toBeNull();
@@ -63,7 +65,9 @@ describe("menu library skeleton parity", () => {
     const lib = read("src/pages/MenuLibrary.tsx");
     expect(lib).toContain("className={LIBRARY.grid}");
     expect(lib).toContain("LIBRARY.card");
-    expect(read("src/components/PageDataBoundary.tsx")).toMatch(/layout === "library"\) return <MenuGridSkeleton/);
+    expect(read("src/components/PageDataBoundary.tsx")).toMatch(
+      /layout === "library"\) return <MenuGridSkeleton/
+    );
   });
 });
 
@@ -71,17 +75,28 @@ describe("admin skeleton parity", () => {
   it("toolkit and table skeletons use the admin layout constants", async () => {
     const a = await render(createElement(AdminToolkitSkeleton));
     expect(cls(a.querySelector('[data-page-skeleton="admin-toolkit"]'))).toBe(ADMIN.stack);
-    expect(cls(a.querySelector('[data-page-skeleton="admin-toolkit"] > div'))).toBe(ADMIN.statsGrid);
+    expect(cls(a.querySelector('[data-page-skeleton="admin-toolkit"] > div'))).toBe(
+      ADMIN.statsGrid
+    );
     const b = await render(createElement(AdminTableSkeleton, { rows: 2, columns: 3 }));
     expect(cls(b.querySelector('[data-page-skeleton="admin-table"]'))).toBe(ADMIN.table);
     expect(b.querySelectorAll('[data-page-skeleton="admin-table"] > div')).toHaveLength(3);
   });
   it("the six admin toolkit pages no longer render a page-level spinner", () => {
-    for (const page of ["Purchases", "Options", "Monetization", "MenuFeedbackReview", "MenuDishReview", "Exports"]) {
+    for (const page of [
+      "Purchases",
+      "Options",
+      "Monetization",
+      "MenuFeedbackReview",
+      "MenuDishReview",
+      "Exports",
+    ]) {
       const text = read(`src/pages/admin/toolkits/${page}.tsx`);
       expect(text, page).toContain("<AdminToolkitSkeleton />");
       expect(text, page).not.toMatch(/return <Loader2/);
     }
-    expect(read("src/pages/admin/toolkits/MenuFeedbackReview.tsx")).toContain("<AdminTableSkeleton />");
+    expect(read("src/pages/admin/toolkits/MenuFeedbackReview.tsx")).toContain(
+      "<AdminTableSkeleton />"
+    );
   });
 });

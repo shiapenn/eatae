@@ -64,7 +64,9 @@ describe("canonical secondary border", () => {
   });
   it("retired gold, elegant and minimal variants are gone", () => {
     for (const file of source)
-      expect(readFileSync(file, "utf8"), file).not.toMatch(/variant=["'](gold|elegant|minimal)["']/);
+      expect(readFileSync(file, "utf8"), file).not.toMatch(
+        /variant=["'](gold|elegant|minimal)["']/
+      );
     const text = readFileSync("src/components/ui/button.tsx", "utf8");
     expect(text).not.toMatch(/^\s+(gold|elegant|minimal):/m);
   });
@@ -134,9 +136,7 @@ describe("control motion", () => {
     expect(failures).toEqual([]);
   });
   it("only motion-token durations are used", () => {
-    const bad = source.filter((f) =>
-      /\bduration-(\d+|\[[^\]]+\])/.test(readFileSync(f, "utf8"))
-    );
+    const bad = source.filter((f) => /\bduration-(\d+|\[[^\]]+\])/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
   it("no looping attention animation on any button", () => {
@@ -148,7 +148,12 @@ describe("control motion", () => {
   it("reduced motion stops pulse/shimmer/fade animations and slows spinners", () => {
     const css = readFileSync("src/index.css", "utf8");
     const block = css.split("@media (prefers-reduced-motion: reduce)")[1] ?? "";
-    for (const cls of [".animate-pulse", ".animate-pulse-soft", ".animate-shimmer", ".animate-fade-up"])
+    for (const cls of [
+      ".animate-pulse",
+      ".animate-pulse-soft",
+      ".animate-shimmer",
+      ".animate-fade-up",
+    ])
       expect(block, cls).toContain(cls);
     expect(block).toMatch(/animation:\s*none/);
     expect(block).toMatch(/\.animate-spin\s*{\s*animation-duration/);

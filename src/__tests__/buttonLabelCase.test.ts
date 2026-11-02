@@ -37,7 +37,18 @@ describe("button label casing", () => {
     expect(bad).toEqual([]);
   });
   it("admin action labels are sentence case", () => {
-    for (const key of ["signOut", "saveChanges", "editSetting", "changePrice", "runHealthChecks", "testExport", "changeStatus", "changeTier", "rollbackPolicy", "editCopy"] as const)
+    for (const key of [
+      "signOut",
+      "saveChanges",
+      "editSetting",
+      "changePrice",
+      "runHealthChecks",
+      "testExport",
+      "changeStatus",
+      "changeTier",
+      "rollbackPolicy",
+      "editCopy",
+    ] as const)
       expect(isTitleCase(adminEn[key]), key).toBe(false);
   });
   it('uses "Log in" and retires "Sign in" / "Log In"', () => {

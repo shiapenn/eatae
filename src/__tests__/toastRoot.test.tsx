@@ -31,12 +31,13 @@ const producers = collect("src").filter(
 describe("one root toast system", () => {
   it("no application producer uses the legacy toast hook", () => {
     expect(
-      collect("src").filter(
-        (f) =>
-          /from ["'][^"']*use-toast["']/.test(readFileSync(f, "utf8"))
-      )
+      collect("src").filter((f) => /from ["'][^"']*use-toast["']/.test(readFileSync(f, "utf8")))
     ).toEqual([]);
-    for (const legacy of ["src/components/ui/toast.tsx", "src/components/ui/toaster.tsx", "src/hooks/use-toast.ts"])
+    for (const legacy of [
+      "src/components/ui/toast.tsx",
+      "src/components/ui/toaster.tsx",
+      "src/hooks/use-toast.ts",
+    ])
       expect(existsSync(legacy), legacy).toBe(false);
     expect(producers.length).toBeGreaterThanOrEqual(26);
     expect(readFileSync("src/App.tsx", "utf8")).not.toContain("<Toaster");

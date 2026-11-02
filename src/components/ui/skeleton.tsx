@@ -35,7 +35,11 @@ const SkeletonAvatar = ({ className, ...p }: DivProps) => (
 );
 /** Bordered card surface (account pages); children are other primitives. */
 const SkeletonCard = ({ className, children, ...p }: DivProps) => (
-  <div aria-hidden className={cn("rounded-lg border border-border p-4 sm:p-6 space-y-4", className)} {...p}>
+  <div
+    aria-hidden
+    className={cn("rounded-lg border border-border p-4 sm:p-6 space-y-4", className)}
+    {...p}
+  >
     {children}
   </div>
 );

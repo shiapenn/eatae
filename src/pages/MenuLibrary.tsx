@@ -188,7 +188,10 @@ export default function MenuLibrary() {
                 {menus.map((menu) => (
                   <div
                     key={menu.id}
-                    className={cn(LIBRARY.card, "transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none")}
+                    className={cn(
+                      LIBRARY.card,
+                      "transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
+                    )}
                   >
                     <div className="flex flex-col gap-2 sm:gap-4">
                       {/* Top: Title, Badge, and Delete */}

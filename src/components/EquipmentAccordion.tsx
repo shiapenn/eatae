@@ -53,7 +53,6 @@ interface EquipmentAccordionProps {
   diningDate?: string;
 }
 
-
 export function EquipmentAccordion({
   selectedDevices,
   onDevicesChange,

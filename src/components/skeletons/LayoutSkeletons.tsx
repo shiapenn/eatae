@@ -62,7 +62,12 @@ export function MenuDetailSkeleton({ dishes = 4 }: { dishes?: number }) {
 export function MenuGridSkeleton({ cards = 3 }: { cards?: number }) {
   const { t } = useLanguage();
   return (
-    <div role="status" aria-label={t.common.loading} data-page-skeleton="library" className={LIBRARY.grid}>
+    <div
+      role="status"
+      aria-label={t.common.loading}
+      data-page-skeleton="library"
+      className={LIBRARY.grid}
+    >
       {Array.from({ length: cards }, (_, i) => (
         <div key={i} data-skeleton-slot="card" className={LIBRARY.card}>
           <div className="flex flex-col gap-2 sm:gap-4">
@@ -87,7 +92,12 @@ export function MenuGridSkeleton({ cards = 3 }: { cards?: number }) {
 export function AdminToolkitSkeleton() {
   const { t } = useLanguage();
   return (
-    <div role="status" aria-label={t.common.loading} data-page-skeleton="admin-toolkit" className={ADMIN.stack}>
+    <div
+      role="status"
+      aria-label={t.common.loading}
+      data-page-skeleton="admin-toolkit"
+      className={ADMIN.stack}
+    >
       <div className={ADMIN.statsGrid}>
         {Array.from({ length: 4 }, (_, i) => (
           <SkeletonCard key={i}>
@@ -109,7 +119,12 @@ export function AdminToolkitSkeleton() {
 export function AdminTableSkeleton({ rows = 6, columns = 5 }: { rows?: number; columns?: number }) {
   const { t } = useLanguage();
   return (
-    <div role="status" aria-label={t.common.loading} data-page-skeleton="admin-table" className={ADMIN.table}>
+    <div
+      role="status"
+      aria-label={t.common.loading}
+      data-page-skeleton="admin-table"
+      className={ADMIN.table}
+    >
       {Array.from({ length: rows + 1 }, (_, r) => (
         <div key={r} className="flex gap-4 border-b border-border p-3 last:border-b-0">
           {Array.from({ length: columns }, (_, c) => (

@@ -70,12 +70,17 @@ export function collectButtonLabels(): Label[] {
           const parts = n.getText(ast).replace(/\?\./g, ".").split(".");
           if (parts[0] === "t" || parts[0] === "copy") {
             const value = lookup(parts.slice(1));
-            if (typeof value === "string") out.push({ file, key: parts.slice(1).join("."), text: value });
+            if (typeof value === "string")
+              out.push({ file, key: parts.slice(1).join("."), text: value });
           }
         }
         if (ts.isJsxText(n) && n.getText(ast).trim())
           out.push({ file, key: "(literal)", text: n.getText(ast).trim() });
-        if (ts.isStringLiteral(n) && ts.isBinaryExpression(n.parent) && n.parent.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+        if (
+          ts.isStringLiteral(n) &&
+          ts.isBinaryExpression(n.parent) &&
+          n.parent.operatorToken.kind === ts.SyntaxKind.BarBarToken
+        )
           out.push({ file, key: "(fallback)", text: n.text });
         if (ts.isJsxAttribute(n)) return;
         ts.forEachChild(n, visit);
@@ -97,6 +102,9 @@ export function collectButtonLabels(): Label[] {
 export function isTitleCase(label: string): boolean {
   let rest = label.replace(/[{][^}]*[}]/g, " ");
   for (const noun of PROPER_NOUNS) rest = rest.split(noun).join(" ");
-  const words = rest.trim().split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  const words = rest
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[A-Za-z]/.test(w));
   return words.slice(1).some((w) => /^[^a-z]*[A-Z][a-z]/.test(w));
 }

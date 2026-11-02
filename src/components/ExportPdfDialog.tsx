@@ -346,7 +346,8 @@ export function ExportPdfDialog({
                         key={template.id}
                         onClick={() => setSelectedTemplate(template.id)}
                         className={cn(
-                          "flex-shrink-0 w-28 p-2", optionTileVariants({ selected: selectedTemplate === template.id })
+                          "flex-shrink-0 w-28 p-2",
+                          optionTileVariants({ selected: selectedTemplate === template.id })
                         )}
                       >
                         <div
@@ -372,7 +373,8 @@ export function ExportPdfDialog({
                       key={template.id}
                       onClick={() => setSelectedTemplate(template.id)}
                       className={cn(
-                        "w-full p-3", optionTileVariants({ selected: selectedTemplate === template.id })
+                        "w-full p-3",
+                        optionTileVariants({ selected: selectedTemplate === template.id })
                       )}
                     >
                       <div
