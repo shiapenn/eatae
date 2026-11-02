@@ -348,6 +348,25 @@ describe("Phase 4: Webhook Replay & Idempotency", () => {
     expect(menuPurchases.get("p_1")?.status).toBe("paid");
   });
 
+  for (const cents of [99, 299]) it(`Menu Pass refund stores ${cents} cents and explicit date without duplicating records`, async () => {
+    const row = menuPurchases.get("p_1");
+    if (!row) throw new Error("missing fixture");
+    menuPurchases.set("p_1", {...row, status: "paid", provider_payment_ref: "pi-refund-fixture"});
+    const event: NormalizedWebhookEvent = { id: "refund-fixture", type: "charge.refunded", rawType: "charge.refunded", data: {paymentRef: "pi-refund-fixture", amountRefundedCents: cents, refundedAt: "2026-11-02T05:00:00Z"}};
+    await processPaymentEvent(mockDb, event);
+    await processPaymentEvent(mockDb, event);
+    expect(menuPurchases.size).toBe(1);
+    expect(menuPurchases.get("p_1")).toMatchObject({status: "refunded", refunded_amount_cents: cents, refunded_at: "2026-11-02T05:00:00Z"});
+  });
+
+  it("legacy refund without time stores null, never processing time", async () => {
+    const row = menuPurchases.get("p_1");
+    if (!row) throw new Error("missing fixture");
+    menuPurchases.set("p_1", {...row, provider_payment_ref: "pi-legacy"});
+    await processPaymentEvent(mockDb, {id:"legacy",type:"charge.refunded",rawType:"charge.refunded",data:{paymentRef:"pi-legacy"}});
+    expect(menuPurchases.get("p_1")?.refunded_at).toBeNull();
+  });
+
   it("processes subscription.updated event and updates tier/status/billing_cycle in subscriptions ledger", async () => {
     const event: NormalizedWebhookEvent = {
       id: "evt_sub_upgrade_1",
