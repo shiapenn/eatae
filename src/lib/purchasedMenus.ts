@@ -8,8 +8,7 @@ export interface PurchasedMenu {
   amount_cents: number;
   /** Cumulative refunded cents (refunded rows only; null on older records). */
   refunded_amount_cents?: number | null;
-  /** Only an explicit stored refund timestamp is displayable; never substitute updated_at/created_at.
-   * The current menu_purchases schema has no such column, so the joined query intentionally omits it. */
+  /** Only an explicit stored refund timestamp is displayable; never substitute updated_at/created_at. */
   refunded_at?: string | null;
   currency: string;
   created_at: string;
@@ -23,7 +22,7 @@ export interface PurchasedMenu {
   } | null;
 }
 export const PURCHASED_MENU_SELECT =
-  "id, status, menu_id, amount_cents, refunded_amount_cents, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
+  "id, status, menu_id, amount_cents, refunded_amount_cents, refunded_at, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
 /** Billing records shown on Purchased Menus: active passes plus refunded/disputed ones (owner rows only via RLS). */
 export const PURCHASED_MENU_STATUSES: PurchaseStatus[] = ["paid", "refunded", "disputed"];
 /** Refunded or disputed: access has ended; the row stays listed as a billing record. */

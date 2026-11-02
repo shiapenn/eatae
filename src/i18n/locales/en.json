@@ -264,7 +264,7 @@
     "permanentDeleteFailed": "Could not permanently delete this menu. Check your connection and try again.",
     "refundEligible": "Refund: eligible (requested within 30 days of purchase).",
     "refundReasons": {
-      "eligible": "",
+      "eligible": "Eligible for refund",
       "outside_30_days": "Refund: not eligible. More than 30 days have passed since purchase.",
       "exported_since_purchase": "Refund: not eligible. This Menu Pass was bought without an active subscription and the menu was exported as a PDF after purchase.",
       "menu_record_unavailable": "Refund: we couldn't check this menu. Email us and we'll check it for you.",
@@ -920,7 +920,7 @@
     "firstBillingCycle": "In your first billing cycle (renewal payments are not refundable)",
     "checkingRefund": "Checking refund eligibility…",
     "refundReasons": {
-      "eligible": "",
+      "eligible": "Eligible for refund",
       "renewal": "Renewal payments are not refundable: your subscription is past its first billing cycle.",
       "outside_30_days": "More than 30 days have passed since your subscription started.",
       "exports_used": "A PDF was exported from a menu without a Menu Pass since your subscription started.",
@@ -936,6 +936,8 @@
     "switchToMonthly": "Switch to Monthly"
   },
   "common": {
+    "language": "Language",
+    "opensNewWindow": "{label} (opens in a new window)",
     "retry": "Try again",
     "cancel": "Cancel",
     "processing": "Processing...",

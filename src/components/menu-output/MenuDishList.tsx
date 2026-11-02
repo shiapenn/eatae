@@ -38,7 +38,7 @@ export function MenuDishList({
         >
           <div
             className={cn(
-              "absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-stone-light/50 hidden sm:block",
+              "absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-caption hidden sm:block",
               fontClass
             )}
           >
@@ -46,7 +46,7 @@ export function MenuDishList({
           </div>
 
           <div className="pl-0 sm:pl-8 md:pl-0">
-            <span className={cn("text-stone-light/50 text-sm mb-1 block sm:hidden", fontClass)}>
+            <span className={cn("text-caption text-sm mb-1 block sm:hidden", fontClass)}>
               {String(index + 1).padStart(2, "0")}
             </span>
 

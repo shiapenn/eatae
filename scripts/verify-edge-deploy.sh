@@ -17,6 +17,7 @@ set -uo pipefail
 EXPECTED_VERSION="phase10-v6"
 BILLING_AUDIT_VERSION="phase10-v7"
 REFUND_RECOVERY_VERSION="phase10-v10"
+MENU_REFUND_VERSION="phase10-v11"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 EMAIL_STATUS_VERSION="phase10-v9"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
@@ -111,7 +112,7 @@ else
 fi
 
 if [ "${FAILURES}" -eq 0 ]; then
-  echo "All probes passed. Confirm check-subscription v=${REFUND_RECOVERY_VERSION}, stripe-webhook v=phase10-v8 (updated shared refund handler), billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
+  echo "All probes passed. Confirm check-subscription v=${REFUND_RECOVERY_VERSION}, stripe-webhook v=${MENU_REFUND_VERSION} (explicit Menu Pass refund date), billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
 else
   echo "${FAILURES} probe(s) failed."
   exit 1

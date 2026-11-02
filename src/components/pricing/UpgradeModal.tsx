@@ -37,7 +37,7 @@ export function UpgradeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-content-viewport overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-serif text-charcoal flex items-center gap-2">
             {t.changePlan.title}

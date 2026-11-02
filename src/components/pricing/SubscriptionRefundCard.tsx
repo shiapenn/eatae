@@ -3,9 +3,9 @@
  * Logic: read-only billing record per refunded subscription charge; text only from the
  * `billing` locale section, money via formatMoney, dates via the shared date formatter.
  * Data: public.subscription_refunds rows (owner RLS) passed in by the Billing page. */
-import { ExternalLink, ReceiptText } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ReceiptButton } from "@/components/ReceiptButton";
 import { AccountHeading, AccountSection } from "@/components/account/AccountLayout";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { fillCopy } from "@/lib/localeFormat";
@@ -29,7 +29,7 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
   const cycleName = (cycle: string | null) =>
     cycle === "annual" ? copy.cycleAnnual : cycle === "monthly" ? copy.cycleMonthly : null;
   return (
-    <AccountSection className="min-h-40">
+    <AccountSection>
       <AccountHeading icon={ReceiptText}>{copy.refundRecordTitle}</AccountHeading>
       <div className="divide-y divide-border">
         {refunds.map((record) => {
@@ -63,14 +63,7 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                   {fillCopy(copy.refundedOn, { date: refundDate(record.refunded_at, language) })}
                 </p>
               </div>
-              {validReceiptUrl(record.receipt_url) && (
-                <Button variant="outline" size="sm" asChild>
-                  <a href={record.receipt_url} target="_blank" rel="noopener noreferrer">
-                    {copy.refundReceipt}
-                    <ExternalLink aria-hidden />
-                  </a>
-                </Button>
-              )}
+              {validReceiptUrl(record.receipt_url) && <ReceiptButton href={record.receipt_url} />}
             </div>
           );
         })}

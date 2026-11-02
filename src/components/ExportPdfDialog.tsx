@@ -306,7 +306,11 @@ export function ExportPdfDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn("flex flex-col p-0 gap-0", "w-[95vw] max-w-5xl", "h-[90vh] md:h-[85vh]")}
+        className={cn(
+          "flex flex-col p-0 gap-0",
+          "w-dialog-viewport max-w-5xl",
+          "h-[90vh] md:h-[85vh]"
+        )}
         aria-describedby="export-pdf-description"
       >
         <DialogHeader className="px-4 md:px-6 py-3 md:py-4 border-b flex-shrink-0">
@@ -421,7 +425,12 @@ export function ExportPdfDialog({
           >
             {t.common.cancel}
           </Button>
-          <Button onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
+          <Button
+            variant="hero"
+            onClick={handleExport}
+            disabled={isExporting}
+            size={isMobile ? "sm" : "default"}
+          >
             {isExporting ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
             ) : (

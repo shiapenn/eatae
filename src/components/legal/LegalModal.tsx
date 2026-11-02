@@ -18,7 +18,7 @@ export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] p-0 gap-0">
+      <DialogContent className="sm:max-w-[800px] max-h-content-viewport p-0 gap-0">
         <DialogHeader className="px-6 py-4 border-b border-border">
           <DialogTitle className="font-serif text-2xl text-foreground">
             {localizedContent.title}
@@ -28,7 +28,7 @@ export function LegalModal({ open, onOpenChange, content }: LegalModalProps) {
           </p>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 max-h-[60vh]">
+        <ScrollArea className="flex-1 max-h-picker-viewport">
           <div className="px-6 py-4 space-y-6">
             <LegalText text={localizedContent.markdown} markdown />
           </div>

@@ -322,23 +322,26 @@ async function handleChargeRefunded(
   const paymentRef = event.data.paymentRef;
   if (!paymentRef) return { status: "ignored", reason: "Missing paymentRef for refund" };
 
-  const { data: purchases } = await db
+  const { data: purchases, error: purchaseReadError } = await db
     .from("menu_purchases")
     .select("id, user_id, menu_id, amount_cents")
     .eq("provider_payment_ref", paymentRef);
+  if (purchaseReadError) throw new Error("refund_purchase_read_failed");
 
   if (purchases && purchases.length > 0) {
     const purchase = purchases[0];
-    await db
+    const { error: purchaseUpdateError } = await db
       .from("menu_purchases")
       .update({
         status: "refunded",
         refund_id: event.data.refundId || null,
         refund_reason: event.data.refundReason || "customer_request",
         refunded_amount_cents: event.data.amountRefundedCents ?? null,
+        refunded_at: event.data.refundedAt ?? null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", purchase.id);
+    if (purchaseUpdateError) throw new Error("refund_purchase_write_failed");
 
     if (db.rpc) {
       try {

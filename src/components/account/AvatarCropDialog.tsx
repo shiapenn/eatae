@@ -115,14 +115,14 @@ export function AvatarCropDialog({
             onChange={(c) => setCrop(c)}
             aspect={1}
             circularCrop
-            className="max-h-[60vh]"
+            className="max-h-picker-viewport"
           >
             <img
               ref={imgRef}
               src={imageSrc}
               onLoad={onImageLoad}
               alt="Crop preview"
-              className="max-h-[60vh] max-w-full"
+              className="max-h-picker-viewport max-w-full"
             />
           </ReactCrop>
         </div>

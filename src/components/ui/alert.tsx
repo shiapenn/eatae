@@ -66,7 +66,7 @@ function AlertDismiss({ label, onDismiss }: { label: string; onDismiss: () => vo
         size="icon"
         aria-label={label}
         onClick={onDismiss}
-        className="h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-gold"
+        className="h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-gold/10 focus-visible:bg-gold/10 focus-visible:ring-ring"
       >
         <X aria-hidden className="h-4 w-4 shrink-0" />
       </Button>

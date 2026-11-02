@@ -112,7 +112,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary font-medium"
+                  ? "bg-primary/10 text-gold-text font-medium"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )
             }
@@ -163,7 +163,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       {/* Main Content */}
       <div className={cn("min-h-screen min-h-screen-dvh", !isMobile && "ml-64")}>
         {/* Header */}
-        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
+        <header className="sticky top-0 z-sticky bg-background/95 backdrop-blur border-b border-border">
           <div className="flex items-center justify-between h-14 px-4 sm:px-6">
             <div className="flex items-center gap-3">
               {isMobile && (
@@ -172,7 +172,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 w-9"
+                      className="h-11 w-11"
                       aria-label={copy.openNav}
                     >
                       <Menu className="h-5 w-5" />

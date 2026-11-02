@@ -170,7 +170,7 @@ export default function CheckoutReturn() {
                 </h1>
                 <p className="text-sm text-stone max-w-sm">{copy.confirmingBody}</p>
                 {pollAttempt > 3 && (
-                  <p className="text-xs text-stone/70">
+                  <p className="text-xs text-caption">
                     {fillCopy(copy.syncing, {
                       seconds: (pollAttempt * POLL_INTERVAL_MS) / 1000,
                     })}

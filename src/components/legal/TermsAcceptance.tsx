@@ -51,7 +51,7 @@ export function TermsAcceptance({ onAcceptanceChange, className }: TermsAcceptan
                 e.preventDefault();
                 setShowTermsModal(true);
               }}
-              className="text-primary hover:text-primary/80 underline underline-offset-2"
+              className="text-gold-text hover:underline underline underline-offset-2"
             >
               {t.legal.termsOfService}
             </button>
@@ -73,7 +73,7 @@ export function TermsAcceptance({ onAcceptanceChange, className }: TermsAcceptan
                 e.preventDefault();
                 setShowPrivacyModal(true);
               }}
-              className="text-primary hover:text-primary/80 underline underline-offset-2"
+              className="text-gold-text hover:underline underline underline-offset-2"
             >
               {t.legal.privacyPolicy}
             </button>

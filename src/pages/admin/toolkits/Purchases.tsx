@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
  */
 
 import { useState } from "react";
-import { formatDate } from "@/lib/localeFormat";
+import { formatDate, formatMoney } from "@/lib/localeFormat";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { RefreshCw, Loader2, ExternalLink } from "lucide-react";
@@ -106,10 +106,10 @@ export default function PurchasesToolkit() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t.all}</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="refunded">Refunded</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
+                <SelectItem value="paid">{t.paid}</SelectItem>
+                <SelectItem value="pending">{t.pending}</SelectItem>
+                <SelectItem value="refunded">{t.refunded}</SelectItem>
+                <SelectItem value="failed">{t.failed}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -135,7 +135,7 @@ export default function PurchasesToolkit() {
                 <TableHead>{t.menu}</TableHead>
                 <TableHead>{t.user}</TableHead>
                 <TableHead>{t.provider}</TableHead>
-                <TableHead>Session ID</TableHead>
+                <TableHead>{t.sessionId}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -145,7 +145,7 @@ export default function PurchasesToolkit() {
                     {formatDate(row.created_at, language, "datetime")}
                   </TableCell>
                   <TableCell className="font-semibold text-xs whitespace-nowrap">
-                    ${(row.amount_cents / 100).toFixed(2)} {row.currency.toUpperCase()}
+                    {formatMoney(row.amount_cents / 100, row.currency, language)}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -160,7 +160,15 @@ export default function PurchasesToolkit() {
                       }
                       className="text-xs"
                     >
-                      {row.status}
+                      {(
+                        {
+                          paid: t.paid,
+                          pending: t.pending,
+                          refunded: t.refunded,
+                          failed: t.failed,
+                          disputed: t.disputed,
+                        } as Record<string, string>
+                      )[row.status] ?? row.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs font-mono">

@@ -416,7 +416,7 @@ export default function AccountBilling() {
               actions={
                 <Button
                   variant="link"
-                  className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
+                  className="h-auto p-0 ml-1 text-gold-text hover:underline"
                   onClick={() => setShowChangePlanModal(true)}
                 >
                   {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}

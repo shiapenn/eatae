@@ -12,7 +12,7 @@ export function BuildStamp() {
     <output
       data-testid="build-stamp"
       data-page-loading-version={PAGE_LOADING_STAMP}
-      className="fixed bottom-0 right-0 z-[10000] bg-background text-muted-foreground border border-border px-2 py-1 text-xs pointer-events-none"
+      className="fixed bottom-0 right-0 z-tooltip bg-background text-muted-foreground border border-border px-2 py-1 text-xs pointer-events-none"
     >
       {BUILD_STAMP}
     </output>

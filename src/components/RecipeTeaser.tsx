@@ -44,9 +44,9 @@ export function RecipeTeaser({
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
+      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-content-viewport supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
         {/* Header */}
-        <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-10">
+        <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-raised">
           <div>
             <h2 className="text-2xl font-serif text-charcoal">{titleText}</h2>
             <p className="text-sm text-muted-foreground">{t.recipeTeaser.teaserLabel}</p>
@@ -116,7 +116,7 @@ export function RecipeTeaser({
             <h3 className="text-lg font-serif text-charcoal mb-3">{t.recipeModal.instructions}</h3>
             {teaserSteps.map((teaserStep, index) => (
               <div key={index} className="flex gap-4">
-                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold text-sm flex items-center justify-center font-medium">
+                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 text-gold-text text-sm flex items-center justify-center font-medium">
                   {index + 1}
                 </span>
                 <p className="text-sm text-charcoal/80 leading-relaxed pt-0.5">{teaserStep}</p>
@@ -151,7 +151,7 @@ export function RecipeTeaser({
         </div>
 
         {/* Footer - CTAs */}
-        <div className="shrink-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3 z-10 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 bg-ivory border-t border-stone/10 px-6 py-4 space-y-3 z-raised pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button variant="hero" onClick={onUpgrade} className="w-full gap-2">
             <Star className="w-4 h-4" />
             {t.upgradeTriggers.recipeAccess.cta}

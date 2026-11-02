@@ -6,7 +6,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="system"
-      className="toaster group"
+      className="toaster group !z-toast"
       toastOptions={{
         classNames: {
           toast:
@@ -16,7 +16,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           warning: "group-[.toaster]:bg-warning-subtle/40 group-[.toaster]:border-warning/40",
           error: "group-[.toaster]:bg-destructive/5 group-[.toaster]:border-destructive/30",
           info: "group-[.toaster]:bg-muted/40 group-[.toaster]:border-border",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+          actionButton: "group-[.toast]:bg-hero group-[.toast]:text-hero-foreground",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
         },
       }}

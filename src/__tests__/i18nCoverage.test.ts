@@ -11,6 +11,39 @@ import zh from "@/i18n/locales/zh.json";
 import { PREFERENCE_CATEGORIES } from "@/data/preferences/categories";
 import { PREFERENCE_ITEMS, DERIVED_RULE_EXPANSIONS } from "@/data/preferences/items";
 import { COOKING_METHOD_CATEGORIES } from "@/data/cooking-methods/categories";
+import adminEn from "@/i18n/admin/en.json";
+import adminZh from "@/i18n/admin/zh.json";
+
+function leaves(value: unknown, path = ""): Record<string, unknown> {
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).flatMap(([key, child]) =>
+        Object.entries(leaves(child, `${path}.${key}`))
+      )
+    );
+  return { [path]: value };
+}
+describe("complete bilingual resource acceptance", () => {
+  for (const [name, english, chinese] of [
+    ["public", en, zh],
+    ["admin", adminEn, adminZh],
+  ] as const) {
+    it(`${name} has no missing keys in either language`, () => {
+      expect(Object.keys(leaves(english)).sort()).toEqual(Object.keys(leaves(chinese)).sort());
+    });
+    for (const [locale, data] of [
+      ["en", english],
+      ["zh", chinese],
+    ] as const)
+      it(`${name}/${locale} has no empty strings`, () => {
+        expect(
+          Object.entries(leaves(data)).filter(
+            ([, value]) => typeof value === "string" && value.trim().length === 0
+          )
+        ).toEqual([]);
+      });
+  }
+});
 
 const CONFLICT_TYPES = [
   "hardConstraint",
