@@ -245,7 +245,7 @@ export default function MenuView() {
     );
   }
 
-  if (error || !menuRecord) {
+  if (error || !menuRecord || gate.unavailable("menu")) {
     return (
       <main className="min-h-screen min-h-screen-dvh bg-transparent flex flex-col">
         <Seo
@@ -268,10 +268,10 @@ export default function MenuView() {
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
             <h1 className="text-2xl font-serif text-charcoal">
-              {error === "unavailable" ? t.menuView.unavailable : t.menuView.notFound}
+              {error === "unavailable" || gate.unavailable("menu") ? t.menuView.unavailable : t.menuView.notFound}
             </h1>
             <p className="text-stone max-w-md">
-              {error !== "unavailable"
+              {gate.unavailable("menu") ? t.common.pageLoadFailed : error !== "unavailable"
                 ? t.menuView.notFoundDescription
                 : failure?.transport
                   ? t.menuView.connectionFailed
