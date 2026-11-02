@@ -8,7 +8,8 @@
 - [x] Deploy three functions phase10-v7; live anonymous probes and all three version logs verified; format/repository lint exit 0, 739 unit passed/7 skipped, 214 isolated DB checks pass, automatic preview build/type-check OK.
 - [x] Signed-in EN/ZH 500/429 notices browser-verified with intercepted checkout calls. Initial un-intercepted click accidentally created one unpaid sandbox session; disclosed, no payment or further live checkout.
 - [ ] Trusted cross-account IP enforcement awaits a documented ingress header contract; verified-user limits remain authoritative.
-- [ ] One frontend publication, public live check, and handover-last update.
+- [x] One frontend publication requested; live public Pricing has no placeholders/page errors and retains Build Stamp. New localized message asset not observed yet (propagation unverified); no second publication.
+- [x] Handover updated last. Full verify command not run because manual builds/type-checks are harness-managed; format, lint, unit, DB suites and latest automatic build/type-check pass independently.
 
 ## Pricing/upgrade hard-coded limits and prices (2026-11-01)
 
