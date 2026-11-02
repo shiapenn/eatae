@@ -319,6 +319,7 @@ export type Database = {
           refund_id: string | null
           refund_reason: string | null
           refunded_amount_cents: number | null
+          refunded_at: string | null
           settings_version: string | null
           status: string
           updated_at: string
@@ -339,6 +340,7 @@ export type Database = {
           refund_id?: string | null
           refund_reason?: string | null
           refunded_amount_cents?: number | null
+          refunded_at?: string | null
           settings_version?: string | null
           status?: string
           updated_at?: string
@@ -359,6 +361,7 @@ export type Database = {
           refund_id?: string | null
           refund_reason?: string | null
           refunded_amount_cents?: number | null
+          refunded_at?: string | null
           settings_version?: string | null
           status?: string
           updated_at?: string
