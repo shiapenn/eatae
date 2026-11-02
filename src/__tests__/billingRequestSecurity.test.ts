@@ -19,6 +19,7 @@ const req = (body: unknown = {}, user = "owner", ip = "203.0.113.5") =>
 
 function setup(name: string, fail = false, limiterFailure = false) {
   let handler: Handler | undefined;
+  let caller = "owner";
   const counters = new Map<string, number>();
   const stripeCall = vi.fn(async () => {
     if (fail) throw new Error("private Stripe/database detail https://secret.test/token");
@@ -26,7 +27,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
       data: [],
       id: "session",
       url: "https://checkout.stripe.com/synthetic",
-      metadata: { user_id: "owner" },
+      metadata: { user_id: caller },
       mode: "subscription",
       status: "complete",
     };
@@ -42,6 +43,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
   const db = {
     auth: {
       getUser: async (token: string) => ({
+        ...(caller = token, {}),
         data: { user: { id: token, email: "fixture@example.test" } },
         error: null,
       }),
