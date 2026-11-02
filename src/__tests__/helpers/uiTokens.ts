@@ -17,7 +17,7 @@ export function tokenRgb(name: string, tokens: Record<string, string>): RGB {
   while (value?.startsWith("var(")) {
     if (seen.has(value)) throw new Error(`Cyclic token ${name}`);
     seen.add(value);
-    const alias = value.match(/var\(--([\w-]+)\)/)?.[1];
+    const alias: string | undefined = value.match(/var\(--([\w-]+)\)/)?.[1];
     value = alias ? tokens[alias] : undefined;
   }
   const parts = value?.match(/^([\d.]+) ([\d.]+)% ([\d.]+)%$/);
