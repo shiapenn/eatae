@@ -312,59 +312,6 @@ describe("Billing plan card by subscription state", () => {
     expect(status).not.toContain(en.billing.nextRenewal);
     expect(button(en.cancellation.title)).toBeUndefined();
   });
-});
-
-describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.doUnmock("@/hooks/useStripeSubscription");
-  });
-  async function callPortal(error: unknown) {
-    mocks.invoke.mockResolvedValue({ data: null, error });
-    const { useStripeSubscription } = await vi.importActual<
-      typeof import("@/hooks/useStripeSubscription")
-    >("@/hooks/useStripeSubscription");
-    let hook: ReturnType<typeof useStripeSubscription> | undefined;
-    function Probe() {
-      hook = useStripeSubscription({ id: "owner" } as never);
-      return null;
-    }
-    const container = document.createElement("div");
-    const root = createRoot(container);
-    mocks.invoke.mockResolvedValueOnce({ data: { subscribed: false, tier: "free" }, error: null });
-    await act(async () => root.render(createElement(Probe)));
-    mocks.invoke.mockResolvedValue({ data: null, error });
-    let result: unknown;
-    await act(async () => {
-      result = await hook!.openCustomerPortal("https://eatae.xyz/account/billing", {
-        flowType: "subscription_cancel",
-        subscriptionId: "sub_1",
-      });
-    });
-    act(() => root.unmount());
-    return result;
-  }
-  const allToasts = () =>
-    [...mocks.toast.info.mock.calls, ...mocks.toast.error.mock.calls].map((c) => String(c[0]));
-  it("409 cancellation_already_scheduled shows the friendly message", async () => {
-    mocks.language = "en";
-    const result = await callPortal({
-      message: "Edge Function returned a non-2xx status code",
-      context: new Response(JSON.stringify({ code: "cancellation_already_scheduled" }), {
-        status: 409,
-      }),
-    });
-    expect(result).toEqual({ ok: false, code: "cancellation_already_scheduled" });
-    expect(mocks.toast.info).toHaveBeenCalledWith(en.billing.errors.cancellation_already_scheduled);
-    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
-  });
-  it("an unreadable error falls back to the generic translated message (ZH)", async () => {
-    mocks.language = "zh";
-    await callPortal({ message: "Edge Function returned a non-2xx status code" });
-    expect(mocks.toast.error).toHaveBeenCalledWith(zh.billing.errors.generic);
-    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
-  });
-
   // Card order in every state: notices, Current plan, Usage this week, Refund records.
   const ORDER_STATES = ["renewing", "cancel_scheduled", "ended", "past_due", "refunded"] as const;
   for (const name of ORDER_STATES)
@@ -437,4 +384,56 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
           mocks.dismissedKey = null;
         }
       });
+});
+
+describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.doUnmock("@/hooks/useStripeSubscription");
+  });
+  async function callPortal(error: unknown) {
+    mocks.invoke.mockResolvedValue({ data: null, error });
+    const { useStripeSubscription } = await vi.importActual<
+      typeof import("@/hooks/useStripeSubscription")
+    >("@/hooks/useStripeSubscription");
+    let hook: ReturnType<typeof useStripeSubscription> | undefined;
+    function Probe() {
+      hook = useStripeSubscription({ id: "owner" } as never);
+      return null;
+    }
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    mocks.invoke.mockResolvedValueOnce({ data: { subscribed: false, tier: "free" }, error: null });
+    await act(async () => root.render(createElement(Probe)));
+    mocks.invoke.mockResolvedValue({ data: null, error });
+    let result: unknown;
+    await act(async () => {
+      result = await hook!.openCustomerPortal("https://eatae.xyz/account/billing", {
+        flowType: "subscription_cancel",
+        subscriptionId: "sub_1",
+      });
+    });
+    act(() => root.unmount());
+    return result;
+  }
+  const allToasts = () =>
+    [...mocks.toast.info.mock.calls, ...mocks.toast.error.mock.calls].map((c) => String(c[0]));
+  it("409 cancellation_already_scheduled shows the friendly message", async () => {
+    mocks.language = "en";
+    const result = await callPortal({
+      message: "Edge Function returned a non-2xx status code",
+      context: new Response(JSON.stringify({ code: "cancellation_already_scheduled" }), {
+        status: 409,
+      }),
+    });
+    expect(result).toEqual({ ok: false, code: "cancellation_already_scheduled" });
+    expect(mocks.toast.info).toHaveBeenCalledWith(en.billing.errors.cancellation_already_scheduled);
+    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
+  });
+  it("an unreadable error falls back to the generic translated message (ZH)", async () => {
+    mocks.language = "zh";
+    await callPortal({ message: "Edge Function returned a non-2xx status code" });
+    expect(mocks.toast.error).toHaveBeenCalledWith(zh.billing.errors.generic);
+    expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
+  });
 });
