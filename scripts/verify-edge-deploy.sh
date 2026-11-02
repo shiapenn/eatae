@@ -8,6 +8,8 @@
 #   publishable key and no one-time code, so it must answer 403 with that marker.
 # - check-email-status (EMAIL_STATUS_VERSION) is probed without an Origin header: it must answer
 #   403 with its marker and never perform a lookup.
+# - phase10-v12: check-subscription, create-checkout and verify-menu-purchase bind client
+#   session IDs to the caller's own purchase row before any Stripe lookup.
 # - Only unauthenticated probes: no checkout sessions, payments or data writes.
 # - check-subscription returns its marker in the body; the others must reject anonymous
 #   callers (their marker is printed in the function logs on every request).
@@ -15,8 +17,8 @@
 set -uo pipefail
 
 EXPECTED_VERSION="phase10-v6"
-BILLING_AUDIT_VERSION="phase10-v7"
-REFUND_RECOVERY_VERSION="phase10-v10"
+BILLING_AUDIT_VERSION="phase10-v12"
+REFUND_RECOVERY_VERSION="phase10-v12"
 MENU_REFUND_VERSION="phase10-v11"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 EMAIL_STATUS_VERSION="phase10-v9"
