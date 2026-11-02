@@ -453,7 +453,7 @@ describe("Purchased Menus restore flow", () => {
     expect(row.textContent).toContain("Frost and Hearth");
     expect(row.textContent).toContain("October 1, 2026");
     expect(row.textContent).toContain("Refunded, access ended");
-    expect(row.querySelector('a[href="/menu/menu"]')?.textContent).toContain("View Menu");
+    expect(row.querySelector('a[href="/menu/menu"]')?.textContent).toContain("View menu");
     expect(row.textContent).toContain(en.purchasedMenus.receipt);
     // Not an active purchase: the active card keeps its empty text.
     expect(container.textContent).toContain(en.purchasedMenus.activeEmpty);

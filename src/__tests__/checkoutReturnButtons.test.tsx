@@ -103,7 +103,7 @@ describe("Checkout success page second button", () => {
   it("labels match the requested copy", () => {
     expect(en.checkoutReturn.purchasedMenus).toBe("Purchased Menus");
     expect(en.checkoutReturn.billingPurchases).toBe("Billing & Purchases");
-    expect(en.checkoutReturn.viewFullMenu).toBe("View Full Menu");
+    expect(en.checkoutReturn.viewFullMenu).toBe("View full menu");
     expect(zh.checkoutReturn.purchasedMenus).toBe("已购菜单");
   });
   it("type comes from the server response, with a purchase record meaning Menu Pass", () => {
