@@ -49,7 +49,8 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
           purchaseTitleSnapshot,
         };
       if (id.includes("subscription-state")) return subscriptionState;
-      if (id.includes("subscription-reconcile")) return { reconcileSubscriptionRefund: async () => ({ status: "unchanged" }) };
+      if (id.includes("subscription-reconcile"))
+        return { reconcileSubscriptionRefund: async () => ({ status: "unchanged" }) };
       if (id.includes("subscription-refund"))
         return {
           refundedSubscriptionIds: async () => new Set<string>(),
