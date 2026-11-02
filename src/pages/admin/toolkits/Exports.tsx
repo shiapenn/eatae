@@ -5,7 +5,6 @@ import { Notification } from "@/components/ui/alert";
  * Data: production has no export telemetry; never query an absent ledger.
  * Export rendering remains available from menu review and menu pages.
  */
-import { Loader2 } from "lucide-react";
 import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useAdminLanguage } from "@/hooks/useAdminLanguage";
