@@ -163,7 +163,9 @@
     "refundPaidOn": "付款日期：{date}",
     "refundedOn": "退款日期：{date}",
     "refundStatus": "已退款，订阅已终止",
-    "refundReceipt": "收据"
+    "refundReceipt": "收据",
+    "changePlanAction": "更改计划",
+    "cancelSubscriptionAction": "取消订阅"
   },
   "auth": {
     "startCrafting": "开始创作。",

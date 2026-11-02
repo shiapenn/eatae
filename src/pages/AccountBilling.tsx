@@ -495,7 +495,7 @@ export default function AccountBilling() {
                                 disabled={stripeLoading}
                               >
                                 <TrendingUp className="w-4 h-4 mr-1" />
-                                {isPaidTier ? t.changePlan.title : t.billing.reactivate}
+                                {isPaidTier ? t.billing.changePlanAction : t.billing.reactivate}
                               </Button>
                               {isPaidTier && (
                                 <Button
@@ -505,7 +505,7 @@ export default function AccountBilling() {
                                   onClick={() => setShowCancelModal(true)}
                                   disabled={stripeLoading}
                                 >
-                                  {t.cancellation.title}
+                                  {t.billing.cancelSubscriptionAction}
                                 </Button>
                               )}
                             </>
