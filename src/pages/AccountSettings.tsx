@@ -55,7 +55,10 @@ export default function AccountSettings() {
   const retryPage = () => {
     const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([failed.includes("profile") && profileQuery.refetch(), failed.includes("deletion") && refreshUsage()]);
+    void Promise.all([
+      failed.includes("profile") && profileQuery.refetch(),
+      failed.includes("deletion") && refreshUsage(),
+    ]);
   };
   const deletionDecision = decideAccountDeletion(
     subscription
@@ -149,7 +152,12 @@ export default function AccountSettings() {
     <AccountLayout user={user} title={t.userMenu.accountSettings}>
       <Seo meta={ROUTE_SEO.accountSettings} />
 
-      <PageDataBoundary pending={gate.pending} layout="settings" failed={gate.sharedFailure} onRetry={retryPage}>
+      <PageDataBoundary
+        pending={gate.pending}
+        layout="settings"
+        failed={gate.sharedFailure}
+        onRetry={retryPage}
+      >
         <div className="space-y-6" data-testid="settings-cards">
           {gate.unavailable("profile") ? (
             <PageCardError title={t.userMenu.accountSettings} icon={UserIcon} onRetry={retryPage} />

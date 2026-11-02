@@ -65,7 +65,10 @@ export default function AccountPurchasedMenus() {
   const retryPage = () => {
     const failed = gate.failedIds;
     gate.retry();
-    void Promise.all([failed.includes("purchases") && refetch(), failed.includes("eligibility") && refundQuery.refetch()]);
+    void Promise.all([
+      failed.includes("purchases") && refetch(),
+      failed.includes("eligibility") && refundQuery.refetch(),
+    ]);
   };
   const refundByPurchase = new Map(
     (refundQuery.data?.menuPasses ?? []).map((pass) => [pass.purchaseId, pass])
@@ -316,7 +319,12 @@ export default function AccountPurchasedMenus() {
   return (
     <AccountLayout user={user} title={t.userMenu.purchasedMenus}>
       <Seo meta={ROUTE_SEO.accountPurchasedMenus} />
-      <PageDataBoundary pending={gate.pending} layout="purchases" failed={gate.sharedFailure} onRetry={retryPage}>
+      <PageDataBoundary
+        pending={gate.pending}
+        layout="purchases"
+        failed={gate.sharedFailure}
+        onRetry={retryPage}
+      >
         <div className="space-y-6" data-testid="purchases-cards">
           {gate.unavailable("purchases") ? (
             <PageCardError title={copy.activeTitle} icon={ShoppingBag} onRetry={retryPage} />
@@ -324,7 +332,13 @@ export default function AccountPurchasedMenus() {
             <>
               <AccountSection>
                 <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
-                {gate.unavailable("eligibility") && <PageCardError title={t.cancellation.refundEligibility} icon={ReceiptText} onRetry={retryPage} />}
+                {gate.unavailable("eligibility") && (
+                  <PageCardError
+                    title={t.cancellation.refundEligibility}
+                    icon={ReceiptText}
+                    onRetry={retryPage}
+                  />
+                )}
                 {active.length ? (
                   <div className="divide-y divide-stone/10 text-sm">
                     {active.map((row) => renderRow(row, false))}

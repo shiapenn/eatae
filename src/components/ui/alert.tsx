@@ -29,7 +29,12 @@ const Alert = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>
 >(({ className, variant, ...props }, ref) => (
-  <div ref={ref} role={variant === "error" || variant === "destructive" ? "alert" : "status"} className={cn(alertVariants({ variant }), className)} {...props} />
+  <div
+    ref={ref}
+    role={variant === "error" || variant === "destructive" ? "alert" : "status"}
+    className={cn(alertVariants({ variant }), className)}
+    {...props}
+  />
 ));
 Alert.displayName = "Alert";
 
@@ -44,7 +49,11 @@ const AlertDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("text-sm leading-relaxed [&_p]:leading-relaxed", className)} {...props} />
+  <div
+    ref={ref}
+    className={cn("text-sm leading-relaxed [&_p]:leading-relaxed", className)}
+    {...props}
+  />
 ));
 AlertDescription.displayName = "AlertDescription";
 
@@ -70,16 +79,35 @@ export { Alert, AlertTitle, AlertDescription, AlertDismiss };
 /** ## Modification Guide: all inline feedback uses this wrapper; copy is supplied from locales.
  * Layout, severity, icon, typography, dismissal and live-region roles stay centralized here. */
 export type NotificationVariant = "info" | "success" | "warning" | "error";
-const notificationIcons = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleAlert };
+const notificationIcons = {
+  info: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  error: CircleAlert,
+};
 export function Notification({
-  variant = "info", title, children, actions, dismissLabel, onDismiss, ...props
+  variant = "info",
+  title,
+  children,
+  actions,
+  dismissLabel,
+  onDismiss,
+  ...props
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "title" | "role"> & {
-  variant?: NotificationVariant; title?: React.ReactNode; actions?: React.ReactNode;
-  dismissLabel?: string; onDismiss?: () => void;
+  variant?: NotificationVariant;
+  title?: React.ReactNode;
+  actions?: React.ReactNode;
+  dismissLabel?: string;
+  onDismiss?: () => void;
 }) {
   const Icon = notificationIcons[variant];
   return (
-    <Alert variant={variant} aria-live={variant === "error" ? "assertive" : "polite"} data-notification={variant} {...props}>
+    <Alert
+      variant={variant}
+      aria-live={variant === "error" ? "assertive" : "polite"}
+      data-notification={variant}
+      {...props}
+    >
       <Icon aria-hidden />
       <div className={onDismiss ? "pr-14 sm:pr-10" : undefined}>
         {title && <AlertTitle>{title}</AlertTitle>}

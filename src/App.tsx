@@ -61,12 +61,16 @@ const queryClient = new QueryClient({
 const ErrorFallback = ({ resetError }: { resetError: () => void }) => {
   const { t } = useLanguage();
   return (
-    <div
-      className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center"
-    >
-      <Notification variant="error" title={t.messages.somethingWentWrong} actions={<Button variant="outline" onClick={resetError}>
-          {t.common.retry}
-        </Button>} />
+    <div className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6 text-center">
+      <Notification
+        variant="error"
+        title={t.messages.somethingWentWrong}
+        actions={
+          <Button variant="outline" onClick={resetError}>
+            {t.common.retry}
+          </Button>
+        }
+      />
     </div>
   );
 };

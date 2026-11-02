@@ -361,12 +361,22 @@ export default function AccountBilling() {
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-      <PageDataBoundary pending={gate.pending} layout="billing" failed={gate.sharedFailure} onRetry={retryPage} reference={statusReference}>
+      <PageDataBoundary
+        pending={gate.pending}
+        layout="billing"
+        failed={gate.sharedFailure}
+        onRetry={retryPage}
+        reference={statusReference}
+      >
         {/* Order in every state: notifications, Current plan, Usage this week, Refund records. */}
         <div className="space-y-6" data-testid="billing-cards">
           {/* Status alerts for past_due or ended subscriptions */}
           {isPastDue && !syncing && !gate.unavailable("plan") && (
-            <Notification variant="warning" data-card="notice" title={t.billing.pastDueTitle} actions={
+            <Notification
+              variant="warning"
+              data-card="notice"
+              title={t.billing.pastDueTitle}
+              actions={
                 <Button
                   size="sm"
                   variant="outline"
@@ -378,7 +388,10 @@ export default function AccountBilling() {
                 >
                   {t.billing.updatePaymentMethod}
                 </Button>
-            }>{t.billing.pastDueBody}</Notification>
+              }
+            >
+              {t.billing.pastDueBody}
+            </Notification>
           )}
 
           {endNoticeVisible && endNoticeKey && (
@@ -396,7 +409,11 @@ export default function AccountBilling() {
 
           {/* Usage Warning Banner */}
           {usageWarning && usageWarning.upgradeTo && !isScheduled && !gate.unavailable("usage") && (
-            <Notification variant="warning" data-card="notice" title={t.billing.approachingTitle} actions={
+            <Notification
+              variant="warning"
+              data-card="notice"
+              title={t.billing.approachingTitle}
+              actions={
                 <Button
                   variant="link"
                   className="h-auto p-0 ml-1 text-gold hover:text-gold/80"
@@ -404,13 +421,20 @@ export default function AccountBilling() {
                 >
                   {fillCopy(t.billing.upgradeForMore, { tier: tierName(usageWarning.upgradeTo) })}
                 </Button>
-            }>{usageWarning.message}</Notification>
+              }
+            >
+              {usageWarning.message}
+            </Notification>
           )}
 
           {/* Current Plan Summary */}
           <div data-card="current-plan">
             {gate.unavailable("plan") ? (
-              <PageCardError title={t.billing.currentPlanTitle} icon={CreditCard} onRetry={retryPage} />
+              <PageCardError
+                title={t.billing.currentPlanTitle}
+                icon={CreditCard}
+                onRetry={retryPage}
+              />
             ) : (
               <AccountSection>
                 <div className="flex items-center justify-between">
@@ -503,7 +527,11 @@ export default function AccountBilling() {
           {/* Weekly Usage Section */}
           {gate.unavailable("usage") ? (
             <div data-card="usage">
-              <PageCardError title={t.billing.usageThisWeek} icon={ChartNoAxesCombined} onRetry={retryPage} />
+              <PageCardError
+                title={t.billing.usageThisWeek}
+                icon={ChartNoAxesCombined}
+                onRetry={retryPage}
+              />
             </div>
           ) : (
             usage &&
@@ -523,7 +551,11 @@ export default function AccountBilling() {
           {/* Refunded subscription charges stay listed as billing records (history last). */}
           {gate.unavailable("refunds") ? (
             <div data-card="refund-records">
-              <PageCardError title={t.billing.refundRecordTitle} icon={ReceiptText} onRetry={retryPage} />
+              <PageCardError
+                title={t.billing.refundRecordTitle}
+                icon={ReceiptText}
+                onRetry={retryPage}
+              />
             </div>
           ) : (
             refunds.length > 0 && (

@@ -26,21 +26,28 @@ export function usePageDataGate(identity: string, resources: PageResource[], aut
     if (authLoading || !waiting || active.current.opened) return;
     const current = active.current;
     const primaryWaiting = latest.current.some((r) => r.primary && r.pending);
-    const timer = setTimeout(() => {
-      if (active.current !== current) return;
-      current.late = latest.current.filter((r) => r.pending).map((r) => r.id);
-      current.opened = true;
-      setDeadline((value) => value + 1);
-    }, primaryWaiting ? BILLING_RECOVERY_TIMEOUT_MS : PAGE_DATA_TIMEOUT_MS * 2 + 500);
+    const timer = setTimeout(
+      () => {
+        if (active.current !== current) return;
+        current.late = latest.current.filter((r) => r.pending).map((r) => r.id);
+        current.opened = true;
+        setDeadline((value) => value + 1);
+      },
+      primaryWaiting ? BILLING_RECOVERY_TIMEOUT_MS : PAGE_DATA_TIMEOUT_MS * 2 + 500
+    );
     return () => clearTimeout(timer);
   }, [identity, cycle, authLoading, waiting, deadline]);
   if (!authLoading && !waiting) active.current.opened = true;
-  const unavailable = (id: string) => active.current.late.includes(id) || Boolean(resources.find((r) => r.id === id)?.error);
+  const unavailable = (id: string) =>
+    active.current.late.includes(id) || Boolean(resources.find((r) => r.id === id)?.error);
   const failures = resources.filter((r) => !r.silent && unavailable(r.id));
-  const sharedFailure = failures.some((r) => r.source === "page") || failures.some((r) => r.source && failures.filter((f) => f.source === r.source).length > 1);
+  const sharedFailure =
+    failures.some((r) => r.source === "page") ||
+    failures.some((r) => r.source && failures.filter((f) => f.source === r.source).length > 1);
   useEffect(() => {
     for (const resource of resources) {
-      if (resource.silent && resource.error) console.warn("Optional page notice omitted", { resource: resource.id });
+      if (resource.silent && resource.error)
+        console.warn("Optional page notice omitted", { resource: resource.id });
     }
   }, [resources.find((r) => r.silent)?.error]);
   return {

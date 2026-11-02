@@ -104,7 +104,12 @@ export async function ensureRefundedSubscriptionCanceled(
   known?: Record<string, unknown> | null
 ): Promise<boolean> {
   try {
-    const { data: terminal, error: terminalError } = await db.from("subscription_refunds").select("stripe_cancel_status").eq("stripe_subscription_id", subscriptionId).eq("stripe_cancel_status", "canceled").limit(1);
+    const { data: terminal, error: terminalError } = await db
+      .from("subscription_refunds")
+      .select("stripe_cancel_status")
+      .eq("stripe_subscription_id", subscriptionId)
+      .eq("stripe_cancel_status", "canceled")
+      .limit(1);
     if (terminalError) throw terminalError;
     if (terminal?.length) return true;
     const sub = known ?? (await stripe.retrieveSubscription(subscriptionId));
@@ -121,8 +126,13 @@ export async function ensureRefundedSubscriptionCanceled(
       code: String(code),
       reference: failureReference("subscription_refund_cancel_failed", error),
     });
-    try { await markCancel(db, subscriptionId, "failed", String(code).slice(0, 120)); }
-    catch (recordError) { log("Refund cancellation bookkeeping unavailable; will retry", { reference: failureReference("subscription_refund_cancel_record_failed", recordError) }); }
+    try {
+      await markCancel(db, subscriptionId, "failed", String(code).slice(0, 120));
+    } catch (recordError) {
+      log("Refund cancellation bookkeeping unavailable; will retry", {
+        reference: failureReference("subscription_refund_cancel_record_failed", recordError),
+      });
+    }
     return false;
   }
 }

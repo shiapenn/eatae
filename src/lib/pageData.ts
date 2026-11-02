@@ -8,7 +8,10 @@ export const PAGE_DATA_STALE_MS = 60_000;
 export const BILLING_RECOVERY_TIMEOUT_MS = 15_000;
 export const PAGE_RETRY_DELAY_MS = 250;
 
-export async function boundedPageRead<T>(read: () => PromiseLike<T>, timeoutMs = PAGE_DATA_TIMEOUT_MS): Promise<T> {
+export async function boundedPageRead<T>(
+  read: () => PromiseLike<T>,
+  timeoutMs = PAGE_DATA_TIMEOUT_MS
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -22,7 +25,11 @@ export async function boundedPageRead<T>(read: () => PromiseLike<T>, timeoutMs =
   }
 }
 
-export function pageQueryOptions<T>(queryKey: readonly unknown[], read: () => PromiseLike<T>, timeoutMs = PAGE_DATA_TIMEOUT_MS) {
+export function pageQueryOptions<T>(
+  queryKey: readonly unknown[],
+  read: () => PromiseLike<T>,
+  timeoutMs = PAGE_DATA_TIMEOUT_MS
+) {
   return {
     queryKey,
     queryFn: () => boundedPageRead(read, timeoutMs),

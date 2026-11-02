@@ -23,7 +23,8 @@ export function RecipeSafetyBanner({ className }: RecipeSafetyBannerProps) {
 
   if (isMinimized && hasSeenBanner) {
     return (
-      <Button variant="outline"
+      <Button
+        variant="outline"
         onClick={() => setIsMinimized(false)}
         className={cn(
           "w-full flex items-center justify-center gap-2 px-4 py-2 bg-warning-subtle border-b border-warning/40 text-warning-foreground text-xs",
@@ -37,6 +38,15 @@ export function RecipeSafetyBanner({ className }: RecipeSafetyBannerProps) {
   }
 
   return (
-    <div className={className}><Notification variant="warning" title={t.legal.safetyFirst} dismissLabel={t.common.close} onDismiss={handleMinimize}>{t.legal.safetyBannerText}</Notification></div>
+    <div className={className}>
+      <Notification
+        variant="warning"
+        title={t.legal.safetyFirst}
+        dismissLabel={t.common.close}
+        onDismiss={handleMinimize}
+      >
+        {t.legal.safetyBannerText}
+      </Notification>
+    </div>
   );
 }

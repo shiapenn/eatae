@@ -1,3 +1,4 @@
+import { Notification } from "@/components/ui/alert";
 /**
  * ## Modification Guide
  * Design: form, animation and sign-in use existing localized controls.
@@ -301,20 +302,22 @@ const Index = () => {
         {appState === "input" && (
           <>
             {generationError && (
-              <div className="mx-auto w-full max-w-2xl px-4 pt-6"><Notification variant="error" title={t.messages.failedToGenerateMenu}>
-                <p>{generationError}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const pending = readPendingGeneration();
-                    if (pending) void generateMenu(pending);
-                    else if (menuInput) handleGenerate(menuInput);
-                  }}
-                >
-                  {t.common.retry}
-                </Button>
-              </Notification></div>
+              <div className="mx-auto w-full max-w-2xl px-4 pt-6">
+                <Notification variant="error" title={t.messages.failedToGenerateMenu}>
+                  <p>{generationError}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const pending = readPendingGeneration();
+                      if (pending) void generateMenu(pending);
+                      else if (menuInput) handleGenerate(menuInput);
+                    }}
+                  >
+                    {t.common.retry}
+                  </Button>
+                </Notification>
+              </div>
             )}
             <InputForm onGenerate={handleGenerate} initialInput={menuInput} />
           </>

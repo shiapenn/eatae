@@ -99,7 +99,9 @@ export function RecipeModal({ dish, language, onClose }: RecipeModalProps) {
 
           {/* Chef's Tips */}
           {dish.recipe.tips && (
-            <Notification variant="info" title={t.recipeModal.chefsTips}>{dish.recipe.tips}</Notification>
+            <Notification variant="info" title={t.recipeModal.chefsTips}>
+              {dish.recipe.tips}
+            </Notification>
           )}
 
           {/* Origin info */}

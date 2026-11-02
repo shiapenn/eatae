@@ -88,7 +88,14 @@ export function AuthModal({
   useEffect(() => {
     if (open && step === "email" && !checkingEmail) emailRef.current?.focus();
   }, [open, mode, notice, step, checkingEmail]);
-  const emailNotice = notice ? <AuthEmailNotice notice={notice} loading={loading} onResend={handleResendConfirmation} onGoogle={handleGoogleAuth} /> : null;
+  const emailNotice = notice ? (
+    <AuthEmailNotice
+      notice={notice}
+      loading={loading}
+      onResend={handleResendConfirmation}
+      onGoogle={handleGoogleAuth}
+    />
+  ) : null;
 
   const getEnhancedTitle = () => {
     if (enhancedContext?.hasPremiumEquipment) {
@@ -196,7 +203,9 @@ export function AuthModal({
           {step === "email" ? (
             <form onSubmit={handleEmailContinue} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="auth-email" className="text-charcoal text-sm">{t.auth.email}</Label>
+                <Label htmlFor="auth-email" className="text-charcoal text-sm">
+                  {t.auth.email}
+                </Label>
                 <Input
                   ref={emailRef}
                   id="auth-email"
@@ -245,24 +254,24 @@ export function AuthModal({
             </form>
           ) : (
             <>
-            {emailNotice}
-            <PasswordStepForm
-              mode={mode}
-              normalizedEmail={normalizedEmail}
-              password={password}
-              setPassword={setPassword}
-              showPassword={showPassword}
-              setShowPassword={setShowPassword}
-              loading={loading}
-              hasMinLength={hasMinLength}
-              hasNumber={hasNumber}
-              isPasswordValid={isPasswordValid}
-              onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
-              onEditEmail={handleEditEmail}
-              onForgotPassword={handleForgotPassword}
-              onSwitchMode={switchMode}
-              termsSlot={<TermsText />}
-            />
+              {emailNotice}
+              <PasswordStepForm
+                mode={mode}
+                normalizedEmail={normalizedEmail}
+                password={password}
+                setPassword={setPassword}
+                showPassword={showPassword}
+                setShowPassword={setShowPassword}
+                loading={loading}
+                hasMinLength={hasMinLength}
+                hasNumber={hasNumber}
+                isPasswordValid={isPasswordValid}
+                onSubmit={mode === "signin" ? handleSignIn : handleSignUp}
+                onEditEmail={handleEditEmail}
+                onForgotPassword={handleForgotPassword}
+                onSwitchMode={switchMode}
+                termsSlot={<TermsText />}
+              />
             </>
           )}
         </div>

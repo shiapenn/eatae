@@ -182,15 +182,20 @@ export function CancellationModal({
 
           {/* Annual subscriber retention nudge */}
           {isAnnual && onSwitchToMonthly && (
-            <Notification variant="info" actions={
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
-                    onClick={onSwitchToMonthly}
-                  >
-                    {copy.switchToMonthly} →
-                  </Button>
-            }>{fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}</Notification>
+            <Notification
+              variant="info"
+              actions={
+                <Button
+                  variant="link"
+                  className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
+                  onClick={onSwitchToMonthly}
+                >
+                  {copy.switchToMonthly} →
+                </Button>
+              }
+            >
+              {fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}
+            </Notification>
           )}
         </div>
 

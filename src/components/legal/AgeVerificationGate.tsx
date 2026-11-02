@@ -117,9 +117,7 @@ export function AgeVerificationGate({ open, onOpenChange, onVerified }: AgeVerif
             </Select>
           </div>
 
-          {error && (
-            <Notification variant="error">{error}</Notification>
-          )}
+          {error && <Notification variant="error">{error}</Notification>}
 
           <Button
             variant="hero"

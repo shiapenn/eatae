@@ -165,14 +165,15 @@ export function PricingSection({
 
         {/* Subscription paused banner */}
         {!settings.subscriptionEnabled && (
-          <div className="max-w-2xl mx-auto mb-6"><Notification variant="info">
-              {t.menuPassOffer.subscriptionsClosed}
-          </Notification></div>
+          <div className="max-w-2xl mx-auto mb-6">
+            <Notification variant="info">{t.menuPassOffer.subscriptionsClosed}</Notification>
+          </div>
         )}
 
         {/* Annual Billing Optimization Banner - Trigger #18 */}
         {showAnnualOptimization && (
-          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}><Notification variant="info">
+          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
+            <Notification variant="info">
               <span className="font-medium">{t.pricing?.switchToAnnual}</span>{" "}
               {fillCopy(t.pricing.andSave18, {
                 percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
@@ -180,7 +181,8 @@ export function PricingSection({
               {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
               {t.pricing?.subscription || "subscription"}.
               {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
-          </Notification></div>
+            </Notification>
+          </div>
         )}
 
         {/* Billing Toggle (only visible when subscriptions are enabled) */}

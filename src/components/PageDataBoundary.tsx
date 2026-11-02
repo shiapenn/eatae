@@ -68,20 +68,61 @@ export function PageDataBoundary({
   onRetry?: () => void;
   reference?: string | null;
 }) {
-  return pending ? <PageSkeleton layout={layout} /> : failed ? <PageFailure onRetry={onRetry} reference={reference} /> : <>{children}</>;
+  return pending ? (
+    <PageSkeleton layout={layout} />
+  ) : failed ? (
+    <PageFailure onRetry={onRetry} reference={reference} />
+  ) : (
+    <>{children}</>
+  );
 }
 
-export function PageFailure({ onRetry, reference }: { onRetry?: () => void; reference?: string | null }) {
+export function PageFailure({
+  onRetry,
+  reference,
+}: {
+  onRetry?: () => void;
+  reference?: string | null;
+}) {
   const { t } = useLanguage();
   return (
-    <Notification variant="error" data-page-error title={t.messages.somethingWentWrong} actions={onRetry && <Button variant="outline" size="sm" onClick={onRetry}><RotateCcw aria-hidden />{t.common.retry}</Button>}>
-        <p>{t.billing.errors.generic}</p>
-        {reference && /^[A-Z0-9-]{8,24}$/.test(reference) && <p>{fillCopy(t.checkoutReturn.reference, { id: reference })}</p>}
+    <Notification
+      variant="error"
+      data-page-error
+      title={t.messages.somethingWentWrong}
+      actions={
+        onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden />
+            {t.common.retry}
+          </Button>
+        )
+      }
+    >
+      <p>{t.billing.errors.generic}</p>
+      {reference && /^[A-Z0-9-]{8,24}$/.test(reference) && (
+        <p>{fillCopy(t.checkoutReturn.reference, { id: reference })}</p>
+      )}
     </Notification>
   );
 }
 
-export function PageCardError({ title, icon = CircleAlert, onRetry, reference }: { title?: string; icon?: LucideIcon; onRetry: () => void; reference?: string | null }) {
+export function PageCardError({
+  title,
+  icon = CircleAlert,
+  onRetry,
+  reference,
+}: {
+  title?: string;
+  icon?: LucideIcon;
+  onRetry: () => void;
+  reference?: string | null;
+}) {
   const { t } = useLanguage();
-  return <AccountSection><AccountHeading icon={icon}>{title ?? t.messages.somethingWentWrong}</AccountHeading><PageFailure onRetry={onRetry} reference={reference} /></AccountSection>;
+  return (
+    <AccountSection>
+      <AccountHeading icon={icon}>{title ?? t.messages.somethingWentWrong}</AccountHeading>
+      <PageFailure onRetry={onRetry} reference={reference} />
+    </AccountSection>
+  );
 }

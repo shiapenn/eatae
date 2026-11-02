@@ -3,7 +3,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { pageQueryOptions, boundedPageRead, BILLING_RECOVERY_TIMEOUT_MS } from "@/lib/pageData";
+import { pageQueryOptions, BILLING_RECOVERY_TIMEOUT_MS } from "@/lib/pageData";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
@@ -95,23 +95,33 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       // Send the hydrated session token explicitly; a check made before the session is ready
       // would otherwise come back as an anonymous "free" answer and hide the real plan.
       const { data, error: fnError } = await client.fetchQuery(
-        pageQueryOptions(["stripe-status", user.id], async () => {
-          const { data: sessionData } = await supabase.auth.getSession();
-          const accessToken = sessionData.session?.access_token;
-          if (!accessToken) throw new Error("session_unavailable");
-          const result = await supabase.functions.invoke("check-subscription", {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (result.error || result.data?.error)
-            throw result.error ?? new Error("billing_unavailable");
-          if (result.data?.refundCheck === "in_progress") throw new Error("recovery_in_progress");
-          // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
-          await Promise.all([
-            client.refetchQueries({ queryKey: ["account-subscription", user.id], type: "active" }),
-            client.refetchQueries({ queryKey: ["subscription-refunds", user.id], type: "active" }),
-          ]);
-          return result;
-        }, BILLING_RECOVERY_TIMEOUT_MS)
+        pageQueryOptions(
+          ["stripe-status", user.id],
+          async () => {
+            const { data: sessionData } = await supabase.auth.getSession();
+            const accessToken = sessionData.session?.access_token;
+            if (!accessToken) throw new Error("session_unavailable");
+            const result = await supabase.functions.invoke("check-subscription", {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (result.error || result.data?.error)
+              throw result.error ?? new Error("billing_unavailable");
+            if (result.data?.refundCheck === "in_progress") throw new Error("recovery_in_progress");
+            // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
+            await Promise.all([
+              client.refetchQueries({
+                queryKey: ["account-subscription", user.id],
+                type: "active",
+              }),
+              client.refetchQueries({
+                queryKey: ["subscription-refunds", user.id],
+                type: "active",
+              }),
+            ]);
+            return result;
+          },
+          BILLING_RECOVERY_TIMEOUT_MS
+        )
       );
 
       if (fnError || data?.error) {

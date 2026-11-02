@@ -31,7 +31,8 @@ export function AuthEmailNotice({ notice, loading, onResend, onGoogle }: AuthEma
     <Notification
       data-testid="auth-email-notice"
       data-notice={notice}
-      actions={action && (
+      actions={
+        action && (
           <Button
             type="button"
             variant="outline"
@@ -41,7 +42,8 @@ export function AuthEmailNotice({ notice, loading, onResend, onGoogle }: AuthEma
           >
             {action.label}
           </Button>
-        )}
+        )
+      }
     >
       {t.auth.notices[notice]}
     </Notification>
