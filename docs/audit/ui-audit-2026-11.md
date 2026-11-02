@@ -856,3 +856,7 @@ src/components/account/DeleteAccountSection.tsx:131:      toast.error(t.deleteAc
 src/components/account/ProfileAvatarUpload.tsx:60:      toast.success(t.account?.pictureUpdated || "Profile picture updated");
 src/components/account/ProfileAvatarUpload.tsx:63:      toast.error(t.account?.uploadFailed || "Failed to upload profile picture");
 ```
+
+## Phase 3 fallback baseline
+
+LanguageContext.tsx:45–89 resolves selected locale → English → dotted key. Missing Chinese equipment strings therefore displayed English, not a fabricated Chinese translation. Baseline: 124 English equipment keys, 42 Chinese, 82 missing; admin bundles already key-parallel. Two empty eligible reasons are non-rendered branch sentinels; replace them with localized eligible labels to make every resource string nonempty.
