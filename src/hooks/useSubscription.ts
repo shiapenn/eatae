@@ -156,9 +156,9 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       return nextUsage ? { ...prev, usage: nextUsage } : prev;
     });
   };
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     await query.refetch();
-  };
+  }, [query.refetch]);
 
   // Get current tier limits
 

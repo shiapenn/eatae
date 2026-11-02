@@ -851,6 +851,7 @@
     "switchToMonthly": "切换到月付"
   },
   "common": {
+    "pageLoadFailed": "此部分暂时无法加载，请重试。",
     "retry": "重试",
     "cancel": "取消",
     "processing": "处理中...",

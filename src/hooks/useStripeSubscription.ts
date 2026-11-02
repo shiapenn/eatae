@@ -3,7 +3,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { pageQueryOptions } from "@/lib/pageData";
+import { pageQueryOptions, boundedPageRead } from "@/lib/pageData";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
@@ -36,6 +36,7 @@ interface StripeSubscriptionStatus {
 }
 
 interface UseStripeSubscriptionReturn {
+  statusError: boolean;
   statusLoading: boolean;
   isLoading: boolean;
   error: string | null;
@@ -72,6 +73,7 @@ interface UseStripeSubscriptionReturn {
 export function useStripeSubscription(user: User | null): UseStripeSubscriptionReturn {
   const client = useQueryClient();
   const [statusLoading, setStatusLoading] = useState(Boolean(user));
+  const [statusError, setStatusError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeSubscriptionStatus | null>(null);
@@ -89,9 +91,9 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     try {
       // Send the hydrated session token explicitly; a check made before the session is ready
       // would otherwise come back as an anonymous "free" answer and hide the real plan.
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData } = await boundedPageRead(() => supabase.auth.getSession());
       const accessToken = sessionData.session?.access_token;
-      if (!accessToken) return null;
+      if (!accessToken) throw new Error("session_unavailable");
       const { data, error: fnError } = await client.fetchQuery(
         pageQueryOptions(["stripe-status", user.id], async () => {
           const result = await supabase.functions.invoke("check-subscription", {
@@ -132,17 +134,19 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       };
 
       setStripeStatus(status);
+      setStatusError(false);
       setError(null);
       return status;
     } catch (err) {
       const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
       setError(message);
+      setStatusError(true);
       toast.error(message, { id: "billing-status-error" });
       return null;
     } finally {
       setStatusLoading(false);
     }
-  }, [user, errors, t.checkoutReturn.reference, client]);
+  }, [user?.id, errors, t.checkoutReturn.reference, client]);
 
   const refreshSubscription = useCallback(async () => {
     await client.invalidateQueries({ queryKey: ["stripe-status", user?.id], refetchType: "none" });
@@ -156,7 +160,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     } else {
       setStripeStatus(null);
     }
-  }, [user, checkSubscription]);
+  }, [user?.id, checkSubscription]);
 
   // Create Stripe checkout session or upgrade existing subscription
   const createCheckout = useCallback(
@@ -388,6 +392,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   );
 
   return {
+    statusError,
     statusLoading,
     isLoading,
     error,

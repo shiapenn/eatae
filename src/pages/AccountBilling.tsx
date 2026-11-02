@@ -82,7 +82,7 @@ export default function AccountBilling() {
     stripeStatus,
     isLoading: stripeLoading,
     statusLoading,
-    error: stripeError,
+    statusError: stripeError,
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
@@ -107,11 +107,7 @@ export default function AccountBilling() {
     gate.retry();
     void Promise.all([refreshUsage(), checkSubscription(), reloadRefunds(), endNotice.retry?.()]);
   };
-  const reloadRefundsRef = useRef(reloadRefunds);
-  reloadRefundsRef.current = reloadRefunds;
-  useEffect(() => {
-    if (stripeStatus?.refunded) void reloadRefundsRef.current();
-  }, [stripeStatus?.refunded]);
+  // Refund/status/profile reads enter the same gate; no late history request after reveal.
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   // Backend refund decision (shared with support), fetched fresh when the dialog opens.
