@@ -19,14 +19,14 @@ The earlier audit was reported in chat but its requested document was not saved.
 ## Phase 0 baseline
 
 - Unit suite: exit 0, **884 passed, 7 skipped**, 74 passed files and one opt-in skipped file.
-- Initial DB command: exit 1, disposable DATABASE_URL absent; rerun with the existing local-only test database pending.
+- DB suite: **exit 0, 228 checks** on disposable localhost PostgreSQL after explicitly supplying the local-only connection (initial missing URL and inherited SSL requirement resolved without hosted access).
 - Source scope: all `src/components/**/*.tsx` and `src/pages/**/*.tsx` (not test fixtures or PDF renderer).
 - Original scan: **431 arbitrary-class occurrences**, **5 raw z-index occurrences**, **2 arbitrary font sizes**, **146 gold/primary text-class occurrences**, **0 raw hex/RGB**. Arbitrary selector syntax is counted separately from arbitrary visual values in the detailed inventory.
 - Exact file/line/class inventory is appended below before any application changes.
 
 ## Acceptance
 
-All gates remain pending. No deployment/publication or hosted-data/settings changes have occurred.
+Phase 1 core guard: 90/90 passed; light and dark text pairs measured from actual CSS. No deployment/publication or hosted-data/settings changes have occurred.
 ## Exact pre-change styling inventory
 
 

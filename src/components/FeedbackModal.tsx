@@ -161,9 +161,10 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
               {/* Submit Button */}
               <Button
+                variant="hero"
                 onClick={handleSubmit}
                 disabled={isSubmitting || !message.trim()}
-                className="w-full bg-charcoal hover:bg-charcoal/90 text-ivory text-base"
+                className="w-full"
               >
                 {isSubmitting ? t.feedback.sending : t.feedback.sendFeedback}
               </Button>

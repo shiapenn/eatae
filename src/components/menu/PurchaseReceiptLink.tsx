@@ -1,10 +1,9 @@
 /** ## Modification Guide: ephemeral receipt URL, verified by the owner-only service; never persisted. */
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Button } from "@/components/ui/button";
+import { ReceiptButton } from "@/components/ReceiptButton";
 import { validReceiptUrl } from "@/lib/purchasedMenus";
 import { createReceiptCache } from "@/lib/purchaseReceiptCache";
 
@@ -47,17 +46,5 @@ export function PurchaseReceiptLink({ purchaseId }: { purchaseId: string }) {
       setBusy(false);
     }
   };
-  return (
-    <Button
-      variant="link"
-      size="sm"
-      className="h-8 px-0"
-      disabled={busy}
-      aria-busy={busy}
-      onClick={() => void openReceipt()}
-    >
-      {t.purchasedMenus.receipt}
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink />}
-    </Button>
-  );
+  return <ReceiptButton busy={busy} onClick={() => void openReceipt()} />;
 }

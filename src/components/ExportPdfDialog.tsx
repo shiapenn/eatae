@@ -421,7 +421,7 @@ export function ExportPdfDialog({
           >
             {t.common.cancel}
           </Button>
-          <Button onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
+          <Button variant="hero" onClick={handleExport} disabled={isExporting} size={isMobile ? "sm" : "default"}>
             {isExporting ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
             ) : (
