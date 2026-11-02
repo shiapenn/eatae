@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import * as checkoutSessionAuthorization from "../../supabase/functions/_shared/payments/checkout-session-authorization";
 import * as subscriptionState from "../../supabase/functions/_shared/payments/subscription-state";
 import { loadBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
 import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
@@ -39,6 +40,7 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
       if (id.includes("cors"))
         return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
+      if (id.includes("checkout-session-authorization")) return checkoutSessionAuthorization;
       if (id.includes("billing-request")) return billingRequest;
       if (id.includes("recovery-flight"))
         return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
