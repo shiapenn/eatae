@@ -295,10 +295,20 @@ describe("rendered copy comes from locale + plan data", () => {
     });
     it(`checkout verification 429 (${language}) is localized and stops polling`, async () => {
       mocks.language = language;
-      mocks.invoke.mockResolvedValue({ data: null, error: {
-        message: "Edge Function returned a non-2xx status code",
-        context: new Response(JSON.stringify({ code: "rate_limit_exceeded", error: "rate_limit_exceeded", reference: "ABC1234567" }), { status: 429 }),
-      } });
+      mocks.invoke.mockResolvedValue({
+        data: null,
+        error: {
+          message: "Edge Function returned a non-2xx status code",
+          context: new Response(
+            JSON.stringify({
+              code: "rate_limit_exceeded",
+              error: "rate_limit_exceeded",
+              reference: "ABC1234567",
+            }),
+            { status: 429 }
+          ),
+        },
+      });
       await renderReturn();
       await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
       expect(container.textContent).toContain(t.billing.errors.rate_limit_exceeded);

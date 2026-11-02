@@ -43,7 +43,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
   const db = {
     auth: {
       getUser: async (token: string) => ({
-        ...(caller = token, {}),
+        ...((caller = token), {}),
         data: { user: { id: token, email: "fixture@example.test" } },
         error: null,
       }),
