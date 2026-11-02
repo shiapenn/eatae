@@ -172,10 +172,7 @@ export default function MenuLibrary() {
                     <ChefHat className="w-12 h-12 text-gold/60" />
                   </div>
                 </div>
-                <h2 className="text-2xl font-serif text-charcoal mb-3">{t.library.emptyTitle}</h2>
-                <p className="text-stone text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-                  {t.library.emptyDescription}
-                </p>
+                <div className="mb-8"><Notification variant="info" title={t.library.emptyTitle}>{t.library.emptyDescription}</Notification></div>
                 <Button
                   variant="hero"
                   size="lg"

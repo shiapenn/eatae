@@ -60,7 +60,6 @@ export function PageDataBoundary({
   failed = false,
   onRetry,
   reference,
-  title,
 }: {
   pending: boolean;
   layout: PageLayout;
@@ -68,7 +67,6 @@ export function PageDataBoundary({
   failed?: boolean;
   onRetry?: () => void;
   reference?: string | null;
-  title?: ReactNode;
 }) {
   return pending ? (
     <PageSkeleton layout={layout} />
@@ -82,9 +80,11 @@ export function PageDataBoundary({
 export function PageFailure({
   onRetry,
   reference,
+  title,
 }: {
   onRetry?: () => void;
   reference?: string | null;
+  title?: ReactNode;
 }) {
   const { t } = useLanguage();
   return (

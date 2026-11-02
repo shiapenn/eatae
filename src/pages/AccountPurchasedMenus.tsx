@@ -334,6 +334,7 @@ export default function AccountPurchasedMenus() {
                 <AccountHeading icon={ShoppingBag}>{copy.activeTitle}</AccountHeading>
                 {gate.unavailable("eligibility") && (
                   <PageCardError
+                    inline
                     title={t.cancellation.refundEligibility}
                     icon={ReceiptText}
                     onRetry={retryPage}
@@ -344,7 +345,7 @@ export default function AccountPurchasedMenus() {
                     {active.map((row) => renderRow(row, false))}
                   </div>
                 ) : (
-                  <p className="text-sm text-stone">{copy.activeEmpty}</p>
+                  <Notification variant="info">{copy.activeEmpty}</Notification>
                 )}
               </AccountSection>
               <AccountSection>
@@ -355,7 +356,7 @@ export default function AccountPurchasedMenus() {
                     {deleted.map((row) => renderRow(row, true))}
                   </div>
                 ) : (
-                  <p className="text-sm text-stone">{copy.deletedEmpty}</p>
+                  <Notification variant="info">{copy.deletedEmpty}</Notification>
                 )}
               </AccountSection>
               {revoked.length > 0 && (

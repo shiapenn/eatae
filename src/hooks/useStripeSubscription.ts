@@ -106,7 +106,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             });
             if (result.error || result.data?.error)
               throw result.error ?? new Error("billing_unavailable");
-            if (result.data?.refundCheck === "in_progress") throw new Error("recovery_in_progress");
+            if (result.data?.refundCheck === "in_progress") {
+              await new Promise((resolve) => setTimeout(resolve, 750));
+              const followup = await supabase.functions.invoke("check-subscription", { headers: { Authorization: `Bearer ${accessToken}` } });
+              if (followup.error) throw followup.error;
+              result.data = followup.data;
+            }
             // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
             await Promise.all([
               client.refetchQueries({
@@ -223,7 +228,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
         // Handle direct subscription upgrade (no redirect needed)
         if (data.success && data.upgraded) {
-          toast.success(data.message || `Successfully upgraded to ${tier}!`);
+          toast.success(t.billing.resumed);
           // Refresh subscription status
           await checkSubscription();
           return;
@@ -232,7 +237,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         // Handle portal redirect (for same plan or management)
         if (data.url) {
           if (data.isPortal) {
-            toast.info(data.message || "Opening subscription management...");
+            toast.info(t.billing.updating);
           }
           // Open Stripe checkout/portal in same tab for consistent UX
           window.location.href = data.url;

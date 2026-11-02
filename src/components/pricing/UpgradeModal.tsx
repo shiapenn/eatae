@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { PricingSection } from "./PricingSection";
 import { SubscriptionTier } from "@/types/subscription";
-import { AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { Notification } from "@/components/ui/alert";
 
 interface UpgradeModalProps {
   open: boolean;
@@ -27,6 +28,7 @@ export function UpgradeModal({
   currentTier,
   onSelectTier,
 }: UpgradeModalProps) {
+  const { t } = useLanguage();
   const handleSelectTier = (tierId: SubscriptionTier, isAnnual: boolean) => {
     onSelectTier(tierId, isAnnual);
     // Note: In a real implementation, this would trigger Stripe checkout
@@ -38,11 +40,10 @@ export function UpgradeModal({
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-serif text-charcoal flex items-center gap-2">
-            <AlertTriangle className="w-6 h-6 text-gold" />
-            Upgrade Your Plan
+            {t.changePlan.title}
           </DialogTitle>
           {reason && (
-            <DialogDescription className="text-base text-stone">{reason}</DialogDescription>
+            <DialogDescription asChild><Notification variant="info">{reason}</Notification></DialogDescription>
           )}
         </DialogHeader>
 
