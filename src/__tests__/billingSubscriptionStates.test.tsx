@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   subscription: null as Record<string, unknown> | null,
   stripeStatus: null as Record<string, unknown> | null,
   refunds: [] as Array<Record<string, unknown>>,
+  dismissedKey: null as string | null,
+  rpc: vi.fn(async () => ({ data: true, error: null })),
   openCustomerPortal: vi.fn(),
   resumeSubscription: vi.fn(),
   checkSubscription: vi.fn(),
@@ -58,7 +60,17 @@ vi.mock("@/components/pricing", () => ({
 vi.mock("sonner", () => ({ toast: mocks.toast }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    rpc: vi.fn(),
+    rpc: mocks.rpc,
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { subscription_end_notice_dismissed: mocks.dismissedKey },
+            error: null,
+          }),
+        }),
+      }),
+    }),
     functions: { invoke: mocks.invoke },
     auth: {
       getSession: vi.fn(async () => ({ data: { session: { access_token: "token" } } })),
