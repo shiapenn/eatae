@@ -1,5 +1,9 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Preview CSS build repair (2026-11-02)
+
+- [x] Gold SVG overrides moved outside the Tailwind utility layer, preventing malformed group/data-state variant selectors. Actual preview CSS minification passed; 91 targeted tests, formatting and test lint exit 0; automatic build OK at 06:26:13 UTC. No publication or data changes; broader UI acceptance remains open.
+
 ## Consolidated UI repair (2026-11-02)
 
 - [ ] Phase 0: exact baseline tests, DB checks and styling inventory.
