@@ -29,8 +29,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
-import { boundedPageRead } from "@/lib/pageData";
-import { PageSkeleton } from "@/components/PageDataBoundary";
+import { quietPageRead } from "@/lib/pageData";
+import { PageSkeleton, PageFailure } from "@/components/PageDataBoundary";
+import { Notification } from "@/components/ui/alert";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
 
 type MenuStatus = "saved";
@@ -165,11 +166,13 @@ export default function MenuView() {
       setMenuRecord(null);
       try {
         // Fresh server authorization; no client recipe-table access.
-        const { data, error: fetchError } = await boundedPageRead(() =>
-          supabase.functions.invoke("menu-content", {
+        const { data, error: fetchError } = await quietPageRead(async () => {
+          const result = await supabase.functions.invoke("menu-content", {
             body: { menuId },
-          })
-        );
+          });
+          if (result.error) throw result.error;
+          return result;
+        });
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {
@@ -267,6 +270,7 @@ export default function MenuView() {
         />
         <div className="flex-1 flex items-center justify-center pt-16">
           <div className="flex flex-col items-center gap-6 text-center px-4">
+            {error === "unavailable" || gate.unavailable("menu") ? <PageFailure reference={failure?.reference} onRetry={() => setRetryCount((count) => count + 1)} /> : <>
             <h1 className="text-2xl font-serif text-charcoal">
               {error === "unavailable" || gate.unavailable("menu")
                 ? t.menuView.unavailable
@@ -287,15 +291,6 @@ export default function MenuView() {
               </p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {error === "unavailable" || gate.unavailable("menu") ? (
-                <Button
-                  data-testid="retry-menu"
-                  variant="outline"
-                  onClick={() => setRetryCount((count) => count + 1)}
-                >
-                  {t.common.retry}
-                </Button>
-              ) : (
                 <Button
                   data-testid="back-to-library"
                   variant="outline"
@@ -303,11 +298,11 @@ export default function MenuView() {
                 >
                   {language === "zh" ? "返回我的菜单" : "Back to My Menus"}
                 </Button>
-              )}
               <Button variant="hero" onClick={() => navigate("/")}>
                 {t.menuView?.createNew || "Create a New Menu"}
               </Button>
             </div>
+            </>}
           </div>
         </div>
         <LegalFooter />
@@ -408,32 +403,7 @@ export default function MenuView() {
                   ? "您的永久菜单通行证已生效。此菜单的所有详细制作步骤与矢量 PDF 导出均已永久可用。"
                   : "Your permanent Menu Pass is active. You now have unlimited access to full recipes and high-res vector PDF export for this menu."}
               </DialogDescription>
-              <div className="w-full bg-gold/5 border border-gold/15 rounded-lg p-3 my-1 text-left text-xs text-charcoal/90 space-y-2">
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
-                  <span>
-                    {language === "zh"
-                      ? "完整主厨技巧与制作步骤"
-                      : "Complete step-by-step cooking techniques"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
-                  <span>
-                    {language === "zh"
-                      ? "高清矢量 A4 PDF 导出"
-                      : "High-resolution vector A4 PDF export"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-gold flex-shrink-0" />
-                  <span>
-                    {language === "zh"
-                      ? "永久所有权，无任何周期订阅费用"
-                      : "Permanent lifetime access — no recurring fees"}
-                  </span>
-                </div>
-              </div>
+              <Notification variant="success"><p>{t.menuPassOffer.benefitRecipes}</p><p>{t.menuPassOffer.benefitPdf}</p><p>{t.menuPassOffer.benefitPermanent}</p></Notification>
               <div className="flex flex-col w-full gap-2 mt-2">
                 <Button
                   variant="hero"
