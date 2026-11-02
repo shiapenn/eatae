@@ -41,9 +41,21 @@ function detectBrowserLanguage(): SiteLanguage {
 /**
  * Creates a proxy that provides fallback for missing translation keys.
  * Fallback chain: current language → English → key path as placeholder
+ *
+ * Nested proxies are cached per (target, fallback) pair so every read of the same
+ * section (e.g. `t.billing.errors`) returns the SAME object. Hooks list these sections
+ * as effect/callback dependencies; a fresh proxy per read made them change every render
+ * and caused infinite re-render loops in non-English locales.
  */
-function createFallbackProxy<T extends object>(target: T, fallback: T, path: string[] = []): T {
-  return new Proxy(target, {
+export function createFallbackProxy<T extends object>(
+  target: T,
+  fallback: T,
+  path: string[] = [],
+  cache: WeakMap<object, WeakMap<object, object>> = new WeakMap()
+): T {
+  const cached = cache.get(target)?.get(fallback);
+  if (cached) return cached as T;
+  const proxy = new Proxy(target, {
     get(obj, prop: string | symbol) {
       // Handle symbol properties (e.g., Symbol.toStringTag, Symbol.iterator)
       if (typeof prop === "symbol") {
@@ -57,7 +69,9 @@ function createFallbackProxy<T extends object>(target: T, fallback: T, path: str
       if (value !== undefined && value !== null) {
         // If it's an object, wrap it with fallback proxy
         if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-          return createFallbackProxy(value, fallbackValue || {}, [...path, prop]);
+          const fb =
+            fallbackValue && typeof fallbackValue === "object" ? fallbackValue : EMPTY_FALLBACK;
+          return createFallbackProxy(value, fb as typeof value, [...path, prop], cache);
         }
         return value;
       }
