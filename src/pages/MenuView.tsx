@@ -274,7 +274,7 @@ export default function MenuView() {
             </h1>
             <p className="text-stone max-w-md">
               {gate.unavailable("menu")
-                ? t.common.pageLoadFailed
+                ? t.billing.errors.generic
                 : error !== "unavailable"
                   ? t.menuView.notFoundDescription
                   : failure?.transport

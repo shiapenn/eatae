@@ -933,7 +933,6 @@
     "switchToMonthly": "Switch to Monthly"
   },
   "common": {
-    "pageLoadFailed": "This section is temporarily unavailable. Please try again.",
     "retry": "Try again",
     "cancel": "Cancel",
     "processing": "Processing...",

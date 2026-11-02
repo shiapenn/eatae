@@ -31,6 +31,7 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    client.clear();
     toast.success(t.messages.signedOut);
     navigate("/");
   };

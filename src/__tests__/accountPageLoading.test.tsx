@@ -4,6 +4,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
@@ -127,7 +128,7 @@ describe("each page reveals dependent cards together", () => {
             createElement(
               Routes,
               {},
-              createElement(Route, { path: "*", element: createElement(Page) })
+              createElement(Route, { path: "*", element: createElement(TooltipProvider, {}, createElement(Page)) })
             )
           )
         )

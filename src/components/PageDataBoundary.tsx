@@ -69,7 +69,7 @@ export function PageCardError({ title, onRetry }: { title?: string; onRetry: () 
     <Alert variant="destructive" data-page-error className="min-h-32">
       {title && <AlertTitle>{title}</AlertTitle>}
       <AlertDescription>
-        <p>{t.common.pageLoadFailed}</p>
+        <p>{t.billing.errors.generic}</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           <RotateCcw aria-hidden />
           {t.common.retry}
