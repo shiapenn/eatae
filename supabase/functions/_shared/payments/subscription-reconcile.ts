@@ -41,7 +41,11 @@ export async function latestPaidCharge(
   read: RefundReadDeps
 ): Promise<{ invoiceId: string; charge: Row } | null> {
   const invoice = object(sub.latest_invoice);
-  if (!invoice || invoice.status !== "paid" || !(Number(invoice.amount_paid) > 0)) return null;
+  if (!invoice) {
+    if (sub.latest_invoice) throw new Error("refund_invoice_not_expanded");
+    return null;
+  }
+  if (invoice.status !== "paid" || !(Number(invoice.amount_paid) > 0)) return null;
   const invoiceId = id(invoice);
   if (!invoiceId || invoiceSubscriptionId(invoice) !== id(sub))
     throw new Error("refund_invoice_mismatch");
@@ -52,7 +56,8 @@ export async function latestPaidCharge(
       payments
         .filter((p) => object(p)?.status === "paid")
         .map((p) => paymentCharge(object(object(p)?.payment)))
-        .find(Boolean) ?? null;
+        .find((c) => Number(c?.amount_refunded) > 0) ??
+      payments.filter((p) => object(p)?.status === "paid").map((p) => paymentCharge(object(object(p)?.payment))).find(Boolean) ?? null;
   if (!charge) {
     const chargeId = id(invoice.charge);
     const intentId = id(invoice.payment_intent);

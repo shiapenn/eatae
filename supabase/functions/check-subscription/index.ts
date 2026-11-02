@@ -497,7 +497,7 @@ serve(async (req) => {
           ? "past_due"
           : "active";
 
-    await supabaseClient.from("subscriptions").upsert(
+    const { data: persisted, error: persistError } = await supabaseClient.from("subscriptions").upsert(
       {
         user_id: user.id,
         tier: tier,
@@ -514,7 +514,12 @@ serve(async (req) => {
           : null,
       },
       { onConflict: "user_id" }
-    );
+    ).select("tier,status").single();
+    if (persistError) throw new Error("subscription_sync_failed");
+    // The database can reject a stale paid sync racing with a refund insert.
+    if (persisted?.tier === "free") {
+      return new Response(JSON.stringify({ version: FUNCTION_VERSION, subscribed: false, tier: "free", billingCycle: null, subscriptionEnd: null, cancelAtPeriodEnd: false, state: "free", status: persisted.status, subscriptionId: activeSubscription.id, menuUnlocked, reconciledMenuId, refunded: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // Backup for the refund-guarantee start when a webhook is late; set-once in the database,
     // so this can never move an existing start. Non-blocking: it never changes this response.
