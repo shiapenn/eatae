@@ -179,7 +179,7 @@ export function PricingSection({
                 percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
               })}{" "}
               {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
-              {t.pricing?.subscription || "subscription"}.
+              {t.pricing.subscription}
               {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
             </Notification>
           </div>
