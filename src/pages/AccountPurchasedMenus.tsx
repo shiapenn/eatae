@@ -1,4 +1,4 @@
-import { Notification } from "@/components/ui/alert";
+import { EmptyState } from "@/components/EmptyState";
 /** ## Modification Guide: account primitives and lazy locale copy; restore authority stays in the RPC; per-menu refund eligibility is the backend result only (no refund button and no generic refund/contact/cancel sentence on this page; the Refund Policy covers how to ask). Refunded/disputed purchases are read-only billing records (title snapshot, no restore/delete). */
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
@@ -346,7 +346,7 @@ export default function AccountPurchasedMenus() {
                     {active.map((row) => renderRow(row, false))}
                   </div>
                 ) : (
-                  <Notification variant="info">{copy.activeEmpty}</Notification>
+                  <EmptyState>{copy.activeEmpty}</EmptyState>
                 )}
               </AccountSection>
               <AccountSection>
@@ -357,7 +357,7 @@ export default function AccountPurchasedMenus() {
                     {deleted.map((row) => renderRow(row, true))}
                   </div>
                 ) : (
-                  <Notification variant="info">{copy.deletedEmpty}</Notification>
+                  <EmptyState>{copy.deletedEmpty}</EmptyState>
                 )}
               </AccountSection>
               {revoked.length > 0 && (

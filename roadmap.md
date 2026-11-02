@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Empty states and purchased refund details (2026-11-02)
+
+- [ ] Inventory all empty states; introduce shared neutral EmptyState and migrate all consumers; retain genuine notices.
+- [ ] Verify stored refund amount/date availability read-only; render valid facts without historical guesses; add regression guards.
+- [ ] Document inventory/notice distinction, run formatting/repo ESLint/unit/DB suites and public EN/ZH browser checks at 1440/375.
+- [ ] Publish once, update handover last and report limitations without CI claims.
+
 ## Billing recovery, notifications and card heights (2026-11-02)
 
 - [x] Read-only incident records support the three-second timeout race; original HTTP/code/reference unavailable in incident logs. Recovery concurrency/fallback reproduced and tested; service-only token-fenced lease added.
