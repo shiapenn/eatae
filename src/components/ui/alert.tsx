@@ -104,13 +104,14 @@ export function Notification({
   return (
     <Alert
       variant={variant}
+      className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 [&>svg]:static [&>svg~*]:pl-0"
       aria-live={variant === "error" ? "assertive" : "polite"}
       data-notification={variant}
       {...props}
     >
-      <Icon aria-hidden />
+      <Icon aria-hidden className={onDismiss ? "mt-3 sm:mt-1.5" : undefined} />
       <div className={onDismiss ? "pr-14 sm:pr-10" : undefined}>
-        {title && <AlertTitle>{title}</AlertTitle>}
+        {title && (onDismiss ? <div className="min-h-11 sm:min-h-8 flex items-center"><AlertTitle>{title}</AlertTitle></div> : <AlertTitle>{title}</AlertTitle>)}
         {children && <AlertDescription>{children}</AlertDescription>}
         {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
       </div>

@@ -40,6 +40,8 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
         return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
       if (id.includes("billing-request")) return billingRequest;
+      if (id.includes("recovery-flight")) return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
+      if (id.includes("failure")) return { failureReference: () => "TESTREF123" };
       if (id.includes("menu-persistence"))
         return {
           persistPaidPurchase: (

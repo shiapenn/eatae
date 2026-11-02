@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Notification } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +17,6 @@ import { fillCopy } from "@/lib/localeFormat";
 import {
   CheckCircle2,
   Clock,
-  AlertTriangle,
   Loader2,
   ArrowRight,
   RefreshCw,
@@ -276,18 +276,14 @@ export default function CheckoutReturn() {
             {/* 4. FAILED / ERROR STATE */}
             {status === "failed" && (
               <div className="flex flex-col items-center gap-4 py-2">
-                <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
-                  <AlertTriangle className="w-8 h-8" />
-                </div>
-                <h1 className="text-2xl font-serif text-charcoal font-medium">
-                  {copy.failedTitle}
-                </h1>
-                <p className="text-sm text-stone max-w-sm">{errorMessage || copy.failedBody}</p>
+                <Notification variant="error" title={<h1>{copy.failedTitle}</h1>}>
+                <p>{errorMessage || copy.failedBody}</p>
                 {referenceId && (
                   <p className="text-xs text-stone font-mono">
                     {fillCopy(copy.reference, { id: referenceId })}
                   </p>
                 )}
+                </Notification>
 
                 <div className="w-full flex flex-col gap-2 mt-4">
                   <Button
