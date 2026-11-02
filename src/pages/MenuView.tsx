@@ -287,7 +287,7 @@ export default function MenuView() {
               </p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {error === "unavailable" ? (
+              {error === "unavailable" || gate.unavailable("menu") ? (
                 <Button
                   data-testid="retry-menu"
                   variant="outline"
