@@ -234,7 +234,6 @@ export default function AccountBilling() {
   const tierConfig = getTierConfig(planTier);
   const isPaidTier = planTier !== "free";
   const isPastDue = display.state === "past_due";
-  const isCanceled = display.state === "ended";
   const isScheduled = display.state === "cancel_scheduled";
   const isRefunded = refundedStored;
   const tierName = (tier: string | null) =>
