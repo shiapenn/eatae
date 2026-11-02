@@ -1,5 +1,12 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Email step account status (2026-11-02)
+
+- [ ] Service-only account-status lookup + DB tests (migration first)
+- [ ] check-email-status function (hashed-email/global/advisory-IP limits, padding, allowlist) + deploy check
+- [ ] Log In / Create Account email step: switch flows, unconfirmed resend, Google/other provider, fail-safe notices (EN/ZH)
+- [ ] Tests, browser check 1440/375, docs, publish once
+
 ## Missed subscription refund recovery (2026-11-02)
 
 - [x] Read-only sandbox: named subscription active/not canceling; charge USD 799/799 refunded; account Home Chef/zero refund records. Live EN/ZH new billing-error locale assets and safe decoder confirm previous publication without the fixed stamp.
