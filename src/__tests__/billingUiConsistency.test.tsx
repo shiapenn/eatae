@@ -29,6 +29,8 @@ export const GUARDED_FILES = [
   "src/lib/subscriptionRefunds.ts",
   "src/components/pricing/SubscriptionRefundCard.tsx",
   "src/hooks/useSubscriptionRefunds.ts",
+  "src/hooks/useEndNoticeDismissal.ts",
+  "src/lib/subscriptionEndNotice.ts",
 ];
 const GUARDED_SECTIONS = ["billing", "cancellation", "checkoutReturn", "purchasedMenus"] as const;
 

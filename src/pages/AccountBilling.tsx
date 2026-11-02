@@ -501,7 +501,6 @@ export default function AccountBilling() {
         )}
       </div>
 
-
       {/* Change Plan Modal */}
       <ChangePlanModal
         open={showChangePlanModal}

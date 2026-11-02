@@ -224,7 +224,10 @@ describe("Billing plan card by subscription state", () => {
             expect(card().textContent).toContain(t.pricing.tiers.free);
             expect(status).not.toContain(t.billing.nextRenewal);
             expect(cancel).toBeUndefined();
-            expect(change?.disabled).toBe(false);
+            // Free plan: "Choose a plan" is the only plan action, in the black primary style.
+            const choose = button(t.billing.reactivate);
+            expect(choose?.disabled).toBe(false);
+            expect(choose!.className).toContain("bg-charcoal");
             if (name === "ended") expect(container.textContent).toContain(t.billing.canceledTitle);
           }
         });
@@ -361,4 +364,77 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
     expect(mocks.toast.error).toHaveBeenCalledWith(zh.billing.errors.generic);
     expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
   });
+
+  // Card order in every state: notices, Current plan, Usage this week, Refund records.
+  const ORDER_STATES = ["renewing", "cancel_scheduled", "ended", "past_due", "refunded"] as const;
+  for (const name of ORDER_STATES)
+    it(`card order: ${name}`, async () => {
+      mocks.language = "en";
+      const base = name === "refunded" ? STATES.renewing : STATES[name];
+      mocks.subscription = base.row;
+      mocks.stripeStatus = base.stripe;
+      mocks.refunds = [REFUND];
+      try {
+        await render();
+        const order = Array.from(
+          container.querySelectorAll('[data-testid="billing-cards"] > [data-card]')
+        ).map((el) => (el as HTMLElement).dataset.card);
+        const cards = order.filter((c) => c !== "notice");
+        // Refunds only attach to the refunded subscription in the refunded state; the record
+        // card still lists history last in every state.
+        expect(cards).toEqual(["current-plan", "usage", "refund-records"]);
+        expect(order.lastIndexOf("notice")).toBeLessThan(order.indexOf("current-plan"));
+        if (name === "past_due" || name === "ended" || name === "refunded")
+          expect(order[0]).toBe("notice");
+      } finally {
+        mocks.refunds = [];
+      }
+    });
+
+  // "Subscription ended" is a dismissible notice (no "Choose a plan" inside); the dismissal is
+  // stored on the owner's profile and only hides the same ending.
+  for (const language of ["en", "zh"] as const)
+    for (const reason of ["ended", "refunded"] as const)
+      it(`ended notice dismiss + persistence (${language}, ${reason})`, async () => {
+        mocks.language = language;
+        const t = language === "zh" ? zh : en;
+        mocks.subscription = reason === "ended" ? STATES.ended.row : paidRow;
+        mocks.stripeStatus = null;
+        mocks.refunds = reason === "refunded" ? [REFUND] : [];
+        mocks.dismissedKey = null;
+        try {
+          await render();
+          const notice = () =>
+            container.querySelector('[data-testid="subscription-ended-notice"]') as HTMLElement;
+          expect(notice()).not.toBeNull();
+          expect(notice().textContent).toContain(t.billing.canceledTitle);
+          expect(notice().textContent).not.toContain(t.billing.reactivate);
+          const close = notice().querySelector(
+            `button[aria-label="${t.billing.dismissNotice}"]`
+          ) as HTMLButtonElement;
+          await act(async () => close.click());
+          expect(notice()).toBeNull();
+          expect(mocks.rpc).toHaveBeenCalledWith("dismiss_subscription_end_notice", {
+            p_key: expect.any(String),
+          });
+          const key = (mocks.rpc.mock.calls.at(-1) as unknown as [string, { p_key: string }])[1]
+            .p_key;
+          expect(window.localStorage.length).toBe(0);
+          // Next visit with the stored key: stays hidden.
+          act(() => root.unmount());
+          root = createRoot(container);
+          mocks.dismissedKey = key;
+          await render();
+          expect(notice()).toBeNull();
+          // A later, different ending: shows again.
+          act(() => root.unmount());
+          root = createRoot(container);
+          mocks.dismissedKey = `${key}-older`;
+          await render();
+          expect(notice()).not.toBeNull();
+        } finally {
+          mocks.refunds = [];
+          mocks.dismissedKey = null;
+        }
+      });
 });
