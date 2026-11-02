@@ -79,12 +79,12 @@ describe("preview request recovery", () => {
     state.invoke.mockResolvedValue({ error: { context: new Response("{}", { status: 503 }) } });
     await act(async () => root.render(createElement(MenuView)));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
-    expect(container.querySelector('[data-page-error] button')).not.toBeNull();
+    expect(container.querySelector("[data-page-error] button")).not.toBeNull();
     state.invoke.mockResolvedValue({
       data: { menu: { is_owner: true, menu_data: { dishes: [] }, input_data: {} } },
     });
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[data-page-error] button')?.click()
+      container.querySelector<HTMLButtonElement>("[data-page-error] button")?.click()
     );
     expect(container.querySelector('[data-menu="opened"]')).not.toBeNull();
   });

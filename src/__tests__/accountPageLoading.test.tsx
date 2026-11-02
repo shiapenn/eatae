@@ -45,7 +45,12 @@ vi.mock("@/hooks/useSubscription", () => ({
   }),
 }));
 vi.mock("@/hooks/useStripeSubscription", () => ({
-  useStripeSubscription: () => ({ statusLoading: state.slow, statusError: state.fail === "status", statusReference: "TESTREF1234", checkSubscription: state.retries.status }),
+  useStripeSubscription: () => ({
+    statusLoading: state.slow,
+    statusError: state.fail === "status",
+    statusReference: "TESTREF1234",
+    checkSubscription: state.retries.status,
+  }),
 }));
 vi.mock("@/hooks/useSubscriptionRefunds", () => ({
   useSubscriptionRefunds: () => ({
@@ -56,7 +61,12 @@ vi.mock("@/hooks/useSubscriptionRefunds", () => ({
   }),
 }));
 vi.mock("@/hooks/useEndNoticeDismissal", () => ({
-  useEndNoticeDismissal: () => ({ loaded: !state.slow, error: state.fail === "notice", dismissedKey: null, dismiss: state.retry }),
+  useEndNoticeDismissal: () => ({
+    loaded: !state.slow,
+    error: state.fail === "notice",
+    dismissedKey: null,
+    dismiss: state.retry,
+  }),
 }));
 vi.mock("@/hooks/useAccountPageData", () => ({
   useAccountProfile: () => ({
@@ -145,12 +155,14 @@ describe("each page reveals dependent cards together", () => {
   };
   for (const language of ["en", "zh"]) {
     it(`Billing ${language}: one shared failure, one retry, only failed queries refetch, retry succeeds`, async () => {
-      state.language = language; state.slow = false; state.fail = "status";
+      state.language = language;
+      state.slow = false;
+      state.fail = "status";
       await mount(Billing);
-      expect(container.querySelectorAll('[data-page-error]')).toHaveLength(1);
-      expect(container.querySelectorAll('[data-card-title]')).toHaveLength(0);
+      expect(container.querySelectorAll("[data-page-error]")).toHaveLength(1);
+      expect(container.querySelectorAll("[data-card-title]")).toHaveLength(0);
       expect(container.textContent).toContain("TESTREF1234");
-      const retry = container.querySelector<HTMLButtonElement>('[data-page-error] button');
+      const retry = container.querySelector<HTMLButtonElement>("[data-page-error] button");
       if (!retry) throw new Error("missing retry");
       await act(async () => retry.click());
       expect(state.retries.status).toHaveBeenCalledTimes(1);
@@ -158,29 +170,45 @@ describe("each page reveals dependent cards together", () => {
       expect(state.retries.refunds).not.toHaveBeenCalled();
       state.fail = "";
       await mount(Billing);
-      expect(container.querySelector('[data-page-error]')).toBeNull();
-      expect(container.querySelectorAll('[data-card-title]')).toHaveLength(2);
+      expect(container.querySelector("[data-page-error]")).toBeNull();
+      expect(container.querySelectorAll("[data-card-title]")).toHaveLength(2);
     });
     it(`Billing ${language}: independent history failure keeps titled card and successful siblings`, async () => {
-      state.language = language; state.slow = false; state.fail = "refunds";
+      state.language = language;
+      state.slow = false;
+      state.fail = "refunds";
       await mount(Billing);
-      expect(container.querySelectorAll('[data-page-error]')).toHaveLength(1);
+      expect(container.querySelectorAll("[data-page-error]")).toHaveLength(1);
       const copy = language === "zh" ? zh : en;
-      expect(Array.from(container.querySelectorAll('[data-card-title]')).map((el) => el.textContent)).toEqual([copy.billing.currentPlanTitle, copy.billing.usageThisWeek, copy.billing.refundRecordTitle]);
+      expect(
+        Array.from(container.querySelectorAll("[data-card-title]")).map((el) => el.textContent)
+      ).toEqual([
+        copy.billing.currentPlanTitle,
+        copy.billing.usageThisWeek,
+        copy.billing.refundRecordTitle,
+      ]);
     });
     it(`Billing ${language}: notice failure is silent; no untitled error`, async () => {
-      state.language = language; state.slow = false; state.fail = "notice"; state.status = "canceled";
+      state.language = language;
+      state.slow = false;
+      state.fail = "notice";
+      state.status = "canceled";
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await mount(Billing);
-      expect(container.querySelector('[data-page-error]')).toBeNull();
+      expect(container.querySelector("[data-page-error]")).toBeNull();
       expect(container.querySelector('[data-card="notice"]')).toBeNull();
-      expect(warn).toHaveBeenCalled(); warn.mockRestore();
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
     });
     it(`Settings ${language}: profile failure remains inside its titled card`, async () => {
-      state.language = language; state.slow = false; state.fail = "profile";
+      state.language = language;
+      state.slow = false;
+      state.fail = "profile";
       await mount(Settings);
-      expect(container.querySelectorAll('[data-page-error]')).toHaveLength(1);
-      expect(container.querySelector('[data-card-title]')?.textContent).toBe((language === "zh" ? zh : en).userMenu.accountSettings);
+      expect(container.querySelectorAll("[data-page-error]")).toHaveLength(1);
+      expect(container.querySelector("[data-card-title]")?.textContent).toBe(
+        (language === "zh" ? zh : en).userMenu.accountSettings
+      );
       expect(container.querySelector('[data-card="deletion"]')).not.toBeNull();
     });
   }
