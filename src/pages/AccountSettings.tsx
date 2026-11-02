@@ -221,10 +221,10 @@ export default function AccountSettings() {
 
             <div className="space-y-3 rounded-lg border border-stone/10 bg-card p-3 sm:p-4">
               <div>
-                <h2 className="text-sm font-medium text-charcoal flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-gold" />
+                <AccountHeading size="sm">
+                  <Lock className="w-4 h-4 text-gold" aria-hidden />
                   {t.account?.setPassword || "Set password"}
-                </h2>
+                </AccountHeading>
                 <p className="text-xs text-stone mt-1">
                   {t.account?.setPasswordHint ||
                     "If you previously used Google sign-in, setting a password lets you sign in with email + password too."}

@@ -12,7 +12,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
+import { Loader2, CreditCard, TrendingUp, AlertCircle, X } from "lucide-react";
+import { useEndNoticeDismissal } from "@/hooks/useEndNoticeDismissal";
+import { subscriptionEndNoticeKey, showEndNotice } from "@/lib/subscriptionEndNotice";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
@@ -33,7 +35,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
-import { AccountLayout, AccountSection } from "@/components/account/AccountLayout";
+import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
 import {
   resolveSubscriptionState,
   type SubscriptionStateInput,
@@ -74,6 +76,7 @@ export default function AccountBilling() {
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
   const { refunds, reload: reloadRefunds } = useSubscriptionRefunds(user?.id);
+  const endNotice = useEndNoticeDismissal(user?.id);
   const reloadRefundsRef = useRef(reloadRefunds);
   reloadRefundsRef.current = reloadRefunds;
   useEffect(() => {
