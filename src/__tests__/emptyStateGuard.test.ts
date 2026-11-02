@@ -43,7 +43,11 @@ function violations(source: string): string[] {
     });
   const found: string[] = [];
   const visit = (node: ts.Node) => {
-    const tag = ts.isJsxElement(node) ? node.openingElement.tagName.getText(ast) : ts.isJsxSelfClosingElement(node) ? node.tagName.getText(ast) : null;
+    const tag = ts.isJsxElement(node)
+      ? node.openingElement.tagName.getText(ast)
+      : ts.isJsxSelfClosingElement(node)
+        ? node.tagName.getText(ast)
+        : null;
     if (tag && alertNames.has(tag)) {
       const text = expand(node.getText(ast));
       if (
