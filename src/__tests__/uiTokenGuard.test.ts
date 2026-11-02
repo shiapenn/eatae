@@ -13,13 +13,13 @@ function files(dir: string): string[] {
   );
 }
 export function rawUiValues(text: string): boolean {
-  return /#[\da-fA-F]{3,8}\b|rgba?\(\s*\d|\bz-\d+\b|\bz-\[\d|\btext-\[[^\]]*(?:px|rem|em)\]/.test(
+  return /#[\da-fA-F]{3,8}\b|rgba?\(\s*\d|\bz-\d+\b|\bz-\[\d|\bzIndex\s*:\s*-?\d|\bfontSize\s*:\s*["']?\d|\btext-\[[^\]]*(?:px|rem|em)\]/.test(
     text
   );
 }
 describe("UI token acceptance guard", () => {
   it("catches literal color, font and stacking regressions", () => {
-    for (const bad of ["#ffffff", "rgb(1,2,3)", "z-10", "z-[20]", "text-[11px]"])
+    for (const bad of ["#ffffff", "rgb(1,2,3)", "z-10", "z-[20]", "text-[11px]", "zIndex: -1", "fontSize: 11"])
       expect(rawUiValues(bad)).toBe(true);
     expect(rawUiValues("text-xs text-gold-text z-raised")).toBe(false);
   });

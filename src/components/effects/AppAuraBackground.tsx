@@ -10,7 +10,7 @@ Lottie), keep the same export name and props contract (none) and replace
 only the body of this file. The single mount-point in `src/App.tsx` stays
 untouched.
 Mount-point: Mounted once at the top of `<App>` in `src/App.tsx`. It is
-`position: fixed; inset: 0; z-index: -1; pointer-events: none;` so it sits
+The named ambient elevation places it below the page so it sits
 beneath every route and never intercepts clicks. Pages must not paint an
 opaque background over the body if they want the aura to show through.
 Performance:`pointermove` is throttled to one update per animation
@@ -72,14 +72,10 @@ export function AppAuraBackground() {
     <div
       ref={ref}
       aria-hidden
+      className="fixed inset-0 z-ambient pointer-events-none blur-2xl"
       style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: -1,
-        pointerEvents: "none",
         ["--aura-x" as string]: "50%",
         ["--aura-y" as string]: "50%",
-        filter: "blur(40px)",
         backgroundImage: `
           radial-gradient(circle at var(--aura-x) var(--aura-y),
             ${AURA_TOKENS.primaryCore} 0%,

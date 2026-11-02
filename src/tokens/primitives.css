@@ -110,6 +110,7 @@
   /* ---------- Z-index scale ----------
    * Invariant: raised < sticky < dropdown < overlay < modal < toast < tooltip
    * Dropdowns must render above sticky headers; overlays/modals above both. */
+  --z-ambient: -1;
   --z-base: 0;
   --z-raised: 10;
   --z-sticky: 150;

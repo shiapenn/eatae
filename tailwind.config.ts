@@ -104,6 +104,11 @@ export default {
         sans: ["'DM Sans'", "system-ui", "sans-serif"],
       },
       textColor: {
+        "primary-foreground": "hsl(var(--primary-foreground))",
+        "accent-foreground": "hsl(var(--accent-foreground))",
+        "success-foreground": "hsl(var(--success-foreground))",
+        "destructive-foreground": "hsl(var(--destructive-foreground))",
+        "warning-foreground": "hsl(var(--warning-foreground))",
         gold: "hsl(var(--gold-text))",
         primary: "hsl(var(--gold-text))",
         accent: "hsl(var(--gold-text))",
@@ -143,6 +148,7 @@ export default {
         lg: "var(--shadow-lg)",
       },
       zIndex: {
+        ambient: "var(--z-ambient)",
         base: "var(--z-base)",
         raised: "var(--z-raised)",
         dropdown: "var(--z-dropdown)",

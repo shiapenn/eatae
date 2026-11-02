@@ -50,7 +50,7 @@ export function LegalFooter() {
               <span key={link.key} className="flex items-center">
                 {renderLink(link)}
                 {index < links.length - 1 && (
-                  <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
+                  <span aria-hidden className="mx-1.5 text-muted-foreground">{"\u2022"}</span>
                 )}
               </span>
             ))}
@@ -75,14 +75,14 @@ export function LegalFooter() {
               <span key={link.key} className="flex items-center">
                 {renderLink(link)}
                 {index < links.length - 1 && (
-                  <span className="mx-1.5 text-muted-foreground/50">{"\u2022"}</span>
+                  <span aria-hidden className="mx-1.5 text-muted-foreground">{"\u2022"}</span>
                 )}
               </span>
             ))}
 
-            <span className="mx-2 text-muted-foreground/50">|</span>
+            <span aria-hidden className="mx-2 text-muted-foreground">|</span>
             {renderSupport()}
-            <span className="mx-2 text-muted-foreground/50">|</span>
+            <span aria-hidden className="mx-2 text-muted-foreground">|</span>
             <LanguageDropdown />
           </nav>
         </div>
