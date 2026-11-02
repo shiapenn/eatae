@@ -43,7 +43,8 @@ function violations(source: string): string[] {
     });
   const found: string[] = [];
   const visit = (node: ts.Node) => {
-    if (ts.isJsxElement(node) && alertNames.has(node.openingElement.tagName.getText(ast))) {
+    const tag = ts.isJsxElement(node) ? node.openingElement.tagName.getText(ast) : ts.isJsxSelfClosingElement(node) ? node.tagName.getText(ast) : null;
+    if (tag && alertNames.has(tag)) {
       const text = expand(node.getText(ast));
       if (
         isEmptyCopy.test(text) ||
@@ -62,6 +63,7 @@ function violations(source: string): string[] {
 describe("notice vs empty state", () => {
   it("rejects a direct or aliased empty message inside Notification/Alert", () => {
     expect(violations("<Notification>{copy.deletedEmpty}</Notification>")).toHaveLength(1);
+    expect(violations("<Notification title={t.library.emptyTitle} />")).toHaveLength(1);
     expect(
       violations(
         'import { Notification as Notice } from "./alert"; const message = copy.activeEmpty; const body = message; const ui = <Notice>{body}</Notice>;'

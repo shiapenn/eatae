@@ -6,8 +6,6 @@ A shared page-data outage gets one page-level Retry. Independent failures remain
 
 Offer/pricing selectors are framed tools, not notifications; they retain their controls. Tooltips and form hints retain their accessible primitives. Source guards reject raw Alerts/ad hoc error wrappers, literal notification/toast copy and notification styling overrides. Tests cover locale/focus, failure grouping, silent notices, retries and recovery fencing.
 
-## Source inventory
-
 ## Notice vs empty state
 
 Absence of content/results is not feedback: use `EmptyState` from `src/components/EmptyState.tsx`, never Notification/Alert or a notice-like box. It owns left alignment in every card/list/table/picker, muted body/icon tokens, spacing and wrapping; no default icon, border/background, role or live region. Optional title, small muted icon and one real action are allowed; use lazy EN/ZH sentence-case copy. Only explain a next step where the action already exists. Errors/unavailable services, warnings, subscription-ended and sign-in notices remain Notification; do not show an empty state while loading or after a failed read. The AST guard rejects empty locale references inside Alerts/Notifications, including import and variable aliases.
