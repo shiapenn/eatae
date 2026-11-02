@@ -366,7 +366,7 @@ describe("rendered copy comes from locale + plan data", () => {
       const primary = Array.from(container.querySelectorAll("button")).find((b) =>
         b.textContent?.includes(t.checkoutReturn.viewFullMenu)
       );
-      expect(primary?.className).toContain("bg-charcoal");
+      expect(primary?.className).toContain("bg-hero");
       expect(container.textContent).toContain(t.checkoutReturn.menuPassBadge);
     });
   }

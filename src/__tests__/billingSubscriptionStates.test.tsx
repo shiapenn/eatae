@@ -206,8 +206,8 @@ describe("Billing plan card by subscription state", () => {
             expect(container.querySelectorAll("button")).toHaveLength(1);
             expect(container.textContent!.split(t.billing.resumeToChangePlan)).toHaveLength(2);
             // Shared black primary (hero) variant, never the gold default or inline color.
-            expect(resume!.className).toContain("bg-charcoal");
-            expect(resume!.className).toContain("text-ivory");
+            expect(resume?.className).toContain("bg-hero");
+            expect(resume?.className).toContain("text-hero-foreground");
             expect(resume!.className).not.toContain("bg-primary");
             expect(resume!.getAttribute("style")).toBeNull();
             // Plan details unchanged (limits filled from plan data); no refund sentence.
@@ -230,7 +230,7 @@ describe("Billing plan card by subscription state", () => {
             // Free plan: "Choose a plan" is the only plan action, in the black primary style.
             const choose = button(t.billing.reactivate);
             expect(choose?.disabled).toBe(false);
-            expect(choose!.className).toContain("bg-charcoal");
+            expect(choose?.className).toContain("bg-hero");
             if (name === "ended") expect(container.textContent).toContain(t.billing.canceledTitle);
           }
         });

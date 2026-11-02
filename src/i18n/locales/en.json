@@ -936,6 +936,7 @@
     "switchToMonthly": "Switch to Monthly"
   },
   "common": {
+    "opensNewWindow": "{label} (opens in a new window)",
     "retry": "Try again",
     "cancel": "Cancel",
     "processing": "Processing...",
