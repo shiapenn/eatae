@@ -26,6 +26,8 @@ import type { GeneratedMenu, MenuInput } from "@/types/menu";
 import { getTemplatesForAtmosphere } from "@/lib/pdf/templates";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useAdminLanguage } from "@/hooks/useAdminLanguage";
+import { fillCopy } from "@/lib/localeFormat";
 import { useAdminExport, type ExportScope, type ExportFormat } from "@/hooks/useAdminExport";
 
 interface AdminExportDialogProps {
@@ -36,26 +38,6 @@ interface AdminExportDialogProps {
   menuId: string;
 }
 
-const SCOPE_OPTIONS = [
-  {
-    value: "dishes" as const,
-    label: "Individual Dishes",
-    description: "One dish per page with full recipe content",
-  },
-  {
-    value: "menu" as const,
-    label: "Full Menu",
-    description: "Mirror the user-facing menu style",
-    hasTemplates: true,
-  },
-];
-
-const FORMAT_OPTIONS = [
-  { value: "pdf" as const, label: "PDF", description: "A4 document format" },
-  { value: "jpg" as const, label: "JPG", description: "High-resolution image (3x)" },
-  { value: "json" as const, label: "JSON", description: "Raw data export" },
-];
-
 export function AdminExportDialog({
   open,
   onOpenChange,
@@ -64,6 +46,7 @@ export function AdminExportDialog({
   menuId,
 }: AdminExportDialogProps) {
   const { t } = useLanguage();
+  const copy = useAdminLanguage();
   const [scope, setScope] = useState<ExportScope>("dishes");
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [showTemplates, setShowTemplates] = useState(false);
@@ -88,17 +71,27 @@ export function AdminExportDialog({
     onComplete: () => onOpenChange(false),
   });
 
+  if (!copy) return null;
+  const scopeOptions = [
+    { value: "dishes", label: copy.scopeDishes, description: copy.scopeDishesDescription, hasTemplates: false },
+    { value: "menu", label: copy.scopeMenu, description: copy.scopeMenuDescription, hasTemplates: true },
+  ];
+  const formatOptions = [
+    { value: "pdf", label: "PDF", description: copy.pdfDescription },
+    { value: "jpg", label: "JPG", description: copy.jpgDescription },
+    { value: "json", label: "JSON", description: copy.jsonDescription },
+  ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Export Menu</DialogTitle>
-          <DialogDescription>Choose export scope and format</DialogDescription>
+          <DialogTitle>{copy.exportMenu}</DialogTitle>
+          <DialogDescription>{copy.exportDescription}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4 overflow-y-auto flex-1">
           <div className="space-y-3">
-            <Label className="text-sm font-medium">Scope</Label>
+            <Label className="text-sm font-medium">{copy.scope}</Label>
             <RadioGroup
               value={scope}
               onValueChange={(v) => {
@@ -107,14 +100,14 @@ export function AdminExportDialog({
               }}
               className="space-y-2"
             >
-              {SCOPE_OPTIONS.map((option) => {
+              {scopeOptions.map((option) => {
                 const isDisabled = format === "jpg" && option.value === "dishes";
                 return (
                   <div key={option.value}>
                     <div
                       className={cn(
                         "flex items-start space-x-3 p-3 rounded-lg border transition-colors",
-                        isDisabled && "opacity-50 cursor-not-allowed",
+                        isDisabled && "text-caption cursor-not-allowed",
                         scope === option.value
                           ? "border-gold ring-1 ring-gold/20 bg-gold/5"
                           : "border-border hover:bg-muted/50 active:bg-muted/70 focus-within:ring-2 focus-within:ring-ring"
@@ -134,6 +127,7 @@ export function AdminExportDialog({
                               type="button"
                               variant="ghost"
                               size="sm"
+                              aria-label={copy.toggleTemplates}
                               className="h-6 px-2 text-xs"
                               onClick={(e) => {
                                 e.preventDefault();
@@ -186,7 +180,7 @@ export function AdminExportDialog({
                             </div>
                           </ScrollArea>
                           <p className="text-xs text-muted-foreground mt-1">
-                            {templates.length} template{templates.length !== 1 ? "s" : ""} available
+                            {fillCopy(copy.availableTemplates, {count: templates.length})}
                           </p>
                         </div>
                       )}
@@ -197,7 +191,7 @@ export function AdminExportDialog({
           </div>
 
           <div className="space-y-3">
-            <Label className="text-sm font-medium">Format</Label>
+            <Label className="text-sm font-medium">{copy.format}</Label>
             <RadioGroup
               value={format}
               onValueChange={(v) => {
@@ -210,7 +204,7 @@ export function AdminExportDialog({
               }}
               className="space-y-2"
             >
-              {FORMAT_OPTIONS.map((option) => (
+              {formatOptions.map((option) => (
                 <div
                   key={option.value}
                   className={cn(
@@ -237,18 +231,18 @@ export function AdminExportDialog({
 
         <DialogFooter className="flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isExporting}>
-            Cancel
+            {copy.cancel}
           </Button>
-          <Button onClick={() => handleExport(scope, format)} disabled={isExporting}>
+          <Button variant="hero" onClick={() => handleExport(scope, format)} disabled={isExporting}>
             {isExporting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Exporting...
+                {copy.exporting}
               </>
             ) : (
               <>
                 <Download className="h-4 w-4 mr-2" />
-                Export
+                {copy.export}
               </>
             )}
           </Button>

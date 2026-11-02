@@ -42,6 +42,7 @@ describe("one root toast system", () => {
     expect(readFileSync("src/App.tsx", "utf8")).not.toContain("<Toaster");
   });
   it("mounts App and displays a toast through the sole shared system for every producer", async () => {
+    (globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     await act(async () => root.render(createElement(App)));

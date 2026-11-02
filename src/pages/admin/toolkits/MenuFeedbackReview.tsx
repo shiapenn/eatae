@@ -52,7 +52,7 @@ interface FeedbackRow {
 export default function MenuFeedbackReview() {
   const { language, t } = useLanguage();
   const copy = useAdminLanguage();
-  const reasonLabels = copy?.feedbackReasons ?? {};
+  const reasonLabels: Record<string, string> = copy?.feedbackReasons ?? {};
   const [feedbackData, setFeedbackData] = useState<FeedbackRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
