@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Billing recovery, notifications and card heights (2026-11-02)
+
+- [ ] Correlate incident logs/records; reproduce recovery concurrency and timeout; safe single-flight recovery.
+- [ ] Shared localized notification variants, platform inventory/migration/guard, sign-in spacing/focus.
+- [ ] One shared page error, card-local errors, silent notice failure, quiet retry and failed-only refetch across five pages.
+- [ ] Remove loaded-card minimum heights; tests, formatting, ESLint/unit/DB/browser checks.
+- [ ] Deploy changed functions with next marker, publish once, verify and update handover last.
+
 ## Account/menu loading and Billing polish (2026-11-02)
 
 - [x] Fix shared alert dismissal alignment and mandatory shared heading icons.
