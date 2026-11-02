@@ -289,7 +289,11 @@ export default function MenuFeedbackReview() {
               {filteredData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6}>
-                    {!error && <EmptyState>{feedbackData.length ? t.emptyStates.noResults : t.emptyStates.noFeedback}</EmptyState>}
+                    {!error && (
+                      <EmptyState>
+                        {feedbackData.length ? t.emptyStates.noResults : t.emptyStates.noFeedback}
+                      </EmptyState>
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (

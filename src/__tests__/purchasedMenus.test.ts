@@ -30,15 +30,47 @@ const receipt: PurchasedMenu = {
 };
 describe("purchased-menu lifecycle display", () => {
   it("only explicit refund timestamps are dates; purchase/update times are not refund facts", () => {
-    expect(purchaseRefundDetails({ ...receipt, status: "refunded" }, "en")).toEqual({ amount: null, date: null });
-    expect(purchaseRefundDetails({ ...receipt, status: "refunded", refunded_amount_cents: 149, refunded_at: "2026-11-02T05:00:00Z" }, "en")).toEqual({ amount: "$1.49", date: "November 2, 2026" });
+    expect(purchaseRefundDetails({ ...receipt, status: "refunded" }, "en")).toEqual({
+      amount: null,
+      date: null,
+    });
+    expect(
+      purchaseRefundDetails(
+        {
+          ...receipt,
+          status: "refunded",
+          refunded_amount_cents: 149,
+          refunded_at: "2026-11-02T05:00:00Z",
+        },
+        "en"
+      )
+    ).toEqual({ amount: "$1.49", date: "November 2, 2026" });
   });
   it("zero refund is not missing, and invalid amounts/timestamps never become facts", () => {
-    expect(purchaseRefundDetails({ ...receipt, status: "refunded", refunded_amount_cents: 0 }, "en").amount).toBe("$0.00");
-    for (const cents of [null, undefined, NaN, Infinity, -1, 300, 1.5]) expect(purchaseRefundDetails({ ...receipt, status: "refunded", refunded_amount_cents: cents, refunded_at: "invalid" }, "en")).toEqual({ amount: null, date: null });
+    expect(
+      purchaseRefundDetails({ ...receipt, status: "refunded", refunded_amount_cents: 0 }, "en")
+        .amount
+    ).toBe("$0.00");
+    for (const cents of [null, undefined, NaN, Infinity, -1, 300, 1.5])
+      expect(
+        purchaseRefundDetails(
+          { ...receipt, status: "refunded", refunded_amount_cents: cents, refunded_at: "invalid" },
+          "en"
+        )
+      ).toEqual({ amount: null, date: null });
   });
   it("a disputed payment never invents refund details", () => {
-    expect(purchaseRefundDetails({ ...receipt, status: "disputed", refunded_amount_cents: 299, refunded_at: "2026-11-02T05:00:00Z" }, "en")).toEqual({ amount: null, date: null });
+    expect(
+      purchaseRefundDetails(
+        {
+          ...receipt,
+          status: "disputed",
+          refunded_amount_cents: 299,
+          refunded_at: "2026-11-02T05:00:00Z",
+        },
+        "en"
+      )
+    ).toEqual({ amount: null, date: null });
   });
   it("formats purchase dates exactly for EN and ZH", () => {
     expect(purchaseDate("2026-10-30T12:00:00Z", "en")).toBe("October 30, 2026");

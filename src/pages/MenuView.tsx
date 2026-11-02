@@ -279,7 +279,15 @@ export default function MenuView() {
             ) : (
               <EmptyState
                 title={<h1>{t.menuView.notFound}</h1>}
-                action={<Button variant="hero" size="sm" onClick={() => navigate("/", { state: { startInput: true } })}>{t.menuView.createNew}</Button>}
+                action={
+                  <Button
+                    variant="hero"
+                    size="sm"
+                    onClick={() => navigate("/", { state: { startInput: true } })}
+                  >
+                    {t.menuView.createNew}
+                  </Button>
+                }
               >
                 {t.menuView.notFoundDescription}
               </EmptyState>

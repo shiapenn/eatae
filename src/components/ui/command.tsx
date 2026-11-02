@@ -72,7 +72,9 @@ const CommandEmpty = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Empty>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>
 >(({ children, ...props }, ref) => (
-  <CommandPrimitive.Empty ref={ref} {...props}><EmptyState>{children}</EmptyState></CommandPrimitive.Empty>
+  <CommandPrimitive.Empty ref={ref} {...props}>
+    <EmptyState>{children}</EmptyState>
+  </CommandPrimitive.Empty>
 ));
 
 CommandEmpty.displayName = CommandPrimitive.Empty.displayName;

@@ -170,7 +170,11 @@ export default function MenuLibrary() {
                 icon={ChefHat}
                 title={t.library.emptyTitle}
                 action={
-                  <Button variant="hero" size="sm" onClick={() => navigate("/", { state: { startInput: true } })}>
+                  <Button
+                    variant="hero"
+                    size="sm"
+                    onClick={() => navigate("/", { state: { startInput: true } })}
+                  >
                     <Plus />
                     {t.library.createFirst}
                   </Button>

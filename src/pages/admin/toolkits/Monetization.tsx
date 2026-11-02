@@ -371,26 +371,34 @@ export default function Monetization() {
                           </TableHeader>
                           <TableBody>
                             {filteredSettings.map((row) => (
-                                <TableRow key={row.key} id={row.key}>
-                                  <TableCell className="font-mono text-xs max-w-64 break-words">
-                                    {row.key}
-                                  </TableCell>
-                                  <TableCell className="min-w-40 max-w-96 break-words">
-                                    {display(row.value, language)}
-                                  </TableCell>
-                                  <TableCell>{row.affects.join(", ")}</TableCell>
-                                  <TableCell className="max-w-64 break-words text-xs text-muted-foreground">
-                                    {display(row.constraints, language)}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge variant="outline">
-                                      {row.is_public ? t.public : t.private}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell>{row.version}</TableCell>
-                                </TableRow>
-                              ))}
-                            {!filteredSettings.length && <TableRow><TableCell colSpan={6}><EmptyState>{settings.length ? t.emptyResults : t.emptySettings}</EmptyState></TableCell></TableRow>}
+                              <TableRow key={row.key} id={row.key}>
+                                <TableCell className="font-mono text-xs max-w-64 break-words">
+                                  {row.key}
+                                </TableCell>
+                                <TableCell className="min-w-40 max-w-96 break-words">
+                                  {display(row.value, language)}
+                                </TableCell>
+                                <TableCell>{row.affects.join(", ")}</TableCell>
+                                <TableCell className="max-w-64 break-words text-xs text-muted-foreground">
+                                  {display(row.constraints, language)}
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline">
+                                    {row.is_public ? t.public : t.private}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>{row.version}</TableCell>
+                              </TableRow>
+                            ))}
+                            {!filteredSettings.length && (
+                              <TableRow>
+                                <TableCell colSpan={6}>
+                                  <EmptyState>
+                                    {settings.length ? t.emptyResults : t.emptySettings}
+                                  </EmptyState>
+                                </TableCell>
+                              </TableRow>
+                            )}
                           </TableBody>
                         </Table>
                       </div>
@@ -483,9 +491,7 @@ export default function Monetization() {
                     ))}
                   </TableBody>
                 </Table>
-                {!query.data?.history.length && (
-                  <EmptyState>{t.emptyHistory}</EmptyState>
-                )}
+                {!query.data?.history.length && <EmptyState>{t.emptyHistory}</EmptyState>}
               </TabsContent>
             </>
           )}

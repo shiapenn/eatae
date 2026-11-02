@@ -368,16 +368,31 @@ describe("Purchased Menus restore flow", () => {
       mocks.language = language;
       rows = [];
       await render();
-      expect(container.querySelectorAll('[data-empty-state]')).toHaveLength(2);
-      expect(container.querySelector('[data-notification], [role="alert"], [role="status"]')).toBeNull();
+      expect(container.querySelectorAll("[data-empty-state]")).toHaveLength(2);
+      expect(
+        container.querySelector('[data-notification], [role="alert"], [role="status"]')
+      ).toBeNull();
     });
     it(`${language}: stored refund amount/date are shown without changing the purchase date`, async () => {
       mocks.language = language;
-      rows = [{ ...receipt, status: "refunded", refunded_amount_cents: 149, refunded_at: "2026-11-02T05:00:00Z" }];
+      rows = [
+        {
+          ...receipt,
+          status: "refunded",
+          refunded_amount_cents: 149,
+          refunded_at: "2026-11-02T05:00:00Z",
+        },
+      ];
       await render();
-      expect(container.querySelector('[data-testid="refunded-amount"]')?.textContent).toContain(language === "en" ? "$1.49" : "US$1.49");
-      expect(container.querySelector('[data-testid="refunded-date"]')?.textContent).toBe(language === "en" ? "Refunded on November 2, 2026" : "退款日期：2026年11月2日");
-      expect(refundedRows()[0].textContent).toContain(language === "en" ? "October 1, 2026" : "2026年10月1日");
+      expect(container.querySelector('[data-testid="refunded-amount"]')?.textContent).toContain(
+        language === "en" ? "$1.49" : "US$1.49"
+      );
+      expect(container.querySelector('[data-testid="refunded-date"]')?.textContent).toBe(
+        language === "en" ? "Refunded on November 2, 2026" : "退款日期：2026年11月2日"
+      );
+      expect(refundedRows()[0].textContent).toContain(
+        language === "en" ? "October 1, 2026" : "2026年10月1日"
+      );
     });
     it(`${language}: historical missing facts do not show a zero/full refund or a false date`, async () => {
       mocks.language = language;

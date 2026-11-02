@@ -15,7 +15,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div data-empty-state className="w-full min-w-0 py-4 text-left text-sm text-muted-foreground space-y-2 break-words">
+    <div
+      data-empty-state
+      className="w-full min-w-0 py-4 text-left text-sm text-muted-foreground space-y-2 break-words"
+    >
       {Icon && <Icon aria-hidden className="h-5 w-5" />}
       {title && <div className="font-medium">{title}</div>}
       <div className="leading-relaxed">{children}</div>

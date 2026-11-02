@@ -204,7 +204,13 @@ export default function AccountPurchasedMenus() {
               })}
             </p>
           )}
-          {purchaseRefundDetails(row, language).date && <p className="text-xs text-stone" data-testid="refunded-date">{fillCopy(copy.refundedDate, { date: purchaseRefundDetails(row, language).date ?? "" })}</p>}
+          {purchaseRefundDetails(row, language).date && (
+            <p className="text-xs text-stone" data-testid="refunded-date">
+              {fillCopy(copy.refundedDate, {
+                date: purchaseRefundDetails(row, language).date ?? "",
+              })}
+            </p>
+          )}
         </div>
         <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
           {copy[revokedStatusKey(row)]}

@@ -191,8 +191,13 @@ export default function PurchasesToolkit() {
 
           {query.isError ? (
             <Notification variant="error">{t.unavailable}</Notification>
-          ) : !filtered.length && !query.isPending && (
-            <div className="px-4"><EmptyState>{purchases.length ? t.emptyResults : t.emptyLedger}</EmptyState></div>
+          ) : (
+            !filtered.length &&
+            !query.isPending && (
+              <div className="px-4">
+                <EmptyState>{purchases.length ? t.emptyResults : t.emptyLedger}</EmptyState>
+              </div>
+            )
           )}
         </div>
       </div>
