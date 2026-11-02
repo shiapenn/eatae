@@ -12,7 +12,7 @@ export function cssTokens(dark = false): Record<string, string> {
   return { ...declarations(primitives), ...declarations(light), ...(dark ? declarations(night) : {}) };
 }
 export function tokenRgb(name: string, tokens: Record<string, string>): RGB {
-  let value = tokens[name];
+  let value: string | undefined = tokens[name];
   const seen = new Set<string>();
   while (value?.startsWith("var(")) {
     if (seen.has(value)) throw new Error(`Cyclic token ${name}`);
