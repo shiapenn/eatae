@@ -1,5 +1,16 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Consolidated UI repair (2026-11-02)
+
+- [ ] Phase 0: exact baseline tests, DB checks and styling inventory.
+- [ ] Phase 1: measured light/dark contrast, tokens, sizing and regression guards.
+- [ ] Phase 2: Receipt, black dialog primaries, touch/focus controls and one toast system.
+- [ ] Phase 3: complete bilingual parity and equipment review document.
+- [ ] Phase 4: additive Menu Pass refund date, idempotent webhook and DB tests; deploy migration before function.
+- [ ] Phase 5: fixture-render all account/admin states at 1440/375 and fix mechanical failures.
+- [ ] Phase 6: re-audit F-01–F-09 (only F-08 deferred), acceptance gates, publish once, published EN/ZH browser checks.
+
+
 ## Empty states and purchased refund details (2026-11-02)
 
 - [x] Inventory all empty states; eight existing presentations migrated, unused CommandEmpty aligned and three silent admin branches filled; 27 genuine notices retained plus one admin read-error notice.
