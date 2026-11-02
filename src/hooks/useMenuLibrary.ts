@@ -1,6 +1,7 @@
 /** ## Modification Guide: owner-scoped library cache, invalidated by confirmed lifecycle mutations. */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { pageQueryOptions } from "@/lib/pageData";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 
 export interface LibraryMenu {
@@ -18,12 +19,7 @@ export interface LibraryMenu {
   created_at: string;
 }
 export const menuLibraryKey = (userId: string | undefined) => ["menu-library", userId] as const;
-export function useMenuLibrary(userId: string | undefined) {
-  return useQuery({
-    queryKey: menuLibraryKey(userId),
-    enabled: Boolean(userId),
-    staleTime: 0,
-    queryFn: async () => {
+export const menuLibraryOptions = (userId: string | undefined) => pageQueryOptions(menuLibraryKey(userId), async () => {
       if (!userId) return [];
       const { data, error } = await supabase
         .from("saved_menus")
@@ -33,6 +29,7 @@ export function useMenuLibrary(userId: string | undefined) {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as LibraryMenu[];
-    },
-  });
+});
+export function useMenuLibrary(userId: string | undefined) {
+  return useQuery({ ...menuLibraryOptions(userId), enabled: Boolean(userId) });
 }
