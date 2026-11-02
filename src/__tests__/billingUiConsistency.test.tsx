@@ -140,6 +140,32 @@ describe("Pricing UI guard: plan numbers come only from plan data", () => {
   });
 });
 
+/** Sign-in / Create Account email step: same color and text rules. */
+export const AUTH_FILES = [
+  "src/components/AuthModal.tsx",
+  "src/components/auth/AuthEmailNotice.tsx",
+  "src/components/auth/PasswordStepForm.tsx",
+  "src/components/auth/CheckEmailView.tsx",
+  "src/hooks/useAuthForm.ts",
+  "src/lib/emailStatus.ts",
+];
+
+describe("Auth email step guard: tokens and locale text only", () => {
+  for (const file of AUTH_FILES)
+    it(`${file} has no raw colors or inline text`, () => {
+      expect(sourceViolations(readFileSync(file, "utf8"))).toEqual([]);
+    });
+
+  it("every email-step notice is translated (EN and ZH) and uses the shared Alert", () => {
+    expect(Object.keys(zh.auth.notices).sort()).toEqual(Object.keys(en.auth.notices).sort());
+    for (const text of [...Object.values(en.auth.notices), ...Object.values(zh.auth.notices)])
+      expect(text.trim().length).toBeGreaterThan(0);
+    const notice = readFileSync("src/components/auth/AuthEmailNotice.tsx", "utf8");
+    expect(notice).toContain('from "@/components/ui/alert"');
+    expect(notice).not.toMatch(/variant="destructive"/);
+  });
+});
+
 describe("Billing UI guard: tokens, locale text and plan data only", () => {
   for (const file of GUARDED_FILES)
     it(`${file} has no raw colors, inline text or hardcoded limits`, () => {
