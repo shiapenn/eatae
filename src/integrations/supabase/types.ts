@@ -946,6 +946,13 @@ export type Database = {
         Args: { p_as_of?: string; p_email: string }
         Returns: Json
       }
+      auth_email_status: {
+        Args: { p_email: string }
+        Returns: {
+          provider: string
+          status: string
+        }[]
+      }
       begin_generation_request: {
         Args: {
           p_input_hash: string

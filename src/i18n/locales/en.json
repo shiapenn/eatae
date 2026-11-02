@@ -212,7 +212,18 @@
     "enhancedDietaryTitle": "Save Your Dietary Profile",
     "enhancedDietarySubtitle": "You've built a sophisticated dietary profile! Create an account to save it and unlock full recipes.",
     "enhancedEquipmentTitle": "Unlock Pro Techniques",
-    "enhancedEquipmentSubtitle": "Professional equipment deserves professional recipes. Sign up to unlock technique-optimized menus."
+    "enhancedEquipmentSubtitle": "Professional equipment deserves professional recipes. Sign up to unlock technique-optimized menus.",
+    "notices": {
+      "accountExists": "An account with this email already exists. Log in instead.",
+      "noAccount": "No account found for this email. Create one to get started.",
+      "unconfirmed": "This email is registered but not yet confirmed. Check your inbox for the confirmation link, or resend it.",
+      "providerGoogle": "This email is linked to a Google account. Use “Continue with Google” to log in.",
+      "providerOther": "This email uses a different sign-in method. Log in with the method you used to create the account.",
+      "rateLimited": "Too many email checks right now. Please wait a few minutes and try again, or continue below.",
+      "unavailable": "We couldn't check this email right now. You can still continue.",
+      "resendFailed": "We couldn't resend the confirmation email. Please wait a few minutes and try again.",
+      "resendConfirmation": "Resend confirmation email"
+    }
   },
   "userMenu": {
     "account": "Account",
