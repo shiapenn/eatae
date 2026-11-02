@@ -6,6 +6,7 @@
  */
 
 import { useState } from "react";
+import { optionTileVariants } from "@/components/ui/chip";
 import { MessageSquare, Bug, Lightbulb, CheckCircle } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -138,10 +139,8 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                     key={cat.value}
                     onClick={() => setCategory(cat.value)}
                     className={cn(
-                      "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all border",
-                      category === cat.value
-                        ? "bg-gold/15 text-charcoal border-gold shadow-sm"
-                        : "bg-background text-foreground border-input hover:bg-accent hover:border-accent-foreground/20"
+                      "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium",
+                      optionTileVariants({ selected: category === cat.value })
                     )}
                   >
                     {cat.icon}

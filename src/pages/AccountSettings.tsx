@@ -195,7 +195,7 @@ export default function AccountSettings() {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     maxLength={DISPLAY_NAME_MAX_LENGTH}
-                    className="h-11 sm:h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                    className="h-11 sm:h-12 bg-ivory"
                   />
                   <p className="text-xs text-stone">
                     {displayName.length}/{DISPLAY_NAME_MAX_LENGTH}{" "}
@@ -216,7 +216,7 @@ export default function AccountSettings() {
                     type="email"
                     value={profile?.email || user?.email || ""}
                     disabled
-                    className="h-11 sm:h-12 bg-muted border-stone/20 text-muted-foreground cursor-not-allowed"
+                    className="h-11 sm:h-12 bg-muted text-muted-foreground cursor-not-allowed"
                   />
                   <p className="text-xs text-stone">
                     {t.account?.emailCantChange || "Email cannot be changed"}
@@ -242,7 +242,7 @@ export default function AccountSettings() {
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      className="h-10 sm:h-11 bg-ivory"
                       placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
                     />
                   </div>
@@ -255,7 +255,7 @@ export default function AccountSettings() {
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="h-10 sm:h-11 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20"
+                      className="h-10 sm:h-11 bg-ivory"
                       placeholder={"\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"}
                     />
                   </div>
@@ -264,7 +264,7 @@ export default function AccountSettings() {
                     variant="outline"
                     onClick={handleUpdatePassword}
                     disabled={updatingPassword}
-                    className="border-stone/20 hover:border-gold text-sm h-9 sm:h-10"
+                    className="text-sm h-9 sm:h-10"
                   >
                     {updatingPassword ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

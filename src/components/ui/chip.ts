@@ -26,7 +26,7 @@ export const optionTileVariants = cva(
   {
     variants: {
       selected: {
-        true: "border-charcoal bg-muted",
+        true: "border-gold bg-gold/5 ring-2 ring-gold/20",
         false: "border-input bg-background hover:bg-muted/50 active:bg-muted/50",
       },
     },

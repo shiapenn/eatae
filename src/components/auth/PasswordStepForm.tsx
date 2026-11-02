@@ -86,7 +86,7 @@ export function PasswordStepForm({
             placeholder={mode === "signin" ? t.auth.passwordPlaceholder : t.auth.createPassword}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-10"
+            className="h-12 bg-ivory pr-10"
             disabled={loading}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
             autoFocus

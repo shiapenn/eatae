@@ -115,7 +115,7 @@ export function AppHeader({
             onCreateNew();
             onNavigate?.();
           }}
-          className={`font-serif border-stone/20 hover:border-gold text-sm h-9 ${vertical ? "w-full" : ""}`}
+          className={`font-serif text-sm h-9 ${vertical ? "w-full" : ""}`}
         >
           {t.header.create}
         </Button>

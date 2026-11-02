@@ -12,6 +12,7 @@
  */
 
 import { useRef, useState, useEffect, KeyboardEvent } from "react";
+import { chipVariants } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 
 const MAX_LENGTH = 80;
@@ -69,11 +70,7 @@ export function CustomChipInput({
         type="button"
         disabled={disabled}
         onClick={() => setEditing(true)}
-        className={cn(
-          "px-3 py-1.5 text-sm rounded-full border border-dashed transition-all",
-          "border-stone/40 text-stone hover:border-gold hover:text-charcoal",
-          disabled && "opacity-50 cursor-not-allowed"
-        )}
+        className={chipVariants({ dashed: true })}
       >
         {addLabel}
       </button>

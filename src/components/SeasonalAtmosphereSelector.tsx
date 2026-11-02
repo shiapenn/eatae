@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Sparkles } from "lucide-react";
+import { chipVariants } from "@/components/ui/chip";
 import { Label } from "@/components/ui/label";
 import { getAtmosphereOptions, AtmosphereOption } from "@/data/cultural-events";
 import { cn } from "@/lib/utils";
@@ -73,12 +74,7 @@ export function SeasonalAtmosphereSelector({
             <TooltipTrigger asChild>
               <button
                 onClick={() => onChange("standard")}
-                className={cn(
-                  "px-3 py-1.5 text-sm rounded-full border transition-all",
-                  value === "standard"
-                    ? "bg-charcoal text-ivory border-charcoal"
-                    : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                )}
+                className={chipVariants({ selected: value === "standard" })}
               >
                 {t.atmosphere.standard}
               </button>
@@ -94,12 +90,7 @@ export function SeasonalAtmosphereSelector({
               <TooltipTrigger asChild>
                 <button
                   onClick={() => onChange(option.id, option)}
-                  className={cn(
-                    "px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-2",
-                    value === option.id
-                      ? "bg-charcoal text-ivory border-charcoal"
-                      : "bg-ivory text-charcoal border-stone/30 hover:border-gold"
-                  )}
+                  className={chipVariants({ selected: value === option.id })}
                   style={{
                     boxShadow:
                       value === option.id ? `0 0 12px hsla(${option.colorAccent}, 0.4)` : "none",

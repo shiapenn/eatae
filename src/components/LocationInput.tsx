@@ -175,7 +175,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             <Button
-              variant="minimal"
+              variant="outline"
               onClick={handleDeclineAndFocus}
               className="flex-1 text-sm sm:text-base h-10 sm:h-11"
             >
@@ -210,7 +210,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           onCompositionStart={nominatim.handleCompositionStart}
           onCompositionUpdate={nominatim.handleCompositionUpdate}
           onCompositionEnd={nominatim.handleCompositionEnd}
-          className="h-12 bg-ivory border-stone/20 focus:border-gold focus:ring-gold/20 pr-20"
+          className="h-12 bg-ivory pr-20"
           autoComplete="off"
         />
 

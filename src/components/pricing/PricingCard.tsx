@@ -174,7 +174,7 @@ export function PricingCard({
     if (isCurrentTier) {
       return "border-2 border-gold shadow-lg";
     }
-    return "border border-gold/40 hover:border-gold hover:shadow-lg hover:scale-[1.02] transition-all duration-fast";
+    return "border border-gold/40 hover:shadow-lg hover:scale-[1.02] transition-[box-shadow,transform] duration-fast ease-standard motion-reduce:transition-none motion-reduce:hover:scale-100";
   };
 
   // Surface rule: this card MUST use the opaque `bg-card` token because the
