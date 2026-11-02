@@ -1,5 +1,6 @@
 # Edge function rules
 
+- Active refund recovery reads expanded latest paid invoices with at most one extra payment/charge read and calls the webhook's refund handler; stored-access-only fallback and atomic database guards prevent read outages or racing events from granting refunded access.
 - Billing failures use the shared reference logger and localized client codes; checkout/verification use endpoint-scoped atomic user/IP counters before Stripe, with forwarding IPs advisory until ingress trust is verified, so spoofing cannot bypass the user cap.
 - PDF rendering uses a swappable primary/fallback interface with queued pacing, fallback on primary throttling/timeouts and preserved Retry-After without 4xx retries; renderers block external requests and never log credential URLs or raw errors.
 - Edge functions share one origin allowlist that includes UUID-shaped in-editor preview hosts; refused origins are logged, and caught service failures return a short reference logged with the same ID so the client can separate not-found, limit-reached and unavailable.

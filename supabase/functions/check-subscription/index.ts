@@ -335,15 +335,16 @@ serve(async (req) => {
         const { data: stored, error: storedError } = await supabaseClient.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle();
         if (storedError) throw new Error("subscription_fallback_unavailable");
         const state = resolveSubscriptionState({ tier: stored?.tier ?? "free", status: stored?.status ?? "active", currentPeriodEnd: stored?.current_period_end, cancelAtPeriodEnd: stored?.cancel_at_period_end, cancelAt: stored?.cancel_at });
-        return new Response(JSON.stringify({ version: FUNCTION_VERSION, subscribed: state.hasPaidAccess, tier: state.hasPaidAccess ? stored.tier : "free", billingCycle: state.hasPaidAccess ? stored.billing_cycle : null, subscriptionEnd: stored?.current_period_end ?? null, cancelAtPeriodEnd: stored?.cancel_at_period_end ?? false, cancelAt: stored?.cancel_at ?? null, state: state.state, status: stored?.status ?? "active", subscriptionId: stored?.stripe_subscription_id ?? null, menuUnlocked, reconciledMenuId, refunded: refundedIds.size > 0, refundCheck: "unavailable", reference: outcome.reference }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        const paid = Boolean(state.tier) && state.state !== "ended" && !refundedIds.has(stored?.stripe_subscription_id);
+        return new Response(JSON.stringify({ version: FUNCTION_VERSION, subscribed: paid, tier: paid ? stored?.tier : "free", billingCycle: paid ? stored?.billing_cycle : null, subscriptionEnd: stored?.current_period_end ?? null, cancelAtPeriodEnd: stored?.cancel_at_period_end ?? false, cancelAt: stored?.cancel_at ?? null, state: state.state, status: stored?.status ?? "active", subscriptionId: stored?.stripe_subscription_id ?? null, menuUnlocked, reconciledMenuId, refunded: refundedIds.size > 0, refundCheck: "unavailable", reference: outcome.reference }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
     }
 
     const isLive = (sub: { status: string }) =>
       sub.status === "active" || sub.status === "past_due" || sub.status === "trialing";
-    // Retry the cancel for refunded subscriptions Stripe still reports as live.
+    // Retry old recorded refunds, not the candidate just handled above.
     for (const sub of subscriptions.data) {
-      if (isLive(sub) && refundedIds.has(sub.id)) {
+      if (isLive(sub) && refundedIds.has(sub.id) && sub.id !== candidate?.id) {
         await ensureRefundedSubscriptionCanceled(
           supabaseClient,
           refundStripe,
