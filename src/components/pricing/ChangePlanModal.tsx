@@ -193,7 +193,7 @@ export function ChangePlanModal({
               {t.changePlan?.selectNewPlan}
             </p>
             <Select value={selectedPlanId || planOptions[0]?.id} onValueChange={setSelectedPlanId}>
-              <SelectTrigger className="w-full h-11 sm:h-12 border-border bg-background ring-offset-background focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 focus:border-primary/50 transition-colors">
+              <SelectTrigger className="w-full h-11 sm:h-12 bg-background">
                 <SelectValue>
                   {selectedOption && (
                     <div className="flex items-center gap-2 sm:gap-3 w-full">
