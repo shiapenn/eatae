@@ -6,8 +6,10 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
+import { billingRateLimited, billingUnavailable, checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
+import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 
-const FUNCTION_VERSION = "phase10-v3";
+const FUNCTION_VERSION = "phase10-v7";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
@@ -32,14 +34,17 @@ serve(async (req) => {
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
+    if (!authHeader) return new Response(JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
 
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
 
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
+    if (userError || !user?.email) return new Response(JSON.stringify({ code: "authentication_required", version: FUNCTION_VERSION }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     // Parse request body
@@ -68,6 +73,15 @@ serve(async (req) => {
       // Keep Stripe's {CHECKOUT_SESSION_ID} template literal intact.
       returnUrl = target.toString().replace(/%7BCHECKOUT_SESSION_ID%7D/g, "{CHECKOUT_SESSION_ID}");
     }
+
+    // Service-only counters always run before any Stripe operation, for both payment modes.
+    const limiterClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+    const limited = await checkStripeRateLimit(limiterClient, "create-checkout", user.id, billingClientIp(req));
+    if (!limited.allowed) return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
 
     // Check if customer already exists in Stripe
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
@@ -229,14 +243,7 @@ serve(async (req) => {
         .select("id");
 
       if (insertError) {
-        logStep("ERROR: Failed to record pending purchase", { error: insertError.message });
-        return new Response(
-          JSON.stringify({
-            error: `Failed to record pending purchase: ${insertError.message}`,
-            code: "database_error",
-          }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        throw new Error(`Failed to record pending purchase: ${insertError.message}`);
       }
 
       logStep("Menu Pass checkout session created", { sessionId: session.id, url: session.url });
@@ -460,11 +467,6 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    return billingUnavailable("create-checkout", error, FUNCTION_VERSION, corsHeaders);
   }
 });
