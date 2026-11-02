@@ -114,4 +114,39 @@ describe("Checkout success page second button", () => {
     expect(readPurchaseType({})).toBeNull();
     expect(successSecondaryTarget(null).route).toBe("/account/billing");
   });
+
+  it("failure state: one h1, and the title is announced once (visible notice title hidden from AT)", async () => {
+    mocks.language = "en";
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/checkout/return?session_id=cs_test_1&menu_id=menu-1"] },
+          createElement(
+            Routes,
+            {},
+            createElement(Route, {
+              path: "/checkout/return",
+              element: createElement(CheckoutReturn),
+            })
+          )
+        )
+      )
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe(en.checkoutReturn.failedTitle);
+    // Every other occurrence of the title text must be hidden from assistive technology.
+    const exposed = Array.from(container.querySelectorAll("*")).filter(
+      (n) =>
+        n.children.length === 0 &&
+        n.textContent === en.checkoutReturn.failedTitle &&
+        !n.closest("[aria-hidden='true']")
+    );
+    expect(exposed).toEqual([headings[0]]);
+  });
 });

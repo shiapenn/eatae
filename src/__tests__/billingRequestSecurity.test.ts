@@ -72,7 +72,13 @@ function setup(name: string, fail = false, limiterFailure = false) {
         name !== "verify-menu-purchase"
           ? null
           : table === "menu_purchases"
-            ? { id: "p1", user_id: caller, menu_id: MENU, status: "pending", provider_session_id: SESSION }
+            ? {
+                id: "p1",
+                user_id: caller,
+                menu_id: MENU,
+                status: "pending",
+                provider_session_id: SESSION,
+              }
             : { id: MENU, user_id: caller };
       const q = {
         select: () => q,

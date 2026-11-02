@@ -82,7 +82,11 @@ export interface SessionFacts {
         latest_charge?:
           | string
           | null
-          | { refunded?: boolean | null; amount_refunded?: number | null; disputed?: boolean | null };
+          | {
+              refunded?: boolean | null;
+              amount_refunded?: number | null;
+              disputed?: boolean | null;
+            };
       };
 }
 
@@ -111,8 +115,7 @@ export interface MenuPassDecisionInput {
 }
 
 export type MenuPassDecision =
-  | { ok: true; targetMenuId: string }
-  | { ok: false; code: SessionRefusal };
+  { ok: true; targetMenuId: string } | { ok: false; code: SessionRefusal };
 
 /** Full Menu Pass authorization: owner, mode, product, menu binding, paid, not refunded. */
 export function authorizeMenuPassSession(input: MenuPassDecisionInput): MenuPassDecision {

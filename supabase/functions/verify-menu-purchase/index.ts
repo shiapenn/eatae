@@ -276,7 +276,8 @@ serve(async (req) => {
       return fulfil(session, local, decision.targetMenuId);
     };
 
-    const purchaseColumns = "id, user_id, menu_id, status, provider_session_id, menu_title_snapshot";
+    const purchaseColumns =
+      "id, user_id, menu_id, status, provider_session_id, menu_title_snapshot";
 
     // 2. Explicit session: bound to a purchase row this caller owns BEFORE any Stripe call.
     if (sessionId) {

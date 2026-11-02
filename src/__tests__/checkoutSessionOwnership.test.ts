@@ -91,7 +91,11 @@ function load(name: string): Handler {
     Set,
     crypto,
     structuredClone,
-    console: { log: () => {}, error: (...a: unknown[]) => process.env.DBG && console.log(...a), warn: () => {} },
+    console: {
+      log: () => {},
+      error: (...a: unknown[]) => process.env.DBG && console.log(...a),
+      warn: () => {},
+    },
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
       if (id.includes("http/server")) return { serve: (fn: Handler) => void (handler = fn) };
@@ -110,7 +114,10 @@ function load(name: string): Handler {
       if (id.includes("failure"))
         return {
           ...failureModule,
-          failureReference: (e: string, err: unknown, c?: never) => (process.env.DBG && console.log(String(err), (err as Error)?.stack), failureModule.failureReference(e, err, c)),
+          failureReference: (e: string, err: unknown, c?: never) => (
+            process.env.DBG && console.log(String(err), (err as Error)?.stack),
+            failureModule.failureReference(e, err, c)
+          ),
         };
       if (id.includes("events")) return { emitServerEvent: async () => {} };
       if (id.includes("recovery-flight"))
@@ -201,7 +208,11 @@ describe("verify-menu-purchase ownership and validation", () => {
   });
 
   it("session metadata pointing to another user's menu is refused", async () => {
-    stripeSession.metadata = { ...(stripeSession.metadata as Row), menu_id: MENU_B, menuId: MENU_B };
+    stripeSession.metadata = {
+      ...(stripeSession.metadata as Row),
+      menu_id: MENU_B,
+      menuId: MENU_B,
+    };
     purchaseA().menu_id = null;
     const res = await call(load("verify-menu-purchase"), { sessionId: SESSION_A });
     expect(res.status).toBe(403);
@@ -210,7 +221,12 @@ describe("verify-menu-purchase ownership and validation", () => {
 
   it.each([
     ["unpaid", { payment_status: "unpaid", status: "open" }, 200, "session_unpaid"],
-    ["complete but unpaid", { payment_status: "unpaid", status: "complete" }, 200, "session_unpaid"],
+    [
+      "complete but unpaid",
+      { payment_status: "unpaid", status: "complete" },
+      200,
+      "session_unpaid",
+    ],
     ["expired", { payment_status: "unpaid", status: "expired" }, 410, "session_expired"],
     ["wrong mode", { mode: "subscription" }, 403, "wrong_mode"],
     ["wrong product", { metadata: { user_id: A, menu_id: MENU_A } }, 403, "wrong_product"],
