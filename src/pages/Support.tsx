@@ -55,7 +55,7 @@ export default function Support() {
               <p className="text-sm text-muted-foreground mb-4">{t.support.emailDescription}</p>
               <a
                 href={CONTACT_HREF}
-                className="inline-flex items-center justify-center gap-2 text-primary hover:text-primary/80 hover:underline transition-colors font-medium text-sm"
+                className="inline-flex items-center justify-center gap-2 text-gold-text hover:underline hover:underline transition-colors font-medium text-sm"
               >
                 {SITE_CONTACT.email}
               </a>

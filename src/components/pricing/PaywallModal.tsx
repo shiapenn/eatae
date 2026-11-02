@@ -256,7 +256,7 @@ export function PaywallModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "max-h-[90vh] overflow-y-auto",
+          "max-h-content-viewport overflow-y-auto",
           showMenuPass && showSubscription ? "sm:max-w-2xl" : "sm:max-w-md"
         )}
       >
@@ -518,7 +518,7 @@ export function PaywallModal({
               >
                 {copy.maybeLater}
               </Button>
-              <p className="text-xs text-center text-stone/70">
+              <p className="text-xs text-center text-caption">
                 {fillCopy(copy.guarantee, { days: REFUND_WINDOW_DAYS })}
               </p>
             </div>

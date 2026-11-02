@@ -155,11 +155,11 @@ export function ChangePlanModal({
   const getDirectionChipStyles = (direction: PlanDirection) => {
     switch (direction) {
       case "upgrade":
-        return "bg-primary/10 text-primary border-primary/20";
+        return "bg-primary/10 text-gold-text border-primary/20";
       case "downgrade":
         return "bg-muted text-stone border-border/50";
       case "switch":
-        return "bg-muted/50 text-charcoal/70 border-border/40";
+        return "bg-muted/50 text-caption border-border/40";
       default:
         return "bg-muted text-stone border-border/50";
     }
@@ -167,7 +167,7 @@ export function ChangePlanModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-md sm:max-w-lg p-4 sm:p-6">
+      <DialogContent className="w-dialog-viewport max-w-md sm:max-w-lg p-4 sm:p-6">
         <DialogHeader className="shrink-0 pb-2">
           <DialogTitle className="font-serif text-xl text-charcoal">
             {t.changePlan?.title}

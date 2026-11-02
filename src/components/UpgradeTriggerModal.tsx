@@ -243,7 +243,7 @@ export function UpgradeTriggerModal({
 
           {/* Refund note */}
           {message.refundNote && (
-            <p className="text-xs text-center text-stone/70">
+            <p className="text-xs text-center text-caption">
               {t.pricing?.moneyBackGuarantee || "30-day money-back guarantee"}
             </p>
           )}

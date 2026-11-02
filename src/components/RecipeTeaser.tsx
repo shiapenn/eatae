@@ -44,7 +44,7 @@ export function RecipeTeaser({
       <div className="absolute inset-0 bg-charcoal/70 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-2xl max-h-content-viewport supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
+      <div className="relative bg-ivory rounded-lg shadow-2xl w-full max-w-2xl max-h-content-viewport supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fade-up">
         {/* Header */}
         <div className="shrink-0 bg-ivory border-b border-stone/10 px-6 py-4 flex items-start justify-between z-raised">
           <div>
