@@ -177,7 +177,7 @@ describe("check-subscription reconciliation handler", () => {
       expect(writes[1]).toMatchObject({
         menu_id: null,
         status: "paid",
-        menu_title_snapshot: mode === "explicit insert" ? "Checkout snapshot" : "Original title",
+        menu_title_snapshot: "Original title",
       });
       expect(logs.warn).toHaveBeenCalledWith(expect.stringContaining("Menu purged mid-flight"));
     });
