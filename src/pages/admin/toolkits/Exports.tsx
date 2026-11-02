@@ -6,12 +6,13 @@ import { Notification } from "@/components/ui/alert";
  * Export rendering remains available from menu review and menu pages.
  */
 import { Loader2 } from "lucide-react";
+import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 
 export default function ExportsToolkit() {
   const t = useAdminLanguage();
-  if (!t) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
+  if (!t) return <AdminToolkitSkeleton />;
   return (
     <AdminLayout title={t.exportsToolkit}>
       <Notification variant="info">{t.exportHistoryUnavailable}</Notification>

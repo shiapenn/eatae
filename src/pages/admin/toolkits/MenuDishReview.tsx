@@ -13,6 +13,7 @@ import { Notification } from "@/components/ui/alert";
  */
 
 import { useState } from "react";
+import { AdminToolkitSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminExportDialog } from "@/components/admin/AdminExportDialog";
@@ -150,7 +151,7 @@ export default function MenuDishReview() {
     }
   };
 
-  if (!copy) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground m-8" />;
+  if (!copy) return <AdminToolkitSkeleton />;
   return (
     <AdminLayout title={copy.dishReview}>
       <div className="max-w-4xl space-y-6">
