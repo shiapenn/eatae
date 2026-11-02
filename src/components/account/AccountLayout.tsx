@@ -37,6 +37,28 @@ export function AccountLayout({
 export function AccountSection({ children }: { children: ReactNode }) {
   return <Card className="border-stone/10 p-4 sm:p-6 space-y-4 shadow-none">{children}</Card>;
 }
-export function AccountHeading({ children }: { children: ReactNode }) {
-  return <h2 className="text-lg font-medium text-charcoal">{children}</h2>;
+/**
+ * The only card-title style on the account pages (Billing, Purchased Menus, Account Settings).
+ * Convention: sentence case, written that way in the locale files; `normal-case` keeps any
+ * inherited text-transform from changing it. `size="sm"` is for sub-panels inside a card.
+ */
+export function AccountHeading({
+  children,
+  size = "md",
+}: {
+  children: ReactNode;
+  size?: "md" | "sm";
+}) {
+  return (
+    <h2
+      data-card-title
+      className={
+        size === "sm"
+          ? "text-sm font-medium normal-case text-charcoal flex items-center gap-2"
+          : "text-lg font-medium normal-case text-charcoal flex items-center gap-2"
+      }
+    >
+      {children}
+    </h2>
+  );
 }

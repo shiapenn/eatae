@@ -308,13 +308,24 @@ export default function AccountBilling() {
     };
   }, [usage, limits, subscription?.tier, t]);
 
+  const endNoticeKey = subscriptionEndNoticeKey({
+    state: display.state,
+    endsAt: display.endsAt,
+    refunded: isRefunded,
+    subscriptionId: stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId,
+    refunds,
+  });
+  const endNoticeVisible =
+    !syncing && endNotice.loaded && showEndNotice(endNoticeKey, endNotice.dismissedKey);
+
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
-      <div className="space-y-6">
+      {/* Order in every state: notifications, Current plan, Usage this week, Refund records. */}
+      <div className="space-y-6" data-testid="billing-cards">
         {/* Status alerts for past_due or ended subscriptions */}
         {isPastDue && !syncing && (
-          <Alert variant="destructive" className="border-destructive/30">
+          <Alert variant="destructive" className="border-destructive/30" data-card="notice">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>{t.billing.pastDueTitle}</AlertTitle>
             <AlertDescription className="space-y-2">
@@ -335,114 +346,32 @@ export default function AccountBilling() {
           </Alert>
         )}
 
-        {isCanceled && !syncing && !display.tier && (
-          <Alert className="border-gold/30 bg-card">
+        {endNoticeVisible && endNoticeKey && (
+          <Alert
+            className="border-gold/30 bg-card pr-12"
+            data-card="notice"
+            data-testid="subscription-ended-notice"
+          >
             <AlertCircle className="h-4 w-4 text-gold" />
             <AlertTitle>{t.billing.canceledTitle}</AlertTitle>
-            <AlertDescription className="space-y-2">
+            <AlertDescription>
               <p>{t.billing.canceledBody}</p>
-              <Button size="sm" variant="outline" onClick={() => setShowChangePlanModal(true)}>
-                {t.billing.reactivate}
-              </Button>
             </AlertDescription>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 h-8 w-8"
+              aria-label={t.billing.dismissNotice}
+              onClick={() => void endNotice.dismiss(endNoticeKey)}
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
           </Alert>
         )}
 
-        {/* Current Plan Summary */}
-        <AccountSection>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-gold" />
-              <h2 className="text-lg font-medium text-charcoal">{t.changePlan.currentPlan}</h2>
-            </div>
-            {tierConfig?.popular && (
-              <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
-                {t.pricing.mostPopular}
-              </span>
-            )}
-          </div>
-
-          {subLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="w-5 h-5 animate-spin text-gold" />
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1" data-testid="plan-card" data-state={display.state}>
-                <p className="text-xl font-serif text-charcoal">
-                  {planSummary.name} • {planSummary.price}
-                </p>
-                {statusLine && (
-                  <p
-                    role={syncing ? "status" : undefined}
-                    data-testid="plan-status"
-                    className="text-sm text-muted-foreground flex items-center gap-2"
-                  >
-                    {syncing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
-                    {statusLine}
-                  </p>
-                )}
-                <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
-              </div>
-
-              {!syncing && (
-                <div className="space-y-2 pt-2">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    {isScheduled ? (
-                      // Cancellation scheduled: Resume is the only action (black primary).
-                      <Button
-                        variant="hero"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => void handleResume()}
-                        disabled={stripeLoading}
-                        aria-describedby="resume-hint"
-                      >
-                        {stripeLoading ? t.billing.resuming : t.billing.resume}
-                      </Button>
-                    ) : (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => setShowChangePlanModal(true)}
-                          disabled={stripeLoading}
-                        >
-                          <TrendingUp className="w-4 h-4 mr-1" />
-                          {isRefunded ? t.billing.reactivate : t.changePlan.title}
-                        </Button>
-                        {isPaidTier && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setShowCancelModal(true)}
-                            disabled={stripeLoading}
-                          >
-                            {t.cancellation.title}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  {isScheduled && (
-                    <p id="resume-hint" className="text-xs text-muted-foreground">
-                      {t.billing.resumeToChangePlan}
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </AccountSection>
-
-        {/* Refunded subscription charges stay listed as billing records. */}
-        <SubscriptionRefundCard refunds={refunds} />
-
         {/* Usage Warning Banner */}
         {usageWarning && usageWarning.upgradeTo && !isScheduled && (
-          <Alert className="border-gold/30 bg-card">
+          <Alert className="border-gold/30 bg-card" data-card="notice">
             <AlertCircle className="h-4 w-4 text-gold" />
             <AlertTitle className="text-charcoal">{t.billing.approachingTitle}</AlertTitle>
             <AlertDescription className="text-muted-foreground">
@@ -458,15 +387,117 @@ export default function AccountBilling() {
           </Alert>
         )}
 
+        {/* Current Plan Summary */}
+        <div data-card="current-plan">
+          <AccountSection>
+            <div className="flex items-center justify-between">
+              <AccountHeading>
+                <CreditCard className="w-5 h-5 text-gold" aria-hidden />
+                {t.billing.currentPlanTitle}
+              </AccountHeading>
+              {tierConfig?.popular && (
+                <span className="text-xs bg-gold/10 text-foreground px-2 py-1 rounded-full">
+                  {t.pricing.mostPopular}
+                </span>
+              )}
+            </div>
+
+            {subLoading ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="w-5 h-5 animate-spin text-gold" />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1" data-testid="plan-card" data-state={display.state}>
+                  <p className="text-xl font-serif text-charcoal">
+                    {planSummary.name} • {planSummary.price}
+                  </p>
+                  {statusLine && (
+                    <p
+                      role={syncing ? "status" : undefined}
+                      data-testid="plan-status"
+                      className="text-sm text-muted-foreground flex items-center gap-2"
+                    >
+                      {syncing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+                      {statusLine}
+                    </p>
+                  )}
+                  <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
+                </div>
+
+                {!syncing && (
+                  <div className="space-y-2 pt-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      {isScheduled ? (
+                        // Cancellation scheduled: Resume is the only action (black primary).
+                        <Button
+                          variant="hero"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => void handleResume()}
+                          disabled={stripeLoading}
+                          aria-describedby="resume-hint"
+                        >
+                          {stripeLoading ? t.billing.resuming : t.billing.resume}
+                        </Button>
+                      ) : (
+                        <>
+                          {/* Free plan: "Choose a plan" is the only, primary action (black). */}
+                          <Button
+                            variant={isPaidTier ? "outline" : "hero"}
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => setShowChangePlanModal(true)}
+                            disabled={stripeLoading}
+                          >
+                            <TrendingUp className="w-4 h-4 mr-1" />
+                            {isPaidTier ? t.changePlan.title : t.billing.reactivate}
+                          </Button>
+                          {isPaidTier && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => setShowCancelModal(true)}
+                              disabled={stripeLoading}
+                            >
+                              {t.cancellation.title}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {isScheduled && (
+                      <p id="resume-hint" className="text-xs text-muted-foreground">
+                        {t.billing.resumeToChangePlan}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </AccountSection>
+        </div>
+
         {/* Weekly Usage Section */}
         {usage && limits && (
-          <AccountSection>
-            <h2 className="text-lg font-medium text-charcoal">{t.billing.usageThisWeek}</h2>
-            <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
-            <p className="text-xs text-stone">{t.billing.resetsMonday}</p>
-          </AccountSection>
+          <div data-card="usage">
+            <AccountSection>
+              <AccountHeading>{t.billing.usageThisWeek}</AccountHeading>
+              <UsageDisplay usage={usage} limits={limits} showWeeklyOnly={true} />
+              <p className="text-xs text-stone">{t.billing.resetsMonday}</p>
+            </AccountSection>
+          </div>
+        )}
+
+        {/* Refunded subscription charges stay listed as billing records (history last). */}
+        {refunds.length > 0 && (
+          <div data-card="refund-records">
+            <SubscriptionRefundCard refunds={refunds} />
+          </div>
         )}
       </div>
+
 
       {/* Change Plan Modal */}
       <ChangePlanModal
