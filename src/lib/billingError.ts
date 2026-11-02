@@ -15,7 +15,9 @@ export async function billingErrorMessage(
 ): Promise<string> {
   const failure = await readServiceFailure(error, data);
   const key = failure.kind === "rate_limited" ? "rate_limit_exceeded" : failure.code;
-  const message = Object.hasOwn(errors, key) ? errors[key] : errors.billing_unavailable || errors.generic;
+  const message = Object.prototype.hasOwnProperty.call(errors, key)
+    ? errors[key]
+    : errors.billing_unavailable || errors.generic;
   // A constrained opaque reference is useful for support, never arbitrary response text.
   const reference = /^[A-Z0-9-]{8,24}$/.test(failure.reference) ? failure.reference : null;
   return reference ? `${message} ${fillCopy(referenceCopy, { id: reference })}` : message;

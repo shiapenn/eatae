@@ -234,12 +234,16 @@ export function useMenuOutputActions({
         },
       });
       if (error || data?.error || !data?.url) {
-        toast.error(await billingErrorMessage(error, data, t.billing.errors, t.checkoutReturn.reference));
+        toast.error(
+          await billingErrorMessage(error, data, t.billing.errors, t.checkoutReturn.reference)
+        );
         return;
       }
       window.location.href = data.url;
     } catch (err) {
-      toast.error(await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference));
+      toast.error(
+        await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference)
+      );
     }
   };
   return {

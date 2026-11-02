@@ -10,7 +10,11 @@ import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
 } from "../_shared/payments/menu-persistence.ts";
-import { billingRateLimited, billingUnavailable, checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
+import {
+  billingRateLimited,
+  billingUnavailable,
+  checkStripeRateLimit,
+} from "../_shared/payments/billing-request.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 
 const FUNCTION_VERSION = "phase10-v7";
@@ -58,8 +62,14 @@ serve(async (req) => {
 
     const user = userData.user;
     // Count verification polling (including cached paid answers), before every Stripe path.
-    const limited = await checkStripeRateLimit(supabaseClient, "verify-menu-purchase", user.id, billingClientIp(req));
-    if (!limited.allowed) return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
+    const limited = await checkStripeRateLimit(
+      supabaseClient,
+      "verify-menu-purchase",
+      user.id,
+      billingClientIp(req)
+    );
+    if (!limited.allowed)
+      return billingRateLimited(limited.retryAfter, FUNCTION_VERSION, corsHeaders);
     // Recording money is separate from recipe access: deleted menus never unlock.
     const paidResponse = async (purchaseId: string, targetMenuId: string) => {
       const { data, error } = await supabaseClient

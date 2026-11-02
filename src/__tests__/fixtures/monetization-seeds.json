@@ -12,7 +12,10 @@
         "en": "catalog.policy_ref",
         "zh": "catalog.policy_ref"
       },
-      "affects": ["refine", "generate"],
+      "affects": [
+        "refine",
+        "generate"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -76,7 +79,11 @@
         "en": "copy.billing.approachingBodyFree",
         "zh": "copy.billing.approachingBodyFree"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -140,7 +147,11 @@
         "en": "copy.billing.approachingBodyPaid",
         "zh": "copy.billing.approachingBodyPaid"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -204,7 +215,11 @@
         "en": "copy.billing.approachingJoin",
         "zh": "copy.billing.approachingJoin"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -268,7 +283,11 @@
         "en": "copy.billing.approachingMenus",
         "zh": "copy.billing.approachingMenus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -332,7 +351,11 @@
         "en": "copy.billing.approachingPdfs",
         "zh": "copy.billing.approachingPdfs"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -396,7 +419,11 @@
         "en": "copy.billing.approachingTitle",
         "zh": "copy.billing.approachingTitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -460,7 +487,11 @@
         "en": "copy.billing.canceledBody",
         "zh": "copy.billing.canceledBody"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -524,7 +555,11 @@
         "en": "copy.billing.canceledTitle",
         "zh": "copy.billing.canceledTitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -588,7 +623,11 @@
         "en": "copy.billing.cancelScheduled",
         "zh": "copy.billing.cancelScheduled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -652,7 +691,11 @@
         "en": "copy.billing.currentPlanTitle",
         "zh": "copy.billing.currentPlanTitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -716,7 +759,11 @@
         "en": "copy.billing.cycleAnnual",
         "zh": "copy.billing.cycleAnnual"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -780,7 +827,11 @@
         "en": "copy.billing.cycleMonthly",
         "zh": "copy.billing.cycleMonthly"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -844,7 +895,11 @@
         "en": "copy.billing.dismissNotice",
         "zh": "copy.billing.dismissNotice"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -908,7 +963,11 @@
         "en": "copy.billing.endedNote",
         "zh": "copy.billing.endedNote"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -972,7 +1031,79 @@
         "en": "copy.billing.errors.authentication_required",
         "zh": "copy.billing.errors.authentication_required"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.billing_unavailable",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Billing is temporarily unavailable. Please try again in a moment.",
+        "zh": "账单服务暂时不可用，请稍后重试。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.billing_unavailable",
+        "zh": "copy.billing.errors.billing_unavailable"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1036,7 +1167,11 @@
         "en": "copy.billing.errors.cancellation_already_scheduled",
         "zh": "copy.billing.errors.cancellation_already_scheduled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1100,7 +1235,11 @@
         "en": "copy.billing.errors.generic",
         "zh": "copy.billing.errors.generic"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1164,7 +1303,11 @@
         "en": "copy.billing.errors.no_subscription",
         "zh": "copy.billing.errors.no_subscription"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1228,7 +1371,79 @@
         "en": "copy.billing.errors.portal_unavailable",
         "zh": "copy.billing.errors.portal_unavailable"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.errors.rate_limit_exceeded",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Too many billing requests. Please wait a few minutes and try again.",
+        "zh": "账单请求过于频繁，请稍等几分钟后重试。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.errors.rate_limit_exceeded",
+        "zh": "copy.billing.errors.rate_limit_exceeded"
+      },
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1292,7 +1507,11 @@
         "en": "copy.billing.errors.resume_required",
         "zh": "copy.billing.errors.resume_required"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1356,7 +1575,11 @@
         "en": "copy.billing.errors.resume_unavailable",
         "zh": "copy.billing.errors.resume_unavailable"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1420,7 +1643,11 @@
         "en": "copy.billing.errors.subscription_ended",
         "zh": "copy.billing.errors.subscription_ended"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1484,7 +1711,11 @@
         "en": "copy.billing.errors.subscription_refunded",
         "zh": "copy.billing.errors.subscription_refunded"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1548,7 +1779,11 @@
         "en": "copy.billing.freeFeatures",
         "zh": "copy.billing.freeFeatures"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1612,7 +1847,11 @@
         "en": "copy.billing.homeChefFeatures",
         "zh": "copy.billing.homeChefFeatures"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1676,7 +1915,11 @@
         "en": "copy.billing.menuGenerations",
         "zh": "copy.billing.menuGenerations"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1740,7 +1983,11 @@
         "en": "copy.billing.nextRenewal",
         "zh": "copy.billing.nextRenewal"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1804,7 +2051,11 @@
         "en": "copy.billing.notIncluded",
         "zh": "copy.billing.notIncluded"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1868,7 +2119,11 @@
         "en": "copy.billing.pastDueBody",
         "zh": "copy.billing.pastDueBody"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1932,7 +2187,11 @@
         "en": "copy.billing.pastDueTitle",
         "zh": "copy.billing.pastDueTitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -1996,7 +2255,11 @@
         "en": "copy.billing.pdfExports",
         "zh": "copy.billing.pdfExports"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2060,7 +2323,11 @@
         "en": "copy.billing.planPrice",
         "zh": "copy.billing.planPrice"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2124,7 +2391,11 @@
         "en": "copy.billing.proHostFeatures",
         "zh": "copy.billing.proHostFeatures"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2188,7 +2459,11 @@
         "en": "copy.billing.reactivate",
         "zh": "copy.billing.reactivate"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2252,7 +2527,11 @@
         "en": "copy.billing.refundAmount",
         "zh": "copy.billing.refundAmount"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2316,7 +2595,11 @@
         "en": "copy.billing.refundedOn",
         "zh": "copy.billing.refundedOn"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2380,7 +2663,11 @@
         "en": "copy.billing.refundPaidOn",
         "zh": "copy.billing.refundPaidOn"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2444,7 +2731,11 @@
         "en": "copy.billing.refundPlan",
         "zh": "copy.billing.refundPlan"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2508,7 +2799,11 @@
         "en": "copy.billing.refundPlanUnknown",
         "zh": "copy.billing.refundPlanUnknown"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2572,7 +2867,11 @@
         "en": "copy.billing.refundReceipt",
         "zh": "copy.billing.refundReceipt"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2636,7 +2935,11 @@
         "en": "copy.billing.refundRecordTitle",
         "zh": "copy.billing.refundRecordTitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2700,7 +3003,11 @@
         "en": "copy.billing.refundStatus",
         "zh": "copy.billing.refundStatus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2764,7 +3071,11 @@
         "en": "copy.billing.resetsMonday",
         "zh": "copy.billing.resetsMonday"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2828,7 +3139,11 @@
         "en": "copy.billing.resume",
         "zh": "copy.billing.resume"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2892,7 +3207,11 @@
         "en": "copy.billing.resumed",
         "zh": "copy.billing.resumed"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -2956,7 +3275,11 @@
         "en": "copy.billing.resumeToChangePlan",
         "zh": "copy.billing.resumeToChangePlan"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3020,7 +3343,11 @@
         "en": "copy.billing.resuming",
         "zh": "copy.billing.resuming"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3084,7 +3411,11 @@
         "en": "copy.billing.savedMenus",
         "zh": "copy.billing.savedMenus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3148,7 +3479,11 @@
         "en": "copy.billing.storageLimits",
         "zh": "copy.billing.storageLimits"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3212,7 +3547,11 @@
         "en": "copy.billing.storageNote",
         "zh": "copy.billing.storageNote"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3276,7 +3615,11 @@
         "en": "copy.billing.thisWeek",
         "zh": "copy.billing.thisWeek"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3340,7 +3683,11 @@
         "en": "copy.billing.total",
         "zh": "copy.billing.total"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3404,7 +3751,11 @@
         "en": "copy.billing.unlimited",
         "zh": "copy.billing.unlimited"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3468,7 +3819,11 @@
         "en": "copy.billing.updatePaymentMethod",
         "zh": "copy.billing.updatePaymentMethod"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3532,7 +3887,11 @@
         "en": "copy.billing.updating",
         "zh": "copy.billing.updating"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3596,7 +3955,11 @@
         "en": "copy.billing.upgradeForMore",
         "zh": "copy.billing.upgradeForMore"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3660,7 +4023,11 @@
         "en": "copy.billing.usageThisWeek",
         "zh": "copy.billing.usageThisWeek"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3724,7 +4091,11 @@
         "en": "copy.export.carteBlanche",
         "zh": "copy.export.carteBlanche"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3788,7 +4159,11 @@
         "en": "copy.export.chooseTemplate",
         "zh": "copy.export.chooseTemplate"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3852,7 +4227,11 @@
         "en": "copy.export.description",
         "zh": "copy.export.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3916,7 +4295,11 @@
         "en": "copy.export.export",
         "zh": "copy.export.export"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -3980,7 +4363,11 @@
         "en": "copy.export.exporting",
         "zh": "copy.export.exporting"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4044,7 +4431,11 @@
         "en": "copy.export.generatedBy",
         "zh": "copy.export.generatedBy"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4108,7 +4499,11 @@
         "en": "copy.export.preview",
         "zh": "copy.export.preview"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4172,7 +4567,11 @@
         "en": "copy.export.templates",
         "zh": "copy.export.templates"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4236,7 +4635,11 @@
         "en": "copy.export.title",
         "zh": "copy.export.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4300,7 +4703,11 @@
         "en": "copy.export.totalPerPerson",
         "zh": "copy.export.totalPerPerson"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4364,7 +4771,11 @@
         "en": "copy.pricing.andSave18",
         "zh": "copy.pricing.andSave18"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4428,7 +4839,11 @@
         "en": "copy.pricing.annual",
         "zh": "copy.pricing.annual"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4492,7 +4907,11 @@
         "en": "copy.pricing.cancelAnytime",
         "zh": "copy.pricing.cancelAnytime"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4556,7 +4975,11 @@
         "en": "copy.pricing.chooseYourPlan",
         "zh": "copy.pricing.chooseYourPlan"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4620,7 +5043,11 @@
         "en": "copy.pricing.currentPlan",
         "zh": "copy.pricing.currentPlan"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4684,7 +5111,11 @@
         "en": "copy.pricing.currentPlanTooltip",
         "zh": "copy.pricing.currentPlanTooltip"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4748,7 +5179,11 @@
         "en": "copy.pricing.downgradeTo",
         "zh": "copy.pricing.downgradeTo"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4812,7 +5247,11 @@
         "en": "copy.pricing.features.freeMenusPerWeek",
         "zh": "copy.pricing.features.freeMenusPerWeek"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4876,7 +5315,11 @@
         "en": "copy.pricing.features.freeSavedMenus",
         "zh": "copy.pricing.features.freeSavedMenus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -4940,7 +5383,11 @@
         "en": "copy.pricing.features.fullRecipes",
         "zh": "copy.pricing.features.fullRecipes"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5004,7 +5451,11 @@
         "en": "copy.pricing.features.homeChefCleanPdfs",
         "zh": "copy.pricing.features.homeChefCleanPdfs"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5068,7 +5519,11 @@
         "en": "copy.pricing.features.homeChefMenusPerWeek",
         "zh": "copy.pricing.features.homeChefMenusPerWeek"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5132,7 +5587,11 @@
         "en": "copy.pricing.features.homeChefSavedMenus",
         "zh": "copy.pricing.features.homeChefSavedMenus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5196,7 +5655,11 @@
         "en": "copy.pricing.features.premiumOptions",
         "zh": "copy.pricing.features.premiumOptions"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5260,7 +5723,11 @@
         "en": "copy.pricing.features.proHostCleanPdfs",
         "zh": "copy.pricing.features.proHostCleanPdfs"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5324,7 +5791,11 @@
         "en": "copy.pricing.features.proHostMenusPerWeek",
         "zh": "copy.pricing.features.proHostMenusPerWeek"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5388,7 +5859,11 @@
         "en": "copy.pricing.features.proHostSavedMenus",
         "zh": "copy.pricing.features.proHostSavedMenus"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5452,7 +5927,11 @@
         "en": "copy.pricing.features.proHostSpeed",
         "zh": "copy.pricing.features.proHostSpeed"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5516,7 +5995,11 @@
         "en": "copy.pricing.features.teaserRecipes",
         "zh": "copy.pricing.features.teaserRecipes"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5580,7 +6063,11 @@
         "en": "copy.pricing.features.watermarkedPdf",
         "zh": "copy.pricing.features.watermarkedPdf"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5644,7 +6131,11 @@
         "en": "copy.pricing.getStarted",
         "zh": "copy.pricing.getStarted"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5708,7 +6199,11 @@
         "en": "copy.pricing.getStartedFree",
         "zh": "copy.pricing.getStartedFree"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5772,7 +6267,11 @@
         "en": "copy.pricing.manageSubscription",
         "zh": "copy.pricing.manageSubscription"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5836,7 +6335,11 @@
         "en": "copy.pricing.moneyBackGuarantee",
         "zh": "copy.pricing.moneyBackGuarantee"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5900,7 +6403,11 @@
         "en": "copy.pricing.month",
         "zh": "copy.pricing.month"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -5964,7 +6471,11 @@
         "en": "copy.pricing.monthly",
         "zh": "copy.pricing.monthly"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6028,7 +6539,11 @@
         "en": "copy.pricing.mostPopular",
         "zh": "copy.pricing.mostPopular"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6092,7 +6607,11 @@
         "en": "copy.pricing.orUpgradeToProHost",
         "zh": "copy.pricing.orUpgradeToProHost"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6156,7 +6675,11 @@
         "en": "copy.pricing.perMonth",
         "zh": "copy.pricing.perMonth"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6220,7 +6743,11 @@
         "en": "copy.pricing.questionsAboutBilling",
         "zh": "copy.pricing.questionsAboutBilling"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6284,7 +6811,11 @@
         "en": "copy.pricing.refundPolicy",
         "zh": "copy.pricing.refundPolicy"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6348,7 +6879,11 @@
         "en": "copy.pricing.returnToMenu",
         "zh": "copy.pricing.returnToMenu"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6412,7 +6947,11 @@
         "en": "copy.pricing.save",
         "zh": "copy.pricing.save"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6476,7 +7015,11 @@
         "en": "copy.pricing.saveUpTo",
         "zh": "copy.pricing.saveUpTo"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6540,7 +7083,11 @@
         "en": "copy.pricing.securePayment",
         "zh": "copy.pricing.securePayment"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6604,7 +7151,11 @@
         "en": "copy.pricing.selectPlan",
         "zh": "copy.pricing.selectPlan"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6668,7 +7219,11 @@
         "en": "copy.pricing.subscription",
         "zh": "copy.pricing.subscription"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6732,7 +7287,11 @@
         "en": "copy.pricing.subscriptionCanceled",
         "zh": "copy.pricing.subscriptionCanceled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6796,7 +7355,11 @@
         "en": "copy.pricing.subscriptionSuccess",
         "zh": "copy.pricing.subscriptionSuccess"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6860,7 +7423,11 @@
         "en": "copy.pricing.subtitle",
         "zh": "copy.pricing.subtitle"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6924,7 +7491,11 @@
         "en": "copy.pricing.switchToAnnual",
         "zh": "copy.pricing.switchToAnnual"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -6988,7 +7559,11 @@
         "en": "copy.pricing.tasteTheMagic",
         "zh": "copy.pricing.tasteTheMagic"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7052,7 +7627,11 @@
         "en": "copy.pricing.tiers.free",
         "zh": "copy.pricing.tiers.free"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7116,7 +7695,11 @@
         "en": "copy.pricing.tiers.homeChef",
         "zh": "copy.pricing.tiers.homeChef"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7180,7 +7763,11 @@
         "en": "copy.pricing.tiers.proHost",
         "zh": "copy.pricing.tiers.proHost"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7244,7 +7831,11 @@
         "en": "copy.pricing.upgradeDowngradeNote",
         "zh": "copy.pricing.upgradeDowngradeNote"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7308,7 +7899,11 @@
         "en": "copy.pricing.upgradeTo",
         "zh": "copy.pricing.upgradeTo"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7372,7 +7967,11 @@
         "en": "copy.pricing.view30DayRefundPolicy",
         "zh": "copy.pricing.view30DayRefundPolicy"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7436,7 +8035,11 @@
         "en": "copy.pricing.year",
         "zh": "copy.pricing.year"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7479,7 +8082,11 @@
         "en": "copy.trigger.complex_preferences.cta",
         "zh": "copy.trigger.complex_preferences.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7522,7 +8129,11 @@
         "en": "copy.trigger.complex_preferences.description",
         "zh": "copy.trigger.complex_preferences.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7565,7 +8176,11 @@
         "en": "copy.trigger.complex_preferences.title",
         "zh": "copy.trigger.complex_preferences.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7608,7 +8223,11 @@
         "en": "copy.trigger.menu_generation_limit.cta",
         "zh": "copy.trigger.menu_generation_limit.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7651,7 +8270,11 @@
         "en": "copy.trigger.menu_generation_limit.description",
         "zh": "copy.trigger.menu_generation_limit.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7694,7 +8317,11 @@
         "en": "copy.trigger.menu_generation_limit.title",
         "zh": "copy.trigger.menu_generation_limit.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7737,7 +8364,11 @@
         "en": "copy.trigger.pdf_export.cta",
         "zh": "copy.trigger.pdf_export.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7780,7 +8411,11 @@
         "en": "copy.trigger.pdf_export.description",
         "zh": "copy.trigger.pdf_export.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7823,7 +8458,11 @@
         "en": "copy.trigger.pdf_export.title",
         "zh": "copy.trigger.pdf_export.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7866,7 +8505,11 @@
         "en": "copy.trigger.pdf_limit.cta",
         "zh": "copy.trigger.pdf_limit.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7909,7 +8552,11 @@
         "en": "copy.trigger.pdf_limit.description",
         "zh": "copy.trigger.pdf_limit.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7952,7 +8599,11 @@
         "en": "copy.trigger.pdf_limit.title",
         "zh": "copy.trigger.pdf_limit.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -7995,7 +8646,11 @@
         "en": "copy.trigger.premium_equipment.cta",
         "zh": "copy.trigger.premium_equipment.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8038,7 +8693,11 @@
         "en": "copy.trigger.premium_equipment.description",
         "zh": "copy.trigger.premium_equipment.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8081,7 +8740,11 @@
         "en": "copy.trigger.premium_equipment.title",
         "zh": "copy.trigger.premium_equipment.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8124,7 +8787,11 @@
         "en": "copy.trigger.recipe_access.cta",
         "zh": "copy.trigger.recipe_access.cta"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8167,7 +8834,11 @@
         "en": "copy.trigger.recipe_access.description",
         "zh": "copy.trigger.recipe_access.description"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8210,7 +8881,11 @@
         "en": "copy.trigger.recipe_access.title",
         "zh": "copy.trigger.recipe_access.title"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8227,7 +8902,9 @@
         "en": "events.retention_months",
         "zh": "events.retention_months"
       },
-      "affects": ["privacy"],
+      "affects": [
+        "privacy"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8237,13 +8914,18 @@
       "value_type": "enum",
       "value": "admin",
       "constraints": {
-        "enum": ["user", "admin"]
+        "enum": [
+          "user",
+          "admin"
+        ]
       },
       "description": {
         "en": "exports.dish_pack.audience",
         "zh": "exports.dish_pack.audience"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8257,7 +8939,9 @@
         "en": "exports.dish_pack.enabled",
         "zh": "exports.dish_pack.enabled"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8267,13 +8951,18 @@
       "value_type": "enum",
       "value": "admin",
       "constraints": {
-        "enum": ["user", "admin"]
+        "enum": [
+          "user",
+          "admin"
+        ]
       },
       "description": {
         "en": "exports.menu_card.audience",
         "zh": "exports.menu_card.audience"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8287,7 +8976,9 @@
         "en": "exports.menu_card.enabled",
         "zh": "exports.menu_card.enabled"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8297,13 +8988,17 @@
       "value_type": "enum",
       "value": "admin",
       "constraints": {
-        "enum": ["admin"]
+        "enum": [
+          "admin"
+        ]
       },
       "description": {
         "en": "exports.menu_data.audience",
         "zh": "exports.menu_data.audience"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8317,7 +9012,9 @@
         "en": "exports.menu_data.enabled",
         "zh": "exports.menu_data.enabled"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8327,13 +9024,18 @@
       "value_type": "enum",
       "value": "user",
       "constraints": {
-        "enum": ["user", "admin"]
+        "enum": [
+          "user",
+          "admin"
+        ]
       },
       "description": {
         "en": "exports.menu_pdf.audience",
         "zh": "exports.menu_pdf.audience"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8347,7 +9049,9 @@
         "en": "exports.menu_pdf.enabled",
         "zh": "exports.menu_pdf.enabled"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8364,7 +9068,9 @@
         "en": "exports.retention_days",
         "zh": "exports.retention_days"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8381,7 +9087,9 @@
         "en": "exports.signed_url_ttl_seconds",
         "zh": "exports.signed_url_ttl_seconds"
       },
-      "affects": ["export"],
+      "affects": [
+        "export"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8398,7 +9106,10 @@
         "en": "generation.request_pending_expiry_minutes",
         "zh": "generation.request_pending_expiry_minutes"
       },
-      "affects": ["generate-menu", "cleanup-draft-menus"],
+      "affects": [
+        "generate-menu",
+        "cleanup-draft-menus"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8415,7 +9126,10 @@
         "en": "limits.free.weekly_menus",
         "zh": "limits.free.weekly_menus"
       },
-      "affects": ["generate", "billing"],
+      "affects": [
+        "generate",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8432,7 +9146,10 @@
         "en": "limits.free.weekly_pdfs",
         "zh": "limits.free.weekly_pdfs"
       },
-      "affects": ["export", "billing"],
+      "affects": [
+        "export",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8449,7 +9166,10 @@
         "en": "limits.home_chef.weekly_menus",
         "zh": "limits.home_chef.weekly_menus"
       },
-      "affects": ["generate", "billing"],
+      "affects": [
+        "generate",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8466,7 +9186,10 @@
         "en": "limits.home_chef.weekly_pdfs",
         "zh": "limits.home_chef.weekly_pdfs"
       },
-      "affects": ["export", "billing"],
+      "affects": [
+        "export",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8483,7 +9206,10 @@
         "en": "limits.pro_host.weekly_menus",
         "zh": "limits.pro_host.weekly_menus"
       },
-      "affects": ["generate", "billing"],
+      "affects": [
+        "generate",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8500,7 +9226,10 @@
         "en": "limits.pro_host.weekly_pdfs",
         "zh": "limits.pro_host.weekly_pdfs"
       },
-      "affects": ["export", "billing"],
+      "affects": [
+        "export",
+        "billing"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8510,13 +9239,18 @@
       "value_type": "enum",
       "value": "USD",
       "constraints": {
-        "enum": ["USD"]
+        "enum": [
+          "USD"
+        ]
       },
       "description": {
         "en": "offers.menu_pass.currency",
         "zh": "offers.menu_pass.currency"
       },
-      "affects": ["pricing", "checkout"],
+      "affects": [
+        "pricing",
+        "checkout"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8536,7 +9270,10 @@
         "en": "offers.menu_pass.display_name",
         "zh": "offers.menu_pass.display_name"
       },
-      "affects": ["pricing", "paywall"],
+      "affects": [
+        "pricing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8550,7 +9287,10 @@
         "en": "offers.menu_pass.enabled",
         "zh": "offers.menu_pass.enabled"
       },
-      "affects": ["pricing", "paywall"],
+      "affects": [
+        "pricing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": true
     },
@@ -8567,7 +9307,10 @@
         "en": "offers.menu_pass.price_cents",
         "zh": "offers.menu_pass.price_cents"
       },
-      "affects": ["pricing", "checkout"],
+      "affects": [
+        "pricing",
+        "checkout"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8581,7 +9324,12 @@
         "en": "offers.subscription.enabled",
         "zh": "offers.subscription.enabled"
       },
-      "affects": ["pricing", "paywall", "generate", "export"],
+      "affects": [
+        "pricing",
+        "paywall",
+        "generate",
+        "export"
+      ],
       "is_public": true,
       "audit_only": true
     },
@@ -8598,7 +9346,9 @@
         "en": "options.free_max_preferences",
         "zh": "options.free_max_preferences"
       },
-      "affects": ["refine"],
+      "affects": [
+        "refine"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8615,7 +9365,9 @@
         "en": "share.clone_daily_cap",
         "zh": "share.clone_daily_cap"
       },
-      "affects": ["share"],
+      "affects": [
+        "share"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8632,7 +9384,9 @@
         "en": "share.clone_rate_limit",
         "zh": "share.clone_rate_limit"
       },
-      "affects": ["share"],
+      "affects": [
+        "share"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8646,7 +9400,11 @@
         "en": "sharing.public_base_url",
         "zh": "sharing.public_base_url"
       },
-      "affects": ["share", "menu-og", "worker"],
+      "affects": [
+        "share",
+        "menu-og",
+        "worker"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8664,7 +9422,11 @@
         "en": "subscription.home_chef.annual_price_cents",
         "zh": "subscription.home_chef.annual_price_cents"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8680,7 +9442,11 @@
         "en": "subscription.home_chef.annual_price_id",
         "zh": "subscription.home_chef.annual_price_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8696,7 +9462,11 @@
         "en": "subscription.home_chef.annual_product_id",
         "zh": "subscription.home_chef.annual_product_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8714,7 +9484,11 @@
         "en": "subscription.home_chef.monthly_price_cents",
         "zh": "subscription.home_chef.monthly_price_cents"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8730,7 +9504,11 @@
         "en": "subscription.home_chef.monthly_price_id",
         "zh": "subscription.home_chef.monthly_price_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8746,7 +9524,11 @@
         "en": "subscription.home_chef.monthly_product_id",
         "zh": "subscription.home_chef.monthly_product_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8764,7 +9546,11 @@
         "en": "subscription.pro_host.annual_price_cents",
         "zh": "subscription.pro_host.annual_price_cents"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8780,7 +9566,11 @@
         "en": "subscription.pro_host.annual_price_id",
         "zh": "subscription.pro_host.annual_price_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8796,7 +9586,11 @@
         "en": "subscription.pro_host.annual_product_id",
         "zh": "subscription.pro_host.annual_product_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8814,7 +9608,11 @@
         "en": "subscription.pro_host.monthly_price_cents",
         "zh": "subscription.pro_host.monthly_price_cents"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8830,7 +9628,11 @@
         "en": "subscription.pro_host.monthly_price_id",
         "zh": "subscription.pro_host.monthly_price_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8846,7 +9648,11 @@
         "en": "subscription.pro_host.monthly_product_id",
         "zh": "subscription.pro_host.monthly_product_id"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8863,7 +9669,9 @@
         "en": "teaser.ingredient_count",
         "zh": "teaser.ingredient_count"
       },
-      "affects": ["recipe"],
+      "affects": [
+        "recipe"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8880,7 +9688,9 @@
         "en": "teaser.step_count",
         "zh": "teaser.step_count"
       },
-      "affects": ["recipe"],
+      "affects": [
+        "recipe"
+      ],
       "is_public": false,
       "audit_only": false
     },
@@ -8894,7 +9704,11 @@
         "en": "triggers.complex_preferences.enabled",
         "zh": "triggers.complex_preferences.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8902,15 +9716,24 @@
       "key": "triggers.complex_preferences.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["subscription"],
+      "value": [
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.complex_preferences.offers",
         "zh": "triggers.complex_preferences.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8924,7 +9747,11 @@
         "en": "triggers.menu_generation_limit.enabled",
         "zh": "triggers.menu_generation_limit.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8932,15 +9759,24 @@
       "key": "triggers.menu_generation_limit.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["subscription"],
+      "value": [
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.menu_generation_limit.offers",
         "zh": "triggers.menu_generation_limit.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8954,7 +9790,11 @@
         "en": "triggers.pdf_export.enabled",
         "zh": "triggers.pdf_export.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8962,15 +9802,25 @@
       "key": "triggers.pdf_export.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["menu_pass", "subscription"],
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.pdf_export.offers",
         "zh": "triggers.pdf_export.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8984,7 +9834,11 @@
         "en": "triggers.pdf_limit.enabled",
         "zh": "triggers.pdf_limit.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -8992,15 +9846,25 @@
       "key": "triggers.pdf_limit.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["menu_pass", "subscription"],
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.pdf_limit.offers",
         "zh": "triggers.pdf_limit.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -9014,7 +9878,11 @@
         "en": "triggers.premium_equipment.enabled",
         "zh": "triggers.premium_equipment.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -9022,15 +9890,24 @@
       "key": "triggers.premium_equipment.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["subscription"],
+      "value": [
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.premium_equipment.offers",
         "zh": "triggers.premium_equipment.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -9044,7 +9921,11 @@
         "en": "triggers.recipe_access.enabled",
         "zh": "triggers.recipe_access.enabled"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     },
@@ -9052,15 +9933,25 @@
       "key": "triggers.recipe_access.offers",
       "group_name": "triggers",
       "value_type": "enum_set",
-      "value": ["menu_pass", "subscription"],
+      "value": [
+        "menu_pass",
+        "subscription"
+      ],
       "constraints": {
-        "enum": ["menu_pass", "subscription"]
+        "enum": [
+          "menu_pass",
+          "subscription"
+        ]
       },
       "description": {
         "en": "triggers.recipe_access.offers",
         "zh": "triggers.recipe_access.offers"
       },
-      "affects": ["pricing", "billing", "paywall"],
+      "affects": [
+        "pricing",
+        "billing",
+        "paywall"
+      ],
       "is_public": true,
       "audit_only": false
     }

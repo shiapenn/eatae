@@ -30,4 +30,6 @@ hosted ingress header sanitization is not documented/verified; it is not an iden
 or authorization source. Missing/invalid headers do not funnel users into a shared
 unknown-IP bucket. The verified-user limit remains authoritative even when an IP
 header is forged. A hard, unspoofable cross-account IP cap requires a trusted-ingress
-contract; it is not claimed here. No migrations, Sentry changes, checkouts or payments.
+contract; it is not claimed here. No migrations or Sentry changes. One unpaid sandbox
+checkout was inadvertently created during the initial signed-in browser check;
+subsequent checks intercept checkout requests before they reach the service. No payment.

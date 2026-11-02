@@ -93,7 +93,11 @@ export default function CheckoutReturn() {
             });
             setStatus("failed");
             setReferenceId(failure.reference);
-            setErrorMessage(failure.kind === "rate_limited" ? t.billing.errors.rate_limit_exceeded : copy.verifyFailed);
+            setErrorMessage(
+              failure.kind === "rate_limited"
+                ? t.billing.errors.rate_limit_exceeded
+                : copy.verifyFailed
+            );
             return;
           }
 

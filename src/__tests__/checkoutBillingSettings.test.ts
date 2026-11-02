@@ -4,6 +4,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { loadBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
+import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
+import { billingClientIp } from "../../supabase/functions/_shared/payments/billing-ip";
 
 function setup(missing = false) {
   let handler: ((req: Request) => Promise<Response>) | undefined;
@@ -25,7 +27,10 @@ function setup(missing = false) {
         error: null,
       }),
     },
-    rpc: vi.fn(async () => ({ data: settings, error: null })),
+    rpc: vi.fn(async (name: string) => ({
+      data: name === "check_rate_limit" ? [{ allowed: true }] : settings,
+      error: null,
+    })),
   };
   class StripeMock {
     customers = { list: async () => ({ data: [] }) };
@@ -40,7 +45,8 @@ function setup(missing = false) {
     Request,
     Response,
     Error,
-    console: { log: vi.fn() },
+    crypto,
+    console: { log: vi.fn(), error: vi.fn() },
     Deno: { env: { get: () => "synthetic-config" } },
     require: (id: string) => {
       if (id.includes("http/server"))
@@ -54,6 +60,8 @@ function setup(missing = false) {
       if (id.includes("cors"))
         return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
+      if (id.includes("billing-request")) return billingRequest;
+      if (id.includes("billing-ip")) return { billingClientIp };
       throw new Error(`Unexpected import ${id}`);
     },
   });
@@ -90,7 +98,10 @@ describe("actual checkout uses settings only", () => {
       })
     );
     expect(response.status).toBe(500);
-    expect((await response.json()).error).toBe("stripe_settings_unavailable");
+    expect(await response.json()).toMatchObject({
+      error: "billing_unavailable",
+      reference: expect.any(String),
+    });
     expect(create).not.toHaveBeenCalled();
   });
 });

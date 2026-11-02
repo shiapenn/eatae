@@ -397,8 +397,9 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
       typeof import("@/hooks/useStripeSubscription")
     >("@/hooks/useStripeSubscription");
     let hook: ReturnType<typeof useStripeSubscription> | undefined;
+    const user = { id: "owner" };
     function Probe() {
-      hook = useStripeSubscription({ id: "owner" } as never);
+      hook = useStripeSubscription(user as never);
       return null;
     }
     const container = document.createElement("div");

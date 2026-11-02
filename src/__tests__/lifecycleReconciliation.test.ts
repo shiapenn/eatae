@@ -5,6 +5,7 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import * as subscriptionState from "../../supabase/functions/_shared/payments/subscription-state";
 import { loadBillingSettings } from "../../supabase/functions/_shared/payments/billing-settings";
+import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
 import {
   persistPaidPurchase,
   purchaseTitleSnapshot,
@@ -38,6 +39,7 @@ function loadHandler(name: string, db: unknown, stripe: unknown = class {}) {
       if (id.includes("cors"))
         return { buildCorsHeaders: () => ({}), resolveOrigin: () => "https://eatae.xyz" };
       if (id.includes("billing-settings")) return { loadBillingSettings };
+      if (id.includes("billing-request")) return billingRequest;
       if (id.includes("menu-persistence"))
         return {
           persistPaidPurchase: (
