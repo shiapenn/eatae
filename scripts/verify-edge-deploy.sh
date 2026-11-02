@@ -16,7 +16,7 @@ set -uo pipefail
 
 EXPECTED_VERSION="phase10-v6"
 BILLING_AUDIT_VERSION="phase10-v7"
-REFUND_RECOVERY_VERSION="phase10-v8"
+REFUND_RECOVERY_VERSION="phase10-v10"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 EMAIL_STATUS_VERSION="phase10-v9"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"

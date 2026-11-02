@@ -21,8 +21,10 @@ import {
 import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
 import { billingUnavailable } from "../_shared/payments/billing-request.ts";
 import { reconcileSubscriptionRefund } from "../_shared/payments/subscription-reconcile.ts";
+import { claimRecovery, releaseRecovery } from "../_shared/payments/recovery-flight.ts";
+import { failureReference } from "../_shared/failure.ts";
 
-const FUNCTION_VERSION = "phase10-v8";
+const FUNCTION_VERSION = "phase10-v10";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -105,9 +107,26 @@ serve(async (req) => {
     }
 
     const user = userData.user;
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+    const storedResponse = async (reference?: string, busy = false) => {
+      const [{ data: stored, error: storedError }, ids] = await Promise.all([
+        supabaseClient.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+        refundedSubscriptionIds(supabaseClient, user.id),
+      ]);
+      if (storedError) throw storedError;
+      const refunded = ids.has(stored?.stripe_subscription_id);
+      const state = resolveSubscriptionState({ tier: refunded ? "free" : stored?.tier ?? "free", status: refunded ? "canceled" : stored?.status ?? "active", currentPeriodEnd: stored?.current_period_end, cancelAtPeriodEnd: stored?.cancel_at_period_end, cancelAt: stored?.cancel_at });
+      const paid = !refunded && Boolean(state.tier) && state.state !== "ended";
+      return new Response(JSON.stringify({ version: FUNCTION_VERSION, authenticated: true, subscribed: paid, tier: paid ? stored?.tier : "free", billingCycle: paid ? stored?.billing_cycle : null, subscriptionEnd: paid ? stored?.current_period_end : null, cancelAtPeriodEnd: paid && Boolean(stored?.cancel_at_period_end), state: state.state, status: stored?.status ?? "active", subscriptionId: stored?.stripe_subscription_id ?? null, refunded: refunded || ids.size > 0, refundCheck: busy ? "in_progress" : "unavailable", reference, menuUnlocked, reconciledMenuId }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    };
+    let lease: string | null;
+    try { lease = await claimRecovery(supabaseClient, user.id); }
+    catch (error) { return storedResponse(failureReference("subscription_recovery_claim_failed", error)); }
+    if (!lease) return storedResponse(undefined, true);
+    try {
+
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil", timeout: 5000, maxNetworkRetries: 0 });
 
     // Refund safety net: subscriptions with a refund record never grant paid access again
     // (even when Stripe still reports them active, e.g. after a missed webhook).
@@ -577,6 +596,12 @@ serve(async (req) => {
         status: 200,
       }
     );
+    } catch (error) {
+      return await storedResponse(failureReference("subscription_recovery_failed", error, { version: FUNCTION_VERSION }));
+    } finally {
+      try { await releaseRecovery(supabaseClient, lease); }
+      catch (error) { failureReference("subscription_recovery_release_failed", error); }
+    }
   } catch (error) {
     return billingUnavailable("check-subscription", error, FUNCTION_VERSION, corsHeaders);
   }

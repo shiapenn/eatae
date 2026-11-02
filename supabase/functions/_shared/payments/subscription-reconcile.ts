@@ -130,6 +130,7 @@ export async function reconcileSubscriptionRefund(
       receiptUrl: typeof charge.receipt_url === "string" ? charge.receipt_url : null,
     },
   };
+  try {
   const result = await handleSubscriptionRefund(db, event, stripe, log, {
     invoiceId,
     subscription: sub,
@@ -142,4 +143,9 @@ export async function reconcileSubscriptionRefund(
     throw new Error("refund_reconciliation_failed");
   refundedIds.add(String(sub.id));
   return { status: "refunded" };
+  } catch (error) {
+    const reference = failureReference("subscription_refund_recovery_failed", error);
+    log("Refund recovery unavailable; preserving stored plan", { reference });
+    return { status: "unverified", reference };
+  }
 }
