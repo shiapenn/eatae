@@ -1,5 +1,13 @@
 # Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
+## Missed subscription refund recovery (2026-11-02)
+
+- [ ] Read-only confirm the named sandbox subscription/charge and previous publication.
+- [ ] Share webhook/reconcile handling; detect active latest-paid-invoice refunds with one extra read at most and safe read-failure fallback.
+- [ ] Test missed/replayed/racing/full/partial refunds, unaffected subscriptions and read failures; run permitted verification and isolated DB suite.
+- [ ] Deploy required migration first, then functions phase10-v8; verify live markers without invoking the named account.
+- [ ] Update handover last; no frontend, checkout, payment or manual account reconciliation.
+
 ## Pre-launch audit closure (2026-11-02)
 
 - [x] Mask failures in three billing functions and display localized, reference-linked errors.
