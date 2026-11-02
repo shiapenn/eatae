@@ -3,6 +3,13 @@
  * refund record). Runs the real fulfillment/refund/resume/deletion logic over an in-memory
  * database and a fake Stripe; no network. */
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import * as refundModule from "../../supabase/functions/_shared/payments/subscription-refund";
+import * as stateModule from "../../supabase/functions/_shared/payments/subscription-state";
+import * as reconcileModule from "../../supabase/functions/_shared/payments/subscription-reconcile";
+import { stripeRefundDeps } from "../../supabase/functions/_shared/payments/stripe-refund-deps";
 import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment";
 import {
   ensureRefundedSubscriptionCanceled,
@@ -15,6 +22,11 @@ import { StripePaymentProvider } from "../../supabase/functions/_shared/payments
 import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/payments/types";
 import { decideAccountDeletion } from "@/lib/accountDeletionState";
 import { isRefundedSubscription } from "@/lib/subscriptionRefunds";
+import {
+  reconcileSubscriptionRefund,
+  latestPaidCharge,
+} from "../../supabase/functions/_shared/payments/subscription-reconcile";
+import { handleSubscriptionRefund } from "../../supabase/functions/_shared/payments/subscription-refund";
 
 type Row = Record<string, unknown>;
 
@@ -435,4 +447,247 @@ describe("refund safety net", () => {
     );
     expect(db.tables.subscriptions[0]).toMatchObject({ tier: "pro_host", status: "active" });
   });
+});
+
+describe("missed subscription refund recovery", () => {
+  const charge = (amount = 799) => ({
+    id: "ch_1",
+    customer: "cus_1",
+    amount: 799,
+    amount_refunded: amount,
+    currency: "usd",
+    created: 1793516150,
+    payment_intent: "pi_1",
+  });
+  const sub = () => ({
+    ...liveSub(),
+    latest_invoice: {
+      id: "in_1",
+      status: "paid",
+      amount_paid: 799,
+      parent: { subscription_details: { subscription: "sub_1" } },
+    },
+  });
+  const reader = (amount = 799) => ({
+    charge: vi.fn(async () => charge(amount)),
+    intent: vi.fn(async () => ({ latest_charge: charge(amount) })),
+    invoicePayments: vi.fn(async () => [
+      {
+        status: "paid",
+        payment: { type: "payment_intent", payment_intent: { latest_charge: charge(amount) } },
+      },
+    ]),
+  });
+  for (const order of ["missed", "webhook first", "reconcile first", "race"] as const)
+    it(`${order}: active Home Chef, fully refunded $7.99 charge, zero records converges to Free and one record`, async () => {
+      const db = fakeDb({ subscriptions: [paidRow()] });
+      const { deps, state } = fakeStripe();
+      const read = reader();
+      const reconcile = () => reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, read);
+      const webhook = () => handleSubscriptionRefund(db, refundEvent(), deps);
+      if (order === "webhook first") {
+        await webhook();
+        await reconcile();
+      } else if (order === "reconcile first") {
+        await reconcile();
+        await webhook();
+      } else if (order === "race") await Promise.all([reconcile(), webhook()]);
+      else await reconcile();
+      expect(db.tables.subscription_refunds).toHaveLength(1);
+      expect(db.tables.subscription_refunds[0]).toMatchObject({
+        amount_refunded_cents: 799,
+        amount_paid_cents: 799,
+        stripe_cancel_status: "canceled",
+      });
+      expect(db.tables.subscriptions[0].tier).toBe("free");
+      expect(state.status).toBe("canceled");
+      expect(read.invoicePayments).toHaveBeenCalledTimes(1);
+      expect(read.charge).not.toHaveBeenCalled();
+      expect(read.intent).not.toHaveBeenCalled();
+    });
+  it("partial refund ends access through the same handler", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const { deps } = fakeStripe();
+    await reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, reader(300));
+    expect(db.tables.subscription_refunds[0].amount_refunded_cents).toBe(300);
+    expect(db.tables.subscriptions[0].tier).toBe("free");
+  });
+  it("unrefunded active plan is untouched", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const { deps } = fakeStripe();
+    expect(await reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, reader(0))).toEqual({
+      status: "unchanged",
+    });
+    expect(db.tables.subscriptions[0].tier).toBe("home_chef");
+    expect(db.tables.subscription_refunds ?? []).toHaveLength(0);
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+  });
+  for (const status of ["canceled", "past_due", "trialing"])
+    it(`no extra Stripe read for ${status}`, async () => {
+      const db = fakeDb({ subscriptions: [paidRow()] });
+      const { deps } = fakeStripe();
+      const read = reader();
+      await reconcileSubscriptionRefund(db, { ...sub(), status }, USER, new Set(), deps, read);
+      expect(read.invoicePayments).not.toHaveBeenCalled();
+    });
+  it("recorded refund skips charge read", async () => {
+    const read = reader();
+    const { deps } = fakeStripe();
+    await reconcileSubscriptionRefund(fakeDb({}), sub(), USER, new Set(["sub_1"]), deps, read);
+    expect(read.invoicePayments).not.toHaveBeenCalled();
+  });
+  it("Stripe read failure logs a reference without modifying the plan or crashing", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const { deps } = fakeStripe();
+    const read = reader();
+    read.invoicePayments.mockRejectedValueOnce(new Error("provider unavailable"));
+    const log = vi.fn();
+    const consoleLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const outcome = await reconcileSubscriptionRefund(db, sub(), USER, new Set(), deps, read, log);
+    expect(outcome).toMatchObject({
+      status: "unverified",
+      reference: expect.stringMatching(/^[A-Z0-9]{10}$/),
+    });
+    expect(db.tables.subscriptions[0].tier).toBe("home_chef");
+    expect(deps.cancelSubscription).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith(expect.any(String), { reference: outcome.reference });
+    consoleLog.mockRestore();
+  });
+  for (const shape of ["charge", "intent", "expanded"])
+    it(`legacy ${shape} uses at most one extra read`, async () => {
+      const read = reader();
+      const invoice = {
+        id: "in_1",
+        status: "paid",
+        amount_paid: 799,
+        subscription: "sub_1",
+        ...(shape === "charge"
+          ? { charge: "ch_1" }
+          : shape === "intent"
+            ? { payment_intent: "pi_1" }
+            : { charge: charge() }),
+      };
+      expect(
+        (await latestPaidCharge({ ...liveSub(), latest_invoice: invoice }, read))?.charge
+          .amount_refunded
+      ).toBe(799);
+      expect(
+        read.charge.mock.calls.length +
+          read.intent.mock.calls.length +
+          read.invoicePayments.mock.calls.length
+      ).toBe(shape === "expanded" ? 0 : 1);
+    });
+  it("failed cancellation retains the record and Free plan for subsequent retry", async () => {
+    const db = fakeDb({ subscriptions: [paidRow()] });
+    const { deps } = fakeStripe({ cancelFails: 1 });
+    const ids = new Set<string>();
+    expect(await reconcileSubscriptionRefund(db, sub(), USER, ids, deps, reader())).toEqual({
+      status: "refunded",
+    });
+    expect(ids.has("sub_1")).toBe(true);
+    expect(db.tables.subscriptions[0].tier).toBe("free");
+    expect(db.tables.subscription_refunds[0].stripe_cancel_status).toBe("failed");
+  });
+
+  for (const scenario of ["refunded", "read fails paid", "read fails free"] as const)
+    it(`actual check-subscription handler: ${scenario}`, async () => {
+      const db = fakeDb({
+        subscriptions: [
+          scenario === "read fails free" ? { ...paidRow(), tier: "free" } : paidRow(),
+        ],
+      });
+      const cancel = vi.fn(async () => ({ ...sub(), status: "canceled" }));
+      const payments = vi.fn(async () => {
+        if (scenario !== "refunded") throw new Error("Stripe read unavailable");
+        return {
+          data: [{ status: "paid", payment: { payment_intent: { latest_charge: charge() } } }],
+        };
+      });
+      const sdk = {
+        customers: { list: vi.fn(async () => ({ data: [{ id: "cus_1" }] })) },
+        subscriptions: { list: vi.fn(async () => ({ data: [sub()] })), cancel, retrieve: vi.fn() },
+        invoicePayments: { list: payments },
+      };
+      let handler: ((request: Request) => Promise<Response>) | undefined;
+      const source = ts.transpileModule(
+        readFileSync("supabase/functions/check-subscription/index.ts", "utf8"),
+        { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+      ).outputText;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      runInNewContext(source, {
+        exports: {},
+        Request,
+        Response,
+        console: { log: vi.fn() },
+        Deno: { env: { get: () => "synthetic" } },
+        require: (path: string) => {
+          if (path.includes("http/server"))
+            return {
+              serve: (fn: typeof handler) => {
+                handler = fn;
+              },
+            };
+          if (path.includes("stripe@"))
+            return {
+              default: function () {
+                return sdk;
+              },
+            };
+          if (path.includes("supabase-js"))
+            return {
+              createClient: () => ({
+                ...db,
+                auth: {
+                  getUser: async () => ({
+                    data: { user: { id: USER, email: "test@example.test" } },
+                    error: null,
+                  }),
+                },
+              }),
+            };
+          if (path.includes("cors")) return { buildCorsHeaders: () => ({}) };
+          if (path.includes("subscription-refund")) return refundModule;
+          if (path.includes("subscription-reconcile")) return reconcileModule;
+          if (path.includes("subscription-state")) return stateModule;
+          if (path.includes("stripe-refund-deps")) return { stripeRefundDeps };
+          if (path.includes("billing-settings"))
+            return {
+              loadBillingSettings: async () => ({
+                products: new Map([["prod_home", "home_chef"]]),
+              }),
+            };
+          return {};
+        },
+      });
+      if (!handler) throw new Error("handler not registered");
+      const response = await handler(
+        new Request("https://eatae.xyz", {
+          method: "POST",
+          headers: { Authorization: "Bearer synthetic" },
+          body: "{}",
+        })
+      );
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result.tier).toBe(scenario === "read fails paid" ? "home_chef" : "free");
+      expect(payments).toHaveBeenCalledTimes(1);
+      expect(sdk.subscriptions.retrieve).not.toHaveBeenCalled();
+      if (scenario === "refunded") {
+        expect(cancel).toHaveBeenCalledExactlyOnceWith("sub_1", {
+          prorate: false,
+          invoice_now: false,
+        });
+        expect(result.refunded).toBe(true);
+        expect(db.tables.subscription_refunds).toHaveLength(1);
+      } else {
+        expect(result.refundCheck).toBe("unavailable");
+        expect(result.reference).toMatch(/^[A-Z0-9]{10}$/);
+        expect(cancel).not.toHaveBeenCalled();
+        expect(db.tables.subscriptions[0].tier).toBe(
+          scenario === "read fails paid" ? "home_chef" : "free"
+        );
+        expect(db.rpc).not.toHaveBeenCalled();
+      }
+      errors.mockRestore();
+    });
 });
