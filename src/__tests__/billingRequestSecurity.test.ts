@@ -42,11 +42,10 @@ function setup(name: string, fail = false, limiterFailure = false) {
   );
   const db = {
     auth: {
-      getUser: async (token: string) => ({
-        ...((caller = token), {}),
-        data: { user: { id: token, email: "fixture@example.test" } },
-        error: null,
-      }),
+      getUser: async (token: string) => {
+        caller = token;
+        return { data: { user: { id: token, email: "fixture@example.test" } }, error: null };
+      },
     },
     rpc: vi.fn(async (rpcName: string, args?: { p_key: string; p_max_count: number }) => {
       if (rpcName !== "check_rate_limit") return { data: settings, error: null };
