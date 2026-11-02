@@ -10,7 +10,7 @@ import { processPaymentEvent } from "../_shared/payments/fulfillment.ts";
 import { loadBillingSettings } from "../_shared/payments/billing-settings.ts";
 import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
 
-const FUNCTION_VERSION = "phase10-v6";
+const FUNCTION_VERSION = "phase10-v8";
 
 const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";

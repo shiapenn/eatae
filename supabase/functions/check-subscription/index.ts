@@ -20,8 +20,9 @@ import {
 } from "../_shared/payments/subscription-refund.ts";
 import { stripeRefundDeps } from "../_shared/payments/stripe-refund-deps.ts";
 import { billingUnavailable } from "../_shared/payments/billing-request.ts";
+import { reconcileSubscriptionRefund } from "../_shared/payments/subscription-reconcile.ts";
 
-const FUNCTION_VERSION = "phase10-v7";
+const FUNCTION_VERSION = "phase10-v8";
 
 // Helper to determine billing cycle from Stripe price interval
 const getBillingCycleFromInterval = (interval: string): string => {
@@ -311,7 +312,32 @@ serve(async (req) => {
       customer: customerId,
       status: "all",
       limit: 10,
+      expand: ["data.latest_invoice"],
     });
+
+    const refundStripe = stripeRefundDeps(stripe, async () => await loadBillingSettings(supabaseClient));
+    // Inspect one active, unrecorded subscription only. Existing refund rows need no charge read.
+    const candidate = subscriptions.data.find((sub: { id: string; status: string }) => sub.status === "active" && !refundedIds.has(sub.id));
+    if (candidate) {
+      const outcome = await reconcileSubscriptionRefund(
+        supabaseClient, candidate as unknown as Record<string, unknown>, user.id, refundedIds,
+        refundStripe, {
+          charge: (id) => stripe.charges.retrieve(id),
+          intent: (id) => stripe.paymentIntents.retrieve(id, { expand: ["latest_charge"] }),
+          invoicePayments: async (id) => (await stripe.invoicePayments.list({
+            invoice: id, status: "paid", limit: 100,
+            expand: ["data.payment.payment_intent.latest_charge", "data.payment.charge"],
+          })).data,
+        }, logStep,
+      );
+      if (outcome.status === "unverified") {
+        // Never upgrade from a provider response whose refund check failed; no writes/start log.
+        const { data: stored, error: storedError } = await supabaseClient.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle();
+        if (storedError) throw new Error("subscription_fallback_unavailable");
+        const state = resolveSubscriptionState({ tier: stored?.tier ?? "free", status: stored?.status ?? "active", currentPeriodEnd: stored?.current_period_end, cancelAtPeriodEnd: stored?.cancel_at_period_end, cancelAt: stored?.cancel_at });
+        return new Response(JSON.stringify({ version: FUNCTION_VERSION, subscribed: state.hasPaidAccess, tier: state.hasPaidAccess ? stored.tier : "free", billingCycle: state.hasPaidAccess ? stored.billing_cycle : null, subscriptionEnd: stored?.current_period_end ?? null, cancelAtPeriodEnd: stored?.cancel_at_period_end ?? false, cancelAt: stored?.cancel_at ?? null, state: state.state, status: stored?.status ?? "active", subscriptionId: stored?.stripe_subscription_id ?? null, menuUnlocked, reconciledMenuId, refunded: refundedIds.size > 0, refundCheck: "unavailable", reference: outcome.reference }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
 
     const isLive = (sub: { status: string }) =>
       sub.status === "active" || sub.status === "past_due" || sub.status === "trialing";
@@ -320,7 +346,7 @@ serve(async (req) => {
       if (isLive(sub) && refundedIds.has(sub.id)) {
         await ensureRefundedSubscriptionCanceled(
           supabaseClient,
-          stripeRefundDeps(stripe, async () => await loadBillingSettings(supabaseClient)),
+          refundStripe,
           sub.id,
           logStep,
           sub as unknown as Record<string, unknown>

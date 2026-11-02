@@ -152,7 +152,8 @@ export async function handleSubscriptionRefund(
   db: Db,
   event: NormalizedWebhookEvent,
   stripe: RefundStripeDeps,
-  log: Log = () => {}
+  log: Log = () => {},
+  known?: { invoiceId: string; subscription: Record<string, unknown>; ownerId: string }
 ): Promise<SubscriptionRefundResult> {
   const d = event.data;
   const chargeId = d.chargeId;
@@ -160,9 +161,9 @@ export async function handleSubscriptionRefund(
 
   // 1. Charge -> invoice -> subscription (charge.invoice on older payloads, invoice payments
   //    on newer ones where the charge no longer names its invoice).
-  let invoiceId = d.invoiceId ?? null;
-  let subscriptionId: string | null = null;
-  if (invoiceId && stripe.retrieveInvoice)
+  let invoiceId = known?.invoiceId ?? d.invoiceId ?? null;
+  let subscriptionId: string | null = known ? idOf(known.subscription) : null;
+  if (!subscriptionId && invoiceId && stripe.retrieveInvoice)
     subscriptionId = invoiceSubscriptionId(await stripe.retrieveInvoice(invoiceId));
   if (!subscriptionId && d.paymentRef?.startsWith("pi_")) {
     const found = await stripe.findInvoiceForPayment(d.paymentRef);
@@ -173,7 +174,7 @@ export async function handleSubscriptionRefund(
     return { status: "ignored", reason: "No matching purchase or subscription for refund" };
 
   // 2. Owner: our row for this subscription, else the customer's row, else Stripe metadata.
-  const sub = await stripe.retrieveSubscription(subscriptionId);
+  const sub = known?.subscription ?? (await stripe.retrieveSubscription(subscriptionId));
   const customerId = idOf(sub.customer) ?? d.customerId ?? null;
   const { data: bySub, error: subErr } = await db
     .from("subscriptions")
@@ -197,6 +198,7 @@ export async function handleSubscriptionRefund(
     log("ERROR: refund for subscription without a known owner", { subscriptionId });
     return { status: "failed", reason: "refund_owner_unknown", subscriptionId };
   }
+  if (known && userId !== known.ownerId) throw new Error("refund_owner_mismatch");
 
   const plan = subscriptionPlan(sub);
   const sameRow = row?.stripe_subscription_id === subscriptionId;
