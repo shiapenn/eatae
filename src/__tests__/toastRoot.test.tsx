@@ -21,7 +21,8 @@ describe("one root toast system", () => {
   it("mounts App and displays a toast through the sole shared system for every producer", async () => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    await act(async () => { root.render(createElement(App)); await new Promise((r) => setTimeout(r, 100)); });
+    await act(async () => root.render(createElement(App)));
+    await act(async () => new Promise((r) => setTimeout(r, 100)));
     expect(document.querySelectorAll("[data-sonner-toaster]")).toHaveLength(1);
     for (const file of producers) {
       const id = toast.info(file, { duration: Infinity });

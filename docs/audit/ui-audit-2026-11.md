@@ -731,3 +731,128 @@ Phase 1 core guard: 90/90 passed; light and dark text pairs measured from actual
 | dark | warning-foreground | warning | 6.34:1 |
 | dark | hero-foreground | hero | 13.66:1 |
 | dark | ivory | charcoal | 16.43:1 |
+
+## Phase 2 toast inventory (before removing redundant mount)
+
+All 118 source lines use Sonner (117 calls plus one matched comment); zero application calls use legacy useToast. The unused legacy mount was removed; no producer migration was needed. Root regression emits through Sonner for each inventoried producer module.
+
+```text
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:79:      toast.error(t.bilingualCopyRequired);
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:84:      toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:94:      toast.error(t.copyInvalid);
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:99:      toast.error(t.copyInvalid);
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:114:        toast.error(isEditConflict(error) ? t.conflict : error.message);
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:118:      toast.success(t.saved || "Copy updated successfully");
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:133:      toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:148:        toast.error(isEditConflict(error) ? t.conflict : error.message);
+src/pages/admin/toolkits/components/TriggersAndCopyTab.tsx:152:      toast.success(t.saved || "Setting updated successfully");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:91:      toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:107:          toast.error(t.conflict);
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:109:          toast.error(t.overrideSubscribersNote || "Active subscribers require explicit override.");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:111:          toast.error(t.oneOfferRequired);
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:113:          toast.error(error.message || t.unavailable);
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:118:      toast.success(t.saved || "Setting updated successfully");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:133:      toast.error(t.validPriceRequired);
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:137:      toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:154:        toast.error(t.unavailable);
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:158:      toast.success(t.synced || "Price synced with Stripe successfully");
+src/pages/admin/toolkits/components/OffersAndPricesTab.tsx:164:      toast.error(err instanceof Error ? err.message : "Sync failed");
+src/pages/admin/toolkits/components/EntitlementsAndLimitsTab.tsx:61:      toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+src/pages/admin/toolkits/components/EntitlementsAndLimitsTab.tsx:76:        toast.error(isEditConflict(error) ? t.conflict : error.message);
+src/pages/admin/toolkits/components/EntitlementsAndLimitsTab.tsx:80:      toast.success(t.saved || "Setting updated successfully");
+src/pages/admin/toolkits/Options.tsx:156:        toast.error(error.message || t.unavailable);
+src/pages/admin/toolkits/Options.tsx:158:        toast.success(t.saveChanges);
+src/pages/admin/toolkits/Options.tsx:164:      toast.error(err instanceof Error ? err.message : t.unavailable);
+src/pages/admin/toolkits/Options.tsx:181:        toast.error(error.message || t.unavailable);
+src/pages/admin/toolkits/Options.tsx:183:        toast.success(t.restored);
+src/pages/admin/toolkits/Options.tsx:189:      toast.error(err instanceof Error ? err.message : t.unavailable);
+src/pages/admin/toolkits/Options.tsx:207:        toast.error(error.message || t.unavailable);
+src/pages/admin/toolkits/Options.tsx:209:        toast.success(t.saveChanges);
+src/pages/admin/toolkits/Options.tsx:215:      toast.error(err instanceof Error ? err.message : t.unavailable);
+src/pages/admin/toolkits/Monetization.tsx:91:      toast.error(isEditConflict(error) ? t.conflict : t.unavailable);
+src/pages/admin/toolkits/Monetization.tsx:94:    toast.success(t.restored);
+src/pages/MenuView.tsx:108:          toast.error(
+src/pages/MenuView.tsx:123:          toast.success(
+src/pages/MenuView.tsx:139:        toast.error(
+src/pages/admin/toolkits/MenuDishReview.tsx:90:      toast.error(t.menuView.notFoundDescription);
+src/pages/MenuLibrary.tsx:89:        toast.success(t.library.paidDeleted, {
+src/pages/MenuLibrary.tsx:95:      else toast.success(t.messages.menuDeleted);
+src/pages/MenuLibrary.tsx:104:      toast.error(t.messages.failedToDeleteMenu);
+src/pages/Index.tsx:91:      toast.error(decodeURIComponent(err.replace(/\+/g, " ")));
+src/pages/Index.tsx:187:        toast.error(message);
+src/pages/Index.tsx:236:      toast.error(t.messages.somethingWentWrong);
+src/pages/Pricing.tsx:38:      toast.success(t.pricing.subscriptionSuccess || "Subscription activated!");
+src/pages/Pricing.tsx:60:      toast.info(t.pricing.subscriptionCanceled || "Checkout canceled");
+src/pages/AccountSettings.tsx:96:      toast.error(t.messages.displayNameTooLong);
+src/pages/AccountSettings.tsx:108:      toast.success(t.messages.profileUpdated);
+src/pages/AccountSettings.tsx:111:      toast.error(t.messages.failedToUpdateProfile);
+src/pages/AccountSettings.tsx:119:      toast.error(t.messages.passwordConfirmationRequired);
+src/pages/AccountSettings.tsx:124:      toast.error(t.messages.passwordTooShort);
+src/pages/AccountSettings.tsx:129:      toast.error(t.messages.passwordsDoNotMatch);
+src/pages/AccountSettings.tsx:140:      toast.success(t.messages.passwordSet);
+src/pages/AccountSettings.tsx:143:      toast.error(t.messages.failedToSetPassword);
+src/pages/AccountPurchasedMenus.tsx:120:      toast.success(copy.restoreSuccess, {
+src/pages/AccountPurchasedMenus.tsx:129:      toast.error(copy[restoreErrorKey(error)]);
+src/pages/AccountPurchasedMenus.tsx:164:      toast.success(permanently ? copy.permanentDeleteSuccess : t.library.paidDeleted);
+src/pages/AccountPurchasedMenus.tsx:172:      toast.error(permanently ? copy.permanentDeleteFailed : t.messages.failedToDeleteMenu);
+src/hooks/useStripeSubscription.ts:202:        toast.error(errors.authentication_required);
+src/hooks/useStripeSubscription.ts:227:          toast.error(message);
+src/hooks/useStripeSubscription.ts:233:          toast.success(t.billing.resumed);
+src/hooks/useStripeSubscription.ts:242:            toast.info(t.billing.updating);
+src/hooks/useStripeSubscription.ts:252:        toast.error(message);
+src/hooks/useStripeSubscription.ts:274:        toast.error(errors.authentication_required);
+src/hooks/useStripeSubscription.ts:297:          if (code === "cancellation_already_scheduled") toast.info(message);
+src/hooks/useStripeSubscription.ts:298:          else toast.error(message);
+src/hooks/useStripeSubscription.ts:306:        toast.error(message);
+src/hooks/useStripeSubscription.ts:328:        toast.error(message);
+src/hooks/useStripeSubscription.ts:331:      toast.success(t.billing.resumed);
+src/hooks/useStripeSubscription.ts:335:      toast.error(errors.resume_unavailable);
+src/hooks/useMenuOutputActions.ts:103:      toast.error(t.messages.failedToSaveMenu);
+src/hooks/useMenuOutputActions.ts:125:        toast.error(t.messages.somethingWentWrong);
+src/hooks/useMenuOutputActions.ts:137:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useMenuOutputActions.ts:161:        toast.error(t.exportFailures.failedNoCredit);
+src/hooks/useMenuOutputActions.ts:182:        toast.error(t.messages.somethingWentWrong);
+src/hooks/useMenuOutputActions.ts:190:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useMenuOutputActions.ts:199:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useMenuOutputActions.ts:237:        toast.error(
+src/hooks/useMenuOutputActions.ts:244:      toast.error(
+src/hooks/useAuthForm.ts:81:      if (error) toast.error(error.message);
+src/hooks/useAuthForm.ts:83:      toast.error(t.messages.googleSignInFailed);
+src/hooks/useAuthForm.ts:92:      toast.error(t.messages.pleaseEnterEmail);
+src/hooks/useAuthForm.ts:97:      toast.error(t.messages.pleaseEnterValidEmail);
+src/hooks/useAuthForm.ts:142:      toast.error(t.auth.enterPassword);
+src/hooks/useAuthForm.ts:153:          toast.error(t.auth.invalidCredentials);
+src/hooks/useAuthForm.ts:158:          toast.error(error.message);
+src/hooks/useAuthForm.ts:164:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useAuthForm.ts:173:      toast.error(t.auth.passwordRequirements);
+src/hooks/useAuthForm.ts:184:        toast.error(error.message);
+src/hooks/useAuthForm.ts:198:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useAuthForm.ts:206:      toast.error(t.messages.pleaseEnterEmail);
+src/hooks/useAuthForm.ts:215:        toast.error(error.message);
+src/hooks/useAuthForm.ts:218:      toast.success(t.auth.passwordResetSent);
+src/hooks/useAuthForm.ts:220:      toast.error(t.messages.somethingWentWrong);
+src/components/MenuFeedback.tsx:144:          if (!res.ok) toast.error(t.messages.somethingWentWrong);
+src/components/MenuFeedback.tsx:158:      toast.success(t.feedback.thankYou);
+src/components/MenuFeedback.tsx:161:      toast.error(t.messages.somethingWentWrong);
+src/hooks/useAdminExport.ts:181:              toast.success(t.messages.exportCompleted);
+src/hooks/useAdminExport.ts:211:        toast.success(t.messages.exportCompleted);
+src/hooks/useAdminExport.ts:215:        toast.error(t.messages.failedToExportPdf);
+src/hooks/use-toast.ts:137:function toast({ ...props }: Toast) {
+src/components/FeedbackModal.tsx:60:      toast.error(t.feedback.pleaseEnterMessage);
+src/components/FeedbackModal.tsx:72:        toast.error(t.messages.somethingWentWrong);
+src/components/FeedbackModal.tsx:93:      toast.error(t.messages.somethingWentWrong);
+src/components/ExportPdfDialog.tsx:250:          toast.error(t.exportFailures.recipesUnavailable);
+src/components/AppHeader.tsx:58:      toast.info(t.navigation.createAccountToViewMenus, {
+src/components/admin/AdminLayout.tsx:87:    toast.success(copy.signedOut);
+src/components/UserDropdown.tsx:35:    toast.success(t.messages.signedOut);
+src/components/menu/PurchaseReceiptLink.tsx:25:      toast.error(t.purchasedMenus.receiptFailed);
+src/components/menu/PurchaseReceiptLink.tsx:44:      toast.error(t.purchasedMenus.receiptFailed);
+src/components/ShareMenuPopover.tsx:107:      toast.success(t.messages.linkCopied);
+src/components/ShareMenuPopover.tsx:110:      toast.error(t.messages.failedToCopyLink);
+src/components/ShareMenuPopover.tsx:121:      toast.success(t.messages.summaryCopied);
+src/components/ShareMenuPopover.tsx:124:      toast.error(t.messages.failedToCopySummary);
+src/components/account/DeleteAccountSection.tsx:116:          toast.error(t.deleteAccount.menuDeletionFailed);
+src/components/account/DeleteAccountSection.tsx:131:      toast.error(t.deleteAccount.deletionFailed);
+src/components/account/ProfileAvatarUpload.tsx:60:      toast.success(t.account?.pictureUpdated || "Profile picture updated");
+src/components/account/ProfileAvatarUpload.tsx:63:      toast.error(t.account?.uploadFailed || "Failed to upload profile picture");
+```
