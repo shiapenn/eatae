@@ -276,7 +276,8 @@ export default function CheckoutReturn() {
             {/* 4. FAILED / ERROR STATE */}
             {status === "failed" && (
               <div className="flex flex-col items-center gap-4 py-2">
-                <Notification variant="error" title={<h1>{copy.failedTitle}</h1>}>
+                <h1 className="sr-only">{copy.failedTitle}</h1>
+                <Notification variant="error" title={copy.failedTitle}>
                   <p>{errorMessage || copy.failedBody}</p>
                   {referenceId && (
                     <p className="text-xs text-stone font-mono">
