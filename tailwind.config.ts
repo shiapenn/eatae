@@ -169,6 +169,7 @@ export default {
         DEFAULT: "var(--duration-base)",
         base: "var(--duration-base)",
         slow: "var(--duration-slow)",
+        "book-flip": "var(--duration-book-flip)",
       },
       transitionTimingFunction: {
         standard: "var(--ease-standard)",
