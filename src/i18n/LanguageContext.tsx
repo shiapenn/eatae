@@ -84,7 +84,7 @@ export function createFallbackProxy<T extends object>(
           fallbackValue !== null &&
           !Array.isArray(fallbackValue)
         ) {
-          return createFallbackProxy(fallbackValue, fallbackValue, [...path, prop]);
+          return createFallbackProxy(fallbackValue, fallbackValue, [...path, prop], cache);
         }
         // Log in development for debugging missing translations
         if (import.meta.env.DEV) {
@@ -101,7 +101,16 @@ export function createFallbackProxy<T extends object>(
       return keyPath;
     },
   }) as T;
+  let byFallback = cache.get(target);
+  if (!byFallback) {
+    byFallback = new WeakMap();
+    cache.set(target, byFallback);
+  }
+  byFallback.set(fallback, proxy);
+  return proxy;
 }
+
+const EMPTY_FALLBACK = Object.freeze({});
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SiteLanguage>(() => {
