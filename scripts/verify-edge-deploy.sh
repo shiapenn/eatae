@@ -111,7 +111,7 @@ else
 fi
 
 if [ "${FAILURES}" -eq 0 ]; then
-  echo "All probes passed. Confirm refund recovery v=${REFUND_RECOVERY_VERSION} for check-subscription/stripe-webhook, billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
+  echo "All probes passed. Confirm check-subscription v=${REFUND_RECOVERY_VERSION}, stripe-webhook v=phase10-v8 (updated shared refund handler), billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
 else
   echo "${FAILURES} probe(s) failed."
   exit 1

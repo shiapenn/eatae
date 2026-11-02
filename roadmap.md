@@ -2,11 +2,12 @@
 
 ## Billing recovery, notifications and card heights (2026-11-02)
 
-- [ ] Correlate incident logs/records; reproduce recovery concurrency and timeout; safe single-flight recovery.
-- [ ] Shared localized notification variants, platform inventory/migration/guard, sign-in spacing/focus.
-- [ ] One shared page error, card-local errors, silent notice failure, quiet retry and failed-only refetch across five pages.
-- [ ] Remove loaded-card minimum heights; tests, formatting, ESLint/unit/DB/browser checks.
-- [ ] Deploy changed functions with next marker, publish once, verify and update handover last.
+- [x] Read-only incident records support the three-second timeout race; original HTTP/code/reference unavailable in incident logs. Recovery concurrency/fallback reproduced and tested; service-only token-fenced lease added.
+- [x] Shared localized notifications, source inventory/guard/standard, sign-in spacing/focus and quiet retry across five pages.
+- [x] Shared page failures, titled card-local errors, silent notice omission and failed-query-only retry tested EN/ZH.
+- [x] Loaded-card minimum heights removed; formatting/lint 0, 870 unit passed/7 skipped, DB 228 checks, automatic build OK. Browser public auth notices/focus/layout at 1440/375 EN/ZH passed.
+- [x] check-subscription phase10-v10 and shared webhook handler deployed; probes/log marker verified. One publication requested with account-pages-v2; handover updated last.
+- [ ] Exact incident status/reference and signed-in live recovery remain unavailable: incident logs empty; no authorized owner session. Full verify command not run because manual builds/typechecks are harness-managed. No shared populated public menu exists.
 
 ## Account/menu loading and Billing polish (2026-11-02)
 
