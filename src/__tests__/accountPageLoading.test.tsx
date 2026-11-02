@@ -128,7 +128,10 @@ describe("each page reveals dependent cards together", () => {
             createElement(
               Routes,
               {},
-              createElement(Route, { path: "*", element: createElement(TooltipProvider, {}, createElement(Page)) })
+              createElement(Route, {
+                path: "*",
+                element: createElement(TooltipProvider, {}, createElement(Page)),
+              })
             )
           )
         )
