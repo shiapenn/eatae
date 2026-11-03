@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main, develop]
-    paths-ignore: &docs
+    paths-ignore:
       # Docs-only changes cannot affect any job (no test/script reads them; verified).
       # Revert: delete these paths-ignore blocks.
       - "**/*.md"
@@ -16,7 +16,17 @@ on:
       - "!.github/**"
   pull_request:
     branches: [main]
-    paths-ignore: *docs
+    paths-ignore:
+      # Docs-only changes cannot affect any job (no test/script reads them; verified).
+      # Revert: delete these paths-ignore blocks.
+      - "**/*.md"
+      - "docs/**"
+      - "!src/**"
+      - "!supabase/**"
+      - "!scripts/**"
+      - "!drizzle/**"
+      - "!public/**"
+      - "!.github/**"
   workflow_dispatch:
 
 concurrency:
