@@ -10,6 +10,8 @@
 #   403 with its marker and never perform a lookup.
 # - phase10-v12: check-subscription, create-checkout and verify-menu-purchase bind client
 #   session IDs to the caller's own purchase row before any Stripe lookup.
+# - phase10-v13: generate-menu passes user free text as a delimited data block (GENERATION_VERSION);
+#   probed with the publishable JWT, it must answer 401 with that marker.
 # - Only unauthenticated probes: no checkout sessions, payments or data writes.
 # - check-subscription returns its marker in the body; the others must reject anonymous
 #   callers (their marker is printed in the function logs on every request).
@@ -22,6 +24,7 @@ REFUND_RECOVERY_VERSION="phase10-v12"
 MENU_REFUND_VERSION="phase10-v11"
 EXPORT_CLEANUP_VERSION="phase10-v4"
 EMAIL_STATUS_VERSION="phase10-v9"
+GENERATION_VERSION="phase10-v13"
 BASE_URL="https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
 FAILURES=0
 
@@ -109,12 +112,22 @@ if [ -n "${ANON_KEY}" ]; then
     echo "  FAIL verify-menu-purchase gateway JWT probe HTTP ${VP_HTTP} version '${VP_VERSION:-none}'"
     FAILURES=$((FAILURES + 1))
   fi
+  GM_HTTP=$(curl -s -o "${TMP_RESP}" -w "%{http_code}" -X POST "${BASE_URL}/generate-menu" \
+    -H "Content-Type: application/json" -H "apikey: ${ANON_KEY}" \
+    -H "Authorization: Bearer ${ANON_KEY}" -d '{}' || true)
+  GM_VERSION=$(grep -o '"version":"[^"]*"' "${TMP_RESP}" | cut -d':' -f2 | tr -d '"' || true)
+  if [ "${GM_HTTP}" = "401" ] && [ "${GM_VERSION}" = "${GENERATION_VERSION}" ]; then
+    echo "  PASS generate-menu in-code anonymous rejection (HTTP 401 version ${GM_VERSION})"
+  else
+    echo "  FAIL generate-menu HTTP ${GM_HTTP} version '${GM_VERSION:-none}' (expected 401 ${GENERATION_VERSION})"
+    FAILURES=$((FAILURES + 1))
+  fi
 else
   echo "  SKIP purge-menu-exports code probe (publishable key unavailable)"
 fi
 
 if [ "${FAILURES}" -eq 0 ]; then
-  echo "All probes passed. Confirm check-subscription v=${REFUND_RECOVERY_VERSION}, stripe-webhook v=${MENU_REFUND_VERSION} (explicit Menu Pass refund date), billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
+  echo "All probes passed. Confirm check-subscription v=${REFUND_RECOVERY_VERSION}, stripe-webhook v=${MENU_REFUND_VERSION} (explicit Menu Pass refund date), billing audit v=${BILLING_AUDIT_VERSION}, email status v=${EMAIL_STATUS_VERSION}, generation v=${GENERATION_VERSION} and unchanged baseline v=${EXPECTED_VERSION} in function logs."
 else
   echo "${FAILURES} probe(s) failed."
   exit 1

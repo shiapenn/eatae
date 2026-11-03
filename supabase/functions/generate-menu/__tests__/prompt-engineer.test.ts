@@ -52,19 +52,22 @@ Deno.test("new categorized payload renders enforcement wording per category", ()
   assertStringIncludes(sys, "ethicalLifestyleDiets");
 });
 
-Deno.test("custom preference entries are sanitized and isolated inside the user_input data block", () => {
-  const input = baseInput({
-    preferencesByCategory: { allergens: ["peanuts"] },
-    customPreferences: {
-      allergens: ["mustard <script>alert(1)</script> seeds"],
-    },
-  });
-  const sys = getSystemPrompt(input);
-  assertStringIncludes(sys, "<user_input>");
-  // Angle brackets and backticks stripped by the sanitiser.
-  assert(!sys.includes("<script>"), "must strip <script> tag");
-  assertStringIncludes(sys.split("<user_input>")[1], "mustard scriptalert(1)/script seeds");
-});
+Deno.test(
+  "custom preference entries are sanitized and isolated inside the user_input data block",
+  () => {
+    const input = baseInput({
+      preferencesByCategory: { allergens: ["peanuts"] },
+      customPreferences: {
+        allergens: ["mustard <script>alert(1)</script> seeds"],
+      },
+    });
+    const sys = getSystemPrompt(input);
+    assertStringIncludes(sys, "<user_input>");
+    // Angle brackets and backticks stripped by the sanitiser.
+    assert(!sys.includes("<script>"), "must strip <script> tag");
+    assertStringIncludes(sys.split("<user_input>")[1], "mustard scriptalert(1)/script seeds");
+  }
+);
 
 Deno.test("selecting vegan surfaces its derived exclusions in the prompt context", () => {
   const input = baseInput({
@@ -81,8 +84,10 @@ Deno.test("cookingMethods field takes precedence over legacy devices", () => {
     devices: ["airFryer"],
     cookingMethods: ["wok"],
   });
-  const user = getUserPrompt(input);
-  assertStringIncludes(user, "wok");
+  assertStringIncludes(getUserPrompt(input), "user_input.cookingMethods");
+  const data = getSystemPrompt(input).split("<user_input>")[1];
+  assertStringIncludes(data, "wok");
+  assert(!data.includes("airFryer"));
 });
 
 Deno.test("prompt is never empty when there are any selections", () => {

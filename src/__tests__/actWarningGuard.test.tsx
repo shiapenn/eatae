@@ -3,7 +3,7 @@
 import { act, createElement, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { isActWarning, takeActWarnings } from "./setup";
+import { isActWarning, takeActWarnings, withDeliberateActWarnings } from "./setup";
 
 describe("act warning guard", () => {
   it("setup declares the act environment for every file", () => {
@@ -26,7 +26,8 @@ describe("act warning guard", () => {
     const host = document.createElement("div");
     const root = createRoot(host);
     await act(async () => root.render(createElement(C)));
-    bump(); // un-wrapped update -> React prints "An update to C inside a test was not wrapped in act(...)"
+    // Un-wrapped update -> React prints "An update to C inside a test was not wrapped in act(...)".
+    await withDeliberateActWarnings(async () => bump());
     expect(takeActWarnings()).toBeGreaterThan(0);
     await act(async () => root.unmount());
   });
@@ -35,9 +36,11 @@ describe("act warning guard", () => {
     const root = createRoot(document.createElement("div"));
     g.IS_REACT_ACT_ENVIRONMENT = false;
     try {
-      // React only checks the environment when a root update is scheduled inside act().
-      await act(async () => root.render(createElement("i")));
-      await act(async () => root.unmount());
+      await withDeliberateActWarnings(async () => {
+        // React only checks the environment when a root update is scheduled inside act().
+        await act(async () => root.render(createElement("i")));
+        await act(async () => root.unmount());
+      });
     } finally {
       g.IS_REACT_ACT_ENVIRONMENT = true;
     }
