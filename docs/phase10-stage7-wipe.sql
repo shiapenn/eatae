@@ -1,5 +1,5 @@
 -- Stage 7 wipe — SECOND RUN (sandbox data before Stripe live).
--- Dry run: 2026-11-03 04:55 UTC. NOT executed; runs only after the owner sends CONFIRM WIPE.
+-- Dry run 2026-11-03 04:55 UTC; EXECUTED 2026-11-03 after CONFIRM WIPE (Step 0 = migration 0032, Step 1 via data tool).
 -- First run executed 2026-10-31 (backup schema stage7_backup, now empty).
 -- Keeps all four auth users, profiles, the admin role, app_settings (incl. billing
 -- price/product keys, plans, tier limits), settings history, option tables and cron jobs.
