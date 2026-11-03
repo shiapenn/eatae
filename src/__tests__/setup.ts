@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 import { afterEach, expect } from "vitest";
 
-Object.defineProperty(window, "matchMedia", {
+if (typeof window !== "undefined") Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({
     matches: false,
