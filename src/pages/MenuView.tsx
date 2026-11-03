@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
-import { quietPageRead } from "@/lib/pageData";
+import { quietPageRead, PRIMARY_PAGE_TIMEOUT_MS } from "@/lib/pageData";
 import { PageFailure } from "@/components/PageDataBoundary";
 import { MenuDetailSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { MENU_VIEW } from "@/components/layout/pageLayouts";
@@ -60,14 +60,20 @@ export default function MenuView() {
   const { user, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
 
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"not_found" | "unavailable" | null>(null);
   const [failure, setFailure] = useState<ServiceFailure | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [menuRecord, setMenuRecord] = useState<SavedMenuRecord | null>(null);
+  // Pending is derived from the request identity, so a retry/refresh is pending in the very
+  // render that changes the identity; the gate can never open on a stale settled state.
+  const requestKey = `menu:${menuId}:${user?.id}:${retryCount}`;
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const menuPending = settledKey !== requestKey;
+  // The menu read is the page's primary content: it gets the primary budget, not the
+  // three-second secondary deadline (cold function start + auth + reads can exceed 3s).
   const gate = usePageDataGate(
-    `menu:${menuId}:${user?.id}:${retryCount}`,
-    [{ id: "menu", pending: loading }],
+    requestKey,
+    [{ id: "menu", pending: menuPending, primary: true, source: "page" }],
     authLoading
   );
   const [menuContent, setMenuContent] = useState<{
@@ -157,13 +163,12 @@ export default function MenuView() {
     if (authLoading) return;
     if (!menuId) {
       setError("not_found");
-      setLoading(false);
+      setSettledKey(requestKey);
       return;
     }
 
     let cancelled = false;
     const fetchMenu = async () => {
-      setLoading(true);
       setError(null);
       setFailure(null);
       setMenuRecord(null);
@@ -175,7 +180,7 @@ export default function MenuView() {
           });
           if (result.error) throw result.error;
           return result;
-        });
+        }, PRIMARY_PAGE_TIMEOUT_MS);
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {
@@ -203,7 +208,7 @@ export default function MenuView() {
           setError("unavailable");
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettledKey(requestKey);
       }
     };
 
@@ -211,7 +216,7 @@ export default function MenuView() {
     return () => {
       cancelled = true;
     };
-  }, [menuId, user?.id, authLoading, retryCount]);
+  }, [menuId, authLoading, requestKey]);
 
   const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);

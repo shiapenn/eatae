@@ -7,8 +7,12 @@ My Menus and Menu View use the shared `PageDataBoundary` / `PageSkeleton` layout
   owner-scoped keys, one-minute freshness and one quiet retry after 250ms, within the original deadline; no focus refresh.
 - Reveal the page once, in final order, after all reads settle. The entire Billing
   notice, plan, usage and refund history participate. Background reads never restore skeletons.
-- Bound secondary reads to three seconds after auth hydration. Billing reconciliation is
-  primary, with a separate 15-second budget including read-back; it is never assigned the secondary deadline.
+- Bound secondary reads to three seconds after auth hydration. Billing reconciliation and the
+  Menu View content read are primary (`PRIMARY_PAGE_TIMEOUT_MS`, 15 seconds, including cold
+  function start and read-back); they are never assigned the secondary deadline.
+- Derive a resource's pending state from its request identity (settled key ≠ current key), never
+  from a loading flag set inside an effect, so a retry or refresh is pending in the same render
+  that starts it and cannot flash an empty/not-found state.
 - A shared request failure renders one titled page error and one Retry. Independent failures
   render inside their titled/icon-bearing card. Optional dismissal/notice failures are logged
   and omitted, never rendered as errors. Retry refetches only failed resources and opens a new gate cycle.

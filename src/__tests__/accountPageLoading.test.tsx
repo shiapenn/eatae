@@ -283,4 +283,77 @@ describe("each page reveals dependent cards together", () => {
         expect(state.invoke).toHaveBeenCalledWith("menu-content", { body: { menuId: "test" } });
       });
     }
+
+  const renderMenu = () =>
+    act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/menu/test"] },
+          createElement(
+            Routes,
+            {},
+            createElement(Route, { path: "/menu/:menuId", element: createElement(MenuView) })
+          )
+        )
+      )
+    );
+  const loadedMenu = {
+    data: { menu: { is_owner: true, menu_data: { dishes: [] }, input_data: {} } },
+    error: null,
+  };
+
+  it("menu: a primary read slower than the 3s secondary deadline still loads (15s budget)", async () => {
+    vi.useFakeTimers();
+    try {
+      state.language = "en";
+      state.invoke.mockImplementation(
+        () => new Promise((resolve) => setTimeout(() => resolve(loadedMenu), 4_500))
+      );
+      await renderMenu();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4_000);
+      });
+      expect(container.querySelector("[data-page-error]")).toBeNull();
+      expect(container.querySelector('[data-page-skeleton="menu"]')).not.toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(container.querySelector("[data-menu-loaded]")).not.toBeNull();
+      expect(container.querySelector("[data-page-error]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("menu: retry after a transport failure shows the skeleton, never a not-found flash", async () => {
+    state.language = "en";
+    let complete: ((value: unknown) => void) | undefined;
+    state.invoke
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            complete = resolve;
+          })
+      );
+    await renderMenu();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    const retry = container.querySelector<HTMLButtonElement>("[data-page-error] button");
+    expect(retry).not.toBeNull();
+    let sawNotFound = false;
+    const observer = new MutationObserver(() => {
+      if (container.textContent?.includes(en.menuView.notFound)) sawNotFound = true;
+    });
+    observer.observe(container, { childList: true, subtree: true, characterData: true });
+    await act(async () => retry?.click());
+    expect(container.querySelector('[data-page-skeleton="menu"]')).not.toBeNull();
+    await act(async () => complete?.(loadedMenu));
+    observer.disconnect();
+    expect(sawNotFound).toBe(false);
+    expect(container.querySelector("[data-menu-loaded]")).not.toBeNull();
+  });
 });
