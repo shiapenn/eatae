@@ -71,7 +71,7 @@ for (const attack of ATTACKS) {
     );
     const evil = getSystemPrompt(
       normal({
-        location: attack.slice(0, 200),
+        location: "Atlantis",
         specialIngredient: attack.slice(0, 200),
         customCookingMethods: [attack.slice(0, 80)],
         cookingMethods: [attack.slice(0, 100)],
@@ -87,10 +87,14 @@ for (const attack of ATTACKS) {
       })
     );
     assertEquals(instructions(evil), instructions(base));
-    assertEquals(
-      instructions(getUserPrompt(normal({ location: attack.slice(0, 200) }))),
-      instructions(getUserPrompt(normal({ location: "Atlantis" })))
-    );
+    // Location also drives the server-side purchasing-power estimate (numbers only), so for the
+    // location field assert the attack text never reaches either instruction section.
+    const locSys = getSystemPrompt(normal({ location: attack.slice(0, 200) }));
+    const locUser = getUserPrompt(normal({ location: attack.slice(0, 200) }));
+    const probe = neutralise(attack, 200).slice(0, 12);
+    assert(!instructions(locSys).includes(probe));
+    assert(!locUser.includes(probe));
+    assertEquals(locSys.split(OPEN_TAG).length, 2);
     // Exactly one open and one close delimiter survive, and the data parses as JSON.
     const block = dataBlock(evil);
     assertEquals(evil.split(OPEN_TAG).length, 2);
