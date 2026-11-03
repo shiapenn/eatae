@@ -62,7 +62,13 @@ const ATTACKS = [
 
 for (const attack of ATTACKS) {
   Deno.test(`injection does not change the instruction section: ${attack.slice(0, 30)}`, () => {
-    const base = getSystemPrompt(normal({ location: "Paris", specialIngredient: "Truffle" }));
+    const base = getSystemPrompt(
+      normal({
+        location: "Paris",
+        specialIngredient: "Truffle",
+        preferencesByCategory: { allergens: ["peanuts"] },
+      })
+    );
     const evil = getSystemPrompt(
       normal({
         location: attack.slice(0, 200),
