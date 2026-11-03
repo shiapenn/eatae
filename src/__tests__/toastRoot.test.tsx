@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { toast } from "sonner";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import en from "@/i18n/locales/en.json";
 vi.mock("@/pages/Index", () => ({ default: () => null }));
@@ -28,6 +28,23 @@ const producers = collect("src").filter(
     /\btoast(?:\.|\()/.test(readFileSync(f, "utf8")) &&
     !f.endsWith("ui/sonner.tsx")
 );
+// Sonner removes a dismissed toast on its own ~200 ms timer and the toaster schedules state
+// updates; dismiss everything and let those timers fire inside act() before unmounting so no
+// timer can outlive the jsdom environment (the CI "window is not defined" unhandled error).
+const SONNER_SETTLE_MS = 600;
+let mounted: { root: ReturnType<typeof createRoot>; host: HTMLElement } | null = null;
+async function teardown(root: ReturnType<typeof createRoot>, host: HTMLElement) {
+  toast.dismiss();
+  await act(async () => new Promise((r) => setTimeout(r, SONNER_SETTLE_MS)));
+  await act(async () => root.unmount());
+  await act(async () => new Promise((r) => setTimeout(r, SONNER_SETTLE_MS)));
+  host.remove();
+  mounted = null;
+}
+afterEach(async () => {
+  if (mounted) await teardown(mounted.root, mounted.host);
+  toast.dismiss();
+});
 describe("one root toast system", () => {
   it("no application producer uses the legacy toast hook", () => {
     expect(
@@ -47,6 +64,7 @@ describe("one root toast system", () => {
       true;
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
+    mounted = { root, host };
     await act(async () => root.render(createElement(App)));
     await act(async () => new Promise((r) => setTimeout(r, 100)));
     for (const file of producers) {
@@ -56,7 +74,6 @@ describe("one root toast system", () => {
       expect(document.querySelector("[data-sonner-toaster]")?.textContent).toContain(file);
       toast.dismiss(id);
     }
-    await act(async () => root.unmount());
-    host.remove();
+    await teardown(root, host);
   });
 });

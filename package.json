@@ -15,7 +15,7 @@
     "verify": "bun run format:check && bunx eslint src --ext .ts,.tsx --max-warnings 0 && bunx tsc --noEmit && bun run test && bun run build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:browser": "vitest run --config vitest.browser.config.ts --reporter=default --reporter=json --outputFile.json=.vitest-browser-report.json && node scripts/assert-no-skipped-tests.mjs .vitest-browser-report.json",
     "test:watch": "vitest",
     "test:db": "bash scripts/db-tests/run.sh",
     "test:coverage": "vitest run --coverage",
