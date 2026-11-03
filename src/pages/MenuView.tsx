@@ -216,7 +216,7 @@ export default function MenuView() {
     return () => {
       cancelled = true;
     };
-  }, [menuId, user?.id, authLoading, retryCount, requestKey]);
+  }, [menuId, authLoading, requestKey]);
 
   const openAuthModal = (mode: "signin" | "signup") => {
     setAuthModalMode(mode);
