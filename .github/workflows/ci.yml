@@ -40,38 +40,45 @@ permissions:
   contents: read
 
 jobs:
+  # Job -> package script map (local `bun run verify` = quality + unit-tests):
+  #   quality             -> bun run verify:quality (format, ESLint, tsc, build, guard scripts)
+  #   unit-tests (x3)     -> bun run test --shard=N/3 (union of shards = bun run test)
+  #   database-safeguards -> bun run test:db (needs disposable Postgres; not in verify)
+  #   browser             -> bun run test:browser + bun audit (needs Chromium; not in verify)
+  #   ci-gate             -> aggregates the above
+  # Revert U2: restore the single quality job running `bun run verify` and delete
+  # unit-tests and ci-gate (package scripts can stay; verify is unchanged in scope).
   quality:
-    name: Lint, Type-check, Test & Build
+    name: Quality (format, lint, types, build, guards)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
-
-      - name: Install dependencies
+      - name: Install
         run: bun install --frozen-lockfile
+      - name: Format, ESLint, tsc, build and guard scripts
+        run: bun run verify:quality
 
-      - name: Verify (format, lint, type-check, tests, build)
-        run: bun run verify
-
-      - name: Read-only monetization seed drift check
-        run: bun run scripts/monetization/checkSeeds.ts
-
-      - name: Production migration naming parity
-        run: bun run scripts/monetization/checkMigrationNames.ts
-
-      - name: No runtime Stripe environment IDs
-        run: bun run scripts/monetization/checkBillingIds.ts
-
-      - name: No external IP or Google-hosted font sources
-        run: bun run scripts/checkExternalSources.ts
+  unit-tests:
+    name: Unit tests (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Unit tests
+        run: bun run test --shard=${{ matrix.shard }}/3
 
   database-safeguards:
     name: Launch-path database safeguards (disposable Postgres)
@@ -134,3 +141,33 @@ jobs:
         run: bun run test:browser
       - name: Audit
         run: bun audit --audit-level=high
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [quality, unit-tests, database-safeguards, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # for the optional failed-log digest below
+    steps:
+      - name: Summarize job results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "$NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+      - name: Failed-step log digest
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run view "${{ github.run_id }}" --repo "${{ github.repository }}" --log-failed | tail -n 2000
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
