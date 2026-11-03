@@ -590,4 +590,5 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - New guard `billingUiConsistency.test.tsx`; seed snapshot regenerated (copy keys only, nothing applied to hosted settings). No backend/migration/function changes. Main commit/CI UNVERIFIED.
 
 ## 2026-11-02 UI consolidation (C-01–C-11)
+
 - Frontend only: canonical outline border (`border-input`), breathing removed, motion tokens, shared chips, layout-sourced skeletons (menu, library, admin), sentence-case EN labels and "Log in". Unit 1020 passed/7 skipped; DB 237 checks; published once. Settings-backed pricing/upgrade labels keep title case until a live settings update. Commit UNVERIFIED pending sync.
