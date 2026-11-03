@@ -156,11 +156,11 @@ const Index = () => {
                 ? t.messages.premiumOptionRestricted
                 : failure.code === "input_too_long"
                   ? t.messages.generationInputTooLong
-                : failure.kind === "rate_limited"
-                  ? t.messages.generationRateLimited
-                  : failure.kind === "unavailable"
-                    ? t.messages.generationUnavailable
-                    : t.messages.failedToGenerateMenu;
+                  : failure.kind === "rate_limited"
+                    ? t.messages.generationRateLimited
+                    : failure.kind === "unavailable"
+                      ? t.messages.generationUnavailable
+                      : t.messages.failedToGenerateMenu;
           console.error("Menu generation failed", {
             status: failure.status,
             code: failure.code,
