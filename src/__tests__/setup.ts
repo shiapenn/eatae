@@ -27,10 +27,23 @@ export const isActWarning = (args: unknown[]) =>
   args.some((a) => ACT_WARNING_PATTERNS.some((p) => String(a).includes(p)));
 let actWarnings = 0;
 const originalError = console.error;
+let print: (...args: unknown[]) => void = originalError;
 console.error = (...args: unknown[]) => {
   if (isActWarning(args)) actWarnings++;
-  originalError(...args);
+  print(...args);
 };
+/**
+ * Only for actWarningGuard.test.tsx: run a block whose act warnings are deliberate, still
+ * counted by the guard, but not printed, so CI logs show zero act warnings. Never use elsewhere.
+ */
+export async function withDeliberateActWarnings(run: () => Promise<void>) {
+  print = () => {};
+  try {
+    await run();
+  } finally {
+    print = originalError;
+  }
+}
 /** Test hook: read and reset the counter (used by actWarningGuard.test.tsx). */
 export const takeActWarnings = () => {
   const c = actWarnings;
