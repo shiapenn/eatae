@@ -47,6 +47,6 @@ This is a deliberate trade-off: anyone can learn whether an email has an Eatae a
 
 - **Finding**: "Anyone can check whether an email has an account" (`check-email-status`, scan finding `lov_finding_50d8fe0a655da92c`, warning level).
 - **Decision**: accepted by the owner on 2026-11-03 as a deliberate product trade-off for the Create Account / Log In switching flow.
-- **What is returned**: only a status bucket (`registered`, `unconfirmed`, `provider_only` with the provider name, `not_registered`), never IDs, names, dates or plans.
+- **What is returned**: only a status (`registered`, `unconfirmed`, `not_registered`) plus, for provider-only accounts, `provider: "google"` or `"other"`, never IDs, names, dates or plans.
 - **Rate limits**: 8 checks per email per 10 minutes (hashed key), 2,000 per 10 minutes globally, 40 per IP per 10 minutes (best effort), origin allowlist, padded timing, hashed log prefixes only.
 - **Why accepted**: sign-up already reveals part of this, the limits keep bulk enumeration slow, and sign-in/sign-up never depend on the lookup. Revisit if abuse appears (lower the global limit or remove switching).
