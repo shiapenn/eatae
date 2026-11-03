@@ -32,9 +32,12 @@ describe("act warning guard", () => {
   });
   it("matches the 'not configured to support act' variant React prints", async () => {
     const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const root = createRoot(document.createElement("div"));
     g.IS_REACT_ACT_ENVIRONMENT = false;
     try {
-      await act(async () => {});
+      // React only checks the environment when a root update is scheduled inside act().
+      await act(async () => root.render(createElement("i")));
+      await act(async () => root.unmount());
     } finally {
       g.IS_REACT_ACT_ENVIRONMENT = true;
     }
