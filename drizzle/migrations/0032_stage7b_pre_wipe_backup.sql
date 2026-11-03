@@ -1,0 +1,16 @@
+CREATE SCHEMA IF NOT EXISTS stage7b_backup;
+REVOKE ALL ON SCHEMA stage7b_backup FROM PUBLIC, anon, authenticated;
+CREATE TABLE stage7b_backup.saved_menus          AS SELECT * FROM public.saved_menus;
+CREATE TABLE stage7b_backup.menu_recipes         AS SELECT * FROM public.menu_recipes;
+CREATE TABLE stage7b_backup.menu_feedback        AS SELECT * FROM public.menu_feedback;
+CREATE TABLE stage7b_backup.menu_events          AS SELECT * FROM public.menu_events;
+CREATE TABLE stage7b_backup.feedback             AS SELECT * FROM public.feedback;
+CREATE TABLE stage7b_backup.generation_requests  AS SELECT * FROM public.generation_requests;
+CREATE TABLE stage7b_backup.menu_purchases       AS SELECT * FROM public.menu_purchases;
+CREATE TABLE stage7b_backup.payment_contexts     AS SELECT * FROM public.payment_contexts;
+CREATE TABLE stage7b_backup.pdf_export_log       AS SELECT * FROM public.pdf_export_log;
+CREATE TABLE stage7b_backup.subscription_starts  AS SELECT * FROM public.subscription_starts;
+CREATE TABLE stage7b_backup.subscription_refunds AS SELECT * FROM public.subscription_refunds;
+CREATE TABLE stage7b_backup.subscriptions        AS SELECT * FROM public.subscriptions;
+CREATE TABLE stage7b_backup.usage_counters       AS SELECT * FROM public.usage_counters;
+REVOKE ALL ON ALL TABLES IN SCHEMA stage7b_backup FROM PUBLIC, anon, authenticated;

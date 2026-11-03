@@ -225,6 +225,13 @@
       "when": 1793599590242,
       "tag": "0031_menu_pass_refund_date",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793681546163,
+      "tag": "0032_stage7b_pre_wipe_backup",
+      "breakpoints": true
     }
   ]
 }
