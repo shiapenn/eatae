@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ## Modification Guide: renders the real App on every non-admin route in Chinese (real zh.json
  * through the real LanguageProvider), signed out and signed in. Service boundaries are a

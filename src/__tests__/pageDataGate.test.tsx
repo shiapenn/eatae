@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: page reveal timing/cache authority; no hosted calls or snapshots. */
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";

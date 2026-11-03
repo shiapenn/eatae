@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: exercises the real provider and locale loader, not a mock context. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

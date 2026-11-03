@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** All production toast producers are inventoried from imports and checked against the real root mount. */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

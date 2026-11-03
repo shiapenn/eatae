@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: fixture registries (one and two versions) drive the real LegalPage dropdown, ?version and language switch. */
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";

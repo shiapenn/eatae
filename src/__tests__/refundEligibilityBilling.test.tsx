@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: Billing integration with mocked hooks/transport; the dialog receives the backend refund result. */
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: real success page with mocked verifier; the purchase type comes from the server response, never guessed. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

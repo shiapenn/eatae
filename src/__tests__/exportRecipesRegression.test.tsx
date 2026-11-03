@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ## Modification Guide
  * Regression: a Menu Pass export shipped the menu card only. Every render path must carry

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: test request authority and exactly-once effects, not presentation. */
 import { describe, it, expect, vi } from "vitest";
 import {

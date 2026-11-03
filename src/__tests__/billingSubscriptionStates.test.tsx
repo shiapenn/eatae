@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: Billing plan card per subscription state (EN/ZH, phone and desktop
  * widths) with mocked hooks, plus the portal hook's coded-error toasts; no network. */
 import { act, createElement } from "react";

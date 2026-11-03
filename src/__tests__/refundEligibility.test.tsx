@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: refund-eligibility client/server units with mocked transports; the decision itself is covered by test:db (refund-eligibility.sql). */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

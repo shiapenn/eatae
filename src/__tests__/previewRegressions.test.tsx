@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: exercise recovery and request effects, never snapshots or visual copy. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

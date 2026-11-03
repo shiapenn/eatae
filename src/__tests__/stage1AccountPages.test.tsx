@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: real account/header integration; transports mocked, no hosted writes. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

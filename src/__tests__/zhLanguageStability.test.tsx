@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ## Modification Guide
  * Guards the Chinese-only freeze (Nov 2026): the zh fallback Proxy returned a new nested

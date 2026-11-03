@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: test restored free-tier option submission; never assert copy or styling. */
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
