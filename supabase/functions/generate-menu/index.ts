@@ -20,6 +20,7 @@ import {
   GenerationFailure,
 } from "../_shared/generation-service.ts";
 import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
+import { checkUserTextLimits } from "./user-input-block.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
 import { MenuResponseSchema } from "./menu-schema.ts";
 import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
@@ -53,6 +54,8 @@ function logEvent(
 
 const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const AI_MODEL = "google/gemini-2.5-flash";
+/** Deploy marker (scripts/verify-edge-deploy.sh). phase10-v13: user text is delimited prompt data. */
+const FUNCTION_VERSION = "phase10-v13";
 
 // ─── Auth helper ─────────────────────────────────────────────────
 
@@ -129,7 +132,11 @@ serve(async (req) => {
   const { userId } = await validateAuth(req);
   if (!userId)
     return new Response(
-      JSON.stringify({ error: "authentication_required", code: "authentication_required" }),
+      JSON.stringify({
+        error: "authentication_required",
+        code: "authentication_required",
+        version: FUNCTION_VERSION,
+      }),
       {
         status: 401,
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
@@ -143,6 +150,13 @@ serve(async (req) => {
     if (body && body.requestId === undefined) body.requestId = crypto.randomUUID();
     if (!validRequestId(body.requestId))
       return new Response(JSON.stringify({ error: "invalid_request_id" }), {
+        status: 400,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    // Over-length free text gets a stable code the client translates (EN/ZH), before Zod.
+    const tooLong = checkUserTextLimits(body.input);
+    if (tooLong)
+      return new Response(JSON.stringify({ error: tooLong, code: tooLong }), {
         status: 400,
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
       });
