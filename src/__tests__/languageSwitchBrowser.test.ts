@@ -18,6 +18,7 @@ async function switchTo(page: Page, label: "中文" | "English") {
     label === "中文" ? "zh-CN" : "en",
     { timeout: 5000 }
   );
+  await page.getByRole("menu").waitFor({ state: "detached", timeout: 5000 });
 }
 
 async function assertClean(page: Page) {
