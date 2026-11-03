@@ -19,7 +19,10 @@ export async function setup(project: TestProject) {
     await server.listen();
     url = "http://127.0.0.1:4179";
   }
-  const ok = await fetch(url).then((r) => r.ok, () => false);
+  const ok = await fetch(url).then(
+    (r) => r.ok,
+    () => false
+  );
   if (!ok) throw new Error(`Browser suite: app server not reachable at ${url}`);
   project.provide("appUrl", url);
 }
