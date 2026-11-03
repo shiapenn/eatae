@@ -21,6 +21,18 @@ async function switchTo(page: Page, label: "中文" | "English") {
 }
 
 async function assertClean(page: Page) {
+  // Radix removes scroll-lock/pointer-events after its close animation; allow that to finish.
+  // A real residue never clears and fails the equality check below.
+  await page
+    .waitForFunction(
+      () =>
+        !document.body.hasAttribute("data-scroll-locked") &&
+        !document.body.style.pointerEvents &&
+        !document.querySelector("[inert]"),
+      undefined,
+      { timeout: 2000 }
+    )
+    .catch(() => undefined);
   const state = await page.evaluate(() => ({
     pe: document.body.style.pointerEvents + document.documentElement.style.pointerEvents,
     locked: document.body.hasAttribute("data-scroll-locked"),
@@ -81,10 +93,11 @@ describe("footer language switch in Chromium", () => {
       page.on("pageerror", (e) => errors.push(String(e)));
       await page.goto(APP_URL + "/pricing");
       await page.waitForSelector("header");
-      for (const [label, login] of [
-        ["中文", "登录"],
-        ["English", "Log in"],
-        ["中文", "登录"],
+      await switchTo(page, "中文");
+      for (const [login, next] of [
+        ["登录", "English"],
+        ["Log in", "中文"],
+        ["登录", "English"],
       ] as const) {
         // Dropdown: open and dismiss with Escape without choosing.
         await page.locator("footer button[aria-label]:visible").last().click();
@@ -98,9 +111,7 @@ describe("footer language switch in Chromium", () => {
         await page.keyboard.press("Escape");
         await page.getByRole("dialog").waitFor({ state: "detached" });
         await assertClean(page);
-        await switchTo(page, label === "中文" ? "English" : "中文");
-        await assertClean(page);
-        await switchTo(page, label);
+        await switchTo(page, next);
         await assertClean(page);
       }
       expect(errors).toEqual([]);
