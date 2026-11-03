@@ -37,4 +37,4 @@ package-lock.json
 # Vite cache
 .vite-cache-v4/
 scripts/pdf-benchmark/out/
-supabase/.temp/
+supabase/.temp/.vitest-browser-report.json

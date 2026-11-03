@@ -1,16 +1,14 @@
 /**
  * ## Modification Guide: real Chromium check that switching EN<->ZH with the footer control
  * leaves no frozen thread, pointer-events/scroll-lock/inert state, open menu, and that every
- * header nav item and the logo still navigate. Targets APP_URL (default http://localhost:8080);
- * skipped when no app server answers so CI jobs without a server stay green.
+ * header nav item and the logo still navigate, and that opening/closing the language menu and
+ * the Log in dialog across switches leaves no residue. The app URL comes from the browser
+ * suite's global setup (own Vite server, or APP_URL). Never skipped: no server is a failure.
  */
 import { chromium, type Page } from "playwright";
-import { describe, expect, it } from "vitest";
+import { describe, expect, inject, it } from "vitest";
 
-const APP_URL = process.env.APP_URL ?? "http://localhost:8080";
-const reachable = await fetch(APP_URL)
-  .then((r) => r.ok)
-  .catch(() => false);
+const APP_URL = inject("appUrl");
 
 async function switchTo(page: Page, label: "中文" | "English") {
   await page.locator("footer button[aria-label]:visible").last().click({ timeout: 5000 });
@@ -39,7 +37,7 @@ async function assertClean(page: Page) {
   expect(ms).toBe(1);
 }
 
-describe.skipIf(!reachable)("footer language switch in Chromium", () => {
+describe("footer language switch in Chromium", () => {
   it("both directions twice on /pricing and a legal page keep nav clickable", async () => {
     const browser = await chromium.launch({ headless: true });
     try {
@@ -67,6 +65,43 @@ describe.skipIf(!reachable)("footer language switch in Chromium", () => {
             await page.goto(APP_URL + start);
             await page.waitForSelector("header");
           }
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  }, 120_000);
+
+  it("language menu and Log in dialog open/close across switches leave no residue", async () => {
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      page.setDefaultTimeout(8000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.goto(APP_URL + "/pricing");
+      await page.waitForSelector("header");
+      for (const [label, login] of [
+        ["中文", "登录"],
+        ["English", "Log in"],
+        ["中文", "登录"],
+      ] as const) {
+        // Dropdown: open and dismiss with Escape without choosing.
+        await page.locator("footer button[aria-label]:visible").last().click();
+        await page.getByRole("menu").waitFor();
+        await page.keyboard.press("Escape");
+        await page.getByRole("menu").waitFor({ state: "detached" });
+        await assertClean(page);
+        // Dialog: open Log in, close with Escape.
+        await page.locator("header").getByRole("button", { name: login, exact: true }).click();
+        await page.getByRole("dialog").waitFor();
+        await page.keyboard.press("Escape");
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        await assertClean(page);
+        await switchTo(page, label === "中文" ? "English" : "中文");
+        await assertClean(page);
+        await switchTo(page, label);
+        await assertClean(page);
       }
       expect(errors).toEqual([]);
     } finally {

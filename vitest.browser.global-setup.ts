@@ -13,7 +13,7 @@ export async function setup(project: TestProject) {
   if (!url) {
     server = await createServer({
       configFile: new URL("./vite.config.ts", import.meta.url).pathname,
-      server: { port: 4179, strictPort: true, host: "127.0.0.1" },
+      server: { port: 4179, strictPort: true, host: "127.0.0.1", watch: null },
       logLevel: "warn",
     });
     await server.listen();
