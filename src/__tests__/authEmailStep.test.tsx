@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: email-step status flows for Log In and Create Account (EN and ZH).
  * The auth client and the status function are mocked; the real AuthModal, hook, decision
  * and notice render. No network. */

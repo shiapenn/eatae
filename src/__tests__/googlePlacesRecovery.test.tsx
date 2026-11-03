@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: assert SDK loading and editable fallback behavior, not UI copy. */
 import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";

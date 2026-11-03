@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: real page gates and final order with delayed display readers.
  * No hosted data or sign-in. DOM tests assert no late insertion, not pixel-layout measurements. */
 import { act, createElement } from "react";

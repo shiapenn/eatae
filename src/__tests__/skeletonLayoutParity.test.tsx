@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Skeletons must share their loaded page's container, grid columns and heading alignment.
  * Both sides read src/components/layout/pageLayouts.ts; this fails when either side drifts. */
 import { readFileSync } from "node:fs";

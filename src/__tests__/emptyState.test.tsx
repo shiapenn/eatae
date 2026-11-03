@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: neutral semantic behavior and optional real action, no hosted data. */
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";

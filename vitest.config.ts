@@ -5,7 +5,9 @@ import path from "path";
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: "jsdom",
+    // Plain Node by default; files needing a DOM opt in with `// @vitest-environment jsdom`.
+    // Revert: set this back to "jsdom" (the per-file directives then become no-ops).
+    environment: "node",
     globals: true,
     setupFiles: ["./src/__tests__/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: guard for the Billing/Purchased Menus/checkout-return/cancellation UI.
  * Add a component to GUARDED_FILES (and its locale section to GUARDED_SECTIONS) when it joins
  * this surface. Rules: colors only through design tokens, text only through the locale files,

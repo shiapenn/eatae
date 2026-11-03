@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** ## Modification Guide: real pages/provider with read-only mocked service boundaries; both locale directions and reload. */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
