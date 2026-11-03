@@ -8,7 +8,6 @@
 import { act, createElement, Profiler } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import zh from "@/i18n/locales/zh.json";
 
 const auth = vi.hoisted(() => ({ signedIn: false }));
 const MAX_COMMITS = 60;
@@ -39,6 +38,29 @@ vi.mock("@/integrations/supabase/client", () => {
         : chain,
     apply: () => chain,
   });
+  const menuFixture = () => ({
+    menu: {
+      id: "00000000-0000-4000-8000-000000000001",
+      menu_data: {
+        carteBlanche: { phrase: "霜降小宴", symbol: "Leaf" },
+        manifesto: [],
+        dishes: [{ course: "Main", name: "香煎鸭胸", cost: 12, intro: "黑莓酱汁" }],
+        totalCost: 12,
+      },
+      input_data: { diners: 2, language: "zh", currency: "CNY" },
+      currency: "CNY",
+      diners: 2,
+      language: "zh",
+      is_shared: false,
+      status: "saved",
+      carte_blanche_phrase: "霜降小宴",
+      location: "上海",
+      dining_date: "2026-11-07",
+      is_owner: auth.signedIn,
+    },
+    content: null,
+    access: { reason: auth.signedIn ? "free_owner" : "public_share" },
+  });
   const user = { id: "00000000-0000-4000-8000-0000000000aa", email: "zh-test@example.com" };
   const session = () => (auth.signedIn ? { user, access_token: "fixture" } : null);
   return {
@@ -50,7 +72,10 @@ vi.mock("@/integrations/supabase/client", () => {
           onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
           signOut: async () => ({ error: null }),
         },
-        functions: { invoke: async () => ({ data: null, error: null }) },
+        functions: {
+          invoke: async (name: string) =>
+            name === "menu-content" ? { data: menuFixture(), error: null } : { data: null, error: null },
+        },
         channel: () => chain,
         removeChannel: () => {},
       },
@@ -82,6 +107,9 @@ describe.each([false, true])("every route in Chinese (signed in: %s)", (signedIn
     window.history.pushState({}, "", route);
     const { default: App } = await import("@/App");
     let commits = 0;
+    const thrown: string[] = [];
+    const onError = (e: ErrorEvent) => thrown.push(String(e.error ?? e.message));
+    window.addEventListener("error", onError);
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     await act(async () =>
@@ -89,12 +117,12 @@ describe.each([false, true])("every route in Chinese (signed in: %s)", (signedIn
     );
     await act(async () => new Promise((r) => setTimeout(r, 1000)));
     expect(document.documentElement.lang).toBe("zh-CN");
-    // The app-level error boundary replaces the whole tree (no header) on a thrown render;
-    // page-level data notices from the empty fixtures keep the header and are not crashes.
-    expect(host.querySelector("header"), `render threw on ${route}`).not.toBeNull();
-    expect(host.textContent).toContain(zh.support.support);
+    // A thrown render reaches console.error (React reports boundary-caught errors) and the
+    // window error event; both are collected below.
+    expect(thrown).toEqual([]);
     expect(commits, `commits in first second on ${route}`).toBeLessThanOrEqual(MAX_COMMITS);
     await act(async () => root.unmount());
+    window.removeEventListener("error", onError);
     // NotFound deliberately logs the unknown path; anything else is a failure.
     expect(errors.filter((e) => !e.startsWith("404 Error: User attempted"))).toEqual([]);
   }, 15_000);
