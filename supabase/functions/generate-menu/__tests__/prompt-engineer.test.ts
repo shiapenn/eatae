@@ -52,7 +52,7 @@ Deno.test("new categorized payload renders enforcement wording per category", ()
   assertStringIncludes(sys, "ethicalLifestyleDiets");
 });
 
-Deno.test("custom preference entries are sanitized and isolated inside a USER_CUSTOM fence", () => {
+Deno.test("custom preference entries are sanitized and isolated inside the user_input data block", () => {
   const input = baseInput({
     preferencesByCategory: { allergens: ["peanuts"] },
     customPreferences: {
@@ -60,10 +60,10 @@ Deno.test("custom preference entries are sanitized and isolated inside a USER_CU
     },
   });
   const sys = getSystemPrompt(input);
-  assertStringIncludes(sys, "USER_CUSTOM");
-  // Angle brackets and backticks stripped by sanitizer.
+  assertStringIncludes(sys, "<user_input>");
+  // Angle brackets and backticks stripped by the sanitiser.
   assert(!sys.includes("<script>"), "must strip <script> tag");
-  assert(!sys.includes("```alert"), "must not break out of fence");
+  assertStringIncludes(sys.split("<user_input>")[1], "mustard scriptalert(1)/script seeds");
 });
 
 Deno.test("selecting vegan surfaces its derived exclusions in the prompt context", () => {
