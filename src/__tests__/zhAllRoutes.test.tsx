@@ -74,7 +74,9 @@ vi.mock("@/integrations/supabase/client", () => {
         },
         functions: {
           invoke: async (name: string) =>
-            name === "menu-content" ? { data: menuFixture(), error: null } : { data: null, error: null },
+            name === "menu-content"
+              ? { data: menuFixture(), error: null }
+              : { data: null, error: null },
         },
         channel: () => chain,
         removeChannel: () => {},
@@ -103,27 +105,33 @@ describe.each([false, true])("every route in Chinese (signed in: %s)", (signedIn
     document.body.innerHTML = "";
   });
 
-  it.each(ROUTES)("%s renders without errors or a render loop", async (route) => {
-    window.history.pushState({}, "", route);
-    const { default: App } = await import("@/App");
-    let commits = 0;
-    const thrown: string[] = [];
-    const onError = (e: ErrorEvent) => thrown.push(String(e.error ?? e.message));
-    window.addEventListener("error", onError);
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(host);
-    await act(async () =>
-      root.render(createElement(Profiler, { id: "app", onRender: () => commits++ }, createElement(App)))
-    );
-    await act(async () => new Promise((r) => setTimeout(r, 1000)));
-    expect(document.documentElement.lang).toBe("zh-CN");
-    // A thrown render reaches console.error (React reports boundary-caught errors) and the
-    // window error event; both are collected below.
-    expect(thrown).toEqual([]);
-    expect(commits, `commits in first second on ${route}`).toBeLessThanOrEqual(MAX_COMMITS);
-    await act(async () => root.unmount());
-    window.removeEventListener("error", onError);
-    // NotFound deliberately logs the unknown path; anything else is a failure.
-    expect(errors.filter((e) => !e.startsWith("404 Error: User attempted"))).toEqual([]);
-  }, 15_000);
+  it.each(ROUTES)(
+    "%s renders without errors or a render loop",
+    async (route) => {
+      window.history.pushState({}, "", route);
+      const { default: App } = await import("@/App");
+      let commits = 0;
+      const thrown: string[] = [];
+      const onError = (e: ErrorEvent) => thrown.push(String(e.error ?? e.message));
+      window.addEventListener("error", onError);
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      await act(async () =>
+        root.render(
+          createElement(Profiler, { id: "app", onRender: () => commits++ }, createElement(App))
+        )
+      );
+      await act(async () => new Promise((r) => setTimeout(r, 1000)));
+      expect(document.documentElement.lang).toBe("zh-CN");
+      // A thrown render reaches console.error (React reports boundary-caught errors) and the
+      // window error event; both are collected below.
+      expect(thrown).toEqual([]);
+      expect(commits, `commits in first second on ${route}`).toBeLessThanOrEqual(MAX_COMMITS);
+      await act(async () => root.unmount());
+      window.removeEventListener("error", onError);
+      // NotFound deliberately logs the unknown path; anything else is a failure.
+      expect(errors.filter((e) => !e.startsWith("404 Error: User attempted"))).toEqual([]);
+    },
+    15_000
+  );
 });
