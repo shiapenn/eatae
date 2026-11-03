@@ -356,6 +356,7 @@
     "displayNameTooLong": "Display name must be 30 characters or less",
     "weeklyLimitReached": "Weekly menu limit reached. Try again after the Monday UTC reset or choose another plan.",
     "premiumOptionRestricted": "Your selection includes options available on paid plans (premium cooking methods, custom entries or more than 3 preferences). Remove some or upgrade.",
+    "generationInputTooLong": "Some of the text you typed is too long. Please shorten the location, special ingredient or custom entries and try again.",
     "generationUnavailable": "Menu creation is temporarily unavailable. Your weekly allowance was not used. Please try again.",
     "generationRateLimited": "Too many menu requests in a short time. Please wait a few minutes and try again.",
     "errorReference": "Reference: {{ref}}",

@@ -154,6 +154,8 @@ const Index = () => {
               ? t.messages.weeklyLimitReached
               : failure.code === "premium_option_restricted"
                 ? t.messages.premiumOptionRestricted
+                : failure.code === "input_too_long"
+                  ? t.messages.generationInputTooLong
                 : failure.kind === "rate_limited"
                   ? t.messages.generationRateLimited
                   : failure.kind === "unavailable"
