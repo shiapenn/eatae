@@ -35,8 +35,12 @@ const producers = collect("src").filter(
 const SONNER_SETTLE_MS = 600;
 let mounted: { root: ReturnType<typeof createRoot>; host: HTMLElement } | null = null;
 async function teardown(root: ReturnType<typeof createRoot>, host: HTMLElement) {
-  toast.dismiss();
-  await act(async () => new Promise((r) => setTimeout(r, SONNER_SETTLE_MS)));
+  // Every Sonner call notifies the mounted Toaster synchronously, so it must run inside act()
+  // (CI printed "An update to ForwardRef ... not wrapped in act" when it did not).
+  await act(async () => {
+    toast.dismiss();
+    await new Promise((r) => setTimeout(r, SONNER_SETTLE_MS));
+  });
   await act(async () => root.unmount());
   await act(async () => new Promise((r) => setTimeout(r, SONNER_SETTLE_MS)));
   host.remove();
@@ -44,6 +48,7 @@ async function teardown(root: ReturnType<typeof createRoot>, host: HTMLElement) 
 }
 afterEach(async () => {
   if (mounted) await teardown(mounted.root, mounted.host);
+  // No Toaster is mounted any more, so this cannot schedule React updates.
   toast.dismiss();
 });
 describe("one root toast system", () => {
@@ -69,11 +74,16 @@ describe("one root toast system", () => {
     await act(async () => root.render(createElement(App)));
     await act(async () => new Promise((r) => setTimeout(r, 100)));
     for (const file of producers) {
-      const id = toast.info(file, { duration: Infinity });
-      await act(async () => new Promise((r) => setTimeout(r, 10)));
+      let id: string | number = "";
+      await act(async () => {
+        id = toast.info(file, { duration: Infinity });
+        await new Promise((r) => setTimeout(r, 10));
+      });
       expect(document.querySelectorAll("[data-sonner-toaster]")).toHaveLength(1);
       expect(document.querySelector("[data-sonner-toaster]")?.textContent).toContain(file);
-      toast.dismiss(id);
+      await act(async () => {
+        toast.dismiss(id);
+      });
     }
     await teardown(root, host);
   });
