@@ -20,17 +20,24 @@ if (typeof window !== "undefined")
 // can forget it (the source of the act-environment warnings). Files may still set it locally.
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// Guard: the unit suite must print zero act-environment warnings. Any test that triggers one
-// fails here, so a setup regression shows up as a red test rather than log noise.
-const ACT_WARNING = "not configured to support act";
+// Guard: the unit suite must print zero act warnings of EITHER variant (environment not
+// configured, or a state update not wrapped in act). Any test that triggers one fails here.
+export const ACT_WARNING_PATTERNS = ["not configured to support act", "not wrapped in act"];
+export const isActWarning = (args: unknown[]) =>
+  args.some((a) => ACT_WARNING_PATTERNS.some((p) => String(a).includes(p)));
 let actWarnings = 0;
 const originalError = console.error;
 console.error = (...args: unknown[]) => {
-  if (args.some((a) => String(a).includes(ACT_WARNING))) actWarnings++;
+  if (isActWarning(args)) actWarnings++;
   originalError(...args);
 };
-afterEach(() => {
-  const count = actWarnings;
+/** Test hook: read and reset the counter (used by actWarningGuard.test.tsx). */
+export const takeActWarnings = () => {
+  const c = actWarnings;
   actWarnings = 0;
-  expect(count, "act-environment warnings printed by this test").toBe(0);
+  return c;
+};
+afterEach(() => {
+  const count = takeActWarnings();
+  expect(count, "act warnings printed by this test").toBe(0);
 });
