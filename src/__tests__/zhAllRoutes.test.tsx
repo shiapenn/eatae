@@ -89,9 +89,13 @@ describe.each([false, true])("every route in Chinese (signed in: %s)", (signedIn
     );
     await act(async () => new Promise((r) => setTimeout(r, 1000)));
     expect(document.documentElement.lang).toBe("zh-CN");
-    expect(host.textContent).not.toContain(zh.messages.somethingWentWrong);
+    // The app-level error boundary replaces the whole tree (no header) on a thrown render;
+    // page-level data notices from the empty fixtures keep the header and are not crashes.
+    expect(host.querySelector("header"), `render threw on ${route}`).not.toBeNull();
+    expect(host.textContent).toContain(zh.footer.support);
     expect(commits, `commits in first second on ${route}`).toBeLessThanOrEqual(MAX_COMMITS);
     await act(async () => root.unmount());
-    expect(errors).toEqual([]);
+    // NotFound deliberately logs the unknown path; anything else is a failure.
+    expect(errors.filter((e) => !e.startsWith("404 Error: User attempted"))).toEqual([]);
   }, 15_000);
 });
