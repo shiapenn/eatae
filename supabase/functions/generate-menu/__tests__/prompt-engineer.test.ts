@@ -81,8 +81,10 @@ Deno.test("cookingMethods field takes precedence over legacy devices", () => {
     devices: ["airFryer"],
     cookingMethods: ["wok"],
   });
-  const user = getUserPrompt(input);
-  assertStringIncludes(user, "wok");
+  assertStringIncludes(getUserPrompt(input), "user_input.cookingMethods");
+  const data = getSystemPrompt(input).split("<user_input>")[1];
+  assertStringIncludes(data, "wok");
+  assert(!data.includes("airFryer"));
 });
 
 Deno.test("prompt is never empty when there are any selections", () => {
