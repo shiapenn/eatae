@@ -92,7 +92,7 @@ describe.each([false, true])("every route in Chinese (signed in: %s)", (signedIn
     // The app-level error boundary replaces the whole tree (no header) on a thrown render;
     // page-level data notices from the empty fixtures keep the header and are not crashes.
     expect(host.querySelector("header"), `render threw on ${route}`).not.toBeNull();
-    expect(host.textContent).toContain(zh.footer.support);
+    expect(host.textContent).toContain(zh.support.support);
     expect(commits, `commits in first second on ${route}`).toBeLessThanOrEqual(MAX_COMMITS);
     await act(async () => root.unmount());
     // NotFound deliberately logs the unknown path; anything else is a failure.
