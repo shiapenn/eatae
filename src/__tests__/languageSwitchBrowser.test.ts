@@ -8,6 +8,11 @@
 import { chromium, type Page } from "playwright";
 import { describe, expect, inject, it } from "vitest";
 
+declare module "vitest" {
+  export interface ProvidedContext {
+    appUrl: string;
+  }
+}
 const APP_URL = inject("appUrl");
 
 async function switchTo(page: Page, label: "中文" | "English") {
