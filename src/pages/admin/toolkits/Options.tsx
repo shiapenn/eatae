@@ -117,7 +117,7 @@ export default function OptionsToolkit() {
 
   // Free cap editing
   const [editingCap, setEditingCap] = useState(false);
-  const [newCap, setNewCap] = useState<number>(3);
+  const [newCap, setNewCap] = useState<string>("3");
   const [capReason, setCapReason] = useState<string>("");
 
   const query = useQuery({
@@ -194,12 +194,12 @@ export default function OptionsToolkit() {
   };
 
   const handleSaveCap = async () => {
-    if (!query.data?.capSetting || capReason.trim().length < 3) return;
+    if (!query.data?.capSetting || capReason.trim().length < 3 || newCap === "") return;
     setSaving(true);
     try {
       const { error } = await supabase.rpc("update_setting", {
         p_key: "options.free_max_preferences",
-        p_new_value: newCap,
+        p_new_value: Number(newCap),
         p_expected_version: query.data.capSetting.version,
         p_reason: capReason.trim(),
       });
@@ -234,7 +234,7 @@ export default function OptionsToolkit() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setNewCap(cap);
+                setNewCap(String(cap));
                 setCapReason("");
                 setEditingCap(true);
               }}
@@ -510,7 +510,8 @@ export default function OptionsToolkit() {
                 min={0}
                 max={100}
                 value={newCap}
-                onChange={(e) => setNewCap(parseInt(e.target.value, 10) || 0)}
+                inputMode="numeric"
+                onChange={(e) => setNewCap(e.target.value.replace(/\D/g, ""))}
               />
             </div>
 
