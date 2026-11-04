@@ -95,7 +95,7 @@ serve(async (req: Request) => {
     // 3. Create new Price in Stripe if API key is configured
     if (stripeSecretKey) {
       const stripe = new Stripe(stripeSecretKey, {
-        apiVersion: "2025-08-27.acacia" as never,
+        apiVersion: "2025-08-27.basil",
       });
 
       const newPrice = await stripe.prices.create({
