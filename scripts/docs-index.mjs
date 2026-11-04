@@ -24,14 +24,34 @@ const TYPES = ["standard", "guide", "audit", "template", "contract", "index"];
 const ORIGINS = ["ai", "human", "mixed"];
 const STATUSES = ["active", "draft", "archived"];
 
-const FOLDER = { standard: "standards", guide: "guides", audit: "audits", template: "templates", contract: "contracts" };
-const HEADINGS = { standard: "Standards", guide: "Guides", audit: "Audits", template: "Templates", contract: "Contracts", index: "Index" };
+const FOLDER = {
+  standard: "standards",
+  guide: "guides",
+  audit: "audits",
+  template: "templates",
+  contract: "contracts",
+};
+const HEADINGS = {
+  standard: "Standards",
+  guide: "Guides",
+  audit: "Audits",
+  template: "Templates",
+  contract: "Contracts",
+  index: "Index",
+};
 const KEBAB = "[a-z0-9]+(?:-[a-z0-9]+)*";
 function namingError(e) {
   if (e.type === "index") return e.path === "docs/INDEX.md" ? null : "index must be docs/INDEX.md";
   const folder = FOLDER[e.type];
-  const name = e.type === "audit" ? `\\d{4}-\\d{2}-${KEBAB}\\.md` : e.type === "contract" ? `(?:README\\.md|${KEBAB}\\.(?:json|md))` : `${KEBAB}\\.md`;
-  return new RegExp(`^docs/${folder}/${name}$`).test(e.path) ? null : `path must match docs/${folder}/${e.type === "audit" ? "YYYY-MM-" : ""}<kebab-name>`;
+  const name =
+    e.type === "audit"
+      ? `\\d{4}-\\d{2}-${KEBAB}\\.md`
+      : e.type === "contract"
+        ? `(?:README\\.md|${KEBAB}\\.(?:json|md))`
+        : `${KEBAB}\\.md`;
+  return new RegExp(`^docs/${folder}/${name}$`).test(e.path)
+    ? null
+    : `path must match docs/${folder}/${e.type === "audit" ? "YYYY-MM-" : ""}<kebab-name>`;
 }
 
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
