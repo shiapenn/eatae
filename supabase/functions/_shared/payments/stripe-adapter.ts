@@ -43,7 +43,7 @@ export class StripePaymentProvider implements PaymentProvider {
 
   async createCheckout(options: CreateCheckoutOptions): Promise<CheckoutResult> {
     if (options.kind === "menu_pass") {
-      const amount = options.amountCents ?? 299;
+      const amount = options.amountCents ?? 499;
       const currency = (options.currency ?? "usd").toLowerCase();
       const metadata = {
         type: "menu_unlock",

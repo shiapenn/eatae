@@ -1,6 +1,6 @@
 # Eatae — settings-only Stripe live switch
 
-Status: preparation only. Stripe remains sandbox. Do not execute until `GO STAGE 8` and owner confirmation of live secrets. Owner checkout verification on 2026-10-30 passed Home Chef monthly USD 7.99, Pro Host annual USD 169, and Menu Pass USD 2.99; no additional sessions are needed.
+Status: preparation only. Stripe remains sandbox. Do not execute until `GO STAGE 8` and owner confirmation of live secrets. Owner checkout verification on 2026-10-30 passed Home Chef monthly USD 7.99, Pro Host annual USD 169, and Menu Pass USD 2.99 (prices before the Nov 4, 2026 change to 9.99/99, 19.99/199 and 4.99); no additional sessions are needed.
 
 ## Prerequisites and snapshot
 

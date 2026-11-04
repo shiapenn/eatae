@@ -15,7 +15,7 @@ vi.mock("@/hooks/useMonetizationSettings", () => ({
   useMonetizationSettings: () => ({
     menuPassEnabled: true,
     subscriptionEnabled: true,
-    menuPassPriceCents: 299,
+    menuPassPriceCents: 499,
     menuPassCurrency: "USD",
     menuPassDisplayName: { en: "À la Carte", zh: "单份菜单通行证" },
     isTriggerEnabled: () => true,
