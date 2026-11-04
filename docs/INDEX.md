@@ -4,53 +4,80 @@
 
 All project documentation lives under `docs/`; metadata lives in `docs-data/`.
 To add a document: create it (see `docs/templates/standard.md`), register it in
-Naming: standards/<topic>.md, guides/<topic>.md, plans/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).
 `docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.
+
+Naming (lowercase kebab-case): standards/<topic>.md, guides/<topic>.md, plans/<topic>.md,
+work-packages/<plan>/pN-wpNN-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,
+handovers/<plan>-pN.md, walkthroughs/YYYY-MM-DD-<topic>.md, audits/YYYY-MM-<topic>.md,
+audit-methods/<topic>.md. Lifecycle: plan → work package → execution report → phase handover;
+audit (per audit method) → remediation execution report.
 
 ## Standards
 
-| Document                                                                                   | Title                          | Origin | Status | Updated              |
-| ------------------------------------------------------------------------------------------ | ------------------------------ | ------ | ------ | -------------------- |
-| [standards/ui.md](standards/ui.md)                                                         | UI standards                   | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/notifications.md](standards/notifications.md)                                   | Notification standard          | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/page-loading.md](standards/page-loading.md)                                     | Page loading standard          | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/auth-account-status-disclosure.md](standards/auth-account-status-disclosure.md) | Auth account-status disclosure | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [standards/ui.md](standards/ui.md) | UI standards | ai | active | 2026-11-04T08:32:13Z |
+| [standards/notifications.md](standards/notifications.md) | Notification standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/page-loading.md](standards/page-loading.md) | Page loading standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/auth-account-status-disclosure.md](standards/auth-account-status-disclosure.md) | Auth account-status disclosure | ai | active | 2026-11-04T08:32:13Z |
 
 ## Guides
 
-| Document                                             | Title                    | Origin | Status | Updated              |
-| ---------------------------------------------------- | ------------------------ | ------ | ------ | -------------------- |
-| [guides/stripe-go-live.md](guides/stripe-go-live.md) | Stripe go-live checklist | ai     | active | 2026-11-04T08:32:13Z |
-
-## Audits
-
-| Document                                                                         | Title                                | Origin | Status | Updated              |
-| -------------------------------------------------------------------------------- | ------------------------------------ | ------ | ------ | -------------------- |
-| [audits/2026-11-prelaunch-exceptions.md](audits/2026-11-prelaunch-exceptions.md) | Pre-launch audit exceptions          | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md)                         | UI audit (Nov 2026)                  | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md)         | UI consolidation audit (Nov 2026)    | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md)   | Chinese equipment terminology review | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [guides/stripe-go-live.md](guides/stripe-go-live.md) | Stripe go-live checklist | ai | active | 2026-11-04T08:32:13Z |
 
 ## Plans
 
-| Document                                                       | Title                                                      | Origin | Status | Updated              |
-| -------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ------ | -------------------- |
-| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | human  | active | 2026-11-04T08:52:58Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | human | active | 2026-11-04T08:52:58Z |
+
+## Work packages
+
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [work-packages/payment-architecture/p0-wp01-decision-log.md](work-packages/payment-architecture/p0-wp01-decision-log.md) | Payment architecture P0-WP01: Confirm decision log | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp02-paddle-application.md](work-packages/payment-architecture/p0-wp02-paddle-application.md) | Payment architecture P0-WP02: Paddle sandbox and live application | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp03-webhook-path-spike.md](work-packages/payment-architecture/p0-wp03-webhook-path-spike.md) | Payment architecture P0-WP03: Spike A: webhook path form | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md](work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md) | Payment architecture P0-WP04: Spike B: HMAC-SHA256 verification | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp05-paddle-fixtures.md](work-packages/payment-architecture/p0-wp05-paddle-fixtures.md) | Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp06-table-retirement-question.md](work-packages/payment-architecture/p0-wp06-table-retirement-question.md) | Payment architecture P0-WP06: Spike D: table retirement path | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p0-wp07-local-toolchain.md](work-packages/payment-architecture/p0-wp07-local-toolchain.md) | Payment architecture P0-WP07: Spike E: local test stack | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p1-wp01-neutral-tables.md](work-packages/payment-architecture/p1-wp01-neutral-tables.md) | Payment architecture P1-WP01: Neutral payment tables and RLS | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p1-wp02-ported-triggers.md](work-packages/payment-architecture/p1-wp02-ported-triggers.md) | Payment architecture P1-WP02: Port safety triggers | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p1-wp03-core-functions.md](work-packages/payment-architecture/p1-wp03-core-functions.md) | Payment architecture P1-WP03: New transactional functions | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p1-wp04-seed-catalog.md](work-packages/payment-architecture/p1-wp04-seed-catalog.md) | Payment architecture P1-WP04: Seed providers, routes and catalog | ai | draft | 2026-11-04T09:10:00Z |
+| [work-packages/payment-architecture/p1-wp05-sql-safeguards.md](work-packages/payment-architecture/p1-wp05-sql-safeguards.md) | Payment architecture P1-WP05: SQL safeguard suites and types | ai | draft | 2026-11-04T09:10:00Z |
+
+## Audits
+
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [audits/2026-11-prelaunch-exceptions.md](audits/2026-11-prelaunch-exceptions.md) | Pre-launch audit exceptions | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md) | UI audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md) | UI consolidation audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md) | Chinese equipment terminology review | ai | active | 2026-11-04T08:32:13Z |
 
 ## Templates
 
-| Document                                       | Title                      | Origin | Status | Updated              |
-| ---------------------------------------------- | -------------------------- | ------ | ------ | -------------------- |
-| [templates/standard.md](templates/standard.md) | Standard document template | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [templates/standard.md](templates/standard.md) | Standard document template | ai | active | 2026-11-04T08:32:13Z |
+| [templates/work-package.md](templates/work-package.md) | Work package template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/execution-report.md](templates/execution-report.md) | Execution report template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/handover.md](templates/handover.md) | Phase handover template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/walkthrough.md](templates/walkthrough.md) | Walkthrough template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/audit-method.md](templates/audit-method.md) | Audit method template | ai | active | 2026-11-04T09:10:00Z |
 
 ## Contracts
 
-| Document                                   | Title            | Origin | Status | Updated              |
-| ------------------------------------------ | ---------------- | ------ | ------ | -------------------- |
-| [contracts/README.md](contracts/README.md) | Contracts folder | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [contracts/README.md](contracts/README.md) | Contracts folder | ai | active | 2026-11-04T08:32:13Z |
 
 ## Index
 
-| Document             | Title      | Origin | Status | Updated              |
-| -------------------- | ---------- | ------ | ------ | -------------------- |
-| [INDEX.md](INDEX.md) | Docs index | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [INDEX.md](INDEX.md) | Docs index | ai | active | 2026-11-04T08:32:13Z |
