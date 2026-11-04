@@ -98,14 +98,12 @@ export const TIER_CONFIGS: TierConfig[] = [
       `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations/week`,
       `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports/week`,
       "Premium methods & preferences",
-      "3× generation speed",
     ],
     featuresKeys: [
       "pricing.features.fullRecipes",
       "pricing.features.proHostMenusPerWeek",
       "pricing.features.proHostCleanPdfs",
       "pricing.features.premiumOptions",
-      "pricing.features.proHostSpeed",
     ],
   },
 ];
