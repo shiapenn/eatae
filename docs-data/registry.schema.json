@@ -3,15 +3,29 @@
   "$id": "https://eatae.xyz/docs-data/registry.schema.json",
   "title": "Eatae docs registry",
   "type": "object",
-  "required": ["version", "entries"],
+  "required": [
+    "version",
+    "entries"
+  ],
   "additionalProperties": false,
   "properties": {
-    "version": { "type": "integer", "minimum": 1 },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
     "entries": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path", "title", "type", "origin", "status", "created_at", "updated_at"],
+        "required": [
+          "path",
+          "title",
+          "type",
+          "origin",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
         "additionalProperties": false,
         "properties": {
           "path": {
@@ -19,19 +33,43 @@
             "pattern": "^docs/",
             "description": "Repo-relative path of the documented file."
           },
-          "title": { "type": "string", "minLength": 1 },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
           "type": {
             "type": "string",
-            "enum": ["standard", "guide", "audit", "plan", "template", "contract", "index"]
+            "enum": [
+              "standard",
+              "guide",
+              "plan",
+              "work-package",
+              "execution-report",
+              "handover",
+              "walkthrough",
+              "audit",
+              "audit-method",
+              "template",
+              "contract",
+              "index"
+            ]
           },
           "origin": {
             "type": "string",
-            "enum": ["ai", "human", "mixed"],
+            "enum": [
+              "ai",
+              "human",
+              "mixed"
+            ],
             "description": "Who produced the file: ai = agent-generated, human = uploaded/written by a person, mixed = both."
           },
           "status": {
             "type": "string",
-            "enum": ["active", "draft", "archived"]
+            "enum": [
+              "active",
+              "draft",
+              "archived"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -42,7 +80,9 @@
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
           },
-          "summary": { "type": "string" }
+          "summary": {
+            "type": "string"
+          }
         }
       }
     }

@@ -7,6 +7,8 @@
  * - Change fields: edit docs-data/registry.schema.json AND the validation below together.
  * - Naming convention (enforced below): lowercase kebab-case files in a folder per type —
  *   standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md, plans/<topic>.md,
+ *   work-packages/<plan>/pN-wpNN-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,
+ *   handovers/<plan>-pN.md, walkthroughs/YYYY-MM-DD-<topic>.md, audit-methods/<topic>.md,
  *   templates/<name>.md, contracts/<name>.(json|md); docs/INDEX.md is the only root file.
  * - created_at / updated_at must be full UTC timestamps WITH time (YYYY-MM-DDTHH:MM:SSZ);
  *   date-only values are rejected on purpose.
@@ -20,7 +22,20 @@ const registryPath = join(root, "docs-data", "registry.json");
 const indexPath = join(root, "docs", "INDEX.md");
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const TYPES = ["standard", "guide", "audit", "plan", "template", "contract", "index"];
+const TYPES = [
+  "standard",
+  "guide",
+  "plan",
+  "work-package",
+  "execution-report",
+  "handover",
+  "walkthrough",
+  "audit",
+  "audit-method",
+  "template",
+  "contract",
+  "index",
+];
 const ORIGINS = ["ai", "human", "mixed"];
 const STATUSES = ["active", "draft", "archived"];
 
@@ -29,6 +44,11 @@ const FOLDER = {
   guide: "guides",
   audit: "audits",
   plan: "plans",
+  "work-package": "work-packages",
+  "execution-report": "execution-reports",
+  handover: "handovers",
+  walkthrough: "walkthroughs",
+  "audit-method": "audit-methods",
   template: "templates",
   contract: "contracts",
 };
@@ -37,6 +57,11 @@ const HEADINGS = {
   guide: "Guides",
   audit: "Audits",
   plan: "Plans",
+  "work-package": "Work packages",
+  "execution-report": "Execution reports",
+  handover: "Handovers",
+  walkthrough: "Walkthroughs",
+  "audit-method": "Audit methods",
   template: "Templates",
   contract: "Contracts",
   index: "Index",
@@ -45,15 +70,19 @@ const KEBAB = "[a-z0-9]+(?:-[a-z0-9]+)*";
 function namingError(e) {
   if (e.type === "index") return e.path === "docs/INDEX.md" ? null : "index must be docs/INDEX.md";
   const folder = FOLDER[e.type];
-  const name =
-    e.type === "audit"
-      ? `\\d{4}-\\d{2}-${KEBAB}\\.md`
-      : e.type === "contract"
-        ? `(?:README\\.md|${KEBAB}\\.(?:json|md))`
-        : `${KEBAB}\\.md`;
+  const DATE = "\\d{4}-\\d{2}-\\d{2}";
+  const PATTERNS = {
+    audit: [`\\d{4}-\\d{2}-${KEBAB}\\.md`, "YYYY-MM-<topic>.md"],
+    "work-package": [`${KEBAB}/p\\d+-wp\\d{2}-${KEBAB}\\.md`, "<plan>/pN-wpNN-<topic>.md"],
+    "execution-report": [`${DATE}-${KEBAB}\\.md`, "YYYY-MM-DD-<wp-id|audit-topic>.md"],
+    handover: [`${KEBAB}-p\\d+\\.md`, "<plan>-pN.md"],
+    walkthrough: [`${DATE}-${KEBAB}\\.md`, "YYYY-MM-DD-<topic>.md"],
+    contract: [`(?:README\\.md|${KEBAB}\\.(?:json|md))`, "<name>.(json|md)"],
+  };
+  const [name, hint] = PATTERNS[e.type] ?? [`${KEBAB}\\.md`, "<kebab-name>.md"];
   return new RegExp(`^docs/${folder}/${name}$`).test(e.path)
     ? null
-    : `path must match docs/${folder}/${e.type === "audit" ? "YYYY-MM-" : ""}<kebab-name>`;
+    : `path must match docs/${folder}/${hint}`;
 }
 
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
@@ -97,8 +126,13 @@ const lines = [
   "",
   "All project documentation lives under `docs/`; metadata lives in `docs-data/`.",
   "To add a document: create it (see `docs/templates/standard.md`), register it in",
-  "Naming: standards/<topic>.md, guides/<topic>.md, plans/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).",
   "`docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.",
+  "",
+  "Naming (lowercase kebab-case): standards/<topic>.md, guides/<topic>.md, plans/<topic>.md,",
+  "work-packages/<plan>/pN-wpNN-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,",
+  "handovers/<plan>-pN.md, walkthroughs/YYYY-MM-DD-<topic>.md, audits/YYYY-MM-<topic>.md,",
+  "audit-methods/<topic>.md. Lifecycle: plan → work package → execution report → phase handover;",
+  "audit (per audit method) → remediation execution report.",
   "",
 ];
 
