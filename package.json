@@ -24,7 +24,8 @@
     "test:db": "bash scripts/db-tests/run.sh",
     "test:coverage": "vitest run --coverage",
     "prepare": "husky || true",
-    "generate:textures": "tsx scripts/generateTexturePng.ts"
+    "generate:textures": "tsx scripts/generateTexturePng.ts",
+    "docs:index": "node scripts/docs-index.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
