@@ -79,7 +79,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
   const isMenuPassEnabled = menuPassSetting?.value === true;
   const isSubEnabled = subSetting?.value === true;
-  const menuPassPriceCents = Number(menuPassPriceSetting?.value ?? 299);
+  const menuPassPriceCents = Number(menuPassPriceSetting?.value ?? 499);
 
   // Helper to commit setting mutation
   const handleUpdateSetting = async () => {
@@ -280,7 +280,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               onClick={() => {
                 setSyncTier("home_chef");
                 setSyncCycle("monthly");
-                setSyncPriceDollars("7.99");
+                setSyncPriceDollars("9.99");
                 setSyncReason("");
                 setSyncOpen(true);
               }}
@@ -511,7 +511,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                   type="number"
                   step="0.01"
                   min="1.00"
-                  placeholder="e.g. 7.99"
+                  placeholder="e.g. 9.99"
                   value={syncPriceDollars}
                   onChange={(e) => setSyncPriceDollars(e.target.value)}
                 />

@@ -146,7 +146,7 @@ export function useMonetizationSettings(): MonetizationSettingsState {
 
   const menuPassEnabled = getBool("offers.menu_pass.enabled", true);
   const subscriptionEnabled = getBool("offers.subscription.enabled", true);
-  const menuPassPriceCents = getNumber("offers.menu_pass.price_cents", 299);
+  const menuPassPriceCents = getNumber("offers.menu_pass.price_cents", 499);
   const menuPassCurrency = getString("offers.menu_pass.currency", "USD");
   const menuPassDisplayName = getI18n("offers.menu_pass.display_name", {
     en: "À la Carte",

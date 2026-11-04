@@ -236,7 +236,7 @@ async function handleCheckoutCompleted(
         provider: "stripe",
         provider_session_id: sessionId,
         provider_payment_ref: event.data.paymentRef || null,
-        amount_cents: event.data.amountCents ?? 299,
+        amount_cents: event.data.amountCents ?? 499,
         currency: (event.data.currency ?? "usd").toUpperCase(),
         status: "paid",
         updated_at: new Date().toISOString(),
@@ -285,7 +285,7 @@ async function handleCheckoutCompleted(
         purchaseId: inserted?.[0]?.id,
       });
 
-      await tryEmitPurchaseEvent(db, metaUserId, metaMenuId, event.data.amountCents ?? 299);
+      await tryEmitPurchaseEvent(db, metaUserId, metaMenuId, event.data.amountCents ?? 499);
       return { status: "processed", purchaseId: inserted?.[0]?.id };
     }
 

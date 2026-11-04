@@ -204,7 +204,7 @@ serve(async (req) => {
         const values: Record<string, unknown> = {
           status: "paid",
           provider_payment_ref: paymentIntentId(session as unknown as SessionFacts),
-          amount_cents: session.amount_total ?? 299,
+          amount_cents: session.amount_total ?? 499,
           currency: (session.currency ?? "usd").toUpperCase(),
           menu_title_snapshot: snapshot,
           updated_at: new Date().toISOString(),

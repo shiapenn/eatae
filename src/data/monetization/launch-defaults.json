@@ -25,7 +25,7 @@
   },
   "offers.menu_pass.price_cents": {
     "type": "money_cents",
-    "value": 299,
+    "value": 499,
     "constraints": { "min": 1, "max": 100000 },
     "public": true,
     "affects": ["pricing", "checkout"],

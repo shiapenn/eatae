@@ -173,7 +173,7 @@ serve(async (req) => {
         status: "paid",
         provider_session_id: session.id,
         provider_payment_ref: paymentIntentId(session as unknown as SessionFacts),
-        amount_cents: session.amount_total ?? 299,
+        amount_cents: session.amount_total ?? 499,
         currency: (session.currency ?? "usd").toUpperCase(),
         menu_title_snapshot: purchaseTitleSnapshot(
           local.menu_title_snapshot,
@@ -229,7 +229,7 @@ serve(async (req) => {
           menuId: targetMenuId,
           appVersion: FUNCTION_VERSION,
           props: {
-            amount_cents: session.amount_total ?? 299,
+            amount_cents: session.amount_total ?? 499,
             currency: (session.currency ?? "usd").toUpperCase(),
           },
         });
