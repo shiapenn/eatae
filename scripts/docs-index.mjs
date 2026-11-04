@@ -7,7 +7,7 @@
  * - Change fields: edit docs-data/registry.schema.json AND the validation below together.
  * - Naming convention (enforced below): lowercase kebab-case files in a folder per type —
  *   standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md, plans/<topic>.md,
- *   work-packages/<plan>/pN-wpNN-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,
+ *   work-packages/<plan>/pN-wpNN[a]-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,
  *   handovers/<plan>-pN.md, walkthroughs/YYYY-MM-DD-<topic>.md, audit-methods/<topic>.md,
  *   templates/<name>.md, contracts/<name>.(json|md); docs/INDEX.md is the only root file.
  * - created_at / updated_at must be full UTC timestamps WITH time (YYYY-MM-DDTHH:MM:SSZ);
@@ -73,7 +73,7 @@ function namingError(e) {
   const DATE = "\\d{4}-\\d{2}-\\d{2}";
   const PATTERNS = {
     audit: [`\\d{4}-\\d{2}-${KEBAB}\\.md`, "YYYY-MM-<topic>.md"],
-    "work-package": [`${KEBAB}/p\\d+-wp\\d{2}-${KEBAB}\\.md`, "<plan>/pN-wpNN-<topic>.md"],
+    "work-package": [`${KEBAB}/p\\d+-wp\\d{2}[a-z]?-${KEBAB}\\.md`, "<plan>/pN-wpNN-<topic>.md"],
     "execution-report": [`${DATE}-${KEBAB}\\.md`, "YYYY-MM-DD-<wp-id|audit-topic>.md"],
     handover: [`${KEBAB}-p\\d+\\.md`, "<plan>-pN.md"],
     walkthrough: [`${DATE}-${KEBAB}\\.md`, "YYYY-MM-DD-<topic>.md"],
@@ -129,7 +129,7 @@ const lines = [
   "`docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.",
   "",
   "Naming (lowercase kebab-case): standards/<topic>.md, guides/<topic>.md, plans/<topic>.md,",
-  "work-packages/<plan>/pN-wpNN-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,",
+  "work-packages/<plan>/pN-wpNN[a]-<topic>.md, execution-reports/YYYY-MM-DD-<wp-id|topic>.md,",
   "handovers/<plan>-pN.md, walkthroughs/YYYY-MM-DD-<topic>.md, audits/YYYY-MM-<topic>.md,",
   "audit-methods/<topic>.md. Lifecycle: plan → work package → execution report → phase handover;",
   "audit (per audit method) → remediation execution report.",
