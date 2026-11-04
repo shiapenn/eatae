@@ -72,6 +72,16 @@
       "summary": "Steps and checks for switching payments from sandbox to live mode."
     },
     {
+      "path": "docs/plans/payment-architecture.md",
+      "title": "Payment architecture target design and implementation plan",
+      "type": "plan",
+      "origin": "human",
+      "status": "active",
+      "created_at": "2026-11-04T08:52:58Z",
+      "updated_at": "2026-11-04T08:52:58Z",
+      "summary": "Owner-supplied target design, solution and implementation plan for the payment provider architecture."
+    },
+    {
       "path": "docs/audits/2026-11-ui-audit.md",
       "title": "UI audit (Nov 2026)",
       "type": "audit",
