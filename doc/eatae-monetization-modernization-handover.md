@@ -337,7 +337,7 @@ Browser launch-path matrix: `src/__tests__/launchPathMatrix.test.ts` plus relate
 ### 5.3 Proving a preview is current
 
 1. Record `git rev-parse HEAD` and read `lovable build status --json`; require `in_sync=true`, matching latest/preview SHA, succeeded build. For uncommitted edits inspect automatic build diagnostics, but do not label them committed evidence.
-2. For a new product-evidence set, maintain `src/components/BuildStamp.tsx`'s `Eatae · YYYYMMDD-purpose-vN` identifier. Current source stamp is **`Eatae · 20261028-phase4-checkout-v1`**. This human stamp alone is not a commit hash and need not change for documentation-only work.
+2. Stage 9 (2026-11-04): the visible Build Stamp component was removed. The build identifier now lives only in the invisible `<meta name="build">` tag in `index.html` (format `Eatae · YYYYMMDD-purpose-vN`, current `Eatae · 20261104-phase10-stage9`); edge function `v=` markers remain in server logs. Guarded by `src/__tests__/buildMeta.test.ts`.
 3. Hard-refresh the actual preview and visually confirm the stamp before interacting. Include it and source/build SHA in each sanitized screenshot/capture. Do not intercept modules, reuse stale screenshots, or treat document edits as a new product build.
 
 ## 6. Known issues and risks
@@ -614,4 +614,3 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - `bun run verify`: 1096 passed/7 skipped, build/lint/format/guards OK. UNVERIFIED: `bun run test:db`
   — `DATABASE_URL` is unset and this sandbox's Postgres 17.11 build cannot even `initdb`
   (`$libdir/dict_snowball` missing), so no disposable cluster exists here. Commit UNVERIFIED pending sync.
-

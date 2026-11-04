@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Notification } from "@/components/ui/alert";
 import { HelmetProvider } from "react-helmet-async";
 import { AppAuraBackground } from "@/components/effects/AppAuraBackground";
-import { BuildStamp } from "@/components/BuildStamp";
 
 import Index from "./pages/Index";
 import MenuView from "./pages/MenuView";
@@ -76,7 +75,6 @@ const ErrorFallback = ({ resetError }: { resetError: () => void }) => {
 
 const App = () => (
   <>
-    <BuildStamp />
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>

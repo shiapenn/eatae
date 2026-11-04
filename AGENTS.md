@@ -21,7 +21,7 @@
 - Pending request expiry reads an operator setting in cleanup and same-ID replay; expiry refunds the claim's own week only and never depends on a scheduled cleanup to unblock retry.
 - Every account gets free-tier profile/plan/usage rows on signup, lazily on sign-in and inside generation claims; every server reader also treats a missing row as free, so absent rows can never cause unavailability.
 - Generation resume stores form/request state; auto-save and owner/shared actions use fresh server decisions, never draft/guest authority.
-- Preview watches poll with mtime invalidation; verify source stamps before evidence.
+- Preview watches poll with mtime invalidation; the build identifier is only the invisible index.html `meta name="build"` tag (never rendered text); verify it before evidence.
 - Request resume is once per mounted request; ambiguous failures retain the ID for explicit retry, and menu transport/service failures are retryable rather than reported as deleted content.
 - Location SDK loading shares one page-lifetime promise and stable callbacks; Google activation failures restore editable bilingual fallback without redirecting or reloading globals.
 - Browser-dependent regressions run only through test:browser in a Chromium-installed CI job, which starts its own Vite server (or uses APP_URL) and fails on any skipped test; default verify never launches a browser, and dependency auditing remains in that isolated job to preserve three CI jobs. Unit setup declares the React act environment and fails any test that prints an act-environment warning.
