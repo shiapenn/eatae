@@ -3,10 +3,7 @@
   "$id": "https://eatae.xyz/docs-data/registry.schema.json",
   "title": "Eatae docs registry",
   "type": "object",
-  "required": [
-    "version",
-    "entries"
-  ],
+  "required": ["version", "entries"],
   "additionalProperties": false,
   "properties": {
     "version": {
@@ -17,15 +14,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "path",
-          "title",
-          "type",
-          "origin",
-          "status",
-          "created_at",
-          "updated_at"
-        ],
+        "required": ["path", "title", "type", "origin", "status", "created_at", "updated_at"],
         "additionalProperties": false,
         "properties": {
           "path": {
@@ -56,20 +45,12 @@
           },
           "origin": {
             "type": "string",
-            "enum": [
-              "ai",
-              "human",
-              "mixed"
-            ],
+            "enum": ["ai", "human", "mixed"],
             "description": "Who produced the file: ai = agent-generated, human = uploaded/written by a person, mixed = both."
           },
           "status": {
             "type": "string",
-            "enum": [
-              "active",
-              "draft",
-              "archived"
-            ]
+            "enum": ["active", "draft", "archived"]
           },
           "created_at": {
             "type": "string",
