@@ -96,7 +96,6 @@ const PRICING_SECTIONS = [
   "pricing",
   "changePlan",
   "upgradeTriggers",
-  "upgrade",
   "paywallOffer",
   "menuPassOffer",
 ] as const;
@@ -133,7 +132,7 @@ describe("Pricing UI guard: plan numbers come only from plan data", () => {
     );
     expect(filled.changePlan.tipsHomeChefAnnualToProAnnual).toContain("{date}");
     const zhFilled = applyPlanCopy(zh, "zh");
-    expect(zhFilled.upgrade.freeMenuLimit.description).toContain(
+    expect(zhFilled.upgradeTriggers.menuLimit.description).toContain(
       String(USAGE_LIMITS.free.weeklyMenuLimit)
     );
     const leftovers = strings(filled, "en").filter(([, text]) =>

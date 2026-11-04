@@ -2,7 +2,9 @@
  * The pricing, billing and upgrade copy must never promise faster generation: no tier routes
  * requests faster (see supabase/functions/generate-menu), so the claim cannot be reinstated from
  * copy alone. To change Pro Host bullets, edit TIER_CONFIGS (src/types/subscription.ts) and the
- * mirrored keys in src/i18n/locales/{en,zh}.json; the loader fills plan numbers from planCopy. */
+ * mirrored keys in src/i18n/locales/{en,zh}.json; the loader fills plan numbers from planCopy.
+ * The dead `upgrade.*` locale section (an older duplicate of `upgradeTriggers.*`) was deleted on
+ * 2026-11-04 because nothing rendered it; keep it deleted — see the last test. */
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
