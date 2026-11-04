@@ -598,4 +598,20 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 - No tier routes generation faster (`generate-menu` runs the same model for every tier), so the claim was dropped from every rendered surface: `TIER_CONFIGS` Pro Host bullets (now four) and `featuresKeys`, `pricing.features.proHostSpeed` and the dead `changePlan.valueProp3xSpeed` keys, `billing.proHostFeatures`, `cancellation.proHostBenefits`, and the two upgrade prompts (`pdfCapacity`/`proPattern` props renumbered to three in EN/ZH and in `TRIGGER_MESSAGES` fallbacks).
 - Seed snapshot regenerated (copy keys only, nothing applied to hosted settings). New guard `src/__tests__/noGenerationSpeedClaim.test.ts` fails if the claim returns to any rendered copy surface or if value-prop keys stop resolving.
 - `bun run verify`: 1095 passed/7 skipped, build/lint/format/guards OK. Pricing page checked in the live preview in EN and ZH (1280x1800): Pro Host lists four bullets, no speed claim; published once.
-- UNVERIFIED: `bun run test:db` (sandbox Postgres lacks `dict_snowball`, so no disposable database could be created); the unused legacy `upgrade.*` locale section still contains the phrase but is rendered by nothing.
+- UNVERIFIED: `bun run test:db` (sandbox Postgres lacks `dict_snowball`, so no disposable database could be created); the unused legacy `upgrade.*` locale section still contained the phrase but was rendered by nothing — deleted the same day (below).
+
+## 2026-11-04 Dead `upgrade.*` locale section deleted
+
+- The `upgrade` section in `src/i18n/locales/{en,zh}.json` (84 strings each, an older duplicate of
+  `upgradeTriggers.*`) was rendered by nothing: no source file reads an `upgrade.*` key, only the
+  `upgradeTriggers.*` keys that `TRIGGER_MESSAGES` names. It also still held the three
+  `prop2: "Priority generation (3× speed)"` / `优先生成（3× 速度）` entries, so deleting it removes the
+  last copies of the claim from the shipped bundle.
+- `src/__tests__/billingUiConsistency.test.tsx`: `upgrade` dropped from `PRICING_SECTIONS`, and the
+  Chinese plan-placeholder assertion moved to the rendered `upgradeTriggers.menuLimit.description`.
+  `src/__tests__/noGenerationSpeedClaim.test.ts` gained a guard that `upgrade` stays absent in both
+  bundles, so the block cannot return. No component, migration, function, setting or data change.
+- `bun run verify`: 1096 passed/7 skipped, build/lint/format/guards OK. UNVERIFIED: `bun run test:db`
+  — `DATABASE_URL` is unset and this sandbox's Postgres 17.11 build cannot even `initdb`
+  (`$libdir/dict_snowball` missing), so no disposable cluster exists here. Commit UNVERIFIED pending sync.
+
