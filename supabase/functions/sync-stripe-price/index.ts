@@ -132,7 +132,7 @@ serve(async (req: Request) => {
       if (createdPriceId !== oldPriceId) {
         await stripe.prices.update(createdPriceId, { active: false }).catch(() => {});
       }
-      console.error("[SYNC-STRIPE-PRICE] settings update failed:", syncError.code);
+      console.error("[SYNC-STRIPE-PRICE] settings update failed:", syncError.code, syncError.message);
       return json({ error: "settings_update_failed" }, 500);
     }
 
