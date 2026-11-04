@@ -145,7 +145,7 @@ export default function Monetization() {
                           }
                         >
                           {index.get("offers.menu_pass.enabled")?.value === true
-                            ? `$${(Number(index.get("offers.menu_pass.price_cents")?.value ?? 299) / 100).toFixed(2)}`
+                            ? `$${(Number(index.get("offers.menu_pass.price_cents")?.value ?? 499) / 100).toFixed(2)}`
                             : t.disabled}
                         </Badge>
                       </div>

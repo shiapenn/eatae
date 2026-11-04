@@ -109,7 +109,7 @@ describe("PaywallModal", () => {
       expect(text).toContain("Unlock Full Recipes");
       expect(text).toContain("Purchase This Menu Permanently");
       expect(text).toContain("Upgrade to Home Chef");
-      expect(text).toContain("Buy Menu Pass ($2.99)");
+      expect(text).toContain("Buy Menu Pass ($4.99)");
 
       // Click Buy Menu Pass
       const buttons = Array.from(document.querySelectorAll("button"));
@@ -191,7 +191,7 @@ describe("PaywallModal", () => {
 
       const text = document.body.textContent || "";
       expect(text).toContain("Menu Pass");
-      expect(text).toContain("Buy Menu Pass ($2.99)");
+      expect(text).toContain("Buy Menu Pass ($4.99)");
       expect(text).not.toContain("Upgrade to Home Chef");
 
       const buyPassBtn = Array.from(document.querySelectorAll("button")).find((b) =>
@@ -283,7 +283,7 @@ describe("PaywallModal", () => {
 
       const text = document.body.textContent || "";
       expect(text).toContain("Menu Pass");
-      expect(text).toContain("Buy Menu Pass ($2.99)");
+      expect(text).toContain("Buy Menu Pass ($4.99)");
     });
 
     it("shows wait for reset when Pro Host reaches pdf_limit and Menu Pass is disabled", async () => {

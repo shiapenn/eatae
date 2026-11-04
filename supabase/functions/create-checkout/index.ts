@@ -180,7 +180,7 @@ serve(async (req) => {
       const priceCents =
         typeof settingsMap.get("offers.menu_pass.price_cents") === "number"
           ? (settingsMap.get("offers.menu_pass.price_cents") as number)
-          : 299;
+          : 499;
       const currency =
         typeof settingsMap.get("offers.menu_pass.currency") === "string"
           ? (settingsMap.get("offers.menu_pass.currency") as string).toLowerCase()
