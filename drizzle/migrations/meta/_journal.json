@@ -239,6 +239,13 @@
       "when": 1793761930218,
       "tag": "0033_sync_subscription_price",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793762037430,
+      "tag": "0034_allow_guided_price_sync",
+      "breakpoints": true
     }
   ]
 }
