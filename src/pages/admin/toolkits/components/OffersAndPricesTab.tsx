@@ -59,6 +59,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   // Dialog states for updating a setting
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [newValue, setNewValue] = useState<unknown>(null);
+  const [priceDraft, setPriceDraft] = useState("");
   const [reason, setReason] = useState("");
   const [overrideSubscribers, setOverrideSubscribers] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,13 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
     if (reason.trim().length < 3) {
       toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
+      return;
+    }
+    if (
+      editingKey === "offers.menu_pass.price_cents" &&
+      (typeof newValue !== "number" || newValue < 50 || newValue > 10000)
+    ) {
+      toast.error(t.validPriceRequired);
       return;
     }
 
@@ -244,6 +252,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               onClick={() => {
                 setEditingKey("offers.menu_pass.price_cents");
                 setNewValue(menuPassPriceCents);
+                setPriceDraft((menuPassPriceCents / 100).toFixed(2));
                 setReason("");
               }}
             >
@@ -396,10 +405,11 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                     step="0.01"
                     min="0.50"
                     max="100.00"
-                    value={typeof newValue === "number" ? (newValue / 100).toFixed(2) : ""}
+                    value={priceDraft}
                     onChange={(e) => {
+                      setPriceDraft(e.target.value);
                       const val = parseFloat(e.target.value);
-                      setNewValue(isNaN(val) ? 0 : Math.round(val * 100));
+                      setNewValue(isNaN(val) ? null : Math.round(val * 100));
                     }}
                   />
                 </div>
