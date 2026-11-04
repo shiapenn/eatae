@@ -1183,6 +1183,16 @@ export type Database = {
         }
       }
       set_menu_shared: { Args: { p_menu: string }; Returns: boolean }
+      sync_subscription_price: {
+        Args: {
+          p_cycle: string
+          p_new_price_cents: number
+          p_new_price_id: string
+          p_reason: string
+          p_tier: string
+        }
+        Returns: Json
+      }
       update_option: {
         Args: {
           p_expected_version: number

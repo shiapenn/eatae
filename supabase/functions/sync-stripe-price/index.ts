@@ -98,8 +98,10 @@ serve(async (req: Request) => {
         apiVersion: "2025-08-27.basil",
       });
 
+      const oldPrice = await stripe.prices.retrieve(oldPriceId);
       const newPrice = await stripe.prices.create({
         product: productId,
+        tax_behavior: oldPrice.tax_behavior ?? undefined,
         unit_amount: newPriceCents,
         currency: "usd",
         recurring: {
@@ -113,13 +115,6 @@ serve(async (req: Request) => {
       });
 
       createdPriceId = newPrice.id;
-
-      // Archive old price in Stripe
-      try {
-        await stripe.prices.update(oldPriceId, { active: false });
-      } catch (archiveErr) {
-        console.warn("[SYNC-STRIPE-PRICE] Failed to archive old price:", archiveErr);
-      }
     }
 
     // 4. Update settings and atomic history via RPC
@@ -131,8 +126,23 @@ serve(async (req: Request) => {
       p_reason: reason.trim(),
     });
 
+    const stripe = new Stripe(stripeSecretKey, { apiVersion: "2025-08-27.basil" });
     if (syncError) {
-      return json({ error: syncError.message }, 500);
+      // Settings still reference the old price: retire the unused new one, keep the old one active.
+      if (createdPriceId !== oldPriceId) {
+        await stripe.prices.update(createdPriceId, { active: false }).catch(() => {});
+      }
+      console.error("[SYNC-STRIPE-PRICE] settings update failed:", syncError.code);
+      return json({ error: "settings_update_failed" }, 500);
+    }
+
+    // Archive the old price only after settings point at the new one.
+    if (createdPriceId !== oldPriceId) {
+      try {
+        await stripe.prices.update(oldPriceId, { active: false });
+      } catch {
+        console.warn("[SYNC-STRIPE-PRICE] Failed to archive old price");
+      }
     }
 
     return json({
