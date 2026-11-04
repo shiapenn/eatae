@@ -120,7 +120,7 @@
     "upgradeForMore": "Upgrade to {tier} for more →",
     "freeFeatures": "{menus} menu generations/week • No PDF exports • Unlimited saved menus",
     "homeChefFeatures": "{menus} generations/week • {pdfs} clean PDFs/week • Unlimited saved menus",
-    "proHostFeatures": "{menus} generations/week • {pdfs} clean PDFs/week • Unlimited saved menus • 3× speed",
+    "proHostFeatures": "{menus} generations/week • {pdfs} clean PDFs/week • Unlimited saved menus",
     "menuGenerations": "Menu generations",
     "pdfExports": "PDF exports",
     "savedMenus": "Saved menus",
@@ -844,8 +844,7 @@
       "proHostMenusPerWeek": "{proHostMenus} menu generations/week",
       "proHostCleanPdfs": "{proHostPdfs} clean PDF exports/week",
       "proHostSavedMenus": "Unlimited saved menus",
-      "premiumOptions": "Premium methods & preferences",
-      "proHostSpeed": "3× generation speed"
+      "premiumOptions": "Premium methods & preferences"
     },
     "getStartedFree": "Get Started Free",
     "upgradeTo": "Upgrade to",
@@ -870,7 +869,6 @@
     "valuePropProHostMenus": "{proHostMenus} menu generations/week",
     "valuePropProHostSaved": "Unlimited saved menus",
     "valuePropProHostPdfs": "{proHostPdfs} clean PDFs/week",
-    "valueProp3xSpeed": "3× generation speed",
     "valuePropFreeMenus": "{freeMenus} menu generations/week",
     "valuePropFreeSaved": "Unlimited saved menus",
     "valuePropFreePdfs": "No PDF exports",
@@ -929,7 +927,7 @@
     },
     "refundHowTo": "To request a refund, email {{email}} with the subject “Refund Request”. Refund requests are reviewed and processed manually; cancelling never issues a refund.",
     "homeChefBenefits": "{{menus}} generations/week, Unlimited saved menus, and {{pdfs}} clean PDFs/week",
-    "proHostBenefits": "{{menus}} generations/week, Unlimited saved menus, {{pdfs}} clean PDFs/week, and 3× speed",
+    "proHostBenefits": "{{menus}} generations/week, Unlimited saved menus, and {{pdfs}} clean PDFs/week",
     "afterThatFreePlan": "After that, your account switches to {{plan}} ({{menus}} generations/week, no PDF exports, unlimited saved menus).",
     "afterThatUnlessDifferent": "After that, you'll move to the Free Plan unless you choose a different tier.",
     "allDataRemains": "All your saved menus and history will remain available.",
@@ -1019,9 +1017,8 @@
       "title": "Need More PDFs?",
       "description": "You've used {homeChefPdfs} PDF exports this week. Pro Host includes {proHostPdfs} exports per week.",
       "prop1": "{proHostPdfs} clean PDF exports per week",
-      "prop2": "Priority generation (3× speed)",
-      "prop3": "Unlimited saved menus",
-      "prop4": "Perfect for frequent entertainers",
+      "prop2": "Unlimited saved menus",
+      "prop3": "Perfect for frequent entertainers",
       "cta": "Upgrade to Pro Host"
     },
     "savedCapacity": {
@@ -1037,9 +1034,8 @@
       "title": "You're a Power User!",
       "description": "You're consistently maxing out your Home Chef limits. Upgrade to Pro Host for {proHostMenus} menu generations and {proHostPdfs} PDF exports per week.",
       "prop1": "{proHostMenus} menu generations and {proHostPdfs} PDF exports per week",
-      "prop2": "Priority generation (3× speed)",
-      "prop3": "Professional toolkit for serious entertainers",
-      "prop4": "Best value for high-volume users",
+      "prop2": "Professional toolkit for serious entertainers",
+      "prop3": "Best value for high-volume users",
       "cta": "Go Pro Host"
     },
     "proHostPdfLimit": {

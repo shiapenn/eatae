@@ -203,7 +203,6 @@ export const TRIGGER_MESSAGES = {
     descriptionKey: "upgradeTriggers.pdfCapacity.description",
     valueProps: [
       `${USAGE_LIMITS.pro_host.weeklyPdfLimit} clean PDF exports per week`,
-      "Priority generation (3× speed)",
       "Unlimited saved menus",
       "Perfect for frequent entertainers",
     ],
@@ -211,7 +210,6 @@ export const TRIGGER_MESSAGES = {
       "upgradeTriggers.pdfCapacity.prop1",
       "upgradeTriggers.pdfCapacity.prop2",
       "upgradeTriggers.pdfCapacity.prop3",
-      "upgradeTriggers.pdfCapacity.prop4",
     ],
     ctaText: "Upgrade to Pro Host",
     ctaKey: "upgradeTriggers.pdfCapacity.cta",
@@ -245,7 +243,6 @@ export const TRIGGER_MESSAGES = {
     descriptionKey: "upgradeTriggers.proPattern.description",
     valueProps: [
       `${USAGE_LIMITS.pro_host.weeklyMenuLimit} menu generations and ${USAGE_LIMITS.pro_host.weeklyPdfLimit} PDF exports per week`,
-      "Priority generation (3× speed)",
       "Professional toolkit for serious entertainers",
       "Best value for high-volume users",
     ],
@@ -253,7 +250,6 @@ export const TRIGGER_MESSAGES = {
       "upgradeTriggers.proPattern.prop1",
       "upgradeTriggers.proPattern.prop2",
       "upgradeTriggers.proPattern.prop3",
-      "upgradeTriggers.proPattern.prop4",
     ],
     ctaText: "Go Pro Host",
     ctaKey: "upgradeTriggers.proPattern.cta",
