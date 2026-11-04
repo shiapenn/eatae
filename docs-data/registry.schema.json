@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eatae.xyz/docs-data/registry.schema.json",
+  "title": "Eatae docs registry",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "title", "type", "origin", "status", "created_at", "updated_at"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^docs/",
+            "description": "Repo-relative path of the documented file."
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["standard", "guide", "audit", "template", "contract", "index"]
+          },
+          "origin": {
+            "type": "string",
+            "enum": ["ai", "human", "mixed"],
+            "description": "Who produced the file: ai = agent-generated, human = uploaded/written by a person, mixed = both."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "draft", "archived"]
+          },
+          "created_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+            "description": "Full UTC timestamp (date AND time), e.g. 2026-11-04T08:32:13Z. Date-only values are invalid."
+          },
+          "updated_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+          },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  }
+}

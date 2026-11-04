@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "path": "docs/INDEX.md",
+      "title": "Docs index",
+      "type": "index",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Generated index of all registered docs. Do not edit by hand; run `bun run docs:index`."
+    },
+    {
+      "path": "docs/ui-standards.md",
+      "title": "UI standards",
+      "type": "standard",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Shared controls, tokens, motion, skeleton and copy rules for the app UI."
+    },
+    {
+      "path": "docs/notification-standard.md",
+      "title": "Notification standard",
+      "type": "standard",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "When to use notifications vs neutral empty states; Sonner-only mounting."
+    },
+    {
+      "path": "docs/page-loading-standard.md",
+      "title": "Page loading standard",
+      "type": "standard",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Shared loading gate, skeletons, retries, timeouts, cache and prefetch rules."
+    },
+    {
+      "path": "docs/auth-account-status-disclosure.md",
+      "title": "Auth account-status disclosure",
+      "type": "standard",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Accepted disclosure trade-offs for the email-status auth flow."
+    },
+    {
+      "path": "docs/prelaunch-audit-exceptions.md",
+      "title": "Pre-launch audit exceptions",
+      "type": "audit",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Documented exceptions accepted during the pre-launch audit."
+    },
+    {
+      "path": "docs/stripe-go-live.md",
+      "title": "Stripe go-live checklist",
+      "type": "guide",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Steps and checks for switching payments from sandbox to live mode."
+    },
+    {
+      "path": "docs/audit/ui-audit-2026-11.md",
+      "title": "UI audit (Nov 2026)",
+      "type": "audit",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Platform UI audit: coverage, findings F-01-F-09, metrics and decisions."
+    },
+    {
+      "path": "docs/audit/ui-consolidation-2026-11.md",
+      "title": "UI consolidation audit (Nov 2026)",
+      "type": "audit",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Style consolidation sweep: findings C-01-C-11 and resolutions."
+    },
+    {
+      "path": "docs/audit/zh-equipment-review.md",
+      "title": "Chinese equipment terminology review",
+      "type": "audit",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Review of Chinese equipment wording in localized copy."
+    },
+    {
+      "path": "docs/templates/standard.md",
+      "title": "Standard document template",
+      "type": "template",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Copy this template when adding a new standard, guide or audit doc, then register it in docs-data/registry.json."
+    },
+    {
+      "path": "docs/contracts/README.md",
+      "title": "Contracts folder",
+      "type": "contract",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Home for machine-readable contracts (JSON) between layers, e.g. edge-function payloads."
+    }
+  ]
+}
