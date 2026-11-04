@@ -194,7 +194,7 @@ export default function OptionsToolkit() {
   };
 
   const handleSaveCap = async () => {
-    if (!query.data?.capSetting || capReason.trim().length < 3) return;
+    if (!query.data?.capSetting || capReason.trim().length < 3 || newCap === "") return;
     setSaving(true);
     try {
       const { error } = await supabase.rpc("update_setting", {
@@ -234,7 +234,7 @@ export default function OptionsToolkit() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setNewCap(cap);
+                setNewCap(String(cap));
                 setCapReason("");
                 setEditingCap(true);
               }}
