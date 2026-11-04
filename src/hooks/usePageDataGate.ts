@@ -1,4 +1,4 @@
-/** ## Modification Guide: see docs/page-loading-standard.md. One reveal per page identity;
+/** ## Modification Guide: see docs/standards/page-loading.md. One reveal per page identity;
  * late secondary results stay in their reserved error slot until explicit retry. */
 import { useEffect, useRef, useState } from "react";
 import { PAGE_DATA_TIMEOUT_MS, BILLING_RECOVERY_TIMEOUT_MS } from "@/lib/pageData";

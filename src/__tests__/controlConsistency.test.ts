@@ -1,5 +1,5 @@
 /**
- * Guards the canonical control rules from docs/ui-standards.md:
+ * Guards the canonical control rules from docs/standards/ui.md:
  * - secondary (outline) border is border-input and never changes on hover/focus/active;
  * - controls never animate border-color/box-shadow or use transition-all;
  * - every animation stops or slows under prefers-reduced-motion.

@@ -12,7 +12,7 @@
       "summary": "Generated index of all registered docs. Do not edit by hand; run `bun run docs:index`."
     },
     {
-      "path": "docs/ui-standards.md",
+      "path": "docs/standards/ui.md",
       "title": "UI standards",
       "type": "standard",
       "origin": "ai",
@@ -22,7 +22,7 @@
       "summary": "Shared controls, tokens, motion, skeleton and copy rules for the app UI."
     },
     {
-      "path": "docs/notification-standard.md",
+      "path": "docs/standards/notifications.md",
       "title": "Notification standard",
       "type": "standard",
       "origin": "ai",
@@ -32,7 +32,7 @@
       "summary": "When to use notifications vs neutral empty states; Sonner-only mounting."
     },
     {
-      "path": "docs/page-loading-standard.md",
+      "path": "docs/standards/page-loading.md",
       "title": "Page loading standard",
       "type": "standard",
       "origin": "ai",
@@ -42,7 +42,7 @@
       "summary": "Shared loading gate, skeletons, retries, timeouts, cache and prefetch rules."
     },
     {
-      "path": "docs/auth-account-status-disclosure.md",
+      "path": "docs/standards/auth-account-status-disclosure.md",
       "title": "Auth account-status disclosure",
       "type": "standard",
       "origin": "ai",
@@ -52,7 +52,7 @@
       "summary": "Accepted disclosure trade-offs for the email-status auth flow."
     },
     {
-      "path": "docs/prelaunch-audit-exceptions.md",
+      "path": "docs/audits/2026-11-prelaunch-exceptions.md",
       "title": "Pre-launch audit exceptions",
       "type": "audit",
       "origin": "ai",
@@ -62,7 +62,7 @@
       "summary": "Documented exceptions accepted during the pre-launch audit."
     },
     {
-      "path": "docs/stripe-go-live.md",
+      "path": "docs/guides/stripe-go-live.md",
       "title": "Stripe go-live checklist",
       "type": "guide",
       "origin": "ai",
@@ -72,7 +72,7 @@
       "summary": "Steps and checks for switching payments from sandbox to live mode."
     },
     {
-      "path": "docs/audit/ui-audit-2026-11.md",
+      "path": "docs/audits/2026-11-ui-audit.md",
       "title": "UI audit (Nov 2026)",
       "type": "audit",
       "origin": "ai",
@@ -82,7 +82,7 @@
       "summary": "Platform UI audit: coverage, findings F-01-F-09, metrics and decisions."
     },
     {
-      "path": "docs/audit/ui-consolidation-2026-11.md",
+      "path": "docs/audits/2026-11-ui-consolidation.md",
       "title": "UI consolidation audit (Nov 2026)",
       "type": "audit",
       "origin": "ai",
@@ -92,7 +92,7 @@
       "summary": "Style consolidation sweep: findings C-01-C-11 and resolutions."
     },
     {
-      "path": "docs/audit/zh-equipment-review.md",
+      "path": "docs/audits/2026-11-zh-equipment-review.md",
       "title": "Chinese equipment terminology review",
       "type": "audit",
       "origin": "ai",

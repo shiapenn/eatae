@@ -2,7 +2,7 @@
 
 Note: the earlier diagnostic body of this file was never saved in the repository; this file
 records the C-01 to C-11 repair status and the census after the repair (2 Nov 2026).
-Standards now live in `docs/ui-standards.md`.
+Standards now live in `docs/standards/ui.md`.
 
 ## Status
 
