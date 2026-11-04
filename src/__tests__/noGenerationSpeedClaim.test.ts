@@ -22,11 +22,13 @@ function collectStrings(node: unknown, path: string, out: [string, string][]) {
 }
 
 function lookup(root: unknown, key: string): unknown {
-  return key.split(".").reduce<unknown>(
-    (value, part) =>
-      value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined,
-    root
-  );
+  return key
+    .split(".")
+    .reduce<unknown>(
+      (value, part) =>
+        value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined,
+      root
+    );
 }
 
 describe("no unsupported generation-speed claim", () => {
