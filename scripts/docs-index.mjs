@@ -6,8 +6,8 @@
  * - Add a doc: append an entry to docs-data/registry.json, then run `bun run docs:index`.
  * - Change fields: edit docs-data/registry.schema.json AND the validation below together.
  * - Naming convention (enforced below): lowercase kebab-case files in a folder per type —
- *   standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md, templates/<name>.md,
- *   contracts/<name>.(json|md); docs/INDEX.md is the only root file.
+ *   standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md, plans/<topic>.md,
+ *   templates/<name>.md, contracts/<name>.(json|md); docs/INDEX.md is the only root file.
  * - created_at / updated_at must be full UTC timestamps WITH time (YYYY-MM-DDTHH:MM:SSZ);
  *   date-only values are rejected on purpose.
  */
@@ -20,7 +20,7 @@ const registryPath = join(root, "docs-data", "registry.json");
 const indexPath = join(root, "docs", "INDEX.md");
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const TYPES = ["standard", "guide", "audit", "template", "contract", "index"];
+const TYPES = ["standard", "guide", "audit", "plan", "template", "contract", "index"];
 const ORIGINS = ["ai", "human", "mixed"];
 const STATUSES = ["active", "draft", "archived"];
 
@@ -28,6 +28,7 @@ const FOLDER = {
   standard: "standards",
   guide: "guides",
   audit: "audits",
+  plan: "plans",
   template: "templates",
   contract: "contracts",
 };
@@ -35,6 +36,7 @@ const HEADINGS = {
   standard: "Standards",
   guide: "Guides",
   audit: "Audits",
+  plan: "Plans",
   template: "Templates",
   contract: "Contracts",
   index: "Index",
@@ -95,7 +97,7 @@ const lines = [
   "",
   "All project documentation lives under `docs/`; metadata lives in `docs-data/`.",
   "To add a document: create it (see `docs/templates/standard.md`), register it in",
-  "Naming: standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).",
+  "Naming: standards/<topic>.md, guides/<topic>.md, plans/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).",
   "`docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.",
   "",
 ];
