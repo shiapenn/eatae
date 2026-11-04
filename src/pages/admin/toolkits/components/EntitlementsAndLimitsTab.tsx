@@ -46,7 +46,7 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
   const t = useAdminLanguage();
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [newValue, setNewValue] = useState<number>(0);
+  const [newValue, setNewValue] = useState<string>("0");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -57,6 +57,10 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
     const current = index.get(editingKey);
     if (!current) return;
 
+    if (newValue === "" || !Number.isInteger(Number(newValue))) {
+      toast.error(t.validPriceRequired);
+      return;
+    }
     if (reason.trim().length < 3) {
       toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
       return;
@@ -66,7 +70,7 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
     try {
       const { error } = await supabase.rpc("update_setting", {
         p_key: editingKey,
-        p_new_value: newValue as never,
+        p_new_value: Number(newValue) as never,
         p_expected_version: current.version,
         p_reason: reason.trim(),
         p_override_subscribers: false,
@@ -88,7 +92,7 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
 
   const openEditor = (key: string, currentVal: number) => {
     setEditingKey(key);
-    setNewValue(currentVal);
+    setNewValue(String(currentVal));
     setReason("");
   };
 
@@ -303,7 +307,8 @@ export function EntitlementsAndLimitsTab({ index, onRefresh }: EntitlementsAndLi
                 min="0"
                 max="1000000"
                 value={newValue}
-                onChange={(e) => setNewValue(parseInt(e.target.value) || 0)}
+                inputMode="numeric"
+                onChange={(e) => setNewValue(e.target.value.replace(/\D/g, ""))}
               />
             </div>
 
