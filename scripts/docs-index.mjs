@@ -39,7 +39,10 @@ for (const [i, e] of registry.entries.entries()) {
       errors.push(`${where}: ${key} must be a full UTC timestamp with time, got "${e[key]}"`);
     }
   }
-  if (e.path && !existsSync(join(root, e.path))) errors.push(`${where}: file does not exist`);
+  // docs/INDEX.md is this script's output, so it may not exist on the first run.
+  if (e.path && e.path !== "docs/INDEX.md" && !existsSync(join(root, e.path))) {
+    errors.push(`${where}: file does not exist`);
+  }
 }
 
 if (errors.length > 0) {
