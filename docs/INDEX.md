@@ -4,7 +4,7 @@
 
 All project documentation lives under `docs/`; metadata lives in `docs-data/`.
 To add a document: create it (see `docs/templates/standard.md`), register it in
-Naming: standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).
+Naming: standards/<topic>.md, guides/<topic>.md, plans/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).
 `docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.
 
 ## Standards
@@ -30,6 +30,12 @@ Naming: standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md (lowe
 | [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md)                         | UI audit (Nov 2026)                  | ai     | active | 2026-11-04T08:32:13Z |
 | [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md)         | UI consolidation audit (Nov 2026)    | ai     | active | 2026-11-04T08:32:13Z |
 | [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md)   | Chinese equipment terminology review | ai     | active | 2026-11-04T08:32:13Z |
+
+## Plans
+
+| Document                                                       | Title                                                      | Origin | Status | Updated              |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ------ | -------------------- |
+| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | human  | active | 2026-11-04T08:52:58Z |
 
 ## Templates
 

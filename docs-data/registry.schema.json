@@ -22,7 +22,7 @@
           "title": { "type": "string", "minLength": 1 },
           "type": {
             "type": "string",
-            "enum": ["standard", "guide", "audit", "template", "contract", "index"]
+            "enum": ["standard", "guide", "audit", "plan", "template", "contract", "index"]
           },
           "origin": {
             "type": "string",
