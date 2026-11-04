@@ -232,6 +232,13 @@
       "when": 1793681546163,
       "tag": "0032_stage7b_pre_wipe_backup",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793761930218,
+      "tag": "0033_sync_subscription_price",
+      "breakpoints": true
     }
   ]
 }
