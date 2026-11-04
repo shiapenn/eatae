@@ -71,7 +71,9 @@ for (const type of TYPES) {
   lines.push("| Document | Title | Origin | Status | Updated |");
   lines.push("| --- | --- | --- | --- | --- |");
   for (const e of entries) {
-    lines.push(`| [${e.path.replace(/^docs\//, "")}](${e.path.replace(/^docs\//, "")}) | ${e.title} | ${e.origin} | ${e.status} | ${e.updated_at} |`);
+    lines.push(
+      `| [${e.path.replace(/^docs\//, "")}](${e.path.replace(/^docs\//, "")}) | ${e.title} | ${e.origin} | ${e.status} | ${e.updated_at} |`
+    );
   }
   lines.push("");
 }
