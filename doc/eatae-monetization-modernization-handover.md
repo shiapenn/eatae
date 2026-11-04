@@ -592,3 +592,10 @@ Commits below are repository milestone evidence, not claims of acceptance or dep
 ## 2026-11-02 UI consolidation (C-01–C-11)
 
 - Frontend only: canonical outline border (`border-input`), breathing removed, motion tokens, shared chips, layout-sourced skeletons (menu, library, admin), sentence-case EN labels and "Log in". Unit 1020 passed/7 skipped; DB 237 checks; published once. Settings-backed pricing/upgrade labels keep title case until a live settings update. Commit UNVERIFIED pending sync.
+
+## 2026-11-04 "3× generation speed" claim removed
+
+- No tier routes generation faster (`generate-menu` runs the same model for every tier), so the claim was dropped from every rendered surface: `TIER_CONFIGS` Pro Host bullets (now four) and `featuresKeys`, `pricing.features.proHostSpeed` and the dead `changePlan.valueProp3xSpeed` keys, `billing.proHostFeatures`, `cancellation.proHostBenefits`, and the two upgrade prompts (`pdfCapacity`/`proPattern` props renumbered to three in EN/ZH and in `TRIGGER_MESSAGES` fallbacks).
+- Seed snapshot regenerated (copy keys only, nothing applied to hosted settings). New guard `src/__tests__/noGenerationSpeedClaim.test.ts` fails if the claim returns to any rendered copy surface or if value-prop keys stop resolving.
+- `bun run verify`: 1095 passed/7 skipped, build/lint/format/guards OK. Pricing page checked in the live preview in EN and ZH (1280x1800): Pro Host lists four bullets, no speed claim; published once.
+- UNVERIFIED: `bun run test:db` (sandbox Postgres lacks `dict_snowball`, so no disposable database could be created); the unused legacy `upgrade.*` locale section still contains the phrase but is rendered by nothing.
