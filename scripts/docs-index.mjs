@@ -5,6 +5,9 @@
  * Modification guide:
  * - Add a doc: append an entry to docs-data/registry.json, then run `bun run docs:index`.
  * - Change fields: edit docs-data/registry.schema.json AND the validation below together.
+ * - Naming convention (enforced below): lowercase kebab-case files in a folder per type —
+ *   standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md, templates/<name>.md,
+ *   contracts/<name>.(json|md); docs/INDEX.md is the only root file.
  * - created_at / updated_at must be full UTC timestamps WITH time (YYYY-MM-DDTHH:MM:SSZ);
  *   date-only values are rejected on purpose.
  */
@@ -21,6 +24,16 @@ const TYPES = ["standard", "guide", "audit", "template", "contract", "index"];
 const ORIGINS = ["ai", "human", "mixed"];
 const STATUSES = ["active", "draft", "archived"];
 
+const FOLDER = { standard: "standards", guide: "guides", audit: "audits", template: "templates", contract: "contracts" };
+const HEADINGS = { standard: "Standards", guide: "Guides", audit: "Audits", template: "Templates", contract: "Contracts", index: "Index" };
+const KEBAB = "[a-z0-9]+(?:-[a-z0-9]+)*";
+function namingError(e) {
+  if (e.type === "index") return e.path === "docs/INDEX.md" ? null : "index must be docs/INDEX.md";
+  const folder = FOLDER[e.type];
+  const name = e.type === "audit" ? `\\d{4}-\\d{2}-${KEBAB}\\.md` : e.type === "contract" ? `(?:README\\.md|${KEBAB}\\.(?:json|md))` : `${KEBAB}\\.md`;
+  return new RegExp(`^docs/${folder}/${name}$`).test(e.path) ? null : `path must match docs/${folder}/${e.type === "audit" ? "YYYY-MM-" : ""}<kebab-name>`;
+}
+
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
 const errors = [];
 const seen = new Set();
@@ -30,6 +43,8 @@ for (const [i, e] of registry.entries.entries()) {
   if (!e.path?.startsWith("docs/")) errors.push(`${where}: path must start with docs/`);
   if (seen.has(e.path)) errors.push(`${where}: duplicate path`);
   seen.add(e.path);
+  const naming = e.type && namingError(e);
+  if (naming) errors.push(`${where}: ${naming}`);
   if (!e.title) errors.push(`${where}: missing title`);
   if (!TYPES.includes(e.type)) errors.push(`${where}: bad type "${e.type}"`);
   if (!ORIGINS.includes(e.origin)) errors.push(`${where}: bad origin "${e.origin}"`);
@@ -60,6 +75,7 @@ const lines = [
   "",
   "All project documentation lives under `docs/`; metadata lives in `docs-data/`.",
   "To add a document: create it (see `docs/templates/standard.md`), register it in",
+  "Naming: standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).",
   "`docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.",
   "",
 ];
@@ -67,7 +83,7 @@ const lines = [
 for (const type of TYPES) {
   const entries = byType.get(type);
   if (entries.length === 0) continue;
-  lines.push(`## ${type[0].toUpperCase()}${type.slice(1)}s`, "");
+  lines.push(`## ${HEADINGS[type]}`, "");
   lines.push("| Document | Title | Origin | Status | Updated |");
   lines.push("| --- | --- | --- | --- | --- |");
   for (const e of entries) {

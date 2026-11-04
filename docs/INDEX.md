@@ -4,31 +4,32 @@
 
 All project documentation lives under `docs/`; metadata lives in `docs-data/`.
 To add a document: create it (see `docs/templates/standard.md`), register it in
+Naming: standards/<topic>.md, guides/<topic>.md, audits/YYYY-MM-<topic>.md (lowercase kebab-case).
 `docs-data/registry.json` with full UTC timestamps (date and time), then run `bun run docs:index`.
 
 ## Standards
 
 | Document | Title | Origin | Status | Updated |
 | --- | --- | --- | --- | --- |
-| [ui-standards.md](ui-standards.md) | UI standards | ai | active | 2026-11-04T08:32:13Z |
-| [notification-standard.md](notification-standard.md) | Notification standard | ai | active | 2026-11-04T08:32:13Z |
-| [page-loading-standard.md](page-loading-standard.md) | Page loading standard | ai | active | 2026-11-04T08:32:13Z |
-| [auth-account-status-disclosure.md](auth-account-status-disclosure.md) | Auth account-status disclosure | ai | active | 2026-11-04T08:32:13Z |
+| [standards/ui.md](standards/ui.md) | UI standards | ai | active | 2026-11-04T08:32:13Z |
+| [standards/notifications.md](standards/notifications.md) | Notification standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/page-loading.md](standards/page-loading.md) | Page loading standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/auth-account-status-disclosure.md](standards/auth-account-status-disclosure.md) | Auth account-status disclosure | ai | active | 2026-11-04T08:32:13Z |
 
 ## Guides
 
 | Document | Title | Origin | Status | Updated |
 | --- | --- | --- | --- | --- |
-| [stripe-go-live.md](stripe-go-live.md) | Stripe go-live checklist | ai | active | 2026-11-04T08:32:13Z |
+| [guides/stripe-go-live.md](guides/stripe-go-live.md) | Stripe go-live checklist | ai | active | 2026-11-04T08:32:13Z |
 
 ## Audits
 
 | Document | Title | Origin | Status | Updated |
 | --- | --- | --- | --- | --- |
-| [prelaunch-audit-exceptions.md](prelaunch-audit-exceptions.md) | Pre-launch audit exceptions | ai | active | 2026-11-04T08:32:13Z |
-| [audit/ui-audit-2026-11.md](audit/ui-audit-2026-11.md) | UI audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
-| [audit/ui-consolidation-2026-11.md](audit/ui-consolidation-2026-11.md) | UI consolidation audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
-| [audit/zh-equipment-review.md](audit/zh-equipment-review.md) | Chinese equipment terminology review | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-prelaunch-exceptions.md](audits/2026-11-prelaunch-exceptions.md) | Pre-launch audit exceptions | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md) | UI audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md) | UI consolidation audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md) | Chinese equipment terminology review | ai | active | 2026-11-04T08:32:13Z |
 
 ## Templates
 
@@ -42,7 +43,7 @@ To add a document: create it (see `docs/templates/standard.md`), register it in
 | --- | --- | --- | --- | --- |
 | [contracts/README.md](contracts/README.md) | Contracts folder | ai | active | 2026-11-04T08:32:13Z |
 
-## Indexs
+## Index
 
 | Document | Title | Origin | Status | Updated |
 | --- | --- | --- | --- | --- |
