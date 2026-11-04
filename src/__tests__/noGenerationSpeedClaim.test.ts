@@ -74,4 +74,15 @@ describe("no unsupported generation-speed claim", () => {
       }
     }
   });
+
+  it("the unrendered legacy upgrade copy block stays deleted", () => {
+    for (const [locale, bundle] of [
+      ["en", en],
+      ["zh", zh],
+    ] as const)
+      expect(
+        (bundle as Record<string, unknown>).upgrade,
+        `${locale}.upgrade must stay deleted; add copy to upgradeTriggers instead`
+      ).toBeUndefined();
+  });
 });
