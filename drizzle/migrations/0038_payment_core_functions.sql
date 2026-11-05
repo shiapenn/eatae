@@ -230,7 +230,7 @@ BEGIN
           IF v_existing_payment.kind = 'menu_pass' AND v_menu_id IS NOT NULL THEN
             INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
             VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_existing_payment.id)
-            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active'
+            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
             DO UPDATE SET status = 'active', updated_at = now();
           END IF;
         END IF;
@@ -250,7 +250,7 @@ BEGIN
           IF v_menu_id IS NOT NULL THEN
             INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
             VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_ent_id)
-            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active'
+            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
             DO UPDATE SET status = 'active', updated_at = now();
           END IF;
         END IF;
