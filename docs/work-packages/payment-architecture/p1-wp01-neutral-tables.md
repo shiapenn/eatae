@@ -12,19 +12,19 @@ Author the additive migrations creating the neutral payment schema beside the le
 
 ## Tasks
 
-- [ ] **File 1 (pipeline probe — `0035_payment_providers_probe.sql`):** Create **only** `payment_providers` (`provider` PK, `display_name`, `mode` (`sandbox`|`live`), `enabled boolean not null default false`, `retired boolean not null default false`, `capabilities text[]`, `public_config jsonb`, timestamps), check constraints, `ENABLE ROW LEVEL SECURITY`, grants (`service_role` all; no `anon` or `authenticated` direct table grants), and RLS policy. Contains zero data statements.
-- [ ] **File 2 (`0036_payment_neutral_tables.sql`):** Create `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`.
-- [ ] `payment_events` includes `livemode boolean not null`, `followups jsonb not null default '[]'`, status (`received|processed|ignored|failed|dead`), dedupe key unique per provider, raw payload with retention timestamp.
-- [ ] Foreign keys, partial unique indexes (one live subscription per user; one paid pass per menu), check constraints (integer cents, ISO currency).
-- [ ] For each table in the same file: CREATE, REVOKE/GRANT (`service_role` all; `authenticated` SELECT only where an owner-read policy exists: `payments`, `billing_subscriptions`, `entitlements`, `payment_customers`; no `anon`), ENABLE RLS, owner-read policies (`auth.uid() = user_id`).
-- [ ] Add deprecation `COMMENT ON TABLE` statements to `subscriptions`, `subscription_starts`, `subscription_refunds`, `menu_purchases`.
-- [ ] Register both migration files in `drizzle/migrations/meta/_journal.json` so `checkMigrationNames.ts` and `scripts/db-tests/replay.sh` replay them in order.
+- [x] **File 1 (pipeline probe — `0035_payment_providers_probe.sql`):** Create **only** `payment_providers` (`provider` PK, `display_name`, `mode` (`sandbox`|`live`), `enabled boolean not null default false`, `retired boolean not null default false`, `capabilities text[]`, `public_config jsonb`, timestamps), check constraints, `ENABLE ROW LEVEL SECURITY`, grants (`service_role` all; no `anon` or `authenticated` direct table grants), and RLS policy. Contains zero data statements.
+- [x] **File 2 (`0036_payment_neutral_tables.sql`):** Create `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`.
+- [x] `payment_events` includes `livemode boolean not null`, `followups jsonb not null default '[]'`, status (`received|processed|ignored|failed|dead`), dedupe key unique per provider, raw payload with retention timestamp.
+- [x] Foreign keys, partial unique indexes (one live subscription per user; one paid pass per menu), check constraints (integer cents, ISO currency).
+- [x] For each table in the same file: CREATE, REVOKE/GRANT (`service_role` all; `authenticated` SELECT only where an owner-read policy exists: `payments`, `billing_subscriptions`, `entitlements`, `payment_customers`; no `anon`), ENABLE RLS, owner-read policies (`auth.uid() = user_id`).
+- [x] Add deprecation `COMMENT ON TABLE` statements to `subscriptions`, `subscription_starts`, `subscription_refunds`, `menu_purchases`.
+- [x] Register both migration files in `drizzle/migrations/meta/_journal.json` so `checkMigrationNames.ts` and `scripts/db-tests/replay.sh` replay them in order.
 
 ## Exit gate
 
 - [ ] Migrations replay cleanly on disposable Postgres in CI (`database-safeguards` job) after all existing migrations (no local Postgres on development machine)
-- [ ] RLS read-isolation tests written (run in CI `database-safeguards` and P1-WP05)
-- [ ] No drops, renames, type changes, data statements, or NOT NULL without default on existing tables
+- [x] RLS read-isolation tests written (`scripts/db-tests/payment-neutral-tables.sql`, wired into `scripts/db-tests/run.sh`)
+- [x] No drops, renames, type changes, data statements, or NOT NULL without default on existing tables
 
 ## Manual Lovable actions
 
