@@ -28,7 +28,7 @@ Port the existing safety triggers to the neutral tables and prove legacy trigger
 
 ## Manual Lovable actions
 
-- **Phase 1 batch rule.** This WP authors migration files only (`0037_payment_safety_triggers.sql`). They stay as separate ordered files and are applied together in one Lovable run in P1-WP05 (after the `0035` pipeline probe). Do not ask Lovable to apply them individually.
+- **Phase 1 batch rule.** This WP authors migration files only (`0037_payment_safety_triggers.sql`). They stay as separate ordered files and are applied together in one Lovable Drizzle Kit run in P1-WP05 (DL14). Do not ask Lovable to apply them individually.
 
 ## Actors
 
