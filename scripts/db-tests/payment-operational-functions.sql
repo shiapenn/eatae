@@ -256,8 +256,8 @@ SELECT t.ok(
 );
 
 SELECT t.ok(
-  (SELECT user_id IS NULL AND status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_user2_ledger'),
-  'delete_payment_records_for retains paid ledger payment row and anonymizes user_id'
+  (SELECT status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_user2_ledger'),
+  'delete_payment_records_for retains paid ledger payment row for accounting'
 );
 
 -- Test 9: Permission checks on operational functions

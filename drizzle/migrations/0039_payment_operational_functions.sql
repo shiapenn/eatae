@@ -452,13 +452,8 @@ BEGIN
    WHERE user_id = p_user_id
      AND status = 'active';
 
-  -- 3. Anonymize user reference on subscriptions and payments (ledger retention)
+  -- 3. Anonymize user reference on subscriptions; ledger payments are kept intact for accounting
   UPDATE public.billing_subscriptions
-     SET user_id = NULL,
-         updated_at = now()
-   WHERE user_id = p_user_id;
-
-  UPDATE public.payments
      SET user_id = NULL,
          updated_at = now()
    WHERE user_id = p_user_id;
