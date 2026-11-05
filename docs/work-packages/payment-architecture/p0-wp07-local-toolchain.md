@@ -1,21 +1,34 @@
-# P0-WP07 — Spike E: local test stack
+# P0-WP07 — Spike E: local toolchain
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.25 days
 - **Status:** todo
 - **Gate type:** automated
+- **Actor:** Antigravity
 
 ## Goal
 
-Run `bun run verify` and `bun run test:db` on a clean checkout.
+Prove the local test stack runs on a clean checkout on the engineer's machine.
 
-## Acceptance criteria
+## Tasks
 
-- [ ] Local test stack green on a clean checkout
+- [ ] Clean clone; `bun install`; `bun run verify`; `bun run test:db` against a disposable Postgres; `deno test supabase/functions/`.
+- [ ] Record versions and any missing system component with its fix.
 
-## Manual Lovable steps
+## Exit gate
 
-none
+- [ ] All four commands green on a clean checkout
+- [ ] Versions and fixes recorded
+
+## Manual Lovable actions
+
+- None.
+
+## Actors
+
+- **Antigravity** — code, tests, local runs (external IDE, merged through GitHub pull requests).
+- **Lovable** — apply migration, deploy functions, add secrets, publish. Pushing to GitHub does none of these.
+- **Owner** — provider dashboards, accounts, legal decisions and sign-offs.
 
 ## Completion
 
