@@ -59,7 +59,7 @@ BEGIN
     COALESCE(p_normalized, '{}'::jsonb),
     now() + interval '90 days'
   )
-  ON CONFLICT (provider, livemode, provider_event_id) DO NOTHING
+  ON CONFLICT (provider, provider_event_id) DO NOTHING
   RETURNING id, status INTO v_event_id, v_status;
 
   IF FOUND THEN
@@ -69,7 +69,6 @@ BEGIN
     SELECT id, status INTO v_event_id, v_status
       FROM public.payment_events
      WHERE provider = p_provider
-       AND livemode = COALESCE(p_livemode, false)
        AND provider_event_id = p_provider_event_id;
     v_inserted := false;
   END IF;
