@@ -246,6 +246,20 @@
       "when": 1793762037430,
       "tag": "0034_allow_guided_price_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793860000001,
+      "tag": "0035_payment_providers_probe",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793860000002,
+      "tag": "0036_payment_neutral_tables",
+      "breakpoints": true
     }
   ]
 }
