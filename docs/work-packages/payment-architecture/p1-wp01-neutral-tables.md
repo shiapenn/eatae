@@ -2,32 +2,33 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P0-WP01 · **Estimate:** 1.5 days
-- **Status:** todo
+- **Status:** in-progress
 - **Gate type:** automated
-- **Actor:** Antigravity
+- **Actor:** Antigravity (migrations & tests), Lovable (apply File 1 probe)
 
 ## Goal
 
-Author the additive migration creating the neutral payment schema beside the legacy tables, unused by the app.
+Author the additive migrations creating the neutral payment schema beside the legacy tables, unused by the app, split into ordered files so File 1 (`payment_providers` only) serves as the hosted migration pipeline probe.
 
 ## Tasks
 
-- [ ] Create `payment_providers` (`id`, `mode` sandbox|live, `enabled boolean default false`, `retired boolean default false`, capabilities), `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`.
+- [ ] **File 1 (pipeline probe — `0035_payment_providers_probe.sql`):** Create **only** `payment_providers` (`provider` PK, `display_name`, `mode` (`sandbox`|`live`), `enabled boolean not null default false`, `retired boolean not null default false`, `capabilities text[]`, `public_config jsonb`, timestamps), check constraints, `ENABLE ROW LEVEL SECURITY`, grants (`service_role` all; no `anon` or `authenticated` direct table grants), and RLS policy. Contains zero data statements.
+- [ ] **File 2 (`0036_payment_neutral_tables.sql`):** Create `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`.
 - [ ] `payment_events` includes `livemode boolean not null`, `followups jsonb not null default '[]'`, status (`received|processed|ignored|failed|dead`), dedupe key unique per provider, raw payload with retention timestamp.
 - [ ] Foreign keys, partial unique indexes (one live subscription per user; one paid pass per menu), check constraints (integer cents, ISO currency).
-- [ ] For each table in the same file: CREATE, GRANT (service_role all; authenticated SELECT only where an owner-read policy exists; no anon), ENABLE RLS, policies.
-- [ ] Add deprecation comments to `subscriptions`, `subscription_starts`, `subscription_refunds`, `menu_purchases`.
-- [ ] Timestamp the file so it orders first in the Phase 1 set.
+- [ ] For each table in the same file: CREATE, REVOKE/GRANT (`service_role` all; `authenticated` SELECT only where an owner-read policy exists: `payments`, `billing_subscriptions`, `entitlements`, `payment_customers`; no `anon`), ENABLE RLS, owner-read policies (`auth.uid() = user_id`).
+- [ ] Add deprecation `COMMENT ON TABLE` statements to `subscriptions`, `subscription_starts`, `subscription_refunds`, `menu_purchases`.
+- [ ] Register both migration files in `drizzle/migrations/meta/_journal.json` so `checkMigrationNames.ts` and `scripts/db-tests/replay.sh` replay them in order.
 
 ## Exit gate
 
-- [ ] Migration replays cleanly on a disposable Postgres after all existing migrations
-- [ ] RLS read-isolation tests written (run in P1-WP05)
-- [ ] No drops, renames, type changes or NOT NULL without default on existing tables
+- [ ] Migrations replay cleanly on disposable Postgres in CI (`database-safeguards` job) after all existing migrations (no local Postgres on development machine)
+- [ ] RLS read-isolation tests written (run in CI `database-safeguards` and P1-WP05)
+- [ ] No drops, renames, type changes, data statements, or NOT NULL without default on existing tables
 
 ## Manual Lovable actions
 
-- **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
+- **Pipeline probe amendment (5 Nov 2026):** File 1 (`0035_payment_providers_probe.sql`, containing **only** `payment_providers`) is applied **alone first** by Lovable as a pipeline probe. File 2 (`0036_payment_neutral_tables.sql`) and the remaining `P1-WP02`..`P1-WP03B` files are applied together later in `P1-WP05`.
 
 ## Actors
 
