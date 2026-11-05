@@ -4,6 +4,12 @@
 
 Active roadmap: provider-neutral payment architecture in 7 phases (42 work packages).
 
+### Payment architecture work packages (2026-11-04)
+
+- [x] Log owner decisions DL1–DL13 in the plan and P0-WP01.
+- [x] Write 42 self-contained WPs (Phases 0, 1, 2, 4 full; 3, 5, 6 staged) with actor, exit gate and manual actions; contract doc; registry and index.
+- [ ] Expand Phase 3 and Phase 5 specs after their preceding gates pass (blocked on Phase 2 gate / Paddle go-live).
+
 ### Phase 0: Decisions, accounts and spikes
 
 - [ ] [P0-WP01](docs/work-packages/payment-architecture/p0-wp01-decision-log.md): Confirm decision log
