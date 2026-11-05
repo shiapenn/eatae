@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (function and test), Lovable (deploy)
 
@@ -12,16 +12,16 @@ Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on th
 
 ## Tasks
 
-- [ ] Write a minimal `payment-webhook` spike function that logs provider segment, body length and SHA-256 of the raw body (never the body).
-- [ ] Ask Lovable to deploy it; call it with path and query forms; compare body hash to the sent bytes.
-- [ ] If path routing fails, record `?provider=` as the form and update DL5.
-- [ ] Leave the function deployed (no database writes) for P0-WP05 capture.
+- [x] Write a minimal `payment-webhook` spike function that logs provider segment, body length and SHA-256 of the raw body (never the body). Body logging was deliberately excluded and must never be added.
+- [x] Ask Lovable to deploy it; call it with path and query forms; compare body hash to the sent bytes.
+- [x] Confirm path routing (`/functions/v1/payment-webhook/paddle`) works and query routing (`?provider=paddle`) works as fallback; update DL5.
+- [x] Leave the function deployed (no database writes) for P0-WP05 capture.
 
 ## Exit gate
 
-- [ ] Path form (or fallback query form) confirmed and DL5 updated
-- [ ] Raw body hash matches the sent payload byte-for-byte
-- [ ] No payload content written to logs
+- [x] Path form (or fallback query form) confirmed and DL5 updated (`path form confirmed; query form is the fallback`)
+- [x] Raw body hash matches the sent payload byte-for-byte (`43` bytes `{"event_id":"test_probe_001","status":"ok"}` -> SHA-256 `64df6f3865cba1f257907f751c53676d43f2e7152cf4438dc81ba4d331e85ec0` on both path and query forms, HTTP 200, `version: "spike-a-v1"`)
+- [x] No payload content written to logs (body logging was deliberately excluded; only `provider`, `source`, `pathname`, `bodyLength`, and `bodySha256` are logged)
 
 ## Manual Lovable actions
 

@@ -31,7 +31,7 @@ audit (per audit method) → remediation execution report.
 
 | Document                                                       | Title                                                      | Origin | Status | Updated              |
 | -------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ------ | -------------------- |
-| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | mixed  | active | 2026-11-04T10:10:00Z |
+| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | mixed  | active | 2026-11-05T05:56:00Z |
 
 ## Work packages
 
@@ -39,8 +39,8 @@ audit (per audit method) → remediation execution report.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------ | ------ | -------------------- |
 | [work-packages/payment-architecture/p0-wp01-decision-log.md](work-packages/payment-architecture/p0-wp01-decision-log.md)                                   | Payment architecture P0-WP01: Confirm decision log                                       | ai     | draft  | 2026-11-04T10:10:00Z |
 | [work-packages/payment-architecture/p0-wp02-paddle-application.md](work-packages/payment-architecture/p0-wp02-paddle-application.md)                       | Payment architecture P0-WP02: Paddle sandbox and live application                        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp03-webhook-path-spike.md](work-packages/payment-architecture/p0-wp03-webhook-path-spike.md)                       | Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body               | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md](work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md)             | Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification                      | ai     | draft  | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp03-webhook-path-spike.md](work-packages/payment-architecture/p0-wp03-webhook-path-spike.md)                       | Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body               | ai     | active | 2026-11-05T05:56:00Z |
+| [work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md](work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md)             | Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification                      | ai     | active | 2026-11-05T05:56:00Z |
 | [work-packages/payment-architecture/p0-wp05-paddle-fixtures.md](work-packages/payment-architecture/p0-wp05-paddle-fixtures.md)                             | Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures                           | ai     | draft  | 2026-11-04T10:10:00Z |
 | [work-packages/payment-architecture/p0-wp06-table-retirement-question.md](work-packages/payment-architecture/p0-wp06-table-retirement-question.md)         | Payment architecture P0-WP06: Spike D: schema reset question (non-blocking)              | ai     | draft  | 2026-11-04T10:10:00Z |
 | [work-packages/payment-architecture/p0-wp07-local-toolchain.md](work-packages/payment-architecture/p0-wp07-local-toolchain.md)                             | Payment architecture P0-WP07: Spike E: local toolchain                                   | ai     | draft  | 2026-11-04T10:10:00Z |
