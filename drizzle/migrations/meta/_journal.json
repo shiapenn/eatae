@@ -260,6 +260,13 @@
       "when": 1793860000002,
       "tag": "0036_payment_neutral_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793860000003,
+      "tag": "0037_payment_safety_triggers",
+      "breakpoints": true
     }
   ]
 }
