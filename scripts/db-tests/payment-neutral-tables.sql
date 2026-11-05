@@ -22,9 +22,11 @@ INSERT INTO auth.users(id, email) VALUES
   (:u1, 'neutral1@example.test'),
   (:u2, 'neutral2@example.test');
 
-INSERT INTO public.saved_menus(id, user_id, title, dishes, status) VALUES
-  (:m1, :u1, 'Menu 1', '[]'::jsonb, 'saved'),
-  (:m2, :u2, 'Menu 2', '[]'::jsonb, 'saved');
+INSERT INTO public.saved_menus(
+  id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
+) VALUES
+  (:m1, :u1, 'Menu 1', 'Phrase 1', current_date, 2, 'Shanghai', 50, 'CNY', '{"carteBlanche":{"phrase":"P1"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false),
+  (:m2, :u2, 'Menu 2', 'Phrase 2', current_date, 2, 'Shanghai', 50, 'CNY', '{"carteBlanche":{"phrase":"P2"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false);
 
 -- 1. All 8 neutral tables have RLS enabled
 SELECT t.ok(
