@@ -238,7 +238,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T06:55:00Z",
       "summary": "Ask the platform, read-only, whether deprecated tables may be dropped or the schema reset with explicit approval. Time-boxed to half a day. Nothing depends on the answer; DL4 is already additive clean"
     },
     {
