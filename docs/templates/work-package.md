@@ -21,8 +21,11 @@
 
 ## Workflow & Auto-merge Guardrails
 
-- Flow: Branch -> PR -> All CI green (incl. `ci-gate`) -> Auto-merge (squash) -> Verify `main` green -> Exact Lovable prompt -> Wait for owner confirmation.
+- Flow: Branch -> PR -> All CI green (incl. `ci-gate`) -> Auto-merge (squash) -> Verify `origin/main` green and verify expected files with `git ls-tree` -> Exact Lovable prompt -> Wait for owner confirmation.
 - Merging is NOT deploying: never mark done until Lovable actions are applied and verified.
+- Single writer for docs: Antigravity (via PR) owns `docs/`, `roadmap.md`, `docs/INDEX.md`, `docs-data/registry.json` and the WPs. Lovable must not author or commit docs and must never revert, restore or commit code (Lovable only pulls `main`, applies migrations, deploys named functions, adds secrets and publishes).
+- Post-merge verification: after every merge, verify expected files on `origin/main` with `git ls-tree` and report it; CI green alone is not enough.
+- Sync/revert stop rule: if a `lovable-sync*` branch appears or a `"Reverted to commit..."` commit shows up on `main`, stop and report to the owner.
 - Scope guard: verify diff contains only files within WP scope before merge; stop and ask owner if out-of-scope files appear.
 - Zero secrets or live keys in code/fixtures.
 
