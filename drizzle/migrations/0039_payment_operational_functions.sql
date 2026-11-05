@@ -32,7 +32,6 @@ DECLARE
   v_event_id uuid;
   v_status text;
   v_inserted boolean := false;
-  v_event_type text;
 BEGIN
   IF p_provider IS NULL OR btrim(p_provider) = '' THEN
     RAISE EXCEPTION 'provider_required' USING ERRCODE = '22023';
@@ -42,14 +41,11 @@ BEGIN
     RAISE EXCEPTION 'provider_event_id_required' USING ERRCODE = '22023';
   END IF;
 
-  v_event_type := p_normalized->>'type';
-
   -- Dedupe insert with ON CONFLICT DO NOTHING
   INSERT INTO public.payment_events (
     provider,
     livemode,
     provider_event_id,
-    event_type,
     status,
     raw,
     normalized,
@@ -58,10 +54,9 @@ BEGIN
     p_provider,
     COALESCE(p_livemode, false),
     p_provider_event_id,
-    v_event_type,
     'received',
     p_raw,
-    p_normalized,
+    COALESCE(p_normalized, '{}'::jsonb),
     now() + interval '90 days'
   )
   ON CONFLICT (provider, livemode, provider_event_id) DO NOTHING

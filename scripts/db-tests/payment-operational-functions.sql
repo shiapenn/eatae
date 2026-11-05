@@ -122,10 +122,10 @@ SELECT t.ok(
 
 -- Test 4: retry_failed_payment_events
 INSERT INTO public.payment_events (
-  provider, livemode, provider_event_id, event_type, status, attempts
+  provider, livemode, provider_event_id, status, attempts
 ) VALUES
-  ('paddle', false, 'evt_fail_retry', 'checkout.completed', 'failed', 3),
-  ('paddle', false, 'evt_fail_dead', 'checkout.completed', 'failed', 10);
+  ('paddle', false, 'evt_fail_retry', 'failed', 3),
+  ('paddle', false, 'evt_fail_dead', 'failed', 10);
 
 SELECT t.ok(
   (SELECT public.retry_failed_payment_events() >= 1),
@@ -144,10 +144,10 @@ SELECT t.ok(
 
 -- Test 5: purge_payment_event_payloads (DL6 90 days)
 INSERT INTO public.payment_events (
-  provider, livemode, provider_event_id, event_type, status, raw, raw_purge_after
+  provider, livemode, provider_event_id, status, raw, raw_purge_after
 ) VALUES
-  ('paddle', false, 'evt_purge_old', 'checkout.completed', 'processed', '{"sensitive":"payload"}'::jsonb, now() - interval '1 day'),
-  ('paddle', false, 'evt_purge_keep', 'checkout.completed', 'processed', '{"keep":"payload"}'::jsonb, now() + interval '80 days');
+  ('paddle', false, 'evt_purge_old', 'processed', '{"sensitive":"payload"}'::jsonb, now() - interval '1 day'),
+  ('paddle', false, 'evt_purge_keep', 'processed', '{"keep":"payload"}'::jsonb, now() + interval '80 days');
 
 SELECT t.ok(
   (SELECT public.purge_payment_event_payloads() >= 1),
