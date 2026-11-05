@@ -13,6 +13,8 @@
 BEGIN;
 CREATE SCHEMA t;
 GRANT USAGE ON SCHEMA t TO PUBLIC;
+CREATE TABLE t.vars (pass_id uuid, sub_id uuid);
+GRANT ALL ON TABLE t.vars TO PUBLIC;
 CREATE FUNCTION t.ok(cond boolean, label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF cond IS NOT TRUE THEN RAISE EXCEPTION 'FAIL: %', label; END IF; RAISE NOTICE 'PASS: %', label; END $$;
 CREATE FUNCTION t.raises(statement text, label text) RETURNS void LANGUAGE plpgsql AS $$
@@ -175,20 +177,27 @@ SELECT t.raises(
 
 -- Admin caller succeeds
 SET request.jwt.claim.sub = :u_admin;
+INSERT INTO t.vars(pass_id) VALUES (public.admin_grant_entitlement(:u_user, 'menu_pass', :m1, NULL, NULL, 'support manual pass'));
+
 SELECT t.ok(
-  (SELECT public.admin_grant_entitlement(:u_user, 'menu_pass', :m1, NULL, NULL, 'support manual pass') IS NOT NULL),
+  ((SELECT pass_id FROM t.vars) IS NOT NULL),
   'admin_grant_entitlement creates active menu_pass entitlement for admin'
 );
 
+-- Owner can read their granted entitlement
+SET request.jwt.claim.sub = :u_user;
 SELECT t.ok(
   (SELECT status = 'active' AND type = 'menu_pass' AND source = 'admin'
-     FROM public.entitlements WHERE user_id = :u_user AND menu_id = :m1),
+     FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
   'menu_pass entitlement is active with source=admin'
 );
 
 -- Admin grants subscription
+SET request.jwt.claim.sub = :u_admin;
+UPDATE t.vars SET sub_id = public.admin_grant_entitlement(:u_user, 'subscription', NULL, 'home_chef', 30, 'support subscription test');
+
 SELECT t.ok(
-  (SELECT public.admin_grant_entitlement(:u_user, 'subscription', NULL, 'home_chef', 30, 'support subscription test') IS NOT NULL),
+  ((SELECT sub_id FROM t.vars) IS NOT NULL),
   'admin_grant_entitlement creates subscription entitlement for admin'
 );
 
@@ -196,22 +205,20 @@ SELECT t.ok(
 SET ROLE authenticated;
 SET request.jwt.claim.sub = :u_user;
 SELECT t.raises(
-  format($$SELECT public.admin_revoke_entitlement((SELECT id FROM public.entitlements WHERE user_id = %L AND type = 'menu_pass'), 'support test')$$, :u_user),
+  format($$SELECT public.admin_revoke_entitlement((SELECT pass_id FROM t.vars), 'support test')$$),
   'admin_revoke_entitlement rejects non-admin caller'
 );
 
 SET request.jwt.claim.sub = :u_admin;
 SELECT t.ok(
-  (SELECT public.admin_revoke_entitlement(
-    (SELECT id FROM public.entitlements WHERE user_id = :u_user AND type = 'menu_pass'),
-    'support revocation'
-  )),
+  (SELECT public.admin_revoke_entitlement((SELECT pass_id FROM t.vars), 'support revocation')),
   'admin_revoke_entitlement revokes entitlement for admin'
 );
 
+SET ROLE service_role;
 SELECT t.ok(
   (SELECT status = 'revoked' AND revoked_at IS NOT NULL AND revoked_reason = 'support revocation'
-     FROM public.entitlements WHERE user_id = :u_user AND menu_id = :m1),
+     FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
   'revoked entitlement has status=revoked and stamped revoked_at'
 );
 
