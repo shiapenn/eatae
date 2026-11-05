@@ -296,9 +296,9 @@
       "title": "Payment architecture P1-WP03B: Operational and admin functions",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T09:14:00Z",
       "summary": "Author the remaining database functions the adapters and operations need."
     },
     {
