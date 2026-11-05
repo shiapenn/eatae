@@ -1,0 +1,39 @@
+# P3-WP05 — Paddle go-live and rollback check
+
+- **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
+- **Phase:** 3 · **Depends on:** P3-WP04, P4-WP00, P4-WP01, P4-WP02, P4-WP03, P4-WP04; external: Paddle live application approved (DL1) · **Estimate:** 1 days
+- **Status:** staged (outline only)
+- **Gate type:** both
+- **Actor:** Owner, Lovable, Antigravity
+
+## Goal
+
+Go live on Paddle. External dependency: Paddle live application approved (DL1).
+
+## Tasks
+
+- [ ] Staged: the full spec is written after the Phase 2 gate passes, using the final `apply_payment_event` signature and Phase 0 fixtures.
+- [ ] Owner sets the Paddle provider `mode` to live and flips `payment_providers.enabled` for Paddle through the admin setting; enables the Paddle route and disables the Stripe route.
+- [ ] Remove the Stripe test endpoint from the hosted URL (DL13).
+
+## Exit gate
+
+- [ ] Paddle live approval recorded (P0-WP02)
+- [ ] One real purchase and one real refund observed end to end
+- [ ] Legal pages name the correct seller; lawyer review recorded (P4-WP04)
+- [ ] Rollback verified: Paddle route and offer toggles off stop new sales without touching entitlements
+
+## Manual Lovable actions
+
+- Lovable: add live secrets (API key, webhook secret, client token); publish.
+- Owner: register the live webhook in Paddle; flip provider enabled.
+
+## Actors
+
+- **Antigravity** — code, tests, local runs (external IDE, merged through GitHub pull requests).
+- **Lovable** — apply migration, deploy functions, add secrets, publish. Pushing to GitHub does none of these.
+- **Owner** — provider dashboards, accounts, legal decisions and sign-offs.
+
+## Completion
+
+Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p3-wp05.md

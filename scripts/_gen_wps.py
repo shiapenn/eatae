@@ -1,3 +1,8 @@
+"""
+ONE-TIME GENERATOR TOOL. DO NOT RE-RUN OVER EDITED FILES.
+The generated Markdown files under docs/work-packages/payment-architecture/
+are the source of truth for work package execution.
+"""
 import json, os, glob
 D = "docs/work-packages/payment-architecture"
 PLAN = "docs/plans/payment-architecture.md"
@@ -292,8 +297,8 @@ wp("p2-wp10","stripe-sandbox-workflow","Stripe nightly sandbox workflow",2,["p2-
 
 SK = "Staged: the full spec is written after the Phase 2 gate passes, using the final `apply_payment_event` signature and Phase 0 fixtures."
 wp("p3-wp01","paddle-adapter","Paddle adapter",3,["p2-wp08","p0-wp05"],"2","automated","Antigravity",
- "Paddle `PaymentAdapter` built from the Phase 0 fixtures.", [SK],
- ["Contract suite passes for Paddle BEFORE any sandbox testing", "All Paddle fixtures map correctly"], ["None."], skeleton=True)
+ "Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same contract suite as Stripe.", [SK],
+ ["Contract suite (the same shared contract suite passed by Stripe) passes for Paddle BEFORE any sandbox testing", "All Paddle fixtures map correctly"], ["None."], skeleton=True)
 wp("p3-wp02","paddle-sync-catalog","sync-catalog for Paddle",3,["p3-wp01"],"1","both","Antigravity, Lovable",
  "Validate Paddle product and price IDs and fill `catalog_prices`.", [SK],
  ["IDs validated against the Paddle API; catalog rows filled"], ["Lovable: add Paddle sandbox API secret; deploy."], skeleton=True)
@@ -407,7 +412,7 @@ for w in WPS:
         L += [n, ""]
     L += ["## Tasks", ""] + [f"- [ ] {t}" for t in w["tasks"]] + [""]
     L += ["## Exit gate", ""] + [f"- [ ] {e}" for e in w["exit"]] + [""]
-    L += ["## Manual actions", ""] + [f"- {m}" for m in w["manual"]] + [""]
+    L += ["## Manual Lovable actions", ""] + [f"- {m}" for m in w["manual"]] + [""]
     L += ["## Actors", "", ACTORS, ""]
     L += ["## Completion", "", f"Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-{w['id']}.md", ""]
     open(f"{D}/{w['id']}-{w['slug']}.md", "w").write("\n".join(L))
