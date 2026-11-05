@@ -78,8 +78,18 @@
       "origin": "mixed",
       "status": "active",
       "created_at": "2026-11-04T08:52:58Z",
-      "updated_at": "2026-11-05T05:56:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Owner-supplied target design, solution and implementation plan for the payment provider architecture."
+    },
+    {
+      "path": "docs/plans/migration-conventions.md",
+      "title": "Migration, seed and settings conventions",
+      "type": "plan",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-05T07:40:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
+      "summary": "Migration folders, journal rules, disposable-Postgres replay, app_settings write rules, and Menu Pass 299/499 price inventory."
     },
     {
       "path": "docs/audits/2026-11-ui-audit.md",
@@ -138,7 +148,7 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-04T09:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Template for work-package documents."
     },
     {
@@ -188,7 +198,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3) and in this WP, so later WPs can rely on them without other context."
     },
     {
@@ -236,9 +246,9 @@
       "title": "Payment architecture P0-WP06: Spike D: schema reset question (non-blocking)",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T06:55:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Ask the platform, read-only, whether deprecated tables may be dropped or the schema reset with explicit approval. Time-boxed to half a day. Nothing depends on the answer; DL4 is already additive clean"
     },
     {
@@ -256,9 +266,9 @@
       "title": "Payment architecture P1-WP01: Neutral payment tables and RLS",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Author the additive migration creating the neutral payment schema beside the legacy tables, unused by the app."
     },
     {
@@ -298,7 +308,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Seed providers (disabled), routes and the Stripe catalog at the current price list, and set `offers.menu_pass.price_cents` to 499."
     },
     {
@@ -308,7 +318,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Apply the Phase 1 migration files in one platform run with a proven local result, a forward-fix plan and an exact object inventory."
     },
     {
@@ -368,7 +378,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Switch the database readers to the neutral tables in one migration, with a one-apply rollback."
     },
     {
@@ -478,7 +488,7 @@
       "origin": "ai",
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Make seller identity and processor names come from settings, so the legal and marketing pages change without a code deploy."
     },
     {
