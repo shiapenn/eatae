@@ -298,6 +298,7 @@ BEGIN
       'menu_pass',
       p_menu_id,
       NULL,
+      'active',
       'admin',
       v_starts_at,
       v_ends_at,
