@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P1-WP01 · **Estimate:** 1 days
-- **Status:** todo
+- **Status:** in-progress
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -12,18 +12,18 @@ Author the remaining database functions the adapters and operations need.
 
 ## Tasks
 
-- [ ] `ingest_payment_event` (dedupe insert, returns existing row on duplicate; concurrency test with advisory lock).
-- [ ] `get_public_catalog` (public prices from `catalog_prices` for enabled routes; anon-readable, no internal IDs).
-- [ ] `expire_stale_pending_payments`, `retry_failed_payment_events`, `purge_payment_event_payloads` (90-day retention, DL6).
-- [ ] `admin_grant_entitlement`, `admin_revoke_entitlement` (admin-role checked, audited).
-- [ ] `delete_payment_records_for` (anonymize, keep ledger; blocked while paid time is live).
-- [ ] All SECURITY DEFINER with fixed search_path and least-privilege grants.
+- [x] `ingest_payment_event` (dedupe insert, returns existing row on duplicate; concurrency test with advisory lock).
+- [x] `get_public_catalog` (public prices from `catalog_prices` for enabled routes; anon-readable, no internal IDs).
+- [x] `expire_stale_pending_payments`, `retry_failed_payment_events`, `purge_payment_event_payloads` (90-day retention, DL6).
+- [x] `admin_grant_entitlement`, `admin_revoke_entitlement` (admin-role checked, audited).
+- [x] `delete_payment_records_for` (anonymize, keep ledger; blocked while paid time is live).
+- [x] All SECURITY DEFINER with fixed search_path and least-privilege grants.
 
 ## Exit gate
 
-- [ ] One SQL suite per function including grant checks
-- [ ] Admin functions refuse non-admin callers
-- [ ] Concurrent ingest of the same event yields one row
+- [x] One SQL suite per function including grant checks
+- [x] Admin functions refuse non-admin callers
+- [x] Concurrent ingest of the same event yields one row
 
 ## Manual Lovable actions
 

@@ -274,6 +274,13 @@
       "when": 1793860000004,
       "tag": "0038_payment_core_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793860000005,
+      "tag": "0039_payment_operational_functions",
+      "breakpoints": true
     }
   ]
 }
