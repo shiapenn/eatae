@@ -674,6 +674,16 @@ Code is written in an external IDE and merged through GitHub, but the hosted bac
 
 ### 8.2 Standard change runbooks
 
+**Delivery workflow (Auto-merge with guardrails):**
+Create a PR -> wait for all CI checks green -> merge automatically (squash) -> confirm `main` is green -> provide exact Lovable prompt and instructions.
+
+_Guardrails:_
+
+1. Merge only if every required check passes, including `ci-gate`. If any check fails, fix on the branch; do not merge, do not retry blindly more than twice, then report.
+2. Before merging, check that the changed files match the WP's scope. If a PR touches files outside it (unexpected migration, secret, workflow change, generated files), stop and ask the owner.
+3. Never include secrets, live keys or unredacted payloads.
+4. Merging never counts as deploying. After any merge that contains a migration, edge function, `config.toml` change or frontend change, give the exact Lovable prompt and wait. Do not mark the WP done until the owner confirms Lovable's result.
+
 **A. Code-only change**
 
 1. Branch, change code, run `bun run verify`, push, open a pull request.
