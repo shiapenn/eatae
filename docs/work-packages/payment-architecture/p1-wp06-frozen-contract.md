@@ -22,7 +22,7 @@ Freeze the adapter interface and normalized event types after validating them ag
 - [ ] All Paddle fixtures validate against the shape
 - [ ] Change rule documented: additive-only after Phase 1; new event types and optional methods allowed; removals or type changes require a version bump and owner approval
 
-## Manual actions
+## Manual Lovable actions
 
 - None.
 

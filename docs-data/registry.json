@@ -429,7 +429,7 @@
       "status": "draft",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Paddle `PaymentAdapter` built from the Phase 0 fixtures."
+      "summary": "Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same contract suite as Stripe."
     },
     {
       "path": "docs/work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md",

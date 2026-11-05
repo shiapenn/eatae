@@ -21,7 +21,7 @@ Port the existing safety triggers to the neutral tables and prove legacy trigger
 - [ ] Each trigger has a passing SQL suite on the disposable Postgres
 - [ ] Legacy isolation test passes
 
-## Manual actions
+## Manual Lovable actions
 
 - **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
 

@@ -23,7 +23,7 @@ Make seller identity and processor names come from settings, so the legal and ma
 - [ ] Templates render with no unresolved placeholder (test)
 - [ ] Migration ordered after Phase 1 files
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: apply the migration; run the settings seed as a data operation; publish. Publish before the Paddle live application is submitted (P0-WP02).
 

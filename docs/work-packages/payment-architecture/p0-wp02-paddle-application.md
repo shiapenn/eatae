@@ -25,7 +25,7 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 - [ ] Live application submitted after Phase 4 drafts were published
 - [ ] All Paddle review feedback logged; approval date recorded when received
 
-## Manual actions
+## Manual Lovable actions
 
 - None in Lovable. Owner works in the Paddle dashboard.
 

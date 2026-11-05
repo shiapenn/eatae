@@ -8,7 +8,7 @@
 
 ## Goal
 
-Paddle `PaymentAdapter` built from the Phase 0 fixtures.
+Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same contract suite as Stripe.
 
 ## Tasks
 
@@ -16,10 +16,10 @@ Paddle `PaymentAdapter` built from the Phase 0 fixtures.
 
 ## Exit gate
 
-- [ ] Contract suite passes for Paddle BEFORE any sandbox testing
+- [ ] Contract suite (the same shared contract suite passed by Stripe) passes for Paddle BEFORE any sandbox testing
 - [ ] All Paddle fixtures map correctly
 
-## Manual actions
+## Manual Lovable actions
 
 - None.
 

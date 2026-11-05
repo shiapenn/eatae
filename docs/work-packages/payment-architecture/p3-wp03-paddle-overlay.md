@@ -18,7 +18,7 @@ Overlay checkout in `useCheckout` and Paddle management links on the billing pag
 
 - [ ] Browser tests for overlay states pass
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: add client token; publish.
 

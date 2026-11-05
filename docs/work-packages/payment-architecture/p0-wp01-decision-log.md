@@ -40,7 +40,7 @@ Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3)
 - [ ] Stripe test-mode guardrails (DL13) recorded
 - [ ] Owner sign-off recorded with date
 
-## Manual actions
+## Manual Lovable actions
 
 - None.
 

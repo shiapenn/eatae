@@ -18,7 +18,7 @@ Rotate a webhook secret; replay a day into a scratch database; recover a bad dep
 
 - [ ] Every drill completed once with notes
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: as each runbook requires.
 

@@ -23,9 +23,9 @@ Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on th
 - [ ] Raw body hash matches the sent payload byte-for-byte
 - [ ] No payload content written to logs
 
-## Manual actions
+## Manual Lovable actions
 
-- Lovable: deploy the spike function. Pushing code does not deploy it.
+- Lovable: deploy the spike function `payment-webhook`. Pushing code does not deploy it. The function files and config.toml block must be merged onto `main` before Lovable can deploy it; Lovable's prompt must first confirm the file is present after the repository sync before deploying.
 
 ## Actors
 

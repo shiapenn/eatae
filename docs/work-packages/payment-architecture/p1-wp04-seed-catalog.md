@@ -24,7 +24,7 @@ Seed providers (disabled), routes and the Stripe catalog at the current price li
 - [ ] Providers disabled; amounts match the price list
 - [ ] `offers.menu_pass.price_cents` = 499 with version incremented and history recorded; path used recorded
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: run the seed as a data operation in the P1-WP05 run (not as a migration).
 

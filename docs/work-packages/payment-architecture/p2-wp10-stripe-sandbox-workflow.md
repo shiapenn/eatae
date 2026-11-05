@@ -21,7 +21,7 @@ Add a nightly/manual GitHub workflow that exercises the Stripe adapter against S
 - [ ] Workflow runs on manual dispatch and schedule
 - [ ] Live-key refusal tested
 
-## Manual actions
+## Manual Lovable actions
 
 - Owner: add Stripe test-mode secrets in GitHub (not in Lovable).
 

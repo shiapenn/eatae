@@ -19,7 +19,7 @@ Event list and filter, replay, mark dead; stuck pending payments; audited grant 
 - [ ] Admin-only access tested
 - [ ] Replay and grant/revoke audited
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: publish.
 
