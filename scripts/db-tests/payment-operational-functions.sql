@@ -97,6 +97,7 @@ SELECT t.ok(
     WHERE product_key = 'menu_pass' AND cycle = 'one_time' AND amount_cents = 499 AND presentation_type = 'overlay'),
   'get_public_catalog formats menu_pass with overlay presentation'
 );
+RESET ROLE;
 
 SET ROLE service_role;
 
@@ -174,8 +175,11 @@ SELECT t.raises(
   format($$SELECT public.admin_grant_entitlement(%L, 'menu_pass', %L, NULL, NULL, 'manual grant')$$, :u_user, :m1),
   'admin_grant_entitlement rejects non-admin caller'
 );
+RESET ROLE;
+RESET request.jwt.claim.sub;
 
 -- Admin caller succeeds
+SET ROLE authenticated;
 SET request.jwt.claim.sub = :u_admin;
 INSERT INTO t.vars(pass_id) VALUES (public.admin_grant_entitlement(:u_user, 'menu_pass', :m1, NULL, NULL, 'support manual pass'));
 
@@ -200,6 +204,8 @@ SELECT t.ok(
   ((SELECT sub_id FROM t.vars) IS NOT NULL),
   'admin_grant_entitlement creates subscription entitlement for admin'
 );
+RESET ROLE;
+RESET request.jwt.claim.sub;
 
 -- Test 7: admin_revoke_entitlement
 SET ROLE authenticated;
@@ -208,12 +214,17 @@ SELECT t.raises(
   format($$SELECT public.admin_revoke_entitlement((SELECT pass_id FROM t.vars), 'support test')$$),
   'admin_revoke_entitlement rejects non-admin caller'
 );
+RESET ROLE;
+RESET request.jwt.claim.sub;
 
+SET ROLE authenticated;
 SET request.jwt.claim.sub = :u_admin;
 SELECT t.ok(
   (SELECT public.admin_revoke_entitlement((SELECT pass_id FROM t.vars), 'support revocation')),
   'admin_revoke_entitlement revokes entitlement for admin'
 );
+RESET ROLE;
+RESET request.jwt.claim.sub;
 
 SET ROLE service_role;
 SELECT t.ok(
@@ -221,6 +232,7 @@ SELECT t.ok(
      FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
   'revoked entitlement has status=revoked and stamped revoked_at'
 );
+RESET ROLE;
 
 -- Test 8: delete_payment_records_for
 SET ROLE service_role;
@@ -289,7 +301,7 @@ SELECT t.raises(
   'delete_payment_records_for denied to authenticated'
 );
 
-SET ROLE service_role;
-DROP SCHEMA t CASCADE;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
 ROLLBACK;
-\echo 'payment-operational-functions database suite passed (24 checks)'
