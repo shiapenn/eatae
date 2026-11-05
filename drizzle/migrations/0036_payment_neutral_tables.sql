@@ -1,5 +1,7 @@
 -- P1-WP01 File 2: Neutral payment schema tables, indexes, constraints, RLS, and legacy table deprecation comments.
 -- Additive DDL only; zero data statements.
+-- Sandbox and live share one database and use distinct provider IDs, so livemode boolean NOT NULL is stored on
+-- catalog_prices, payment_customers, billing_subscriptions, payments, and payment_events, and included in unique keys.
 
 -- 1. payment_routes
 CREATE TABLE IF NOT EXISTS public.payment_routes (
@@ -32,6 +34,7 @@ CREATE TABLE IF NOT EXISTS public.catalog_prices (
   product_key text NOT NULL,
   cycle text NOT NULL,
   provider text NOT NULL REFERENCES public.payment_providers(provider),
+  livemode boolean NOT NULL DEFAULT false,
   currency text NOT NULL DEFAULT 'USD',
   amount_cents integer NOT NULL,
   provider_price_id text NOT NULL,
@@ -49,30 +52,31 @@ CREATE TABLE IF NOT EXISTS public.catalog_prices (
   CONSTRAINT catalog_prices_currency_check CHECK (currency ~ '^[A-Z]{3}$'),
   CONSTRAINT catalog_prices_amount_cents_check CHECK (amount_cents > 0),
   CONSTRAINT catalog_prices_provider_price_id_check CHECK (length(trim(provider_price_id)) > 0),
-  CONSTRAINT catalog_prices_provider_price_unique UNIQUE (provider, provider_price_id)
+  CONSTRAINT catalog_prices_provider_price_unique UNIQUE (provider, livemode, provider_price_id)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS catalog_prices_one_active_per_slot_idx
-  ON public.catalog_prices (product_key, cycle, provider, currency)
+  ON public.catalog_prices (product_key, cycle, provider, livemode, currency)
   WHERE active = true;
 
 REVOKE ALL ON public.catalog_prices FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.catalog_prices TO service_role;
 ALTER TABLE public.catalog_prices ENABLE ROW LEVEL SECURITY;
 
-COMMENT ON TABLE public.catalog_prices IS 'Provider-neutral price catalog mapping internal product_key and cycle to opaque provider_price_id and integer amount_cents.';
+COMMENT ON TABLE public.catalog_prices IS 'Provider-neutral price catalog mapping internal product_key and cycle to opaque provider_price_id, livemode, and integer amount_cents.';
 
 -- 3. payment_customers
 CREATE TABLE IF NOT EXISTS public.payment_customers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
   provider text NOT NULL REFERENCES public.payment_providers(provider),
+  livemode boolean NOT NULL DEFAULT false,
   provider_customer_id text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT payment_customers_provider_customer_id_check CHECK (length(trim(provider_customer_id)) > 0),
-  CONSTRAINT payment_customers_provider_customer_unique UNIQUE (provider, provider_customer_id),
-  CONSTRAINT payment_customers_user_provider_unique UNIQUE (user_id, provider)
+  CONSTRAINT payment_customers_provider_customer_unique UNIQUE (provider, livemode, provider_customer_id),
+  CONSTRAINT payment_customers_user_provider_unique UNIQUE (user_id, provider, livemode)
 );
 
 CREATE INDEX IF NOT EXISTS payment_customers_user_idx ON public.payment_customers (user_id);
@@ -88,13 +92,14 @@ CREATE POLICY "Owners read their payment customers"
   TO authenticated
   USING (auth.uid() = user_id);
 
-COMMENT ON TABLE public.payment_customers IS 'User-to-provider customer ID mapping; never matches by email.';
+COMMENT ON TABLE public.payment_customers IS 'User-to-provider customer ID mapping per (provider, livemode); never matches by email.';
 
 -- 4. billing_subscriptions
 CREATE TABLE IF NOT EXISTS public.billing_subscriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid,
   provider text NOT NULL REFERENCES public.payment_providers(provider),
+  livemode boolean NOT NULL DEFAULT false,
   provider_subscription_id text NOT NULL,
   provider_customer_id text,
   provider_price_id text,
@@ -117,7 +122,7 @@ CREATE TABLE IF NOT EXISTS public.billing_subscriptions (
   CONSTRAINT billing_subscriptions_status_check CHECK (
     status IN ('active', 'trialing', 'past_due', 'paused', 'canceled', 'expired')
   ),
-  CONSTRAINT billing_subscriptions_provider_sub_unique UNIQUE (provider, provider_subscription_id)
+  CONSTRAINT billing_subscriptions_provider_sub_unique UNIQUE (provider, livemode, provider_subscription_id)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS billing_subscriptions_one_live_per_user_idx
@@ -145,6 +150,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
   provider text NOT NULL REFERENCES public.payment_providers(provider),
+  livemode boolean NOT NULL DEFAULT false,
   kind text NOT NULL,
   provider_session_id text,
   provider_payment_ref text,
@@ -159,6 +165,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   refund_id text,
   refund_reason text,
   receipt_url text,
+  had_active_subscription_at_purchase boolean,
   created_at timestamptz NOT NULL DEFAULT now(),
   paid_at timestamptz,
   refunded_at timestamptz,
@@ -177,11 +184,11 @@ CREATE TABLE IF NOT EXISTS public.payments (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_session_unique_idx
-  ON public.payments (provider, provider_session_id)
+  ON public.payments (provider, livemode, provider_session_id)
   WHERE provider_session_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_payment_ref_unique_idx
-  ON public.payments (provider, provider_payment_ref)
+  ON public.payments (provider, livemode, provider_payment_ref)
   WHERE provider_payment_ref IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_one_paid_pass_per_menu_idx
@@ -192,7 +199,7 @@ CREATE INDEX IF NOT EXISTS payments_user_created_idx
   ON public.payments (user_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS payments_subscription_idx
-  ON public.payments (provider, provider_subscription_id)
+  ON public.payments (provider, livemode, provider_subscription_id)
   WHERE provider_subscription_id IS NOT NULL;
 
 REVOKE ALL ON public.payments FROM PUBLIC, anon, authenticated;
@@ -206,7 +213,7 @@ CREATE POLICY "Owners read their payments"
   TO authenticated
   USING (auth.uid() = user_id);
 
-COMMENT ON TABLE public.payments IS 'Provider-neutral money ledger: one row per checkout attempt or recurring charge.';
+COMMENT ON TABLE public.payments IS 'Provider-neutral money ledger: one row per checkout attempt or recurring charge, scoped by (provider, livemode).';
 
 -- 6. entitlements
 CREATE TABLE IF NOT EXISTS public.entitlements (

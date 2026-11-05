@@ -102,6 +102,14 @@ Per Spike D (`P0-WP06`):
 2. **Inserting brand-new setting keys** (e.g., Phase 4 `billing.*` keys):
    - Seeded via `supabase/seeds/` executed through `run_sql` (`INSERT INTO public.app_settings ... ON CONFLICT (key) DO NOTHING`), and added to `src/data/monetization/launch-defaults.json` + `src/__tests__/fixtures/monetization-seeds.json` for local/CI seed parity.
 
+### 3.3 Platform migration runner and `run_sql` behavior (Spike D2 answers, 5 Nov 2026)
+
+1. **Git sync never applies migrations:** Pushing or merging `.sql` files to GitHub applies nothing on the hosted database. When the platform's migration tool runs, it re-authors a migration into `drizzle/migrations/NNNN_name.sql`, updates `drizzle/migrations/meta/_journal.json` and the snapshot, regenerates `src/integrations/supabase/types.ts`, and the platform sync commits everything to `main`. `supabase/migrations/` is legacy.
+2. **Multi-migration transaction boundary:** Several migrations requested in one run apply in order, each in its own transaction. If the second fails, the first stays applied.
+3. **`run_sql` tool semantics:** Available in build mode only; runs as the `postgres` owner; bypasses RLS (`BYPASSRLS`) but **not** table triggers (`settings_contract` and `settings_audit` triggers on `public.app_settings` still run).
+4. **Commit scope:** Platform commits cannot be limited to selected files.
+5. **Open question for the `0035_payment_providers_probe.sql` probe:** Whether our committed `0035_payment_providers_probe.sql` is applied as-is or re-authored by the platform migration tool is unknown until the probe runs. Do not assume. After the probe, run `git fetch`, list the new commits and changed files, compare with expectations (`src/integrations/supabase/types.ts` regenerated, `_journal.json` and snapshot updated), and check CI on the new `main` HEAD; if a duplicate or renumbered migration appears, stop and report to the owner.
+
 ---
 
 ## 4. Complete Inventory of Menu Pass Price (`299` / `2.99` vs `499` / `4.99`)
