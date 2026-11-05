@@ -108,7 +108,8 @@ Per Spike D (`P0-WP06`):
 2. **Multi-migration transaction boundary:** Several migrations requested in one run apply in order, each in its own transaction. If the second fails, the first stays applied.
 3. **`run_sql` tool semantics:** Available in build mode only; runs as the `postgres` owner; bypasses RLS (`BYPASSRLS`) but **not** table triggers (`settings_contract` and `settings_audit` triggers on `public.app_settings` still run).
 4. **Commit scope:** Platform commits cannot be limited to selected files.
-5. **Open question for the `0035_payment_providers_probe.sql` probe:** Whether our committed `0035_payment_providers_probe.sql` is applied as-is or re-authored by the platform migration tool is unknown until the probe runs. Do not assume. After the probe, run `git fetch`, list the new commits and changed files, compare with expectations (`src/integrations/supabase/types.ts` regenerated, `_journal.json` and snapshot updated), and check CI on the new `main` HEAD; if a duplicate or renumbered migration appears, stop and report to the owner.
+5. **Whole pending queue execution (DL14, 5 Nov 2026):** Lovable confirmed that its platform migration tool always creates one new numbered migration, then runs Drizzle Kit, which executes **every** pending journal entry on `main` in order (each in its own transaction; if one fails, earlier ones stay committed and the queue stops). The platform tool does **not** support applying a single migration file in isolation. Therefore, the earlier "apply 0035 alone as a pipeline probe" plan is withdrawn. All pending Phase 1 migrations (`0035` through `0039`) will be applied together in one run triggered by a trailing harmless migration (`COMMENT ON TABLE public.payment_providers IS '...'`).
+6. **Pre-apply safety audit:** Because everything on `main` gets applied in one run, every pending migration must be fully inventoried and audited against existing database objects before Lovable runs (no cutover functions, no disruptive ALTERs, strictly increasing `when` timestamps in the past, and zero data statements). Seeds are applied separately via `run_sql` in build mode.
 
 ---
 
@@ -149,7 +150,31 @@ None of the occurrences below are runtime production defaults; they are test lit
 
 ---
 
-## 5. How to Name and Register a New Migration
+## 5. Complete Inventory of Subscription Prices (`7.99/79` and `16.99/169` vs `9.99/99` and `19.99/199`)
+
+The production application code (`src/types/subscription.ts:TIER_CONFIGS`) and `src/__tests__/planPrices.test.ts` were updated on 4 Nov 2026 to the current price list:
+
+- **Home Chef:** $9.99 monthly, $99 annual (`999` / `9900` cents)
+- **Pro Host:** $19.99 monthly, $199 annual (`1999` / `19900` cents)
+- **Menu Pass:** $4.99 one-time (`499` cents)
+
+Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices. However, several test fixtures, guard negative-test strings, and documentation files retain legacy references to the previous pricing ($7.99/79 and $16.99/169). The four subscription catalog rows are on **HOLD** in `p1-wp04-seed-catalog.md` until the owner confirms whether to apply 9.99/99 and 19.99/199 or retain the legacy pricing.
+
+### 5.1 Occurrences of old subscription prices (`7.99`, `79`, `16.99`, `169`)
+
+| File                                               | Lines                                                                                         | Usage / Context                                                                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `src/__tests__/subscriptionRefund.test.ts`         | 157–158, 182–183, 212, 216, 350–351, 366–367, 467, 470, 481, 485, 496, 512–513, 576, 587, 660 | Test mock Stripe charges and refund calculations using `799` cents ($7.99)                                        |
+| `src/__tests__/billingSubscriptionStates.test.tsx` | 117, 269                                                                                      | Test mock subscription state fixtures using `amount_paid_cents: 799` and `money(799)`                             |
+| `src/__tests__/billingUiConsistency.test.tsx`      | 199                                                                                           | Negative lint guard test asserting `$7.99/month` hardcoded string is caught by linter                             |
+| `src/__tests__/savedCopyPlanNumbers.test.ts`       | 32                                                                                            | Negative health check test asserting `$7.99/month` hardcoded copy is flagged                                      |
+| `src/lib/localeFormat.tsx`                         | 39                                                                                            | Code comment example: `// Whole amounts show no cents ($79), others show two decimals ($7.99).`                   |
+| `docs/plans/payment-architecture.md`               | 444–445                                                                                       | Architecture plan comparison table comparing legacy $7.99/$16.99 vs proposed $9.99/$19.99                         |
+| `docs/guides/stripe-go-live.md`                    | 3                                                                                             | Guide status note: `passed Home Chef monthly USD 7.99, Pro Host annual USD 169 ... before the Nov 4, 2026 change` |
+
+---
+
+## 6. How to Name and Register a New Migration
 
 To add a new migration so that `checkMigrationNames.ts`, `replay.sh`, and CI (`database-safeguards`) all pass:
 
