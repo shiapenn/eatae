@@ -12,8 +12,11 @@ Ask the platform, read-only, whether deprecated tables may be dropped or the sch
 
 ## Tasks
 
-- [ ] Ask the read-only question; record the answer verbatim.
-- [ ] Also ask whether `cron.unschedule` may run inside a migration (needed by P2-WP05); record the answer.
+- [ ] Ask Lovable (read-only, changing nothing) to answer each of the following four questions as `yes` / `no` / `unverified` with evidence, and record the answers verbatim:
+  1. Can deprecated tables be dropped, or the schema reset, with explicit owner approval on this platform?
+  2. Can `cron.unschedule` be run inside a migration (needed by P2-WP05)?
+  3. Can the `update_setting` RPC run inside a migration, or does it need an authenticated admin context (needed by P1-WP04)?
+  4. Does the migration runner accept data-only statements such as `UPDATE app_settings`?
 - [ ] If a safe reset exists, record it as an optional post-Phase-5 cleanup task; otherwise record 'not available'.
 
 ## Exit gate

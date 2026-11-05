@@ -685,7 +685,7 @@ _Guardrails:_
 4. Merging never counts as deploying. After any merge that contains a migration, edge function, `config.toml` change or frontend change, give the exact Lovable prompt and wait. Do not mark the WP done until the owner confirms Lovable's result.
 5. **Single writer for docs:** Antigravity (via PR) owns `docs/`, `roadmap.md`, `docs/INDEX.md`, `docs-data/registry.json` and the WPs. Lovable must not author or commit docs and must never revert, restore or commit code. Lovable only pulls `main`, applies migrations, deploys named functions, adds secrets and publishes.
 6. **Post-merge tree check:** After every merge, verify expected files on `origin/main` with `git ls-tree` and report it. CI green is not enough.
-7. **Sync-branch / revert stop rule:** If a `lovable-sync*` branch appears or a `"Reverted to commit..."` commit shows up on `main`, stop immediately and report to the owner.
+7. **Sync-branch / revert stop rule:** Branch deletion is the owner's decision. If a `lovable-sync*` branch appears again, or a `"Reverted to commit..."` commit shows up on `main`, stop immediately and tell the owner.
 
 **A. Code-only change**
 

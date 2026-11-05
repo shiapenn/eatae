@@ -14,7 +14,7 @@ Active roadmap: provider-neutral payment architecture in 7 phases (42 work packa
 
 - [ ] [P0-WP01](docs/work-packages/payment-architecture/p0-wp01-decision-log.md): Confirm decision log
 - [ ] [P0-WP02](docs/work-packages/payment-architecture/p0-wp02-paddle-application.md): Paddle sandbox and live application
-- [x] [P0-WP03](docs/work-packages/payment-architecture/p0-wp03-webhook-path-spike.md): Spike A: webhook path form
+- [ ] [P0-WP03](docs/work-packages/payment-architecture/p0-wp03-webhook-path-spike.md): Spike A: webhook path form
 - [x] [P0-WP04](docs/work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md): Spike B: Web Crypto HMAC verification
 - [ ] [P0-WP05](docs/work-packages/payment-architecture/p0-wp05-paddle-fixtures.md): Spike C: Paddle sandbox fixtures
 - [ ] [P0-WP06](docs/work-packages/payment-architecture/p0-wp06-table-retirement-question.md): Spike D: schema reset question
