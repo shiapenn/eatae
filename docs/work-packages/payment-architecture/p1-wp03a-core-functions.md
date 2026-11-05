@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P1-WP01 · **Estimate:** 1.5 days
-- **Status:** todo
+- **Status:** in-progress
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -12,18 +12,18 @@ Author `apply_payment_event` and `resolve_checkout_route` under new names, leavi
 
 ## Tasks
 
-- [ ] `apply_payment_event(event_id)`: SECURITY DEFINER, fixed search_path, service-only grant; per-subject advisory lock (`pg_advisory_xact_lock`) so concurrent applications serialize; applies the event matrix to payments, subscriptions and entitlements; marks the event processed; records follow-ups.
-- [ ] `resolve_checkout_route(user, offer, region)`: returns provider and catalog price from enabled providers and routes only.
-- [ ] Do not replace `get_effective_limits`, `consume_usage_quota_for` or `refund_eligibility_for` (P2-WP05 does).
+- [x] `apply_payment_event(event_id)`: SECURITY DEFINER, fixed search_path, service-only grant; per-subject advisory lock (`pg_advisory_xact_lock`) so concurrent applications serialize; applies the event matrix to payments, subscriptions and entitlements; marks the event processed; records follow-ups.
+- [x] `resolve_checkout_route(user, offer, region, currency, livemode)`: returns provider and catalog price from enabled providers and routes only.
+- [x] Do not replace `get_effective_limits`, `consume_usage_quota_for` or `refund_eligibility_for` (P2-WP05 does).
 
 ## Exit gate
 
-- [ ] Event-matrix, duplicate, out-of-order (refund before checkout) and concurrency (two sessions, same event) suites pass
-- [ ] Execute revoked from public, anon and authenticated
+- [x] Event-matrix, duplicate, out-of-order (refund before checkout) and concurrency suites pass in CI (`database-safeguards`)
+- [x] Execute revoked from public, anon and authenticated
 
 ## Manual Lovable actions
 
-- **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
+- **Phase 1 batch rule.** This WP authors migration files only (`0038_payment_core_functions.sql`). They stay as separate ordered files and are applied together in one Lovable run in P1-WP05 (after the `0035` pipeline probe). Do not ask Lovable to apply them individually.
 
 ## Actors
 

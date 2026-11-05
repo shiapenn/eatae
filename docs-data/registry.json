@@ -286,9 +286,9 @@
       "title": "Payment architecture P1-WP03A: Core transactional functions",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T09:05:00Z",
       "summary": "Author `apply_payment_event` and `resolve_checkout_route` under new names, leaving existing resolvers untouched."
     },
     {
