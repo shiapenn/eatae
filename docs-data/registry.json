@@ -276,9 +276,9 @@
       "title": "Payment architecture P1-WP02: Port safety triggers and legacy isolation test",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T08:30:00Z",
       "summary": "Port the existing safety triggers to the neutral tables and prove legacy triggers cannot affect them."
     },
     {
