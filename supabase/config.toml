@@ -19,6 +19,10 @@ verify_jwt = false
 [functions.stripe-webhook]
 verify_jwt = false
 
+# Unified payment webhook (Spike A / Phase 0 & Phase 2)
+[functions.payment-webhook]
+verify_jwt = false
+
 [functions.verify-menu-purchase]
 verify_jwt = true
 
