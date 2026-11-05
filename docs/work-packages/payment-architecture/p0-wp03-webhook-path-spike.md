@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 days
-- **Status:** in-progress
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (function and test), Lovable (deploy)
 
@@ -20,7 +20,7 @@ Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on th
 ## Exit gate
 
 - [x] Path form (or fallback query form) confirmed and DL5 updated (`path form confirmed; query form is the fallback`)
-- [ ] Raw body hash matches the sent payload byte-for-byte (`43` bytes `{"event_id":"test_probe_001","status":"ok"}` -> local `printf '%s' ... | shasum -a 256` = `64df6f3865cba1f257907f751c53676d43f2e7152cf4438dc81ba4d331e85ec0`, matching probe `bodySha256` on both path and query forms, HTTP 200, `version: "spike-a-v1"`; awaiting owner sign-off)
+- [x] Raw body hash matches the sent payload byte-for-byte (`43` bytes `{"event_id":"test_probe_001","status":"ok"}` -> local `printf '%s' ... | shasum -a 256` = `64df6f3865cba1f257907f751c53676d43f2e7152cf4438dc81ba4d331e85ec0`, matching probe `bodySha256` on both path and query forms, HTTP 200, `version: "spike-a-v1"`; signed off by owner 5 Nov 2026)
 - [x] No payload content written to logs (body logging was deliberately excluded; only `provider`, `source`, `pathname`, `bodyLength`, and `bodySha256` are logged)
 
 ## Manual Lovable actions

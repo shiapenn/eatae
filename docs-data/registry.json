@@ -88,7 +88,7 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-05T07:40:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
+      "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Migration folders, journal rules, disposable-Postgres replay, app_settings write rules, and Menu Pass 299/499 price inventory."
     },
     {
@@ -218,7 +218,7 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T05:56:00Z",
+      "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on the hosted backend and that the handler can read the exact raw request body. This also provides the public endpoint that P"
     },
     {
@@ -236,9 +236,9 @@
       "title": "Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures."
     },
     {
@@ -268,7 +268,7 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
+      "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Author the additive migration creating the neutral payment schema beside the legacy tables, unused by the app."
     },
     {

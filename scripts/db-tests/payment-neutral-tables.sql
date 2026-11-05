@@ -1,5 +1,6 @@
--- P1-WP01 SQL safeguard suite: neutral payment tables, constraints, partial unique indexes,
--- RLS owner-read isolation, service-only write enforcement, and legacy table deprecation comments.
+-- P1-WP01 SQL safeguard suite: neutral payment tables, livemode scoping, constraints,
+-- partial unique indexes, RLS owner-read isolation, service-only write enforcement,
+-- and legacy table deprecation comments.
 \set ON_ERROR_STOP 1
 BEGIN;
 CREATE SCHEMA t;
@@ -40,7 +41,18 @@ SELECT t.ok(
   'all 8 neutral payment tables have RLS enabled'
 );
 
--- 2. Legacy tables carry DEPRECATED comments
+-- 2. livemode NOT NULL exists on catalog_prices, payment_customers, billing_subscriptions, payments, payment_events
+SELECT t.ok(
+  (SELECT count(*) FROM information_schema.columns
+   WHERE table_schema = 'public'
+     AND column_name = 'livemode'
+     AND is_nullable = 'NO'
+     AND data_type = 'boolean'
+     AND table_name IN ('catalog_prices', 'payment_customers', 'billing_subscriptions', 'payments', 'payment_events')) = 5,
+  'livemode boolean NOT NULL present on catalog_prices, payment_customers, billing_subscriptions, payments, and payment_events'
+);
+
+-- 3. Legacy tables carry DEPRECATED comments
 SELECT t.ok(
   obj_description('public.subscriptions'::regclass) LIKE 'DEPRECATED%'
   AND obj_description('public.subscription_starts'::regclass) LIKE 'DEPRECATED%'
@@ -49,7 +61,7 @@ SELECT t.ok(
   'all 4 legacy payment tables carry DEPRECATED comments'
 );
 
--- 3. Service role populates providers, routes, catalog, customers, subscriptions, payments, entitlements, events
+-- 4. Service role populates providers, routes, catalog, customers, subscriptions, payments, entitlements, events
 SET ROLE service_role;
 
 INSERT INTO public.payment_providers(provider, display_name, mode, enabled, retired, capabilities)
@@ -75,60 +87,78 @@ SELECT t.raises(
   'payment_routes enforces uppercase 3-letter ISO currency'
 );
 
-INSERT INTO public.catalog_prices(product_key, cycle, provider, currency, amount_cents, provider_price_id, active)
+INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
 VALUES
-  ('menu_pass', 'one_time', 'paddle', 'USD', 499, 'pri_test_mp_499', true),
-  ('subscription.home_chef', 'monthly', 'paddle', 'USD', 999, 'pri_test_hc_m', true);
+  ('menu_pass', 'one_time', 'paddle', false, 'USD', 499, 'pri_test_mp_499', true),
+  ('menu_pass', 'one_time', 'paddle', true, 'USD', 499, 'pri_test_mp_499', true),
+  ('subscription.home_chef', 'monthly', 'paddle', false, 'USD', 999, 'pri_test_hc_m', true);
 
 SELECT t.raises(
-  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, currency, amount_cents, provider_price_id, active)
-    VALUES ('menu_pass', 'one_time', 'paddle', 'USD', 499, 'pri_test_mp_dup_slot', true)$$,
-  'catalog_prices allows only one active price per (product_key, cycle, provider, currency)'
+  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+    VALUES ('menu_pass', 'one_time', 'paddle', false, 'USD', 499, 'pri_test_mp_dup_slot', true)$$,
+  'catalog_prices allows only one active price per (product_key, cycle, provider, livemode, currency)'
 );
 
 SELECT t.raises(
-  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, currency, amount_cents, provider_price_id, active)
-    VALUES ('menu_pass', 'one_time', 'paddle', 'USD', 0, 'pri_test_zero', false)$$,
+  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+    VALUES ('subscription.pro_host', 'monthly', 'paddle', false, 'USD', 1999, 'pri_test_mp_499', false)$$,
+  'catalog_prices enforces unique (provider, livemode, provider_price_id)'
+);
+
+SELECT t.raises(
+  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+    VALUES ('menu_pass', 'one_time', 'paddle', false, 'USD', 0, 'pri_test_zero', false)$$,
   'catalog_prices rejects non-positive amount_cents'
 );
 
-INSERT INTO public.payment_customers(user_id, provider, provider_customer_id)
+INSERT INTO public.payment_customers(user_id, provider, livemode, provider_customer_id)
 VALUES
-  (:u1, 'paddle', 'ctm_u1'),
-  (:u2, 'paddle', 'ctm_u2');
+  (:u1, 'paddle', false, 'ctm_u1'),
+  (:u1, 'paddle', true, 'ctm_u1'),
+  (:u2, 'paddle', false, 'ctm_u2');
+
+SELECT t.raises(
+  format($$INSERT INTO public.payment_customers(user_id, provider, livemode, provider_customer_id) VALUES (%L, 'paddle', false, 'ctm_u1_dup')$$, :u1),
+  'payment_customers enforces unique (user_id, provider, livemode)'
+);
 
 INSERT INTO public.billing_subscriptions(
-  user_id, provider, provider_subscription_id, provider_customer_id, provider_price_id, tier, billing_cycle, status
+  user_id, provider, livemode, provider_subscription_id, provider_customer_id, provider_price_id, tier, billing_cycle, status
 ) VALUES
-  (:u1, 'paddle', 'sub_u1_live', 'ctm_u1', 'pri_test_hc_m', 'home_chef', 'monthly', 'active'),
-  (:u2, 'paddle', 'sub_u2_live', 'ctm_u2', 'pri_test_hc_m', 'home_chef', 'monthly', 'past_due');
+  (:u1, 'paddle', false, 'sub_u1_live', 'ctm_u1', 'pri_test_hc_m', 'home_chef', 'monthly', 'active'),
+  (:u2, 'paddle', false, 'sub_u2_live', 'ctm_u2', 'pri_test_hc_m', 'home_chef', 'monthly', 'past_due');
 
--- Partial unique index: one live subscription per user across providers
+-- Partial unique index: one live subscription per user across providers and modes
 SELECT t.raises(
   format(
-    $$INSERT INTO public.billing_subscriptions(user_id, provider, provider_subscription_id, tier, billing_cycle, status)
-      VALUES (%L, 'stripe', 'sub_u1_second_live', 'pro_host', 'monthly', 'trialing')$$,
+    $$INSERT INTO public.billing_subscriptions(user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status)
+      VALUES (%L, 'stripe', true, 'sub_u1_second_live', 'pro_host', 'monthly', 'trialing')$$,
     :u1
   ),
   'billing_subscriptions enforces at most one live (active/trialing/past_due) subscription per user'
 );
 
--- Historical canceled subscription for the same user is allowed
+-- Historical canceled subscription for the same user in sandbox or live is allowed
 INSERT INTO public.billing_subscriptions(
-  user_id, provider, provider_subscription_id, tier, billing_cycle, status
-) VALUES (:u1, 'stripe', 'sub_u1_old_canceled', 'home_chef', 'monthly', 'canceled');
+  user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status
+) VALUES (:u1, 'stripe', false, 'sub_u1_old_canceled', 'home_chef', 'monthly', 'canceled');
 
 INSERT INTO public.payments(
-  user_id, provider, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency
+  user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency
 ) VALUES
-  (:u1, 'paddle', 'menu_pass', 'ses_u1_1', 'txn_u1_1', :m1, 'paid', 499, 'USD'),
-  (:u2, 'paddle', 'menu_pass', 'ses_u2_1', 'txn_u2_1', :m2, 'paid', 499, 'USD');
+  (:u1, 'paddle', false, 'menu_pass', 'ses_u1_1', 'txn_u1_1', :m1, 'paid', 499, 'USD'),
+  (:u2, 'paddle', false, 'menu_pass', 'ses_u2_1', 'txn_u2_1', :m2, 'paid', 499, 'USD');
+
+-- Same session/payment ref in a different livemode is allowed for non-paid rows
+INSERT INTO public.payments(
+  user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, status, amount_cents, currency
+) VALUES (:u1, 'paddle', true, 'menu_pass', 'ses_u1_1', 'txn_u1_1', 'pending', 499, 'USD');
 
 -- Partial unique index: one paid pass per menu
 SELECT t.raises(
   format(
-    $$INSERT INTO public.payments(user_id, provider, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency)
-      VALUES (%L, 'stripe', 'menu_pass', 'ses_u1_dup', 'txn_u1_dup', %L, 'paid', 499, 'USD')$$,
+    $$INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency)
+      VALUES (%L, 'stripe', false, 'menu_pass', 'ses_u1_dup', 'txn_u1_dup', %L, 'paid', 499, 'USD')$$,
     :u1, :m1
   ),
   'payments enforces at most one paid menu_pass per menu_id'
@@ -136,8 +166,8 @@ SELECT t.raises(
 
 SELECT t.raises(
   format(
-    $$INSERT INTO public.payments(user_id, provider, kind, status, amount_cents, refunded_amount_cents, currency)
-      VALUES (%L, 'paddle', 'menu_pass', 'refunded', 499, 500, 'USD')$$,
+    $$INSERT INTO public.payments(user_id, provider, livemode, kind, status, amount_cents, refunded_amount_cents, currency)
+      VALUES (%L, 'paddle', false, 'menu_pass', 'refunded', 499, 500, 'USD')$$,
     :u1
   ),
   'payments rejects refunded_amount_cents greater than amount_cents'
@@ -180,15 +210,15 @@ SELECT t.raises(
 
 RESET ROLE;
 
--- 4. RLS owner-read isolation for authenticated users
+-- 5. RLS owner-read isolation for authenticated users
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :u1, true);
 
-SELECT t.ok((SELECT count(*) FROM public.payment_customers) = 1 AND (SELECT provider_customer_id FROM public.payment_customers) = 'ctm_u1',
-  'authenticated user reads only own payment_customers row');
+SELECT t.ok((SELECT count(*) FROM public.payment_customers) = 2 AND (SELECT count(*) FROM public.payment_customers WHERE user_id = :u2) = 0,
+  'authenticated user reads only own payment_customers rows');
 SELECT t.ok((SELECT count(*) FROM public.billing_subscriptions) = 2 AND (SELECT count(*) FROM public.billing_subscriptions WHERE user_id = :u2) = 0,
   'authenticated user reads only own billing_subscriptions rows');
-SELECT t.ok((SELECT count(*) FROM public.payments) = 1 AND (SELECT provider_payment_ref FROM public.payments) = 'txn_u1_1',
+SELECT t.ok((SELECT count(*) FROM public.payments) = 2 AND (SELECT count(*) FROM public.payments WHERE user_id = :u2) = 0,
   'authenticated user reads only own payments rows');
 SELECT t.ok((SELECT count(*) FROM public.entitlements) = 2 AND (SELECT count(*) FROM public.entitlements WHERE user_id = :u2) = 0,
   'authenticated user reads only own entitlements rows');
@@ -201,7 +231,7 @@ SELECT t.raises('SELECT count(*) FROM public.payment_events', 'authenticated use
 
 -- Authenticated user cannot insert, update, or delete on owner-readable tables
 SELECT t.raises(
-  format($$INSERT INTO public.payments(user_id, provider, kind, status, amount_cents, currency) VALUES (%L, 'paddle', 'menu_pass', 'paid', 499, 'USD')$$, :u1),
+  format($$INSERT INTO public.payments(user_id, provider, livemode, kind, status, amount_cents, currency) VALUES (%L, 'paddle', false, 'menu_pass', 'paid', 499, 'USD')$$, :u1),
   'authenticated user cannot insert into payments'
 );
 SELECT t.raises(
@@ -219,7 +249,7 @@ SELECT t.raises(
 
 RESET ROLE;
 
--- 5. Anonymous caller cannot read or write any neutral payment table
+-- 6. Anonymous caller cannot read or write any neutral payment table
 SET ROLE anon;
 SELECT t.raises('SELECT count(*) FROM public.payment_providers', 'anon cannot read payment_providers');
 SELECT t.raises('SELECT count(*) FROM public.payment_routes', 'anon cannot read payment_routes');
