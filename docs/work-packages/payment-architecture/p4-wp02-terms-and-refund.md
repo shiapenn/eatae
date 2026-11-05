@@ -22,7 +22,7 @@ Rewrite the refund and terms copy so Eatae's 30-day guarantee coexists with Padd
 - [ ] No restatement of provider terms; no provider literal
 - [ ] Owner approves the draft for publication
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: publish (before the Paddle live submission).
 

@@ -21,7 +21,7 @@ Ask the platform, read-only, whether deprecated tables may be dropped or the sch
 - [ ] Answers recorded in the execution report and DL4 notes
 - [ ] Stopped at half a day regardless of outcome
 
-## Manual Lovable actions
+## Manual actions
 
 - None (read-only questions).
 

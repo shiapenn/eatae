@@ -20,7 +20,7 @@ Prove that re-applying every stored event on an empty schema reproduces the same
 - [ ] Replay produces identical state
 - [ ] Nightly job configured
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

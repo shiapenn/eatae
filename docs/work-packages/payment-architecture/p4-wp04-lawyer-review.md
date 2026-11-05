@@ -20,7 +20,7 @@ A qualified lawyer reviews the published legal content and the result is recorde
 - [ ] Review recorded in the decision log
 - [ ] Required changes published
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: publish any revised version.
 

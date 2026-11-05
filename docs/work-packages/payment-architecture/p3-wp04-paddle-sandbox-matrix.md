@@ -18,7 +18,7 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 - [ ] All simulable scenarios pass and are recorded
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

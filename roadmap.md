@@ -1,77 +1,4 @@
-# Eatae Roadmap
-
-## Payment Architecture (docs/plans/payment-architecture.md)
-
-Active roadmap: provider-neutral payment architecture in 7 phases (42 work packages).
-
-### Phase 0: Decisions, accounts and spikes
-
-- [ ] [P0-WP01](docs/work-packages/payment-architecture/p0-wp01-decision-log.md): Confirm decision log
-- [ ] [P0-WP02](docs/work-packages/payment-architecture/p0-wp02-paddle-application.md): Paddle sandbox and live application
-- [ ] [P0-WP03](docs/work-packages/payment-architecture/p0-wp03-webhook-path-spike.md): Spike A: webhook path form
-- [ ] [P0-WP04](docs/work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md): Spike B: Web Crypto HMAC verification
-- [ ] [P0-WP05](docs/work-packages/payment-architecture/p0-wp05-paddle-fixtures.md): Spike C: Paddle sandbox fixtures
-- [ ] [P0-WP06](docs/work-packages/payment-architecture/p0-wp06-table-retirement-question.md): Spike D: schema reset question
-- [ ] [P0-WP07](docs/work-packages/payment-architecture/p0-wp07-local-toolchain.md): Spike E: local toolchain
-
-### Phase 1: Neutral data model
-
-- [ ] [P1-WP01](docs/work-packages/payment-architecture/p1-wp01-neutral-tables.md): Neutral payment tables and RLS
-- [ ] [P1-WP02](docs/work-packages/payment-architecture/p1-wp02-ported-triggers.md): Port safety triggers
-- [ ] [P1-WP03a](docs/work-packages/payment-architecture/p1-wp03a-core-functions.md): Core transactional functions
-- [ ] [P1-WP03b](docs/work-packages/payment-architecture/p1-wp03b-operational-functions.md): Operational database functions
-- [ ] [P1-WP04](docs/work-packages/payment-architecture/p1-wp04-seed-catalog.md): Seed providers, routes, catalog and Menu Pass price
-- [ ] [P1-WP05](docs/work-packages/payment-architecture/p1-wp05-sql-safeguards.md): Batch apply Phase 1, safeguards and types
-- [ ] [P1-WP06](docs/work-packages/payment-architecture/p1-wp06-frozen-contract.md): Frozen contract: PaymentAdapter and NormalizedPaymentEvent
-
-### Phase 2: Adapter layer, unified webhook and Stripe parity (cutover)
-
-- [ ] [P2-WP01](docs/work-packages/payment-architecture/p2-wp01-adapter-core.md): Adapter core and contract test harness
-- [ ] [P2-WP02](docs/work-packages/payment-architecture/p2-wp02-stripe-adapter.md): Stripe adapter with parity
-- [ ] [P2-WP03](docs/work-packages/payment-architecture/p2-wp03-unified-webhook.md): Unified payment-webhook
-- [ ] [P2-WP04](docs/work-packages/payment-architecture/p2-wp04-edge-functions.md): Port remaining payment edge functions
-- [ ] [P2-WP05](docs/work-packages/payment-architecture/p2-wp05-cutover-migration.md): Cutover migration and rollback
-- [ ] [P2-WP06](docs/work-packages/payment-architecture/p2-wp06-frontend-cutover.md): Frontend cutover
-- [ ] [P2-WP07](docs/work-packages/payment-architecture/p2-wp07-payment-reconcile.md): Reconcile and retry crons
-- [ ] [P2-WP08](docs/work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md): Stripe test parity matrix
-- [ ] [P2-WP09](docs/work-packages/payment-architecture/p2-wp09-replay-test.md): Replay verification test
-- [ ] [P2-WP10](docs/work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md): Stripe test workflow in CI
-
-### Phase 3: Paddle live
-
-- [ ] [P3-WP01](docs/work-packages/payment-architecture/p3-wp01-paddle-adapter.md): Paddle adapter
-- [ ] [P3-WP02](docs/work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md): sync-catalog for Paddle
-- [ ] [P3-WP03](docs/work-packages/payment-architecture/p3-wp03-paddle-overlay.md): Paddle.js overlay and management links
-- [ ] [P3-WP04](docs/work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md): Paddle sandbox scenario matrix
-- [ ] [P3-WP05](docs/work-packages/payment-architecture/p3-wp05-paddle-go-live.md): Paddle go-live and rollback check
-
-### Phase 4: Legal copy and billing profile
-
-- [ ] [P4-WP00](docs/work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md): Billing profile settings and legal templates
-- [ ] [P4-WP01](docs/work-packages/payment-architecture/p4-wp01-merchant-disclosure.md): Merchant disclosure and processor list
-- [ ] [P4-WP02](docs/work-packages/payment-architecture/p4-wp02-terms-and-refund.md): Terms of sale and refund policy
-- [ ] [P4-WP03](docs/work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md): Checkout branding and cookie notice
-- [ ] [P4-WP04](docs/work-packages/payment-architecture/p4-wp04-lawyer-review.md): Lawyer review and decision-log sign-off
-
-### Phase 5: Hardening and operations
-
-- [ ] [P5-WP01](docs/work-packages/payment-architecture/p5-wp01-admin-tools.md): Admin payment tools
-- [ ] [P5-WP02](docs/work-packages/payment-architecture/p5-wp02-alerts.md): Operational alerts
-- [ ] [P5-WP03](docs/work-packages/payment-architecture/p5-wp03-runbooks.md): Write the ten runbooks
-- [ ] [P5-WP04](docs/work-packages/payment-architecture/p5-wp04-drills.md): Operational drills
-- [ ] [P5-WP05](docs/work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md): Security review and due-diligence pack
-
-### Phase 6 (optional): China payments
-
-- [ ] [P6-WP01](docs/work-packages/payment-architecture/p6-wp01-cn-catalog-route.md): CNY catalog and CN route
-- [ ] [P6-WP02](docs/work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md): WeChat Pay and Alipay adapters
-- [ ] [P6-WP03](docs/work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md): China sandbox scenarios
-
----
-
-## Earlier work
-
-### Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
+# Monetization Modernization (doc/eatae-monetization-modernization-plan.md)
 
 ## Preview CSS build repair (2026-11-02)
 
@@ -416,3 +343,9 @@ No menu restores/purges, purchase changes, checkout sessions, UI changes, paymen
 - [x] Redeploy current async-signature `stripe-webhook` and corrected verifier event calls; retain deployment SHA and version-tagged log evidence.
 - [x] Browser-check the existing paid session's return page → menu → Billing; verifier HTTP 200 paid/unlocked, menu Purchased badge, Billing purchased-menu entry, no runtime errors.
 - [ ] One new sandbox card checkout for `693be929-0598-463d-a263-1870ebf9ddc9`: blocked by its already-paid Menu Pass. Zero sessions created; requires an unpurchased menu or explicit approved handling of the existing sandbox purchase.
+
+## Payment architecture work packages (2026-11-04)
+
+- [x] Log owner decisions DL1–DL13 in the plan and P0-WP01.
+- [x] Write 42 self-contained WPs (Phases 0, 1, 2, 4 full; 3, 5, 6 staged) with actor, exit gate and manual actions; contract doc; registry and index.
+- [ ] Expand Phase 3 and Phase 5 specs after their preceding gates pass (blocked on Phase 2 gate / Paddle go-live).

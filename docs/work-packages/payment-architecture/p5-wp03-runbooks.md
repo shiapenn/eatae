@@ -18,7 +18,7 @@ Runbooks: go-live and provider switch; secret rotation; replay; dead event; prov
 
 - [ ] All ten runbooks committed under docs/guides/
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

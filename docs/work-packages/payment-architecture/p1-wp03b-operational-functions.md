@@ -25,7 +25,7 @@ Author the remaining database functions the adapters and operations need.
 - [ ] Admin functions refuse non-admin callers
 - [ ] Concurrent ingest of the same event yields one row
 
-## Manual Lovable actions
+## Manual actions
 
 - **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
 

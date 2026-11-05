@@ -18,7 +18,7 @@ Sandbox purchase, notification, refund and replay for both wallets.
 
 - [ ] All four pass for both wallets
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

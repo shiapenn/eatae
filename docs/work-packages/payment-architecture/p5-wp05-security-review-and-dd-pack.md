@@ -19,7 +19,7 @@ Security review (RLS, webhook fuzzing, replay attack) and the due-diligence pack
 - [ ] Security findings closed or accepted
 - [ ] Due-diligence pack assembled, including the data inventory
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

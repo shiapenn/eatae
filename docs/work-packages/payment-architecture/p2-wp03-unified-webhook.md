@@ -24,7 +24,7 @@ Ship the unified webhook: raw body, verify, ingest, apply, fast acknowledge, fol
 - [ ] Response returned before follow-ups run (timing test)
 - [ ] Exactly one Stripe test endpoint exists after re-pointing
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: deploy `payment-webhook` in release-train step 2.
 - Owner: re-point the existing Stripe test endpoint URL after step 2.

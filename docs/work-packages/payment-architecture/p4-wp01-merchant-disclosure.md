@@ -21,7 +21,7 @@ Show the correct seller and Merchant of Record disclosure in EN/ZH, and move the
 - [ ] Provider-name literal guard green
 - [ ] Clause switches with `entity_status` (test both values, EN/ZH)
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: publish (before the Paddle live submission).
 

@@ -18,7 +18,7 @@ Validate Paddle product and price IDs and fill `catalog_prices`.
 
 - [ ] IDs validated against the Paddle API; catalog rows filled
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: add Paddle sandbox API secret; deploy.
 

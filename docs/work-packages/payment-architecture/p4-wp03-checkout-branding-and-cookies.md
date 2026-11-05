@@ -21,7 +21,7 @@ Align checkout branding, receipt display and the cookie notice with the renamed 
 - [ ] Cookie notice matches the actual marker name (test)
 - [ ] Pages ready for Paddle review
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: publish (before the Paddle live submission).
 - Owner: Paddle checkout branding.

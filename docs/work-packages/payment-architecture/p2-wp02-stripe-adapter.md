@@ -23,7 +23,7 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 - [ ] Contract suite passes for Stripe
 - [ ] Fixture tests pass with no network access
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

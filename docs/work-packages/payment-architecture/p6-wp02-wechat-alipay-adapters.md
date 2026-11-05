@@ -18,7 +18,7 @@ Adapters with checkout, webhook, optional refund and the optional `ack()` hook; 
 
 - [ ] Contract suite passes for both
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: deploy; add secrets.
 

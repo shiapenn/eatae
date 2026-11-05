@@ -24,7 +24,7 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 - [ ] Contract suite exists and is wired to run per registered adapter
 - [ ] All six CI guards run in default CI and fail on a seeded violation
 
-## Manual Lovable actions
+## Manual actions
 
 - None.
 

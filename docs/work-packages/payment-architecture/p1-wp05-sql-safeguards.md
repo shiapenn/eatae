@@ -26,7 +26,7 @@ Apply the Phase 1 migration files in one platform run with a proven local result
 - [ ] Hosted apply succeeded for every file; seed applied
 - [ ] Generated types committed; existing tests pass
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: apply the Phase 1 migration files in one run, in order; run the seed data operation; regenerate types.
 

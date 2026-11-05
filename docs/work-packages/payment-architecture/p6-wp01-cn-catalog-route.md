@@ -18,7 +18,7 @@ Separate CNY Menu Pass catalog row (no dynamic conversion); `CN` route; subscrip
 
 - [ ] CN route offers Menu Pass only
 
-## Manual Lovable actions
+## Manual actions
 
 - Lovable: apply migration; publish.
 

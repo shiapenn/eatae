@@ -14,101 +14,101 @@ audit (per audit method) → remediation execution report.
 
 ## Standards
 
-| Document                                                                                   | Title                          | Origin | Status | Updated              |
-| ------------------------------------------------------------------------------------------ | ------------------------------ | ------ | ------ | -------------------- |
-| [standards/ui.md](standards/ui.md)                                                         | UI standards                   | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/notifications.md](standards/notifications.md)                                   | Notification standard          | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/page-loading.md](standards/page-loading.md)                                     | Page loading standard          | ai     | active | 2026-11-04T08:32:13Z |
-| [standards/auth-account-status-disclosure.md](standards/auth-account-status-disclosure.md) | Auth account-status disclosure | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [standards/ui.md](standards/ui.md) | UI standards | ai | active | 2026-11-04T08:32:13Z |
+| [standards/notifications.md](standards/notifications.md) | Notification standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/page-loading.md](standards/page-loading.md) | Page loading standard | ai | active | 2026-11-04T08:32:13Z |
+| [standards/auth-account-status-disclosure.md](standards/auth-account-status-disclosure.md) | Auth account-status disclosure | ai | active | 2026-11-04T08:32:13Z |
 
 ## Guides
 
-| Document                                             | Title                    | Origin | Status | Updated              |
-| ---------------------------------------------------- | ------------------------ | ------ | ------ | -------------------- |
-| [guides/stripe-go-live.md](guides/stripe-go-live.md) | Stripe go-live checklist | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [guides/stripe-go-live.md](guides/stripe-go-live.md) | Stripe go-live checklist | ai | active | 2026-11-04T08:32:13Z |
 
 ## Plans
 
-| Document                                                       | Title                                                      | Origin | Status | Updated              |
-| -------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ------ | -------------------- |
-| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | mixed  | active | 2026-11-04T10:10:00Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [plans/payment-architecture.md](plans/payment-architecture.md) | Payment architecture target design and implementation plan | mixed | active | 2026-11-04T10:10:00Z |
 
 ## Work packages
 
-| Document                                                                                                                                                   | Title                                                                                    | Origin | Status | Updated              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------ | ------ | -------------------- |
-| [work-packages/payment-architecture/p0-wp01-decision-log.md](work-packages/payment-architecture/p0-wp01-decision-log.md)                                   | Payment architecture P0-WP01: Confirm decision log                                       | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp02-paddle-application.md](work-packages/payment-architecture/p0-wp02-paddle-application.md)                       | Payment architecture P0-WP02: Paddle sandbox and live application                        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp03-webhook-path-spike.md](work-packages/payment-architecture/p0-wp03-webhook-path-spike.md)                       | Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body               | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md](work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md)             | Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification                      | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp05-paddle-fixtures.md](work-packages/payment-architecture/p0-wp05-paddle-fixtures.md)                             | Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures                           | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp06-table-retirement-question.md](work-packages/payment-architecture/p0-wp06-table-retirement-question.md)         | Payment architecture P0-WP06: Spike D: schema reset question (non-blocking)              | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p0-wp07-local-toolchain.md](work-packages/payment-architecture/p0-wp07-local-toolchain.md)                             | Payment architecture P0-WP07: Spike E: local toolchain                                   | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp01-neutral-tables.md](work-packages/payment-architecture/p1-wp01-neutral-tables.md)                               | Payment architecture P1-WP01: Neutral payment tables and RLS                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp02-ported-triggers.md](work-packages/payment-architecture/p1-wp02-ported-triggers.md)                             | Payment architecture P1-WP02: Port safety triggers and legacy isolation test             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp03a-core-functions.md](work-packages/payment-architecture/p1-wp03a-core-functions.md)                             | Payment architecture P1-WP03A: Core transactional functions                              | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp03b-operational-functions.md](work-packages/payment-architecture/p1-wp03b-operational-functions.md)               | Payment architecture P1-WP03B: Operational and admin functions                           | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp04-seed-catalog.md](work-packages/payment-architecture/p1-wp04-seed-catalog.md)                                   | Payment architecture P1-WP04: Seed providers, routes, catalog and Menu Pass price        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp05-sql-safeguards.md](work-packages/payment-architecture/p1-wp05-sql-safeguards.md)                               | Payment architecture P1-WP05: Batch apply Phase 1, safeguards and types                  | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p1-wp06-frozen-contract.md](work-packages/payment-architecture/p1-wp06-frozen-contract.md)                             | Payment architecture P1-WP06: Frozen contract: PaymentAdapter and NormalizedPaymentEvent | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp01-adapter-core.md](work-packages/payment-architecture/p2-wp01-adapter-core.md)                                   | Payment architecture P2-WP01: Adapter core, contract suite and CI guards                 | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp02-stripe-adapter.md](work-packages/payment-architecture/p2-wp02-stripe-adapter.md)                               | Payment architecture P2-WP02: Stripe adapter with parity                                 | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp03-unified-webhook.md](work-packages/payment-architecture/p2-wp03-unified-webhook.md)                             | Payment architecture P2-WP03: Unified payment-webhook                                    | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp04-edge-functions.md](work-packages/payment-architecture/p2-wp04-edge-functions.md)                               | Payment architecture P2-WP04: Rewrite billing edge functions                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp05-cutover-migration.md](work-packages/payment-architecture/p2-wp05-cutover-migration.md)                         | Payment architecture P2-WP05: Cutover migration and rollback                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp06-frontend-cutover.md](work-packages/payment-architecture/p2-wp06-frontend-cutover.md)                           | Payment architecture P2-WP06: Frontend cutover                                           | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp07-payment-reconcile.md](work-packages/payment-architecture/p2-wp07-payment-reconcile.md)                         | Payment architecture P2-WP07: payment-reconcile function and schedule                    | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md](work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md)                   | Payment architecture P2-WP08: Stripe parity scenario matrix                              | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp09-replay-test.md](work-packages/payment-architecture/p2-wp09-replay-test.md)                                     | Payment architecture P2-WP09: Event replay test                                          | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md](work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md)             | Payment architecture P2-WP10: Stripe nightly sandbox workflow                            | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p3-wp01-paddle-adapter.md](work-packages/payment-architecture/p3-wp01-paddle-adapter.md)                               | Payment architecture P3-WP01: Paddle adapter                                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md](work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md)                     | Payment architecture P3-WP02: sync-catalog for Paddle                                    | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p3-wp03-paddle-overlay.md](work-packages/payment-architecture/p3-wp03-paddle-overlay.md)                               | Payment architecture P3-WP03: Paddle.js overlay and management links                     | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md](work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md)                 | Payment architecture P3-WP04: Paddle sandbox scenario matrix                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p3-wp05-paddle-go-live.md](work-packages/payment-architecture/p3-wp05-paddle-go-live.md)                               | Payment architecture P3-WP05: Paddle go-live and rollback check                          | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md](work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md) | Payment architecture P4-WP00: Billing profile settings and legal templates               | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p4-wp01-merchant-disclosure.md](work-packages/payment-architecture/p4-wp01-merchant-disclosure.md)                     | Payment architecture P4-WP01: Seller disclosure and governing law                        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p4-wp02-terms-and-refund.md](work-packages/payment-architecture/p4-wp02-terms-and-refund.md)                           | Payment architecture P4-WP02: Terms of sale and refund guarantee alongside Paddle        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md](work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md) | Payment architecture P4-WP03: Checkout branding, receipts and cookie notice              | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p4-wp04-lawyer-review.md](work-packages/payment-architecture/p4-wp04-lawyer-review.md)                                 | Payment architecture P4-WP04: Lawyer review and decision-log sign-off                    | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p5-wp01-admin-tools.md](work-packages/payment-architecture/p5-wp01-admin-tools.md)                                     | Payment architecture P5-WP01: Admin payment tools                                        | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p5-wp02-alerts.md](work-packages/payment-architecture/p5-wp02-alerts.md)                                               | Payment architecture P5-WP02: Operational alerts                                         | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p5-wp03-runbooks.md](work-packages/payment-architecture/p5-wp03-runbooks.md)                                           | Payment architecture P5-WP03: Write the ten runbooks                                     | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p5-wp04-drills.md](work-packages/payment-architecture/p5-wp04-drills.md)                                               | Payment architecture P5-WP04: Operational drills                                         | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md](work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md)     | Payment architecture P5-WP05: Security review and due-diligence pack                     | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p6-wp01-cn-catalog-route.md](work-packages/payment-architecture/p6-wp01-cn-catalog-route.md)                           | Payment architecture P6-WP01: CNY catalog and CN route                                   | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md](work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md)               | Payment architecture P6-WP02: WeChat Pay and Alipay adapters                             | ai     | draft  | 2026-11-04T10:10:00Z |
-| [work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md](work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md)                           | Payment architecture P6-WP03: China sandbox scenarios                                    | ai     | draft  | 2026-11-04T10:10:00Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [work-packages/payment-architecture/p0-wp01-decision-log.md](work-packages/payment-architecture/p0-wp01-decision-log.md) | Payment architecture P0-WP01: Confirm decision log | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp02-paddle-application.md](work-packages/payment-architecture/p0-wp02-paddle-application.md) | Payment architecture P0-WP02: Paddle sandbox and live application | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp03-webhook-path-spike.md](work-packages/payment-architecture/p0-wp03-webhook-path-spike.md) | Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md](work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md) | Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp05-paddle-fixtures.md](work-packages/payment-architecture/p0-wp05-paddle-fixtures.md) | Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp06-table-retirement-question.md](work-packages/payment-architecture/p0-wp06-table-retirement-question.md) | Payment architecture P0-WP06: Spike D: schema reset question (non-blocking) | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p0-wp07-local-toolchain.md](work-packages/payment-architecture/p0-wp07-local-toolchain.md) | Payment architecture P0-WP07: Spike E: local toolchain | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp01-neutral-tables.md](work-packages/payment-architecture/p1-wp01-neutral-tables.md) | Payment architecture P1-WP01: Neutral payment tables and RLS | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp02-ported-triggers.md](work-packages/payment-architecture/p1-wp02-ported-triggers.md) | Payment architecture P1-WP02: Port safety triggers and legacy isolation test | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp03a-core-functions.md](work-packages/payment-architecture/p1-wp03a-core-functions.md) | Payment architecture P1-WP03A: Core transactional functions | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp03b-operational-functions.md](work-packages/payment-architecture/p1-wp03b-operational-functions.md) | Payment architecture P1-WP03B: Operational and admin functions | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp04-seed-catalog.md](work-packages/payment-architecture/p1-wp04-seed-catalog.md) | Payment architecture P1-WP04: Seed providers, routes, catalog and Menu Pass price | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp05-sql-safeguards.md](work-packages/payment-architecture/p1-wp05-sql-safeguards.md) | Payment architecture P1-WP05: Batch apply Phase 1, safeguards and types | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p1-wp06-frozen-contract.md](work-packages/payment-architecture/p1-wp06-frozen-contract.md) | Payment architecture P1-WP06: Frozen contract: PaymentAdapter and NormalizedPaymentEvent | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp01-adapter-core.md](work-packages/payment-architecture/p2-wp01-adapter-core.md) | Payment architecture P2-WP01: Adapter core, contract suite and CI guards | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp02-stripe-adapter.md](work-packages/payment-architecture/p2-wp02-stripe-adapter.md) | Payment architecture P2-WP02: Stripe adapter with parity | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp03-unified-webhook.md](work-packages/payment-architecture/p2-wp03-unified-webhook.md) | Payment architecture P2-WP03: Unified payment-webhook | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp04-edge-functions.md](work-packages/payment-architecture/p2-wp04-edge-functions.md) | Payment architecture P2-WP04: Rewrite billing edge functions | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp05-cutover-migration.md](work-packages/payment-architecture/p2-wp05-cutover-migration.md) | Payment architecture P2-WP05: Cutover migration and rollback | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp06-frontend-cutover.md](work-packages/payment-architecture/p2-wp06-frontend-cutover.md) | Payment architecture P2-WP06: Frontend cutover | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp07-payment-reconcile.md](work-packages/payment-architecture/p2-wp07-payment-reconcile.md) | Payment architecture P2-WP07: payment-reconcile function and schedule | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md](work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md) | Payment architecture P2-WP08: Stripe parity scenario matrix | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp09-replay-test.md](work-packages/payment-architecture/p2-wp09-replay-test.md) | Payment architecture P2-WP09: Event replay test | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md](work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md) | Payment architecture P2-WP10: Stripe nightly sandbox workflow | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p3-wp01-paddle-adapter.md](work-packages/payment-architecture/p3-wp01-paddle-adapter.md) | Payment architecture P3-WP01: Paddle adapter | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md](work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md) | Payment architecture P3-WP02: sync-catalog for Paddle | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p3-wp03-paddle-overlay.md](work-packages/payment-architecture/p3-wp03-paddle-overlay.md) | Payment architecture P3-WP03: Paddle.js overlay and management links | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md](work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md) | Payment architecture P3-WP04: Paddle sandbox scenario matrix | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p3-wp05-paddle-go-live.md](work-packages/payment-architecture/p3-wp05-paddle-go-live.md) | Payment architecture P3-WP05: Paddle go-live and rollback check | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md](work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md) | Payment architecture P4-WP00: Billing profile settings and legal templates | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p4-wp01-merchant-disclosure.md](work-packages/payment-architecture/p4-wp01-merchant-disclosure.md) | Payment architecture P4-WP01: Seller disclosure and governing law | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p4-wp02-terms-and-refund.md](work-packages/payment-architecture/p4-wp02-terms-and-refund.md) | Payment architecture P4-WP02: Terms of sale and refund guarantee alongside Paddle | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md](work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md) | Payment architecture P4-WP03: Checkout branding, receipts and cookie notice | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p4-wp04-lawyer-review.md](work-packages/payment-architecture/p4-wp04-lawyer-review.md) | Payment architecture P4-WP04: Lawyer review and decision-log sign-off | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p5-wp01-admin-tools.md](work-packages/payment-architecture/p5-wp01-admin-tools.md) | Payment architecture P5-WP01: Admin payment tools | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p5-wp02-alerts.md](work-packages/payment-architecture/p5-wp02-alerts.md) | Payment architecture P5-WP02: Operational alerts | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p5-wp03-runbooks.md](work-packages/payment-architecture/p5-wp03-runbooks.md) | Payment architecture P5-WP03: Write the ten runbooks | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p5-wp04-drills.md](work-packages/payment-architecture/p5-wp04-drills.md) | Payment architecture P5-WP04: Operational drills | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md](work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md) | Payment architecture P5-WP05: Security review and due-diligence pack | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p6-wp01-cn-catalog-route.md](work-packages/payment-architecture/p6-wp01-cn-catalog-route.md) | Payment architecture P6-WP01: CNY catalog and CN route | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md](work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md) | Payment architecture P6-WP02: WeChat Pay and Alipay adapters | ai | draft | 2026-11-04T10:10:00Z |
+| [work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md](work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md) | Payment architecture P6-WP03: China sandbox scenarios | ai | draft | 2026-11-04T10:10:00Z |
 
 ## Audits
 
-| Document                                                                         | Title                                | Origin | Status | Updated              |
-| -------------------------------------------------------------------------------- | ------------------------------------ | ------ | ------ | -------------------- |
-| [audits/2026-11-prelaunch-exceptions.md](audits/2026-11-prelaunch-exceptions.md) | Pre-launch audit exceptions          | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md)                         | UI audit (Nov 2026)                  | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md)         | UI consolidation audit (Nov 2026)    | ai     | active | 2026-11-04T08:32:13Z |
-| [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md)   | Chinese equipment terminology review | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [audits/2026-11-prelaunch-exceptions.md](audits/2026-11-prelaunch-exceptions.md) | Pre-launch audit exceptions | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-audit.md](audits/2026-11-ui-audit.md) | UI audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-ui-consolidation.md](audits/2026-11-ui-consolidation.md) | UI consolidation audit (Nov 2026) | ai | active | 2026-11-04T08:32:13Z |
+| [audits/2026-11-zh-equipment-review.md](audits/2026-11-zh-equipment-review.md) | Chinese equipment terminology review | ai | active | 2026-11-04T08:32:13Z |
 
 ## Templates
 
-| Document                                                       | Title                      | Origin | Status | Updated              |
-| -------------------------------------------------------------- | -------------------------- | ------ | ------ | -------------------- |
-| [templates/standard.md](templates/standard.md)                 | Standard document template | ai     | active | 2026-11-04T08:32:13Z |
-| [templates/work-package.md](templates/work-package.md)         | Work package template      | ai     | active | 2026-11-04T09:10:00Z |
-| [templates/execution-report.md](templates/execution-report.md) | Execution report template  | ai     | active | 2026-11-04T09:10:00Z |
-| [templates/handover.md](templates/handover.md)                 | Phase handover template    | ai     | active | 2026-11-04T09:10:00Z |
-| [templates/walkthrough.md](templates/walkthrough.md)           | Walkthrough template       | ai     | active | 2026-11-04T09:10:00Z |
-| [templates/audit-method.md](templates/audit-method.md)         | Audit method template      | ai     | active | 2026-11-04T09:10:00Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [templates/standard.md](templates/standard.md) | Standard document template | ai | active | 2026-11-04T08:32:13Z |
+| [templates/work-package.md](templates/work-package.md) | Work package template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/execution-report.md](templates/execution-report.md) | Execution report template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/handover.md](templates/handover.md) | Phase handover template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/walkthrough.md](templates/walkthrough.md) | Walkthrough template | ai | active | 2026-11-04T09:10:00Z |
+| [templates/audit-method.md](templates/audit-method.md) | Audit method template | ai | active | 2026-11-04T09:10:00Z |
 
 ## Contracts
 
-| Document                                                     | Title                    | Origin | Status | Updated              |
-| ------------------------------------------------------------ | ------------------------ | ------ | ------ | -------------------- |
-| [contracts/README.md](contracts/README.md)                   | Contracts folder         | ai     | active | 2026-11-04T08:32:13Z |
-| [contracts/payment-adapter.md](contracts/payment-adapter.md) | Payment adapter contract | ai     | draft  | 2026-11-04T10:10:00Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [contracts/README.md](contracts/README.md) | Contracts folder | ai | active | 2026-11-04T08:32:13Z |
+| [contracts/payment-adapter.md](contracts/payment-adapter.md) | Payment adapter contract | ai | draft | 2026-11-04T10:10:00Z |
 
 ## Index
 
-| Document             | Title      | Origin | Status | Updated              |
-| -------------------- | ---------- | ------ | ------ | -------------------- |
-| [INDEX.md](INDEX.md) | Docs index | ai     | active | 2026-11-04T08:32:13Z |
+| Document | Title | Origin | Status | Updated |
+| --- | --- | --- | --- | --- |
+| [INDEX.md](INDEX.md) | Docs index | ai | active | 2026-11-04T08:32:13Z |
