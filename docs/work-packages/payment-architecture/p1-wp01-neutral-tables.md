@@ -25,7 +25,7 @@ Author the additive migration creating the neutral payment schema beside the leg
 - [ ] RLS read-isolation tests written (run in P1-WP05)
 - [ ] No drops, renames, type changes or NOT NULL without default on existing tables
 
-## Manual actions
+## Manual Lovable actions
 
 - **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
 

@@ -20,7 +20,7 @@ Run the 23-scenario matrix against Stripe test mode. The contract suite already 
 - [ ] All 23 scenarios pass and are recorded
 - [ ] `bun run verify`, DB suites and Deno tests green in CI
 
-## Manual actions
+## Manual Lovable actions
 
 - None beyond the release train already applied.
 

@@ -26,7 +26,7 @@ Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subs
 - [ ] Scrub check (no emails, names, addresses, IPs or secrets) passes
 - [ ] Temporary capture storage removed
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: deploy capture build; add sandbox webhook secret; redeploy non-capturing build after capture.
 - Owner: register the sandbox destination in the Paddle dashboard.

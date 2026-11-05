@@ -23,7 +23,7 @@ Go live on Paddle. External dependency: Paddle live application approved (DL1).
 - [ ] Legal pages name the correct seller; lawyer review recorded (P4-WP04)
 - [ ] Rollback verified: Paddle route and offer toggles off stop new sales without touching entitlements
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: add live secrets (API key, webhook secret, client token); publish.
 - Owner: register the live webhook in Paddle; flip provider enabled.

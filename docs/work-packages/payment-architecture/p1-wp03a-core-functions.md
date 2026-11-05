@@ -21,7 +21,7 @@ Author `apply_payment_event` and `resolve_checkout_route` under new names, leavi
 - [ ] Event-matrix, duplicate, out-of-order (refund before checkout) and concurrency (two sessions, same event) suites pass
 - [ ] Execute revoked from public, anon and authenticated
 
-## Manual actions
+## Manual Lovable actions
 
 - **Phase 1 batch rule.** This WP authors migration files only. They stay as separate ordered files and are applied together in one Lovable run in P1-WP05. Do not ask Lovable to apply them individually.
 

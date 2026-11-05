@@ -18,7 +18,7 @@ Email alerts: dead events, signature-failure spike, reconcile drift, webhook sil
 
 - [ ] Alert test events received by the operator
 
-## Manual actions
+## Manual Lovable actions
 
 - Lovable: deploy; add alert secrets.
 
