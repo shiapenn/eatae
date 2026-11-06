@@ -13,7 +13,8 @@ Move the app's reads and checkout flow to the neutral layer.
 ## Tasks
 
 - [ ] Access resolver repository and frontend reads use `entitlements`.
-- [ ] Add `useCheckout` with all presentation types; prices from `get_public_catalog()`; remove code fallback price constants and the `299` default.
+- [ ] Add `useCheckout` with all presentation types; make `catalog_prices` (via `get_public_catalog()`) the single source of truth for display and checkout; deprecate hardcoded `TIER_CONFIGS` price literals and `app_settings` price overrides; remove code fallback price constants and the `299` default.
+- [ ] Enforce CI price-literal guard and drift check between `catalog_prices` and `app_settings`.
 - [ ] `CheckoutReturn` uses the internal payment ID.
 - [ ] Rename the `stripe_portal_active` session marker to a provider-neutral name (for example `billing_portal_active`) and update its readers and tests. Phase 4 must not edit these files in parallel.
 - [ ] New EN/ZH strings in locale files only.

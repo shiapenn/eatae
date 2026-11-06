@@ -25,3 +25,8 @@ for suite in launch-path lifecycle payment-retention billing-settings refund-eli
     grep -oE "(PASS|FAIL): .*|ERROR: .*" "/tmp/eatae-$suite.out"; echo "$suite database suite FAILED"; exit 1
   fi
 done
+
+# Verify seed application and idempotency on top of the replayed schema
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/seeds/01_payment_foundation.sql >/dev/null
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/seeds/01_payment_foundation.sql >/dev/null
+echo "Applied supabase/seeds/01_payment_foundation.sql (idempotent 2x)"
