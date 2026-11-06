@@ -11,6 +11,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${DATABASE_URL:?DATABASE_URL must point at a disposable Postgres}"
 case "$DATABASE_URL" in *supabase.co*|*pooler.supabase*) echo "Refusing hosted database"; exit 2;; esac
+if [[ ! "$DATABASE_URL" =~ ^postgres(ql)?://([^@]+@)?(localhost|127\.0\.0\.1)(:[0-9]+)?/[a-zA-Z0-9_]*_test(\?.*)?$ ]]; then
+  echo "Refusing database: DATABASE_URL host must be localhost/127.0.0.1 and database name must end in _test"; exit 2
+fi
 bash scripts/db-tests/replay.sh
 bun run scripts/db-tests/seed.ts > /tmp/eatae-seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f /tmp/eatae-seed.sql >/dev/null
