@@ -245,7 +245,7 @@ SELECT t.raises(
 -- Revoke subscription so user no longer has active paid time
 UPDATE public.entitlements SET status = 'revoked', updated_at = now() WHERE user_id = :u_user AND type = 'subscription';
 
--- Setup user u_user2 with customer mapping, subscription row, and payment row
+-- Setup user u_user2 with customer mapping, subscription row, payment row, and an active menu_pass entitlement
 INSERT INTO public.payment_customers(user_id, provider, livemode, provider_customer_id)
 VALUES (:u_user2, 'paddle', false, 'ctm_user2');
 
@@ -254,6 +254,9 @@ VALUES (:u_user2, 'paddle', false, 'sub_user2', 'home_chef', 'monthly', 'cancele
 
 INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, status, amount_cents, currency)
 VALUES (:u_user2, 'paddle', false, 'menu_pass', 'cs_user2_ledger', 'paid', 499, 'USD');
+
+INSERT INTO public.entitlements(user_id, type, status, source)
+VALUES (:u_user2, 'menu_pass', 'active', 'payment');
 
 SELECT public.delete_payment_records_for(:u_user2);
 
@@ -271,12 +274,14 @@ SELECT t.ok(
   (SELECT status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_user2_ledger'),
   'delete_payment_records_for retains paid ledger payment row for accounting'
 );
+
+SELECT t.ok(
+  (SELECT status = 'ended' FROM public.entitlements WHERE user_id = :u_user2 AND type = 'menu_pass'),
+  'delete_payment_records_for transitions active entitlement to ended'
+);
 RESET ROLE;
 
 -- Test 8b: Auth user deletion succeeds without FK blocking; ledger and history retained
-INSERT INTO public.entitlements(user_id, type, status, source, revoked_at, revoked_reason)
-VALUES (:u_user2, 'menu_pass', 'revoked', 'payment', now(), 'account_deleted');
-
 DELETE FROM auth.users WHERE id = :u_user2;
 
 SELECT t.ok(

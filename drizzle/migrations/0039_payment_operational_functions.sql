@@ -445,9 +445,9 @@ BEGIN
     RAISE EXCEPTION 'active_paid_subscription_blocks_deletion' USING ERRCODE = 'P0001';
   END IF;
 
-  -- 2. Expire any remaining active entitlements
+  -- 2. End any remaining active entitlements
   UPDATE public.entitlements
-     SET status = 'expired',
+     SET status = 'ended',
          updated_at = now()
    WHERE user_id = p_user_id
      AND status = 'active';

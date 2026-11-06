@@ -16,7 +16,8 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 
 - [ ] `_shared/payments/core/`: registry, router (reads providers, routes, catalog), typed errors, correlation IDs.
 - [ ] Adapter contract suite (run once per adapter): stable dedupe key, integer cents, currency present, `user_id` from custom data, unknown events map to `unknown`, tampered body rejected, stale timestamp rejected, unsupported capability throws typed error, `livemode` set.
-- [ ] CI guards: no provider SDK import outside its adapter folder; no provider names in the core folder or in migration function bodies; migrations additive-only; types file current; no price literals in `src/` and `supabase/functions/` (excluding tests and fixtures); no references to legacy tables outside `supabase/migrations/`, `drizzle/` and the isolation SQL test.
+- [ ] CI guards: no provider SDK import outside its adapter folder; no provider names in the core folder or in migration function bodies; migrations additive-only; types file current; no price literals in `src/` and `supabase/functions/` (excluding tests and fixtures); drift check between `catalog_prices` and `app_settings` while both coexist; no references to legacy tables outside `supabase/migrations/`, `drizzle/` and the isolation SQL test.
+- [ ] Admin restriction note: saving a subscription price in Admin "Offers & Prices" invokes `sync-stripe-price` with the test key; the owner must not use this screen until `catalog_prices` cutover is complete. Real Stripe test IDs arrive via `sync-catalog` in Phase 2.
 
 ## Exit gate
 

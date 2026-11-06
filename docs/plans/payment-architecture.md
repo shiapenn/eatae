@@ -565,6 +565,20 @@ Exit gate
 
 **Goal:** every payment path runs through the neutral core, and Stripe behaves exactly as before. This phase is released as one unit.
 
+> [!IMPORTANT]
+> **Phase 2 Pricing Consolidation & Safeguard Note:**
+> Three separate price sources currently coexist across the codebase:
+>
+> 1. Hardcoded client tier config constants (`TIER_CONFIGS` in `src/types/subscription.ts`).
+> 2. `app_settings` rows (`subscription.*.*_price_cents`, Stripe price IDs, and `offers.menu_pass.price_cents`).
+> 3. Database `catalog_prices` table (introduced in Phase 1 neutral tables, read via `get_public_catalog()`).
+>
+> Phase 2 must consolidate these so that `catalog_prices` becomes the **single source of truth** for all display and checkout pricing.
+>
+> - **CI Guards:** Add (a) a CI guard that fails on hardcoded price literals in `src/` and `supabase/functions/` outside test/fixture files, and (b) a drift check between `catalog_prices` and `app_settings` while both coexist.
+> - **Admin "Offers & Prices" Screen Restriction:** Saving a subscription price in the Admin "Offers & Prices" screen triggers the legacy `sync-stripe-price` edge function with the Stripe test key, creating a new Stripe price. The owner must **not** use the "Offers & Prices" admin screen until the catalog switch is complete.
+> - **Stripe Catalog Rows:** Do not invent or hand-author Stripe catalog rows; real Stripe test IDs will be populated via `sync-catalog` during Phase 2.
+
 Tasks
 
 1. Create `_shared/payments/core/` with the types from 5.3, the registry, the provider router (reads `payment_providers`, `payment_routes`, `catalog_prices`), typed errors and correlation IDs.
