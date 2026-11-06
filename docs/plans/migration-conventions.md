@@ -158,7 +158,7 @@ The production application code (`src/types/subscription.ts:TIER_CONFIGS`) and `
 - **Pro Host:** $19.99 monthly, $199 annual (`1999` / `19900` cents)
 - **Menu Pass:** $4.99 one-time (`499` cents)
 
-Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices. However, several test fixtures, guard negative-test strings, and documentation files retain legacy references to the previous pricing ($7.99/79 and $16.99/169). The four subscription catalog rows are on **HOLD** in `p1-wp04-seed-catalog.md` until the owner confirms whether to apply 9.99/99 and 19.99/199 or retain the legacy pricing.
+Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices. On 6 Nov 2026, the owner confirmed these are the intended target prices, and released the hold on the four subscription rows. The complete catalog was seeded in `supabase/seeds/01_payment_foundation.sql`.
 
 ### 5.1 Occurrences of old subscription prices (`7.99`, `79`, `16.99`, `169`)
 
@@ -171,6 +171,23 @@ Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices.
 | `src/lib/localeFormat.tsx`                         | 39                                                                                            | Code comment example: `// Whole amounts show no cents ($79), others show two decimals ($7.99).`                   |
 | `docs/plans/payment-architecture.md`               | 444–445                                                                                       | Architecture plan comparison table comparing legacy $7.99/$16.99 vs proposed $9.99/$19.99                         |
 | `docs/guides/stripe-go-live.md`                    | 3                                                                                             | Guide status note: `passed Home Chef monthly USD 7.99, Pro Host annual USD 169 ... before the Nov 4, 2026 change` |
+
+### 5.2 Menu Pass `cycle` Convention
+
+The database constraint `catalog_prices_cycle_check` in `0036_payment_neutral_tables.sql` strictly enforces:
+
+```sql
+CONSTRAINT catalog_prices_cycle_check CHECK (
+  (product_key = 'menu_pass' AND cycle = 'one_time')
+  OR (product_key IN ('subscription.home_chef', 'subscription.pro_host') AND cycle IN ('monthly', 'annual'))
+)
+```
+
+Therefore, across all migrations, SQL tests, seed files, and adapter code:
+
+- Menu Pass **always** uses `cycle = 'one_time'`.
+- Subscription plans use `cycle = 'monthly'` or `cycle = 'annual'`.
+- Any external or documentation references to `'none'` or `NULL` must be mapped to `'one_time'` when writing to `catalog_prices`.
 
 ---
 

@@ -271,6 +271,28 @@ SELECT t.ok(
   (SELECT status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_user2_ledger'),
   'delete_payment_records_for retains paid ledger payment row for accounting'
 );
+RESET ROLE;
+
+-- Test 8b: Auth user deletion succeeds without FK blocking; ledger and history retained
+INSERT INTO public.entitlements(user_id, type, status, source, revoked_at, revoked_reason)
+VALUES (:u_user2, 'menu_pass', 'revoked', 'payment', now(), 'account_deleted');
+
+DELETE FROM auth.users WHERE id = :u_user2;
+
+SELECT t.ok(
+  (SELECT count(*) = 0 FROM auth.users WHERE id = :u_user2),
+  'auth user deletion succeeds when payment records exist'
+);
+
+SELECT t.ok(
+  (SELECT status = 'paid' AND user_id = :u_user2 FROM public.payments WHERE provider_session_id = 'cs_user2_ledger'),
+  'payments ledger row is retained with user_id after auth user deletion'
+);
+
+SELECT t.ok(
+  (SELECT count(*) = 1 FROM public.entitlements WHERE user_id = :u_user2),
+  'entitlements row is retained after auth user deletion without FK restriction'
+);
 
 -- Test 9: Permission checks on operational functions
 SET ROLE authenticated;
