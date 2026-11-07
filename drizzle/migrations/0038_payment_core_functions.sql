@@ -5,8 +5,6 @@
 -- 1. resolve_checkout_route
 -- Finds the matching route rule, checks provider is enabled and not retired,
 -- matches against catalog_prices for the given kind/cycle/currency, and returns the chosen provider and catalog price.
-DROP FUNCTION IF EXISTS public.resolve_checkout_route(uuid, text, text, text, boolean);
-
 CREATE OR REPLACE FUNCTION public.resolve_checkout_route(
   p_user_id uuid,
   p_kind text,
