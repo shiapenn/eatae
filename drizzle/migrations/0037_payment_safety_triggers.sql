@@ -32,8 +32,7 @@ $$;
 REVOKE ALL ON FUNCTION public.preserve_billing_subscription_start() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.preserve_billing_subscription_start() TO service_role;
 
-DROP TRIGGER IF EXISTS billing_subscriptions_start_immutable ON public.billing_subscriptions;
-CREATE TRIGGER billing_subscriptions_start_immutable
+CREATE OR REPLACE TRIGGER billing_subscriptions_start_immutable
   BEFORE INSERT OR UPDATE ON public.billing_subscriptions
   FOR EACH ROW
   EXECUTE FUNCTION public.preserve_billing_subscription_start();
@@ -65,8 +64,7 @@ $$;
 REVOKE ALL ON FUNCTION public.prevent_refunded_billing_subscription_regrant() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prevent_refunded_billing_subscription_regrant() TO service_role;
 
-DROP TRIGGER IF EXISTS prevent_refunded_billing_subscription_regrant ON public.billing_subscriptions;
-CREATE TRIGGER prevent_refunded_billing_subscription_regrant
+CREATE OR REPLACE TRIGGER prevent_refunded_billing_subscription_regrant
   BEFORE INSERT OR UPDATE ON public.billing_subscriptions
   FOR EACH ROW
   EXECUTE FUNCTION public.prevent_refunded_billing_subscription_regrant();
@@ -125,8 +123,7 @@ $$;
 REVOKE ALL ON FUNCTION public.preserve_payment_refund_and_context_facts() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.preserve_payment_refund_and_context_facts() TO service_role;
 
-DROP TRIGGER IF EXISTS preserve_payment_refund_and_context_facts ON public.payments;
-CREATE TRIGGER preserve_payment_refund_and_context_facts
+CREATE OR REPLACE TRIGGER preserve_payment_refund_and_context_facts
   BEFORE INSERT OR UPDATE ON public.payments
   FOR EACH ROW
   EXECUTE FUNCTION public.preserve_payment_refund_and_context_facts();
@@ -148,8 +145,7 @@ $$;
 REVOKE ALL ON FUNCTION public.prevent_paid_or_refunded_payment_delete() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prevent_paid_or_refunded_payment_delete() TO service_role;
 
-DROP TRIGGER IF EXISTS prevent_paid_or_refunded_payment_delete ON public.payments;
-CREATE TRIGGER prevent_paid_or_refunded_payment_delete
+CREATE OR REPLACE TRIGGER prevent_paid_or_refunded_payment_delete
   BEFORE DELETE ON public.payments
   FOR EACH ROW
   EXECUTE FUNCTION public.prevent_paid_or_refunded_payment_delete();
@@ -185,8 +181,7 @@ $$;
 REVOKE ALL ON FUNCTION public.shorten_deleted_menu_retention_on_payment() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.shorten_deleted_menu_retention_on_payment() TO service_role;
 
-DROP TRIGGER IF EXISTS payment_refund_menu_retention ON public.payments;
-CREATE TRIGGER payment_refund_menu_retention
+CREATE OR REPLACE TRIGGER payment_refund_menu_retention
   AFTER UPDATE OF status ON public.payments
   FOR EACH ROW
   EXECUTE FUNCTION public.shorten_deleted_menu_retention_on_payment();
@@ -220,8 +215,7 @@ $$;
 REVOKE ALL ON FUNCTION public.guard_revoked_entitlement() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.guard_revoked_entitlement() TO service_role;
 
-DROP TRIGGER IF EXISTS guard_revoked_entitlement ON public.entitlements;
-CREATE TRIGGER guard_revoked_entitlement
+CREATE OR REPLACE TRIGGER guard_revoked_entitlement
   BEFORE INSERT OR UPDATE ON public.entitlements
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_revoked_entitlement();
