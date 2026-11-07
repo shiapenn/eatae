@@ -553,7 +553,7 @@ Tasks
 
 1. Write migrations for the tables in 5.1: `payment_providers`, `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`. Include foreign keys, partial unique indexes, check constraints and row-level security policies. Port these triggers to the new tables: refunded-subscription regrant guard, refund-facts preservation, purchase retention (no hard delete of paid or refunded rows), set-once subscription start, revoked-entitlement guard.
 2. Write the new functions from 5.2 under new names (for example `apply_payment_event`, `resolve_checkout_route`). Do not yet replace `get_effective_limits`, `consume_usage_quota_for` or `refund_eligibility_for`; the replacements ship in the Phase 2 cutover migration so behavior changes once, with the new code.
-3. Seed rows: providers (Stripe present but disabled, Paddle present but disabled), routes, and a Stripe catalog from the existing test price IDs, with amounts matching the new price list in 6.1 (check that the Stripe prices carry those amounts).
+3. Seed rows: providers (Stripe present but disabled, Paddle present but disabled), routes: priority 10 paddle and priority 20 stripe, both kind any, region any, currency USD, enabled (both providers are disabled), and a Stripe catalog from the existing test price IDs, with amounts matching the new price list in 6.1 (check that the Stripe prices carry those amounts). No Stripe catalog rows are seeded now; real Stripe test IDs will be populated via sync-catalog during Phase 2.
 4. Add SQL safeguard suites in `scripts/db-tests/` for: each event type in the 5.2 matrix; duplicate delivery; refund before checkout; subscription update after refund; two concurrent applications of the same event; one live subscription per user; one paid pass per menu; revoked rows cannot reactivate; row-level security read isolation.
 5. Migrations follow the platform rules: additive only, no drops or renames, no non-default `NOT NULL` additions to existing tables.
 
@@ -580,6 +580,15 @@ Exit gate
 > - **CI Guards:** Add (a) a CI guard that fails on hardcoded price literals in `src/` and `supabase/functions/` outside test/fixture files, and (b) a drift check between `catalog_prices` and `app_settings` while both coexist.
 > - **Admin "Offers & Prices" Screen Restriction:** Saving a subscription price in the Admin "Offers & Prices" screen triggers the legacy `sync-stripe-price` edge function with the Stripe test key, creating a new Stripe price. The owner must **not** use the "Offers & Prices" admin screen until the catalog switch is complete.
 > - **Stripe Catalog Rows:** Do not invent or hand-author Stripe catalog rows; real Stripe test IDs will be populated via `sync-catalog` during Phase 2.
+>
+> **Phase 2 Open Items:**
+>
+> 1. **Partial-refund semantics:** Lock behavior where any partial refund sets `payments.status` to `refunded`, records partial `refunded_amount_cents`, and revokes the entitlement; design granular partial-refund semantics and balance tracking in Phase 2.
+> 2. **Concurrency test:** Concurrency test (`apply_payment_event` advisory lock / multi-connection race) must pass before the first live webhook activation.
+> 3. **Admin audit event:** Admin actions are recorded through `entitlements.admin_actor` and `admin_reason`; only the structured audit event (`emit_menu_event` allowlist) is deferred to Phase 2.
+> 4. **Subscription lifecycle mappings:** Period-end ending, paused, and expired state mappings in adapter core.
+> 5. **Deno check in CI:** Add dedicated `deno check` for edge function entrypoints to CI.
+> 6. **Deployed edge functions sync:** Deployed edge-function code for `create-checkout`, `stripe-webhook` and `purchase-management-runtime` differs from the repo in import and type lines only (Lovable does not deploy on sync).
 
 Tasks
 

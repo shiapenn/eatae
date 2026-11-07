@@ -111,6 +111,14 @@ Per Spike D (`P0-WP06`):
 5. **Whole pending queue execution (DL14, 5 Nov 2026):** Lovable confirmed that its platform migration tool always creates one new numbered migration, then runs Drizzle Kit, which executes **every** pending journal entry on `main` in order (each in its own transaction; if one fails, earlier ones stay committed and the queue stops). The platform tool does **not** support applying a single migration file in isolation. Therefore, the earlier "apply 0035 alone as a pipeline probe" plan is withdrawn. All pending Phase 1 migrations (`0035` through `0039`) will be applied together in one run triggered by a trailing harmless migration (`COMMENT ON TABLE public.payment_providers IS '...'`).
 6. **Pre-apply safety audit:** Because everything on `main` gets applied in one run, every pending migration must be fully inventoried and audited against existing database objects before Lovable runs (no cutover functions, no disruptive ALTERs, strictly increasing `when` timestamps in the past, and zero data statements). Seeds are applied separately via `run_sql` in build mode.
 
+### 3.4 Working Rules Learned from Hosted Applies and Pre-checks (7 Nov 2026)
+
+1. **Pre-check JSON aggregation:** In any Lovable pre-check query, return results as one aggregated `jsonb` object (`SELECT jsonb_build_object(...)`). The Lovable tools collapse duplicate column names across rows when returning tabular results.
+2. **Role semantics in verification:** Lovable's `run_sql` tool runs as `postgres` (database owner / superuser, bypassing RLS), while the read tool runs as `supabase_read_only_user`. Privilege and RLS checks must run via `run_sql` with `SET LOCAL ROLE <role>` inside a rolled-back transaction (`BEGIN; SET LOCAL ROLE anon; ... ROLLBACK;`).
+3. **Workspace sync branch (`lovable-sync`):** Lovable must be kept on `main`. If its direct push to `main` is rejected (e.g. non-fast-forward push after `main` advances), Lovable pushes to `lovable-sync`. Merge `origin/lovable-sync` into `main` using a **merge commit** (`git merge --no-ff`; never squash or rebase), as Lovable draft tracking relies on preserving original commits.
+4. **No unauthorized repairs:** Preview build or type errors must not be repaired by Lovable unless the owner explicitly requests it.
+5. **Pre-check hash and ancestry validation:** Hosted pre-checks must compare the SHA-256 hashes of the pending migration and seed files, and require commit `9123cd63` (or current base) as an ancestor rather than matching an exact HEAD SHA.
+
 ---
 
 ## 4. Complete Inventory of Menu Pass Price (`299` / `2.99` vs `499` / `4.99`)

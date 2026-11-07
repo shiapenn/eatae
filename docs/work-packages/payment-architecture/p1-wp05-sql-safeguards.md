@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P1-WP02, P1-WP03A, P1-WP03B, P1-WP04 · **Estimate:** 1 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (CI disposable-Postgres proof), Lovable (apply, `run_sql` seeds, types)
 

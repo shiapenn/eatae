@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P1-WP01 · **Estimate:** 1.5 days
-- **Status:** in-progress
+- **Status:** done
 - **Gate type:** automated
 - **Actor:** Antigravity
 
