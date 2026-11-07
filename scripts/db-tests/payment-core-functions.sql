@@ -242,6 +242,121 @@ SELECT t.ok(
   'subscription refund records cancel_subscription follow-up'
 );
 
+-- 6b. checkout.failed marks pending payment as failed
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, status, amount_cents, currency)
+VALUES (:u1, 'paddle', false, 'menu_pass', 'cs_fail_01', 'pending', 499, 'USD');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000006'::uuid,
+  'paddle', 'evt_fail_01', false, 'received',
+  jsonb_build_object(
+    'type', 'checkout.failed',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerSessionId', 'cs_fail_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000006'::uuid);
+SELECT t.ok(
+  (SELECT status = 'failed' FROM public.payments WHERE provider_session_id = 'cs_fail_01'),
+  'checkout.failed marks pending payment as failed'
+);
+
+-- 6c. payment.succeeded records recurring charge
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000007'::uuid,
+  'paddle', 'evt_renew_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.succeeded',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_renew_01',
+      'providerSubscriptionId', 'sub_paddle_01',
+      'amountCents', 999,
+      'currency', 'USD'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000007'::uuid);
+SELECT t.ok(
+  (SELECT status = 'paid' AND kind = 'subscription' AND amount_cents = 999 FROM public.payments WHERE provider_payment_ref = 'txn_renew_01'),
+  'payment.succeeded records paid subscription charge'
+);
+
+-- 6d. subscription.canceled marks billing_subscriptions canceled and ends entitlement
+INSERT INTO public.billing_subscriptions(user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status)
+VALUES (:u2, 'paddle', false, 'sub_paddle_02', 'pro_host', 'monthly', 'active');
+INSERT INTO public.entitlements(user_id, type, tier, status, source)
+VALUES (:u2, 'subscription', 'pro_host', 'active', 'subscription');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000008'::uuid,
+  'paddle', 'evt_sub_cancel_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.canceled',
+    'userId', :u2,
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_paddle_02',
+      'canceledAt', now()
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000008'::uuid);
+SELECT t.ok(
+  (SELECT status = 'canceled' FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_paddle_02'),
+  'subscription.canceled marks billing_subscriptions canceled'
+);
+SELECT t.ok(
+  (SELECT status = 'ended' FROM public.entitlements WHERE user_id = :u2 AND type = 'subscription'),
+  'subscription.canceled transitions subscription entitlement to ended'
+);
+
+-- 6e. payment.disputed marks payment disputed and revokes entitlement
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000009'::uuid,
+  'paddle', 'evt_disp_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.disputed',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_test_mp_01',
+      'menuId', :m1
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000009'::uuid);
+SELECT t.ok(
+  (SELECT status = 'disputed' FROM public.payments WHERE provider_payment_ref = 'txn_test_mp_01'),
+  'payment.disputed marks payment disputed'
+);
+SELECT t.ok(
+  (SELECT status = 'revoked' AND revoked_reason = 'dispute' FROM public.entitlements WHERE user_id = :u1 AND menu_id = :m1),
+  'payment.disputed revokes menu_pass entitlement with reason dispute'
+);
+
+-- 6f. unknown event is marked ignored
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000010'::uuid,
+  'paddle', 'evt_unk_01', false, 'received',
+  jsonb_build_object('type', 'unrecognized.vendor.hook')
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000010'::uuid);
+SELECT t.ok(
+  (SELECT status = 'ignored' FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000010'::uuid),
+  'unknown event type is marked ignored'
+);
+
 -- 7. Security: Functions are not callable by anon or authenticated
 RESET ROLE;
 SELECT t.ok(

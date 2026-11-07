@@ -299,6 +299,71 @@ SELECT t.ok(
   'entitlements row is retained after auth user deletion without FK restriction'
 );
 
+-- Test 8c: Cascade path: menu deletion sets payments.menu_id and entitlements.menu_id to NULL
+\set u3 '''e1000000-0000-4000-8000-000000000003'''
+\set m3 '''f1000000-0000-4000-8000-000000000003'''
+
+INSERT INTO auth.users(id, email) VALUES (:u3, 'user3@example.test');
+
+INSERT INTO public.saved_menus(
+  id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
+) VALUES (
+  :m3, :u3, 'Cascade Menu', 'Phrase 3', current_date, 2, 'Shanghai', 50, 'USD',
+  '{"carteBlanche":{"phrase":"P3"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false
+);
+
+INSERT INTO public.payment_customers(user_id, provider, livemode, provider_customer_id)
+VALUES (:u3, 'paddle', false, 'ctm_user3');
+
+INSERT INTO public.payments(
+  user_id, provider, livemode, kind, provider_session_id, menu_id, menu_title_snapshot, status, amount_cents, currency
+) VALUES (
+  :u3, 'paddle', false, 'menu_pass', 'cs_cascade_01', :m3, 'Cascade Menu', 'paid', 499, 'USD'
+);
+
+INSERT INTO public.entitlements(user_id, type, menu_id, status, source)
+VALUES (:u3, 'menu_pass', :m3, 'active', 'payment');
+
+-- (a) Delete menu: triggers ON DELETE SET NULL on payments.menu_id and entitlements.menu_id
+DELETE FROM public.saved_menus WHERE id = :m3;
+
+SELECT t.ok(
+  (SELECT menu_id IS NULL AND menu_title_snapshot = 'Cascade Menu' AND status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_cascade_01'),
+  'menu deletion sets payments.menu_id to NULL while retaining ledger row and title snapshot'
+);
+
+SELECT t.ok(
+  (SELECT menu_id IS NULL AND status = 'active' FROM public.entitlements WHERE user_id = :u3 AND type = 'menu_pass'),
+  'menu deletion sets entitlements.menu_id to NULL'
+);
+
+-- (b) Account deletion for user 3
+SET ROLE service_role;
+SELECT public.delete_payment_records_for(:u3);
+RESET ROLE;
+
+SELECT t.ok(
+  (SELECT count(*) = 0 FROM public.payment_customers WHERE user_id = :u3),
+  'delete_payment_records_for removes payment_customers for user 3'
+);
+
+SELECT t.ok(
+  (SELECT status = 'ended' FROM public.entitlements WHERE user_id = :u3 AND type = 'menu_pass'),
+  'delete_payment_records_for transitions remaining active pass to ended'
+);
+
+DELETE FROM auth.users WHERE id = :u3;
+
+SELECT t.ok(
+  (SELECT count(*) = 0 FROM auth.users WHERE id = :u3),
+  'auth user deletion succeeds after menu deletion and payment cleanup'
+);
+
+SELECT t.ok(
+  (SELECT status = 'paid' AND user_id = :u3 AND menu_id IS NULL AND menu_title_snapshot = 'Cascade Menu' FROM public.payments WHERE provider_session_id = 'cs_cascade_01'),
+  'payment ledger row retained with user_id, null menu_id, and snapshot after auth user deletion'
+);
+
 -- Test 9: Permission checks on operational functions
 SET ROLE authenticated;
 SET request.jwt.claim.sub = :u_user;
