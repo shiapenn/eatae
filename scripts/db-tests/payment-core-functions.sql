@@ -357,6 +357,98 @@ SELECT t.ok(
   'unknown event type is marked ignored'
 );
 
+-- 6g. payment.dispute_resolved records event but does not automatically restore access
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000011'::uuid,
+  'paddle', 'evt_disp_res_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.dispute_resolved',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_test_mp_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000011'::uuid);
+SELECT t.ok(
+  (SELECT status = 'disputed' FROM public.payments WHERE provider_payment_ref = 'txn_test_mp_01')
+  AND (SELECT status = 'revoked' FROM public.entitlements WHERE user_id = :u1 AND menu_id = :m1),
+  'payment.dispute_resolved records event without automatic entitlement restore'
+);
+
+-- 6h. Partial refund locks behavior: sets status refunded, records partial amount, revokes entitlement
+-- (Phase 2 decides partial-refund semantics: whether to transition to partially_refunded or remain refunded)
+\set m_part '''f1000000-0000-4000-8000-000000000099'''
+INSERT INTO public.saved_menus(
+  id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
+) VALUES (
+  :m_part, :u1, 'Part Refund Menu', 'Phrase P', current_date, 2, 'Shanghai', 50, 'USD',
+  '{"carteBlanche":{"phrase":"P"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false
+);
+
+INSERT INTO public.payments(
+  user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency
+) VALUES (
+  :u1, 'paddle', false, 'menu_pass', 'cs_part_ref_01', 'txn_part_ref_01', :m_part, 'paid', 499, 'USD'
+);
+INSERT INTO public.entitlements(user_id, type, menu_id, status, source)
+VALUES (:u1, 'menu_pass', :m_part, 'active', 'payment');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000012'::uuid,
+  'paddle', 'evt_part_ref_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_part_ref_01',
+      'menuId', :m_part,
+      'amountCents', 200,
+      'currency', 'USD',
+      'refundId', 'adj_part_01',
+      'reason', 'partial_courtesy'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000012'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'refunded' AND refunded_amount_cents = 200 AND amount_cents = 499 FROM public.payments WHERE provider_payment_ref = 'txn_part_ref_01'),
+  'partial refund locks status to refunded with partial refunded_amount_cents'
+);
+SELECT t.ok(
+  (SELECT status = 'revoked' AND revoked_reason = 'refund' FROM public.entitlements WHERE user_id = :u1 AND menu_id = :m_part),
+  'partial refund revokes entitlement (Phase 2 decides partial-refund semantics)'
+);
+
+-- 6i. checkout.completed for a subscription records paid subscription payment
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000013'::uuid,
+  'paddle', 'evt_sub_checkout_01', false, 'received',
+  jsonb_build_object(
+    'type', 'checkout.completed',
+    'userId', :u2,
+    'providerCustomerId', 'ctm_sub_checkout_01',
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_sub_checkout_01',
+      'providerSubscriptionId', 'sub_paddle_02',
+      'amountCents', 1999,
+      'currency', 'USD'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000013'::uuid);
+SELECT t.ok(
+  (SELECT status = 'paid' AND kind = 'subscription' AND amount_cents = 1999 FROM public.payments WHERE provider_payment_ref = 'txn_sub_checkout_01'),
+  'checkout.completed for subscription creates paid subscription payment row'
+);
+
 -- 7. Security: Functions are not callable by anon or authenticated
 RESET ROLE;
 SELECT t.ok(

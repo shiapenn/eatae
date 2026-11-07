@@ -364,6 +364,44 @@ SELECT t.ok(
   'payment ledger row retained with user_id, null menu_id, and snapshot after auth user deletion'
 );
 
+-- Test 8d: Direct auth.users deletion cascades saved_menus; payment row retained with null menu_id, title snapshot kept, entitlement ended
+\set u4 '''e1000000-0000-4000-8000-000000000004'''
+\set m4 '''f1000000-0000-4000-8000-000000000004'''
+
+INSERT INTO auth.users(id, email) VALUES (:u4, 'user4@example.test');
+
+INSERT INTO public.saved_menus(
+  id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
+) VALUES (
+  :m4, :u4, 'Direct Cascade Menu', 'Phrase 4', current_date, 2, 'Shanghai', 50, 'USD',
+  '{"carteBlanche":{"phrase":"P4"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false
+);
+
+INSERT INTO public.payments(
+  user_id, provider, livemode, kind, provider_session_id, menu_id, menu_title_snapshot, status, amount_cents, currency
+) VALUES (
+  :u4, 'paddle', false, 'menu_pass', 'cs_cascade_direct_01', :m4, 'Direct Cascade Menu', 'paid', 499, 'USD'
+);
+
+INSERT INTO public.entitlements(user_id, type, menu_id, status, source)
+VALUES (:u4, 'menu_pass', :m4, 'active', 'payment');
+
+-- Account deletion workflow calls delete_payment_records_for first
+SET ROLE service_role;
+SELECT public.delete_payment_records_for(:u4);
+RESET ROLE;
+
+-- DELETE FROM auth.users cascades to public.saved_menus
+DELETE FROM auth.users WHERE id = :u4;
+
+SELECT t.ok(
+  (SELECT count(*) = 0 FROM auth.users WHERE id = :u4)
+  AND (SELECT count(*) = 0 FROM public.saved_menus WHERE id = :m4)
+  AND (SELECT menu_id IS NULL AND menu_title_snapshot = 'Direct Cascade Menu' AND status = 'paid' FROM public.payments WHERE provider_session_id = 'cs_cascade_direct_01')
+  AND (SELECT status = 'ended' FROM public.entitlements WHERE user_id = :u4 AND type = 'menu_pass'),
+  'auth.users deletion cascades saved_menus while retaining payment with null menu_id, snapshot kept, and entitlement ended'
+);
+
 -- Test 9: Permission checks on operational functions
 SET ROLE authenticated;
 SET request.jwt.claim.sub = :u_user;
