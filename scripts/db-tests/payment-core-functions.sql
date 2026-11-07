@@ -56,25 +56,54 @@ INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, curren
 VALUES
   ('menu_pass', 'one_time', 'paddle', false, 'USD', 499, 'pri_paddle_mp_499', 'pro_paddle_mp', true),
   ('subscription.home_chef', 'monthly', 'paddle', false, 'USD', 999, 'pri_paddle_hc_m', 'pro_paddle_hc', true),
-  ('subscription.pro_host', 'monthly', 'paddle', false, 'USD', 1999, 'pri_paddle_ph_m', 'pro_paddle_ph', true);
+  ('subscription.home_chef', 'annual', 'paddle', false, 'USD', 9900, 'pri_paddle_hc_y', 'pro_paddle_hc', true),
+  ('subscription.pro_host', 'monthly', 'paddle', false, 'USD', 1999, 'pri_paddle_ph_m', 'pro_paddle_ph', true),
+  ('subscription.pro_host', 'annual', 'paddle', false, 'USD', 19900, 'pri_paddle_ph_y', 'pro_paddle_ph', true);
 
 -- Test resolve_checkout_route
+-- 1. menu_pass works without cycle (defaults to one_time)
 SELECT t.ok(
-  (SELECT provider = 'paddle' AND amount_cents = 499 AND provider_price_id = 'pri_paddle_mp_499' AND presentation_type = 'overlay'
-     FROM public.resolve_checkout_route(:u1, 'menu_pass', 'US', 'USD', false)),
-  'resolve_checkout_route selects enabled paddle route and catalog price'
+  (SELECT provider = 'paddle' AND amount_cents = 499 AND cycle = 'one_time' AND provider_price_id = 'pri_paddle_mp_499' AND presentation_type = 'overlay'
+     FROM public.resolve_checkout_route(:u1, 'menu_pass', p_region => 'US', p_currency => 'USD', p_livemode => false)),
+  'resolve_checkout_route selects enabled paddle route and catalog price for menu_pass without cycle'
+);
+
+-- 2. home_chef monthly vs annual return distinct prices
+SELECT t.ok(
+  (SELECT provider = 'paddle' AND amount_cents = 999 AND cycle = 'monthly'
+     FROM public.resolve_checkout_route(:u1, 'subscription.home_chef', 'monthly', 'US', 'USD', false)),
+  'resolve_checkout_route selects home_chef monthly price'
 );
 
 SELECT t.ok(
-  (SELECT provider = 'paddle' AND amount_cents = 999 AND cycle = 'monthly'
-     FROM public.resolve_checkout_route(:u1, 'subscription.home_chef', 'US', 'USD', false)),
-  'resolve_checkout_route selects home_chef subscription route'
+  (SELECT provider = 'paddle' AND amount_cents = 9900 AND cycle = 'annual'
+     FROM public.resolve_checkout_route(:u1, 'subscription.home_chef', 'annual', 'US', 'USD', false)),
+  'resolve_checkout_route selects home_chef annual price'
+);
+
+-- 3. pro_host monthly vs annual return distinct prices
+SELECT t.ok(
+  (SELECT provider = 'paddle' AND amount_cents = 1999 AND cycle = 'monthly'
+     FROM public.resolve_checkout_route(:u1, 'subscription.pro_host', 'monthly', 'US', 'USD', false)),
+  'resolve_checkout_route selects pro_host monthly price'
+);
+
+SELECT t.ok(
+  (SELECT provider = 'paddle' AND amount_cents = 19900 AND cycle = 'annual'
+     FROM public.resolve_checkout_route(:u1, 'subscription.pro_host', 'annual', 'US', 'USD', false)),
+  'resolve_checkout_route selects pro_host annual price'
+);
+
+-- 4. subscription missing cycle raises cycle_required
+SELECT t.raises(
+  format($$SELECT * FROM public.resolve_checkout_route(%L, 'subscription.home_chef')$$, :u1),
+  'resolve_checkout_route raises cycle_required when cycle is missing for subscription'
 );
 
 -- When paddle is disabled, no route available
 UPDATE public.payment_providers SET enabled = false WHERE provider = 'paddle';
 SELECT t.raises(
-  format($$SELECT * FROM public.resolve_checkout_route(%L, 'menu_pass', 'US', 'USD', false)$$, :u1),
+  format($$SELECT * FROM public.resolve_checkout_route(%L, 'menu_pass', 'one_time', 'US', 'USD', false)$$, :u1),
   'resolve_checkout_route fails when no enabled provider matches'
 );
 UPDATE public.payment_providers SET enabled = true WHERE provider = 'paddle';
@@ -633,14 +662,64 @@ SELECT t.ok(
   'retry_failed_payment_events re-queues failed event under 10 attempts back to received'
 );
 
+-- 6m4. Refund of subscription payment arriving before subscription exists preserves v_user_id
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000020'::uuid,
+  'stripe', 'evt_refund_nosub_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'ch_ref_nosub_01',
+      'providerSubscriptionId', 'sub_nosub_01',
+      'amountCents', 1999,
+      'currency', 'USD',
+      'refundId', 're_nosub_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000020'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000020'::uuid)
+  AND (SELECT count(*) = 1 FROM public.payments WHERE provider_payment_ref = 'ch_ref_nosub_01' AND status = 'refunded' AND user_id = :u1)
+  AND (SELECT count(*) = 1 FROM public.menu_events WHERE event_type = 'refund_issued' AND source = 'server' AND user_id = :u1 AND props->>'purchase_id' = 'ch_ref_nosub_01'),
+  'refund of subscription payment without prior subscription preserves v_user_id in payments and menu_events'
+);
+
+-- 6m5. subscription.canceled for unknown subscription preserves v_user_id
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000021'::uuid,
+  'stripe', 'evt_sub_canc_unk_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.canceled',
+    'userId', :u1,
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_unknown_canc_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000021'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000021'::uuid)
+  AND (SELECT count(*) >= 1 FROM public.menu_events WHERE event_type = 'subscription_canceled' AND source = 'server' AND user_id = :u1),
+  'subscription.canceled for unknown subscription preserves v_user_id in menu_events'
+);
+
 -- 7. Security: Functions are not callable by anon or authenticated
 RESET ROLE;
 SELECT t.ok(
-  NOT has_function_privilege('anon', 'resolve_checkout_route(uuid, text, text, text, boolean)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'resolve_checkout_route(uuid, text, text, text, boolean)', 'EXECUTE')
+  NOT has_function_privilege('anon', 'resolve_checkout_route(uuid, text, text, text, text, boolean)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'resolve_checkout_route(uuid, text, text, text, text, boolean)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'apply_payment_event(uuid)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'apply_payment_event(uuid)', 'EXECUTE'),
-  'resolve_checkout_route and apply_payment_event are service-only and revoked from anon/authenticated'
+  AND NOT has_function_privilege('authenticated', 'apply_payment_event(uuid)', 'EXECUTE')
+  AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'resolve_checkout_route' AND pronargs = 5),
+  'resolve_checkout_route and apply_payment_event are service-only, old 5-arg signature dropped'
 );
 
 ROLLBACK;

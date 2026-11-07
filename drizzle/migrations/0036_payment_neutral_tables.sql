@@ -227,6 +227,8 @@ CREATE TABLE IF NOT EXISTS public.entitlements (
   ends_at timestamptz,
   revoked_at timestamptz,
   revoked_reason text,
+  admin_actor uuid,
+  admin_reason text,
   source text NOT NULL,
   payment_id uuid REFERENCES public.payments(id) ON DELETE SET NULL,
   subscription_id uuid REFERENCES public.billing_subscriptions(id) ON DELETE SET NULL,

@@ -4,10 +4,13 @@
 
 -- 1. resolve_checkout_route
 -- Finds the matching route rule, checks provider is enabled and not retired,
--- matches against catalog_prices for the given kind/currency, and returns the chosen provider and catalog price.
+-- matches against catalog_prices for the given kind/cycle/currency, and returns the chosen provider and catalog price.
+DROP FUNCTION IF EXISTS public.resolve_checkout_route(uuid, text, text, text, boolean);
+
 CREATE OR REPLACE FUNCTION public.resolve_checkout_route(
   p_user_id uuid,
   p_kind text,
+  p_cycle text DEFAULT NULL,
   p_region text DEFAULT 'any',
   p_currency text DEFAULT 'USD',
   p_livemode boolean DEFAULT false
@@ -39,6 +42,17 @@ BEGIN
     RAISE EXCEPTION 'invalid_checkout_kind: %', p_kind USING ERRCODE = '22023';
   END IF;
 
+  IF p_kind = 'menu_pass' THEN
+    p_cycle := COALESCE(p_cycle, 'one_time');
+    IF p_cycle <> 'one_time' THEN
+      RAISE EXCEPTION 'invalid_cycle_for_menu_pass: %', p_cycle USING ERRCODE = '22023';
+    END IF;
+  ELSE
+    IF p_cycle IS NULL OR p_cycle NOT IN ('monthly', 'annual') THEN
+      RAISE EXCEPTION 'cycle_required' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
   -- Select highest priority enabled route where provider is enabled and not retired
   SELECT r.provider, r.kind, r.region, r.currency
     INTO v_route
@@ -57,12 +71,13 @@ BEGIN
     RAISE EXCEPTION 'no_payment_route_available' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Match active catalog price for this provider, product_key, livemode and currency
+  -- Match active catalog price for this provider, product_key, cycle, livemode and currency
   SELECT c.provider, c.product_key, c.cycle, c.amount_cents, c.currency, c.provider_price_id, c.provider_product_id
     INTO v_catalog
     FROM public.catalog_prices c
    WHERE c.provider = v_route.provider
      AND c.product_key = p_kind
+     AND c.cycle = p_cycle
      AND c.livemode = p_livemode
      AND upper(c.currency) = upper(p_currency)
      AND c.active = true
@@ -70,7 +85,7 @@ BEGIN
    LIMIT 1;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'no_active_catalog_price: % / %', v_route.provider, p_kind USING ERRCODE = 'P0002';
+    RAISE EXCEPTION 'no_active_catalog_price: % / % / %', v_route.provider, p_kind, p_cycle USING ERRCODE = 'P0002';
   END IF;
 
   RETURN QUERY SELECT
@@ -85,8 +100,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.resolve_checkout_route(uuid, text, text, text, boolean) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.resolve_checkout_route(uuid, text, text, text, boolean) TO service_role;
+REVOKE ALL ON FUNCTION public.resolve_checkout_route(uuid, text, text, text, text, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.resolve_checkout_route(uuid, text, text, text, text, boolean) TO service_role;
 
 -- 2. apply_payment_event
 -- Applies a stored normalized payment event in one transaction under an advisory lock.
@@ -121,6 +136,7 @@ DECLARE
   v_lock_key bigint;
   v_followups jsonb := '[]'::jsonb;
   v_ent_id uuid;
+  v_sub_user_id uuid;
   v_sub_tier text;
   v_sub_cycle text;
   v_sub_status text;
@@ -360,7 +376,9 @@ BEGIN
              canceled_at = COALESCE(v_sub_canceled_at, now()),
              updated_at = now()
        WHERE provider = v_provider AND livemode = v_livemode AND provider_subscription_id = v_provider_sub_id
-       RETURNING user_id INTO v_user_id;
+       RETURNING user_id INTO v_sub_user_id;
+
+      v_user_id := COALESCE(v_user_id, v_sub_user_id);
 
       IF v_user_id IS NOT NULL THEN
         UPDATE public.entitlements
@@ -419,7 +437,9 @@ BEGIN
         UPDATE public.billing_subscriptions
            SET status = 'canceled', canceled_at = now(), updated_at = now()
          WHERE provider = v_provider AND livemode = v_livemode AND provider_subscription_id = v_provider_sub_id
-         RETURNING id, user_id INTO v_ent_id, v_user_id;
+         RETURNING id, user_id INTO v_ent_id, v_sub_user_id;
+
+        v_user_id := COALESCE(v_user_id, v_sub_user_id);
 
         IF v_user_id IS NOT NULL AND v_ent_id IS NOT NULL THEN
           UPDATE public.entitlements
@@ -464,7 +484,9 @@ BEGIN
         UPDATE public.billing_subscriptions
            SET status = 'canceled', canceled_at = now(), updated_at = now()
          WHERE provider = v_provider AND livemode = v_livemode AND provider_subscription_id = v_provider_sub_id
-         RETURNING id, user_id INTO v_ent_id, v_user_id;
+         RETURNING id, user_id INTO v_ent_id, v_sub_user_id;
+
+        v_user_id := COALESCE(v_user_id, v_sub_user_id);
 
         IF v_user_id IS NOT NULL AND v_ent_id IS NOT NULL THEN
           UPDATE public.entitlements

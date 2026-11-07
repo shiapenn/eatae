@@ -251,6 +251,7 @@ DECLARE
   v_entitlement_id uuid;
   v_starts_at timestamptz := now();
   v_ends_at timestamptz;
+  v_existing_owner uuid;
 BEGIN
   -- 1. Authorization: admin only
   IF NOT public.has_role('admin') THEN
@@ -283,6 +284,17 @@ BEGIN
       RAISE EXCEPTION 'menu_not_found' USING ERRCODE = '22023';
     END IF;
 
+    -- Check if active menu_pass already exists on this menu for a different user
+    SELECT user_id INTO v_existing_owner
+      FROM public.entitlements
+     WHERE menu_id = p_menu_id
+       AND type = 'menu_pass'
+       AND status = 'active';
+
+    IF FOUND AND v_existing_owner <> p_user_id THEN
+      RAISE EXCEPTION 'entitlement_already_active_for_different_user' USING ERRCODE = '23505';
+    END IF;
+
     INSERT INTO public.entitlements (
       user_id,
       type,
@@ -290,6 +302,8 @@ BEGIN
       tier,
       status,
       source,
+      admin_actor,
+      admin_reason,
       starts_at,
       ends_at
     ) VALUES (
@@ -299,6 +313,8 @@ BEGIN
       NULL,
       'active',
       'admin',
+      auth.uid(),
+      p_reason,
       v_starts_at,
       v_ends_at
     )
@@ -306,6 +322,8 @@ BEGIN
     DO UPDATE SET
       user_id = EXCLUDED.user_id,
       status = 'active',
+      admin_actor = EXCLUDED.admin_actor,
+      admin_reason = EXCLUDED.admin_reason,
       ends_at = EXCLUDED.ends_at,
       revoked_at = NULL,
       revoked_reason = NULL,
@@ -326,6 +344,8 @@ BEGIN
       tier,
       status,
       source,
+      admin_actor,
+      admin_reason,
       starts_at,
       ends_at
     ) VALUES (
@@ -334,12 +354,16 @@ BEGIN
       p_tier,
       'active',
       'admin',
+      auth.uid(),
+      p_reason,
       v_starts_at,
       v_ends_at
     )
     ON CONFLICT (user_id) WHERE type = 'subscription' AND status = 'active'
     DO UPDATE SET
       tier = EXCLUDED.tier,
+      admin_actor = EXCLUDED.admin_actor,
+      admin_reason = EXCLUDED.admin_reason,
       ends_at = EXCLUDED.ends_at,
       revoked_at = NULL,
       revoked_reason = NULL,
@@ -391,6 +415,7 @@ BEGIN
   UPDATE public.entitlements
      SET status = 'revoked',
          revoked_reason = p_reason,
+         admin_actor = auth.uid(),
          updated_at = now()
    WHERE id = p_entitlement_id
      AND status = 'active'
