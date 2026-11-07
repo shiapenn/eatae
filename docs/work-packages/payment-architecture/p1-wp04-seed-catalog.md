@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P1-WP01 · **Estimate:** 0.5 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (authoring), Lovable (data operation via `run_sql`), Owner (Admin UI settings & confirm amounts)
 
