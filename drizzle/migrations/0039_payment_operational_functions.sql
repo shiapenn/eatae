@@ -113,7 +113,7 @@ AS $$
   FROM public.catalog_prices cp
   JOIN public.payment_routes pr
     ON (pr.currency = cp.currency OR pr.currency = 'any')
-   AND (pr.kind = cp.product_key OR pr.kind = 'any')
+   AND (pr.kind = split_part(cp.product_key, '.', 1) OR pr.kind = 'any')
    AND pr.enabled = true
   JOIN public.payment_providers pp
     ON pp.provider = pr.provider
@@ -291,8 +291,7 @@ BEGIN
       status,
       source,
       starts_at,
-      ends_at,
-      revoked_reason
+      ends_at
     ) VALUES (
       p_user_id,
       'menu_pass',
@@ -301,8 +300,7 @@ BEGIN
       'active',
       'admin',
       v_starts_at,
-      v_ends_at,
-      p_reason
+      v_ends_at
     )
     ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
     DO UPDATE SET
@@ -310,7 +308,7 @@ BEGIN
       status = 'active',
       ends_at = EXCLUDED.ends_at,
       revoked_at = NULL,
-      revoked_reason = EXCLUDED.revoked_reason,
+      revoked_reason = NULL,
       updated_at = now()
     RETURNING id INTO v_entitlement_id;
 
@@ -329,8 +327,7 @@ BEGIN
       status,
       source,
       starts_at,
-      ends_at,
-      revoked_reason
+      ends_at
     ) VALUES (
       p_user_id,
       'subscription',
@@ -338,15 +335,14 @@ BEGIN
       'active',
       'admin',
       v_starts_at,
-      v_ends_at,
-      p_reason
+      v_ends_at
     )
     ON CONFLICT (user_id) WHERE type = 'subscription' AND status = 'active'
     DO UPDATE SET
       tier = EXCLUDED.tier,
       ends_at = EXCLUDED.ends_at,
       revoked_at = NULL,
-      revoked_reason = EXCLUDED.revoked_reason,
+      revoked_reason = NULL,
       updated_at = now()
     RETURNING id INTO v_entitlement_id;
 

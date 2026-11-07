@@ -22,12 +22,16 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA t TO PUBLIC;
 
 \set u1 '''e1000000-0000-4000-8000-000000000001'''
 \set u2 '''e1000000-0000-4000-8000-000000000002'''
+\set u_rg '''e1000000-0000-4000-8000-000000000088'''
+\set u_multi '''e1000000-0000-4000-8000-000000000089'''
 \set m1 '''f1000000-0000-4000-8000-000000000001'''
 \set m2 '''f1000000-0000-4000-8000-000000000002'''
 
 INSERT INTO auth.users(id, email) VALUES
   (:u1, 'core1@example.test'),
-  (:u2, 'core2@example.test');
+  (:u2, 'core2@example.test'),
+  (:u_rg, 'revguard@example.test'),
+  (:u_multi, 'multisub@example.test');
 
 INSERT INTO public.saved_menus(
   id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
@@ -265,6 +269,29 @@ SELECT t.ok(
   'checkout.failed marks pending payment as failed'
 );
 
+-- 6b2. checkout.expired marks pending payment as expired
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, status, amount_cents, currency)
+VALUES (:u1, 'paddle', false, 'menu_pass', 'cs_exp_01', 'pending', 499, 'USD');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000014'::uuid,
+  'paddle', 'evt_exp_01', false, 'received',
+  jsonb_build_object(
+    'type', 'checkout.expired',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerSessionId', 'cs_exp_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000014'::uuid);
+SELECT t.ok(
+  (SELECT status = 'expired' FROM public.payments WHERE provider_session_id = 'cs_exp_01'),
+  'checkout.expired marks pending payment as expired'
+);
+
 -- 6c. payment.succeeded records recurring charge
 INSERT INTO public.payment_events(
   id, provider, provider_event_id, livemode, status, normalized
@@ -447,6 +474,163 @@ SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000013'::uuid);
 SELECT t.ok(
   (SELECT status = 'paid' AND kind = 'subscription' AND amount_cents = 1999 FROM public.payments WHERE provider_payment_ref = 'txn_sub_checkout_01'),
   'checkout.completed for subscription creates paid subscription payment row'
+);
+
+-- 6j. Revenue guard: subscription.updated after a refund leaves billing_subscriptions canceled, no active entitlement, revoked stays revoked
+INSERT INTO public.billing_subscriptions(user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status)
+VALUES (:u_rg, 'paddle', false, 'sub_paddle_rg_01', 'home_chef', 'monthly', 'canceled');
+
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, provider_subscription_id, status, amount_cents, refunded_amount_cents, currency)
+VALUES (:u_rg, 'paddle', false, 'subscription', 'cs_rg_01', 'txn_rg_01', 'sub_paddle_rg_01', 'refunded', 999, 999, 'USD');
+
+INSERT INTO public.entitlements(user_id, type, tier, status, source)
+VALUES (:u_rg, 'subscription', 'home_chef', 'revoked', 'subscription');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000015'::uuid,
+  'paddle', 'evt_rg_updated_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.updated',
+    'userId', :u_rg,
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_paddle_rg_01',
+      'providerPriceId', 'pri_01m6jn1q648sj4h0r3shh82ywz',
+      'status', 'active'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000015'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'canceled' FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_paddle_rg_01')
+  AND (SELECT count(*) = 0 FROM public.entitlements WHERE user_id = :u_rg AND status = 'active')
+  AND (SELECT count(*) = 1 FROM public.entitlements WHERE user_id = :u_rg AND status = 'revoked'),
+  'subscription.updated after a refund leaves billing_subscriptions canceled and no active entitlement'
+);
+
+-- 6k. Subscription refund isolates revocation to its own subscription_id (does not revoke newer subscription)
+INSERT INTO public.billing_subscriptions(id, user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status)
+VALUES 
+  ('22222222-0000-4000-8000-000000000001'::uuid, :u_multi, 'paddle', false, 'sub_old', 'home_chef', 'monthly', 'canceled'),
+  ('22222222-0000-4000-8000-000000000002'::uuid, :u_multi, 'paddle', false, 'sub_new', 'pro_host', 'monthly', 'active');
+
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, provider_subscription_id, status, amount_cents, currency)
+VALUES (:u_multi, 'paddle', false, 'subscription', 'cs_old_sub', 'txn_old_sub', 'sub_old', 'paid', 999, 'USD');
+
+INSERT INTO public.entitlements(user_id, type, tier, status, source, subscription_id)
+VALUES 
+  (:u_multi, 'subscription', 'home_chef', 'ended', 'subscription', '22222222-0000-4000-8000-000000000001'::uuid),
+  (:u_multi, 'subscription', 'pro_host', 'active', 'subscription', '22222222-0000-4000-8000-000000000002'::uuid);
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000016'::uuid,
+  'paddle', 'evt_refund_old_sub_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'userId', :u_multi,
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_old_sub',
+      'providerSubscriptionId', 'sub_old',
+      'amountCents', 999,
+      'currency', 'USD',
+      'refundId', 'ref_old_01'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000016'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'active' AND tier = 'pro_host' FROM public.entitlements WHERE user_id = :u_multi AND subscription_id = '22222222-0000-4000-8000-000000000002'::uuid)
+  AND (SELECT status = 'revoked' FROM public.entitlements WHERE user_id = :u_multi AND subscription_id = '22222222-0000-4000-8000-000000000001'::uuid),
+  'subscription refund revokes only its own subscription entitlement and preserves newer active subscription'
+);
+
+-- 6l. Unknown customer handling
+-- 6l1. checkout.failed without userId resolves from existing payment and ends processed
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, status, amount_cents, currency)
+VALUES (:u1, 'paddle', false, 'menu_pass', 'cs_nouser_fail', 'txn_nouser_fail', 'pending', 499, 'USD');
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000017'::uuid,
+  'paddle', 'evt_nouser_fail_01', false, 'received',
+  jsonb_build_object(
+    'type', 'checkout.failed',
+    'payment', jsonb_build_object('providerSessionId', 'cs_nouser_fail')
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000017'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000017'::uuid)
+  AND (SELECT status = 'failed' FROM public.payments WHERE provider_session_id = 'cs_nouser_fail'),
+  'checkout.failed without userId resolves from existing row and ends processed'
+);
+
+-- 6l2. subscription.created with unknown user ends failed, last_error unknown_customer, attempts 1
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000018'::uuid,
+  'paddle', 'evt_unknown_cust_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.created',
+    'providerCustomerId', 'ctm_nonexistent_999',
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_unk_cust_01',
+      'providerPriceId', 'pri_01m6jn1q648sj4h0r3shh82ywz',
+      'status', 'active'
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000018'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'failed' AND last_error = 'unknown_customer' AND attempts = 1 FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000018'::uuid),
+  'subscription.created with unknown user ends failed with last_error unknown_customer and attempts 1'
+);
+
+-- 6m. Exception handling & retry
+-- 6m1. payment_event_not_found still raises and is not swallowed
+SELECT t.raises(
+  $$SELECT public.apply_payment_event('00000000-0000-0000-0000-000000000000'::uuid)$$,
+  'payment_event_not_found raises exception and is not swallowed'
+);
+
+-- 6m2. Constraint violation sets status failed, last_error set, attempts incremented, no partial writes
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  '11111111-0000-4000-8000-000000000019'::uuid,
+  'paddle', 'evt_err_cur_01', false, 'received',
+  jsonb_build_object(
+    'type', 'checkout.completed',
+    'userId', :u1,
+    'payment', jsonb_build_object(
+      'providerSessionId', 'cs_err_cur_01',
+      'currency', 'INVALID_CURRENCY',
+      'amountCents', 499
+    )
+  )
+);
+SELECT public.apply_payment_event('11111111-0000-4000-8000-000000000019'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'failed' AND last_error LIKE '%payments_currency_check%' AND attempts = 1 FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000019'::uuid)
+  AND (SELECT count(*) = 0 FROM public.payments WHERE provider_session_id = 'cs_err_cur_01'),
+  'constraint violation in apply_payment_event sets status failed, records last_error, and rolls back partial writes'
+);
+
+-- 6m3. retry_failed_payment_events re-queues the failed event
+SELECT public.retry_failed_payment_events();
+SELECT t.ok(
+  (SELECT status = 'received' FROM public.payment_events WHERE id = '11111111-0000-4000-8000-000000000019'::uuid),
+  'retry_failed_payment_events re-queues failed event under 10 attempts back to received'
 );
 
 -- 7. Security: Functions are not callable by anon or authenticated

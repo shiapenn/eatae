@@ -236,29 +236,32 @@ BEGIN
         END IF;
       ELSE
         -- Insert new payment row if not found (e.g. direct webhook before return)
-        IF v_user_id IS NOT NULL THEN
-          INSERT INTO public.payments (
-            user_id, provider, livemode, kind, provider_session_id, provider_payment_ref,
-            provider_subscription_id, menu_id, status, amount_cents, currency, tax_cents, receipt_url, paid_at
-          ) VALUES (
-            v_user_id, v_provider, v_livemode,
-            CASE WHEN v_provider_sub_id IS NOT NULL THEN 'subscription' ELSE 'menu_pass' END,
-            v_provider_session_id, v_provider_payment_ref, v_provider_sub_id, v_menu_id,
-            'paid', COALESCE(v_amount_cents, 0), v_currency, v_tax_cents, v_receipt_url, now()
-          ) RETURNING id INTO v_ent_id;
+        IF v_user_id IS NULL THEN
+          RAISE EXCEPTION 'unknown_customer' USING ERRCODE = 'P0002';
+        END IF;
 
-          IF v_menu_id IS NOT NULL THEN
-            INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
-            VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_ent_id)
-            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
-            DO UPDATE SET status = 'active', updated_at = now();
-          END IF;
+        INSERT INTO public.payments (
+          user_id, provider, livemode, kind, provider_session_id, provider_payment_ref,
+          provider_subscription_id, menu_id, status, amount_cents, currency, tax_cents, receipt_url, paid_at
+        ) VALUES (
+          v_user_id, v_provider, v_livemode,
+          CASE WHEN v_provider_sub_id IS NOT NULL THEN 'subscription' ELSE 'menu_pass' END,
+          v_provider_session_id, v_provider_payment_ref, v_provider_sub_id, v_menu_id,
+          'paid', COALESCE(v_amount_cents, 0), v_currency, v_tax_cents, v_receipt_url, now()
+        ) RETURNING id INTO v_ent_id;
+
+        IF v_menu_id IS NOT NULL THEN
+          INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
+          VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_ent_id)
+          ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
+          DO UPDATE SET status = 'active', updated_at = now();
         END IF;
       END IF;
 
-    WHEN 'checkout.failed' THEN
+    WHEN 'checkout.failed', 'checkout.expired' THEN
       UPDATE public.payments
-         SET status = 'failed', updated_at = now()
+         SET status = CASE WHEN v_type = 'checkout.expired' THEN 'expired' ELSE 'failed' END,
+             updated_at = now()
        WHERE provider = v_provider AND livemode = v_livemode
          AND ((v_provider_session_id IS NOT NULL AND provider_session_id = v_provider_session_id)
               OR (v_provider_payment_ref IS NOT NULL AND provider_payment_ref = v_provider_payment_ref))
@@ -266,7 +269,11 @@ BEGIN
 
     WHEN 'payment.succeeded' THEN
       -- Renewal charge or recurring invoice payment
-      IF v_user_id IS NOT NULL AND v_amount_cents IS NOT NULL THEN
+      IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'unknown_customer' USING ERRCODE = 'P0002';
+      END IF;
+
+      IF v_amount_cents IS NOT NULL THEN
         INSERT INTO public.payments (
           user_id, provider, livemode, kind, provider_session_id, provider_payment_ref,
           provider_subscription_id, menu_id, status, amount_cents, currency, tax_cents, receipt_url, paid_at
@@ -323,7 +330,11 @@ BEGIN
         cancel_at_period_end = EXCLUDED.cancel_at_period_end,
         canceled_at = EXCLUDED.canceled_at,
         updated_at = now()
-      RETURNING id, user_id INTO v_ent_id, v_user_id;
+      RETURNING id, user_id, status INTO v_ent_id, v_user_id, v_sub_status;
+
+      IF v_user_id IS NULL AND v_sub_status IN ('active', 'trialing', 'past_due') THEN
+        RAISE EXCEPTION 'unknown_customer' USING ERRCODE = 'P0002';
+      END IF;
 
       -- Update or grant subscription entitlement
       IF v_user_id IS NOT NULL THEN
@@ -408,12 +419,12 @@ BEGIN
         UPDATE public.billing_subscriptions
            SET status = 'canceled', canceled_at = now(), updated_at = now()
          WHERE provider = v_provider AND livemode = v_livemode AND provider_subscription_id = v_provider_sub_id
-         RETURNING user_id INTO v_user_id;
+         RETURNING id, user_id INTO v_ent_id, v_user_id;
 
-        IF v_user_id IS NOT NULL THEN
+        IF v_user_id IS NOT NULL AND v_ent_id IS NOT NULL THEN
           UPDATE public.entitlements
              SET status = 'revoked', revoked_reason = 'refund', revoked_at = now(), updated_at = now()
-           WHERE user_id = v_user_id AND type = 'subscription';
+           WHERE user_id = v_user_id AND type = 'subscription' AND subscription_id = v_ent_id;
         END IF;
 
         -- Record provider follow-up to cancel at provider
@@ -453,12 +464,12 @@ BEGIN
         UPDATE public.billing_subscriptions
            SET status = 'canceled', canceled_at = now(), updated_at = now()
          WHERE provider = v_provider AND livemode = v_livemode AND provider_subscription_id = v_provider_sub_id
-         RETURNING user_id INTO v_user_id;
+         RETURNING id, user_id INTO v_ent_id, v_user_id;
 
-        IF v_user_id IS NOT NULL THEN
+        IF v_user_id IS NOT NULL AND v_ent_id IS NOT NULL THEN
           UPDATE public.entitlements
              SET status = 'revoked', revoked_reason = 'dispute', revoked_at = now(), updated_at = now()
-           WHERE user_id = v_user_id AND type = 'subscription';
+           WHERE user_id = v_user_id AND type = 'subscription' AND subscription_id = v_ent_id;
         END IF;
       END IF;
 
@@ -514,6 +525,24 @@ BEGIN
     'type', v_type,
     'followups', v_followups
   );
+EXCEPTION
+  WHEN OTHERS THEN
+    IF SQLERRM LIKE 'payment_event_not_found%' THEN
+      RAISE;
+    END IF;
+
+    UPDATE public.payment_events
+       SET status = 'failed',
+           last_error = SQLERRM,
+           attempts = attempts + 1,
+           updated_at = now()
+     WHERE id = p_event_id;
+
+    RETURN jsonb_build_object(
+      'status', 'failed',
+      'error', SQLERRM,
+      'event_id', p_event_id
+    );
 END;
 $$;
 
