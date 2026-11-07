@@ -63,7 +63,9 @@ serve(async (req) => {
 
     // Parse request body
     const body = await req.json();
-    const { mode, tier, billingCycle, contextId, upgradeMode } = body;
+    const { mode, contextId, upgradeMode } = body;
+    const tier: unknown = body.tier;
+    const billingCycle: unknown = body.billingCycle;
     const menuId: string | undefined = body.menuId ?? body.menu_id;
     logStep("Request parsed", { mode, menuId, tier, billingCycle, contextId, upgradeMode });
 

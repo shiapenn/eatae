@@ -116,7 +116,6 @@ serve(async (req) => {
         received: true,
         status: result.status,
         purchaseId: result.purchaseId,
-        subscriptionId: result.subscriptionId,
       }),
       {
         status: 200,
