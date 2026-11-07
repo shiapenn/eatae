@@ -438,13 +438,15 @@ Launch on Paddle Billing, keep Stripe supported behind the same interface, treat
 
 **Fee impact at the current prices.** The new price list below is already live (decision DL2). Fees at 5% plus 50 cents, against the 2.9% plus 30 cents standard Stripe rate (Stripe excludes tax handling, and your own tax liability remains):
 
-| Product           | Previous price | Price   | Paddle fee | Paddle fee as % of price | Net to you | Stripe standard as % of price |
-| ----------------- | -------------- | ------- | ---------- | ------------------------ | ---------- | ----------------------------- |
-| Menu Pass         | $2.99          | $4.99   | $0.75      | 15.0%                    | $4.24      | 8.9%                          |
-| Home Chef monthly | $7.99          | $9.99   | $1.00      | 10.0%                    | $8.99      | 5.9%                          |
-| Pro Host monthly  | $16.99         | $19.99  | $1.50      | 7.5%                     | $18.49     | 4.4%                          |
-| Home Chef annual  | $79.00         | $99.00  | $5.45      | 5.5%                     | $93.55     | 3.2%                          |
-| Pro Host annual   | $169.00        | $199.00 | $10.45     | 5.3%                     | $188.55    | 3.1%                          |
+**Historical Pricing Comparison (pre-Nov 4, 2026 legacy prices vs target prices):**
+
+| Product           | Historical previous price | Current target price | Paddle fee | Paddle fee as % of price | Net to you | Stripe standard as % of price |
+| ----------------- | ------------------------- | -------------------- | ---------- | ------------------------ | ---------- | ----------------------------- |
+| Menu Pass         | $2.99                     | $4.99                | $0.75      | 15.0%                    | $4.24      | 8.9%                          |
+| Home Chef monthly | $7.99                     | $9.99                | $1.00      | 10.0%                    | $8.99      | 5.9%                          |
+| Pro Host monthly  | $16.99                    | $19.99               | $1.50      | 7.5%                     | $18.49     | 4.4%                          |
+| Home Chef annual  | $79.00                    | $99.00               | $5.45      | 5.5%                     | $93.55     | 3.2%                          |
+| Pro Host annual   | $169.00                   | $199.00              | $10.45     | 5.3%                     | $188.55    | 3.1%                          |
 
 The Menu Pass was the weak spot at $2.99, where the fixed fee took about a fifth of the price (21.7%). The owner has raised it to $4.99, which brings the Paddle fee to 15.0%. It is still under Paddle's 10-dollar threshold, so the standard rate may not apply; confirm Paddle's terms for sub-10-dollar products with Paddle (section 9.4). The catalog design lets a Menu Pass price differ per provider and region without code changes.
 

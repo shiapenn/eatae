@@ -160,7 +160,7 @@ The production application code (`src/types/subscription.ts:TIER_CONFIGS`) and `
 
 Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices. On 6 Nov 2026, the owner confirmed these are the intended target prices, and released the hold on the four subscription rows. The complete catalog was seeded in `supabase/seeds/01_payment_foundation.sql`.
 
-### 5.1 Occurrences of old subscription prices (`7.99`, `79`, `16.99`, `169`)
+### 5.1 Historical Occurrences of Superseded Subscription Prices (`7.99`, `79`, `16.99`, `169`)
 
 | File                                               | Lines                                                                                         | Usage / Context                                                                                                   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

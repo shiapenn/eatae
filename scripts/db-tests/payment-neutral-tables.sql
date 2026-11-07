@@ -138,16 +138,36 @@ SELECT t.raises(
   'billing_subscriptions enforces at most one live (active/trialing/past_due) subscription per user'
 );
 
--- Historical canceled subscription for the same user in sandbox or live is allowed
+-- Historical canceled, expired, and ended subscriptions for the same user in sandbox or live are allowed
 INSERT INTO public.billing_subscriptions(
   user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status
-) VALUES (:u1, 'stripe', false, 'sub_u1_old_canceled', 'home_chef', 'monthly', 'canceled');
+) VALUES 
+  (:u1, 'stripe', false, 'sub_u1_old_canceled', 'home_chef', 'monthly', 'canceled'),
+  (:u1, 'stripe', false, 'sub_u1_old_expired', 'home_chef', 'monthly', 'expired'),
+  (:u1, 'stripe', false, 'sub_u1_old_ended', 'home_chef', 'monthly', 'ended');
+
+SELECT t.ok(
+  (SELECT count(*) = 2 FROM public.billing_subscriptions WHERE provider_subscription_id IN ('sub_u1_old_expired', 'sub_u1_old_ended')),
+  'billing_subscriptions accepts widened status values expired and ended'
+);
 
 INSERT INTO public.payments(
   user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id, status, amount_cents, currency
 ) VALUES
   (:u1, 'paddle', false, 'menu_pass', 'ses_u1_1', 'txn_u1_1', :m1, 'paid', 499, 'USD'),
   (:u2, 'paddle', false, 'menu_pass', 'ses_u2_1', 'txn_u2_1', :m2, 'paid', 499, 'USD');
+
+-- Status widening validation: payments accepts partially_refunded and canceled
+INSERT INTO public.payments(
+  user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, status, amount_cents, refunded_amount_cents, currency
+) VALUES 
+  (:u1, 'paddle', false, 'menu_pass', 'ses_u1_part_ref', 'txn_u1_part_ref', 'partially_refunded', 499, 200, 'USD'),
+  (:u1, 'paddle', false, 'menu_pass', 'ses_u1_canceled', 'txn_u1_canceled', 'canceled', 499, 0, 'USD');
+
+SELECT t.ok(
+  (SELECT count(*) = 2 FROM public.payments WHERE provider_session_id IN ('ses_u1_part_ref', 'ses_u1_canceled')),
+  'payments accepts widened status values partially_refunded and canceled'
+);
 
 -- Same session/payment ref in a different livemode is allowed for non-paid rows
 INSERT INTO public.payments(
@@ -216,9 +236,9 @@ SELECT set_config('request.jwt.claim.sub', :u1, true);
 
 SELECT t.ok((SELECT count(*) FROM public.payment_customers) = 2 AND (SELECT count(*) FROM public.payment_customers WHERE user_id = :u2) = 0,
   'authenticated user reads only own payment_customers rows');
-SELECT t.ok((SELECT count(*) FROM public.billing_subscriptions) = 2 AND (SELECT count(*) FROM public.billing_subscriptions WHERE user_id = :u2) = 0,
+SELECT t.ok((SELECT count(*) FROM public.billing_subscriptions) = 4 AND (SELECT count(*) FROM public.billing_subscriptions WHERE user_id = :u2) = 0,
   'authenticated user reads only own billing_subscriptions rows');
-SELECT t.ok((SELECT count(*) FROM public.payments) = 2 AND (SELECT count(*) FROM public.payments WHERE user_id = :u2) = 0,
+SELECT t.ok((SELECT count(*) FROM public.payments) = 4 AND (SELECT count(*) FROM public.payments WHERE user_id = :u2) = 0,
   'authenticated user reads only own payments rows');
 SELECT t.ok((SELECT count(*) FROM public.entitlements) = 2 AND (SELECT count(*) FROM public.entitlements WHERE user_id = :u2) = 0,
   'authenticated user reads only own entitlements rows');

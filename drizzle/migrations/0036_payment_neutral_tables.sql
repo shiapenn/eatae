@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS public.billing_subscriptions (
   CONSTRAINT billing_subscriptions_tier_check CHECK (tier IN ('home_chef', 'pro_host')),
   CONSTRAINT billing_subscriptions_cycle_check CHECK (billing_cycle IN ('monthly', 'annual')),
   CONSTRAINT billing_subscriptions_status_check CHECK (
-    status IN ('active', 'trialing', 'past_due', 'paused', 'canceled', 'expired')
+    status IN ('active', 'trialing', 'past_due', 'paused', 'canceled', 'expired', 'ended')
   ),
   CONSTRAINT billing_subscriptions_provider_sub_unique UNIQUE (provider, livemode, provider_subscription_id)
 );
@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT payments_kind_check CHECK (kind IN ('menu_pass', 'subscription')),
   CONSTRAINT payments_status_check CHECK (
-    status IN ('pending', 'paid', 'partially_refunded', 'refunded', 'disputed', 'failed', 'expired')
+    status IN ('pending', 'paid', 'partially_refunded', 'refunded', 'disputed', 'canceled', 'failed', 'expired')
   ),
   CONSTRAINT payments_currency_check CHECK (currency ~ '^[A-Z]{3}$'),
   CONSTRAINT payments_amounts_nonnegative_check CHECK (
