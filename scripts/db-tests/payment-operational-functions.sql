@@ -99,6 +99,25 @@ SELECT t.ok(
 );
 RESET ROLE;
 
+-- Test 2b: get_public_catalog matches kind-specific routes ('subscription' matches subscription.*, 'menu_pass' matches menu_pass)
+SET ROLE service_role;
+UPDATE public.payment_routes SET enabled = false WHERE kind = 'any';
+INSERT INTO public.payment_routes(provider, kind, region, currency, priority, enabled)
+VALUES 
+  ('paddle', 'subscription', 'any', 'USD', 20, true),
+  ('paddle', 'menu_pass', 'any', 'USD', 20, true);
+
+SET ROLE anon;
+SELECT t.ok(
+  (SELECT count(*) = 3 FROM public.get_public_catalog('USD', false)),
+  'get_public_catalog matches kind-specific routes for menu_pass and subscription products'
+);
+RESET ROLE;
+SET ROLE service_role;
+UPDATE public.payment_routes SET enabled = true WHERE kind = 'any';
+DELETE FROM public.payment_routes WHERE priority = 20;
+RESET ROLE;
+
 SET ROLE service_role;
 
 -- Test 3: expire_stale_pending_payments
@@ -191,9 +210,9 @@ SELECT t.ok(
 -- Owner can read their granted entitlement
 SET request.jwt.claim.sub = :u_user;
 SELECT t.ok(
-  (SELECT status = 'active' AND type = 'menu_pass' AND source = 'admin'
+  (SELECT status = 'active' AND type = 'menu_pass' AND source = 'admin' AND revoked_reason IS NULL
      FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
-  'menu_pass entitlement is active with source=admin'
+  'menu_pass entitlement is active with source=admin and revoked_reason is null'
 );
 
 -- Admin grants subscription
