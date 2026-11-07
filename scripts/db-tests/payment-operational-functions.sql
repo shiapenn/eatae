@@ -27,12 +27,15 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA t TO PUBLIC;
 \set u_admin '''f5000000-0000-4000-8000-000000000001'''
 \set u_user  '''f5000000-0000-4000-8000-000000000002'''
 \set u_user2 '''f5000000-0000-4000-8000-000000000003'''
+\set u_pay   '''f5000000-0000-4000-8000-000000000099'''
 \set m1      '''e5000000-0000-4000-8000-000000000001'''
+\set m2      '''e5000000-0000-4000-8000-000000000002'''
 
 INSERT INTO auth.users(id, email) VALUES
   (:u_admin, 'admin_op@example.test'),
   (:u_user, 'user_op@example.test'),
-  (:u_user2, 'user_op2@example.test');
+  (:u_user2, 'user_op2@example.test'),
+  (:u_pay, 'pay_check@example.test');
 
 INSERT INTO public.user_roles(user_id, role) VALUES
   (:u_admin, 'admin');
@@ -40,7 +43,8 @@ INSERT INTO public.user_roles(user_id, role) VALUES
 INSERT INTO public.saved_menus(
   id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
 ) VALUES
-  (:m1, :u_user, 'Admin Menu 1', 'Phrase 1', current_date, 2, 'Tokyo', 50, 'USD', '{"carteBlanche":{"phrase":"P1"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false);
+  (:m1, :u_user, 'Admin Menu 1', 'Phrase 1', current_date, 2, 'Tokyo', 50, 'USD', '{"carteBlanche":{"phrase":"P1"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false),
+  (:m2, :u_user2, 'Admin Menu 2', 'Phrase 2', current_date, 2, 'Tokyo', 50, 'USD', '{"carteBlanche":{"phrase":"P2"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false);
 
 SET ROLE service_role;
 
@@ -207,21 +211,37 @@ SELECT t.ok(
   'admin_grant_entitlement creates active menu_pass entitlement for admin'
 );
 
--- Owner can read their granted entitlement
+-- Owner can read their granted entitlement, admin_actor and admin_reason are recorded
 SET request.jwt.claim.sub = :u_user;
 SELECT t.ok(
   (SELECT status = 'active' AND type = 'menu_pass' AND source = 'admin' AND revoked_reason IS NULL
+          AND admin_actor = :u_admin AND admin_reason = 'support manual pass'
      FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
-  'menu_pass entitlement is active with source=admin and revoked_reason is null'
+  'menu_pass entitlement is active with source=admin, revoked_reason is null, and admin_actor/reason recorded'
+);
+
+-- Reassignment to a different user is rejected
+SET request.jwt.claim.sub = :u_admin;
+SELECT t.raises(
+  format($$SELECT public.admin_grant_entitlement(%L, 'menu_pass', %L, NULL, NULL, 'reassign attempt')$$, :u_user2, :m1),
+  'admin_grant_entitlement rejects reassignment of active menu_pass to different user'
 );
 
 -- Admin grants subscription
-SET request.jwt.claim.sub = :u_admin;
 UPDATE t.vars SET sub_id = public.admin_grant_entitlement(:u_user, 'subscription', NULL, 'home_chef', 30, 'support subscription test');
 
 SELECT t.ok(
   ((SELECT sub_id FROM t.vars) IS NOT NULL),
   'admin_grant_entitlement creates subscription entitlement for admin'
+);
+
+-- Owner reads their granted subscription
+SET request.jwt.claim.sub = :u_user;
+SELECT t.ok(
+  (SELECT status = 'active' AND type = 'subscription' AND source = 'admin' AND revoked_reason IS NULL
+          AND admin_actor = :u_admin AND admin_reason = 'support subscription test'
+     FROM public.entitlements WHERE id = (SELECT sub_id FROM t.vars)),
+  'subscription entitlement has admin_actor and admin_reason recorded'
 );
 RESET ROLE;
 RESET request.jwt.claim.sub;
@@ -247,9 +267,19 @@ RESET request.jwt.claim.sub;
 
 SET ROLE service_role;
 SELECT t.ok(
-  (SELECT status = 'revoked' AND revoked_at IS NOT NULL AND revoked_reason = 'support revocation'
+  (SELECT status = 'revoked' AND revoked_at IS NOT NULL AND revoked_reason = 'support revocation' AND admin_actor = :u_admin
      FROM public.entitlements WHERE id = (SELECT pass_id FROM t.vars)),
-  'revoked entitlement has status=revoked and stamped revoked_at'
+  'revoked entitlement has status=revoked, stamped revoked_at, and admin_actor recorded'
+);
+
+-- Verify payment-sourced entitlements retain NULL admin_actor and admin_reason
+INSERT INTO public.entitlements(user_id, type, menu_id, status, source)
+VALUES (:u_pay, 'menu_pass', :m2, 'active', 'payment');
+
+SELECT t.ok(
+  (SELECT admin_actor IS NULL AND admin_reason IS NULL
+     FROM public.entitlements WHERE user_id = :u_pay AND menu_id = :m2),
+  'payment-sourced entitlement retains null admin_actor and admin_reason'
 );
 RESET ROLE;
 
