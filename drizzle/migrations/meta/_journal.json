@@ -281,6 +281,13 @@
       "when": 1793860000005,
       "tag": "0039_payment_operational_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794059408272,
+      "tag": "0040_payment_foundation_queue_marker",
+      "breakpoints": true
     }
   ]
 }

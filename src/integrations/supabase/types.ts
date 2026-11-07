@@ -110,6 +110,218 @@ export type Database = {
           },
         ]
       }
+      billing_subscriptions: {
+        Row: {
+          billing_cycle: string
+          cancel_at: string | null
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          end_notice_dismissed_at: string | null
+          first_cycle_end: string | null
+          first_paid_at: string | null
+          id: string
+          livemode: boolean
+          provider: string
+          provider_customer_id: string | null
+          provider_price_id: string | null
+          provider_subscription_id: string
+          status: string
+          tier: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          billing_cycle: string
+          cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          end_notice_dismissed_at?: string | null
+          first_cycle_end?: string | null
+          first_paid_at?: string | null
+          id?: string
+          livemode?: boolean
+          provider: string
+          provider_customer_id?: string | null
+          provider_price_id?: string | null
+          provider_subscription_id: string
+          status: string
+          tier: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          billing_cycle?: string
+          cancel_at?: string | null
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          end_notice_dismissed_at?: string | null
+          first_cycle_end?: string | null
+          first_paid_at?: string | null
+          id?: string
+          livemode?: boolean
+          provider?: string
+          provider_customer_id?: string | null
+          provider_price_id?: string | null
+          provider_subscription_id?: string
+          status?: string
+          tier?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_subscriptions_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      catalog_prices: {
+        Row: {
+          active: boolean
+          amount_cents: number
+          created_at: string
+          currency: string
+          cycle: string
+          id: string
+          livemode: boolean
+          product_key: string
+          provider: string
+          provider_price_id: string
+          provider_product_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          cycle: string
+          id?: string
+          livemode?: boolean
+          product_key: string
+          provider: string
+          provider_price_id: string
+          provider_product_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          cycle?: string
+          id?: string
+          livemode?: boolean
+          product_key?: string
+          provider?: string
+          provider_price_id?: string
+          provider_product_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_prices_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      entitlements: {
+        Row: {
+          admin_actor: string | null
+          admin_reason: string | null
+          created_at: string
+          ends_at: string | null
+          id: string
+          menu_id: string | null
+          payment_id: string | null
+          revoked_at: string | null
+          revoked_reason: string | null
+          source: string
+          starts_at: string
+          status: string
+          subscription_id: string | null
+          tier: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_actor?: string | null
+          admin_reason?: string | null
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          menu_id?: string | null
+          payment_id?: string | null
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          source: string
+          starts_at?: string
+          status?: string
+          subscription_id?: string | null
+          tier?: string | null
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_actor?: string | null
+          admin_reason?: string | null
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          menu_id?: string | null
+          payment_id?: string | null
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          source?: string
+          starts_at?: string
+          status?: string
+          subscription_id?: string | null
+          tier?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entitlements_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entitlements_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entitlements_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "billing_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       export_cleanup_codes: {
         Row: {
           code_hash: string
@@ -522,6 +734,282 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "saved_menus"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_customers: {
+        Row: {
+          created_at: string
+          id: string
+          livemode: boolean
+          provider: string
+          provider_customer_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          livemode?: boolean
+          provider: string
+          provider_customer_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          livemode?: boolean
+          provider?: string
+          provider_customer_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_customers_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      payment_events: {
+        Row: {
+          attempts: number
+          correlation_id: string | null
+          created_at: string
+          followups: Json
+          id: string
+          last_error: string | null
+          livemode: boolean
+          normalized: Json
+          processed_at: string | null
+          provider: string
+          provider_event_id: string
+          raw: Json | null
+          raw_purge_after: string
+          received_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          correlation_id?: string | null
+          created_at?: string
+          followups?: Json
+          id?: string
+          last_error?: string | null
+          livemode: boolean
+          normalized?: Json
+          processed_at?: string | null
+          provider: string
+          provider_event_id: string
+          raw?: Json | null
+          raw_purge_after?: string
+          received_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          correlation_id?: string | null
+          created_at?: string
+          followups?: Json
+          id?: string
+          last_error?: string | null
+          livemode?: boolean
+          normalized?: Json
+          processed_at?: string | null
+          provider?: string
+          provider_event_id?: string
+          raw?: Json | null
+          raw_purge_after?: string
+          received_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      payment_providers: {
+        Row: {
+          capabilities: string[]
+          created_at: string
+          display_name: string
+          enabled: boolean
+          mode: string
+          provider: string
+          public_config: Json
+          retired: boolean
+          updated_at: string
+        }
+        Insert: {
+          capabilities?: string[]
+          created_at?: string
+          display_name: string
+          enabled?: boolean
+          mode?: string
+          provider: string
+          public_config?: Json
+          retired?: boolean
+          updated_at?: string
+        }
+        Update: {
+          capabilities?: string[]
+          created_at?: string
+          display_name?: string
+          enabled?: boolean
+          mode?: string
+          provider?: string
+          public_config?: Json
+          retired?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_routes: {
+        Row: {
+          created_at: string
+          currency: string
+          enabled: boolean
+          id: string
+          kind: string
+          priority: number
+          provider: string
+          region: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          enabled?: boolean
+          id?: string
+          kind?: string
+          priority: number
+          provider: string
+          region?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          enabled?: boolean
+          id?: string
+          kind?: string
+          priority?: number
+          provider?: string
+          region?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_routes_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          had_active_subscription_at_purchase: boolean | null
+          id: string
+          kind: string
+          livemode: boolean
+          menu_id: string | null
+          menu_title_snapshot: string | null
+          paid_at: string | null
+          provider: string
+          provider_payment_ref: string | null
+          provider_session_id: string | null
+          provider_subscription_id: string | null
+          receipt_url: string | null
+          refund_id: string | null
+          refund_reason: string | null
+          refunded_amount_cents: number
+          refunded_at: string | null
+          status: string
+          tax_cents: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          had_active_subscription_at_purchase?: boolean | null
+          id?: string
+          kind: string
+          livemode?: boolean
+          menu_id?: string | null
+          menu_title_snapshot?: string | null
+          paid_at?: string | null
+          provider: string
+          provider_payment_ref?: string | null
+          provider_session_id?: string | null
+          provider_subscription_id?: string | null
+          receipt_url?: string | null
+          refund_id?: string | null
+          refund_reason?: string | null
+          refunded_amount_cents?: number
+          refunded_at?: string | null
+          status?: string
+          tax_cents?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          had_active_subscription_at_purchase?: boolean | null
+          id?: string
+          kind?: string
+          livemode?: boolean
+          menu_id?: string | null
+          menu_title_snapshot?: string | null
+          paid_at?: string | null
+          provider?: string
+          provider_payment_ref?: string | null
+          provider_session_id?: string | null
+          provider_subscription_id?: string | null
+          receipt_url?: string | null
+          refund_id?: string | null
+          refund_reason?: string | null
+          refunded_amount_cents?: number
+          refunded_at?: string | null
+          status?: string
+          tax_cents?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "saved_menus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
           },
         ]
       }
@@ -945,10 +1433,26 @@ export type Database = {
       }
     }
     Functions: {
+      admin_grant_entitlement: {
+        Args: {
+          p_duration_days?: number
+          p_menu_id?: string
+          p_reason?: string
+          p_tier?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       admin_refund_eligibility: {
         Args: { p_as_of?: string; p_email: string }
         Returns: Json
       }
+      admin_revoke_entitlement: {
+        Args: { p_entitlement_id: string; p_reason?: string }
+        Returns: boolean
+      }
+      apply_payment_event: { Args: { p_event_id: string }; Returns: Json }
       auth_email_status: {
         Args: { p_email: string }
         Returns: {
@@ -999,6 +1503,10 @@ export type Database = {
           used: number
         }[]
       }
+      delete_payment_records_for: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       delete_refund_records_for: { Args: { p_user: string }; Returns: number }
       dismiss_subscription_end_notice: {
         Args: { p_key: string }
@@ -1017,6 +1525,7 @@ export type Database = {
       ensure_account_rows: { Args: never; Returns: undefined }
       ensure_account_rows_for: { Args: { p_user: string }; Returns: undefined }
       ensure_usage_counters_exist: { Args: never; Returns: undefined }
+      expire_stale_pending_payments: { Args: never; Returns: number }
       expire_stale_pending_purchases: { Args: never; Returns: number }
       fail_generation_request: {
         Args: { p_request: string; p_user: string }
@@ -1042,6 +1551,16 @@ export type Database = {
           saved_menu_limit: number
           weekly_menu_limit: number
           weekly_pdf_limit: number
+        }[]
+      }
+      get_public_catalog: {
+        Args: { p_currency?: string; p_livemode?: boolean }
+        Returns: {
+          amount_cents: number
+          currency: string
+          cycle: string
+          presentation_type: string
+          product_key: string
         }[]
       }
       get_shared_menu: {
@@ -1096,6 +1615,20 @@ export type Database = {
         }[]
       }
       has_role: { Args: { check_role: string }; Returns: boolean }
+      ingest_payment_event: {
+        Args: {
+          p_livemode: boolean
+          p_normalized?: Json
+          p_provider: string
+          p_provider_event_id: string
+          p_raw: Json
+        }
+        Returns: {
+          event_id: string
+          event_status: string
+          is_new: boolean
+        }[]
+      }
       issue_export_cleanup_code: { Args: never; Returns: string }
       log_pdf_export: {
         Args: {
@@ -1127,6 +1660,7 @@ export type Database = {
           purged_count: number
         }[]
       }
+      purge_payment_event_payloads: { Args: never; Returns: number }
       record_subscription_start: {
         Args: {
           p_period_end: string
@@ -1146,7 +1680,28 @@ export type Database = {
         Returns: boolean
       }
       reset_weekly_counters_if_needed: { Args: never; Returns: undefined }
+      resolve_checkout_route: {
+        Args: {
+          p_currency?: string
+          p_cycle?: string
+          p_kind: string
+          p_livemode?: boolean
+          p_region?: string
+          p_user_id: string
+        }
+        Returns: {
+          amount_cents: number
+          currency: string
+          cycle: string
+          presentation_type: string
+          product_key: string
+          provider: string
+          provider_price_id: string
+          provider_product_id: string
+        }[]
+      }
       restore_saved_menu: { Args: { p_menu: string }; Returns: Json }
+      retry_failed_payment_events: { Args: never; Returns: number }
       rollback_option_policy: {
         Args: {
           p_expected_version: number
