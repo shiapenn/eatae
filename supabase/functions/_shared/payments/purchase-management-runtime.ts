@@ -1,6 +1,6 @@
 /** ## Modification Guide: verified JWT subject, service-scoped queries and ephemeral Stripe receipt expansion. */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import Stripe from "npm:stripe@18.5.0";
+import Stripe from "https://esm.sh/stripe@18.5.0";
 import { retrieveReceipt } from "./receipt.ts";
 import {
   purchaseManagementHandler,
