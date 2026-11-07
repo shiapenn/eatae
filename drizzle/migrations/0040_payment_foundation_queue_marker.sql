@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.payment_providers IS 'Payment provider registry and lifecycle switches (disabled, enabled, retired) plus sandbox/live mode.';
