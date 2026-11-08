@@ -18,6 +18,7 @@ export type NormalizedEventType =
   | "subscription.canceled"
   | "payment.refunded"
   | "payment.disputed"
+  | "payment.dispute_resolved"
   | "unknown";
 
 export const NORMALIZED_EVENT_TYPES: readonly NormalizedEventType[] = [
@@ -30,6 +31,7 @@ export const NORMALIZED_EVENT_TYPES: readonly NormalizedEventType[] = [
   "subscription.canceled",
   "payment.refunded",
   "payment.disputed",
+  "payment.dispute_resolved",
   "unknown",
 ] as const;
 

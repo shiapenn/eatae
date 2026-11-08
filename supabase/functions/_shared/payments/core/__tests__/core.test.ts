@@ -49,7 +49,7 @@ Deno.test("Core Contract - version constant is defined", () => {
 });
 
 // 2. Event type union equality & exhaustiveness
-Deno.test("Core Contract - NormalizedEventType union matches required 10 event types", () => {
+Deno.test("Core Contract - NormalizedEventType union matches required 11 event types", () => {
   const expectedTypes: readonly NormalizedEventType[] = [
     "checkout.completed",
     "checkout.failed",
@@ -60,10 +60,11 @@ Deno.test("Core Contract - NormalizedEventType union matches required 10 event t
     "subscription.canceled",
     "payment.refunded",
     "payment.disputed",
+    "payment.dispute_resolved",
     "unknown",
   ] as const;
 
-  assertEquals(NORMALIZED_EVENT_TYPES.length, 10);
+  assertEquals(NORMALIZED_EVENT_TYPES.length, 11);
   for (const expected of expectedTypes) {
     assertEquals(
       NORMALIZED_EVENT_TYPES.includes(expected),
@@ -84,6 +85,7 @@ Deno.test("Core Contract - NormalizedEventType union matches required 10 event t
       case "subscription.canceled":
       case "payment.refunded":
       case "payment.disputed":
+      case "payment.dispute_resolved":
       case "unknown":
         return type;
       default: {
