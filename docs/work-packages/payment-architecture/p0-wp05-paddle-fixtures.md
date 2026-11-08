@@ -19,19 +19,20 @@ Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subs
 
 Capture raw JSON webhook bodies and `Paddle-Signature` headers from Paddle Billing Sandbox across the following lifecycle scenarios:
 
-| #   | Scenario                                                                 | Expected Paddle Event Type(s)                                                            | Target Fixture Filename (`docs/contracts/fixtures/paddle/`)                     |
-| --- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | One-off Menu Pass checkout completed ($4.99 USD)                         | `transaction.completed` (or `transaction.paid`)                                          | `transaction-completed-menu-pass-01.json`                                       |
-| 2   | One-off Menu Pass payment failed                                         | `transaction.payment_failed`                                                             | `transaction-payment-failed-01.json`                                            |
-| 3   | Subscription start (Home Chef monthly $9.99 USD)                         | `transaction.completed` + `subscription.created` / `subscription.activated`              | `subscription-created-01.json`, `transaction-completed-subscription-01.json`    |
-| 4   | Subscription renewal (simulated in sandbox)                              | `transaction.completed` + `subscription.updated`                                         | `subscription-updated-renewal-01.json`                                          |
-| 5   | Plan upgrade (Home Chef monthly → Pro Host monthly, immediate proration) | `subscription.updated` (+ adjustment/transaction if emitted)                             | `subscription-updated-upgrade-01.json`                                          |
-| 6   | Billing cycle change (Monthly → Annual, or Annual → Monthly scheduled)   | `subscription.updated`                                                                   | `subscription-updated-cycle-change-01.json`                                     |
-| 7   | Cancel at period end (scheduled cancellation)                            | `subscription.updated` (`scheduled_change.action = "cancel"`) or `subscription.canceled` | `subscription-cancel-scheduled-01.json`                                         |
-| 8   | Resume before period end (clear `scheduled_change`)                      | `subscription.updated` (`scheduled_change = null`)                                       | `subscription-resumed-01.json`                                                  |
-| 9   | Renewal payment failure / past due                                       | `subscription.past_due` (and/or `transaction.payment_failed`)                            | `subscription-past-due-01.json`                                                 |
-| 10  | Full or partial refund (Menu Pass and/or Subscription)                   | `adjustment.created` / `adjustment.updated` (`action = "refund"`)                        | `adjustment-refund-menu-pass-01.json`, `adjustment-refund-subscription-01.json` |
-| 11  | Chargeback / dispute (if sandbox allows simulation)                      | `adjustment.created` / `adjustment.updated` (`action = "chargeback"`)                    | `adjustment-chargeback-01.json`                                                 |
+| #   | Scenario                                                                                                                 | Expected Paddle Event Type(s)                                     | Target Fixture Filename (`docs/contracts/fixtures/paddle/`)                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1   | One-off Menu Pass checkout completed ($4.99 USD, `pri_01m6jmyx4dzt8jm95ddzf49ete`)                                       | `transaction.completed`                                           | `transaction-completed-menu-pass-01.json`                                       |
+| 2   | One-off Menu Pass payment failed ($4.99 USD, `pri_01m6jmyx4dzt8jm95ddzf49ete`)                                           | `transaction.payment_failed`                                      | `transaction-payment-failed-01.json`                                            |
+| 3   | Subscription start (Home Chef monthly $9.99 USD, `pri_01m6jn1q648sj4h0r3shh82ywz`) — creates **Subscription A**          | `transaction.completed` + `subscription.created`                  | `subscription-created-01.json`, `transaction-completed-subscription-01.json`    |
+| 4   | _(OPTIONAL)_ Subscription renewal simulation — Subscription A (UNVERIFIED in dashboard docs)                             | `transaction.completed` + `subscription.updated`                  | `subscription-updated-renewal-01.json`                                          |
+| 5   | Plan upgrade — Subscription A (Home Chef monthly → Pro Host monthly $19.99 USD, `pri_01m6jn6rfrr23dv49zhf8nhvb0`)        | `subscription.updated`                                            | `subscription-updated-upgrade-01.json`                                          |
+| 6   | Billing cycle change — Subscription A (Pro Host monthly → Pro Host annual $199.00 USD, `pri_01m6jn84ajzmm2ags5vsrzve52`) | `subscription.updated`                                            | `subscription-updated-cycle-change-01.json`                                     |
+| 7   | Cancel at period end — Subscription A (Pro Host annual, scheduled cancellation)                                          | `subscription.updated` (`scheduled_change.action = "cancel"`)     | `subscription-cancel-scheduled-01.json`                                         |
+| 8   | Resume before period end — Subscription A (clear `scheduled_change`)                                                     | `subscription.updated` (`scheduled_change = null`)                | `subscription-resumed-01.json`                                                  |
+| 9   | _(OPTIONAL)_ Renewal payment failure / past due — Subscription A (UNVERIFIED in dashboard docs)                          | `subscription.past_due`                                           | `subscription-past-due-01.json`                                                 |
+| 10  | Full or partial refund (Scenario 1 Menu Pass and Scenario 3 Subscription)                                                | `adjustment.created` / `adjustment.updated` (`action = "refund"`) | `adjustment-refund-menu-pass-01.json`, `adjustment-refund-subscription-01.json` |
+| 11  | _(OPTIONAL)_ Chargeback / dispute simulation (UNVERIFIED in dashboard docs)                                              | `adjustment.created` (`action = "chargeback"`)                    | `adjustment-chargeback-01.json`                                                 |
+| 12  | _(OPTIONAL)_ Cycle change annual to monthly scheduled at period end                                                      | `subscription.updated`                                            | `subscription-updated-cycle-to-monthly-01.json`                                 |
 
 ### 2. Mandatory Scrubbing Rules (Zero PII or Secrets in Git)
 
@@ -55,25 +56,20 @@ Before any captured payload is staged or committed to the repository, replace ev
 
 ## Tasks
 
-- [x] Document the capture procedure, required event matrix, scrubbing rules, and storage path (`docs/contracts/fixtures/paddle/`) in this WP without deploying anything.
-- [ ] Lovable deploys a capture build of the P0-WP03 function (writes the raw body to a temporary, service-only location for the capture window) when requested by Owner.
-- [ ] Lovable adds the Paddle sandbox webhook secret.
-- [ ] Owner registers the sandbox notification destination in Paddle pointing at the P0-WP03 URL (`/functions/v1/payment-webhook/paddle`).
-- [ ] Owner runs: one-off purchase, subscription start, renewal (simulated), plan change, cancel, resume, refund, and chargeback where the sandbox allows.
-- [ ] Antigravity removes personal data and secrets (emails, names, addresses, IPs, tokens), keeps IDs consistent, and commits to `docs/contracts/fixtures/paddle/<event-type>-NN.json` with a README listing the source scenario.
-- [ ] Verify each fixture still passes P0-WP04 verification with a re-signed test secret.
-- [ ] Delete the temporary capture data and redeploy the non-capturing build.
+- [x] Document the capture procedure, required event matrix, scrubbing rules, and storage path (`docs/contracts/fixtures/paddle/`) in this WP and the owner guide without deploying anything.
+- [ ] Owner registers the sandbox notification destination in Paddle pointing at the deployed Spike A endpoint (`https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`, subscribing to all events).
+- [ ] Owner executes the 8 required lifecycle scenarios (Menu Pass purchase, payment failure, subscription start, plan upgrade, cycle change, cancel at period end, resume, refund) and copies raw JSON payloads from Paddle's Event Log.
+- [ ] Antigravity removes personal data and secrets (emails, names, addresses, IPs), keeps IDs consistent, and commits the 10 real fixtures to `docs/contracts/fixtures/paddle/<fixture-name>.json` with a README mapping.
+- [ ] Verify each fixture passes P0-WP04 signature verification with a re-signed test secret.
 
 ## Exit gate
 
 - [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (Deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
 - [ ] Scrub check (no emails, names, addresses, IPs or secrets) passes
-- [ ] Temporary capture storage removed
 
 ## Manual Lovable actions
 
-- None now (procedure only; do not deploy anything until Owner starts capture).
-- Later during capture: Lovable deploys capture build, adds sandbox webhook secret, and redeploys non-capturing build after capture; Owner registers the sandbox destination in the Paddle dashboard.
+- None. The deployed Spike A function (`payment-webhook`, `verify_jwt = false`) already acknowledges webhook deliveries with 200 OK. The owner copies payloads directly from Paddle's Event Log. No Lovable deployment or secret addition is needed.
 
 ## Actors
 
