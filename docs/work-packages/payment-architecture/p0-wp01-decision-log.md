@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** manual
 - **Actor:** Owner (decisions), Antigravity (recording)
 
@@ -33,14 +33,14 @@ Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3)
 ## Tasks
 
 - [x] Record the decisions below in the plan's section 9.3 table (status column).
-- [ ] Owner signs off the table; record date and name in the execution report.
+- [x] Owner signs off the table: shiapenn, 8 Nov 2026. Owner read p0-wp01-owner-signoff-summary.md before signing.
 - [x] Keep DL10 open (decide at entity formation). DL5 closed after P0-WP03 confirmed path form (with query form as fallback).
 
 ## Exit gate
 
 - [x] DL1, DL2, DL4, DL9 recorded as closed with the details below
 - [x] Stripe test-mode guardrails (DL13) recorded
-- [ ] Owner sign-off recorded with date
+- [x] Owner sign-off recorded with date (shiapenn, 8 Nov 2026)
 
 ## Manual Lovable actions
 

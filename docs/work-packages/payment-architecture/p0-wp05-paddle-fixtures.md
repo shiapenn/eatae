@@ -10,6 +10,9 @@
 
 Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures.
 
+> [!NOTE]
+> **Phase 0 Gate Status & Deferral:** Phase 0 gate signed by the owner and the architect on 8 Nov 2026 with ONE deferral: Paddle sandbox fixtures (0 of at least 10 stored) must exist before P2-WP03 deploys the unified payment-webhook function; they are not needed for P2-WP01, WP02 or WP04 to WP06 (Stripe re-expression, no Paddle code).
+
 ## Capture & Scrubbing Procedure (Authoritative — Do Not Deploy Anything Until Owner Starts Capture)
 
 ### 1. Required Paddle Sandbox Events (Minimum 10 Payloads)
@@ -63,7 +66,7 @@ Before any captured payload is staged or committed to the repository, replace ev
 
 ## Exit gate
 
-- [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/`
+- [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (Deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
 - [ ] Scrub check (no emails, names, addresses, IPs or secrets) passes
 - [ ] Temporary capture storage removed
 
