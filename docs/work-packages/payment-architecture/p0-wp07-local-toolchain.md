@@ -28,7 +28,24 @@ Prove the local test stack runs on a clean checkout on the engineer's machine.
 - **`deno test supabase/functions/`**: **PASS** (19 tests passed, 0 failed)
 - **`bun run test:db`**: **VERIFIED IN CI**
   - Local host constraint: Local macOS host lacks local Docker daemon and `psql` client (`DATABASE_URL: DATABASE_URL must point at a disposable Postgres`).
-  - Verification: Proven green in GitHub Actions CI `database-safeguards` job running `postgres:17.9` container (all 13 SQL safeguard suites passed; run ID `42464852134` attempt #1 and subsequent runs).
+  - Verification: Proven green in GitHub Actions CI `Launch-path database safeguards (disposable Postgres)` on disposable `postgres:17.9` container:
+    - Run ID `42464852134`, Job ID `128725392418` (36s, all checks passed, CI gate green).
+    - Earlier PR #26 Run ID `42446644113`, Job ID `128626844958` (47s, all checks passed).
+  - Suite Reconciliation: The baseline `launch-path` test suite is followed by 12 dedicated safeguard suites in `scripts/db-tests/run.sh` (13 suites total prior to Phase 1):
+    1. `launch-path` (core account and menu limits, 49 checks)
+    2. `lifecycle` (menu restore and disposal, 43 checks)
+    3. `payment-retention` (paid/refunded menu persistence, 16 checks)
+    4. `billing-settings` (app billing settings optimistic locks, 4 checks)
+    5. `refund-eligibility` (export refund rules, 43 checks)
+    6. `export-credit` (PDF export usage quotas, 13 checks)
+    7. `export-cleanup-code` (scheduled export cleanup auth, 33 checks)
+    8. `subscription-entitlement` (pro tier quotas, 7 checks)
+    9. `subscription-refunds` (subscription refund facts, 11 checks)
+    10. `billing-rate-limit` (rate limit counters, 5 checks)
+    11. `email-status` (transactional email state, 4 checks)
+    12. `recovery-flight` (re-flight token leases, 5 checks)
+    13. `menu-pass-refund` (Menu Pass refund handling, 9 checks)
+        _(Note: Phase 1 migrations added 4 neutral payment foundation suites: `payment-neutral-tables`, `payment-safety-triggers`, `payment-core-functions`, and `payment-operational-functions`, bringing the total to 17 suites, all verified passing in CI)._
   - Exit criterion fulfilled: toolchain configuration, versions, and test executions fully proven.
 
 ## Manual Lovable actions

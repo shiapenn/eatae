@@ -4,7 +4,7 @@
 - **Phase:** 0 · **Depends on:** P0-WP02, P0-WP03 · **Estimate:** 1 days
 - **Status:** in-progress
 - **Gate type:** both
-- **Actor:** Owner (Paddle dashboard), Lovable (deploy, secret), Antigravity (procedure, scrub and commit)
+- **Actor:** Owner (Paddle dashboard), Antigravity (procedure, scrub and commit)
 
 ## Goal
 
@@ -17,7 +17,7 @@ Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subs
 
 ### 1. Required Paddle Sandbox Events (Minimum 10 Payloads)
 
-Capture raw JSON webhook bodies and `Paddle-Signature` headers from Paddle Billing Sandbox across the following lifecycle scenarios:
+Capture raw JSON webhook bodies from Paddle Billing Sandbox across the following lifecycle scenarios (the dashboard copy gives bodies only; tests sign them with a test secret):
 
 | #   | Scenario                                                                                                                 | Expected Paddle Event Type(s)                                     | Target Fixture Filename (`docs/contracts/fixtures/paddle/`)                     |
 | --- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ Before any captured payload is staged or committed to the repository, replace ev
 
 ## Manual Lovable actions
 
-- None. The deployed Spike A function (`payment-webhook`, `verify_jwt = false`) already acknowledges webhook deliveries with 200 OK. The owner copies payloads directly from Paddle's Event Log. No Lovable deployment or secret addition is needed.
+- None.
 
 ## Actors
 
