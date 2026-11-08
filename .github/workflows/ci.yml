@@ -155,14 +155,7 @@ jobs:
       - name: Deno check edge function entrypoints
         run: |
           deno check --no-config \
-            supabase/functions/create-checkout/index.ts \
-            supabase/functions/stripe-webhook/index.ts \
-            supabase/functions/customer-portal/index.ts \
-            supabase/functions/check-subscription/index.ts \
-            supabase/functions/payment-webhook/index.ts \
-            supabase/functions/resume-subscription/index.ts \
-            supabase/functions/verify-menu-purchase/index.ts \
-            supabase/functions/sync-stripe-price/index.ts \
+            supabase/functions/*/index.ts \
             supabase/functions/_shared/payments/purchase-management-runtime.ts
       - name: Deno test supabase/functions
         run: deno test supabase/functions/
