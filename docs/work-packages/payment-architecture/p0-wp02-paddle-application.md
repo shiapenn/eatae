@@ -28,10 +28,9 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 
 ### 2. Paddle Live Application Status
 
-- **Verification Started:** The owner has started "Verify your account" in Paddle Live.
+- **Verification Submitted:** The owner submitted "Verify your account" in Paddle Live on 8 Nov 2026.
 - **Status & Date:**
-  <!-- OWNER_INPUT: Live account verification status and date (to be provided by owner) -->
-  `Status: Pending owner input | Date: YYYY-MM-DD`
+  `Status: In progress (submitted 8 Nov 2026; weekend review expected to take days) | Date: 2026-11-08`
 
 ### 3. Public Site Legal and Pricing Verification
 
@@ -50,15 +49,15 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 
 ## Tasks
 
-- [ ] Owner confirms the Paddle sandbox account works and records the seller type (individual).
-- [ ] Submit the live application once P4-WP00 to P4-WP03 drafts are published (pricing, terms, refund, privacy and cookie pages name the correct seller).
+- [x] Owner confirms the Paddle sandbox account works and records the seller type (individual).
+- [x] Submit the live application once P4-WP00 to P4-WP03 drafts are published (pricing, terms, refund, privacy and cookie pages name the correct seller): "Verify your account" submitted by owner on 8 Nov 2026; Paddle status "In progress" (weekend review; expect days). Sandbox "Get Started" steps 02 to 04 are not to be done manually.
 - [ ] Record every Paddle review request (documents, website comments, legal-page comments) with date in the execution report; open follow-up items where changes are needed.
 - [ ] Record the approval date (gates P3-WP05).
 
 ## Exit gate
 
-- [ ] Paddle sandbox account working
-- [ ] Live application submitted after Phase 4 drafts were published
+- [x] Paddle sandbox account working
+- [x] Live application submitted after Phase 4 drafts were published ("Verify your account" submitted by owner on 8 Nov 2026; Paddle status "In progress")
 - [ ] All Paddle review feedback logged; approval date recorded when received
 
 ## Manual Lovable actions

@@ -539,11 +539,14 @@ Tasks
 
 Exit gate
 
-- [ ] Decision log complete and signed off by the owner
-- [ ] Paddle sandbox account working; live application submitted
-- [ ] At least 10 real Paddle sandbox payloads stored as fixtures
-- [ ] Webhook path form confirmed (path or query)
-- [ ] Local test stack green on a clean checkout
+- [x] Decision log complete and signed off by the owner (shiapenn, 8 Nov 2026; read p0-wp01-owner-signoff-summary.md)
+- [x] Paddle sandbox account working; live application submitted ("Verify your account" submitted 8 Nov 2026, status "In progress")
+- [ ] At least 10 real Paddle sandbox payloads stored as fixtures (Deferred: 0 of at least 10 stored; must exist before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02 or WP04 to WP06)
+- [x] Webhook path form confirmed (path or query) (Spike A confirmed path form)
+- [x] Local test stack green on a clean checkout (Spike E / P0-WP07 verified)
+
+> [!NOTE]
+> **Phase 0 Gate Status:** Phase 0 gate signed by the owner and the architect on 8 Nov 2026 with ONE deferral: Paddle sandbox fixtures (0 of at least 10 stored) must exist before P2-WP03 deploys the unified payment-webhook function; they are not needed for P2-WP01, WP02 or WP04 to WP06 (Stripe re-expression, no Paddle code).
 
 ### Phase 1: Neutral data model
 

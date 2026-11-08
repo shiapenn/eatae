@@ -1,7 +1,7 @@
 # P2-WP03 — Unified payment-webhook
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
-- **Phase:** 2 · **Depends on:** P2-WP01 · **Estimate:** 1.5 days
+- **Phase:** 2 · **Depends on:** P2-WP01, P0-WP05 (Paddle fixtures deferral deadline) · **Estimate:** 1.5 days
 - **Status:** todo
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (deploy), Owner (Stripe dashboard)
@@ -9,6 +9,9 @@
 ## Goal
 
 Ship the unified webhook: raw body, verify, ingest, apply, fast acknowledge, follow-ups after the response, and the livemode mismatch guard.
+
+> [!IMPORTANT]
+> **Paddle Fixtures Prerequisite:** Paddle sandbox fixtures (P0-WP05, at least 10 stored) were deferred at the Phase 0 gate sign-off (8 Nov 2026). They must exist before P2-WP03 deploys the unified `payment-webhook` function. They are not needed for P2-WP01, P2-WP02, or P2-WP04 through P2-WP06 (Stripe re-expression, no Paddle code).
 
 ## Tasks
 
