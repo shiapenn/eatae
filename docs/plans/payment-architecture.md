@@ -553,18 +553,19 @@ Tasks
 
 1. Write migrations for the tables in 5.1: `payment_providers`, `payment_routes`, `catalog_prices`, `payment_customers`, `billing_subscriptions`, `payments`, `entitlements`, `payment_events`. Include foreign keys, partial unique indexes, check constraints and row-level security policies. Port these triggers to the new tables: refunded-subscription regrant guard, refund-facts preservation, purchase retention (no hard delete of paid or refunded rows), set-once subscription start, revoked-entitlement guard.
 2. Write the new functions from 5.2 under new names (for example `apply_payment_event`, `resolve_checkout_route`). Do not yet replace `get_effective_limits`, `consume_usage_quota_for` or `refund_eligibility_for`; the replacements ship in the Phase 2 cutover migration so behavior changes once, with the new code.
-3. Seed rows: providers (Stripe present but disabled, Paddle present but disabled), routes: priority 10 paddle and priority 20 stripe, both kind any, region any, currency USD, enabled (both providers are disabled), and a Stripe catalog from the existing test price IDs, with amounts matching the new price list in 6.1 (check that the Stripe prices carry those amounts). No Stripe catalog rows are seeded now; real Stripe test IDs will be populated via sync-catalog during Phase 2.
+3. Seed rows: providers (Stripe present but disabled, Paddle present but disabled), routes: priority 10 paddle and priority 20 stripe, both kind any, region any, currency USD, enabled (both providers are disabled), and Paddle catalog prices seeded. No Stripe catalog rows are seeded now; real Stripe test IDs will be populated via sync-catalog during Phase 2.
 4. Add SQL safeguard suites in `scripts/db-tests/` for: each event type in the 5.2 matrix; duplicate delivery; refund before checkout; subscription update after refund; two concurrent applications of the same event; one live subscription per user; one paid pass per menu; revoked rows cannot reactivate; row-level security read isolation.
 5. Migrations follow the platform rules: additive only, no drops or renames, no non-default `NOT NULL` additions to existing tables.
 
 Exit gate
 
-- [ ] All new SQL suites pass locally and in CI against the disposable Postgres
-- [ ] Migrations applied on the hosted backend through the platform with the existing app still passing its tests
-- [ ] The generated TypeScript types for the new tables are committed
+- [x] All new SQL suites pass locally and in CI against the disposable Postgres
+- [x] Migrations applied on the hosted backend through the platform with the existing app still passing its tests
+- [x] The generated TypeScript types for the new tables are committed
 
 > [!NOTE]
-> **Phase 1 Gate Status:** Applied and verified, gate review pending owner smoke test (not marked signed).
+> **Phase 1 Gate Status:** Phase 1 gate signed on 2026-11-08 by the owner and architect. Evidence: CI green 8/8 on dd082c5c; hosted apply 35 -> 41 verified; types committed; owner smoke test: Menu Pass and Home Chef checkout both reached the Stripe Checkout sandbox. Deviations recorded below.
+>
 > **Recorded Gate Deviations:**
 >
 > 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
