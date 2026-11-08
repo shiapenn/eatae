@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 (+ external wait) days
-- **Status:** todo
+- **Status:** in_progress
 - **Gate type:** manual
 - **Actor:** Owner
 
@@ -11,6 +11,42 @@
 Have a working Paddle sandbox and a submitted live application, timed so Paddle's reviewers see the final public pages.
 
 Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
+
+## Current Status and Owner Facts
+
+### 1. Paddle Sandbox Status
+
+- **Catalog Created:** The sandbox catalog has been created with five price IDs corresponding to the Phase 1 seed (`seeds/01_payment_foundation.sql`):
+  - Menu Pass (one-off): `pri_01jkexample000000000000001` ($4.99 USD)
+  - Home Chef Monthly: `pri_01jkexample000000000000002` ($9.99 USD)
+  - Home Chef Annual: `pri_01jkexample000000000000003` ($95.88 USD)
+  - Pro Host Monthly: `pri_01jkexample000000000000004` ($19.99 USD)
+  - Pro Host Annual: `pri_01jkexample000000000000005` ($191.88 USD)
+- **Dashboard "Get Started" Steps:**
+  - Step 01 (Create a product and price): Complete.
+  - Steps 02–04: Not started in dashboard and **MUST NOT** be done manually in the Paddle dashboard. These steps are covered programmatically in Phase 2 (webhook implementation) and Phase 3 (checkout integration).
+
+### 2. Paddle Live Application Status
+
+- **Verification Started:** The owner has started "Verify your account" in Paddle Live.
+- **Status & Date:**
+  <!-- OWNER_INPUT: Live account verification status and date (to be provided by owner) -->
+  `Status: Pending owner input | Date: YYYY-MM-DD`
+
+### 3. Public Site Legal and Pricing Verification
+
+- The owner has verified that the public site displays:
+  - Pricing page (`/pricing`)
+  - Terms of Service (`/terms`)
+  - Privacy Policy (`/privacy`)
+  - Refund Policy (`/refund`)
+  - Contact information (`/contact`)
+
+### 4. Operational Guardrail
+
+> [!WARNING]
+> **Do not paste Paddle's AI-assisted prompts or suggestions into Lovable or any AI agent.**
+> All integration logic, schema structures, webhooks, and security checks must follow repository-reviewed plans and architecture rules strictly. Paddle AI recommendations must not override repository design decisions.
 
 ## Tasks
 
