@@ -29,6 +29,14 @@ Apply the Phase 1 migration files with a proven disposable-Postgres CI result, a
 - [ ] Hosted apply succeeded for all Phase 1 files (`0035`–`0039` + trailing migration); `supabase/seeds/` applied via `run_sql`
 - [ ] Generated types committed; existing tests pass
 
+> [!NOTE]
+> **Phase 1 Gate Status:** Applied and verified, gate review pending owner smoke test (not marked signed).
+> **Recorded Gate Deviations:**
+>
+> 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
+> 2. No Stripe catalog rows seeded in Phase 1 (real Stripe test IDs will be populated via `sync-catalog` during Phase 2).
+> 3. Partial-refund semantics locked to "any refund sets status to refunded and revokes entitlement" (granular balance tracking deferred to Phase 2).
+
 ## Manual Lovable actions
 
 - Lovable (build mode): apply the whole pending queue via trailing migration SQL (`COMMENT ON TABLE public.payment_providers IS '...'`); run `supabase/seeds/01_payment_foundation.sql` via `run_sql`; report applied list and verify RLS.

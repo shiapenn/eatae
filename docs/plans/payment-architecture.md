@@ -563,6 +563,14 @@ Exit gate
 - [ ] Migrations applied on the hosted backend through the platform with the existing app still passing its tests
 - [ ] The generated TypeScript types for the new tables are committed
 
+> [!NOTE]
+> **Phase 1 Gate Status:** Applied and verified, gate review pending owner smoke test (not marked signed).
+> **Recorded Gate Deviations:**
+>
+> 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
+> 2. No Stripe catalog rows seeded in Phase 1 (real Stripe test IDs will be populated via `sync-catalog` during Phase 2).
+> 3. Partial-refund semantics locked to "any refund sets status to refunded and revokes entitlement" (granular balance tracking deferred to Phase 2).
+
 ### Phase 2: Adapter layer, unified webhook and Stripe parity (cutover)
 
 **Goal:** every payment path runs through the neutral core, and Stripe behaves exactly as before. This phase is released as one unit.
@@ -584,7 +592,7 @@ Exit gate
 > **Phase 2 Open Items:**
 >
 > 1. **Partial-refund semantics:** Lock behavior where any partial refund sets `payments.status` to `refunded`, records partial `refunded_amount_cents`, and revokes the entitlement; design granular partial-refund semantics and balance tracking in Phase 2.
-> 2. **Concurrency test:** Concurrency test (`apply_payment_event` advisory lock / multi-connection race) must pass before the first live webhook activation.
+> 2. **Concurrency test:** Concurrency test (`apply_payment_event` advisory lock / multi-connection race) must pass before the Phase 2 cutover migration is applied.
 > 3. **Admin audit event:** Admin actions are recorded through `entitlements.admin_actor` and `admin_reason`; only the structured audit event (`emit_menu_event` allowlist) is deferred to Phase 2.
 > 4. **Subscription lifecycle mappings:** Period-end ending, paused, and expired state mappings in adapter core.
 > 5. **Deno check in CI:** Add dedicated `deno check` for edge function entrypoints to CI.
