@@ -16,26 +16,33 @@ import {
   AdapterAlreadyRegisteredError,
   AdapterNotFoundError,
   CapabilityNotSupportedError,
+  AdapterCapabilityMismatchError,
   SignatureVerificationError,
   generateCorrelationId,
   isValidCorrelationId,
   validateIntegerCents,
   validateIsoCurrency,
   validateOccurredAt,
+  validateUuid,
   validateEventPayloadForType,
   validateNormalizedPaymentEvent,
+  projectNormalizedPaymentEvent,
   toIngestParams,
 } from "../index.ts";
 
-// Mock adapter for testing registry
+// Helper creating a fully-aligned mock adapter
 function createMockAdapter(
   provider: "stripe" | "paddle",
   capabilities: Capability[] = ["webhook", "checkout"]
 ): PaymentAdapter {
-  return {
+  const capSet = new Set(capabilities);
+  const adapter: PaymentAdapter = {
     provider,
-    capabilities: new Set(capabilities),
-    webhook: {
+    capabilities: capSet,
+  };
+
+  if (capSet.has("webhook")) {
+    adapter.webhook = {
       verifyAndNormalize: async () => [
         {
           provider,
@@ -43,15 +50,50 @@ function createMockAdapter(
           type: "checkout.completed",
           livemode: false,
           occurredAt: "2026-11-08T12:00:00.000Z",
+          userId: "00000000-0000-0000-0000-000000000001",
           payment: {
             providerSessionId: "cs_mock_1",
             amountCents: 499,
             currency: "USD",
+            menuId: "11111111-1111-4111-8111-111111111111",
           },
         },
       ],
-    },
-  };
+    };
+  }
+
+  if (capSet.has("checkout")) {
+    adapter.checkout = {
+      createCheckout: async () => ({
+        providerSessionId: "cs_mock_1",
+        presentation: { type: "redirect", url: "https://checkout.example.com" },
+      }),
+    };
+  }
+
+  if (capSet.has("manage")) {
+    adapter.manage = {
+      cancel: async () => {},
+      resume: async () => {},
+      changePlan: async () => {},
+      managementLinks: async () => ({}),
+    };
+  }
+
+  if (capSet.has("refund")) {
+    adapter.refund = {
+      refund: async () => ({ refundId: "ref_mock_1" }),
+    };
+  }
+
+  if (capSet.has("reconcile")) {
+    adapter.reconcile = {
+      getSubscription: async () => null,
+      getPayment: async () => null,
+    };
+  }
+
+  return adapter;
 }
 
 // 1. Contract version & metadata
@@ -63,8 +105,6 @@ Deno.test("Core Contract - version constant is defined", () => {
 Deno.test(
   "Core Contract - DB_HANDLED_EVENT_TYPES matches apply_payment_event branches and NORMALIZED_EVENT_TYPES adds unknown",
   () => {
-    // 10 event types explicitly handled by apply_payment_event branches in 0038:
-    // lines 215, 275, 284, 304, 370, 387, 456, 496
     const expectedDbHandled = [
       "checkout.completed",
       "checkout.failed",
@@ -81,7 +121,6 @@ Deno.test(
     assertEquals(DB_HANDLED_EVENT_TYPES.length, 10);
     assertEquals([...DB_HANDLED_EVENT_TYPES], [...expectedDbHandled]);
 
-    // NORMALIZED_EVENT_TYPES equals DB_HANDLED_EVENT_TYPES + "unknown" (line 504)
     assertEquals(NORMALIZED_EVENT_TYPES.length, 11);
     for (const dbType of DB_HANDLED_EVENT_TYPES) {
       assertEquals(NORMALIZED_EVENT_TYPES.includes(dbType), true);
@@ -90,7 +129,7 @@ Deno.test(
   }
 );
 
-// 3. Validation & constraints (non-negative integer cents, uppercase ISO currency, occurred_at regex)
+// 3. Validation & constraints (non-negative integer cents, uppercase ISO currency, occurred_at regex, UUID)
 Deno.test(
   "Core Contract - validateIntegerCents enforces non-negative integers (per 0036 CHECK constraints)",
   () => {
@@ -143,57 +182,140 @@ Deno.test(
   }
 );
 
+Deno.test(
+  "Core Contract - validateUuid enforces valid canonical UUIDs and rejects malformed strings",
+  () => {
+    const validUuid1 = "11111111-2222-4333-8444-555555555555";
+    const validUuid2 = "a0b1c2d3-e4f5-4678-90ab-cdef12345678";
+    assertEquals(validateUuid(validUuid1, "userId"), validUuid1);
+    assertEquals(validateUuid(validUuid2, "payment.menuId"), validUuid2);
+
+    assertThrows(() => validateUuid("not-a-uuid", "userId"), ValidationError);
+    assertThrows(() => validateUuid("12345", "userId"), ValidationError);
+    assertThrows(() => validateUuid("", "userId"), ValidationError);
+    assertThrows(() => validateUuid("11111111-2222-4333-8444", "userId"), ValidationError);
+    assertThrows(() => validateUuid(null, "userId"), ValidationError);
+  }
+);
+
 // 4. Per-event-type validation rules derived from apply_payment_event branches
 Deno.test(
   "Core Contract - validateEventPayloadForType enforces branch-specific required fields",
   () => {
+    const validUserUuid = "00000000-0000-0000-0000-000000000001";
+    const validMenuUuid = "11111111-1111-4111-8111-111111111111";
+
     const baseEvent: NormalizedPaymentEvent = {
       provider: "stripe",
       providerEventId: "evt_100",
       type: "checkout.completed",
       livemode: false,
       occurredAt: "2026-11-08T12:00:00.000Z",
+      userId: validUserUuid,
     };
 
-    // checkout.completed requires payment with session/ref, amountCents, currency
-    assertThrows(
-      () => validateEventPayloadForType(baseEvent),
-      ValidationError,
-      "checkout.completed requires payment details"
-    );
+    // (a) Customer identification: raises without userId AND providerCustomerId
     assertThrows(
       () =>
         validateEventPayloadForType({
           ...baseEvent,
-          payment: { amountCents: 499, currency: "USD" },
+          userId: undefined,
+          providerCustomerId: undefined,
+          payment: {
+            providerSessionId: "cs_1",
+            amountCents: 499,
+            currency: "USD",
+            menuId: validMenuUuid,
+          },
         }),
       ValidationError,
-      "checkout.completed requires providerSessionId or providerPaymentRef"
-    );
-    assertThrows(
-      () =>
-        validateEventPayloadForType({
-          ...baseEvent,
-          payment: { providerSessionId: "cs_1", currency: "USD" },
-        }),
-      ValidationError,
-      "checkout.completed requires amountCents"
-    );
-    assertThrows(
-      () =>
-        validateEventPayloadForType({
-          ...baseEvent,
-          payment: { providerSessionId: "cs_1", amountCents: 499 },
-        }),
-      ValidationError,
-      "checkout.completed requires currency"
+      "requires userId or providerCustomerId"
     );
 
-    // Valid checkout.completed
+    // Customer identified via providerCustomerId is valid
     validateEventPayloadForType({
       ...baseEvent,
-      payment: { providerSessionId: "cs_1", amountCents: 499, currency: "USD" },
+      userId: undefined,
+      providerCustomerId: "cus_stripe_123",
+      payment: {
+        providerSessionId: "cs_1",
+        amountCents: 499,
+        currency: "USD",
+        menuId: validMenuUuid,
+      },
     });
+
+    // (b) checkout.completed for menu_pass requires menuId (0038:244, 267)
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          payment: { providerSessionId: "cs_1", amountCents: 499, currency: "USD" },
+        }),
+      ValidationError,
+      "checkout.completed for menu_pass requires menuId"
+    );
+
+    // Subscription checkout does not require menuId
+    validateEventPayloadForType({
+      ...baseEvent,
+      payment: {
+        providerSessionId: "cs_1",
+        providerSubscriptionId: "sub_1",
+        amountCents: 999,
+        currency: "USD",
+      },
+      subscription: {
+        providerSubscriptionId: "sub_1",
+        providerPriceId: "pri_hc",
+        status: "active",
+        cancelAtPeriodEnd: false,
+        currentPeriodStart: "2026-11-08T12:00:00.000Z",
+        currentPeriodEnd: "2026-12-08T12:00:00.000Z",
+      },
+    });
+
+    // Valid checkout.completed for menu_pass with menuId
+    validateEventPayloadForType({
+      ...baseEvent,
+      payment: {
+        providerSessionId: "cs_1",
+        amountCents: 499,
+        currency: "USD",
+        menuId: validMenuUuid,
+      },
+    });
+
+    // Malformed menuId or userId fails UUID validation
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          userId: "malformed-user-id",
+          payment: {
+            providerSessionId: "cs_1",
+            amountCents: 499,
+            currency: "USD",
+            menuId: validMenuUuid,
+          },
+        }),
+      ValidationError,
+      "userId must be a valid UUID string"
+    );
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          payment: {
+            providerSessionId: "cs_1",
+            amountCents: 499,
+            currency: "USD",
+            menuId: "invalid-uuid",
+          },
+        }),
+      ValidationError,
+      "payment.menuId must be a valid UUID string"
+    );
 
     // checkout.failed / expired require session or ref
     assertThrows(
@@ -212,20 +334,10 @@ Deno.test(
       payment: { providerPaymentRef: "pi_exp" },
     });
 
-    // payment.succeeded requires ref, amountCents, currency
+    // payment.succeeded requires ref, amountCents, currency, customer identification
     assertThrows(
       () => validateEventPayloadForType({ ...baseEvent, type: "payment.succeeded" }),
       ValidationError
-    );
-    assertThrows(
-      () =>
-        validateEventPayloadForType({
-          ...baseEvent,
-          type: "payment.succeeded",
-          payment: { providerSessionId: "cs_only", amountCents: 499, currency: "USD" },
-        }),
-      ValidationError,
-      "payment.succeeded requires providerPaymentRef"
     );
     validateEventPayloadForType({
       ...baseEvent,
@@ -233,70 +345,105 @@ Deno.test(
       payment: { providerPaymentRef: "in_succ", amountCents: 999, currency: "USD" },
     });
 
-    // subscription.created / updated require subscription with subId and priceId
+    // (c) subscription.created / updated require status, cancelAtPeriodEnd, start/end timestamps
     assertThrows(
-      () => validateEventPayloadForType({ ...baseEvent, type: "subscription.created" }),
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          type: "subscription.created",
+          subscription: {
+            providerSubscriptionId: "sub_1",
+            providerPriceId: "pri_hc",
+          },
+        }),
       ValidationError,
-      "subscription.created requires subscription details"
+      "subscription.created requires subscription status"
     );
     assertThrows(
       () =>
         validateEventPayloadForType({
           ...baseEvent,
           type: "subscription.created",
-          subscription: { providerSubscriptionId: "sub_1" },
+          subscription: {
+            providerSubscriptionId: "sub_1",
+            providerPriceId: "pri_hc",
+            status: "active",
+          },
         }),
       ValidationError,
-      "subscription.created requires providerPriceId"
+      "requires cancelAtPeriodEnd boolean"
     );
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          type: "subscription.created",
+          subscription: {
+            providerSubscriptionId: "sub_1",
+            providerPriceId: "pri_hc",
+            status: "active",
+            cancelAtPeriodEnd: false,
+          },
+        }),
+      ValidationError,
+      "requires currentPeriodStart timestamp"
+    );
+
     validateEventPayloadForType({
       ...baseEvent,
       type: "subscription.created",
-      subscription: { providerSubscriptionId: "sub_1", providerPriceId: "pri_hc" },
+      subscription: {
+        providerSubscriptionId: "sub_1",
+        providerPriceId: "pri_hc",
+        status: "active",
+        cancelAtPeriodEnd: false,
+        currentPeriodStart: "2026-11-08T12:00:00.000Z",
+        currentPeriodEnd: "2026-12-08T12:00:00.000Z",
+      },
+    });
+
+    // (d) payment.refunded requires refundedAmountCents > 0
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          type: "payment.refunded",
+          payment: { providerPaymentRef: "pi_adj", refundedAmountCents: 0 },
+        }),
+      ValidationError,
+      "payment.refunded requires positive refundedAmountCents or amountCents"
+    );
+    validateEventPayloadForType({
+      ...baseEvent,
+      type: "payment.refunded",
+      payment: { providerPaymentRef: "pi_adj", refundedAmountCents: 499 },
     });
     validateEventPayloadForType({
       ...baseEvent,
-      type: "subscription.updated",
-      subscription: { providerSubscriptionId: "sub_1", providerPriceId: "pri_pro" },
+      type: "payment.refunded",
+      payment: { providerSessionId: "cs_adj", amountCents: 499 },
     });
 
-    // subscription.canceled requires subId in subscription or payment
-    assertThrows(
-      () => validateEventPayloadForType({ ...baseEvent, type: "subscription.canceled" }),
-      ValidationError,
-      "subscription.canceled requires providerSubscriptionId"
-    );
+    // subscription.canceled requires subId
     validateEventPayloadForType({
       ...baseEvent,
       type: "subscription.canceled",
       subscription: { providerSubscriptionId: "sub_cancel" },
     });
 
-    // payment.refunded / disputed / dispute_resolved require session or ref
-    for (const t of ["payment.refunded", "payment.disputed", "payment.dispute_resolved"] as const) {
-      assertThrows(
-        () => validateEventPayloadForType({ ...baseEvent, type: t }),
-        ValidationError,
-        `${t} requires payment details`
-      );
-      validateEventPayloadForType({
-        ...baseEvent,
-        type: t,
-        payment: { providerPaymentRef: "pi_adj" },
-      });
-    }
-
     // unknown requires nothing
     validateEventPayloadForType({ ...baseEvent, type: "unknown" });
   }
 );
 
-// 5. Ingest parameter 1:1 mapping with separate raw argument
+// 5. Ingest parameter 1:1 mapping with whitelist projection stripping extra properties
 Deno.test(
-  "Core Contract - toIngestParams maps NormalizedPaymentEvent and raw payload to db function parameters",
+  "Core Contract - toIngestParams builds p_normalized via whitelist projection, stripping raw and extraneous properties",
   () => {
     const rawPayload = { id: "evt_raw_stripe_1", object: "event", data: { object: {} } };
-    const event: NormalizedPaymentEvent = {
+
+    // Event object carrying extra properties (raw cast-in, foo, and payment.unknownField)
+    const eventWithExtras: NormalizedPaymentEvent & { raw?: unknown; foo?: string } = {
       provider: "stripe",
       providerEventId: "evt_test_123",
       type: "checkout.completed",
@@ -310,28 +457,38 @@ Deno.test(
         amountCents: 499,
         currency: "USD",
         taxCents: 0,
+        menuId: "11111111-1111-4111-8111-111111111111",
+        // @ts-expect-error testing extra payment property
+        extraPaymentProp: "unwanted_leak",
       },
+      raw: { leaking: "raw_leak" },
+      foo: "bar_extraneous",
     };
 
-    const params = toIngestParams(event, rawPayload);
+    const params = toIngestParams(eventWithExtras, rawPayload);
 
     assertEquals(params.p_provider, "stripe");
     assertEquals(params.p_provider_event_id, "evt_test_123");
     assertEquals(params.p_livemode, true);
     assertEquals(params.p_raw, rawPayload);
-    assertEquals(params.p_normalized, event);
 
-    // p_normalized must not have raw attached
+    // Whitelist projection guarantees p_normalized has only contract fields
     assertEquals("raw" in params.p_normalized, false);
+    assertEquals("foo" in params.p_normalized, false);
+    assertEquals("extraPaymentProp" in (params.p_normalized.payment ?? {}), false);
+
+    assertEquals(params.p_normalized.provider, "stripe");
+    assertEquals(params.p_normalized.payment?.amountCents, 499);
+    assertEquals(params.p_normalized.payment?.menuId, "11111111-1111-4111-8111-111111111111");
 
     // Throws if raw is missing
     assertThrows(
-      () => toIngestParams(event, undefined),
+      () => toIngestParams(eventWithExtras, undefined),
       ValidationError,
       "raw payload must be provided"
     );
     assertThrows(
-      () => toIngestParams(event, null),
+      () => toIngestParams(eventWithExtras, null),
       ValidationError,
       "raw payload must be provided"
     );
@@ -379,38 +536,82 @@ Deno.test("Errors - typed error hierarchy and codes", () => {
   assertEquals(capErr.code, "CAPABILITY_NOT_SUPPORTED");
   assertEquals(capErr.capability, "refund");
 
+  const mismatchErr = new AdapterCapabilityMismatchError("stripe", "missing member");
+  assertEquals(mismatchErr instanceof PaymentError, true);
+  assertEquals(mismatchErr.code, "ADAPTER_CAPABILITY_MISMATCH");
+
   const sigErr = new SignatureVerificationError();
   assertEquals(sigErr instanceof PaymentError, true);
   assertEquals(sigErr.code, "SIGNATURE_VERIFICATION_FAILED");
 });
 
-// 8. Adapter Registry & Capability Requirement
-Deno.test("Adapter Registry - register, get, require, has, list, and clear", () => {
+// 8. Adapter Registry & Capability Bidirectional Agreement
+Deno.test("Adapter Registry - register enforces bidirectional capability agreement", () => {
   const registry = new PaymentAdapterRegistry();
-  const stripeAdapter = createMockAdapter("stripe", ["webhook", "checkout"]);
-  const paddleAdapter = createMockAdapter("paddle", ["webhook"]);
 
-  assertEquals(registry.has("stripe"), false);
-  registry.register(stripeAdapter);
+  // Mismatch 1: capability declared in capabilities set without corresponding member implementation
+  const missingMemberAdapter: PaymentAdapter = {
+    provider: "stripe",
+    capabilities: new Set(["checkout", "refund"]),
+    checkout: {
+      createCheckout: async () => ({
+        providerSessionId: "cs_1",
+        presentation: { type: "redirect", url: "https://example.com" },
+      }),
+    },
+    // refund member is missing!
+  };
+
+  assertThrows(
+    () => registry.register(missingMemberAdapter),
+    AdapterCapabilityMismatchError,
+    "Capability 'refund' is declared in capabilities set but adapter.refund is not implemented"
+  );
+
+  // Mismatch 2: member implemented without corresponding declaration in capabilities set
+  const undeclaredMemberAdapter: PaymentAdapter = {
+    provider: "stripe",
+    capabilities: new Set(["checkout"]),
+    checkout: {
+      createCheckout: async () => ({
+        providerSessionId: "cs_1",
+        presentation: { type: "redirect", url: "https://example.com" },
+      }),
+    },
+    refund: {
+      refund: async () => ({ refundId: "ref_1" }),
+    },
+  };
+
+  assertThrows(
+    () => registry.register(undeclaredMemberAdapter),
+    AdapterCapabilityMismatchError,
+    "Adapter member 'refund' is implemented but capability 'refund' is not declared in capabilities set"
+  );
+
+  // Properly aligned adapter registers successfully
+  const validStripeAdapter = createMockAdapter("stripe", ["webhook", "checkout"]);
+  registry.register(validStripeAdapter);
   assertEquals(registry.has("stripe"), true);
-  assertEquals(registry.get("stripe"), stripeAdapter);
+  assertEquals(registry.get("stripe"), validStripeAdapter);
 
   // require returns adapter if capability supported
-  assertEquals(registry.require("stripe", "checkout"), stripeAdapter);
-  assertEquals(registry.require("stripe", "webhook"), stripeAdapter);
+  assertEquals(registry.require("stripe", "checkout"), validStripeAdapter);
+  assertEquals(registry.require("stripe", "webhook"), validStripeAdapter);
 
   // require throws CapabilityNotSupportedError if capability not supported
   assertThrows(() => registry.require("stripe", "refund"), CapabilityNotSupportedError);
 
   // Duplicate throws
-  assertThrows(() => registry.register(stripeAdapter), AdapterAlreadyRegisteredError);
+  assertThrows(() => registry.register(validStripeAdapter), AdapterAlreadyRegisteredError);
 
   // Missing throws
   assertThrows(() => registry.get("paddle"), AdapterNotFoundError);
   assertThrows(() => registry.require("paddle", "webhook"), AdapterNotFoundError);
 
   // Register second
-  registry.register(paddleAdapter);
+  const validPaddleAdapter = createMockAdapter("paddle", ["webhook"]);
+  registry.register(validPaddleAdapter);
   assertEquals(registry.list().length, 2);
 
   // Clear

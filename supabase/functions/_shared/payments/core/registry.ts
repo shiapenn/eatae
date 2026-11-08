@@ -9,10 +9,19 @@ import {
 } from "./types.ts";
 import {
   AdapterAlreadyRegisteredError,
+  AdapterCapabilityMismatchError,
   AdapterNotFoundError,
   CapabilityNotSupportedError,
   ProviderNotSupportedError,
 } from "./errors.ts";
+
+const CAPABILITY_MEMBER_MAP: readonly [Capability, keyof PaymentAdapter][] = [
+  ["checkout", "checkout"],
+  ["webhook", "webhook"],
+  ["manage", "manage"],
+  ["refund", "refund"],
+  ["reconcile", "reconcile"],
+] as const;
 
 export class PaymentAdapterRegistry {
   private readonly adapters = new Map<PaymentProvider, PaymentAdapter>();
@@ -24,6 +33,26 @@ export class PaymentAdapterRegistry {
     if (this.adapters.has(adapter.provider)) {
       throw new AdapterAlreadyRegisteredError(adapter.provider);
     }
+
+    // Enforce strict bidirectional agreement between declared capabilities and adapter members
+    for (const [capability, member] of CAPABILITY_MEMBER_MAP) {
+      const hasCapability = adapter.capabilities.has(capability);
+      const hasMember = adapter[member] !== undefined && adapter[member] !== null;
+
+      if (hasCapability && !hasMember) {
+        throw new AdapterCapabilityMismatchError(
+          adapter.provider,
+          `Capability '${capability}' is declared in capabilities set but adapter.${member} is not implemented`
+        );
+      }
+      if (!hasCapability && hasMember) {
+        throw new AdapterCapabilityMismatchError(
+          adapter.provider,
+          `Adapter member '${member}' is implemented but capability '${capability}' is not declared in capabilities set`
+        );
+      }
+    }
+
     this.adapters.set(adapter.provider, adapter);
   }
 

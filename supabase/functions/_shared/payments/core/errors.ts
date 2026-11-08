@@ -61,6 +61,20 @@ export class CapabilityNotSupportedError extends PaymentError {
   }
 }
 
+export class AdapterCapabilityMismatchError extends PaymentError {
+  readonly provider: string;
+  readonly mismatch: string;
+
+  constructor(provider: string, mismatch: string) {
+    super(
+      `Adapter capability mismatch for provider '${provider}': ${mismatch}`,
+      "ADAPTER_CAPABILITY_MISMATCH"
+    );
+    this.provider = provider;
+    this.mismatch = mismatch;
+  }
+}
+
 export class SignatureVerificationError extends PaymentError {
   constructor(message = "Webhook signature verification failed") {
     super(message, "SIGNATURE_VERIFICATION_FAILED");

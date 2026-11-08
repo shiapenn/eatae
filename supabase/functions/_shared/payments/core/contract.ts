@@ -3,6 +3,8 @@
 
 import {
   type NormalizedPaymentEvent,
+  type NormalizedPaymentDetails,
+  type NormalizedSubscriptionDetails,
   type IngestPaymentEventParams,
   NORMALIZED_EVENT_TYPES,
   SUPPORTED_PAYMENT_PROVIDERS,
@@ -13,6 +15,7 @@ export const PAYMENT_CONTRACT_VERSION = 1;
 
 const ISO_4217_REGEX = /^[A-Z]{3}$/;
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Validates that an amount is a non-negative integer number of cents
@@ -62,24 +65,57 @@ export function validateOccurredAt(occurredAt: unknown, fieldName = "occurredAt"
 }
 
 /**
- * Table-driven per-event validation derived from database branches in public.apply_payment_event:
- * - checkout.completed (0038:215): requires payment with providerSessionId or providerPaymentRef, amountCents, currency
- * - checkout.failed, checkout.expired (0038:275): requires payment with providerSessionId or providerPaymentRef
- * - payment.succeeded (0038:284): requires payment with providerPaymentRef, amountCents, currency
- * - subscription.created, subscription.updated (0038:304): requires subscription with providerSubscriptionId, providerPriceId
- * - subscription.canceled (0038:370): requires subscription with providerSubscriptionId
- * - payment.refunded (0038:387): requires payment with providerPaymentRef or providerSessionId
- * - payment.disputed (0038:456): requires payment with providerPaymentRef or providerSessionId
- * - payment.dispute_resolved (0038:496): requires payment with providerPaymentRef or providerSessionId
- * - unknown (0038:504): no mandatory fields (status set to ignored)
+ * Validates that an ID is a properly formatted canonical UUID string.
+ * Prevents runtime SQL cast failures for (v_norm->>'userId')::uuid and (v_payment->>'menuId')::uuid.
+ */
+export function validateUuid(id: unknown, fieldName: string): string {
+  if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+    throw new ValidationError(`${fieldName} must be a valid UUID string`, fieldName);
+  }
+  return id;
+}
+
+/**
+ * Table-driven per-event validation derived from database branches and table constraints in 0036 & 0038:
+ * - (a) Customer identification: checkout.completed (0038:253), payment.succeeded (0038:286),
+ *       subscription.created/updated (0038:349) raise unknown_customer if v_user_id IS NULL and no
+ *       payment_customers mapping exists; events must supply userId or providerCustomerId.
+ * - (b) Subscription lifecycle: subscription.created/updated require status (0036:107),
+ *       cancelAtPeriodEnd (0036:110), currentPeriodStart, and currentPeriodEnd (0038:357 ends_at).
+ * - (c) Refund amount: payment.refunded requires positive refunded amount (0036:181, 0038:400).
+ * - (d) Menu pass entitlement: checkout.completed for one-time purchases (no providerSubscriptionId)
+ *       requires menuId so public.entitlements can be granted (0038:244, 267).
  */
 export function validateEventPayloadForType(event: NormalizedPaymentEvent): void {
+  // Validate UUID strings when present across all events
+  if (event.userId !== undefined && event.userId !== null) {
+    validateUuid(event.userId, "userId");
+  }
+  if (event.payment?.menuId !== undefined && event.payment.menuId !== null) {
+    validateUuid(event.payment.menuId, "payment.menuId");
+  }
+
+  // Customer linkage check: events creating payments/subscriptions raise unknown_customer without user linkage
+  const hasCustomerLinkage = Boolean(
+    (event.userId && event.userId.trim() !== "") ||
+    (event.providerCustomerId && event.providerCustomerId.trim() !== "") ||
+    (event.subscription?.providerCustomerId && event.subscription.providerCustomerId.trim() !== "")
+  );
+
   switch (event.type) {
     case "checkout.completed": {
       if (!event.payment) {
         throw new ValidationError("checkout.completed requires payment details", "payment");
       }
-      const { providerSessionId, providerPaymentRef, amountCents, currency } = event.payment;
+      const {
+        providerSessionId,
+        providerPaymentRef,
+        amountCents,
+        currency,
+        providerSubscriptionId,
+        menuId,
+      } = event.payment;
+
       if (!providerSessionId && !providerPaymentRef) {
         throw new ValidationError(
           "checkout.completed requires providerSessionId or providerPaymentRef",
@@ -91,6 +127,23 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       }
       if (!currency) {
         throw new ValidationError("checkout.completed requires currency", "payment.currency");
+      }
+      if (!hasCustomerLinkage) {
+        throw new ValidationError(
+          "checkout.completed requires userId or providerCustomerId for customer association",
+          "userId"
+        );
+      }
+
+      // One-off Menu Pass checkouts require menuId to grant entitlement (0038:244, 267)
+      const isSubscriptionCheckout = Boolean(
+        providerSubscriptionId || event.subscription?.providerSubscriptionId
+      );
+      if (!isSubscriptionCheckout && !menuId) {
+        throw new ValidationError(
+          "checkout.completed for menu_pass requires menuId",
+          "payment.menuId"
+        );
       }
       break;
     }
@@ -125,6 +178,12 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       if (!currency) {
         throw new ValidationError("payment.succeeded requires currency", "payment.currency");
       }
+      if (!hasCustomerLinkage) {
+        throw new ValidationError(
+          "payment.succeeded requires userId or providerCustomerId for customer association",
+          "userId"
+        );
+      }
       break;
     }
     case "subscription.created":
@@ -132,7 +191,15 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       if (!event.subscription) {
         throw new ValidationError(`${event.type} requires subscription details`, "subscription");
       }
-      const { providerSubscriptionId, providerPriceId } = event.subscription;
+      const {
+        providerSubscriptionId,
+        providerPriceId,
+        status,
+        cancelAtPeriodEnd,
+        currentPeriodStart,
+        currentPeriodEnd,
+      } = event.subscription;
+
       if (!providerSubscriptionId || providerSubscriptionId.trim() === "") {
         throw new ValidationError(
           `${event.type} requires providerSubscriptionId`,
@@ -143,6 +210,39 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
         throw new ValidationError(
           `${event.type} requires providerPriceId`,
           "subscription.providerPriceId"
+        );
+      }
+      if (!status || typeof status !== "string") {
+        throw new ValidationError(
+          `${event.type} requires subscription status`,
+          "subscription.status"
+        );
+      }
+      if (typeof cancelAtPeriodEnd !== "boolean") {
+        throw new ValidationError(
+          `${event.type} requires cancelAtPeriodEnd boolean`,
+          "subscription.cancelAtPeriodEnd"
+        );
+      }
+      if (!currentPeriodStart) {
+        throw new ValidationError(
+          `${event.type} requires currentPeriodStart timestamp`,
+          "subscription.currentPeriodStart"
+        );
+      }
+      validateOccurredAt(currentPeriodStart, "subscription.currentPeriodStart");
+      if (!currentPeriodEnd) {
+        throw new ValidationError(
+          `${event.type} requires currentPeriodEnd timestamp`,
+          "subscription.currentPeriodEnd"
+        );
+      }
+      validateOccurredAt(currentPeriodEnd, "subscription.currentPeriodEnd");
+
+      if (!hasCustomerLinkage) {
+        throw new ValidationError(
+          `${event.type} requires userId or providerCustomerId for customer association`,
+          "userId"
         );
       }
       break;
@@ -158,7 +258,27 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       }
       break;
     }
-    case "payment.refunded":
+    case "payment.refunded": {
+      if (!event.payment) {
+        throw new ValidationError("payment.refunded requires payment details", "payment");
+      }
+      const { providerPaymentRef, providerSessionId, refundedAmountCents, amountCents } =
+        event.payment;
+      if (!providerPaymentRef && !providerSessionId) {
+        throw new ValidationError(
+          "payment.refunded requires providerPaymentRef or providerSessionId",
+          "payment.providerPaymentRef"
+        );
+      }
+      const effectiveRefundCents = refundedAmountCents ?? amountCents;
+      if (typeof effectiveRefundCents !== "number" || effectiveRefundCents <= 0) {
+        throw new ValidationError(
+          "payment.refunded requires positive refundedAmountCents or amountCents",
+          "payment.refundedAmountCents"
+        );
+      }
+      break;
+    }
     case "payment.disputed":
     case "payment.dispute_resolved": {
       if (!event.payment) {
@@ -229,12 +349,104 @@ export function validateNormalizedPaymentEvent(event: NormalizedPaymentEvent): v
 }
 
 /**
+ * Builds a sanitized NormalizedPaymentEvent containing strictly whitelisted contract fields.
+ * Prevents raw payload leaks, undeclared properties, and prototype properties from entering the database jsonb.
+ */
+export function projectNormalizedPaymentEvent(
+  event: NormalizedPaymentEvent
+): NormalizedPaymentEvent {
+  const projected: NormalizedPaymentEvent = {
+    provider: event.provider,
+    providerEventId: event.providerEventId,
+    type: event.type,
+    livemode: event.livemode,
+    occurredAt: event.occurredAt,
+  };
+
+  if (event.userId !== undefined && event.userId !== null) {
+    projected.userId = event.userId;
+  }
+  if (event.providerCustomerId !== undefined && event.providerCustomerId !== null) {
+    projected.providerCustomerId = event.providerCustomerId;
+  }
+
+  if (event.payment) {
+    const payment: NormalizedPaymentDetails = {};
+    if (event.payment.providerSessionId !== undefined) {
+      payment.providerSessionId = event.payment.providerSessionId;
+    }
+    if (event.payment.providerPaymentRef !== undefined) {
+      payment.providerPaymentRef = event.payment.providerPaymentRef;
+    }
+    if (event.payment.providerSubscriptionId !== undefined) {
+      payment.providerSubscriptionId = event.payment.providerSubscriptionId;
+    }
+    if (event.payment.menuId !== undefined) {
+      payment.menuId = event.payment.menuId;
+    }
+    if (event.payment.amountCents !== undefined) {
+      payment.amountCents = event.payment.amountCents;
+    }
+    if (event.payment.currency !== undefined) {
+      payment.currency = event.payment.currency;
+    }
+    if (event.payment.taxCents !== undefined) {
+      payment.taxCents = event.payment.taxCents;
+    }
+    if (event.payment.refundedAmountCents !== undefined) {
+      payment.refundedAmountCents = event.payment.refundedAmountCents;
+    }
+    if (event.payment.refundId !== undefined) {
+      payment.refundId = event.payment.refundId;
+    }
+    if (event.payment.reason !== undefined) {
+      payment.reason = event.payment.reason;
+    }
+    if (event.payment.receiptUrl !== undefined) {
+      payment.receiptUrl = event.payment.receiptUrl;
+    }
+    projected.payment = payment;
+  }
+
+  if (event.subscription) {
+    const subscription: NormalizedSubscriptionDetails = {};
+    if (event.subscription.providerSubscriptionId !== undefined) {
+      subscription.providerSubscriptionId = event.subscription.providerSubscriptionId;
+    }
+    if (event.subscription.providerCustomerId !== undefined) {
+      subscription.providerCustomerId = event.subscription.providerCustomerId;
+    }
+    if (event.subscription.providerPriceId !== undefined) {
+      subscription.providerPriceId = event.subscription.providerPriceId;
+    }
+    if (event.subscription.status !== undefined) {
+      subscription.status = event.subscription.status;
+    }
+    if (event.subscription.currentPeriodStart !== undefined) {
+      subscription.currentPeriodStart = event.subscription.currentPeriodStart;
+    }
+    if (event.subscription.currentPeriodEnd !== undefined) {
+      subscription.currentPeriodEnd = event.subscription.currentPeriodEnd;
+    }
+    if (event.subscription.cancelAtPeriodEnd !== undefined) {
+      subscription.cancelAtPeriodEnd = event.subscription.cancelAtPeriodEnd;
+    }
+    if (event.subscription.canceledAt !== undefined) {
+      subscription.canceledAt = event.subscription.canceledAt;
+    }
+    projected.subscription = subscription;
+  }
+
+  return projected;
+}
+
+/**
  * Converts a validated NormalizedPaymentEvent into 1:1 parameter object
  * matching the database function public.ingest_payment_event:
  * (p_provider, p_provider_event_id, p_livemode, p_raw, p_normalized)
  *
- * p_raw must be explicitly provided (purged after 90 days per retention policy)
- * while p_normalized retains permanent audit structured facts.
+ * p_raw must be explicitly provided (purged after 90 days per retention policy).
+ * p_normalized is strictly projected to contract whitelist fields.
  */
 export function toIngestParams(
   event: NormalizedPaymentEvent,
@@ -249,6 +461,6 @@ export function toIngestParams(
     p_provider_event_id: event.providerEventId,
     p_livemode: event.livemode,
     p_raw: raw,
-    p_normalized: event,
+    p_normalized: projectNormalizedPaymentEvent(event),
   };
 }
