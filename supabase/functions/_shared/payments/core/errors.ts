@@ -1,4 +1,4 @@
-/** ## Modification Guide: runtime-independent neutral payment core; frozen contract types and provider routing. */
+/** ## Modification Guide: typed payment error hierarchy for validation, missing adapters, and capability mismatches. */
 // PROVISIONAL, not frozen until P1-WP06 freeze
 
 export class PaymentError extends Error {
@@ -44,6 +44,20 @@ export class AdapterNotFoundError extends PaymentError {
   constructor(provider: string) {
     super(`Adapter for provider '${provider}' was not found in registry`, "ADAPTER_NOT_FOUND");
     this.provider = provider;
+  }
+}
+
+export class CapabilityNotSupportedError extends PaymentError {
+  readonly provider: string;
+  readonly capability: string;
+
+  constructor(provider: string, capability: string) {
+    super(
+      `Capability '${capability}' is not supported by adapter for provider '${provider}'`,
+      "CAPABILITY_NOT_SUPPORTED"
+    );
+    this.provider = provider;
+    this.capability = capability;
   }
 }
 
