@@ -146,14 +146,14 @@ _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/bu
 _Reference: [Paddle Docs — Event Log](https://developer.paddle.com/webhooks/test-webhooks#event-log) & [Create Destination](https://developer.paddle.com/webhooks/create-destination)_
 
 > [!NOTE]
-> **Dashboard Location (UNVERIFIED):** Look for **Events** in the left menu; if the path differs, tell the owner to report the real menu labels to Antigravity. (Current Paddle documentation references the path as Paddle > Events > Simulations or Developer tools > Events).
+> **Dashboard Location (UNVERIFIED):** Look for **Events** in the left menu; if the path differs, tell the owner to report the real menu labels to Antigravity. (Current Paddle documentation references the path as Paddle > Events > Simulations [UNVERIFIED]).
 >
-> **Conditional Check:** Per Paddle documentation, events can be viewed without a webhook destination under Events in the left menu.
+> **Conditional Check:** After Scenario 1, open Events in the left menu. If the transaction events are listed with copyable JSON, continue without a destination. If not, do the destination fallback below, then repeat Scenario 1.
 >
-> 1. In Paddle Sandbox, navigate to **Events** in the left menu (or **Events** → **Simulations** / **Event log**).
+> 1. In Paddle Sandbox, navigate to **Events** in the left menu (or **Events** → **Simulations** / **Event log** [UNVERIFIED]).
 > 2. If recent test events appear and allow clicking to view the event and copy raw JSON, you can capture all payloads directly from the Event log without configuring a destination.
 > 3. If the Event log is empty or Paddle requires an active destination to record event bodies in your sandbox, configure a destination as follows:
->    - Navigate to **Notifications** (under **Events** or **Developer tools**) → **New destination**.
+>    - Navigate to **Notifications** (under **Developer tools** [UNVERIFIED]) → **New destination**.
 >    - Set **URL** to: `https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`
 >    - Set **Notification type** to **Webhook**, select **All events**, and save. The deployed Spike A endpoint will acknowledge deliveries with `200 OK`.
 
@@ -167,72 +167,138 @@ Follow these scenarios in sequence. For each scenario:
 2. Navigate to **Events** in the left menu (or **Events** → **Event log**).
 3. Find the emitted event, click **Copy JSON**, and paste the full JSON object to Antigravity.
 
-|    #    | Scenario                                  | Subscription Scope                           | Action, Click Path & Documentation Reference                                                                                                                                                                                                                                                             | Expected Event               | Target Fixture Name                             |
-| :-----: | :---------------------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------- | :---------------------------------------------- |
-|  **1**  | **Menu Pass Purchase**                    | None (one-off)                               | Open checkout for Menu Pass ($4.99, `pri_01m6jmyx4dzt8jm95ddzf49ete`). Pay with test card `4242 4242 4242 4242`.<br/>_Doc: [Paddle Payment Links](https://developer.paddle.com/build/checkout/payment-links)_                                                                                            | `transaction.completed`      | `transaction-completed-menu-pass-01.json`       |
-|  **2**  | **Payment Failure**                       | None (one-off)                               | Open checkout for Menu Pass ($4.99). Pay with decline test card `4000 0000 0000 0002`.<br/>_Doc: [Paddle Test Cards](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)_                                                                                               | `transaction.payment_failed` | `transaction-payment-failed-01.json`            |
-| **3a**  | **Subscription Start (Txn)**              | Creates **Subscription A**                   | Open checkout for Home Chef Monthly ($9.99, `pri_01m6jn1q648sj4h0r3shh82ywz`). Pay with test card `4242 4242 4242 4242`.<br/>_Doc: [Paddle Subscriptions](https://developer.paddle.com/build/subscriptions/overview)_                                                                                    | `transaction.completed`      | `transaction-completed-subscription-01.json`    |
-| **3b**  | **Subscription Start (Sub)**              | Creates **Subscription A**                   | Captured alongside 3a above upon initial subscription creation.<br/>_Doc: [Paddle Subscriptions](https://developer.paddle.com/build/subscriptions/overview)_                                                                                                                                             | `subscription.created`       | `subscription-created-01.json`                  |
-|  **4**  | **Subscription Renewal** _(OPTIONAL)_     | Subscription A                               | **UNVERIFIED in dashboard documentation.** Paddle docs describe advancing renewal dates via API (`next_billed_at`), not dashboard buttons.<br/>_API: `PATCH /subscriptions/{id}` with `next_billed_at`._ Skip if unavailable.                                                                            | `subscription.updated`       | `subscription-updated-renewal-01.json`          |
-|  **5**  | **Plan Upgrade**                          | Acts on **Subscription A**                   | Go to **Subscriptions** → select Subscription A → click **Change price** / **Edit items** → select Pro Host Monthly ($19.99, `pri_01m6jn6rfrr23dv49zhf8nhvb0`) with immediate proration.<br/>_Doc: [Paddle Update Subscriptions](https://developer.paddle.com/build/subscriptions/update-subscriptions)_ | `subscription.updated`       | `subscription-updated-upgrade-01.json`          |
-|  **6**  | **Billing Cycle Change**                  | Acts on **Subscription A** (now Pro Host)    | Go to **Subscriptions** → select Subscription A → click **Change price** → select Pro Host Annual ($199.00, `pri_01m6jn84ajzmm2ags5vsrzve52`).<br/>_Doc: [Paddle Update Subscriptions](https://developer.paddle.com/build/subscriptions/update-subscriptions)_                                           | `subscription.updated`       | `subscription-updated-cycle-change-01.json`     |
-|  **7**  | **Cancel at Period End**                  | Acts on **Subscription A** (Pro Host Annual) | Go to **Subscriptions** → select Subscription A → click **Cancel subscription** → choose **At the end of the billing period** (`scheduled_change.action = "cancel"`).<br/>_Doc: [Paddle Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions)_                    | `subscription.updated`       | `subscription-cancel-scheduled-01.json`         |
-|  **8**  | **Resume Subscription**                   | Acts on **Subscription A**                   | Go to **Subscriptions** → select Subscription A → click **Resume subscription** / **Undo cancellation** (clearing `scheduled_change`).<br/>_Doc: [Paddle Pause & Resume](https://developer.paddle.com/build/subscriptions/pause-resume-subscriptions)_                                                   | `subscription.updated`       | `subscription-resumed-01.json`                  |
-|  **9**  | **Renewal Past Due** _(OPTIONAL)_         | Subscription A                               | **UNVERIFIED in dashboard documentation.** Card `4000 0027 6000 3184` declines renewals, but triggering renewal requires advancing billing date via API. Skip if no dashboard action exists.                                                                                                             | `subscription.past_due`      | `subscription-past-due-01.json`                 |
-| **10a** | **Refund Menu Pass**                      | Scenario 1 Transaction                       | Go to **Transactions** → select Menu Pass transaction from Scenario 1 → click **Issue refund** → select full refund.<br/>_Doc: [Paddle Issue Refund](https://developer.paddle.com/build/transactions/issue-refund)_                                                                                      | `adjustment.created`         | `adjustment-refund-menu-pass-01.json`           |
-| **10b** | **Refund Subscription**                   | Scenario 3 Transaction                       | Go to **Transactions** → select Subscription initial transaction from Scenario 3 → click **Issue refund** → select full refund.<br/>_Doc: [Paddle Issue Refund](https://developer.paddle.com/build/transactions/issue-refund)_                                                                           | `adjustment.created`         | `adjustment-refund-subscription-01.json`        |
-| **11**  | **Dispute / Chargeback** _(OPTIONAL)_     | Any Transaction                              | **UNVERIFIED in dashboard documentation.** No dashboard or API chargeback simulation exists in Paddle sandbox documentation. Skip if unavailable.                                                                                                                                                        | `adjustment.created`         | `adjustment-chargeback-01.json`                 |
-| **12**  | **Annual to Monthly Change** _(OPTIONAL)_ | Annual Subscription                          | Go to **Subscriptions** → select an annual subscription → change price to monthly scheduled at renewal.                                                                                                                                                                                                  | `subscription.updated`       | `subscription-updated-cycle-to-monthly-01.json` |
+|    #    | Scenario                     | Expected event(s)            | Fixture file(s)                                 | Required/Optional                                          |
+| :-----: | :--------------------------- | :--------------------------- | :---------------------------------------------- | :--------------------------------------------------------- |
+|  **1**  | **Menu Pass Purchase**       | `transaction.completed`      | `transaction-completed-menu-pass-01.json`       | Required                                                   |
+|  **2**  | **Payment Failure**          | `transaction.payment_failed` | `transaction-payment-failed-01.json`            | Required                                                   |
+| **3a**  | **Subscription Start (Txn)** | `transaction.completed`      | `transaction-completed-subscription-01.json`    | Required                                                   |
+| **3b**  | **Subscription Start (Sub)** | `subscription.created`       | `subscription-created-01.json`                  | Required                                                   |
+|  **4**  | **Subscription Renewal**     | `transaction.completed`      | `transaction-completed-renewal-01.json`         | Optional (skip unless a documented dashboard route exists) |
+|  **5**  | **Plan Upgrade**             | `subscription.updated`       | `subscription-updated-upgrade-01.json`          | Required                                                   |
+|  **6**  | **Cycle Change**             | `subscription.updated`       | `subscription-updated-cycle-change-01.json`     | Required                                                   |
+|  **7**  | **Cancel at Period End**     | `subscription.updated`       | `subscription-cancel-scheduled-01.json`         | Required                                                   |
+|  **8**  | **Resume Subscription**      | `subscription.updated`       | `subscription-resumed-01.json`                  | Required                                                   |
+|  **9**  | **Renewal Past Due**         | `subscription.past_due`      | `subscription-past-due-01.json`                 | Optional (skip unless a documented dashboard route exists) |
+| **10a** | **Refund Menu Pass**         | `adjustment.created`         | `adjustment-refund-menu-pass-01.json`           | Required                                                   |
+| **10b** | **Refund Subscription**      | `adjustment.created`         | `adjustment-refund-subscription-01.json`        | Required                                                   |
+| **11**  | **Dispute / Chargeback**     | `adjustment.created`         | `adjustment-chargeback-01.json`                 | Optional (skip unless a documented dashboard route exists) |
+| **12**  | **Annual to Monthly Change** | `subscription.updated`       | `subscription-updated-cycle-to-monthly-01.json` | Optional (skip unless a documented dashboard route exists) |
 
 ---
 
 ## 7. Owner Checklist Per Scenario
 
-Use this quick checklist to track progress and verify what to click, copy, and paste for each required scenario:
+Use this detailed checklist to track progress and verify what to click, copy, and paste for each scenario:
 
-- [ ] **Step 0 — Catalog Verification**
-  - Verify 5 seeded IDs in Paddle Catalog: Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`), Home Chef Mo (`pri_01m6jn1q648sj4h0r3shh82ywz`), Home Chef Yr (`pri_01m6jn43je4f4tdzgxwcyrq6rd`), Pro Host Mo (`pri_01m6jn6rfrr23dv49zhf8nhvb0`), Pro Host Yr (`pri_01m6jn84ajzmm2ags5vsrzve52`).
-  - Stop if any ID differs.
+### Step 0 — Catalog Verification
 
-- [ ] **Scenario 1 — Menu Pass Purchase ($4.99)**
-  - **Click:** Copy payment link for Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`) → Open checkout → Pay with `4242 4242 4242 4242`.
-  - **Copy:** Event log payload for `transaction.completed`.
-  - **Paste to Antigravity:** Target fixture `transaction-completed-menu-pass-01.json`.
+- **Click:** In Paddle Sandbox, navigate to **Catalog** → **Prices** (or **Products**).
+- **Doc:** [Paddle Docs — Product Catalog](https://developer.paddle.com/build/catalog/overview)
+- **Copy:** Verify the 5 seeded price IDs match exactly:
+  - Menu Pass ($4.99): `pri_01m6jmyx4dzt8jm95ddzf49ete`
+  - Home Chef Monthly ($9.99): `pri_01m6jn1q648sj4h0r3shh82ywz`
+  - Home Chef Annual ($99.00): `pri_01m6jn43je4f4tdzgxwcyrq6rd`
+  - Pro Host Monthly ($19.99): `pri_01m6jn6rfrr23dv49zhf8nhvb0`
+  - Pro Host Annual ($199.00): `pri_01m6jn84ajzmm2ags5vsrzve52`
+- **Paste as:** N/A (Stop immediately if any price ID differs).
 
-- [ ] **Scenario 2 — Payment Failure ($4.99)**
-  - **Click:** Open checkout for Menu Pass → Pay with decline card `4000 0000 0000 0002`.
-  - **Copy:** Event log payload for `transaction.payment_failed`.
-  - **Paste to Antigravity:** Target fixture `transaction-payment-failed-01.json`.
+### Scenario 1 — Menu Pass Purchase
 
-- [ ] **Scenario 3 — Subscription Start (Home Chef Monthly $9.99)**
-  - **Click:** Open checkout for Home Chef Monthly (`pri_01m6jn1q648sj4h0r3shh82ywz`) → Pay with `4242 4242 4242 4242`.
-  - **Copy:** Event log payloads for both `transaction.completed` and `subscription.created`.
-  - **Paste to Antigravity:** Target fixtures `transaction-completed-subscription-01.json` and `subscription-created-01.json`.
+- **Click:** Copy payment link for Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`) → Open checkout URL in incognito browser → Pay with test card `4242 4242 4242 4242`, any future MM/YY, any 3-digit CVC, any postal code.
+- **Doc:** [Paddle Docs — Payment Links](https://developer.paddle.com/build/checkout/payment-links) and [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Copy:** Event log payload for `transaction.completed`.
+- **Paste as:** `transaction-completed-menu-pass-01.json`
 
-- [ ] **Scenario 5 — Plan Upgrade (Pro Host Monthly $19.99)**
-  - **Click:** Go to Subscriptions → select Subscription A → Edit price to Pro Host Monthly (`pri_01m6jn6rfrr23dv49zhf8nhvb0`) with immediate proration.
-  - **Copy:** Event log payload for `subscription.updated`.
-  - **Paste to Antigravity:** Target fixture `subscription-updated-upgrade-01.json`.
+### Scenario 2 — Payment Failure
 
-- [ ] **Scenario 6 — Cycle Change (Pro Host Annual $199.00)**
-  - **Click:** Go to Subscriptions → select Subscription A → Edit price to Pro Host Annual (`pri_01m6jn84ajzmm2ags5vsrzve52`).
-  - **Copy:** Event log payload for `subscription.updated`.
-  - **Paste to Antigravity:** Target fixture `subscription-updated-cycle-change-01.json`.
+- **Click:** Open checkout for Menu Pass ($4.99) → Pay with decline test card `4000 0000 0000 0002`, any future date, CVC `123`.
+- **Doc:** [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Copy:** Event log payload for `transaction.payment_failed`.
+- **Paste as:** `transaction-payment-failed-01.json`
 
-- [ ] **Scenario 7 — Cancel at Period End**
-  - **Click:** Go to Subscriptions → select Subscription A → Cancel subscription at end of billing period.
-  - **Copy:** Event log payload for `subscription.updated` (`scheduled_change.action = "cancel"`).
-  - **Paste to Antigravity:** Target fixture `subscription-cancel-scheduled-01.json`.
+### Scenario 3a — Subscription Start (Transaction)
 
-- [ ] **Scenario 8 — Resume Subscription**
-  - **Click:** Go to Subscriptions → select Subscription A → Resume subscription / undo cancellation.
-  - **Copy:** Event log payload for `subscription.updated` (`scheduled_change = null`).
-  - **Paste to Antigravity:** Target fixture `subscription-resumed-01.json`.
+- **Click:** Open checkout for Home Chef Monthly ($9.99, `pri_01m6jn1q648sj4h0r3shh82ywz`) → Pay with test card `4242 4242 4242 4242` → Creates Subscription A.
+- **Doc:** [Paddle Docs — Subscriptions Overview](https://developer.paddle.com/build/subscriptions/overview) and [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Copy:** Event log payload for `transaction.completed`.
+- **Paste as:** `transaction-completed-subscription-01.json`
 
-- [ ] **Scenario 10 — Refund (Menu Pass and Subscription)**
-  - **Click:** Go to Transactions → select Menu Pass transaction → Issue refund. Then select Subscription transaction → Issue refund.
-  - **Copy:** Event log payloads for `adjustment.created` / `adjustment.updated` (`action = "refund"`).
-  - **Paste to Antigravity:** Target fixtures `adjustment-refund-menu-pass-01.json` and `adjustment-refund-subscription-01.json`.
+### Scenario 3b — Subscription Start (Subscription)
+
+- **Click:** Same checkout as Scenario 3a (captured alongside 3a upon subscription creation).
+- **Doc:** [Paddle Docs — Subscriptions Overview](https://developer.paddle.com/build/subscriptions/overview)
+- **Copy:** Event log payload for `subscription.created`.
+- **Paste as:** `subscription-created-01.json`
+
+### Scenario 4 — Subscription Renewal (OPTIONAL)
+
+- **Click:** Skip unless a documented dashboard route exists.
+- **Doc:** [Paddle Docs — Subscription Lifecycle](https://developer.paddle.com/build/subscriptions/subscription-lifecycle)
+- **Copy:** Event log payload for `transaction.completed` (renewal).
+- **Paste as:** `transaction-completed-renewal-01.json`
+
+### Scenario 5 — Plan Upgrade
+
+- **Click:** Go to Subscriptions → select Subscription A → click Change price / Edit items → select Pro Host Monthly ($19.99, `pri_01m6jn6rfrr23dv49zhf8nhvb0`) with immediate proration.
+- **Doc:** [Paddle Docs — Update Subscriptions](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Copy:** Event log payload for `subscription.updated`.
+- **Paste as:** `subscription-updated-upgrade-01.json`
+
+### Scenario 6 — Cycle Change
+
+- **Click:** Go to Subscriptions → select Subscription A → click Change price → select Pro Host Annual ($199.00, `pri_01m6jn84ajzmm2ags5vsrzve52`) scheduled at next billing period or immediate.
+- **Doc:** [Paddle Docs — Update Subscriptions](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Copy:** Event payload for `subscription.updated`.
+- **Paste as:** `subscription-updated-cycle-change-01.json`
+
+### Scenario 7 — Cancel at Period End
+
+- **Click:** Go to Subscriptions → select Subscription A → click Cancel subscription → choose "At the end of the billing period" (`scheduled_change.action = "cancel"`).
+- **Doc:** [Paddle Docs — Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions)
+- **Copy:** Event log payload for `subscription.updated` (`scheduled_change.action = "cancel"`).
+- **Paste as:** `subscription-cancel-scheduled-01.json`
+
+### Scenario 8 — Resume Subscription
+
+- **Click:** Go to Subscriptions → select Subscription A → click Resume subscription / Undo cancellation (clearing `scheduled_change`).
+- **Doc:** [Paddle Docs — Pause & Resume](https://developer.paddle.com/build/subscriptions/pause-resume-subscriptions)
+- **Copy:** Event log payload for `subscription.updated` (`scheduled_change = null`).
+- **Paste as:** `subscription-resumed-01.json`
+
+### Scenario 9 — Renewal Past Due (OPTIONAL)
+
+- **Click:** Skip unless a documented dashboard route exists (test card `4000 0027 6000 3184` declines renewals, but triggering renewal requires advancing billing date via API).
+- **Doc:** [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Copy:** Event log payload for `subscription.past_due`.
+- **Paste as:** `subscription-past-due-01.json`
+
+### Scenario 10a — Refund Menu Pass
+
+- **Click:** Go to Transactions → select Menu Pass transaction from Scenario 1 → click Issue refund → select full refund.
+- **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/issue-refund)
+- **Copy:** Event log payload for `adjustment.created` (`action = "refund"`).
+- **Paste as:** `adjustment-refund-menu-pass-01.json`
+
+### Scenario 10b — Refund Subscription
+
+- **Click:** Go to Transactions → select Subscription initial transaction from Scenario 3a → click Issue refund → select full refund.
+- **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/issue-refund)
+- **Copy:** Event payload for `adjustment.created` (`action = "refund"`).
+- **Paste as:** `adjustment-refund-subscription-01.json`
+
+### Scenario 11 — Dispute / Chargeback (OPTIONAL)
+
+- **Click:** Skip unless a documented dashboard route exists (no dashboard or API chargeback simulation exists in Paddle sandbox documentation).
+- **Doc:** [Paddle Docs — Adjustments Overview](https://developer.paddle.com/build/transactions/adjustments-overview)
+- **Copy:** Event payload for `adjustment.created` (`action = "chargeback"`).
+- **Paste as:** `adjustment-chargeback-01.json`
+
+### Scenario 12 — Annual to Monthly Change (OPTIONAL)
+
+- **Click:** Skip unless a documented dashboard route exists (go to Subscriptions → select an annual subscription → change price to monthly scheduled at renewal).
+- **Doc:** [Paddle Docs — Update Subscriptions](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Copy:** Event payload for `subscription.updated`.
+- **Paste as:** `subscription-updated-cycle-to-monthly-01.json`
 
 ---
 
