@@ -69,6 +69,71 @@ No new edge function deployment, environment secret update, or Lovable branch bu
    - **Pro Host Annual ($199.00):** `pri_01m6jn84ajzmm2ags5vsrzve52`
      _(If any ID differs, STOP and report the mismatch to Antigravity before running scenarios)._
 
+### 3.1 Prerequisite: Default Payment Link and Paddle.js Test Page
+
+In the Paddle Billing Sandbox, opening a transaction checkout directly requires a configured **Default payment link** pointing to a domain approved in your sandbox settings where `Paddle.js` is initialized.
+
+#### Route Comparison for Non-Developer Owner
+
+We evaluated three options to provide the required sandbox checkout surface with zero Lovable actions and minimal effort:
+
+| Option                                  | Architecture                                                                                                                                                                                                            | Owner Effort                                                                     | Risk & Exposure                                                                                                         | Recommended       |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :---------------- |
+| **Option 1: Local Static Test Page**    | Single local static HTML file (`checkout.html`) opened locally or served via `python3 -m http.server 8000`. Configured in Paddle Sandbox as `http://localhost:8000/checkout.html`. Uses client-side token (`test_...`). | **~5 minutes** (create 1 HTML file, paste token, run local server).              | **Zero risk.** Fully isolated on owner's machine; no hosting infrastructure, zero production exposure.                  | **(Recommended)** |
+| **Option 2: Temporary Static Hosting**  | Host `checkout.html` on free static hosting (GitHub Pages or Vercel static project) at `https://<owner>.github.io/<repo>/checkout.html`.                                                                                | **~15–20 minutes** (git push, repo settings, domain config in Paddle).           | Low risk, but exposes sandbox test page publicly and adds external configuration overhead.                              | No                |
+| **Option 3: Staging/Lovable App Route** | Add a temporary `/test-paddle-checkout` route to the existing React/Vite app and deploy via Lovable/staging.                                                                                                            | **High effort** (requires code modification, commit, build, and preview deploy). | **High risk.** Contaminates production codebase with pre-Phase 2 test harness code; violates Zero Lovable Actions rule. | No                |
+
+#### Recommended Implementation (Option 1): Step-by-Step
+
+_Reference: [Paddle Docs — Sandbox Overview](https://developer.paddle.com/sdks/sandbox/) and [Paddle Docs — Include Paddle.js](https://developer.paddle.com/paddle-js/about/include-paddlejs/)_
+
+1. **Get Sandbox Client Token:**
+   - In Paddle Sandbox Dashboard, navigate to **Developer tools** → **Authentication** (under Client-side tokens).
+   - Generate or copy your sandbox client token (starts with `test_`).
+2. **Configure Default Payment Link in Paddle Dashboard:**
+   - Navigate to **Checkout** → **Checkout settings**.
+   - Under **Website approval** / **Default payment link**, add `http://localhost:8000` (or `http://localhost:8000/checkout.html`).
+3. **Save Local `checkout.html`:**
+   Create a local file named `checkout.html` on your computer with the following contents (replace `test_YOUR_CLIENT_TOKEN_HERE` with your actual token):
+
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Paddle Sandbox Checkout Runner</title>
+    <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+  </head>
+  <body style="font-family: sans-serif; padding: 2rem;">
+    <h2>Paddle Sandbox Checkout Runner</h2>
+    <p>Paste a transaction ID (e.g. <code>txn_...</code>) or click to open checkout:</p>
+    <input id="txnId" type="text" placeholder="txn_..." style="padding: 0.5rem; width: 300px;" />
+    <button onclick="openCheckout()" style="padding: 0.5rem 1rem;">Open Checkout</button>
+
+    <script>
+      Paddle.Environment.set("sandbox");
+      Paddle.Initialize({
+        token: "test_YOUR_CLIENT_TOKEN_HERE",
+      });
+
+      function openCheckout() {
+        const txnId = document.getElementById("txnId").value.trim();
+        if (!txnId) {
+          alert("Enter a transaction ID first");
+          return;
+        }
+        Paddle.Checkout.open({
+          transactionId: txnId,
+          settings: { displayMode: "overlay", theme: "light", locale: "en" },
+        });
+      }
+    </script>
+  </body>
+</html>
+```
+
+4. **Serve Locally:**
+   Run `python3 -m http.server 8000` in the directory containing `checkout.html`, and open `http://localhost:8000/checkout.html` in your browser.
+
 ---
 
 ## 4. Test Card & Payment Information
@@ -87,17 +152,7 @@ Use these standard Paddle sandbox test payment details across all checkout flows
 
 ## 5. Execution Paths in Paddle Sandbox
 
-### Path 1: Payment Link (via Catalog Prices)
-
-1. Sign in to the **Paddle Sandbox Dashboard** at `https://sandbox-vendors.paddle.com`.
-2. In the left navigation menu, click **Catalog** → **Products**.
-3. Click the target product (e.g., **Menu Pass** or **Home Chef**).
-4. In the **Prices** table, locate the target price row (e.g., `$4.99` or `$9.99`).
-5. Click the three dots `...` (or **Actions**) on the right side of the price row, then select **Copy payment link** (or **Share payment link**).
-6. Open a new incognito browser window and paste the copied URL (`https://sandbox-checkout.paddle.com/...`) to open the checkout page.
-   _(Note: Paddle-hosted payment links on `paddle.com` do not require website/domain approval; domain approval is only required when embedding inline Paddle.js checkout overlays on external websites)._
-
-### Path 2: Transaction Link (via Transactions)
+### Primary Execution Path: Transaction Link (via Sandbox Dashboard & Runner)
 
 _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/build/transactions/create-transaction)_
 
@@ -106,8 +161,10 @@ _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/bu
 3. Under **Customer details**, enter a disposable throwaway email (e.g., `test-capture-01@example.test`).
 4. Under **Items**, click **Add price** and choose the pre-existing price (e.g., Menu Pass `pri_01m6jmyx4dzt8jm95ddzf49ete`).
 5. Click **Save** or **Create transaction**.
-6. On the transaction summary screen, click **Checkout link** (or **Copy checkout URL**).
-7. Paste into a browser window to complete checkout.
+6. On the transaction summary screen:
+   - Copy the transaction ID (`txn_...`) and paste into your local `checkout.html` runner to open the checkout overlay; OR
+   - Click **Checkout link** (or **Copy checkout URL**) to open the checkout page directly.
+7. Complete checkout using the test payment details from Section 4.
 
 ---
 
@@ -115,17 +172,17 @@ _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/bu
 
 ### Step A: Check Event Log or Configure Notification Destination (Conditional)
 
-_Reference: [Paddle Docs — Event Log](https://developer.paddle.com/webhooks/test-webhooks#event-log) & [Create Destination (UNVERIFIED doc link)](https://developer.paddle.com/webhooks/create-destination)_
+_Reference: [Paddle Docs — Event Log](https://developer.paddle.com/webhooks/test-webhooks#event-log)_
 
 > [!NOTE]
-> **Dashboard Location (UNVERIFIED):** Look for **Events** in the left menu; if the path differs, tell the owner to report the real menu labels to Antigravity. (Current Paddle documentation references the path as Paddle > Events > Simulations [UNVERIFIED]).
+> **Dashboard Location:** Look for **Events** in the left menu (or **Events** → **Event log** / **Simulations**).
 >
 > **Conditional Check:** After Scenario 1, open Events in the left menu. If the transaction events are listed with copyable JSON, continue without a destination. If not, do the destination fallback below, then repeat Scenario 1.
 >
-> 1. In Paddle Sandbox, navigate to **Events** in the left menu (or **Events** → **Simulations** / **Event log** [UNVERIFIED]).
+> 1. In Paddle Sandbox, navigate to **Events** in the left menu.
 > 2. If recent test events appear and allow clicking to view the event and copy raw JSON, you can capture all payloads directly from the Event log without configuring a destination.
 > 3. If the Event log is empty or Paddle requires an active destination to record event bodies in your sandbox, configure a destination as follows:
->    - Navigate to **Notifications** (under **Developer tools** [UNVERIFIED]) → **New destination**.
+>    - Navigate to **Notifications** (under **Developer tools**) → **New destination**.
 >    - Set **URL** to: `https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`
 >    - Set **Notification type** to **Webhook**, select **All events**, and save. The deployed Spike A endpoint will acknowledge deliveries with `200 OK`.
 
@@ -167,7 +224,7 @@ Use this detailed checklist to track progress and verify what to click, copy, an
 ### Step 0 — Catalog Verification
 
 - **Click:** In Paddle Sandbox, navigate to **Catalog** → **Prices** (or **Products**).
-- **Doc:** [Paddle Docs — Product Catalog (UNVERIFIED)](https://developer.paddle.com/build/catalog/overview)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Verify the 5 seeded price IDs match exactly:
   - Menu Pass ($4.99): `pri_01m6jmyx4dzt8jm95ddzf49ete`
   - Home Chef Monthly ($9.99): `pri_01m6jn1q648sj4h0r3shh82ywz`
@@ -178,113 +235,115 @@ Use this detailed checklist to track progress and verify what to click, copy, an
 
 ### Scenario 1 — Menu Pass Purchase
 
-- **Click:** Copy payment link for Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`) → Open checkout URL in incognito browser → Pay with test card `4242 4242 4242 4242`, any future MM/YY, any 3-digit CVC, any postal code.
-- **Doc:** [Paddle Docs — Payment Links (UNVERIFIED)](https://developer.paddle.com/build/checkout/payment-links) and [Paddle Docs — Test Cards (UNVERIFIED)](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Click:** Create a transaction for Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`) → Open checkout overlay/link → Pay with test card `4242 4242 4242 4242`, any future MM/YY, any 3-digit CVC, postal code `10001`.
+- **Doc:** [Paddle Docs — Create transaction](https://developer.paddle.com/build/transactions/create-transaction) and [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/card/)
 - **Copy:** Event log payload for `transaction.completed`.
 - **Paste as:** `transaction-completed-menu-pass-01.json`
 
 ### Scenario 2 — Payment Failure
 
 - **Click:** Open checkout for Menu Pass ($4.99) → Pay with decline test card `4000 0000 0000 0002`, any future date, CVC `123`.
-- **Doc:** [Paddle Docs — Test Cards (UNVERIFIED)](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Doc:** [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/card/)
 - **Copy:** Event log payload for `transaction.payment_failed`.
 - **Paste as:** `transaction-payment-failed-01.json`
 
 ### Scenario 3a — Subscription Start (Transaction)
 
-- **Click:** Open checkout for Home Chef Monthly ($9.99, `pri_01m6jn1q648sj4h0r3shh82ywz`) → Pay with test card `4242 4242 4242 4242` → Creates Subscription A.
-- **Doc:** [Paddle Docs — Subscriptions Overview (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/overview) and [Paddle Docs — Test Cards (UNVERIFIED)](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Click:** Create a transaction for Home Chef Monthly ($9.99, `pri_01m6jn1q648sj4h0r3shh82ywz`) → Pay with test card `4242 4242 4242 4242` → Creates Subscription A.
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/) and [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/card/)
 - **Copy:** Event log payload for `transaction.completed`.
 - **Paste as:** `transaction-completed-subscription-01.json`
 
 ### Scenario 3b — Subscription Start (Subscription)
 
 - **Click:** Same checkout as Scenario 3a (captured alongside 3a upon subscription creation).
-- **Doc:** [Paddle Docs — Subscriptions Overview (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/overview)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Event log payload for `subscription.created`.
 - **Paste as:** `subscription-created-01.json`
 
 ### Scenario 3c — Subscription Activated
 
 - **Click:** Same checkout as Scenario 3a (captured alongside 3a and 3b upon subscription activation).
-- **Doc:** [Paddle Docs — Subscriptions Overview (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/overview)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Event log payload for `subscription.activated`.
 - **Paste as:** `subscription-activated-01.json`
 
 ### Scenario 4 — Subscription Renewal (OPTIONAL)
 
 - **Click:** Skip unless a documented dashboard route exists.
-- **Doc:** [Paddle Docs — Subscription Lifecycle (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/subscription-lifecycle)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Event log payload for `subscription.updated` (renewal).
 - **Paste as:** `subscription-updated-renewal-01.json`
 
 ### Scenario 5 — Plan Upgrade
 
 - **Click:** Go to Subscriptions → select Subscription A → click Change price / Edit items → select Pro Host Monthly ($19.99, `pri_01m6jn6rfrr23dv49zhf8nhvb0`) with immediate proration.
-- **Doc:** [Paddle Docs — Update Subscriptions (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/) and [Paddle Docs — Proration](https://developer.paddle.com/concepts/subscriptions/proration/)
 - **Copy:** Event log payload for `subscription.updated`.
 - **Paste as:** `subscription-updated-upgrade-01.json`
 
 ### Scenario 6 — Cycle Change
 
 - **Click:** Go to Subscriptions → select Subscription A → click Change price → select Pro Host Annual ($199.00, `pri_01m6jn84ajzmm2ags5vsrzve52`) with immediate proration.
-- **Doc:** [Paddle Docs — Update Subscriptions (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/) and [Paddle Docs — Proration](https://developer.paddle.com/concepts/subscriptions/proration/)
 - **Copy:** Event payload for `subscription.updated`.
 - **Paste as:** `subscription-updated-cycle-change-01.json`
 
 ### Scenario 7 — Cancel at Period End
 
 - **Click:** Go to Subscriptions → select Subscription A → click Cancel subscription → choose "At the end of the billing period" (`scheduled_change.action = "cancel"`).
-- **Doc:** [Paddle Docs — Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions)
+- **Doc:** [Paddle Docs — Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions/)
 - **Copy:** Event log payload for `subscription.updated` (`scheduled_change.action = "cancel"`).
 - **Paste as:** `subscription-cancel-scheduled-01.json`
 
 ### Scenario 8 — Resume Subscription
 
 - **Click:** Go to Subscriptions → select Subscription A → click Resume subscription / Undo cancellation (clearing `scheduled_change`).
-- **Doc:** [Paddle Docs — Pause & Resume (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/pause-resume-subscriptions)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Event log payload for `subscription.updated` (`scheduled_change = null`).
 - **Paste as:** `subscription-resumed-01.json`
 
 ### Scenario 9 — Renewal Past Due (OPTIONAL)
 
 - **Click:** Skip unless a documented dashboard route exists (test card `4000 0027 6000 3184` declines renewals, but triggering renewal requires advancing billing date via API).
-- **Doc:** [Paddle Docs — Test Cards (UNVERIFIED)](https://developer.paddle.com/concepts/payment-methods/credit-debit-cards#test-cards)
+- **Doc:** [Paddle Docs — Test Cards](https://developer.paddle.com/concepts/payment-methods/card/)
 - **Copy:** Event log payload for `subscription.past_due`.
 - **Paste as:** `subscription-past-due-01.json`
 
 ### Scenario 10a — Refund Menu Pass
 
 - **Click:** Go to Transactions → select Menu Pass transaction from Scenario 1 → click Issue refund → select full refund.
-- **Doc:** [Paddle Docs — Issue Refund (UNVERIFIED)](https://developer.paddle.com/build/transactions/issue-refund)
+- **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/create-transaction-adjustments/) and [Paddle Docs — Adjustments API](https://developer.paddle.com/api-reference/adjustments/)
+- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction twice, as Paddle will reject duplicate adjustments for the same line item (`adjustment_transaction_item_has_already_been_fully_adjusted`).
 - **Copy:** Every `adjustment.*` event that appears for the refund (copy `adjustment.created`, and `adjustment.updated` if the refund is approved afterwards).
 - **Paste as:** `adjustment-refund-menu-pass-01.json` for created event; `adjustment-refund-menu-pass-updated-01.json` for updated event.
 
 ### Scenario 10b — Refund Subscription
 
 - **Click:** Go to Transactions → select Subscription initial transaction from Scenario 3a → click Issue refund → select full refund.
-- **Doc:** [Paddle Docs — Issue Refund (UNVERIFIED)](https://developer.paddle.com/build/transactions/issue-refund)
+- **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/create-transaction-adjustments/) and [Paddle Docs — Adjustments API](https://developer.paddle.com/api-reference/adjustments/)
+- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction twice, as Paddle will reject duplicate adjustments for the same line item (`adjustment_transaction_item_has_already_been_fully_adjusted`).
 - **Copy:** Every `adjustment.*` event that appears for the refund (copy `adjustment.created`, and `adjustment.updated` if the refund is approved afterwards).
 - **Paste as:** `adjustment-refund-subscription-01.json` for created event; `adjustment-refund-subscription-updated-01.json` for updated event.
 
 ### Scenario 11 — Dispute / Chargeback (OPTIONAL)
 
 - **Click:** Skip unless a documented dashboard route exists (no dashboard or API chargeback simulation exists in Paddle sandbox documentation).
-- **Doc:** [Paddle Docs — Adjustments Overview (UNVERIFIED)](https://developer.paddle.com/build/transactions/adjustments-overview)
+- **Doc:** [Paddle Docs — Adjustments API](https://developer.paddle.com/api-reference/adjustments/)
 - **Copy:** Event payload for `adjustment.created` (`action = "chargeback"`).
 - **Paste as:** `adjustment-chargeback-01.json`
 
 ### Scenario 12 — Annual to Monthly Change (OPTIONAL)
 
 - **Click:** Skip unless a documented dashboard route exists (go to Subscriptions → select an annual subscription → change price to monthly scheduled at renewal).
-- **Doc:** [Paddle Docs — Update Subscriptions (UNVERIFIED)](https://developer.paddle.com/build/subscriptions/update-subscriptions)
+- **Doc:** [Paddle Docs — Subscriptions API](https://developer.paddle.com/api-reference/subscriptions/)
 - **Copy:** Event payload for `subscription.updated`.
 - **Paste as:** `subscription-updated-cycle-to-monthly-01.json`
 
 ### Scenario 13 — Immediate Cancellation
 
 - **Click:** Go to Subscriptions → select Subscription A → click Cancel subscription → choose immediate cancellation.
-- **Doc:** [Paddle Docs — Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions)
+- **Doc:** [Paddle Docs — Cancel Subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions/)
 - **Copy:** Event log payload for `subscription.canceled` (and `subscription.updated` if shown).
 - **Paste as:** `subscription-canceled-01.json`
 
