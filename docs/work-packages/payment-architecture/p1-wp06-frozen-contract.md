@@ -2,13 +2,16 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 1)
 - **Phase:** 1 · **Depends on:** P0-WP04, P0-WP05, P1-WP03A · **Estimate:** 0.5 days
-- **Status:** todo
+- **Status:** moved to Phase 2
 - **Gate type:** automated
 - **Actor:** Antigravity
 
 ## Goal
 
 Freeze the adapter interface and normalized event types after validating them against real Paddle payloads, so Phase 2 specs can rely on them.
+
+> [!NOTE]
+> **Re-homed to Phase 2:** `contract.ts` v1 is written provisionally by P2-WP01 PR 2 (Stripe re-expression) using the shape defined here; the formal freezing of the contract remains gated on the P0-WP05 Paddle fixtures before P2-WP03 (unified webhook) deploys. It is NOT deleted or superseded; it is deferred alongside the fixtures it needs.
 
 ## Tasks
 

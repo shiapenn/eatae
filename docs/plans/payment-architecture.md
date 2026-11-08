@@ -540,7 +540,7 @@ Tasks
 Exit gate
 
 - [x] Decision log complete and signed off by the owner (shiapenn, 8 Nov 2026; read p0-wp01-owner-signoff-summary.md)
-- [x] Paddle sandbox account working; live application submitted ("Verify your account" submitted 8 Nov 2026, status "In progress")
+- [x] Paddle sandbox account working; live application submitted (submitted by the owner on 8 Nov 2026, before the Phase 4 drafts, status 'In progress')
 - [ ] At least 10 real Paddle sandbox payloads stored as fixtures (Deferred: 0 of at least 10 stored; must exist before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02 or WP04 to WP06)
 - [x] Webhook path form confirmed (path or query) (Spike A confirmed path form)
 - [x] Local test stack green on a clean checkout (Spike E / P0-WP07 verified)
@@ -574,6 +574,7 @@ Exit gate
 > 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
 > 2. No Stripe catalog rows seeded in Phase 1 (real Stripe test IDs will be populated via `sync-catalog` during Phase 2).
 > 3. Partial-refund semantics locked to "any refund sets status to refunded and revokes entitlement" (granular balance tracking deferred to Phase 2).
+> 4. The frozen contract (P1-WP06) is deferred with the Paddle fixtures; a provisional contract is written in P2-WP01 PR 2; freeze before P2-WP03 deploys. Added 8 Nov 2026 after review.
 
 ### Phase 2: Adapter layer, unified webhook and Stripe parity (cutover)
 

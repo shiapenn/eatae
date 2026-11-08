@@ -1,7 +1,7 @@
 # P2-WP01 — Adapter core, contract suite and CI guards
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
-- **Phase:** 2 · **Depends on:** P1-WP05, P1-WP06 · **Estimate:** 2 days
+- **Phase:** 2 · **Depends on:** P1-WP05 (DB foundation seeded) · **Estimate:** 2 days
 - **Status:** todo
 - **Gate type:** automated
 - **Actor:** Antigravity
@@ -10,7 +10,7 @@
 
 Build the provider-neutral core and author the shared adapter contract suite and CI guards.
 
-Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exported with `PAYMENT_CONTRACT_VERSION` (see P1-WP06 and docs/contracts/payment-adapter.md).
+Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exported with `PAYMENT_CONTRACT_VERSION` (see P1-WP06 and docs/contracts/payment-adapter.md). The contract written here (`contract.ts` v1 in PR 2) is provisional until the P1-WP06 freeze.
 
 ## Tasks
 

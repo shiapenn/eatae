@@ -1,7 +1,7 @@
 # P2-WP03 — Unified payment-webhook
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
-- **Phase:** 2 · **Depends on:** P2-WP01, P0-WP05 (Paddle fixtures deferral deadline) · **Estimate:** 1.5 days
+- **Phase:** 2 · **Depends on:** P2-WP01, P1-WP06 (frozen contract, gated on P0-WP05 fixtures), P0-WP05 (Paddle fixtures deferral deadline) · **Estimate:** 1.5 days
 - **Status:** todo
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (deploy), Owner (Stripe dashboard)

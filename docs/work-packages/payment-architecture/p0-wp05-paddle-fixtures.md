@@ -4,34 +4,39 @@
 - **Phase:** 0 · **Depends on:** P0-WP02, P0-WP03 · **Estimate:** 1 days
 - **Status:** in-progress
 - **Gate type:** both
-- **Actor:** Owner (Paddle dashboard), Lovable (deploy, secret), Antigravity (procedure, scrub and commit)
+- **Actor:** Owner (Paddle dashboard), Antigravity (procedure, scrub and commit)
 
 ## Goal
 
-Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures.
+Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures (12 required payloads defined).
 
 > [!NOTE]
 > **Phase 0 Gate Status & Deferral:** Phase 0 gate signed by the owner and the architect on 8 Nov 2026 with ONE deferral: Paddle sandbox fixtures (0 of at least 10 stored) must exist before P2-WP03 deploys the unified payment-webhook function; they are not needed for P2-WP01, WP02 or WP04 to WP06 (Stripe re-expression, no Paddle code).
 
 ## Capture & Scrubbing Procedure (Authoritative — Do Not Deploy Anything Until Owner Starts Capture)
 
-### 1. Required Paddle Sandbox Events (Minimum 10 Payloads)
+### 1. Required Paddle Sandbox Events (12 Required Payloads across Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13)
 
-Capture raw JSON webhook bodies and `Paddle-Signature` headers from Paddle Billing Sandbox across the following lifecycle scenarios:
+Capture raw JSON webhook bodies from Paddle Billing Sandbox across the following lifecycle scenarios (the dashboard copy gives bodies only; tests sign them with a test secret):
 
-| #   | Scenario                                                                 | Expected Paddle Event Type(s)                                                            | Target Fixture Filename (`docs/contracts/fixtures/paddle/`)                     |
-| --- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | One-off Menu Pass checkout completed ($4.99 USD)                         | `transaction.completed` (or `transaction.paid`)                                          | `transaction-completed-menu-pass-01.json`                                       |
-| 2   | One-off Menu Pass payment failed                                         | `transaction.payment_failed`                                                             | `transaction-payment-failed-01.json`                                            |
-| 3   | Subscription start (Home Chef monthly $9.99 USD)                         | `transaction.completed` + `subscription.created` / `subscription.activated`              | `subscription-created-01.json`, `transaction-completed-subscription-01.json`    |
-| 4   | Subscription renewal (simulated in sandbox)                              | `transaction.completed` + `subscription.updated`                                         | `subscription-updated-renewal-01.json`                                          |
-| 5   | Plan upgrade (Home Chef monthly → Pro Host monthly, immediate proration) | `subscription.updated` (+ adjustment/transaction if emitted)                             | `subscription-updated-upgrade-01.json`                                          |
-| 6   | Billing cycle change (Monthly → Annual, or Annual → Monthly scheduled)   | `subscription.updated`                                                                   | `subscription-updated-cycle-change-01.json`                                     |
-| 7   | Cancel at period end (scheduled cancellation)                            | `subscription.updated` (`scheduled_change.action = "cancel"`) or `subscription.canceled` | `subscription-cancel-scheduled-01.json`                                         |
-| 8   | Resume before period end (clear `scheduled_change`)                      | `subscription.updated` (`scheduled_change = null`)                                       | `subscription-resumed-01.json`                                                  |
-| 9   | Renewal payment failure / past due                                       | `subscription.past_due` (and/or `transaction.payment_failed`)                            | `subscription-past-due-01.json`                                                 |
-| 10  | Full or partial refund (Menu Pass and/or Subscription)                   | `adjustment.created` / `adjustment.updated` (`action = "refund"`)                        | `adjustment-refund-menu-pass-01.json`, `adjustment-refund-subscription-01.json` |
-| 11  | Chargeback / dispute (if sandbox allows simulation)                      | `adjustment.created` / `adjustment.updated` (`action = "chargeback"`)                    | `adjustment-chargeback-01.json`                                                 |
+|    #    | Scenario                                                                                                                                          | Expected Paddle Event Type(s)                                 | Target Fixture Filename (`docs/contracts/fixtures/paddle/`)                                     | Required/Optional           |
+| :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- | :-------------------------- |
+|  **1**  | One-off Menu Pass checkout completed ($4.99 USD, `pri_01m6jmyx4dzt8jm95ddzf49ete`)                                                                | `transaction.completed`                                       | `transaction-completed-menu-pass-01.json`                                                       | Required                    |
+|  **2**  | One-off Menu Pass payment failed ($4.99 USD, `pri_01m6jmyx4dzt8jm95ddzf49ete`)                                                                    | `transaction.payment_failed`                                  | `transaction-payment-failed-01.json`                                                            | Required                    |
+| **3a**  | Subscription start transaction (Home Chef monthly $9.99 USD, `pri_01m6jn1q648sj4h0r3shh82ywz`) — creates **Subscription A**                       | `transaction.completed`                                       | `transaction-completed-subscription-01.json`                                                    | Required                    |
+| **3b**  | Subscription created — Subscription A                                                                                                             | `subscription.created`                                        | `subscription-created-01.json`                                                                  | Required                    |
+| **3c**  | Subscription activated — Subscription A                                                                                                           | `subscription.activated`                                      | `subscription-activated-01.json`                                                                | Required                    |
+|  **4**  | _(OPTIONAL)_ Subscription renewal simulation — Subscription A (UNVERIFIED in dashboard docs)                                                      | `subscription.updated`                                        | `subscription-updated-renewal-01.json`                                                          | Optional                    |
+|  **5**  | Plan upgrade — Subscription A (Home Chef monthly → Pro Host monthly $19.99 USD, `pri_01m6jn6rfrr23dv49zhf8nhvb0`) with immediate proration        | `subscription.updated`                                        | `subscription-updated-upgrade-01.json`                                                          | Required                    |
+|  **6**  | Billing cycle change — Subscription A (Pro Host monthly → Pro Host annual $199.00 USD, `pri_01m6jn84ajzmm2ags5vsrzve52`) with immediate proration | `subscription.updated`                                        | `subscription-updated-cycle-change-01.json`                                                     | Required                    |
+|  **7**  | Cancel at period end — Subscription A (Pro Host annual, scheduled cancellation)                                                                   | `subscription.updated` (`scheduled_change.action = "cancel"`) | `subscription-cancel-scheduled-01.json`                                                         | Required                    |
+|  **8**  | Resume before period end — Subscription A (clear `scheduled_change`)                                                                              | `subscription.updated` (`scheduled_change = null`)            | `subscription-resumed-01.json`                                                                  | Required                    |
+|  **9**  | _(OPTIONAL)_ Renewal payment failure / past due — Subscription A (UNVERIFIED in dashboard docs)                                                   | `subscription.past_due`                                       | `subscription-past-due-01.json`                                                                 | Optional                    |
+| **10a** | Full or partial refund for Menu Pass (Scenario 1 Transaction) — copy every `adjustment.*` event                                                   | `adjustment.created` (and `adjustment.updated` if approved)   | `adjustment-refund-menu-pass-01.json` (and `adjustment-refund-menu-pass-updated-01.json`)       | Required (updated is bonus) |
+| **10b** | Full or partial refund for Subscription (Scenario 3a Transaction) — copy every `adjustment.*` event                                               | `adjustment.created` (and `adjustment.updated` if approved)   | `adjustment-refund-subscription-01.json` (and `adjustment-refund-subscription-updated-01.json`) | Required (updated is bonus) |
+| **11**  | _(OPTIONAL)_ Chargeback / dispute simulation (UNVERIFIED in dashboard docs)                                                                       | `adjustment.created` (`action = "chargeback"`)                | `adjustment-chargeback-01.json`                                                                 | Optional                    |
+| **12**  | _(OPTIONAL)_ Cycle change annual to monthly scheduled at period end                                                                               | `subscription.updated`                                        | `subscription-updated-cycle-to-monthly-01.json`                                                 | Optional                    |
+| **13**  | Immediate cancellation — Subscription A                                                                                                           | `subscription.canceled` (and `subscription.updated` if shown) | `subscription-canceled-01.json`                                                                 | Required                    |
 
 ### 2. Mandatory Scrubbing Rules (Zero PII or Secrets in Git)
 
@@ -49,31 +54,39 @@ Before any captured payload is staged or committed to the repository, replace ev
 
 ### 3. Storage & Verification Layout
 
-- Store scrubbed JSON payloads under `docs/contracts/fixtures/paddle/<event-type>-NN.json`.
-- Include `docs/contracts/fixtures/paddle/README.md` mapping each filename to its scenario number, Paddle `event_type`, key fields (`custom_data`, status, amounts), and the date captured.
+- Store scrubbed JSON payloads under `docs/contracts/fixtures/paddle/<fixture-name>.json`.
+- Include `docs/contracts/fixtures/paddle/README.md` mapping each filename to its scenario number, Paddle `event_type`, key fields (`custom_data`, status, amounts), and the date captured across the 12 required files:
+  1. `transaction-completed-menu-pass-01.json` (Scenario 1)
+  2. `transaction-payment-failed-01.json` (Scenario 2)
+  3. `transaction-completed-subscription-01.json` (Scenario 3a)
+  4. `subscription-created-01.json` (Scenario 3b)
+  5. `subscription-activated-01.json` (Scenario 3c)
+  6. `subscription-updated-upgrade-01.json` (Scenario 5)
+  7. `subscription-updated-cycle-change-01.json` (Scenario 6)
+  8. `subscription-cancel-scheduled-01.json` (Scenario 7)
+  9. `subscription-resumed-01.json` (Scenario 8)
+  10. `adjustment-refund-menu-pass-01.json` (Scenario 10a)
+  11. `adjustment-refund-subscription-01.json` (Scenario 10b)
+  12. `subscription-canceled-01.json` (Scenario 13)
+      plus optional/bonus files (`adjustment-refund-menu-pass-updated-01.json`, `adjustment-refund-subscription-updated-01.json`, `subscription-updated-renewal-01.json`, `subscription-past-due-01.json`, `adjustment-chargeback-01.json`, `subscription-updated-cycle-to-monthly-01.json`).
 - Run an automated scrub check (`git grep` for real email domains, `pdl_`, live keys, or non-RFC-5737 IPs) and verify every fixture parses and passes `verifyPaddleWebhookSignature` when signed with the test secret.
 
 ## Tasks
 
-- [x] Document the capture procedure, required event matrix, scrubbing rules, and storage path (`docs/contracts/fixtures/paddle/`) in this WP without deploying anything.
-- [ ] Lovable deploys a capture build of the P0-WP03 function (writes the raw body to a temporary, service-only location for the capture window) when requested by Owner.
-- [ ] Lovable adds the Paddle sandbox webhook secret.
-- [ ] Owner registers the sandbox notification destination in Paddle pointing at the P0-WP03 URL (`/functions/v1/payment-webhook/paddle`).
-- [ ] Owner runs: one-off purchase, subscription start, renewal (simulated), plan change, cancel, resume, refund, and chargeback where the sandbox allows.
-- [ ] Antigravity removes personal data and secrets (emails, names, addresses, IPs, tokens), keeps IDs consistent, and commits to `docs/contracts/fixtures/paddle/<event-type>-NN.json` with a README listing the source scenario.
-- [ ] Verify each fixture still passes P0-WP04 verification with a re-signed test secret.
-- [ ] Delete the temporary capture data and redeploy the non-capturing build.
+- [x] Document the capture procedure, required event matrix, scrubbing rules, and storage path (`docs/contracts/fixtures/paddle/`) in this WP and the owner guide without deploying anything.
+- [ ] Owner registers the sandbox notification destination in Paddle pointing at the deployed Spike A endpoint (`https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`, subscribing to all events).
+- [ ] Owner executes the required lifecycle scenarios (Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13 = 12 required payloads) and copies raw JSON payloads from Paddle's Event Log.
+- [ ] Antigravity removes personal data and secrets (emails, names, addresses, IPs), keeps IDs consistent, and commits the scrubbed fixtures to `docs/contracts/fixtures/paddle/<fixture-name>.json` with a README mapping.
+- [ ] Verify each fixture passes P0-WP04 signature verification with a re-signed test secret.
 
 ## Exit gate
 
-- [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (Deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
+- [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (12 required captured across Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13; deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
 - [ ] Scrub check (no emails, names, addresses, IPs or secrets) passes
-- [ ] Temporary capture storage removed
 
 ## Manual Lovable actions
 
-- None now (procedure only; do not deploy anything until Owner starts capture).
-- Later during capture: Lovable deploys capture build, adds sandbox webhook secret, and redeploys non-capturing build after capture; Owner registers the sandbox destination in the Paddle dashboard.
+- None.
 
 ## Actors
 
