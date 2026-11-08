@@ -71,17 +71,23 @@ No new edge function deployment, environment secret update, or Lovable branch bu
 
 ### 3.1 Prerequisite: Default Payment Link and Paddle.js Test Page
 
-In the Paddle Billing Sandbox, opening a transaction checkout directly requires a configured **Default payment link** pointing to a domain approved in your sandbox settings where `Paddle.js` is initialized.
+In the Paddle Billing Sandbox, opening a transaction checkout directly requires setting a **Default payment link** pointing to a URL where `Paddle.js` is loaded.
+
+> [!NOTE]
+> **No Domain Approval Required in Sandbox:** Paddle sandbox environments do not require domain approval or website verification. The Default payment link is configured directly as `http://localhost:8000/checkout.html` in the dashboard under **Checkout** → **Checkout settings** → **Default payment link**.
 
 #### Route Comparison for Non-Developer Owner
 
 We evaluated three options to provide the required sandbox checkout surface with zero Lovable actions and minimal effort:
 
-| Option                                  | Architecture                                                                                                                                                                                                            | Owner Effort                                                                     | Risk & Exposure                                                                                                         | Recommended       |
-| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :---------------- |
-| **Option 1: Local Static Test Page**    | Single local static HTML file (`checkout.html`) opened locally or served via `python3 -m http.server 8000`. Configured in Paddle Sandbox as `http://localhost:8000/checkout.html`. Uses client-side token (`test_...`). | **~5 minutes** (create 1 HTML file, paste token, run local server).              | **Zero risk.** Fully isolated on owner's machine; no hosting infrastructure, zero production exposure.                  | **(Recommended)** |
-| **Option 2: Temporary Static Hosting**  | Host `checkout.html` on free static hosting (GitHub Pages or Vercel static project) at `https://<owner>.github.io/<repo>/checkout.html`.                                                                                | **~15–20 minutes** (git push, repo settings, domain config in Paddle).           | Low risk, but exposes sandbox test page publicly and adds external configuration overhead.                              | No                |
-| **Option 3: Staging/Lovable App Route** | Add a temporary `/test-paddle-checkout` route to the existing React/Vite app and deploy via Lovable/staging.                                                                                                            | **High effort** (requires code modification, commit, build, and preview deploy). | **High risk.** Contaminates production codebase with pre-Phase 2 test harness code; violates Zero Lovable Actions rule. | No                |
+| Option                                  | Architecture                                                                                                                                                                                                                                       | Owner Effort                                                                                                   | Risk & Exposure                                                                                                         | Recommended       |
+| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :---------------- |
+| **Option 1: Local Static Test Page**    | Download ready-made [`paddle-sandbox-checkout.html`](tools/paddle-sandbox-checkout.html) from the repository, insert sandbox client token locally, and serve via built-in Python server at `http://localhost:8000/checkout.html`.                  | **~10 minutes** (download pre-built file, insert token, run 1 terminal command). Zero coding or file creation. | **Zero risk.** Fully local on owner's machine; zero external hosting infrastructure, zero production exposure.          | **(Recommended)** |
+| **Option 2: Drag-and-Drop Static Host** | Upload `paddle-sandbox-checkout.html` to a free drag-and-drop static host such as [Tiiny Host](https://tiiny.host/) without Git or CLI setup. Set Default payment link to the generated URL (e.g. `https://<subdomain>.tiiny.site/checkout.html`). | **~10 minutes** (drag file onto browser, copy generated link, paste into Paddle).                              | Low risk, but relies on an external 3rd-party hosting service and creates a publicly accessible URL.                    | No                |
+| **Option 3: Staging/Lovable App Route** | Add a temporary `/test-paddle-checkout` route to the existing React/Vite app and deploy via Lovable/staging.                                                                                                                                       | **High effort** (requires code modification, commit, build, and preview deploy).                               | **High risk.** Contaminates production codebase with pre-Phase 2 test harness code; violates Zero Lovable Actions rule. | No                |
+
+**Why Option 1 is Preferred:**
+Option 1 executes completely on `http://localhost:8000`, keeping the test page private and local without relying on any external 3rd-party hosting provider or public URLs.
 
 #### Recommended Implementation (Option 1): Step-by-Step
 
@@ -90,49 +96,44 @@ _Reference: [Paddle Docs — Sandbox Overview](https://developer.paddle.com/sdks
 1. **Get Sandbox Client Token:**
    - In Paddle Sandbox Dashboard, navigate to **Developer tools** → **Authentication** (under Client-side tokens).
    - Generate or copy your sandbox client token (starts with `test_`).
+   - _Security Note:_ The client-side token (`test_...`) is designed for browser use per Paddle documentation. It goes **only** into your local `checkout.html` file on your machine and is **never** pasted into chat, issues, or GitHub.
+
 2. **Configure Default Payment Link in Paddle Dashboard:**
    - Navigate to **Checkout** → **Checkout settings**.
-   - Under **Website approval** / **Default payment link**, add `http://localhost:8000` (or `http://localhost:8000/checkout.html`).
-3. **Save Local `checkout.html`:**
-   Create a local file named `checkout.html` on your computer with the following contents (replace `test_YOUR_CLIENT_TOKEN_HERE` with your actual token):
+   - Under **Default payment link**, enter: `http://localhost:8000/checkout.html`
+   - Click **Save**. (No domain verification or website approval is required in sandbox).
 
-```html
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Paddle Sandbox Checkout Runner</title>
-    <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
-  </head>
-  <body style="font-family: sans-serif; padding: 2rem;">
-    <h2>Paddle Sandbox Checkout Runner</h2>
-    <p>Paste a transaction ID (e.g. <code>txn_...</code>) or click to open checkout:</p>
-    <input id="txnId" type="text" placeholder="txn_..." style="padding: 0.5rem; width: 300px;" />
-    <button onclick="openCheckout()" style="padding: 0.5rem 1rem;">Open Checkout</button>
+3. **Download Ready-Made Helper File:**
+   - In GitHub, navigate to [`docs/work-packages/payment-architecture/tools/paddle-sandbox-checkout.html`](tools/paddle-sandbox-checkout.html).
+   - Click **Raw**, then right-click and choose **Save As...** (or press Ctrl+S / Cmd+S) to save it as `checkout.html` in a folder on your computer (e.g. `Downloads` or `Desktop`).
+   - _Important:_ Do not re-type the code in TextEdit or Word to avoid rich-text encoding errors or smart-quote corruption.
+   - Open the downloaded `checkout.html` in a plain text editor, replace `test_YOUR_CLIENT_TOKEN_HERE` with your actual sandbox client token from Step 1, and save.
 
-    <script>
-      Paddle.Environment.set("sandbox");
-      Paddle.Initialize({
-        token: "test_YOUR_CLIENT_TOKEN_HERE",
-      });
-
-      function openCheckout() {
-        const txnId = document.getElementById("txnId").value.trim();
-        if (!txnId) {
-          alert("Enter a transaction ID first");
-          return;
-        }
-        Paddle.Checkout.open({
-          transactionId: txnId,
-          settings: { displayMode: "overlay", theme: "light", locale: "en" },
-        });
-      }
-    </script>
-  </body>
-</html>
-```
-
-4. **Serve Locally:**
-   Run `python3 -m http.server 8000` in the directory containing `checkout.html`, and open `http://localhost:8000/checkout.html` in your browser.
+4. **Start the Local Web Server:**
+   - **On Mac:**
+     - Open Terminal (`Cmd + Space`, type `Terminal`, press Enter).
+     - Navigate to the folder containing `checkout.html` (e.g. `cd ~/Downloads`).
+     - Run:
+       ```bash
+       python3 -m http.server 8000
+       ```
+   - **On Windows:**
+     - Open the folder containing `checkout.html` in File Explorer.
+     - Hold `Shift` and right-click in an empty space, then select **Open PowerShell window here** (or **Open in Terminal**).
+     - Run:
+       ```powershell
+       py -m http.server 8000
+       ```
+       _(or `python -m http.server 8000`)_
+   - **What You See When It Works:**
+     The terminal will print:
+     ```text
+     Serving HTTP on :: port 8000 (http://[::]:8000/) ...
+     ```
+   - **How to Stop It:**
+     When you finish capturing fixtures, press `Ctrl + C` in the Terminal/PowerShell window to shut down the server.
+   - **What to Do If Python Is Missing:**
+     If Terminal reports `python3: command not found` or PowerShell reports `py : The term 'py' is not recognized`, **STOP**. Do NOT install third-party packages or software. Report the missing command to Antigravity, and we will guide you through Option 2 (drag-and-drop hosting).
 
 ---
 
@@ -172,7 +173,7 @@ _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/bu
 
 ### Step A: Check Event Log or Configure Notification Destination (Conditional)
 
-_Reference: [Paddle Docs — Event Log](https://developer.paddle.com/webhooks/test-webhooks#event-log)_
+_Reference: [Paddle Docs — Webhook Simulator](https://developer.paddle.com/webhooks/test-webhooks#event-log)_
 
 > [!NOTE]
 > **Dashboard Location:** Look for **Events** in the left menu (or **Events** → **Event log** / **Simulations**).
@@ -198,6 +199,7 @@ Follow these scenarios in sequence. For each scenario:
 
 |    #    | Scenario                     | Expected event(s)                                             | Fixture file(s)                                                                                 | Required/Optional                                          |
 | :-----: | :--------------------------- | :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| **0.5** | **Runner Smoke Test**        | None (verification only)                                      | N/A (Smoke test overlay, cancel without paying)                                                 | Required before Scenario 1                                 |
 |  **1**  | **Menu Pass Purchase**       | `transaction.completed`                                       | `transaction-completed-menu-pass-01.json`                                                       | Required                                                   |
 |  **2**  | **Payment Failure**          | `transaction.payment_failed`                                  | `transaction-payment-failed-01.json`                                                            | Required                                                   |
 | **3a**  | **Subscription Start (Txn)** | `transaction.completed`                                       | `transaction-completed-subscription-01.json`                                                    | Required                                                   |
@@ -232,6 +234,13 @@ Use this detailed checklist to track progress and verify what to click, copy, an
   - Pro Host Monthly ($19.99): `pri_01m6jn6rfrr23dv49zhf8nhvb0`
   - Pro Host Annual ($199.00): `pri_01m6jn84ajzmm2ags5vsrzve52`
 - **Paste as:** N/A (Stop immediately if any price ID differs).
+
+### Step 0.5 — Runner Smoke Test (Verify Checkout Overlay Before Capturing)
+
+- **Click:** In Paddle Sandbox, navigate to **Transactions** → **Create transaction** → Select Menu Pass (`pri_01m6jmyx4dzt8jm95ddzf49ete`) → Enter disposable email (`smoke-test@example.test`) → Click **Save** → Copy `txn_...` ID → Open `http://localhost:8000/checkout.html` in browser → Paste `txn_...` ID → Click **Open Checkout**.
+- **Doc:** [Paddle Docs — Create transaction](https://developer.paddle.com/build/transactions/create-transaction) and [Paddle Docs — Include Paddle.js](https://developer.paddle.com/paddle-js/about/include-paddlejs/)
+- **Verify:** See the Paddle overlay open displaying Menu Pass for **$4.99**. Close overlay without paying.
+- **Paste as:** N/A (Smoke test verification).
 
 ### Scenario 1 — Menu Pass Purchase
 
@@ -314,7 +323,7 @@ Use this detailed checklist to track progress and verify what to click, copy, an
 
 - **Click:** Go to Transactions → select Menu Pass transaction from Scenario 1 → click Issue refund → select full refund.
 - **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/create-transaction-adjustments/) and [Paddle Docs — Adjustments API](https://developer.paddle.com/api-reference/adjustments/)
-- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction twice, as Paddle will reject duplicate adjustments for the same line item (`adjustment_transaction_item_has_already_been_fully_adjusted`).
+- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction while a refund adjustment is pending approval, as Paddle will reject duplicate adjustments while one is pending.
 - **Copy:** Every `adjustment.*` event that appears for the refund (copy `adjustment.created`, and `adjustment.updated` if the refund is approved afterwards).
 - **Paste as:** `adjustment-refund-menu-pass-01.json` for created event; `adjustment-refund-menu-pass-updated-01.json` for updated event.
 
@@ -322,7 +331,7 @@ Use this detailed checklist to track progress and verify what to click, copy, an
 
 - **Click:** Go to Transactions → select Subscription initial transaction from Scenario 3a → click Issue refund → select full refund.
 - **Doc:** [Paddle Docs — Issue Refund](https://developer.paddle.com/build/transactions/create-transaction-adjustments/) and [Paddle Docs — Adjustments API](https://developer.paddle.com/api-reference/adjustments/)
-- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction twice, as Paddle will reject duplicate adjustments for the same line item (`adjustment_transaction_item_has_already_been_fully_adjusted`).
+- **Important Note:** Paddle automatically processes and approves sandbox refund adjustments on a scheduled 10-minute cycle. After clicking Issue refund (which emits `adjustment.created`), wait up to 15 minutes, refresh the Events log, and copy the subsequent `adjustment.updated` payload (marking status `approved`). Do NOT attempt to refund the same transaction while a refund adjustment is pending approval, as Paddle will reject duplicate adjustments while one is pending.
 - **Copy:** Every `adjustment.*` event that appears for the refund (copy `adjustment.created`, and `adjustment.updated` if the refund is approved afterwards).
 - **Paste as:** `adjustment-refund-subscription-01.json` for created event; `adjustment-refund-subscription-updated-01.json` for updated event.
 
