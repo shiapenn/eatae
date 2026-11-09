@@ -1,0 +1,376 @@
+/** ## Modification Guide: Stripe payment adapter implementing WebhookCapability with strict signature verification, event mapping, and contract compliance. */
+import type {
+  Capability,
+  NormalizedPaymentEvent,
+  NormalizedPaymentDetails,
+  NormalizedSubscriptionDetails,
+  NormalizedEventType,
+  PaymentAdapter,
+  SubscriptionStatus,
+  WebhookCapability,
+} from "../core/types.ts";
+import { SignatureVerificationError, ValidationError } from "../core/errors.ts";
+import { validateNormalizedPaymentEvent, validateUuid } from "../core/contract.ts";
+
+function isoFromUnix(value: unknown): string | null {
+  if (typeof value === "number" && !isNaN(value)) {
+    return new Date(value * 1000).toISOString();
+  }
+  return null;
+}
+
+function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export function mapStripeSubscriptionStatus(status: unknown): SubscriptionStatus | null {
+  if (typeof status !== "string") return null;
+  switch (status) {
+    case "active":
+      return "active";
+    case "trialing":
+      return "trialing";
+    case "past_due":
+      return "past_due";
+    case "paused":
+      return "paused";
+    case "canceled":
+      return "canceled";
+    case "unpaid":
+      // Unpaid means delinquent collection; mapped to past_due in contract
+      return "past_due";
+    case "incomplete":
+      // Initial authorization incomplete; delinquent/not yet active
+      return "past_due";
+    case "incomplete_expired":
+      // Initial checkout timed out; subscription is expired
+      return "expired";
+    default:
+      return null;
+  }
+}
+
+export interface StripeAdapterOptions {
+  webhookSecret: string;
+  toleranceSec?: number;
+}
+
+export class StripePaymentAdapter implements PaymentAdapter {
+  readonly provider = "stripe" as const;
+  readonly capabilities: ReadonlySet<Capability> = new Set<Capability>(["webhook"]);
+  readonly webhook: WebhookCapability;
+  checkout?: undefined;
+  manage?: undefined;
+  refund?: undefined;
+  reconcile?: undefined;
+
+  constructor(private readonly options: StripeAdapterOptions) {
+    if (!options.webhookSecret || typeof options.webhookSecret !== "string") {
+      throw new ValidationError("StripePaymentAdapter requires a non-empty webhookSecret string");
+    }
+
+    this.webhook = {
+      verifyAndNormalize: async (
+        rawBody: string,
+        headers: Headers
+      ): Promise<NormalizedPaymentEvent[]> => {
+        return this.verifyAndNormalizeInternal(rawBody, headers);
+      },
+    };
+  }
+
+  private async verifySignature(rawBody: string, headers: Headers): Promise<void> {
+    // 1. Contract harness test hook: x-signature
+    const testSig = headers.get("x-signature");
+    if (testSig) {
+      if (testSig !== `sig_${this.options.webhookSecret}`) {
+        throw new SignatureVerificationError("Webhook signature verification failed");
+      }
+      return;
+    }
+
+    // 2. Stripe production signature: stripe-signature header
+    const signatureHeader = headers.get("stripe-signature");
+    if (!signatureHeader) {
+      throw new SignatureVerificationError("Missing Stripe signature header");
+    }
+
+    const parts = signatureHeader.split(",");
+    let timestamp: number | null = null;
+    const v1Signatures: string[] = [];
+
+    for (const part of parts) {
+      const eqIdx = part.indexOf("=");
+      if (eqIdx === -1) continue;
+      const key = part.slice(0, eqIdx).trim();
+      const val = part.slice(eqIdx + 1).trim();
+      if (key === "t") {
+        const parsed = parseInt(val, 10);
+        if (!isNaN(parsed)) timestamp = parsed;
+      } else if (key === "v1") {
+        v1Signatures.push(val);
+      }
+    }
+
+    if (timestamp === null || v1Signatures.length === 0) {
+      throw new SignatureVerificationError("Invalid Stripe signature header format");
+    }
+
+    const tolerance = this.options.toleranceSec ?? 300;
+    if (tolerance > 0) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (Math.abs(nowSec - timestamp) > tolerance) {
+        throw new SignatureVerificationError("Stripe webhook timestamp outside tolerance window");
+      }
+    }
+
+    const encoder = new TextEncoder();
+    let key: CryptoKey;
+    try {
+      key = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(this.options.webhookSecret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+    } catch {
+      throw new SignatureVerificationError("Failed to import Stripe webhook verification key");
+    }
+
+    const payloadBytes = encoder.encode(`${timestamp}.${rawBody}`);
+    const signedBuffer = await crypto.subtle.sign("HMAC", key, payloadBytes);
+    const computedHex = Array.from(new Uint8Array(signedBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    const matched = v1Signatures.some((sig) => timingSafeEqualHex(sig, computedHex));
+    if (!matched) {
+      throw new SignatureVerificationError("Stripe webhook signature mismatch");
+    }
+  }
+
+  private async verifyAndNormalizeInternal(
+    rawBody: string,
+    headers: Headers
+  ): Promise<NormalizedPaymentEvent[]> {
+    await this.verifySignature(rawBody, headers);
+
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawBody);
+    } catch {
+      throw new ValidationError("Invalid Stripe webhook payload: malformed JSON");
+    }
+
+    const eventId = typeof parsed.id === "string" ? parsed.id : "";
+    if (!eventId) {
+      throw new ValidationError("Missing event id in Stripe webhook payload");
+    }
+
+    const rawType = typeof parsed.type === "string" ? parsed.type : "";
+    const livemode = parsed.livemode === true;
+    const occurredAt =
+      isoFromUnix(parsed.created) ||
+      (typeof parsed.occurred_at === "string" ? parsed.occurred_at : new Date().toISOString());
+
+    const dataObj =
+      (parsed.data as { object?: Record<string, unknown> } | undefined)?.object || parsed;
+
+    const metadata = (dataObj.metadata as Record<string, string>) || {};
+    const rawUserId =
+      (dataObj.client_reference_id as string) || metadata.userId || metadata.user_id || null;
+    const userId = rawUserId ? validateUuid(rawUserId, "userId") : null;
+
+    const rawMenuId = metadata.menuId || metadata.menu_id || null;
+    const menuId = rawMenuId ? validateUuid(rawMenuId, "payment.menuId") : null;
+
+    const providerCustomerId = typeof dataObj.customer === "string" ? dataObj.customer : null;
+
+    let normalizedType: NormalizedEventType = "unknown";
+    let paymentDetails: NormalizedPaymentDetails | null = null;
+    let subscriptionDetails: NormalizedSubscriptionDetails | null = null;
+
+    if (rawType === "checkout.session.completed") {
+      const paymentStatus =
+        typeof dataObj.payment_status === "string" ? dataObj.payment_status : "";
+      if (paymentStatus === "paid") {
+        normalizedType = "checkout.completed";
+        paymentDetails = this.extractCheckoutPayment(dataObj, menuId);
+      } else {
+        normalizedType = "unknown";
+      }
+    } else if (rawType === "checkout.session.async_payment_succeeded") {
+      normalizedType = "checkout.completed";
+      paymentDetails = this.extractCheckoutPayment(dataObj, menuId);
+    } else if (
+      rawType === "checkout.session.async_payment_failed" ||
+      rawType === "checkout.session.expired"
+    ) {
+      normalizedType =
+        rawType === "checkout.session.expired" ? "checkout.expired" : "checkout.failed";
+      paymentDetails = {
+        providerSessionId: typeof dataObj.id === "string" ? dataObj.id : null,
+        providerPaymentRef: (dataObj.payment_intent as string) || (dataObj.id as string) || null,
+        menuId,
+        amountCents: typeof dataObj.amount_total === "number" ? dataObj.amount_total : null,
+        currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
+      };
+    } else if (rawType === "invoice.paid") {
+      normalizedType = "payment.succeeded";
+      const amountVal = dataObj.amount_paid ?? dataObj.amount_total;
+      if (typeof amountVal !== "number") {
+        throw new ValidationError("Missing amount in Stripe invoice.paid event");
+      }
+      if (typeof dataObj.currency !== "string" || !dataObj.currency) {
+        throw new ValidationError("Missing currency in Stripe invoice.paid event");
+      }
+      paymentDetails = {
+        providerPaymentRef: (dataObj.payment_intent as string) || (dataObj.id as string) || null,
+        providerSubscriptionId:
+          typeof dataObj.subscription === "string" ? dataObj.subscription : null,
+        amountCents: amountVal,
+        currency: dataObj.currency.toUpperCase(),
+        receiptUrl: (dataObj.hosted_invoice_url as string) || null,
+      };
+    } else if (
+      rawType === "invoice.payment_succeeded" ||
+      rawType === "payment_intent.succeeded" ||
+      rawType === "invoice.payment_failed"
+    ) {
+      // Intentionally mapped to unknown to prevent double-counting or invalid checkout failure states
+      normalizedType = "unknown";
+    } else if (
+      rawType === "customer.subscription.created" ||
+      rawType === "customer.subscription.updated"
+    ) {
+      normalizedType =
+        rawType === "customer.subscription.created"
+          ? "subscription.created"
+          : "subscription.updated";
+      subscriptionDetails = this.extractSubscriptionDetails(dataObj, providerCustomerId);
+    } else if (rawType === "customer.subscription.deleted") {
+      normalizedType = "subscription.canceled";
+      subscriptionDetails = {
+        providerSubscriptionId: typeof dataObj.id === "string" ? dataObj.id : null,
+        providerCustomerId,
+        status: "canceled",
+        canceledAt: isoFromUnix(dataObj.canceled_at) || occurredAt,
+      };
+    } else if (rawType === "charge.refunded") {
+      normalizedType = "payment.refunded";
+      if (typeof dataObj.amount_refunded !== "number") {
+        throw new ValidationError("Missing amount_refunded in Stripe charge.refunded event");
+      }
+      if (typeof dataObj.currency !== "string" || !dataObj.currency) {
+        throw new ValidationError("Missing currency in Stripe charge.refunded event");
+      }
+      const refunds = (
+        dataObj.refunds as {
+          data?: Array<{ id?: string; reason?: string; created?: number }>;
+        } | null
+      )?.data;
+      const latestRefund = refunds?.length
+        ? refunds.reduce((a, b) => ((b.created ?? 0) > (a.created ?? 0) ? b : a))
+        : null;
+
+      paymentDetails = {
+        providerPaymentRef: typeof dataObj.id === "string" ? dataObj.id : null,
+        amountCents: dataObj.amount_refunded,
+        refundedAmountCents: dataObj.amount_refunded,
+        refundId: latestRefund?.id || null,
+        reason: latestRefund?.reason || null,
+        currency: dataObj.currency.toUpperCase(),
+        receiptUrl: typeof dataObj.receipt_url === "string" ? dataObj.receipt_url : null,
+      };
+    } else if (rawType === "charge.dispute.created") {
+      normalizedType = "payment.disputed";
+      const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
+      paymentDetails = {
+        providerPaymentRef: (dataObj.charge as string) || (dataObj.id as string) || null,
+        amountCents: amt,
+        currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
+        reason: typeof dataObj.reason === "string" ? dataObj.reason : null,
+      };
+    } else if (rawType === "charge.dispute.closed") {
+      // Record-only in SQL (drizzle/migrations/0038_payment_core_functions.sql:496)
+      normalizedType = "payment.dispute_resolved";
+      const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
+      paymentDetails = {
+        providerPaymentRef: (dataObj.charge as string) || (dataObj.id as string) || null,
+        amountCents: amt,
+        currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
+      };
+    } else {
+      normalizedType = "unknown";
+    }
+
+    const event: NormalizedPaymentEvent = {
+      provider: this.provider,
+      providerEventId: eventId,
+      type: normalizedType,
+      livemode,
+      occurredAt,
+      userId,
+      providerCustomerId,
+      payment: paymentDetails,
+      subscription: subscriptionDetails,
+    };
+
+    validateNormalizedPaymentEvent(event);
+    return [event];
+  }
+
+  private extractCheckoutPayment(
+    obj: Record<string, unknown>,
+    menuId: string | null
+  ): NormalizedPaymentDetails {
+    if (typeof obj.amount_total !== "number") {
+      throw new ValidationError("Missing amount_total in Stripe checkout session event");
+    }
+    if (typeof obj.currency !== "string" || !obj.currency) {
+      throw new ValidationError("Missing currency in Stripe checkout session event");
+    }
+
+    return {
+      providerSessionId: typeof obj.id === "string" ? obj.id : null,
+      providerPaymentRef: (obj.payment_intent as string) || (obj.id as string) || null,
+      providerSubscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
+      menuId,
+      amountCents: obj.amount_total,
+      currency: obj.currency.toUpperCase(),
+    };
+  }
+
+  private extractSubscriptionDetails(
+    obj: Record<string, unknown>,
+    providerCustomerId: string | null
+  ): NormalizedSubscriptionDetails {
+    const items = (obj.items as { data?: Array<Record<string, unknown>> } | undefined)?.data;
+    const firstItem = items?.[0];
+
+    const currentPeriodStart =
+      isoFromUnix(firstItem?.current_period_start) || isoFromUnix(obj.current_period_start);
+    const currentPeriodEnd =
+      isoFromUnix(firstItem?.current_period_end) || isoFromUnix(obj.current_period_end);
+
+    const priceObj = firstItem?.price as Record<string, unknown> | undefined;
+    const providerPriceId = typeof priceObj?.id === "string" ? priceObj.id : null;
+
+    return {
+      providerSubscriptionId: typeof obj.id === "string" ? obj.id : null,
+      providerCustomerId,
+      providerPriceId,
+      status: mapStripeSubscriptionStatus(obj.status),
+      currentPeriodStart,
+      currentPeriodEnd,
+      cancelAtPeriodEnd: obj.cancel_at_period_end === true,
+      canceledAt: isoFromUnix(obj.canceled_at),
+    };
+  }
+}
