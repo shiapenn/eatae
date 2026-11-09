@@ -42,14 +42,14 @@ export function mapStripeSubscriptionStatus(status: unknown): SubscriptionStatus
     case "canceled":
       return "canceled";
     case "unpaid":
-      // Unpaid means delinquent collection; mapped to past_due in contract
-      return "past_due";
-    case "incomplete":
-      // Initial authorization incomplete; delinquent/not yet active
-      return "past_due";
-    case "incomplete_expired":
-      // Initial checkout timed out; subscription is expired
+      // Unpaid means delinquent collection ended; mapped to expired (ends entitlement in 0038:364)
       return "expired";
+    case "incomplete_expired":
+      // Initial checkout timed out; subscription is expired (ends entitlement in 0038:364)
+      return "expired";
+    case "incomplete":
+      // Initial authorization incomplete; returns null (event mapped to unknown)
+      return null;
     default:
       return null;
   }
@@ -222,22 +222,30 @@ export class StripePaymentAdapter implements PaymentAdapter {
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
       };
     } else if (rawType === "invoice.paid") {
-      normalizedType = "payment.succeeded";
-      const amountVal = dataObj.amount_paid ?? dataObj.amount_total;
-      if (typeof amountVal !== "number") {
-        throw new ValidationError("Missing amount in Stripe invoice.paid event");
+      const billingReason =
+        typeof dataObj.billing_reason === "string" ? dataObj.billing_reason : "";
+      if (billingReason === "subscription_create") {
+        // Initial subscription invoice is fulfilled via checkout.session.completed;
+        // mapping to unknown prevents duplicate payment rows in public.payments.
+        normalizedType = "unknown";
+      } else {
+        normalizedType = "payment.succeeded";
+        const amountVal = dataObj.amount_paid ?? dataObj.amount_total;
+        if (typeof amountVal !== "number") {
+          throw new ValidationError("Missing amount in Stripe invoice.paid event");
+        }
+        if (typeof dataObj.currency !== "string" || !dataObj.currency) {
+          throw new ValidationError("Missing currency in Stripe invoice.paid event");
+        }
+        paymentDetails = {
+          providerPaymentRef: (dataObj.payment_intent as string) || (dataObj.id as string) || null,
+          providerSubscriptionId:
+            typeof dataObj.subscription === "string" ? dataObj.subscription : null,
+          amountCents: amountVal,
+          currency: dataObj.currency.toUpperCase(),
+          receiptUrl: (dataObj.hosted_invoice_url as string) || null,
+        };
       }
-      if (typeof dataObj.currency !== "string" || !dataObj.currency) {
-        throw new ValidationError("Missing currency in Stripe invoice.paid event");
-      }
-      paymentDetails = {
-        providerPaymentRef: (dataObj.payment_intent as string) || (dataObj.id as string) || null,
-        providerSubscriptionId:
-          typeof dataObj.subscription === "string" ? dataObj.subscription : null,
-        amountCents: amountVal,
-        currency: dataObj.currency.toUpperCase(),
-        receiptUrl: (dataObj.hosted_invoice_url as string) || null,
-      };
     } else if (
       rawType === "invoice.payment_succeeded" ||
       rawType === "payment_intent.succeeded" ||
@@ -249,11 +257,17 @@ export class StripePaymentAdapter implements PaymentAdapter {
       rawType === "customer.subscription.created" ||
       rawType === "customer.subscription.updated"
     ) {
-      normalizedType =
-        rawType === "customer.subscription.created"
-          ? "subscription.created"
-          : "subscription.updated";
-      subscriptionDetails = this.extractSubscriptionDetails(dataObj, providerCustomerId);
+      const subStatus = typeof dataObj.status === "string" ? dataObj.status : "";
+      if (subStatus === "incomplete") {
+        // Initial payment authorization pending; ignored to prevent false entitlement grant (0038:355)
+        normalizedType = "unknown";
+      } else {
+        normalizedType =
+          rawType === "customer.subscription.created"
+            ? "subscription.created"
+            : "subscription.updated";
+        subscriptionDetails = this.extractSubscriptionDetails(dataObj, providerCustomerId);
+      }
     } else if (rawType === "customer.subscription.deleted") {
       normalizedType = "subscription.canceled";
       subscriptionDetails = {

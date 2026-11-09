@@ -16,9 +16,13 @@ import {
   SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
   SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID,
   SYNTHETIC_INVOICE_PAID,
+  SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE,
   SYNTHETIC_INVOICE_PAYMENT_FAILED,
   SYNTHETIC_PAYMENT_INTENT_SUCCEEDED,
   SYNTHETIC_SUBSCRIPTION_CREATED_BASIL,
+  SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE,
+  SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID,
+  SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED,
   SYNTHETIC_SUBSCRIPTION_DELETED,
   SYNTHETIC_CHARGE_REFUNDED,
   SYNTHETIC_CHARGE_DISPUTE_CLOSED,
@@ -130,14 +134,37 @@ Deno.test("StripePaymentAdapter: checkout.session.completed paid vs unpaid", asy
 Deno.test("StripePaymentAdapter: single event per business fact (no double counting)", async () => {
   const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
 
-  // invoice.paid maps to payment.succeeded
+  // 1. Initial subscription checkout: session maps to checkout.completed, invoice.paid (subscription_create) maps to unknown
+  const csPaidHeaders = await createSignedSyntheticHeader(
+    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID
+  );
+  const csPaid = await adapter.webhook.verifyAndNormalize(
+    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
+    csPaidHeaders
+  );
+  assertEquals(csPaid[0].type, "checkout.completed");
+
+  const invCreateHeaders = await createSignedSyntheticHeader(
+    SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE
+  );
+  const invCreate = await adapter.webhook.verifyAndNormalize(
+    SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE,
+    invCreateHeaders
+  );
+  assertEquals(
+    invCreate[0].type,
+    "unknown",
+    "invoice.paid with billing_reason=subscription_create must map to unknown to prevent double payment rows"
+  );
+
+  // 2. Renewal invoice.paid (subscription_cycle) maps to payment.succeeded
   const invPaidHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID);
   const invPaid = await adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, invPaidHeaders);
   assertEquals(invPaid[0].type, "payment.succeeded");
   assertEquals(invPaid[0].payment?.amountCents, 1088);
   assertEquals(invPaid[0].payment?.currency, "USD");
 
-  // invoice.payment_failed maps to unknown (renewal failure handled via customer.subscription.updated past_due)
+  // 3. invoice.payment_failed maps to unknown (renewal failure handled via customer.subscription.updated past_due)
   const invFailedHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAYMENT_FAILED);
   const invFailed = await adapter.webhook.verifyAndNormalize(
     SYNTHETIC_INVOICE_PAYMENT_FAILED,
@@ -145,7 +172,7 @@ Deno.test("StripePaymentAdapter: single event per business fact (no double count
   );
   assertEquals(invFailed[0].type, "unknown");
 
-  // payment_intent.succeeded maps to unknown (to prevent duplicate accounting with invoice.paid)
+  // 4. payment_intent.succeeded maps to unknown (to prevent duplicate accounting with invoice.paid)
   const piHeaders = await createSignedSyntheticHeader(SYNTHETIC_PAYMENT_INTENT_SUCCEEDED);
   const pi = await adapter.webhook.verifyAndNormalize(
     SYNTHETIC_PAYMENT_INTENT_SUCCEEDED,
@@ -154,17 +181,55 @@ Deno.test("StripePaymentAdapter: single event per business fact (no double count
   assertEquals(pi[0].type, "unknown");
 });
 
-Deno.test("StripePaymentAdapter: subscription status mapping table", () => {
-  assertEquals(mapStripeSubscriptionStatus("active"), "active");
-  assertEquals(mapStripeSubscriptionStatus("trialing"), "trialing");
-  assertEquals(mapStripeSubscriptionStatus("past_due"), "past_due");
-  assertEquals(mapStripeSubscriptionStatus("paused"), "paused");
-  assertEquals(mapStripeSubscriptionStatus("canceled"), "canceled");
-  assertEquals(mapStripeSubscriptionStatus("unpaid"), "past_due");
-  assertEquals(mapStripeSubscriptionStatus("incomplete"), "past_due");
-  assertEquals(mapStripeSubscriptionStatus("incomplete_expired"), "expired");
-  assertEquals(mapStripeSubscriptionStatus("nonexistent_status"), null);
-});
+Deno.test(
+  "StripePaymentAdapter: subscription status mapping and incomplete grants nothing",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    // mapStripeSubscriptionStatus contract values
+    assertEquals(mapStripeSubscriptionStatus("active"), "active");
+    assertEquals(mapStripeSubscriptionStatus("trialing"), "trialing");
+    assertEquals(mapStripeSubscriptionStatus("past_due"), "past_due");
+    assertEquals(mapStripeSubscriptionStatus("paused"), "paused");
+    assertEquals(mapStripeSubscriptionStatus("canceled"), "canceled");
+    assertEquals(mapStripeSubscriptionStatus("unpaid"), "expired");
+    assertEquals(mapStripeSubscriptionStatus("incomplete_expired"), "expired");
+    assertEquals(mapStripeSubscriptionStatus("incomplete"), null);
+    assertEquals(mapStripeSubscriptionStatus("nonexistent_status"), null);
+
+    // Incomplete subscription event maps to unknown (ignored; grants no access)
+    const incHeaders = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE);
+    const incEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE,
+      incHeaders
+    );
+    assertEquals(
+      incEvts[0].type,
+      "unknown",
+      "customer.subscription.created with status=incomplete must map to unknown"
+    );
+
+    // Unpaid subscription updates to expired (ends entitlement in SQL)
+    const unpaidHeaders = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID);
+    const unpaidEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID,
+      unpaidHeaders
+    );
+    assertEquals(unpaidEvts[0].type, "subscription.updated");
+    assertEquals(unpaidEvts[0].subscription?.status, "expired");
+
+    // Incomplete-expired subscription updates to expired (ends entitlement in SQL)
+    const incExpHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED
+    );
+    const incExpEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED,
+      incExpHeaders
+    );
+    assertEquals(incExpEvts[0].type, "subscription.updated");
+    assertEquals(incExpEvts[0].subscription?.status, "expired");
+  }
+);
 
 Deno.test("StripePaymentAdapter: Basil 2025-08-27 item period dates extraction", async () => {
   const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });

@@ -73,7 +73,7 @@ export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID = JSON.stringify({
   },
 });
 
-// SYNTHETIC FIXTURE: invoice.paid (maps to payment.succeeded)
+// SYNTHETIC FIXTURE: invoice.paid for renewal (billing_reason=subscription_cycle, maps to payment.succeeded)
 export const SYNTHETIC_INVOICE_PAID = JSON.stringify({
   id: "evt_synthetic_inv_paid_003",
   object: "event",
@@ -87,9 +87,116 @@ export const SYNTHETIC_INVOICE_PAID = JSON.stringify({
       customer: "cus_synthetic_001",
       subscription: "sub_synthetic_001",
       payment_intent: "pi_synthetic_002",
+      billing_reason: "subscription_cycle",
       amount_paid: 1088,
       currency: "usd",
       hosted_invoice_url: "https://invoice.stripe.com/synthetic_receipt",
+      metadata: {
+        userId: "00000000-0000-0000-0000-000000000001",
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: invoice.paid for initial subscription creation (billing_reason=subscription_create, maps to unknown to prevent double counting with checkout.session.completed)
+export const SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE = JSON.stringify({
+  id: "evt_synthetic_inv_create_003b",
+  object: "event",
+  type: "invoice.paid",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "in_synthetic_001b",
+      object: "invoice",
+      customer: "cus_synthetic_001",
+      subscription: "sub_synthetic_001",
+      payment_intent: "pi_synthetic_001",
+      billing_reason: "subscription_create",
+      amount_paid: 1088,
+      currency: "usd",
+      metadata: {
+        userId: "00000000-0000-0000-0000-000000000001",
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: customer.subscription.created with status=incomplete (maps to unknown; grants no access)
+export const SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE = JSON.stringify({
+  id: "evt_synthetic_sub_incomplete_006b",
+  object: "event",
+  type: "customer.subscription.created",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "sub_synthetic_001b",
+      object: "subscription",
+      customer: "cus_synthetic_001",
+      status: "incomplete",
+      metadata: {
+        userId: "00000000-0000-0000-0000-000000000001",
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: customer.subscription.updated with status=unpaid (maps to subscription.updated with status=expired)
+export const SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID = JSON.stringify({
+  id: "evt_synthetic_sub_unpaid_006c",
+  object: "event",
+  type: "customer.subscription.updated",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "sub_synthetic_001c",
+      object: "subscription",
+      customer: "cus_synthetic_001",
+      status: "unpaid",
+      items: {
+        object: "list",
+        data: [
+          {
+            id: "si_synthetic_001c",
+            price: {
+              id: "price_synthetic_home_chef",
+            },
+          },
+        ],
+      },
+      metadata: {
+        userId: "00000000-0000-0000-0000-000000000001",
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: customer.subscription.updated with status=incomplete_expired (maps to subscription.updated with status=expired)
+export const SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED = JSON.stringify({
+  id: "evt_synthetic_sub_incexp_006d",
+  object: "event",
+  type: "customer.subscription.updated",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "sub_synthetic_001d",
+      object: "subscription",
+      customer: "cus_synthetic_001",
+      status: "incomplete_expired",
+      items: {
+        object: "list",
+        data: [
+          {
+            id: "si_synthetic_001d",
+            price: {
+              id: "price_synthetic_home_chef",
+            },
+          },
+        ],
+      },
       metadata: {
         userId: "00000000-0000-0000-0000-000000000001",
       },
