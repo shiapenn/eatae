@@ -192,7 +192,7 @@ _Reference: [Paddle Docs — Webhook Simulator](https://developer.paddle.com/web
 > 2. If recent test events appear and allow clicking to view the event and copy raw JSON, you can capture all payloads directly from the Event log without configuring a destination.
 > 3. If the Event log is empty or Paddle requires an active destination to record event bodies in your sandbox, configure a destination as follows:
 >    - Navigate to **Notifications** (under **Developer tools**) → **New destination**.
->    - Set **URL** to: `https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`
+>    - Set **URL** to: `https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/payment-webhook/paddle`
 >    - Set **Notification type** to **Webhook**, select **All events**, and save. The deployed Spike A endpoint will acknowledge deliveries with `200 OK`.
 
 ---
