@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Paddle Sandbox Checkout Runner</title>
+  <!-- Paddle.js v2 CDN per https://developer.paddle.com/paddle-js/about/include-paddlejs -->
   <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
   <style>
     body {
@@ -52,10 +53,22 @@
       margin-bottom: 1.5rem;
       font-size: 0.9rem;
     }
+    .warning {
+      background-color: #fff3cd;
+      border-left: 4px solid #ffc107;
+      color: #856404;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
   <h2>Paddle Sandbox Checkout Runner</h2>
+
+  <div id="tokenWarning" class="warning" style="display: none;">
+    <strong>Configuration Required:</strong> You have not replaced <code>test_YOUR_CLIENT_TOKEN_HERE</code> with your actual sandbox client token. Open <code>checkout.html</code> in a plain text editor, replace the placeholder token in line 88 with your sandbox client token (from Paddle Developer tools &gt; Authentication), and save the file.
+  </div>
 
   <div class="notice">
     <strong>Instructions:</strong> Paste your transaction ID (<code>txn_...</code>) below, then click <strong>Open Checkout</strong> to test the checkout overlay.
@@ -69,15 +82,26 @@
   <button type="button" onclick="openCheckout()">Open Checkout</button>
 
   <script>
-    // 1. Initialize Paddle.js in sandbox mode
+    // 1. Client-side token configuration (starts with test_ per Paddle documentation)
+    const CLIENT_TOKEN = "test_YOUR_CLIENT_TOKEN_HERE";
+
+    // 2. Check for placeholder token
+    if (CLIENT_TOKEN === "test_YOUR_CLIENT_TOKEN_HERE" || !CLIENT_TOKEN.startsWith("test_")) {
+      document.getElementById("tokenWarning").style.display = "block";
+    }
+
+    // 3. Initialize Paddle.js in sandbox mode
     Paddle.Environment.set("sandbox");
     Paddle.Initialize({
-      // REPLACE with your client-side token from Developer tools > Authentication (starts with test_)
-      token: "test_YOUR_CLIENT_TOKEN_HERE"
+      token: CLIENT_TOKEN
     });
 
-    // 2. Open checkout overlay for the entered transaction ID
+    // 4. Open checkout overlay for the entered transaction ID
     function openCheckout() {
+      if (CLIENT_TOKEN === "test_YOUR_CLIENT_TOKEN_HERE" || !CLIENT_TOKEN.startsWith("test_")) {
+        alert("Please replace 'test_YOUR_CLIENT_TOKEN_HERE' with your real client token in checkout.html before opening checkout.");
+        return;
+      }
       const txnId = document.getElementById("txnId").value.trim();
       if (!txnId) {
         alert("Please enter a transaction ID (e.g. txn_...) first.");

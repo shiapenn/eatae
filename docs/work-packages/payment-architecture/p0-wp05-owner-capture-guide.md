@@ -80,14 +80,14 @@ In the Paddle Billing Sandbox, opening a transaction checkout directly requires 
 
 We evaluated three options to provide the required sandbox checkout surface with zero Lovable actions and minimal effort:
 
-| Option                                  | Architecture                                                                                                                                                                                                                                       | Owner Effort                                                                                                   | Risk & Exposure                                                                                                         | Recommended       |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :---------------- |
-| **Option 1: Local Static Test Page**    | Download ready-made [`paddle-sandbox-checkout.html`](tools/paddle-sandbox-checkout.html) from the repository, insert sandbox client token locally, and serve via built-in Python server at `http://localhost:8000/checkout.html`.                  | **~10 minutes** (download pre-built file, insert token, run 1 terminal command). Zero coding or file creation. | **Zero risk.** Fully local on owner's machine; zero external hosting infrastructure, zero production exposure.          | **(Recommended)** |
-| **Option 2: Drag-and-Drop Static Host** | Upload `paddle-sandbox-checkout.html` to a free drag-and-drop static host such as [Tiiny Host](https://tiiny.host/) without Git or CLI setup. Set Default payment link to the generated URL (e.g. `https://<subdomain>.tiiny.site/checkout.html`). | **~10 minutes** (drag file onto browser, copy generated link, paste into Paddle).                              | Low risk, but relies on an external 3rd-party hosting service and creates a publicly accessible URL.                    | No                |
-| **Option 3: Staging/Lovable App Route** | Add a temporary `/test-paddle-checkout` route to the existing React/Vite app and deploy via Lovable/staging.                                                                                                                                       | **High effort** (requires code modification, commit, build, and preview deploy).                               | **High risk.** Contaminates production codebase with pre-Phase 2 test harness code; violates Zero Lovable Actions rule. | No                |
+| Option                                  | Architecture                                                                                                                                                                                                                                       | Owner Effort                                                                                                   | Risk & Exposure                                                                                                                                                        | Recommended       |
+| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------- |
+| **Option 1: Local Static Test Page**    | Download ready-made [`paddle-sandbox-checkout.html`](tools/paddle-sandbox-checkout.html) from the repository, insert sandbox client token locally, and serve via built-in Python server bound to `127.0.0.1:8000` from an isolated folder.         | **~10 minutes** (download pre-built file, insert token, run 1 terminal command). Zero coding or file creation. | **Lowest risk** when isolated in a dedicated empty folder and bound strictly to localhost (127.0.0.1). Zero external hosting infrastructure, zero production exposure. | **(Recommended)** |
+| **Option 2: Drag-and-Drop Static Host** | Upload `paddle-sandbox-checkout.html` to a free drag-and-drop static host such as [Tiiny Host](https://tiiny.host/) without Git or CLI setup. Set Default payment link to the generated URL (e.g. `https://<subdomain>.tiiny.site/checkout.html`). | **~10 minutes** (drag file onto browser, copy generated link, paste into Paddle).                              | Low risk, but relies on an external 3rd-party hosting service and creates a publicly accessible URL.                                                                   | No                |
+| **Option 3: Staging/Lovable App Route** | Add a temporary `/test-paddle-checkout` route to the existing React/Vite app and deploy via Lovable/staging.                                                                                                                                       | **High effort** (requires code modification, commit, build, and preview deploy).                               | **High risk.** Contaminates production codebase with pre-Phase 2 test harness code; violates Zero Lovable Actions rule.                                                | No                |
 
 **Why Option 1 is Preferred:**
-Option 1 executes completely on `http://localhost:8000`, keeping the test page private and local without relying on any external 3rd-party hosting provider or public URLs.
+Option 1 executes completely on `http://localhost:8000` bound strictly to `127.0.0.1`, keeping the test page private and local without relying on any external 3rd-party hosting provider or exposing files to the local network.
 
 #### Recommended Implementation (Option 1): Step-by-Step
 
@@ -103,37 +103,45 @@ _Reference: [Paddle Docs — Sandbox Overview](https://developer.paddle.com/sdks
    - Under **Default payment link**, enter: `http://localhost:8000/checkout.html`
    - Click **Save**. (No domain verification or website approval is required in sandbox).
 
-3. **Download Ready-Made Helper File:**
+3. **Download and Prepare Ready-Made Helper File in an Isolated Folder:**
+   - Create a new empty folder on your machine (e.g. `paddle-capture` on your Desktop).
    - In GitHub, navigate to [`docs/work-packages/payment-architecture/tools/paddle-sandbox-checkout.html`](tools/paddle-sandbox-checkout.html).
-   - Click **Raw**, then right-click and choose **Save As...** (or press Ctrl+S / Cmd+S) to save it as `checkout.html` in a folder on your computer (e.g. `Downloads` or `Desktop`).
-   - _Important:_ Do not re-type the code in TextEdit or Word to avoid rich-text encoding errors or smart-quote corruption.
-   - Open the downloaded `checkout.html` in a plain text editor, replace `test_YOUR_CLIENT_TOKEN_HERE` with your actual sandbox client token from Step 1, and save.
+   - Click **Raw**, then right-click and choose **Save As...** (or press Ctrl+S / Cmd+S) to save it directly into that new empty folder (`paddle-capture`) as `checkout.html`.
+   - **Editing Instructions:**
+     - **On Mac:** Open `checkout.html` with TextEdit. You **must** switch it to plain text first (**Format** → **Make Plain Text**, or `Cmd + Shift + T`) before saving, so TextEdit does not save rich text.
+     - **On Windows:** Open `checkout.html` with Notepad.
+     - Verify the saved file name is exactly `checkout.html` (make sure it did not become `checkout.html.txt`).
+     - Replace `test_YOUR_CLIENT_TOKEN_HERE` with your actual sandbox client token from Step 1, and save the file.
 
-4. **Start the Local Web Server:**
+4. **Start the Local Web Server Bound Strictly to Localhost:**
    - **On Mac:**
      - Open Terminal (`Cmd + Space`, type `Terminal`, press Enter).
-     - Navigate to the folder containing `checkout.html` (e.g. `cd ~/Downloads`).
-     - Run:
+     - Navigate to the isolated empty folder:
        ```bash
-       python3 -m http.server 8000
+       cd ~/Desktop/paddle-capture
+       ```
+     - Run the server bound to `127.0.0.1` (so it is not exposed to the local network):
+       ```bash
+       python3 -m http.server 8000 --bind 127.0.0.1
        ```
    - **On Windows:**
-     - Open the folder containing `checkout.html` in File Explorer.
+     - Open the isolated empty folder (`paddle-capture` on Desktop) in File Explorer.
      - Hold `Shift` and right-click in an empty space, then select **Open PowerShell window here** (or **Open in Terminal**).
-     - Run:
+     - Run the server bound to `127.0.0.1`:
        ```powershell
-       py -m http.server 8000
+       py -m http.server 8000 --bind 127.0.0.1
        ```
-       _(or `python -m http.server 8000`)_
+       _(or `python -m http.server 8000 --bind 127.0.0.1`)_
    - **What You See When It Works:**
      The terminal will print:
      ```text
-     Serving HTTP on :: port 8000 (http://[::]:8000/) ...
+     Serving HTTP on 127.0.0.1 port 8000 (http://127.0.0.1:8000/) ...
      ```
    - **How to Stop It:**
      When you finish capturing fixtures, press `Ctrl + C` in the Terminal/PowerShell window to shut down the server.
-   - **What to Do If Python Is Missing:**
-     If Terminal reports `python3: command not found` or PowerShell reports `py : The term 'py' is not recognized`, **STOP**. Do NOT install third-party packages or software. Report the missing command to Antigravity, and we will guide you through Option 2 (drag-and-drop hosting).
+   - **What to Do If Python Is Missing or System Prompts Install:**
+     If a system popup asks to install developer tools (e.g. `xcode-select` prompt on Mac) or the Microsoft Store opens (on Windows), or Terminal/PowerShell reports `python3: command not found` / `py: command not found`:
+     Click **Cancel** or **Close** the window immediately. Do **NOT** install developer tools or Microsoft Store packages. Stop and report to Antigravity; **Option 2 (drag-and-drop hosting)** is the immediate fallback.
 
 ---
 
@@ -164,7 +172,7 @@ _Reference: [Paddle Docs — Create transaction](https://developer.paddle.com/bu
 5. Click **Save** or **Create transaction**.
 6. On the transaction summary screen:
    - Copy the transaction ID (`txn_...`) and paste into your local `checkout.html` runner to open the checkout overlay; OR
-   - Click **Checkout link** (or **Copy checkout URL**) to open the checkout page directly.
+   - Click **Checkout link** (or **Copy checkout URL**) (UNVERIFIED: depends on dashboard version; use the runner above as the verified route) to open the checkout page directly.
 7. Complete checkout using the test payment details from Section 4.
 
 ---
