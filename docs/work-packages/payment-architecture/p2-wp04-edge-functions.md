@@ -10,9 +10,13 @@
 
 Rewrite user-facing billing functions on the neutral router.
 
+> [!IMPORTANT]
+> **Missing Amount Guardrail:** The 15 baseline price literals include silent amount fallbacks `?? 499` in legacy payment paths (`fulfillment.ts:239` and `288`, `stripe-adapter.ts:46`, `check-subscription:207`, `verify-menu-purchase:176` and `232`, `create-checkout:185`). **Rule:** Adapters and handlers must raise a typed error when an amount is missing; never default to a price.
+
 ## Tasks
 
 - [ ] `create-checkout`, `manage-subscription`, `get-billing-status` (replaces `check-subscription`), `get-payment-status`, `get-purchase-receipt`, `sync-catalog` (Stripe), `delete-account` update.
+- [ ] Replace silent `?? 499` amount fallbacks with explicit typed error validation.
 - [ ] Keep old function names deployed until P2-WP06 is published; delete them in a follow-up after the window.
 - [ ] Preserve existing rate limits, opaque error references and the origin allowlist.
 

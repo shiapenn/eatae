@@ -14,11 +14,14 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 
 > [!IMPORTANT]
 > **Notes for adapter authors:** See [Adapter mapping rules in docs/contracts/payment-adapter.md](../../contracts/payment-adapter.md#adapter-mapping-rules-provisional-until-the-p1-wp06-freeze) for database-aligned mapping requirements (including `payment.amountCents` carrying the refunded amount on `payment.refunded`, customer linkage rules, and period date conditions).
+>
+> **Missing Amount Guardrail:** The 15 baseline price literals include silent amount fallbacks `?? 499` in legacy payment paths (`fulfillment.ts:239` and `288`, `stripe-adapter.ts:46`, `check-subscription:207`, `verify-menu-purchase:176` and `232`, `create-checkout:185`). **Rule:** Adapters and handlers must raise a typed error when an amount is missing; never default to a price.
 
 ## Tasks
 
 - [ ] Webhook mapping (plus subscription dispute), checkout, upgrade/downgrade with existing proration rules, cancel, resume, portal links, receipts, reconcile.
 - [ ] Replace email-based customer lookup with `payment_customers`.
+- [ ] Eliminate silent `?? 499` amount fallbacks by raising typed errors when amount is missing.
 - [ ] Convert the Stripe-shaped suites into recorded-fixture adapter tests (no network, no secrets).
 
 ## Exit gate
