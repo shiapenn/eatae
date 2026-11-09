@@ -12,6 +12,9 @@ Re-express existing Stripe behavior as a `PaymentAdapter` and pass the contract 
 
 Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exported with `PAYMENT_CONTRACT_VERSION` (see P1-WP06 and docs/contracts/payment-adapter.md).
 
+> [!IMPORTANT]
+> **Notes for adapter authors:** See [Adapter mapping rules in docs/contracts/payment-adapter.md](../../contracts/payment-adapter.md#adapter-mapping-rules-provisional-until-the-p1-wp06-freeze) for database-aligned mapping requirements (including `payment.amountCents` carrying the refunded amount on `payment.refunded`, customer linkage rules, and period date conditions).
+
 ## Tasks
 
 - [ ] Webhook mapping (plus subscription dispute), checkout, upgrade/downgrade with existing proration rules, cancel, resume, portal links, receipts, reconcile.
