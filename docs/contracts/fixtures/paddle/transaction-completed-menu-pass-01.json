@@ -1,0 +1,184 @@
+{
+  "data": {
+    "id": "txn_01m6zce8kkjfg40k4km83qh23m",
+    "items": [
+      {
+        "price": {
+          "id": "pri_01m6jmyx4dzt8jm95ddzf49ete",
+          "name": "Menu Pass",
+          "type": "standard",
+          "status": "active",
+          "quantity": {
+            "maximum": 999999,
+            "minimum": 1
+          },
+          "tax_mode": "location",
+          "created_at": "2026-11-04T06:46:50.253Z",
+          "product_id": "pro_01m6jj4090tzjcb8f367qyrxzg",
+          "unit_price": {
+            "amount": "499",
+            "currency_code": "USD"
+          },
+          "updated_at": "2026-11-04T06:46:50.253Z",
+          "custom_data": null,
+          "description": "Unlock any single menu without subscription",
+          "trial_period": null,
+          "billing_cycle": null,
+          "unit_price_overrides": []
+        },
+        "quantity": 1,
+        "proration": null
+      }
+    ],
+    "origin": "web",
+    "status": "completed",
+    "details": {
+      "totals": {
+        "fee": "75",
+        "tax": "45",
+        "total": "499",
+        "credit": "0",
+        "balance": "0",
+        "discount": "0",
+        "earnings": "379",
+        "subtotal": "454",
+        "grand_total": "499",
+        "currency_code": "USD",
+        "grand_total_tax": "45",
+        "credit_to_balance": "0"
+      },
+      "line_items": [
+        {
+          "id": "txnitm_01m6zcgbyypqasz6mz150q10zt",
+          "totals": {
+            "tax": "45",
+            "total": "499",
+            "discount": "0",
+            "subtotal": "454"
+          },
+          "product": {
+            "id": "pro_01m6jj4090tzjcb8f367qyrxzg",
+            "name": "Menu Pass",
+            "type": "standard",
+            "status": "active",
+            "image_url": null,
+            "created_at": "2026-11-04T05:57:11.584Z",
+            "updated_at": "2026-11-04T06:45:51.979Z",
+            "custom_data": null,
+            "description": "Unlock any single menu without subscription",
+            "tax_category": "saas"
+          },
+          "price_id": "pri_01m6jmyx4dzt8jm95ddzf49ete",
+          "quantity": 1,
+          "tax_rate": "0.1",
+          "unit_totals": {
+            "tax": "45",
+            "total": "499",
+            "discount": "0",
+            "subtotal": "454"
+          }
+        }
+      ],
+      "payout_totals": {
+        "fee": "75",
+        "tax": "45",
+        "total": "499",
+        "credit": "0",
+        "balance": "0",
+        "discount": "0",
+        "earnings": "379",
+        "fee_rate": "0.05",
+        "subtotal": "454",
+        "grand_total": "499",
+        "currency_code": "USD",
+        "exchange_rate": "1",
+        "grand_total_tax": "45",
+        "credit_to_balance": "0"
+      },
+      "tax_rates_used": [
+        {
+          "totals": {
+            "tax": "45",
+            "total": "499",
+            "discount": "0",
+            "subtotal": "454"
+          },
+          "tax_rate": "0.1"
+        }
+      ],
+      "adjusted_totals": {
+        "fee": "75",
+        "tax": "45",
+        "total": "499",
+        "earnings": "379",
+        "subtotal": "454",
+        "grand_total": "499",
+        "retained_fee": "0",
+        "currency_code": "USD",
+        "grand_total_tax": "45"
+      },
+      "adjusted_payout_totals": {
+        "fee": "75",
+        "tax": "45",
+        "total": "499",
+        "earnings": "379",
+        "subtotal": "454",
+        "retained_fee": "0",
+        "currency_code": "USD",
+        "exchange_rate": "1",
+        "chargeback_fee": {
+          "amount": "0",
+          "original": null
+        }
+      }
+    },
+    "checkout": {
+      "url": "<HOSTED_CHECKOUT_URL>"
+    },
+    "payments": [
+      {
+        "amount": "499",
+        "status": "captured",
+        "created_at": "2026-11-09T05:29:25.035748Z",
+        "error_code": null,
+        "captured_at": "2026-11-09T05:29:27.536029Z",
+        "method_details": {
+          "card": {
+            "type": "visa",
+            "last4": "5556",
+            "expiry_year": 2030,
+            "expiry_month": 12,
+            "cardholder_name": "Test Buyer"
+          },
+          "type": "card",
+          "paypal": null,
+          "south_korea_local_card": null
+        },
+        "payment_method_id": "paymtd_01m6zcgqt54w7dw42pdkn2zq66",
+        "payment_attempt_id": "e02943d6-7bc1-4621-a88c-1e00e9853e58",
+        "stored_payment_method_id": "a677f297-6c4d-40b1-b016-dfad31e46215"
+      }
+    ],
+    "billed_at": "2026-11-09T05:29:27.674473Z",
+    "address_id": "add_01m6zcgbtd9epedkmzqp9z77wc",
+    "created_at": "2026-11-09T05:28:03.989436Z",
+    "invoice_id": "inv_01m6zcgttcamzb19zadbem1da1",
+    "revised_at": null,
+    "updated_at": "2026-11-09T05:29:29.182825023Z",
+    "business_id": null,
+    "custom_data": null,
+    "customer_id": "ctm_01m6z9c3ayrf28phfpkxt9y7gb",
+    "discount_id": null,
+    "receipt_data": null,
+    "currency_code": "USD",
+    "billing_period": null,
+    "invoice_number": "148007-10003",
+    "billing_details": null,
+    "collection_mode": "automatic",
+    "subscription_id": null
+  },
+  "event_id": "evt_01m6zcgvv50azt4ys9cdct4efj",
+  "event_type": "transaction.completed",
+  "occurred_at": "2026-11-09T05:29:29.189804Z",
+  "notification_id": "ntf_01m6zcgw95wf09rs6qdr995f70"
+}

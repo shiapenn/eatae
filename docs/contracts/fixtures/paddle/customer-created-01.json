@@ -1,0 +1,18 @@
+{
+  "data": {
+    "id": "ctm_01m6zg02v2ame1jkanxnv3mhdm",
+    "name": null,
+    "email": "fixture-user@example.test",
+    "locale": "en",
+    "status": "active",
+    "created_at": "2026-11-09T06:30:13.602Z",
+    "updated_at": "2026-11-09T06:30:13.602Z",
+    "custom_data": null,
+    "import_meta": null,
+    "marketing_consent": false
+  },
+  "event_id": "evt_01m6zg02v631mdztvvc00qvw8t",
+  "event_type": "customer.created",
+  "occurred_at": "2026-11-09T06:30:13.606398Z",
+  "notification_id": "ntf_01m6zg0341hqy6bjs4chvcwark"
+}

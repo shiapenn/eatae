@@ -1,0 +1,136 @@
+{
+  "data": {
+    "id": "txn_01m6zfyp44mk5r75kw9wxa8mzz",
+    "items": [
+      {
+        "price": {
+          "id": "pri_01m6jn1q648sj4h0r3shh82ywz",
+          "name": "Monthly subscription",
+          "type": "standard",
+          "status": "active",
+          "quantity": {
+            "maximum": 999999,
+            "minimum": 1
+          },
+          "tax_mode": "location",
+          "created_at": "2026-11-04T06:48:22.468Z",
+          "product_id": "pro_01m6jmvmbrdjwpdwf9vc1nzye1",
+          "unit_price": {
+            "amount": "999",
+            "currency_code": "USD"
+          },
+          "updated_at": "2026-11-04T06:52:19.58819Z",
+          "custom_data": null,
+          "description": "Default",
+          "trial_period": null,
+          "billing_cycle": {
+            "interval": "month",
+            "frequency": 1
+          },
+          "unit_price_overrides": []
+        },
+        "quantity": 1,
+        "proration": null
+      }
+    ],
+    "origin": "web",
+    "status": "draft",
+    "details": {
+      "totals": {
+        "fee": null,
+        "tax": "0",
+        "total": "999",
+        "credit": "0",
+        "balance": "999",
+        "discount": "0",
+        "earnings": null,
+        "subtotal": "999",
+        "grand_total": "999",
+        "currency_code": "USD",
+        "grand_total_tax": "0",
+        "credit_to_balance": "0"
+      },
+      "line_items": [
+        {
+          "id": "txnitm_01m6zfzfefnw8hv8y1s24n7d2a",
+          "totals": {
+            "tax": "0",
+            "total": "999",
+            "discount": "0",
+            "subtotal": "999"
+          },
+          "product": {
+            "id": "pro_01m6jmvmbrdjwpdwf9vc1nzye1",
+            "name": "Home Chef",
+            "type": "standard",
+            "status": "active",
+            "image_url": null,
+            "created_at": "2026-11-04T06:45:02.968Z",
+            "updated_at": "2026-11-04T06:45:02.968Z",
+            "custom_data": null,
+            "description": null,
+            "tax_category": "saas"
+          },
+          "price_id": "pri_01m6jn1q648sj4h0r3shh82ywz",
+          "quantity": 1,
+          "tax_rate": "0",
+          "unit_totals": {
+            "tax": "0",
+            "total": "999",
+            "discount": "0",
+            "subtotal": "999"
+          }
+        }
+      ],
+      "payout_totals": null,
+      "tax_rates_used": [
+        {
+          "totals": {
+            "tax": "0",
+            "total": "999",
+            "discount": "0",
+            "subtotal": "999"
+          },
+          "tax_rate": "0"
+        }
+      ],
+      "adjusted_totals": {
+        "fee": null,
+        "tax": "0",
+        "total": "999",
+        "earnings": null,
+        "subtotal": "999",
+        "grand_total": "999",
+        "retained_fee": "0",
+        "currency_code": "USD",
+        "grand_total_tax": "0"
+      },
+      "adjusted_payout_totals": null
+    },
+    "checkout": {
+      "url": "<HOSTED_CHECKOUT_URL>"
+    },
+    "payments": [],
+    "billed_at": null,
+    "address_id": null,
+    "created_at": "2026-11-09T06:29:27.841776Z",
+    "invoice_id": null,
+    "revised_at": null,
+    "updated_at": "2026-11-09T06:29:53.74597683Z",
+    "business_id": null,
+    "custom_data": null,
+    "customer_id": null,
+    "discount_id": null,
+    "receipt_data": null,
+    "currency_code": "USD",
+    "billing_period": null,
+    "invoice_number": null,
+    "billing_details": null,
+    "collection_mode": "automatic",
+    "subscription_id": null
+  },
+  "event_id": "evt_01m6zfzfes3zta5wb3jrq1qd65",
+  "event_type": "transaction.updated",
+  "occurred_at": "2026-11-09T06:29:53.753666Z",
+  "notification_id": "ntf_01m6zfzft80w1hn01mtqzm39vy"
+}
