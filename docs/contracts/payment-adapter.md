@@ -86,3 +86,68 @@ Adapter authors (for both Stripe re-expression and Paddle) must follow these dat
 - Declared capability names: `checkout`, `webhook`, `refund`, `manage`, `reconcile`.
 - Capabilities and adapter members must match bidirectionally (`AdapterCapabilityMismatchError`).
 - Webhook signature verification and normalization are combined in `WebhookCapability.verifyAndNormalize(rawBody: string, headers: Headers): Promise<NormalizedPaymentEvent[]>`.
+
+## Paddle mapping (draft, fixture-verified)
+
+Derived from the 18 scrubbed captured webhook fixtures under `docs/contracts/fixtures/paddle/` and database invariants in `0038_payment_core_functions.sql` and `0039_payment_operational_functions.sql`:
+
+### 1. Livemode Determination (Plan Risk R7)
+
+- **Source:** Adapter configuration (the environment of its endpoint URL and webhook verification secret).
+- **Rule:** Paddle Billing v2 webhook event JSON envelopes contain zero `livemode`, `environment`, or `sandbox` properties. `livemode` is set explicitly during adapter construction. The unified webhook router uses separate endpoints and secrets per environment so sandbox events can never be ingested with `livemode: true`.
+
+### 2. Event Types & Field Sources
+
+| Paddle Event Type                      | Normalized Type         | Field Sources / Mapping Rules                                                                                                                                                                                                                                                                                                                    | Status     |
+| -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `transaction.completed` (menu_pass)    | `checkout.completed`    | `amountCents` = `data.details.totals.total` (tax-inclusive)<br>`taxCents` = `data.details.totals.tax`<br>`currency` = `data.currency_code`<br>`providerSessionId` = `data.id`<br>`providerPaymentRef` = `data.id`<br>`providerCustomerId` = `data.customer_id`<br>`userId` = `data.custom_data.user_id`<br>`menuId` = `data.custom_data.menu_id` | VERIFIED   |
+| `transaction.completed` (subscription) | `checkout.completed`    | Initial subscription checkout (`origin = "subscription_checkout"` or `"web"`).<br>Maps `providerSubscriptionId = data.subscription_id`                                                                                                                                                                                                           | VERIFIED   |
+| `transaction.completed` (renewal)      | `payment.succeeded`     | Recurring subscription billing cycle charge (`origin = "subscription_recurring"`). Maps renewal charges to `payment.succeeded`                                                                                                                                                                                                                   | UNVERIFIED |
+| `transaction.updated`                  | `unknown`               | State updates prior to completion (e.g. `billed` transition); non-final, maps to `unknown`                                                                                                                                                                                                                                                       | VERIFIED   |
+| `transaction.payment_failed`           | `unknown`               | Non-terminal retry state (`status = "ready"`). Maps to `unknown` to allow user retry without prematurely failing local pending payment                                                                                                                                                                                                           | VERIFIED   |
+| `subscription.created`                 | `subscription.created`  | Initial subscription provisioning                                                                                                                                                                                                                                                                                                                | VERIFIED   |
+| `subscription.activated`               | `subscription.updated`  | State transition to active; maps to `subscription.updated`                                                                                                                                                                                                                                                                                       | VERIFIED   |
+| `subscription.updated`                 | `subscription.updated`  | Plan upgrades, seat changes, and billing cycle changes                                                                                                                                                                                                                                                                                           | VERIFIED   |
+| `subscription.canceled`                | `subscription.canceled` | Immediate cancellation; maps to `subscription.canceled` with `status = "canceled"`                                                                                                                                                                                                                                                               | VERIFIED   |
+| `customer.created`                     | `unknown`               | Standalone customer object creation without checkout context; maps to `unknown`                                                                                                                                                                                                                                                                  | VERIFIED   |
+
+### 3. Adjustment Table by Action and Status
+
+Paddle emits `adjustment.created` and `adjustment.updated` for refunds, chargebacks, and credits:
+
+| Adjustment Action    | Adjustment Status  | Normalized Event Type      | Verification & Behaviour                                                                                                                                                                                                                   |
+| -------------------- | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `refund`             | `approved`         | `payment.refunded`         | **VERIFIED** (`Scenario 10a/10b`). `amountCents` carries the refunded amount (`data.details.totals.total`). `providerPaymentRef` points to original charge `data.transaction_id`. Revokes entitlement and updates `refunded_amount_cents`. |
+| `refund`             | `pending_approval` | `unknown`                  | **VERIFIED** (`adjustment-refund-menu-pass-01.json`). Non-final pending state; ignored until approval.                                                                                                                                     |
+| `refund`             | `rejected`         | `unknown`                  | **VERIFIED** (`README` catalog). Terminal rejection; no financial change.                                                                                                                                                                  |
+| `chargeback`         | Any                | `payment.disputed`         | **UNVERIFIED** (no capture fixture). Maps to `payment.disputed`.                                                                                                                                                                           |
+| `chargeback_warning` | Any                | `payment.disputed`         | **UNVERIFIED** (no capture fixture). Maps to `payment.disputed`.                                                                                                                                                                           |
+| `chargeback_reverse` | Any                | `payment.dispute_resolved` | **UNVERIFIED** (no capture fixture). Maps to `payment.dispute_resolved`.                                                                                                                                                                   |
+| `credit`             | Any                | `unknown`                  | Store credits / balance credits do not mutate payment ledger state.                                                                                                                                                                        |
+
+### 4. Subscription Status Table
+
+| Paddle Status           | Normalized Status | SQL Entitlement Impact (`0038:355–365`)      | Verification      |
+| ----------------------- | ----------------- | -------------------------------------------- | ----------------- |
+| `active`                | `active`          | Active entitlement granted / maintained      | **VERIFIED**      |
+| `trialing`              | `trialing`        | Active entitlement granted / maintained      | **VERIFIED**      |
+| `past_due`              | `past_due`        | Active entitlement maintained (grace period) | **UNVERIFIED**    |
+| `paused`                | `paused`          | Entitlement ended (`0038:364`)               | **VERIFIED**      |
+| `canceled`              | `canceled`        | Entitlement ended (`0038:364`)               | **VERIFIED**      |
+| Unknown / future status | `unknown` event   | No entitlement mutation; never a guess       | Strict validation |
+
+### 5. Tax & Totals
+
+- `amountCents` is mapped from `data.details.totals.total` (tax-inclusive integer cents).
+- `taxCents` is mapped from `data.details.totals.tax` (integer cents).
+- **Example (`Scenario 3` subscription transaction):**
+  - Net subtotal: 999 ($9.99)
+  - Tax: 89 ($0.89)
+  - Gross total: 1088 ($10.88)
+  - Result: `amountCents: 1088`, `taxCents: 89`.
+
+### 6. Partial Refund Semantics & Stale Expiry
+
+- In `0038:404` and `421`, SQL records `refunded_amount_cents = COALESCE(v_amount_cents, amount_cents)`. The column stores the amount of the current refund event, not an accumulated total. Two consecutive partial refunds overwrite each other in `refunded_amount_cents`.
+- In `0038:396–398`, any refund (`payment.refunded`) immediately revokes entitlement (`UPDATE public.entitlements SET status = 'ended' WHERE payment_id = v_existing_payment.id`). Under this locked architectural decision, partial refunds terminate access identically to full refunds.
+- Abandoned pending checkouts that never complete are swept and expired by `public.expire_stale_pending_payments()` in `drizzle/migrations/0039_payment_operational_functions.sql` lines 137–158 (`WHERE status = 'pending' AND created_at < (now() - interval '1 hour')`).
