@@ -6,12 +6,15 @@ import {
   type NormalizedPaymentDetails,
   type NormalizedSubscriptionDetails,
   type IngestPaymentEventParams,
+  type SubscriptionStatus,
+  ALLOWED_SUBSCRIPTION_STATUSES,
   NORMALIZED_EVENT_TYPES,
   SUPPORTED_PAYMENT_PROVIDERS,
 } from "./types.ts";
 import { ValidationError } from "./errors.ts";
 
 export const PAYMENT_CONTRACT_VERSION = 1;
+export { ALLOWED_SUBSCRIPTION_STATUSES, type SubscriptionStatus };
 
 const ISO_4217_REGEX = /^[A-Z]{3}$/;
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -128,6 +131,7 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       if (!currency) {
         throw new ValidationError("checkout.completed requires currency", "payment.currency");
       }
+      // In 0038:253-254, checkout.completed raises unknown_customer (P0002) if v_user_id is NULL when writing payments/entitlements.
       if (!hasCustomerLinkage) {
         throw new ValidationError(
           "checkout.completed requires userId or providerCustomerId for customer association",
@@ -178,6 +182,7 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       if (!currency) {
         throw new ValidationError("payment.succeeded requires currency", "payment.currency");
       }
+      // In 0038:286-287, payment.succeeded raises unknown_customer (P0002) if v_user_id is NULL when recording payment row.
       if (!hasCustomerLinkage) {
         throw new ValidationError(
           "payment.succeeded requires userId or providerCustomerId for customer association",
@@ -212,9 +217,13 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
           "subscription.providerPriceId"
         );
       }
-      if (!status || typeof status !== "string") {
+      if (
+        !status ||
+        typeof status !== "string" ||
+        !ALLOWED_SUBSCRIPTION_STATUSES.includes(status as SubscriptionStatus)
+      ) {
         throw new ValidationError(
-          `${event.type} requires subscription status`,
+          `${event.type} requires valid subscription status (${ALLOWED_SUBSCRIPTION_STATUSES.join(", ")})`,
           "subscription.status"
         );
       }
@@ -224,26 +233,42 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
           "subscription.cancelAtPeriodEnd"
         );
       }
-      if (!currentPeriodStart) {
-        throw new ValidationError(
-          `${event.type} requires currentPeriodStart timestamp`,
-          "subscription.currentPeriodStart"
-        );
-      }
-      validateOccurredAt(currentPeriodStart, "subscription.currentPeriodStart");
-      if (!currentPeriodEnd) {
-        throw new ValidationError(
-          `${event.type} requires currentPeriodEnd timestamp`,
-          "subscription.currentPeriodEnd"
-        );
-      }
-      validateOccurredAt(currentPeriodEnd, "subscription.currentPeriodEnd");
 
-      if (!hasCustomerLinkage) {
-        throw new ValidationError(
-          `${event.type} requires userId or providerCustomerId for customer association`,
-          "userId"
-        );
+      // In 0038:349, unknown_customer is raised only when status IN ('active', 'trialing', 'past_due').
+      // In 0036:109-110, current_period_start and current_period_end are nullable columns;
+      // in 0038:355-357, entitlement starts_at/ends_at are granted only when status IN ('active', 'trialing', 'past_due').
+      const isActiveOrTrialingOrPastDue =
+        status === "active" || status === "trialing" || status === "past_due";
+
+      if (isActiveOrTrialingOrPastDue) {
+        if (!hasCustomerLinkage) {
+          throw new ValidationError(
+            `${event.type} with status '${status}' requires userId or providerCustomerId for customer association (0038:349)`,
+            "userId"
+          );
+        }
+        if (!currentPeriodStart) {
+          throw new ValidationError(
+            `${event.type} with status '${status}' requires currentPeriodStart timestamp`,
+            "subscription.currentPeriodStart"
+          );
+        }
+        validateOccurredAt(currentPeriodStart, "subscription.currentPeriodStart");
+        if (!currentPeriodEnd) {
+          throw new ValidationError(
+            `${event.type} with status '${status}' requires currentPeriodEnd timestamp`,
+            "subscription.currentPeriodEnd"
+          );
+        }
+        validateOccurredAt(currentPeriodEnd, "subscription.currentPeriodEnd");
+      } else {
+        // Optional timestamps when present must still be valid ISO 8601
+        if (currentPeriodStart) {
+          validateOccurredAt(currentPeriodStart, "subscription.currentPeriodStart");
+        }
+        if (currentPeriodEnd) {
+          validateOccurredAt(currentPeriodEnd, "subscription.currentPeriodEnd");
+        }
       }
       break;
     }
@@ -262,19 +287,20 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
       if (!event.payment) {
         throw new ValidationError("payment.refunded requires payment details", "payment");
       }
-      const { providerPaymentRef, providerSessionId, refundedAmountCents, amountCents } =
-        event.payment;
+      const { providerPaymentRef, providerSessionId, amountCents } = event.payment;
       if (!providerPaymentRef && !providerSessionId) {
         throw new ValidationError(
           "payment.refunded requires providerPaymentRef or providerSessionId",
           "payment.providerPaymentRef"
         );
       }
-      const effectiveRefundCents = refundedAmountCents ?? amountCents;
-      if (typeof effectiveRefundCents !== "number" || effectiveRefundCents <= 0) {
+      // In 0038:404 and 0038:421, apply_payment_event sets refunded_amount_cents from v_amount_cents
+      // (extracted from payment.amountCents, NOT refundedAmountCents).
+      // The validator requires amountCents > 0; refundedAmountCents alone is not accepted by SQL.
+      if (typeof amountCents !== "number" || amountCents <= 0) {
         throw new ValidationError(
-          "payment.refunded requires positive refundedAmountCents or amountCents",
-          "payment.refundedAmountCents"
+          "payment.refunded requires payment.amountCents > 0 (SQL apply_payment_event reads amountCents as refunded_amount_cents)",
+          "payment.amountCents"
         );
       }
       break;

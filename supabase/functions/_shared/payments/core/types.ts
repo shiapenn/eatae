@@ -13,6 +13,15 @@ export type Capability = "checkout" | "webhook" | "refund" | "manage" | "reconci
 export type SubscriptionStatus =
   "active" | "trialing" | "past_due" | "paused" | "canceled" | "expired";
 
+export const ALLOWED_SUBSCRIPTION_STATUSES: readonly SubscriptionStatus[] = [
+  "active",
+  "trialing",
+  "past_due",
+  "paused",
+  "canceled",
+  "expired",
+] as const;
+
 /**
  * Event types explicitly handled by database branches in public.apply_payment_event:
  * - checkout.completed (drizzle/migrations/0038_payment_core_functions.sql:215)

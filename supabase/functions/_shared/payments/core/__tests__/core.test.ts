@@ -345,7 +345,8 @@ Deno.test(
       payment: { providerPaymentRef: "in_succ", amountCents: 999, currency: "USD" },
     });
 
-    // (c) subscription.created / updated require status, cancelAtPeriodEnd, start/end timestamps
+    // (c) subscription.created / updated validation rules
+    // Runtime validation of status against ALLOWED_SUBSCRIPTION_STATUSES
     assertThrows(
       () =>
         validateEventPayloadForType({
@@ -354,75 +355,155 @@ Deno.test(
           subscription: {
             providerSubscriptionId: "sub_1",
             providerPriceId: "pri_hc",
-          },
-        }),
-      ValidationError,
-      "subscription.created requires subscription status"
-    );
-    assertThrows(
-      () =>
-        validateEventPayloadForType({
-          ...baseEvent,
-          type: "subscription.created",
-          subscription: {
-            providerSubscriptionId: "sub_1",
-            providerPriceId: "pri_hc",
-            status: "active",
-          },
-        }),
-      ValidationError,
-      "requires cancelAtPeriodEnd boolean"
-    );
-    assertThrows(
-      () =>
-        validateEventPayloadForType({
-          ...baseEvent,
-          type: "subscription.created",
-          subscription: {
-            providerSubscriptionId: "sub_1",
-            providerPriceId: "pri_hc",
-            status: "active",
+            // @ts-expect-error testing invalid status string at runtime
+            status: "invalid_status",
             cancelAtPeriodEnd: false,
           },
         }),
       ValidationError,
-      "requires currentPeriodStart timestamp"
+      "requires valid subscription status"
     );
 
-    validateEventPayloadForType({
-      ...baseEvent,
-      type: "subscription.created",
-      subscription: {
-        providerSubscriptionId: "sub_1",
-        providerPriceId: "pri_hc",
-        status: "active",
-        cancelAtPeriodEnd: false,
-        currentPeriodStart: "2026-11-08T12:00:00.000Z",
-        currentPeriodEnd: "2026-12-08T12:00:00.000Z",
-      },
-    });
+    // Active, trialing, past_due require customer linkage, currentPeriodStart, currentPeriodEnd
+    for (const activeStatus of ["active", "trialing", "past_due"] as const) {
+      // Missing customer linkage
+      assertThrows(
+        () =>
+          validateEventPayloadForType({
+            ...baseEvent,
+            userId: undefined,
+            providerCustomerId: undefined,
+            type: "subscription.created",
+            subscription: {
+              providerSubscriptionId: "sub_1",
+              providerPriceId: "pri_hc",
+              status: activeStatus,
+              cancelAtPeriodEnd: false,
+              currentPeriodStart: "2026-11-08T12:00:00.000Z",
+              currentPeriodEnd: "2026-12-08T12:00:00.000Z",
+            },
+          }),
+        ValidationError,
+        "requires userId or providerCustomerId"
+      );
 
-    // (d) payment.refunded requires refundedAmountCents > 0
+      // Missing currentPeriodStart
+      assertThrows(
+        () =>
+          validateEventPayloadForType({
+            ...baseEvent,
+            type: "subscription.created",
+            subscription: {
+              providerSubscriptionId: "sub_1",
+              providerPriceId: "pri_hc",
+              status: activeStatus,
+              cancelAtPeriodEnd: false,
+              currentPeriodEnd: "2026-12-08T12:00:00.000Z",
+            },
+          }),
+        ValidationError,
+        "requires currentPeriodStart timestamp"
+      );
+
+      // Missing currentPeriodEnd
+      assertThrows(
+        () =>
+          validateEventPayloadForType({
+            ...baseEvent,
+            type: "subscription.updated",
+            subscription: {
+              providerSubscriptionId: "sub_1",
+              providerPriceId: "pri_hc",
+              status: activeStatus,
+              cancelAtPeriodEnd: false,
+              currentPeriodStart: "2026-11-08T12:00:00.000Z",
+            },
+          }),
+        ValidationError,
+        "requires currentPeriodEnd timestamp"
+      );
+
+      // Fully specified active/trialing/past_due passes
+      validateEventPayloadForType({
+        ...baseEvent,
+        type: "subscription.created",
+        subscription: {
+          providerSubscriptionId: "sub_1",
+          providerPriceId: "pri_hc",
+          status: activeStatus,
+          cancelAtPeriodEnd: false,
+          currentPeriodStart: "2026-11-08T12:00:00.000Z",
+          currentPeriodEnd: "2026-12-08T12:00:00.000Z",
+        },
+      });
+    }
+
+    // Canceled, paused, expired do NOT require customer linkage or timestamps (nullable columns in 0036)
+    for (const inactiveStatus of ["canceled", "paused", "expired"] as const) {
+      validateEventPayloadForType({
+        ...baseEvent,
+        userId: undefined,
+        providerCustomerId: undefined,
+        type: "subscription.updated",
+        subscription: {
+          providerSubscriptionId: "sub_inactive",
+          providerPriceId: "pri_hc",
+          status: inactiveStatus,
+          cancelAtPeriodEnd: false,
+        },
+      });
+    }
+
+    // (d) payment.refunded requires amountCents > 0 per SQL (COALESCE(v_amount_cents, amount_cents))
+    // 1. Only refundedAmountCents (fails: SQL reads amountCents, not refundedAmountCents)
     assertThrows(
       () =>
         validateEventPayloadForType({
           ...baseEvent,
           type: "payment.refunded",
-          payment: { providerPaymentRef: "pi_adj", refundedAmountCents: 0 },
+          payment: { providerPaymentRef: "pi_adj", refundedAmountCents: 499 },
         }),
       ValidationError,
-      "payment.refunded requires positive refundedAmountCents or amountCents"
+      "payment.refunded requires payment.amountCents > 0"
     );
+
+    // 2. Only amountCents (succeeds)
     validateEventPayloadForType({
       ...baseEvent,
       type: "payment.refunded",
-      payment: { providerPaymentRef: "pi_adj", refundedAmountCents: 499 },
+      payment: { providerPaymentRef: "pi_adj", amountCents: 499 },
     });
+
+    // 3. Both amountCents and refundedAmountCents (succeeds)
     validateEventPayloadForType({
       ...baseEvent,
       type: "payment.refunded",
-      payment: { providerSessionId: "cs_adj", amountCents: 499 },
+      payment: { providerPaymentRef: "pi_adj", amountCents: 499, refundedAmountCents: 499 },
     });
+
+    // 4. Neither amountCents nor refundedAmountCents (fails)
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          type: "payment.refunded",
+          payment: { providerPaymentRef: "pi_adj" },
+        }),
+      ValidationError,
+      "payment.refunded requires payment.amountCents > 0"
+    );
+
+    // Also fails if amountCents is non-positive
+    assertThrows(
+      () =>
+        validateEventPayloadForType({
+          ...baseEvent,
+          type: "payment.refunded",
+          payment: { providerPaymentRef: "pi_adj", amountCents: 0 },
+        }),
+      ValidationError,
+      "payment.refunded requires payment.amountCents > 0"
+    );
 
     // subscription.canceled requires subId
     validateEventPayloadForType({
