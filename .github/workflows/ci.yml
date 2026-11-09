@@ -156,7 +156,8 @@ jobs:
         run: |
           deno check --no-config \
             supabase/functions/*/index.ts \
-            supabase/functions/_shared/payments/purchase-management-runtime.ts
+            supabase/functions/_shared/payments/purchase-management-runtime.ts \
+            $(find supabase/functions/_shared/payments/core -type f -name '*.ts' | sort)
       - name: Deno test supabase/functions
         run: deno test supabase/functions/
 
