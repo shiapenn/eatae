@@ -12,6 +12,8 @@ Ship the unified webhook: raw body, verify, ingest, apply, fast acknowledge, fol
 
 > [!IMPORTANT]
 > **Paddle Fixtures Prerequisite:** Paddle sandbox fixtures (P0-WP05, at least 10 stored) were deferred at the Phase 0 gate sign-off (8 Nov 2026). They must exist before P2-WP03 deploys the unified `payment-webhook` function. They are not needed for P2-WP01, P2-WP02, or P2-WP04 through P2-WP06 (Stripe re-expression, no Paddle code).
+>
+> **Notes for adapter authors:** See [Adapter mapping rules in docs/contracts/payment-adapter.md](../../contracts/payment-adapter.md#adapter-mapping-rules-provisional-until-the-p1-wp06-freeze) for database-aligned event ingest, customer linkage, and status requirements.
 
 ## Tasks
 

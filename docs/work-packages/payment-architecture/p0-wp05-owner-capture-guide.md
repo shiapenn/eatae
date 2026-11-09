@@ -16,6 +16,9 @@ To build the Paddle adapter and contract tests with exact fidelity, we capture r
 - **Failure Recovery:** If any scenario fails or an event payload cannot be captured, the owner notes the gap in the work package notes, re-attempts the scenario with a fresh test transaction or subscription, and does not proceed to P2-WP03 deployment until all required fixtures are committed and verified.
 - **Strict Security Guardrail:** **Never paste `pdl_ntfset_` (notification webhook secret) or `pdl_sdbx_apikey_` (sandbox API key) values into any agent, document, or chat.**
 
+> [!NOTE]
+> **Notes for adapter authors:** See [Adapter mapping rules in docs/contracts/payment-adapter.md](../../contracts/payment-adapter.md#adapter-mapping-rules-provisional-until-the-p1-wp06-freeze) for normalization invariants governing all fixtures.
+
 ---
 
 ## 2. Infrastructure & Delivery Mechanism (Zero Lovable Actions)

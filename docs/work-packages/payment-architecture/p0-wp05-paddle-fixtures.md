@@ -12,6 +12,8 @@ Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subs
 
 > [!NOTE]
 > **Phase 0 Gate Status & Deferral:** Phase 0 gate signed by the owner and the architect on 8 Nov 2026 with ONE deferral: Paddle sandbox fixtures (0 of at least 10 stored) must exist before P2-WP03 deploys the unified payment-webhook function; they are not needed for P2-WP01, WP02 or WP04 to WP06 (Stripe re-expression, no Paddle code).
+>
+> **Notes for adapter authors:** See [Adapter mapping rules in docs/contracts/payment-adapter.md](../../contracts/payment-adapter.md#adapter-mapping-rules-provisional-until-the-p1-wp06-freeze) for how captured fixture payloads must map into normalized contract structures (including refund amount semantics and customer linkage).
 
 ## Capture & Scrubbing Procedure (Authoritative — Do Not Deploy Anything Until Owner Starts Capture)
 
