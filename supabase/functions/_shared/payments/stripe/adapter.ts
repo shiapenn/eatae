@@ -238,7 +238,7 @@ export class StripePaymentAdapter implements PaymentAdapter {
           throw new ValidationError("Missing currency in Stripe invoice.paid event");
         }
         paymentDetails = {
-          providerPaymentRef: (dataObj.payment_intent as string) || (dataObj.id as string) || null,
+          providerPaymentRef: this.extractInvoicePaymentRef(dataObj),
           providerSubscriptionId:
             typeof dataObj.subscription === "string" ? dataObj.subscription : null,
           amountCents: amountVal,
@@ -293,8 +293,16 @@ export class StripePaymentAdapter implements PaymentAdapter {
         ? refunds.reduce((a, b) => ((b.created ?? 0) > (a.created ?? 0) ? b : a))
         : null;
 
+      const chargePaymentIntent =
+        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
+          ? dataObj.payment_intent
+          : null;
+      const chargeId = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
+      const invoiceRef =
+        typeof dataObj.invoice === "string" && dataObj.invoice ? dataObj.invoice : null;
+
       paymentDetails = {
-        providerPaymentRef: typeof dataObj.id === "string" ? dataObj.id : null,
+        providerPaymentRef: chargePaymentIntent || chargeId || invoiceRef || null,
         amountCents: dataObj.amount_refunded,
         refundedAmountCents: dataObj.amount_refunded,
         refundId: latestRefund?.id || null,
@@ -305,8 +313,16 @@ export class StripePaymentAdapter implements PaymentAdapter {
     } else if (rawType === "charge.dispute.created") {
       normalizedType = "payment.disputed";
       const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
+      const disputePi =
+        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
+          ? dataObj.payment_intent
+          : null;
+      const disputeCharge =
+        (typeof dataObj.charge === "string" && dataObj.charge) ||
+        (typeof dataObj.id === "string" && dataObj.id) ||
+        null;
       paymentDetails = {
-        providerPaymentRef: (dataObj.charge as string) || (dataObj.id as string) || null,
+        providerPaymentRef: disputePi || disputeCharge || null,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
         reason: typeof dataObj.reason === "string" ? dataObj.reason : null,
@@ -315,8 +331,16 @@ export class StripePaymentAdapter implements PaymentAdapter {
       // Record-only in SQL (drizzle/migrations/0038_payment_core_functions.sql:496)
       normalizedType = "payment.dispute_resolved";
       const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
+      const disputePi =
+        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
+          ? dataObj.payment_intent
+          : null;
+      const disputeCharge =
+        (typeof dataObj.charge === "string" && dataObj.charge) ||
+        (typeof dataObj.id === "string" && dataObj.id) ||
+        null;
       paymentDetails = {
-        providerPaymentRef: (dataObj.charge as string) || (dataObj.id as string) || null,
+        providerPaymentRef: disputePi || disputeCharge || null,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
       };
@@ -359,6 +383,53 @@ export class StripePaymentAdapter implements PaymentAdapter {
       amountCents: obj.amount_total,
       currency: obj.currency.toUpperCase(),
     };
+  }
+
+  private extractInvoicePaymentRef(dataObj: Record<string, unknown>): string | null {
+    // 1. Basil invoice.payments list (multiple/partial payments model)
+    const payments = dataObj.payments as { data?: Array<Record<string, unknown>> } | null;
+    if (payments?.data && Array.isArray(payments.data) && payments.data.length > 0) {
+      const firstPayment = payments.data[0];
+      if (typeof firstPayment.payment_intent === "string" && firstPayment.payment_intent) {
+        return firstPayment.payment_intent;
+      }
+      if (firstPayment.payment && typeof firstPayment.payment === "object") {
+        const inner = firstPayment.payment as Record<string, unknown>;
+        if (typeof inner.payment_intent === "string" && inner.payment_intent) {
+          return inner.payment_intent;
+        }
+        if (typeof inner.id === "string" && inner.id) {
+          return inner.id;
+        }
+      }
+      if (typeof firstPayment.payment === "string" && firstPayment.payment) {
+        return firstPayment.payment;
+      }
+      if (typeof firstPayment.charge === "string" && firstPayment.charge) {
+        return firstPayment.charge;
+      }
+    }
+
+    // 2. Direct payment_intent (string or expanded object, pre-Basil fallback)
+    if (typeof dataObj.payment_intent === "string" && dataObj.payment_intent) {
+      return dataObj.payment_intent;
+    }
+    if (dataObj.payment_intent && typeof dataObj.payment_intent === "object") {
+      const pi = (dataObj.payment_intent as { id?: string }).id;
+      if (typeof pi === "string" && pi) return pi;
+    }
+
+    // 3. Direct charge ID fallback
+    if (typeof dataObj.charge === "string" && dataObj.charge) {
+      return dataObj.charge;
+    }
+
+    // 4. Invoice ID fallback
+    if (typeof dataObj.id === "string" && dataObj.id) {
+      return dataObj.id;
+    }
+
+    return null;
   }
 
   private extractSubscriptionDetails(

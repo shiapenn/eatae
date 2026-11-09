@@ -25,6 +25,7 @@ import {
   SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED,
   SYNTHETIC_SUBSCRIPTION_DELETED,
   SYNTHETIC_CHARGE_REFUNDED,
+  SYNTHETIC_CHARGE_REFUNDED_RENEWAL,
   SYNTHETIC_CHARGE_DISPUTE_CLOSED,
 } from "./synthetic-fixtures.ts";
 
@@ -326,5 +327,28 @@ Deno.test(
       ValidationError,
       "must be a valid UUID string"
     );
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: invoice.paid (renewal) then charge.refunded for the same payment reference the same provider_payment_ref",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    const invHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID);
+    const invEvts = await adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, invHeaders);
+    assertEquals(invEvts[0].type, "payment.succeeded");
+    assertEquals(invEvts[0].payment?.providerPaymentRef, "pi_synthetic_002");
+
+    const refHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED_RENEWAL);
+    const refEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_REFUNDED_RENEWAL,
+      refHeaders
+    );
+    assertEquals(refEvts[0].type, "payment.refunded");
+    assertEquals(refEvts[0].payment?.providerPaymentRef, "pi_synthetic_002");
+
+    // Both events share the identical provider_payment_ref to allow SQL refund matching
+    assertEquals(invEvts[0].payment?.providerPaymentRef, refEvts[0].payment?.providerPaymentRef);
   }
 );

@@ -74,6 +74,7 @@ export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID = JSON.stringify({
 });
 
 // SYNTHETIC FIXTURE: invoice.paid for renewal (billing_reason=subscription_cycle, maps to payment.succeeded)
+// Reflects Basil multi-payment list (payments.data[0]) with payment_intent
 export const SYNTHETIC_INVOICE_PAID = JSON.stringify({
   id: "evt_synthetic_inv_paid_003",
   object: "event",
@@ -86,11 +87,22 @@ export const SYNTHETIC_INVOICE_PAID = JSON.stringify({
       object: "invoice",
       customer: "cus_synthetic_001",
       subscription: "sub_synthetic_001",
-      payment_intent: "pi_synthetic_002",
       billing_reason: "subscription_cycle",
       amount_paid: 1088,
       currency: "usd",
       hosted_invoice_url: "https://invoice.stripe.com/synthetic_receipt",
+      payments: {
+        object: "list",
+        data: [
+          {
+            id: "py_synthetic_002",
+            payment: {
+              id: "pi_synthetic_002",
+              payment_intent: "pi_synthetic_002",
+            },
+          },
+        ],
+      },
       metadata: {
         userId: "00000000-0000-0000-0000-000000000001",
       },
@@ -299,6 +311,7 @@ export const SYNTHETIC_CHARGE_REFUNDED = JSON.stringify({
     object: {
       id: "ch_synthetic_001",
       object: "charge",
+      payment_intent: "pi_synthetic_001",
       amount_refunded: 499,
       currency: "usd",
       receipt_url: "https://pay.stripe.com/receipts/synthetic_001",
@@ -306,6 +319,35 @@ export const SYNTHETIC_CHARGE_REFUNDED = JSON.stringify({
         data: [
           {
             id: "re_synthetic_001",
+            reason: "requested_by_customer",
+            created: 1700000000,
+          },
+        ],
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: charge.refunded for renewal invoice (references pi_synthetic_002 matching SYNTHETIC_INVOICE_PAID)
+export const SYNTHETIC_CHARGE_REFUNDED_RENEWAL = JSON.stringify({
+  id: "evt_synthetic_ch_refunded_renewal_008b",
+  object: "event",
+  type: "charge.refunded",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "ch_synthetic_002",
+      object: "charge",
+      payment_intent: "pi_synthetic_002",
+      invoice: "in_synthetic_001",
+      amount_refunded: 1088,
+      currency: "usd",
+      receipt_url: "https://pay.stripe.com/receipts/synthetic_002",
+      refunds: {
+        data: [
+          {
+            id: "re_synthetic_002",
             reason: "requested_by_customer",
             created: 1700000000,
           },
