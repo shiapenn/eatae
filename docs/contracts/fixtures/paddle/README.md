@@ -8,6 +8,21 @@ This directory contains 18 scrubbed real sandbox webhook fixtures captured durin
 - **Scrubbed PII:** All customer email addresses are normalized to `fixture-user@example.test`. All cardholder and customer names are scrubbed to `Test Buyer`. All private hosted checkout URLs are replaced with `<HOSTED_CHECKOUT_URL>`. No real tokens, secrets, or host paths are retained.
 - **Integrity:** All entity IDs (`txn_...`, `sub_...`, `adj_...`, `evt_...`, `ctm_...`), amounts, currencies, line item structures, proration objects, and scheduled change blocks are faithfully preserved.
 
+## Payload Characteristics & Tax
+
+- **Payload Body Only:** Fixtures hold the webhook JSON body only (no `Paddle-Signature` header; signature verification tests sign payloads with a test secret).
+- **Tax Included in Totals:** Tax is included in totals (`details.totals.total` and `totals.total`). For example, in Scenario 3: `1088` total with tax ($10.88 USD) vs `999` subtotal without tax ($9.99 USD), with `89` tax ($0.89 USD).
+
+## Known Gaps (Unverified Scenarios)
+
+The following scenarios were not captured during the initial sandbox run and remain UNVERIFIED:
+
+- **Subscription renewal:** Automated recurring billing charge (event with origin `subscription_recurring`).
+- **Subscription delinquency:** `subscription.past_due` event upon renewal payment failure.
+- **Chargeback adjustments:** `adjustment.created` / `adjustment.updated` for `chargeback`, `chargeback_warning`, and `chargeback_reverse`.
+- **Annual-to-monthly change:** Subscription update switching billing cycle from annual to monthly.
+- **Failed renewal:** Recurring renewal transaction failure.
+
 ## Fixture Catalog
 
 | Fixture File                                              | Scenario              | Category             | Event Type                   | Event ID                         | Description                                                                                                                                                                       |
