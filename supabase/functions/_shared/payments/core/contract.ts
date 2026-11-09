@@ -294,6 +294,7 @@ export function validateEventPayloadForType(event: NormalizedPaymentEvent): void
           "payment.providerPaymentRef"
         );
       }
+      // Note: amountCents is the refunded amount (SQL 404/421); refundedAmountCents alone is not accepted by SQL.
       // In 0038:404 and 0038:421, apply_payment_event sets refunded_amount_cents from v_amount_cents
       // (extracted from payment.amountCents, NOT refundedAmountCents).
       // The validator requires amountCents > 0; refundedAmountCents alone is not accepted by SQL.
