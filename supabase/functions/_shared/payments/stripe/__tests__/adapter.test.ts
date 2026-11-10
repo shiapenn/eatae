@@ -674,3 +674,38 @@ Deno.test("StripePaymentAdapter: customer.subscription.deleted maps correctly", 
   assertEquals(events[0].type, "subscription.canceled");
   assertEquals(events[0].subscription?.status, "canceled");
 });
+
+// E6: a paid subscription checkout session without session.invoice must fail (no silent fallback)
+Deno.test(
+  "StripePaymentAdapter: subscription checkout session without invoice throws ValidationError",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const parsed = JSON.parse(SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION);
+    delete parsed.data.object.invoice;
+    // Present payment_intent too, proving it is NOT used as a fallback reference.
+    parsed.data.object.payment_intent = "pi_synthetic_sub_001";
+    const payload = JSON.stringify(parsed);
+    const headers = await createSignedSyntheticHeader(payload);
+
+    await assertRejects(
+      () => adapter.webhook.verifyAndNormalize(payload, headers),
+      ValidationError,
+      "missing invoice"
+    );
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: one-time checkout session still uses payment_intent as reference",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const headers = await createSignedSyntheticHeader(SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID);
+    const events = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
+      headers
+    );
+    assertEquals(events.length, 1);
+    assertEquals(events[0].type, "checkout.completed");
+    assertEquals(events[0].payment?.providerPaymentRef, "pi_synthetic_onetime_001");
+  }
+);
