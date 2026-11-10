@@ -222,22 +222,22 @@ Before executing any scenarios:
 
 ## 4. Fixture Matrix Summary
 
-| Scenario     | Event Type                      | Target Fixture File (`docs/contracts/fixtures/stripe/`)                       | Citation Status                                             |
-| ------------ | ------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| S1           | `checkout.session.completed`    | `docs/contracts/fixtures/stripe/checkout-session-completed-menu-pass.json`    | VERIFIED (docs.stripe.com/payments/checkout/how-checkout-works) |
-| S1           | `payment_intent.succeeded`      | `docs/contracts/fixtures/stripe/payment-intent-succeeded-menu-pass.json`      | VERIFIED (docs.stripe.com/testing)                          |
-| S1           | `charge.succeeded`              | `docs/contracts/fixtures/stripe/charge-succeeded-menu-pass.json`              | VERIFIED (docs.stripe.com/testing)                          |
-| S2           | `charge.refunded`               | `docs/contracts/fixtures/stripe/charge-refunded-menu-pass.json`               | VERIFIED (docs.stripe.com/refunds)                          |
-| S3           | `checkout.session.completed`    | `docs/contracts/fixtures/stripe/checkout-session-completed-subscription.json` | VERIFIED (docs.stripe.com/billing/subscriptions/overview)   |
-| S3           | `customer.subscription.created` | `docs/contracts/fixtures/stripe/customer-subscription-created-active.json`    | VERIFIED (docs.stripe.com/billing/subscriptions/overview)   |
-| S3           | `invoice.paid`                  | `docs/contracts/fixtures/stripe/invoice-paid-subscription-create.json`        | VERIFIED (docs.stripe.com/billing/subscriptions/overview)   |
-| S3           | `invoice.payment_succeeded`     | `docs/contracts/fixtures/stripe/invoice-payment-succeeded-subscription-create.json` | VERIFIED (docs.stripe.com/billing/subscriptions/overview) |
-| S3           | `charge.succeeded`              | `docs/contracts/fixtures/stripe/charge-succeeded-subscription.json`           | VERIFIED (docs.stripe.com/testing)                          |
-| S4           | `charge.refunded`               | `docs/contracts/fixtures/stripe/charge-refunded-subscription.json`            | VERIFIED (docs.stripe.com/refunds)                          |
-| S5           | `charge.dispute.created`        | `docs/contracts/fixtures/stripe/charge-dispute-created.json`                  | VERIFIED (docs.stripe.com/testing#disputes)                 |
-| S6           | `customer.subscription.deleted` | `docs/contracts/fixtures/stripe/customer-subscription-deleted.json`           | VERIFIED (docs.stripe.com/billing/subscriptions/cancel)     |
-| S7 (opt.)    | `customer.subscription.updated` | `docs/contracts/fixtures/stripe/customer-subscription-updated-upgrade.json`   | VERIFIED (docs.stripe.com/billing/subscriptions/change)     |
-| S7 (opt.)    | `invoice.paid`                  | `docs/contracts/fixtures/stripe/invoice-paid-subscription-update.json`        | VERIFIED (docs.stripe.com/billing/subscriptions/change)     |
-| S8 (opt.)    | `charge.dispute.closed`         | `docs/contracts/fixtures/stripe/charge-dispute-closed-won.json`               | VERIFIED (docs.stripe.com/disputes/responding)              |
+| Scenario  | Event Type                      | Target Fixture File (`docs/contracts/fixtures/stripe/`)                             | Citation Status                                                 |
+| --------- | ------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| S1        | `checkout.session.completed`    | `docs/contracts/fixtures/stripe/checkout-session-completed-menu-pass.json`          | VERIFIED (docs.stripe.com/payments/checkout/how-checkout-works) |
+| S1        | `payment_intent.succeeded`      | `docs/contracts/fixtures/stripe/payment-intent-succeeded-menu-pass.json`            | VERIFIED (docs.stripe.com/testing)                              |
+| S1        | `charge.succeeded`              | `docs/contracts/fixtures/stripe/charge-succeeded-menu-pass.json`                    | VERIFIED (docs.stripe.com/testing)                              |
+| S2        | `charge.refunded`               | `docs/contracts/fixtures/stripe/charge-refunded-menu-pass.json`                     | VERIFIED (docs.stripe.com/refunds)                              |
+| S3        | `checkout.session.completed`    | `docs/contracts/fixtures/stripe/checkout-session-completed-subscription.json`       | VERIFIED (docs.stripe.com/billing/subscriptions/overview)       |
+| S3        | `customer.subscription.created` | `docs/contracts/fixtures/stripe/customer-subscription-created-active.json`          | VERIFIED (docs.stripe.com/billing/subscriptions/overview)       |
+| S3        | `invoice.paid`                  | `docs/contracts/fixtures/stripe/invoice-paid-subscription-create.json`              | VERIFIED (docs.stripe.com/billing/subscriptions/overview)       |
+| S3        | `invoice.payment_succeeded`     | `docs/contracts/fixtures/stripe/invoice-payment-succeeded-subscription-create.json` | VERIFIED (docs.stripe.com/billing/subscriptions/overview)       |
+| S3        | `charge.succeeded`              | `docs/contracts/fixtures/stripe/charge-succeeded-subscription.json`                 | VERIFIED (docs.stripe.com/testing)                              |
+| S4        | `charge.refunded`               | `docs/contracts/fixtures/stripe/charge-refunded-subscription.json`                  | VERIFIED (docs.stripe.com/refunds)                              |
+| S5        | `charge.dispute.created`        | `docs/contracts/fixtures/stripe/charge-dispute-created.json`                        | VERIFIED (docs.stripe.com/testing#disputes)                     |
+| S6        | `customer.subscription.deleted` | `docs/contracts/fixtures/stripe/customer-subscription-deleted.json`                 | VERIFIED (docs.stripe.com/billing/subscriptions/cancel)         |
+| S7 (opt.) | `customer.subscription.updated` | `docs/contracts/fixtures/stripe/customer-subscription-updated-upgrade.json`         | VERIFIED (docs.stripe.com/billing/subscriptions/change)         |
+| S7 (opt.) | `invoice.paid`                  | `docs/contracts/fixtures/stripe/invoice-paid-subscription-update.json`              | VERIFIED (docs.stripe.com/billing/subscriptions/change)         |
+| S8 (opt.) | `charge.dispute.closed`         | `docs/contracts/fixtures/stripe/charge-dispute-closed-won.json`                     | VERIFIED (docs.stripe.com/disputes/responding)                  |
 
 _(Note: App checkout trigger button labels, Workbench visual layout, and Stripe Dashboard subscription/dispute modal labels are marked UNVERIFIED until the owner confirms the exact visual labels on screen.)_

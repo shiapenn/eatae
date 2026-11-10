@@ -603,6 +603,7 @@ Exit gate
 > 5. **Deno check in CI:** Add dedicated `deno check` for edge function entrypoints to CI.
 > 6. **Deployed edge functions sync:** Deployed edge-function code for `create-checkout`, `stripe-webhook` and `purchase-management-runtime` differs from the repo in import and type lines only (Lovable does not deploy on sync).
 > 7. **Missing amount handling:** The 15 baseline price literals include silent amount fallbacks `?? 499` in legacy payment paths (`fulfillment.ts:239` and `288`, `stripe-adapter.ts:46`, `check-subscription:207`, `verify-menu-purchase:176` and `232`, `create-checkout:185`). Rule: adapters and handlers must raise a typed error when an amount is missing; never default to a price.
+> 8. **CI runner and action deprecations:** GitHub runner label migration (`ubuntu-latest` -> Ubuntu 26) and the Node 20 deprecation warning for `actions/cache`; decide before they break CI; no action now.
 
 Tasks
 
@@ -912,6 +913,7 @@ Status shows the owner's choice and date. On 4 Nov 2026 the owner adopted the de
 - Stripe Managed Payments: availability in the operator's country and its technical limits, as reported by secondary sources only.
 - Accounting and tax retention periods, and the individual's own tax duties on payouts. Ask an accountant.
 - Native WeChat Pay and Alipay onboarding requirements for a company outside mainland China.
+- GitHub Actions runner label migration (`ubuntu-latest` -> Ubuntu 26) and the Node 20 deprecation warning for `actions/cache`; decide before they break CI; no action now.
 
 ### 9.5 Glossary
 
