@@ -85,16 +85,6 @@ export class StripePaymentAdapter implements PaymentAdapter {
   }
 
   private async verifySignature(rawBody: string, headers: Headers): Promise<void> {
-    // 1. Contract harness test hook: x-signature
-    const testSig = headers.get("x-signature");
-    if (testSig) {
-      if (testSig !== `sig_${this.options.webhookSecret}`) {
-        throw new SignatureVerificationError("Webhook signature verification failed");
-      }
-      return;
-    }
-
-    // 2. Stripe production signature: stripe-signature header
     const signatureHeader = headers.get("stripe-signature");
     if (!signatureHeader) {
       throw new SignatureVerificationError("Missing Stripe signature header");
@@ -173,14 +163,19 @@ export class StripePaymentAdapter implements PaymentAdapter {
       throw new ValidationError("Missing event id in Stripe webhook payload");
     }
 
+    if (typeof parsed.created !== "number" || isNaN(parsed.created)) {
+      throw new ValidationError("Missing created timestamp in Stripe webhook payload");
+    }
+    const occurredAt = new Date(parsed.created * 1000).toISOString();
+
+    const data = parsed.data as { object?: unknown } | undefined;
+    if (!data || typeof data !== "object" || !data.object || typeof data.object !== "object") {
+      throw new ValidationError("Missing data.object in Stripe webhook payload");
+    }
+    const dataObj = data.object as Record<string, unknown>;
+
     const rawType = typeof parsed.type === "string" ? parsed.type : "";
     const livemode = parsed.livemode === true;
-    const occurredAt =
-      isoFromUnix(parsed.created) ||
-      (typeof parsed.occurred_at === "string" ? parsed.occurred_at : new Date().toISOString());
-
-    const dataObj =
-      (parsed.data as { object?: Record<string, unknown> } | undefined)?.object || parsed;
 
     const metadata = (dataObj.metadata as Record<string, string>) || {};
     const rawUserId =
@@ -237,8 +232,9 @@ export class StripePaymentAdapter implements PaymentAdapter {
         if (typeof dataObj.currency !== "string" || !dataObj.currency) {
           throw new ValidationError("Missing currency in Stripe invoice.paid event");
         }
+        const invoiceRef = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
         paymentDetails = {
-          providerPaymentRef: this.extractInvoicePaymentRef(dataObj),
+          providerPaymentRef: invoiceRef || this.extractInvoicePaymentRef(dataObj),
           providerSubscriptionId:
             typeof dataObj.subscription === "string" ? dataObj.subscription : null,
           amountCents: amountVal,
@@ -257,16 +253,21 @@ export class StripePaymentAdapter implements PaymentAdapter {
       rawType === "customer.subscription.created" ||
       rawType === "customer.subscription.updated"
     ) {
-      const subStatus = typeof dataObj.status === "string" ? dataObj.status : "";
-      if (subStatus === "incomplete") {
-        // Initial payment authorization pending; ignored to prevent false entitlement grant (0038:355)
+      const rawStatus = typeof dataObj.status === "string" ? dataObj.status : "";
+      const mappedStatus = mapStripeSubscriptionStatus(rawStatus);
+      if (rawStatus === "incomplete" || mappedStatus === null) {
+        // Initial payment authorization pending or unrecognized subscription status -> unknown
         normalizedType = "unknown";
       } else {
         normalizedType =
           rawType === "customer.subscription.created"
             ? "subscription.created"
             : "subscription.updated";
-        subscriptionDetails = this.extractSubscriptionDetails(dataObj, providerCustomerId);
+        subscriptionDetails = this.extractSubscriptionDetails(
+          dataObj,
+          providerCustomerId,
+          mappedStatus
+        );
       }
     } else if (rawType === "customer.subscription.deleted") {
       normalizedType = "subscription.canceled";
@@ -293,16 +294,24 @@ export class StripePaymentAdapter implements PaymentAdapter {
         ? refunds.reduce((a, b) => ((b.created ?? 0) > (a.created ?? 0) ? b : a))
         : null;
 
+      const invoiceRef =
+        typeof dataObj.invoice === "string" && dataObj.invoice
+          ? dataObj.invoice
+          : dataObj.invoice && typeof dataObj.invoice === "object"
+            ? ((dataObj.invoice as { id?: string }).id ?? null)
+            : null;
       const chargePaymentIntent =
         typeof dataObj.payment_intent === "string" && dataObj.payment_intent
           ? dataObj.payment_intent
           : null;
       const chargeId = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
-      const invoiceRef =
-        typeof dataObj.invoice === "string" && dataObj.invoice ? dataObj.invoice : null;
+
+      // Unified reference: for subscription charges, invoiceRef (in_...) matches checkout.session.invoice / invoice.id;
+      // for one-time charges, chargePaymentIntent (pi_...) matches checkout.session.payment_intent.
+      const paymentRef = invoiceRef || chargePaymentIntent || chargeId || null;
 
       paymentDetails = {
-        providerPaymentRef: chargePaymentIntent || chargeId || invoiceRef || null,
+        providerPaymentRef: paymentRef,
         amountCents: dataObj.amount_refunded,
         refundedAmountCents: dataObj.amount_refunded,
         refundId: latestRefund?.id || null,
@@ -317,12 +326,18 @@ export class StripePaymentAdapter implements PaymentAdapter {
         typeof dataObj.payment_intent === "string" && dataObj.payment_intent
           ? dataObj.payment_intent
           : null;
+      const invoiceRef =
+        typeof dataObj.invoice === "string" && dataObj.invoice
+          ? dataObj.invoice
+          : dataObj.charge && typeof dataObj.charge === "object"
+            ? (((dataObj.charge as Record<string, unknown>).invoice as string) ?? null)
+            : null;
       const disputeCharge =
         (typeof dataObj.charge === "string" && dataObj.charge) ||
         (typeof dataObj.id === "string" && dataObj.id) ||
         null;
       paymentDetails = {
-        providerPaymentRef: disputePi || disputeCharge || null,
+        providerPaymentRef: disputePi || invoiceRef || disputeCharge || null,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
         reason: typeof dataObj.reason === "string" ? dataObj.reason : null,
@@ -335,12 +350,18 @@ export class StripePaymentAdapter implements PaymentAdapter {
         typeof dataObj.payment_intent === "string" && dataObj.payment_intent
           ? dataObj.payment_intent
           : null;
+      const invoiceRef =
+        typeof dataObj.invoice === "string" && dataObj.invoice
+          ? dataObj.invoice
+          : dataObj.charge && typeof dataObj.charge === "object"
+            ? (((dataObj.charge as Record<string, unknown>).invoice as string) ?? null)
+            : null;
       const disputeCharge =
         (typeof dataObj.charge === "string" && dataObj.charge) ||
         (typeof dataObj.id === "string" && dataObj.id) ||
         null;
       paymentDetails = {
-        providerPaymentRef: disputePi || disputeCharge || null,
+        providerPaymentRef: disputePi || invoiceRef || disputeCharge || null,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
       };
@@ -375,9 +396,27 @@ export class StripePaymentAdapter implements PaymentAdapter {
       throw new ValidationError("Missing currency in Stripe checkout session event");
     }
 
+    const isSubscriptionMode = obj.mode === "subscription" || typeof obj.subscription === "string";
+
+    let providerPaymentRef: string | null = null;
+    if (isSubscriptionMode) {
+      // In Stripe subscription mode, session.invoice holds the initial invoice ID (in_...)
+      const invoiceRef =
+        typeof obj.invoice === "string" && obj.invoice
+          ? obj.invoice
+          : obj.invoice && typeof obj.invoice === "object"
+            ? ((obj.invoice as { id?: string }).id ?? null)
+            : null;
+      providerPaymentRef =
+        invoiceRef || (obj.payment_intent as string) || (obj.id as string) || null;
+    } else {
+      // In one-time payment mode, session.payment_intent holds the PaymentIntent ID (pi_...)
+      providerPaymentRef = (obj.payment_intent as string) || (obj.id as string) || null;
+    }
+
     return {
       providerSessionId: typeof obj.id === "string" ? obj.id : null,
-      providerPaymentRef: (obj.payment_intent as string) || (obj.id as string) || null,
+      providerPaymentRef,
       providerSubscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
       menuId,
       amountCents: obj.amount_total,
@@ -434,7 +473,8 @@ export class StripePaymentAdapter implements PaymentAdapter {
 
   private extractSubscriptionDetails(
     obj: Record<string, unknown>,
-    providerCustomerId: string | null
+    providerCustomerId: string | null,
+    statusOverride?: SubscriptionStatus | null
   ): NormalizedSubscriptionDetails {
     const items = (obj.items as { data?: Array<Record<string, unknown>> } | undefined)?.data;
     const firstItem = items?.[0];
@@ -451,7 +491,8 @@ export class StripePaymentAdapter implements PaymentAdapter {
       providerSubscriptionId: typeof obj.id === "string" ? obj.id : null,
       providerCustomerId,
       providerPriceId,
-      status: mapStripeSubscriptionStatus(obj.status),
+      status:
+        statusOverride !== undefined ? statusOverride : mapStripeSubscriptionStatus(obj.status),
       currentPeriodStart,
       currentPeriodEnd,
       cancelAtPeriodEnd: obj.cancel_at_period_end === true,

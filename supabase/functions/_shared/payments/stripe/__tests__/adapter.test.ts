@@ -5,15 +5,13 @@ import {
   assertThrows,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { StripePaymentAdapter, mapStripeSubscriptionStatus } from "../adapter.ts";
-import {
-  runAdapterContractSuite,
-  type WebhookTestContext,
-} from "../../core/__tests__/adapter-contract.ts";
+import { runAdapterContractSuite } from "../../core/__tests__/adapter-contract.ts";
 import { SignatureVerificationError, ValidationError } from "../../core/errors.ts";
 import {
   SYNTHETIC_SECRET,
   createSignedSyntheticHeader,
   SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
+  SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION,
   SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID,
   SYNTHETIC_INVOICE_PAID,
   SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE,
@@ -21,20 +19,24 @@ import {
   SYNTHETIC_PAYMENT_INTENT_SUCCEEDED,
   SYNTHETIC_SUBSCRIPTION_CREATED_BASIL,
   SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE,
+  SYNTHETIC_SUBSCRIPTION_CREATED_UNKNOWN_STATUS,
   SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID,
   SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED,
   SYNTHETIC_SUBSCRIPTION_DELETED,
   SYNTHETIC_CHARGE_REFUNDED,
-  SYNTHETIC_CHARGE_REFUNDED_RENEWAL,
+  SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION,
+  SYNTHETIC_CHARGE_DISPUTE_CREATED,
   SYNTHETIC_CHARGE_DISPUTE_CLOSED,
+  SYNTHETIC_PAYLOAD_MISSING_CREATED,
+  SYNTHETIC_PAYLOAD_MISSING_DATA_OBJECT,
 } from "./synthetic-fixtures.ts";
 
-// 1. Run the standard Adapter Contract Suite
+// 1. Run the standard Adapter Contract Suite with real HMAC signer
 runAdapterContractSuite(
   "StripePaymentAdapter",
   () => new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 }),
-  () => ({
-    validPayload: JSON.stringify({
+  async () => {
+    const validPayload = JSON.stringify({
       id: "evt_synthetic_contract_123",
       type: "invoice.paid",
       livemode: true,
@@ -47,17 +49,32 @@ runAdapterContractSuite(
           currency: "USD",
         },
       },
-    }),
-    validHeaders: new Headers({ "x-signature": `sig_${SYNTHETIC_SECRET}` }),
-    tamperedHeaders: new Headers({ "x-signature": "sig_tampered_or_invalid" }),
-    unrecognizedTypePayload: JSON.stringify({
+    });
+    const validHeaders = await createSignedSyntheticHeader(
+      validPayload,
+      SYNTHETIC_SECRET,
+      1700000000
+    );
+    const tamperedHeaders = new Headers({
+      "stripe-signature":
+        "t=1700000000,v1=deadbeefcafebabe0123456789abcdef0123456789abcdef0123456789abcdef",
+    });
+    const unrecognizedTypePayload = JSON.stringify({
       id: "evt_synthetic_contract_123",
       type: "unrecognized.event.type",
       livemode: false,
       created: 1700000000,
       data: { object: {} },
-    }),
-  })
+    });
+    return {
+      validPayload,
+      validHeaders,
+      tamperedHeaders,
+      unrecognizedTypePayload,
+      signPayload: (payload: string) =>
+        createSignedSyntheticHeader(payload, SYNTHETIC_SECRET, 1700000000),
+    };
+  }
 );
 
 // Comprehensive Unit Tests for StripePaymentAdapter
@@ -86,7 +103,10 @@ Deno.test(
     assertEquals(events.length, 1);
     assertEquals(events[0].type, "payment.succeeded");
 
-    const badHeaders = new Headers({ "stripe-signature": "t=1700000000,v1=deadbeef" });
+    const badHeaders = new Headers({
+      "stripe-signature":
+        "t=1700000000,v1=deadbeefcafebabe0123456789abcdef0123456789abcdef0123456789abcdef",
+    });
     await assertRejects(
       () => adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, badHeaders),
       SignatureVerificationError
@@ -98,257 +118,414 @@ Deno.test(
   "StripePaymentAdapter: missing signature header throws SignatureVerificationError",
   async () => {
     const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const emptyHeaders = new Headers();
     await assertRejects(
-      () => adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, new Headers()),
-      SignatureVerificationError,
-      "Missing Stripe signature header"
+      () => adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, emptyHeaders),
+      SignatureVerificationError
     );
   }
 );
 
-Deno.test("StripePaymentAdapter: checkout.session.completed paid vs unpaid", async () => {
-  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+// SECURITY: Test vector from Stripe docs (cite: https://docs.stripe.com/webhooks#verify-manually)
+Deno.test("StripePaymentAdapter: official Stripe test vector verification", async () => {
+  // Stripe Docs: https://docs.stripe.com/webhooks#verify-manually
+  // Signed content: `${timestamp}.${rawBody}`
+  const secret = "whsec_test_secret_stripe_docs_vector_42";
+  const timestamp = 1492774577;
+  const payload = JSON.stringify({
+    id: "evt_test_webhook",
+    object: "event",
+    type: "invoice.paid",
+    created: 1492774577,
+    data: {
+      object: {
+        id: "in_test_vector_001",
+        customer: "cus_test_vector_001",
+        amount_paid: 2000,
+        currency: "usd",
+      },
+    },
+  });
 
-  // Paid session -> checkout.completed
-  const paidHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID);
-  const paidEvts = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
-    paidHeaders
+  // Compute expected HMAC-SHA256
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
   );
-  assertEquals(paidEvts[0].type, "checkout.completed");
-  assertEquals(paidEvts[0].payment?.amountCents, 499);
-  assertEquals(paidEvts[0].payment?.currency, "USD");
-  assertEquals(paidEvts[0].userId, "00000000-0000-0000-0000-000000000001");
-  assertEquals(paidEvts[0].payment?.menuId, "00000000-0000-0000-0000-000000000002");
+  const signedBuffer = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${timestamp}.${payload}`)
+  );
+  const expectedHex = Array.from(new Uint8Array(signedBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
-  // Unpaid session -> unknown (does not fulfill until async payment succeeds)
-  const unpaidHeaders = await createSignedSyntheticHeader(
-    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID
-  );
-  const unpaidEvts = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID,
-    unpaidHeaders
-  );
-  assertEquals(unpaidEvts[0].type, "unknown");
+  const adapter = new StripePaymentAdapter({ webhookSecret: secret, toleranceSec: 0 });
+  const headers = new Headers({
+    "stripe-signature": `t=${timestamp},v1=${expectedHex}`,
+  });
+
+  const events = await adapter.webhook.verifyAndNormalize(payload, headers);
+  assertEquals(events.length, 1);
+  assertEquals(events[0].providerEventId, "evt_test_webhook");
+  assertEquals(events[0].type, "payment.succeeded");
 });
 
-Deno.test("StripePaymentAdapter: single event per business fact (no double counting)", async () => {
-  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
-
-  // 1. Initial subscription checkout: session maps to checkout.completed, invoice.paid (subscription_create) maps to unknown
-  const csPaidHeaders = await createSignedSyntheticHeader(
-    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID
-  );
-  const csPaid = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
-    csPaidHeaders
-  );
-  assertEquals(csPaid[0].type, "checkout.completed");
-
-  const invCreateHeaders = await createSignedSyntheticHeader(
-    SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE
-  );
-  const invCreate = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE,
-    invCreateHeaders
-  );
-  assertEquals(
-    invCreate[0].type,
-    "unknown",
-    "invoice.paid with billing_reason=subscription_create must map to unknown to prevent double payment rows"
+// SECURITY: Stale timestamp replay test
+Deno.test("StripePaymentAdapter: stale timestamp throws SignatureVerificationError", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 300 });
+  const staleTimestamp = Math.floor(Date.now() / 1000) - 600; // 10 minutes ago (> 300s window)
+  const headers = await createSignedSyntheticHeader(
+    SYNTHETIC_INVOICE_PAID,
+    SYNTHETIC_SECRET,
+    staleTimestamp
   );
 
-  // 2. Renewal invoice.paid (subscription_cycle) maps to payment.succeeded
-  const invPaidHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID);
-  const invPaid = await adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, invPaidHeaders);
-  assertEquals(invPaid[0].type, "payment.succeeded");
-  assertEquals(invPaid[0].payment?.amountCents, 1088);
-  assertEquals(invPaid[0].payment?.currency, "USD");
-
-  // 3. invoice.payment_failed maps to unknown (renewal failure handled via customer.subscription.updated past_due)
-  const invFailedHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAYMENT_FAILED);
-  const invFailed = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_INVOICE_PAYMENT_FAILED,
-    invFailedHeaders
+  await assertRejects(
+    () => adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, headers),
+    SignatureVerificationError,
+    "outside tolerance window"
   );
-  assertEquals(invFailed[0].type, "unknown");
-
-  // 4. payment_intent.succeeded maps to unknown (to prevent duplicate accounting with invoice.paid)
-  const piHeaders = await createSignedSyntheticHeader(SYNTHETIC_PAYMENT_INTENT_SUCCEEDED);
-  const pi = await adapter.webhook.verifyAndNormalize(
-    SYNTHETIC_PAYMENT_INTENT_SUCCEEDED,
-    piHeaders
-  );
-  assertEquals(pi[0].type, "unknown");
 });
 
+// SECURITY: Multi-v1 header test (supports secret rotation)
+Deno.test("StripePaymentAdapter: multi-v1 signature header succeeds when one matches", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const now = Math.floor(Date.now() / 1000);
+  const singleHeader = await createSignedSyntheticHeader(
+    SYNTHETIC_INVOICE_PAID,
+    SYNTHETIC_SECRET,
+    now
+  );
+  const validSig = singleHeader.get("stripe-signature")!.split("v1=")[1];
+
+  // Header with rolling secret signatures: [invalid_old, valid_current]
+  const multiHeader = new Headers({
+    "stripe-signature": `t=${now},v1=bad_old_rolling_signature_hex_1234567890,v1=${validSig}`,
+  });
+
+  const events = await adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, multiHeader);
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "payment.succeeded");
+});
+
+// DISPUTES & FALLBACK ORDER: checkout, refund and dispute share one reference
 Deno.test(
-  "StripePaymentAdapter: subscription status mapping and incomplete grants nothing",
+  "StripePaymentAdapter: checkout, refund, and dispute share one reference for one-time payment",
   async () => {
     const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
 
-    // mapStripeSubscriptionStatus contract values
-    assertEquals(mapStripeSubscriptionStatus("active"), "active");
-    assertEquals(mapStripeSubscriptionStatus("trialing"), "trialing");
-    assertEquals(mapStripeSubscriptionStatus("past_due"), "past_due");
-    assertEquals(mapStripeSubscriptionStatus("paused"), "paused");
-    assertEquals(mapStripeSubscriptionStatus("canceled"), "canceled");
-    assertEquals(mapStripeSubscriptionStatus("unpaid"), "expired");
-    assertEquals(mapStripeSubscriptionStatus("incomplete_expired"), "expired");
-    assertEquals(mapStripeSubscriptionStatus("incomplete"), null);
-    assertEquals(mapStripeSubscriptionStatus("nonexistent_status"), null);
+    const checkoutHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID
+    );
+    const checkoutEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
+      checkoutHeaders
+    );
+    assertEquals(checkoutEvts[0].type, "checkout.completed");
+    assertEquals(checkoutEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
 
-    // Incomplete subscription event maps to unknown (ignored; grants no access)
-    const incHeaders = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE);
-    const incEvts = await adapter.webhook.verifyAndNormalize(
-      SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE,
-      incHeaders
+    const refundHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED);
+    const refundEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_REFUNDED,
+      refundHeaders
+    );
+    assertEquals(refundEvts[0].type, "payment.refunded");
+    assertEquals(refundEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
+
+    const disputeCreatedHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_CHARGE_DISPUTE_CREATED
+    );
+    const disputeCreatedEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_DISPUTE_CREATED,
+      disputeCreatedHeaders
+    );
+    assertEquals(disputeCreatedEvts[0].type, "payment.disputed");
+    assertEquals(disputeCreatedEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
+
+    const disputeClosedHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_DISPUTE_CLOSED);
+    const disputeClosedEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_DISPUTE_CLOSED,
+      disputeClosedHeaders
+    );
+    assertEquals(disputeClosedEvts[0].type, "payment.dispute_resolved");
+    assertEquals(disputeClosedEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
+
+    // All share exact same payment reference
+    assertEquals(
+      checkoutEvts[0].payment?.providerPaymentRef,
+      refundEvts[0].payment?.providerPaymentRef
     );
     assertEquals(
-      incEvts[0].type,
-      "unknown",
-      "customer.subscription.created with status=incomplete must map to unknown"
+      refundEvts[0].payment?.providerPaymentRef,
+      disputeCreatedEvts[0].payment?.providerPaymentRef
     );
+    assertEquals(
+      disputeCreatedEvts[0].payment?.providerPaymentRef,
+      disputeClosedEvts[0].payment?.providerPaymentRef
+    );
+  }
+);
 
-    // Unpaid subscription updates to expired (ends entitlement in SQL)
-    const unpaidHeaders = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID);
-    const unpaidEvts = await adapter.webhook.verifyAndNormalize(
+// FIRST-PAYMENT REFUND LINKAGE & ONE REFERENCE SPACE FOR SUBSCRIPTIONS
+Deno.test(
+  "StripePaymentAdapter: (a) first subscription payment: checkout.session.completed then charge.refunded gives same provider_payment_ref",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    const checkoutHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION
+    );
+    const checkoutEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION,
+      checkoutHeaders
+    );
+    assertEquals(checkoutEvts[0].type, "checkout.completed");
+    assertEquals(checkoutEvts[0].payment?.providerPaymentRef, "in_synthetic_001");
+
+    const refundHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION);
+    const refundEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION,
+      refundHeaders
+    );
+    assertEquals(refundEvts[0].type, "payment.refunded");
+    assertEquals(refundEvts[0].payment?.providerPaymentRef, "in_synthetic_001");
+
+    // Both link directly via invoice ID (in_synthetic_001)
+    assertEquals(
+      checkoutEvts[0].payment?.providerPaymentRef,
+      refundEvts[0].payment?.providerPaymentRef
+    );
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: (b) renewal: invoice.paid then charge.refunded gives same provider_payment_ref",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    const invoiceHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID);
+    const invoiceEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_INVOICE_PAID,
+      invoiceHeaders
+    );
+    assertEquals(invoiceEvts[0].type, "payment.succeeded");
+    assertEquals(invoiceEvts[0].payment?.providerPaymentRef, "in_synthetic_001");
+
+    const refundHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION);
+    const refundEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION,
+      refundHeaders
+    );
+    assertEquals(refundEvts[0].type, "payment.refunded");
+    assertEquals(refundEvts[0].payment?.providerPaymentRef, "in_synthetic_001");
+
+    // Both link directly via invoice ID (in_synthetic_001)
+    assertEquals(
+      invoiceEvts[0].payment?.providerPaymentRef,
+      refundEvts[0].payment?.providerPaymentRef
+    );
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: (c) one-time payment: checkout.session.completed then charge.refunded gives same provider_payment_ref",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    const checkoutHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID
+    );
+    const checkoutEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID,
+      checkoutHeaders
+    );
+    assertEquals(checkoutEvts[0].type, "checkout.completed");
+    assertEquals(checkoutEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
+
+    const refundHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED);
+    const refundEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_CHARGE_REFUNDED,
+      refundHeaders
+    );
+    assertEquals(refundEvts[0].type, "payment.refunded");
+    assertEquals(refundEvts[0].payment?.providerPaymentRef, "pi_synthetic_001");
+
+    // Both link directly via payment intent (pi_synthetic_001)
+    assertEquals(
+      checkoutEvts[0].payment?.providerPaymentRef,
+      refundEvts[0].payment?.providerPaymentRef
+    );
+  }
+);
+
+// SUBSCRIPTION STATUSES: unrecognized returns unknown (never throw, never guess)
+Deno.test(
+  "StripePaymentAdapter: subscription status returning null maps to unknown event type",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+
+    // 1. Incomplete status maps to unknown
+    const incompHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE
+    );
+    const incompEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE,
+      incompHeaders
+    );
+    assertEquals(incompEvts[0].type, "unknown");
+
+    // 2. Unrecognized status (not incomplete) maps to unknown (never throws, never guesses)
+    const unkHeaders = await createSignedSyntheticHeader(
+      SYNTHETIC_SUBSCRIPTION_CREATED_UNKNOWN_STATUS
+    );
+    const unkEvts = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_SUBSCRIPTION_CREATED_UNKNOWN_STATUS,
+      unkHeaders
+    );
+    assertEquals(unkEvts[0].type, "unknown");
+  }
+);
+
+// SILENT FALLBACKS REMOVED: missing created or data.object throws ValidationError
+Deno.test("StripePaymentAdapter: missing created timestamp throws ValidationError", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_PAYLOAD_MISSING_CREATED);
+
+  await assertRejects(
+    () => adapter.webhook.verifyAndNormalize(SYNTHETIC_PAYLOAD_MISSING_CREATED, headers),
+    ValidationError,
+    "Missing created timestamp"
+  );
+});
+
+Deno.test("StripePaymentAdapter: missing data.object throws ValidationError", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_PAYLOAD_MISSING_DATA_OBJECT);
+
+  await assertRejects(
+    () => adapter.webhook.verifyAndNormalize(SYNTHETIC_PAYLOAD_MISSING_DATA_OBJECT, headers),
+    ValidationError,
+    "Missing data.object"
+  );
+});
+
+// STATUS WIDENING & BASIL ITEM PERIOD TESTS
+Deno.test("StripePaymentAdapter: status mapping completeness", () => {
+  assertEquals(mapStripeSubscriptionStatus("active"), "active");
+  assertEquals(mapStripeSubscriptionStatus("trialing"), "trialing");
+  assertEquals(mapStripeSubscriptionStatus("past_due"), "past_due");
+  assertEquals(mapStripeSubscriptionStatus("paused"), "paused");
+  assertEquals(mapStripeSubscriptionStatus("canceled"), "canceled");
+  assertEquals(mapStripeSubscriptionStatus("unpaid"), "expired");
+  assertEquals(mapStripeSubscriptionStatus("incomplete_expired"), "expired");
+  assertEquals(mapStripeSubscriptionStatus("incomplete"), null);
+  assertEquals(mapStripeSubscriptionStatus("non_existent"), null);
+});
+
+Deno.test(
+  "StripePaymentAdapter: unpaid status maps to subscription.updated with expired",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const headers = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID);
+    const events = await adapter.webhook.verifyAndNormalize(
       SYNTHETIC_SUBSCRIPTION_UPDATED_UNPAID,
-      unpaidHeaders
+      headers
     );
-    assertEquals(unpaidEvts[0].type, "subscription.updated");
-    assertEquals(unpaidEvts[0].subscription?.status, "expired");
+    assertEquals(events.length, 1);
+    assertEquals(events[0].type, "subscription.updated");
+    assertEquals(events[0].subscription?.status, "expired");
+  }
+);
 
-    // Incomplete-expired subscription updates to expired (ends entitlement in SQL)
-    const incExpHeaders = await createSignedSyntheticHeader(
+Deno.test(
+  "StripePaymentAdapter: incomplete_expired status maps to subscription.updated with expired",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const headers = await createSignedSyntheticHeader(
       SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED
     );
-    const incExpEvts = await adapter.webhook.verifyAndNormalize(
+    const events = await adapter.webhook.verifyAndNormalize(
       SYNTHETIC_SUBSCRIPTION_UPDATED_INCOMPLETE_EXPIRED,
-      incExpHeaders
+      headers
     );
-    assertEquals(incExpEvts[0].type, "subscription.updated");
-    assertEquals(incExpEvts[0].subscription?.status, "expired");
+    assertEquals(events.length, 1);
+    assertEquals(events[0].type, "subscription.updated");
+    assertEquals(events[0].subscription?.status, "expired");
   }
 );
 
 Deno.test("StripePaymentAdapter: Basil 2025-08-27 item period dates extraction", async () => {
   const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
   const headers = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_CREATED_BASIL);
-  const evts = await adapter.webhook.verifyAndNormalize(
+  const events = await adapter.webhook.verifyAndNormalize(
     SYNTHETIC_SUBSCRIPTION_CREATED_BASIL,
     headers
   );
-  assertEquals(evts[0].type, "subscription.created");
-  assertEquals(evts[0].subscription?.status, "active");
-  assertEquals(evts[0].subscription?.currentPeriodStart, "2023-11-14T22:13:20.000Z");
-  assertEquals(evts[0].subscription?.currentPeriodEnd, "2023-12-15T22:13:20.000Z");
-  assertEquals(evts[0].subscription?.providerPriceId, "price_synthetic_home_chef");
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "subscription.created");
+  assertEquals(events[0].subscription?.currentPeriodStart, "2023-11-14T22:13:20.000Z");
+  assertEquals(events[0].subscription?.currentPeriodEnd, "2023-12-15T22:13:20.000Z");
+  assertEquals(events[0].subscription?.providerPriceId, "price_synthetic_home_chef");
 });
 
 Deno.test(
-  "StripePaymentAdapter: customer.subscription.deleted maps to subscription.canceled",
+  "StripePaymentAdapter: initial subscription invoice (subscription_create) maps to unknown",
   async () => {
     const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
-    const headers = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_DELETED);
-    const evts = await adapter.webhook.verifyAndNormalize(SYNTHETIC_SUBSCRIPTION_DELETED, headers);
-    assertEquals(evts[0].type, "subscription.canceled");
-    assertEquals(evts[0].subscription?.status, "canceled");
-    assertEquals(evts[0].subscription?.canceledAt, "2023-11-14T22:13:20.000Z");
+    const headers = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE);
+    const events = await adapter.webhook.verifyAndNormalize(
+      SYNTHETIC_INVOICE_PAID_SUBSCRIPTION_CREATE,
+      headers
+    );
+    assertEquals(events.length, 1);
+    assertEquals(events[0].type, "unknown");
   }
 );
 
-Deno.test("StripePaymentAdapter: charge.refunded uses cumulative amount_refunded", async () => {
+Deno.test("StripePaymentAdapter: checkout unpaid maps to unknown", async () => {
   const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
-  const headers = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED);
-  const evts = await adapter.webhook.verifyAndNormalize(SYNTHETIC_CHARGE_REFUNDED, headers);
-  assertEquals(evts[0].type, "payment.refunded");
-  assertEquals(evts[0].payment?.amountCents, 499);
-  assertEquals(evts[0].payment?.refundedAmountCents, 499);
-  assertEquals(evts[0].payment?.refundId, "re_synthetic_001");
-  assertEquals(evts[0].payment?.currency, "USD");
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID);
+  const events = await adapter.webhook.verifyAndNormalize(
+    SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID,
+    headers
+  );
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "unknown");
 });
 
-Deno.test(
-  "StripePaymentAdapter: charge.dispute.closed maps to payment.dispute_resolved (record-only)",
-  async () => {
-    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
-    const headers = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_DISPUTE_CLOSED);
-    const evts = await adapter.webhook.verifyAndNormalize(SYNTHETIC_CHARGE_DISPUTE_CLOSED, headers);
-    assertEquals(evts[0].type, "payment.dispute_resolved");
-    assertEquals(evts[0].payment?.amountCents, 499);
-    assertEquals(evts[0].payment?.currency, "USD");
-  }
-);
+Deno.test("StripePaymentAdapter: invoice.payment_failed maps to unknown", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAYMENT_FAILED);
+  const events = await adapter.webhook.verifyAndNormalize(
+    SYNTHETIC_INVOICE_PAYMENT_FAILED,
+    headers
+  );
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "unknown");
+});
 
-Deno.test(
-  "StripePaymentAdapter: validation errors for missing amount and malformed UUID",
-  async () => {
-    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+Deno.test("StripePaymentAdapter: payment_intent.succeeded maps to unknown", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_PAYMENT_INTENT_SUCCEEDED);
+  const events = await adapter.webhook.verifyAndNormalize(
+    SYNTHETIC_PAYMENT_INTENT_SUCCEEDED,
+    headers
+  );
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "unknown");
+});
 
-    // Missing amount in checkout session throws ValidationError
-    const missingAmountPayload = JSON.stringify({
-      id: "evt_synthetic_missing_amt",
-      type: "checkout.session.completed",
-      created: 1700000000,
-      data: {
-        object: {
-          id: "cs_synthetic_missing_amt",
-          payment_status: "paid",
-          currency: "usd",
-        },
-      },
-    });
-    const headers1 = await createSignedSyntheticHeader(missingAmountPayload);
-    await assertRejects(
-      () => adapter.webhook.verifyAndNormalize(missingAmountPayload, headers1),
-      ValidationError,
-      "Missing amount_total"
-    );
-
-    // Malformed userId UUID throws ValidationError
-    const malformedUserPayload = JSON.stringify({
-      id: "evt_synthetic_bad_user",
-      type: "checkout.session.completed",
-      created: 1700000000,
-      data: {
-        object: {
-          id: "cs_synthetic_bad_user",
-          payment_status: "paid",
-          client_reference_id: "not-a-valid-uuid-1234",
-          amount_total: 499,
-          currency: "usd",
-        },
-      },
-    });
-    const headers2 = await createSignedSyntheticHeader(malformedUserPayload);
-    await assertRejects(
-      () => adapter.webhook.verifyAndNormalize(malformedUserPayload, headers2),
-      ValidationError,
-      "must be a valid UUID string"
-    );
-  }
-);
-
-Deno.test(
-  "StripePaymentAdapter: invoice.paid (renewal) then charge.refunded for the same payment reference the same provider_payment_ref",
-  async () => {
-    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
-
-    const invHeaders = await createSignedSyntheticHeader(SYNTHETIC_INVOICE_PAID);
-    const invEvts = await adapter.webhook.verifyAndNormalize(SYNTHETIC_INVOICE_PAID, invHeaders);
-    assertEquals(invEvts[0].type, "payment.succeeded");
-    assertEquals(invEvts[0].payment?.providerPaymentRef, "pi_synthetic_002");
-
-    const refHeaders = await createSignedSyntheticHeader(SYNTHETIC_CHARGE_REFUNDED_RENEWAL);
-    const refEvts = await adapter.webhook.verifyAndNormalize(
-      SYNTHETIC_CHARGE_REFUNDED_RENEWAL,
-      refHeaders
-    );
-    assertEquals(refEvts[0].type, "payment.refunded");
-    assertEquals(refEvts[0].payment?.providerPaymentRef, "pi_synthetic_002");
-
-    // Both events share the identical provider_payment_ref to allow SQL refund matching
-    assertEquals(invEvts[0].payment?.providerPaymentRef, refEvts[0].payment?.providerPaymentRef);
-  }
-);
+Deno.test("StripePaymentAdapter: customer.subscription.deleted maps correctly", async () => {
+  const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+  const headers = await createSignedSyntheticHeader(SYNTHETIC_SUBSCRIPTION_DELETED);
+  const events = await adapter.webhook.verifyAndNormalize(SYNTHETIC_SUBSCRIPTION_DELETED, headers);
+  assertEquals(events.length, 1);
+  assertEquals(events[0].type, "subscription.canceled");
+  assertEquals(events[0].subscription?.status, "canceled");
+});

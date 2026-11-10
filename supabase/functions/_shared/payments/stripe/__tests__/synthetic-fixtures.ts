@@ -29,7 +29,7 @@ export async function createSignedSyntheticHeader(
   });
 }
 
-// SYNTHETIC FIXTURE: checkout.session.completed with payment_status=paid
+// SYNTHETIC FIXTURE: checkout.session.completed with payment_status=paid (one-time payment, mode=payment)
 export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID = JSON.stringify({
   id: "evt_synthetic_cs_paid_001",
   object: "event",
@@ -40,6 +40,7 @@ export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID = JSON.stringify({
     object: {
       id: "cs_synthetic_test_001",
       object: "checkout.session",
+      mode: "payment",
       payment_status: "paid",
       client_reference_id: "00000000-0000-0000-0000-000000000001",
       customer: "cus_synthetic_001",
@@ -49,6 +50,29 @@ export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID = JSON.stringify({
       metadata: {
         menuId: "00000000-0000-0000-0000-000000000002",
       },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: checkout.session.completed for subscription (mode=subscription, carries session.invoice in_...)
+export const SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION = JSON.stringify({
+  id: "evt_synthetic_cs_sub_001",
+  object: "event",
+  type: "checkout.session.completed",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "cs_synthetic_sub_001",
+      object: "checkout.session",
+      mode: "subscription",
+      payment_status: "paid",
+      client_reference_id: "00000000-0000-0000-0000-000000000001",
+      customer: "cus_synthetic_001",
+      subscription: "sub_synthetic_001",
+      invoice: "in_synthetic_001",
+      amount_total: 1088,
+      currency: "usd",
     },
   },
 });
@@ -74,7 +98,6 @@ export const SYNTHETIC_CHECKOUT_SESSION_COMPLETED_UNPAID = JSON.stringify({
 });
 
 // SYNTHETIC FIXTURE: invoice.paid for renewal (billing_reason=subscription_cycle, maps to payment.succeeded)
-// Reflects Basil multi-payment list (payments.data[0]) with payment_intent
 export const SYNTHETIC_INVOICE_PAID = JSON.stringify({
   id: "evt_synthetic_inv_paid_003",
   object: "event",
@@ -147,6 +170,26 @@ export const SYNTHETIC_SUBSCRIPTION_CREATED_INCOMPLETE = JSON.stringify({
       object: "subscription",
       customer: "cus_synthetic_001",
       status: "incomplete",
+      metadata: {
+        userId: "00000000-0000-0000-0000-000000000001",
+      },
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: customer.subscription.created with unrecognized status (must map to unknown, never throw)
+export const SYNTHETIC_SUBSCRIPTION_CREATED_UNKNOWN_STATUS = JSON.stringify({
+  id: "evt_synthetic_sub_unknown_status_006e",
+  object: "event",
+  type: "customer.subscription.created",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "sub_synthetic_001e",
+      object: "subscription",
+      customer: "cus_synthetic_001",
+      status: "some_unrecognized_future_status",
       metadata: {
         userId: "00000000-0000-0000-0000-000000000001",
       },
@@ -262,7 +305,6 @@ export const SYNTHETIC_SUBSCRIPTION_CREATED_BASIL = JSON.stringify({
       status: "active",
       cancel_at_period_end: false,
       canceled_at: null,
-      // In 2025-08-27.basil, period start/end live on items.data[0]
       items: {
         object: "list",
         data: [
@@ -300,7 +342,7 @@ export const SYNTHETIC_SUBSCRIPTION_DELETED = JSON.stringify({
   },
 });
 
-// SYNTHETIC FIXTURE: charge.refunded
+// SYNTHETIC FIXTURE: charge.refunded (one-time payment, matches pi_synthetic_001)
 export const SYNTHETIC_CHARGE_REFUNDED = JSON.stringify({
   id: "evt_synthetic_ch_refunded_008",
   object: "event",
@@ -328,9 +370,9 @@ export const SYNTHETIC_CHARGE_REFUNDED = JSON.stringify({
   },
 });
 
-// SYNTHETIC FIXTURE: charge.refunded for renewal invoice (references pi_synthetic_002 matching SYNTHETIC_INVOICE_PAID)
-export const SYNTHETIC_CHARGE_REFUNDED_RENEWAL = JSON.stringify({
-  id: "evt_synthetic_ch_refunded_renewal_008b",
+// SYNTHETIC FIXTURE: charge.refunded for subscription payment (carries invoice: in_synthetic_001)
+export const SYNTHETIC_CHARGE_REFUNDED_SUBSCRIPTION = JSON.stringify({
+  id: "evt_synthetic_ch_refunded_sub_008c",
   object: "event",
   type: "charge.refunded",
   livemode: false,
@@ -339,8 +381,8 @@ export const SYNTHETIC_CHARGE_REFUNDED_RENEWAL = JSON.stringify({
     object: {
       id: "ch_synthetic_002",
       object: "charge",
-      payment_intent: "pi_synthetic_002",
       invoice: "in_synthetic_001",
+      payment_intent: "pi_synthetic_002",
       amount_refunded: 1088,
       currency: "usd",
       receipt_url: "https://pay.stripe.com/receipts/synthetic_002",
@@ -357,6 +399,25 @@ export const SYNTHETIC_CHARGE_REFUNDED_RENEWAL = JSON.stringify({
   },
 });
 
+// SYNTHETIC FIXTURE: charge.dispute.created (one-time payment, matches pi_synthetic_001)
+export const SYNTHETIC_CHARGE_DISPUTE_CREATED = JSON.stringify({
+  id: "evt_synthetic_disp_created_009a",
+  object: "event",
+  type: "charge.dispute.created",
+  livemode: false,
+  created: 1700000000,
+  data: {
+    object: {
+      id: "dp_synthetic_001",
+      charge: "ch_synthetic_001",
+      payment_intent: "pi_synthetic_001",
+      amount: 499,
+      currency: "usd",
+      reason: "fraudulent",
+    },
+  },
+});
+
 // SYNTHETIC FIXTURE: charge.dispute.closed (record-only in SQL)
 export const SYNTHETIC_CHARGE_DISPUTE_CLOSED = JSON.stringify({
   id: "evt_synthetic_disp_closed_009",
@@ -368,9 +429,33 @@ export const SYNTHETIC_CHARGE_DISPUTE_CLOSED = JSON.stringify({
     object: {
       id: "dp_synthetic_001",
       charge: "ch_synthetic_001",
+      payment_intent: "pi_synthetic_001",
       amount: 499,
       currency: "usd",
       status: "won",
     },
   },
+});
+
+// SYNTHETIC FIXTURE: missing created timestamp
+export const SYNTHETIC_PAYLOAD_MISSING_CREATED = JSON.stringify({
+  id: "evt_synthetic_no_created_010",
+  object: "event",
+  type: "payment_intent.succeeded",
+  livemode: false,
+  data: {
+    object: {
+      id: "pi_synthetic_no_created",
+    },
+  },
+});
+
+// SYNTHETIC FIXTURE: missing data.object
+export const SYNTHETIC_PAYLOAD_MISSING_DATA_OBJECT = JSON.stringify({
+  id: "evt_synthetic_no_data_obj_011",
+  object: "event",
+  type: "payment_intent.succeeded",
+  livemode: false,
+  created: 1700000000,
+  data: {},
 });
