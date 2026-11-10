@@ -1,43 +1,69 @@
-// Payment Webhook Handler (Spike A - P0-WP03)
-// Proves path-style routing (/functions/v1/payment-webhook/<provider>) and raw-body access.
-// NEVER logs raw payload content; only provider, length, and SHA-256 hash.
+/** ## Modification Guide: pure, injectable HTTP request handler for unified payment-webhook with strict security, path routing, and redaction. */
 
-import { buildCorsHeaders } from "../_shared/cors.ts";
+import {
+  toIngestParams,
+  projectNormalizedPaymentEvent,
+} from "../_shared/payments/core/contract.ts";
+import type { PaymentAdapter, IngestPaymentEventParams } from "../_shared/payments/core/types.ts";
+import {
+  SignatureVerificationError,
+  ValidationError,
+  ProviderLookupError,
+  EnvironmentMismatchError,
+} from "../_shared/payments/core/errors.ts";
 
-export const SPIKE_VERSION = "spike-a-v1";
+export const MAX_BODY_BYTES = 1024 * 1024; // 1 MB cap (HTTP 413)
 
-/**
- * Extracts provider from path or query parameter.
- * Example path: /functions/v1/payment-webhook/paddle -> 'paddle'
- * Example query: /functions/v1/payment-webhook?provider=paddle -> 'paddle'
- */
-export function extractProvider(reqUrl: string): {
+export interface ParsedWebhookRoute {
   provider: string;
-  source: "path" | "query" | "none";
-  pathname: string;
-} {
-  const url = new URL(reqUrl);
-  const segments = url.pathname.split("/").filter(Boolean);
-  const fnIdx = segments.indexOf("payment-webhook");
+  environment: "live" | "sandbox";
+}
 
-  let pathProvider: string | null = null;
-  if (fnIdx !== -1 && segments.length > fnIdx + 1) {
-    pathProvider = segments[fnIdx + 1];
-  }
-
-  const queryProvider = url.searchParams.get("provider");
-
-  if (pathProvider) {
-    return { provider: pathProvider.toLowerCase(), source: "path", pathname: url.pathname };
-  }
-  if (queryProvider) {
-    return { provider: queryProvider.toLowerCase(), source: "query", pathname: url.pathname };
-  }
-  return { provider: "unknown", source: "none", pathname: url.pathname };
+export interface WebhookHandlerDeps {
+  getAdapter: (provider: string, environment: "live" | "sandbox") => PaymentAdapter | null;
+  isRouteEnabled: (provider: string, environment: "live" | "sandbox") => boolean;
+  isSandboxUserAllowlisted: (userId: string | null | undefined) => boolean;
+  ingestEvent: (params: IngestPaymentEventParams) => Promise<{
+    eventId: string;
+    isNew: boolean;
+    eventStatus: string;
+  }>;
+  applyEvent: (eventId: string) => Promise<void>;
+  logger?: {
+    info: (msg: string, meta?: Record<string, unknown>) => void;
+    warn: (msg: string, meta?: Record<string, unknown>) => void;
+    error: (msg: string, meta?: Record<string, unknown>) => void;
+  };
 }
 
 /**
- * Compute SHA-256 hex digest of raw body bytes.
+ * Extracts provider and environment from the URL path.
+ * Paths:
+ *   /payment-webhook/<provider> -> environment: "live"
+ *   /payment-webhook/<provider>-sandbox -> environment: "sandbox"
+ */
+export function parseWebhookPath(reqUrl: string): ParsedWebhookRoute | null {
+  try {
+    const url = new URL(reqUrl);
+    const segments = url.pathname.split("/").filter(Boolean);
+    const fnIdx = segments.indexOf("payment-webhook");
+    if (fnIdx === -1 || fnIdx + 1 >= segments.length) {
+      return null;
+    }
+    const routeSegment = segments[fnIdx + 1].toLowerCase();
+    if (routeSegment.endsWith("-sandbox")) {
+      const provider = routeSegment.slice(0, -"-sandbox".length);
+      if (!provider) return null;
+      return { provider, environment: "sandbox" };
+    }
+    return { provider: routeSegment, environment: "live" };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Computes SHA-256 hex digest for body hashing.
  */
 export async function computeSha256(bytes: Uint8Array): Promise<string> {
   const hashBuffer = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource);
@@ -46,86 +72,251 @@ export async function computeSha256(bytes: Uint8Array): Promise<string> {
     .join("");
 }
 
+function jsonResponse(
+  status: number,
+  body: Record<string, unknown>,
+  extraHeaders?: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      ...(extraHeaders ?? {}),
+    },
+  });
+}
+
 /**
- * Main request handler for payment-webhook.
+ * Pure webhook handler with injected dependencies. Zero platform globals or CORS headers.
  */
-export async function handleWebhookRequest(req: Request): Promise<Response> {
-  const corsHeaders = buildCorsHeaders(req);
-
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  const { provider, source, pathname } = extractProvider(req.url);
-
-  // Health check / GET probe
-  if (req.method === "GET") {
-    return new Response(
-      JSON.stringify({
-        status: "ok",
-        version: SPIKE_VERSION,
-        provider,
-        source,
-        pathname,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
-  }
-
+export async function handleWebhookRequest(
+  req: Request,
+  deps: WebhookHandlerDeps
+): Promise<Response> {
+  // 1. Method check: POST only
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return jsonResponse(405, { error: "method_not_allowed" }, { Allow: "POST" });
+  }
+
+  // 2. Content-Type check: application/json
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return jsonResponse(415, { error: "unsupported_media_type" });
+  }
+
+  // 3. Body size cap: 1 MB
+  const contentLengthHeader = req.headers.get("content-length");
+  if (contentLengthHeader) {
+    const contentLength = parseInt(contentLengthHeader, 10);
+    if (!isNaN(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return jsonResponse(413, { error: "payload_too_large" });
+    }
+  }
+
+  const rawBytes = new Uint8Array(await req.arrayBuffer());
+  if (rawBytes.byteLength > MAX_BODY_BYTES) {
+    return jsonResponse(413, { error: "payload_too_large" });
+  }
+
+  // 4. Path routing
+  const route = parseWebhookPath(req.url);
+  if (!route) {
+    return jsonResponse(404, { error: "route_not_found" });
+  }
+
+  const { provider, environment } = route;
+  const correlationId = crypto.randomUUID();
+  const rawBodyString = new TextDecoder().decode(rawBytes);
+  const bodySha256 = await computeSha256(rawBytes);
+
+  // Redacted operational log: never logs raw payload body, emails, or secrets
+  deps.logger?.info("Webhook request received", {
+    tag: "UNIFIED_WEBHOOK_RECEIVED",
+    correlationId,
+    provider,
+    environment,
+    bodyLength: rawBytes.byteLength,
+    bodySha256,
+  });
+
+  // 5. Feature gating: route enabled check
+  if (!deps.isRouteEnabled(provider, environment)) {
+    deps.logger?.info("Route disabled, acknowledging ignored_disabled", {
+      correlationId,
+      provider,
+      environment,
+    });
+    return jsonResponse(200, { status: "ignored_disabled", provider, environment });
+  }
+
+  // 6. Adapter registration lookup
+  const adapter = deps.getAdapter(provider, environment);
+  if (!adapter || !adapter.webhook) {
+    deps.logger?.info(
+      "Adapter unregistered or lacks webhook capability, acknowledging ignored_disabled",
+      {
+        correlationId,
+        provider,
+        environment,
+        reason: "adapter_unregistered",
+      }
+    );
+    return jsonResponse(200, {
+      status: "ignored_disabled",
+      reason: "adapter_unregistered",
+      provider,
+      environment,
     });
   }
 
+  // 7. Signature verification & normalization
   try {
-    const rawBodyBytes = new Uint8Array(await req.arrayBuffer());
-    const bodySha256 = await computeSha256(rawBodyBytes);
+    const normalizedEvents = await adapter.webhook.verifyAndNormalize(rawBodyString, req.headers);
 
-    // Operational log: logs ONLY provider, source, length, sha256 (never payload content)
-    console.log(
-      JSON.stringify({
-        tag: "SPIKE_A_WEBHOOK_PROBE",
-        version: SPIKE_VERSION,
-        provider,
-        source,
-        pathname,
-        bodyLength: rawBodyBytes.length,
-        bodySha256,
-        receivedAt: new Date().toISOString(),
-      })
-    );
+    if (normalizedEvents.length === 0) {
+      return jsonResponse(200, { status: "ignored_empty" });
+    }
 
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        version: SPIKE_VERSION,
-        provider,
-        source,
-        pathname,
-        bodyLength: rawBodyBytes.length,
-        bodySha256,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const results = [];
+
+    for (const event of normalizedEvents) {
+      // 8. Livemode mismatch check (dedicated EnvironmentMismatchError -> 400)
+      const expectedLivemode = environment === "live";
+      if (typeof event.livemode === "boolean" && event.livemode !== expectedLivemode) {
+        deps.logger?.error("SECURITY ALERT: livemode mismatch detected", {
+          tag: "LIVEMODE_MISMATCH",
+          correlationId,
+          provider,
+          environment,
+          expectedLivemode,
+          actualLivemode: event.livemode,
+        });
+        throw new EnvironmentMismatchError(
+          `Event livemode (${event.livemode}) does not match route environment (${environment})`,
+          expectedLivemode,
+          event.livemode
+        );
       }
-    );
-  } catch (error) {
-    console.error(
-      JSON.stringify({
-        tag: "SPIKE_A_WEBHOOK_ERROR",
-        version: SPIKE_VERSION,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    );
-    return new Response(JSON.stringify({ error: "Internal server error reading body" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+
+      // 9. Unknown event acknowledgement
+      if (event.type === "unknown") {
+        deps.logger?.info("Acknowledging unknown event type", {
+          correlationId,
+          provider,
+          providerEventId: event.providerEventId,
+        });
+        results.push({ status: "ignored_unknown", providerEventId: event.providerEventId });
+        continue;
+      }
+
+      // 10. Paddle sandbox user allowlist check
+      if (provider === "paddle" && environment === "sandbox") {
+        if (!deps.isSandboxUserAllowlisted(event.userId)) {
+          deps.logger?.info("Paddle sandbox user not allowlisted, acknowledging ignored_disabled", {
+            correlationId,
+            provider,
+            userId: event.userId ?? "none",
+          });
+          results.push({
+            status: "ignored_disabled",
+            reason: "user_not_allowlisted",
+            providerEventId: event.providerEventId,
+          });
+          continue;
+        }
+      }
+
+      // 11. Project normalized event and build ingest params
+      const projected = projectNormalizedPaymentEvent(event);
+      let parsedRaw: Record<string, unknown> = {};
+      try {
+        parsedRaw = JSON.parse(rawBodyString);
+      } catch {
+        parsedRaw = { raw: rawBodyString };
+      }
+
+      const ingestParams = toIngestParams(projected, parsedRaw);
+      const ingestResult = await deps.ingestEvent(ingestParams);
+
+      // 12. Duplicate handling & atomic application
+      if (!ingestResult.isNew) {
+        if (ingestResult.eventStatus === "processed") {
+          deps.logger?.info("Duplicate event already processed", {
+            correlationId,
+            eventId: ingestResult.eventId,
+            providerEventId: event.providerEventId,
+          });
+          results.push({ status: "duplicate_processed", eventId: ingestResult.eventId });
+        } else {
+          // Status is 'received' or 'failed' -> re-apply immediately
+          deps.logger?.info("Duplicate event in non-terminal state, re-applying", {
+            correlationId,
+            eventId: ingestResult.eventId,
+            eventStatus: ingestResult.eventStatus,
+            providerEventId: event.providerEventId,
+          });
+          await deps.applyEvent(ingestResult.eventId);
+          results.push({ status: "reapplied", eventId: ingestResult.eventId });
+        }
+      } else {
+        // Newly received event -> apply immediately
+        deps.logger?.info("New event ingested, applying immediately", {
+          correlationId,
+          eventId: ingestResult.eventId,
+          providerEventId: event.providerEventId,
+        });
+        await deps.applyEvent(ingestResult.eventId);
+        results.push({ status: "processed", eventId: ingestResult.eventId });
+      }
+    }
+
+    return jsonResponse(200, {
+      ok: true,
+      correlationId,
+      results,
     });
+  } catch (err) {
+    if (err instanceof SignatureVerificationError) {
+      deps.logger?.warn("Webhook signature verification failed", {
+        correlationId,
+        provider,
+        environment,
+      });
+      return jsonResponse(400, { error: "invalid_signature" });
+    }
+    if (err instanceof EnvironmentMismatchError) {
+      return jsonResponse(400, {
+        error: "environment_mismatch",
+        expectedLivemode: err.expectedLivemode,
+        actualLivemode: err.actualLivemode,
+      });
+    }
+    if (err instanceof ValidationError) {
+      deps.logger?.error("Webhook payload validation error", {
+        correlationId,
+        provider,
+        environment,
+        field: err.field,
+        message: err.message,
+      });
+      return jsonResponse(500, { error: "validation_error" });
+    }
+    if (err instanceof ProviderLookupError) {
+      deps.logger?.error("Provider lookup error during webhook processing", {
+        correlationId,
+        provider,
+        environment,
+        paymentIntentId: err.paymentIntentId,
+        message: err.message,
+      });
+      return jsonResponse(500, { error: "provider_lookup_error" });
+    }
+    deps.logger?.error("Unexpected webhook processing error", {
+      correlationId,
+      provider,
+      environment,
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return jsonResponse(500, { error: "service_unavailable" });
   }
 }
