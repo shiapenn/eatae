@@ -12,21 +12,24 @@ export interface WebhookTestContext {
   validHeaders: Headers;
   tamperedHeaders: Headers;
   unrecognizedTypePayload: string;
+  signPayload?: (payload: string) => Headers | Promise<Headers>;
 }
 
 export function runAdapterContractSuite(
   name: string,
   factory: () => PaymentAdapter | Promise<PaymentAdapter>,
-  contextFactory?: () => WebhookTestContext
+  contextFactory?: () => WebhookTestContext | Promise<WebhookTestContext>
 ) {
-  const getContext = (): WebhookTestContext => {
-    if (contextFactory) return contextFactory();
+  const getContext = async (): Promise<WebhookTestContext> => {
+    if (contextFactory) return await contextFactory();
     return {
       validPayload: JSON.stringify({
         id: "evt_test_fixed_123",
         type: "payment.succeeded",
         livemode: true,
+        created: 1700000000,
         occurred_at: "2026-11-08T12:00:00.000Z",
+        data: { object: {} },
       }),
       validHeaders: new Headers({ "x-signature": "sig_whsec_fake_test_secret_12345" }),
       tamperedHeaders: new Headers({ "x-signature": "sig_tampered_or_invalid" }),
@@ -34,16 +37,25 @@ export function runAdapterContractSuite(
         id: "evt_test_fixed_123",
         type: "unrecognized.event.type",
         livemode: false,
+        created: 1700000000,
         occurred_at: "2026-11-08T12:00:00.000Z",
+        data: { object: {} },
       }),
     };
+  };
+
+  const getHeadersFor = async (ctx: WebhookTestContext, payload: string): Promise<Headers> => {
+    if (ctx.signPayload) {
+      return await ctx.signPayload(payload);
+    }
+    return ctx.validHeaders;
   };
 
   // 1. verifyAndNormalize returns an array
   Deno.test(`[${name}] 1. verifyAndNormalize returns an array`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     const events = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     assertEquals(Array.isArray(events), true, "verifyAndNormalize must return an array");
     assertEquals(events.length > 0, true, "events array must not be empty for valid payload");
@@ -53,7 +65,7 @@ export function runAdapterContractSuite(
   Deno.test(`[${name}] 2. each event passes validateNormalizedPaymentEvent`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     const events = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     for (const event of events) {
       validateNormalizedPaymentEvent(event);
@@ -64,7 +76,7 @@ export function runAdapterContractSuite(
   Deno.test(`[${name}] 3. providerEventId is stable across repeat calls`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     const run1 = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     const run2 = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     assertEquals(run1[0].providerEventId, run2[0].providerEventId);
@@ -74,7 +86,7 @@ export function runAdapterContractSuite(
   Deno.test(`[${name}] 4. the raw body never appears in the projected event`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     const events = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     for (const evt of events) {
       assertEquals(Object.prototype.hasOwnProperty.call(evt, "raw"), false);
@@ -87,7 +99,7 @@ export function runAdapterContractSuite(
   Deno.test(`[${name}] 5. tamper/wrong secret raises SignatureVerificationError`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     await assertRejects(async () => {
       await adapter.webhook!.verifyAndNormalize(ctx.validPayload, ctx.tamperedHeaders);
     }, SignatureVerificationError);
@@ -99,11 +111,9 @@ export function runAdapterContractSuite(
     async () => {
       const adapter = await factory();
       if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-      const ctx = getContext();
-      const events = await adapter.webhook.verifyAndNormalize(
-        ctx.unrecognizedTypePayload,
-        ctx.validHeaders
-      );
+      const ctx = await getContext();
+      const headers = await getHeadersFor(ctx, ctx.unrecognizedTypePayload);
+      const events = await adapter.webhook.verifyAndNormalize(ctx.unrecognizedTypePayload, headers);
       assertEquals(Array.isArray(events), true);
       assertEquals(events[0].type, "unknown");
     }
@@ -117,17 +127,23 @@ export function runAdapterContractSuite(
       id: "evt_live_123",
       type: "payment.succeeded",
       livemode: true,
+      created: 1700000000,
       occurred_at: "2026-11-08T12:00:00.000Z",
+      data: { object: {} },
     });
     const testPayload = JSON.stringify({
       id: "evt_test_123",
       type: "payment.succeeded",
       livemode: false,
+      created: 1700000000,
       occurred_at: "2026-11-08T12:00:00.000Z",
+      data: { object: {} },
     });
-    const ctx = getContext();
-    const liveEvents = await adapter.webhook.verifyAndNormalize(livePayload, ctx.validHeaders);
-    const testEvents = await adapter.webhook.verifyAndNormalize(testPayload, ctx.validHeaders);
+    const ctx = await getContext();
+    const liveHeaders = await getHeadersFor(ctx, livePayload);
+    const testHeaders = await getHeadersFor(ctx, testPayload);
+    const liveEvents = await adapter.webhook.verifyAndNormalize(livePayload, liveHeaders);
+    const testEvents = await adapter.webhook.verifyAndNormalize(testPayload, testHeaders);
     assertEquals(liveEvents[0].livemode, true);
     assertEquals(testEvents[0].livemode, false);
   });
@@ -136,7 +152,7 @@ export function runAdapterContractSuite(
   Deno.test(`[${name}] 8. currency is uppercase`, async () => {
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     const events = await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.validHeaders);
     for (const evt of events) {
       if (evt.payment?.currency) {
@@ -159,7 +175,7 @@ export function runAdapterContractSuite(
     const secretToken = "whsec_fake_test_secret_12345";
     const adapter = await factory();
     if (!adapter.webhook) throw new Error("Adapter lacks webhook capability");
-    const ctx = getContext();
+    const ctx = await getContext();
     try {
       await adapter.webhook.verifyAndNormalize(ctx.validPayload, ctx.tamperedHeaders);
     } catch (err) {
