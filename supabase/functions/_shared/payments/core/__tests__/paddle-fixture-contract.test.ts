@@ -322,18 +322,27 @@ Deno.test("P1-WP06 Probe: 2. Scenario 3 amounts and tax match README (1088 and 8
   validateNormalizedPaymentEvent(evt);
 });
 
-Deno.test("P1-WP06 Probe: 3. Menu pass checkout mapping and contract expression finding", () => {
-  // Test-only context menu UUID enables validateNormalizedPaymentEvent to pass
-  const testMenuId = "00000000-0000-0000-0000-000000000002";
-  const evtWithMenu = mapPaddleFixtureToNormalized(txnCompletedMp, { menuId: testMenuId });
-  assertEquals(evtWithMenu.type, "checkout.completed");
-  assertEquals(evtWithMenu.payment?.amountCents, 499);
-  assertEquals(evtWithMenu.payment?.taxCents, 45);
-  assertEquals(evtWithMenu.payment?.providerPaymentRef, "txn_01m6zce8kkjfg40k4km83qh23m");
-  assertEquals(evtWithMenu.payment?.menuId, testMenuId);
-  validateNormalizedPaymentEvent(evtWithMenu);
+Deno.test("P1-WP06 Probe: 3. Menu pass checkout mapping requires menuId in custom_data", () => {
+  // In production, the server creates the Paddle transaction with custom_data (userId, menuId).
+  // The hosted-checkout capture fixture lacks custom_data, so we inject synthetic custom_data here.
+  const SYNTHETIC_MENU_ID = "00000000-0000-0000-0000-000000000002";
+  const SYNTHETIC_USER_ID = "00000000-0000-0000-0000-000000000001";
+  const evtWithSyntheticCustomData = mapPaddleFixtureToNormalized(txnCompletedMp, {
+    menuId: SYNTHETIC_MENU_ID,
+    userId: SYNTHETIC_USER_ID,
+  });
+  assertEquals(evtWithSyntheticCustomData.type, "checkout.completed");
+  assertEquals(evtWithSyntheticCustomData.payment?.amountCents, 499);
+  assertEquals(evtWithSyntheticCustomData.payment?.taxCents, 45);
+  assertEquals(
+    evtWithSyntheticCustomData.payment?.providerPaymentRef,
+    "txn_01m6zce8kkjfg40k4km83qh23m"
+  );
+  assertEquals(evtWithSyntheticCustomData.payment?.menuId, SYNTHETIC_MENU_ID);
+  assertEquals(evtWithSyntheticCustomData.userId, SYNTHETIC_USER_ID);
+  validateNormalizedPaymentEvent(evtWithSyntheticCustomData);
 
-  // Standalone fixture without menuId: proves contract requirement (reported as finding)
+  // Negative assertion: standalone capture fixture lacking custom_data.menu_id fails contract validation
   const evtRaw = mapPaddleFixtureToNormalized(txnCompletedMp);
   assertThrows(
     () => validateNormalizedPaymentEvent(evtRaw),
