@@ -433,8 +433,16 @@ export class StripePaymentAdapter implements PaymentAdapter {
           : obj.invoice && typeof obj.invoice === "object"
             ? ((obj.invoice as { id?: string }).id ?? null)
             : null;
-      providerPaymentRef =
-        invoiceRef || (obj.payment_intent as string) || (obj.id as string) || null;
+      // A paid subscription session always carries session.invoice. Without it the payment
+      // reference cannot be linked to later invoice.paid / refund / dispute events, so the
+      // event must fail (5xx, provider retries) instead of storing an unlinkable reference.
+      if (!invoiceRef) {
+        throw new ValidationError(
+          "Subscription checkout session is missing invoice; payment reference cannot be linked",
+          "payment.providerPaymentRef"
+        );
+      }
+      providerPaymentRef = invoiceRef;
     } else {
       // In one-time payment mode, session.payment_intent holds the PaymentIntent ID (pi_...)
       providerPaymentRef = (obj.payment_intent as string) || (obj.id as string) || null;
