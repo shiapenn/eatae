@@ -9,7 +9,11 @@ import type {
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
-import { SignatureVerificationError, ValidationError } from "../core/errors.ts";
+import {
+  ProviderLookupError,
+  SignatureVerificationError,
+  ValidationError,
+} from "../core/errors.ts";
 import { validateNormalizedPaymentEvent, validateUuid } from "../core/contract.ts";
 
 function isoFromUnix(value: unknown): string | null {
@@ -58,6 +62,7 @@ export function mapStripeSubscriptionStatus(status: unknown): SubscriptionStatus
 export interface StripeAdapterOptions {
   webhookSecret: string;
   toleranceSec?: number;
+  resolveInvoiceIdForPaymentIntent?: (paymentIntentId: string) => Promise<string | null>;
 }
 
 export class StripePaymentAdapter implements PaymentAdapter {
@@ -145,6 +150,64 @@ export class StripePaymentAdapter implements PaymentAdapter {
     }
   }
 
+  private async resolvePaymentRefForCharge(
+    dataObj: Record<string, unknown>,
+    context: "refund" | "dispute"
+  ): Promise<string | null> {
+    // 1. If payload contains charge.invoice (older Stripe endpoint version / expanded)
+    const invoiceRef =
+      typeof dataObj.invoice === "string" && dataObj.invoice
+        ? dataObj.invoice
+        : dataObj.invoice && typeof dataObj.invoice === "object"
+          ? ((dataObj.invoice as { id?: string }).id ?? null)
+          : dataObj.charge && typeof dataObj.charge === "object"
+            ? (((dataObj.charge as Record<string, unknown>).invoice as string) ?? null)
+            : null;
+    if (invoiceRef) {
+      return invoiceRef;
+    }
+
+    // 2. Extract payment_intent
+    const paymentIntentId =
+      typeof dataObj.payment_intent === "string" && dataObj.payment_intent
+        ? dataObj.payment_intent
+        : dataObj.charge && typeof dataObj.charge === "object"
+          ? (((dataObj.charge as Record<string, unknown>).payment_intent as string) ?? null)
+          : null;
+
+    if (paymentIntentId) {
+      if (!this.options.resolveInvoiceIdForPaymentIntent) {
+        throw new ProviderLookupError(
+          `Missing resolveInvoiceIdForPaymentIntent resolver required to resolve invoice for ${context}`,
+          paymentIntentId
+        );
+      }
+      let resolvedInvoiceId: string | null;
+      try {
+        resolvedInvoiceId = await this.options.resolveInvoiceIdForPaymentIntent(paymentIntentId);
+      } catch (err) {
+        throw new ProviderLookupError(
+          `Failed to resolve invoice ID for PaymentIntent ${paymentIntentId}: ${err instanceof Error ? err.message : String(err)}`,
+          paymentIntentId
+        );
+      }
+
+      if (resolvedInvoiceId) {
+        return resolvedInvoiceId;
+      }
+      // Null return from resolver means no invoice exists (one-time payment)
+      return paymentIntentId;
+    }
+
+    // 3. Fallback to direct charge ID
+    const chargeId =
+      (typeof dataObj.charge === "string" && dataObj.charge) ||
+      (typeof dataObj.id === "string" && dataObj.id) ||
+      null;
+
+    return chargeId;
+  }
+
   private async verifyAndNormalizeInternal(
     rawBody: string,
     headers: Headers
@@ -225,6 +288,10 @@ export class StripePaymentAdapter implements PaymentAdapter {
         normalizedType = "unknown";
       } else {
         normalizedType = "payment.succeeded";
+        const invoiceId = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
+        if (!invoiceId) {
+          throw new ValidationError("Missing invoice.id in Stripe invoice.paid event");
+        }
         const amountVal = dataObj.amount_paid ?? dataObj.amount_total;
         if (typeof amountVal !== "number") {
           throw new ValidationError("Missing amount in Stripe invoice.paid event");
@@ -232,9 +299,8 @@ export class StripePaymentAdapter implements PaymentAdapter {
         if (typeof dataObj.currency !== "string" || !dataObj.currency) {
           throw new ValidationError("Missing currency in Stripe invoice.paid event");
         }
-        const invoiceRef = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
         paymentDetails = {
-          providerPaymentRef: invoiceRef || this.extractInvoicePaymentRef(dataObj),
+          providerPaymentRef: invoiceId,
           providerSubscriptionId:
             typeof dataObj.subscription === "string" ? dataObj.subscription : null,
           amountCents: amountVal,
@@ -294,21 +360,7 @@ export class StripePaymentAdapter implements PaymentAdapter {
         ? refunds.reduce((a, b) => ((b.created ?? 0) > (a.created ?? 0) ? b : a))
         : null;
 
-      const invoiceRef =
-        typeof dataObj.invoice === "string" && dataObj.invoice
-          ? dataObj.invoice
-          : dataObj.invoice && typeof dataObj.invoice === "object"
-            ? ((dataObj.invoice as { id?: string }).id ?? null)
-            : null;
-      const chargePaymentIntent =
-        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
-          ? dataObj.payment_intent
-          : null;
-      const chargeId = typeof dataObj.id === "string" && dataObj.id ? dataObj.id : null;
-
-      // Unified reference: for subscription charges, invoiceRef (in_...) matches checkout.session.invoice / invoice.id;
-      // for one-time charges, chargePaymentIntent (pi_...) matches checkout.session.payment_intent.
-      const paymentRef = invoiceRef || chargePaymentIntent || chargeId || null;
+      const paymentRef = await this.resolvePaymentRefForCharge(dataObj, "refund");
 
       paymentDetails = {
         providerPaymentRef: paymentRef,
@@ -322,22 +374,9 @@ export class StripePaymentAdapter implements PaymentAdapter {
     } else if (rawType === "charge.dispute.created") {
       normalizedType = "payment.disputed";
       const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
-      const disputePi =
-        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
-          ? dataObj.payment_intent
-          : null;
-      const invoiceRef =
-        typeof dataObj.invoice === "string" && dataObj.invoice
-          ? dataObj.invoice
-          : dataObj.charge && typeof dataObj.charge === "object"
-            ? (((dataObj.charge as Record<string, unknown>).invoice as string) ?? null)
-            : null;
-      const disputeCharge =
-        (typeof dataObj.charge === "string" && dataObj.charge) ||
-        (typeof dataObj.id === "string" && dataObj.id) ||
-        null;
+      const paymentRef = await this.resolvePaymentRefForCharge(dataObj, "dispute");
       paymentDetails = {
-        providerPaymentRef: disputePi || invoiceRef || disputeCharge || null,
+        providerPaymentRef: paymentRef,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
         reason: typeof dataObj.reason === "string" ? dataObj.reason : null,
@@ -346,22 +385,9 @@ export class StripePaymentAdapter implements PaymentAdapter {
       // Record-only in SQL (drizzle/migrations/0038_payment_core_functions.sql:496)
       normalizedType = "payment.dispute_resolved";
       const amt = typeof dataObj.amount === "number" ? dataObj.amount : null;
-      const disputePi =
-        typeof dataObj.payment_intent === "string" && dataObj.payment_intent
-          ? dataObj.payment_intent
-          : null;
-      const invoiceRef =
-        typeof dataObj.invoice === "string" && dataObj.invoice
-          ? dataObj.invoice
-          : dataObj.charge && typeof dataObj.charge === "object"
-            ? (((dataObj.charge as Record<string, unknown>).invoice as string) ?? null)
-            : null;
-      const disputeCharge =
-        (typeof dataObj.charge === "string" && dataObj.charge) ||
-        (typeof dataObj.id === "string" && dataObj.id) ||
-        null;
+      const paymentRef = await this.resolvePaymentRefForCharge(dataObj, "dispute");
       paymentDetails = {
-        providerPaymentRef: disputePi || invoiceRef || disputeCharge || null,
+        providerPaymentRef: paymentRef,
         amountCents: amt,
         currency: typeof dataObj.currency === "string" ? dataObj.currency.toUpperCase() : null,
       };
@@ -422,53 +448,6 @@ export class StripePaymentAdapter implements PaymentAdapter {
       amountCents: obj.amount_total,
       currency: obj.currency.toUpperCase(),
     };
-  }
-
-  private extractInvoicePaymentRef(dataObj: Record<string, unknown>): string | null {
-    // 1. Basil invoice.payments list (multiple/partial payments model)
-    const payments = dataObj.payments as { data?: Array<Record<string, unknown>> } | null;
-    if (payments?.data && Array.isArray(payments.data) && payments.data.length > 0) {
-      const firstPayment = payments.data[0];
-      if (typeof firstPayment.payment_intent === "string" && firstPayment.payment_intent) {
-        return firstPayment.payment_intent;
-      }
-      if (firstPayment.payment && typeof firstPayment.payment === "object") {
-        const inner = firstPayment.payment as Record<string, unknown>;
-        if (typeof inner.payment_intent === "string" && inner.payment_intent) {
-          return inner.payment_intent;
-        }
-        if (typeof inner.id === "string" && inner.id) {
-          return inner.id;
-        }
-      }
-      if (typeof firstPayment.payment === "string" && firstPayment.payment) {
-        return firstPayment.payment;
-      }
-      if (typeof firstPayment.charge === "string" && firstPayment.charge) {
-        return firstPayment.charge;
-      }
-    }
-
-    // 2. Direct payment_intent (string or expanded object, pre-Basil fallback)
-    if (typeof dataObj.payment_intent === "string" && dataObj.payment_intent) {
-      return dataObj.payment_intent;
-    }
-    if (dataObj.payment_intent && typeof dataObj.payment_intent === "object") {
-      const pi = (dataObj.payment_intent as { id?: string }).id;
-      if (typeof pi === "string" && pi) return pi;
-    }
-
-    // 3. Direct charge ID fallback
-    if (typeof dataObj.charge === "string" && dataObj.charge) {
-      return dataObj.charge;
-    }
-
-    // 4. Invoice ID fallback
-    if (typeof dataObj.id === "string" && dataObj.id) {
-      return dataObj.id;
-    }
-
-    return null;
   }
 
   private extractSubscriptionDetails(

@@ -18,6 +18,7 @@ import {
   CapabilityNotSupportedError,
   AdapterCapabilityMismatchError,
   SignatureVerificationError,
+  ProviderLookupError,
   generateCorrelationId,
   isValidCorrelationId,
   validateIntegerCents,
@@ -624,6 +625,11 @@ Deno.test("Errors - typed error hierarchy and codes", () => {
   const sigErr = new SignatureVerificationError();
   assertEquals(sigErr instanceof PaymentError, true);
   assertEquals(sigErr.code, "SIGNATURE_VERIFICATION_FAILED");
+
+  const lookupErr = new ProviderLookupError("lookup failed", "pi_test_123");
+  assertEquals(lookupErr instanceof PaymentError, true);
+  assertEquals(lookupErr.code, "PROVIDER_LOOKUP_ERROR");
+  assertEquals(lookupErr.paymentIntentId, "pi_test_123");
 });
 
 // 8. Adapter Registry & Capability Bidirectional Agreement
