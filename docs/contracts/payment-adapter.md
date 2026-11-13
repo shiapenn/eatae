@@ -151,3 +151,61 @@ Paddle emits `adjustment.created` and `adjustment.updated` for refunds, chargeba
 - In `0038:404` and `421`, SQL records `refunded_amount_cents = COALESCE(v_amount_cents, amount_cents)`. The column stores the amount of the current refund event, not an accumulated total. Two consecutive partial refunds overwrite each other in `refunded_amount_cents`.
 - In `0038:396–398`, any refund (`payment.refunded`) immediately revokes entitlement (`UPDATE public.entitlements SET status = 'ended' WHERE payment_id = v_existing_payment.id`). Under this locked architectural decision, partial refunds terminate access identically to full refunds.
 - Abandoned pending checkouts that never complete are swept and expired by `public.expire_stale_pending_payments()` in `drizzle/migrations/0039_payment_operational_functions.sql` lines 137–158 (`WHERE status = 'pending' AND created_at < (now() - interval '1 hour')`).
+
+## Stripe mapping (fixture-verified, `2025-12-15.clover`)
+
+This section specifies the exact mapping between Stripe webhook events (`api_version: "2025-12-15.clover"`, `livemode: false` on Eatae Sandbox) and `NormalizedPaymentEvent`, verified against the 12 captured fixtures and 1 derived renewal fixture in `docs/contracts/fixtures/stripe/`.
+
+### 1. Verified `2025-12-15.clover` Payload Shape Facts
+
+1. **No `invoice` field on `Charge` or `Dispute`:**
+   - Following the Stripe Basil/Clover API lineage removal of `charge.invoice`, neither `charge.refunded` (`charge-refunded-menu-pass.json`, `charge-refunded-subscription.json`) nor `charge.dispute.*` (`charge-dispute-created.json`, `charge-dispute-closed-won.json`) carries an `invoice` property on `data.object`.
+   - Each carries `data.object.payment_intent` (`pi_...`). For subscription charges (`charge-refunded-subscription.json`, `pi_3UbCmzFuRDRxvkau1tQGnoL1`), linking back to the subscription invoice (`in_1UbCmzFuRDRxvkaueSsylCgT`) requires the injected `StripeInvoicePaymentResolver` (`GET /v1/invoice_payments?payment[type]=payment_intent&payment[payment_intent]=pi_...`).
+2. **No top-level `subscription` or `payment_intent` on `Invoice`:**
+   - In `invoice.paid` (`invoice-paid-subscription-create.json`) and `invoice.payment_succeeded` (`invoice-payment-succeeded-subscription-create.json`), `data.object.subscription` and `data.object.payment_intent` are absent.
+   - The subscription ID is nested at `data.object.parent.subscription_details.subscription` (`"sub_1UbCn1FuRDRxvkauakg67tpj"`), and subscription metadata is nested at `data.object.parent.subscription_details.metadata` and `data.object.lines.data[0].metadata`.
+   - Price details on invoice lines are nested at `data.object.lines.data[0].pricing.price_details.price` (`"price_1UXuf9FuRDRxvkauLjVfbNB2"`).
+3. **Item-level billing period bounds on `Subscription`:**
+   - In `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`, `current_period_start` and `current_period_end` live on `data.object.items.data[0]` (`1794546141` and `1797138141`), not at the top level of `data.object`.
+4. **App Checkout Metadata Spellings (snake_case only in this app):**
+   - Menu Pass (`create-menu-checkout`): `session.metadata` carries `{ menu_id, menu_title, product_type: "menu_unlock", user_id }` (snake_case).
+   - Subscription (`create-checkout`): `session.metadata` and `subscription.metadata` carry `{ billing_cycle, tier, user_id }` (snake_case).
+   - `StripePaymentAdapter` accepts both camelCase (`userId`, `menuId`, `billingCycle`) and the app's snake_case (`user_id`, `menu_id`, `billing_cycle`), plus `parent.subscription_details.metadata` and `lines.data[0].metadata` on invoices.
+
+### 2. Reference-Space Rule (`providerPaymentRef`)
+
+- **One-time payments (`mode === "payment"` / Menu Pass):**
+  - `checkout.session.completed` stores `providerPaymentRef = session.payment_intent` (`pi_...`).
+  - `charge.refunded` and `charge.dispute.*` pass `data.object.payment_intent` (`pi_...`) to `StripeInvoicePaymentResolver.resolveInvoiceIdForPaymentIntent(pi_...)`. For a one-time payment, the resolver returns `null`, and `StripePaymentAdapter` falls back to `payment_intent` (`pi_...`), matching the stored one-time payment row.
+- **Subscription payments (`mode === "subscription"`):**
+  - `checkout.session.completed` stores `providerPaymentRef = session.invoice` (`in_...`). If `session.invoice` is missing on a subscription checkout session, `StripePaymentAdapter` throws `ValidationError` (surfacing as HTTP 5xx, never falling back to `payment_intent` or `cs_...`).
+  - Renewal/update `invoice.paid` (`billing_reason !== "subscription_create"`) stores `providerPaymentRef = invoice.id` (`in_...`).
+  - `charge.refunded` and `charge.dispute.*` resolve `data.object.payment_intent` (`pi_...`) through `StripeInvoicePaymentResolver.resolveInvoiceIdForPaymentIntent(pi_...)` -> `in_...`, matching the subscription payment row stored by `checkout.session.completed` or `invoice.paid`. If the resolver throws, `StripePaymentAdapter` propagates `ProviderLookupError` (HTTP 5xx so Stripe retries).
+
+### 3. First-Invoice Rule & Event Mapping Table
+
+- **First-Invoice Rule:** When a new subscription checkout completes, Stripe emits both `checkout.session.completed` (carrying `session.invoice = in_...`) and `invoice.paid` / `invoice.payment_succeeded` with `billing_reason: "subscription_create"`. To prevent duplicate payment rows for the initial billing period, `invoice.paid` with `billing_reason === "subscription_create"` and all `invoice.payment_succeeded` events normalize to `type: "unknown"` (ignored by `0038`). Only `invoice.paid` with `billing_reason !== "subscription_create"` (e.g., `"subscription_cycle"` or `"subscription_update"`) normalizes to `payment.succeeded`.
+
+| Stripe Event Type               | Condition / Filter                                                       | Normalized `type`                             | `providerPaymentRef`                                                                              | Verification Status                                                                   |
+| :------------------------------ | :----------------------------------------------------------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| `checkout.session.completed`    | `mode === "payment"`, `payment_status === "paid"`                        | `checkout.completed` (`kind: "menu_pass"`)    | `session.payment_intent` (`pi_...`)                                                               | **VERIFIED** (`checkout-session-completed-menu-pass.json`)                            |
+| `checkout.session.completed`    | `mode === "subscription"`, `payment_status === "paid"`                   | `checkout.completed` (`kind: "subscription"`) | `session.invoice` (`in_...`; throws `ValidationError` if missing)                                 | **VERIFIED** (`checkout-session-completed-subscription.json`)                         |
+| `invoice.paid`                  | `billing_reason === "subscription_create"`                               | `unknown`                                     | N/A (ignored; initial charge recorded by `checkout.session.completed`)                            | **VERIFIED** (`invoice-paid-subscription-create.json`)                                |
+| `invoice.paid`                  | `billing_reason !== "subscription_create"` (e.g. `"subscription_cycle"`) | `payment.succeeded` (`kind: "subscription"`)  | `invoice.id` (`in_...`), `providerSubscriptionId` from `parent.subscription_details.subscription` | **UNVERIFIED (derived fixture only:** `invoice-paid-subscription-cycle-DERIVED.json`) |
+| `invoice.payment_succeeded`     | Any                                                                      | `unknown`                                     | N/A (duplicate of `invoice.paid`)                                                                 | **VERIFIED** (`invoice-payment-succeeded-subscription-create.json`)                   |
+| `customer.subscription.created` | Any                                                                      | `subscription.created`                        | N/A (`providerSubscriptionId = sub.id`, periods from `items.data[0]`)                             | **VERIFIED** (`customer-subscription-created-active.json`)                            |
+| `customer.subscription.updated` | Upgrade / price change                                                   | `subscription.updated`                        | N/A (`providerSubscriptionId = sub.id`, `priceId` & periods from `items.data[0]`)                 | **VERIFIED** (`customer-subscription-updated-upgrade.json`)                           |
+| `customer.subscription.updated` | `cancel_at_period_end: true`                                             | `subscription.updated`                        | N/A (`cancelAtPeriodEnd: true`, `status: "active"`)                                               | **VERIFIED** (`customer-subscription-updated-cancel-scheduled.json`)                  |
+| `customer.subscription.deleted` | Any                                                                      | `subscription.canceled`                       | N/A (`status: "canceled"`, `endedAt` from `ended_at`/`canceled_at`)                               | **VERIFIED** (`customer-subscription-deleted.json`)                                   |
+| `charge.refunded`               | One-time charge (resolver returns `null`)                                | `payment.refunded`                            | `charge.payment_intent` (`pi_...`), `amountCents = charge.amount_refunded`                        | **VERIFIED** (`charge-refunded-menu-pass.json`)                                       |
+| `charge.refunded`               | Subscription charge (resolver returns `in_...`)                          | `payment.refunded`                            | Resolved `in_...` via `StripeInvoicePaymentResolver`, `amountCents = charge.amount_refunded`      | **VERIFIED** (`charge-refunded-subscription.json`)                                    |
+| `charge.dispute.created`        | Any                                                                      | `payment.disputed`                            | Resolved `in_...` (if subscription) or `dispute.payment_intent` (`pi_...`)                        | **VERIFIED** (`charge-dispute-created.json`)                                          |
+| `charge.dispute.closed`         | `status === "won"`                                                       | `payment.dispute_resolved`                    | Resolved `in_...` (if subscription) or `dispute.payment_intent` (`pi_...`)                        | **VERIFIED** (`charge-dispute-closed-won.json`)                                       |
+| `charge.dispute.closed`         | `status !== "won"` (e.g. `"lost"`)                                       | `unknown`                                     | N/A (entitlement remains revoked from `charge.dispute.created`)                                   | Unit-tested                                                                           |
+
+### 4. Known Gaps
+
+- **Renewal / update `invoice.paid` (`billing_reason: "subscription_cycle"` / `"subscription_update"`):** **UNVERIFIED (derived fixture only).** In S7, upgrading the subscription in Stripe Dashboard queued proration items to the next billing cycle without issuing an immediate paid invoice. The renewal path is tested against `invoice-paid-subscription-cycle-DERIVED.json`.
+- **`customer.subscription.updated` (`status: "past_due"`):** Not triggered during sandbox interactive capture.
+- **`checkout.session.expired` / `checkout.session.async_payment_succeeded` / `checkout.session.async_payment_failed`:** Not triggered during interactive card checkout capture.
+- **Annual-to-monthly subscription change:** Not separately captured in pass 2.
