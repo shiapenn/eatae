@@ -241,11 +241,40 @@ export class StripePaymentAdapter implements PaymentAdapter {
     const livemode = parsed.livemode === true;
 
     const metadata = (dataObj.metadata as Record<string, string>) || {};
+    const subDataMeta =
+      ((dataObj.subscription_data as { metadata?: Record<string, string> } | undefined)
+        ?.metadata as Record<string, string> | undefined) || {};
+    const parentSubDetails = (
+      dataObj.parent as
+        | {
+            subscription_details?: {
+              metadata?: Record<string, string>;
+              subscription?: string;
+            };
+          }
+        | undefined
+    )?.subscription_details;
+    const parentSubMeta = parentSubDetails?.metadata || {};
+
     const rawUserId =
-      (dataObj.client_reference_id as string) || metadata.userId || metadata.user_id || null;
+      (dataObj.client_reference_id as string) ||
+      metadata.userId ||
+      metadata.user_id ||
+      subDataMeta.userId ||
+      subDataMeta.user_id ||
+      parentSubMeta.userId ||
+      parentSubMeta.user_id ||
+      null;
     const userId = rawUserId ? validateUuid(rawUserId, "userId") : null;
 
-    const rawMenuId = metadata.menuId || metadata.menu_id || null;
+    const rawMenuId =
+      metadata.menuId ||
+      metadata.menu_id ||
+      subDataMeta.menuId ||
+      subDataMeta.menu_id ||
+      parentSubMeta.menuId ||
+      parentSubMeta.menu_id ||
+      null;
     const menuId = rawMenuId ? validateUuid(rawMenuId, "payment.menuId") : null;
 
     const providerCustomerId = typeof dataObj.customer === "string" ? dataObj.customer : null;
@@ -299,10 +328,15 @@ export class StripePaymentAdapter implements PaymentAdapter {
         if (typeof dataObj.currency !== "string" || !dataObj.currency) {
           throw new ValidationError("Missing currency in Stripe invoice.paid event");
         }
+        const invoiceSubId =
+          typeof dataObj.subscription === "string"
+            ? dataObj.subscription
+            : typeof parentSubDetails?.subscription === "string"
+              ? parentSubDetails.subscription
+              : null;
         paymentDetails = {
           providerPaymentRef: invoiceId,
-          providerSubscriptionId:
-            typeof dataObj.subscription === "string" ? dataObj.subscription : null,
+          providerSubscriptionId: invoiceSubId,
           amountCents: amountVal,
           currency: dataObj.currency.toUpperCase(),
           receiptUrl: (dataObj.hosted_invoice_url as string) || null,
