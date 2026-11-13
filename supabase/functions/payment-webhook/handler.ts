@@ -19,6 +19,63 @@ export interface ParsedWebhookRoute {
   environment: "live" | "sandbox";
 }
 
+export interface WebhookRpcClient {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+}
+
+/**
+ * Calls public.ingest_payment_event with the exact parameter and return column contract from 0039.
+ */
+export async function callIngestPaymentEvent(
+  supabase: WebhookRpcClient,
+  params: IngestPaymentEventParams
+): Promise<{
+  eventId: string;
+  isNew: boolean;
+  eventStatus: string;
+}> {
+  const { data, error } = await supabase.rpc("ingest_payment_event", {
+    p_provider: params.p_provider,
+    p_provider_event_id: params.p_provider_event_id,
+    p_livemode: params.p_livemode,
+    p_raw: params.p_raw,
+    p_normalized: params.p_normalized,
+  });
+
+  if (error) {
+    throw new Error(`Database ingest_payment_event failed: ${error.message}`);
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+  if (!row || typeof row.event_id !== "string" || !row.event_id) {
+    throw new Error("ingest_payment_event returned empty or invalid response");
+  }
+
+  return {
+    eventId: row.event_id,
+    isNew: Boolean(row.is_new),
+    eventStatus: typeof row.event_status === "string" ? row.event_status : "received",
+  };
+}
+
+/**
+ * Calls public.apply_payment_event with the exact parameter contract from 0038.
+ */
+export async function callApplyPaymentEvent(
+  supabase: WebhookRpcClient,
+  eventId: string
+): Promise<void> {
+  const { error } = await supabase.rpc("apply_payment_event", {
+    p_event_id: eventId,
+  });
+  if (error) {
+    throw new Error(`Database apply_payment_event failed: ${error.message}`);
+  }
+}
+
 export interface WebhookHandlerDeps {
   getAdapter: (provider: string, environment: "live" | "sandbox") => PaymentAdapter | null;
   isRouteEnabled: (provider: string, environment: "live" | "sandbox") => boolean;
@@ -72,6 +129,47 @@ export async function computeSha256(bytes: Uint8Array): Promise<string> {
     .join("");
 }
 
+/**
+ * Reads a Request body with a streaming byte cap (MAX_BODY_BYTES).
+ * Stops reading and cancels the stream immediately if accumulated bytes exceed maxBytes.
+ */
+export async function readBodyWithCap(
+  req: Request,
+  maxBytes = MAX_BODY_BYTES
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false }> {
+  if (!req.body) {
+    return { ok: true, bytes: new Uint8Array(0) };
+  }
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalLength = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalLength += value.byteLength;
+        if (totalLength > maxBytes) {
+          await reader.cancel();
+          return { ok: false };
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes: combined };
+}
+
 function jsonResponse(
   status: number,
   body: Record<string, unknown>,
@@ -104,7 +202,7 @@ export async function handleWebhookRequest(
     return jsonResponse(415, { error: "unsupported_media_type" });
   }
 
-  // 3. Body size cap: 1 MB
+  // 3. Body size cap: 1 MB (header check + streaming reader cap)
   const contentLengthHeader = req.headers.get("content-length");
   if (contentLengthHeader) {
     const contentLength = parseInt(contentLengthHeader, 10);
@@ -113,10 +211,11 @@ export async function handleWebhookRequest(
     }
   }
 
-  const rawBytes = new Uint8Array(await req.arrayBuffer());
-  if (rawBytes.byteLength > MAX_BODY_BYTES) {
+  const bodyRead = await readBodyWithCap(req, MAX_BODY_BYTES);
+  if (!bodyRead.ok) {
     return jsonResponse(413, { error: "payload_too_large" });
   }
+  const rawBytes = bodyRead.bytes;
 
   // 4. Path routing
   const route = parseWebhookPath(req.url);
@@ -129,7 +228,7 @@ export async function handleWebhookRequest(
   const rawBodyString = new TextDecoder().decode(rawBytes);
   const bodySha256 = await computeSha256(rawBytes);
 
-  // Redacted operational log: never logs raw payload body, emails, or secrets
+  // Redacted operational log: never logs raw payload body, emails, userId, or secrets
   deps.logger?.info("Webhook request received", {
     tag: "UNIFIED_WEBHOOK_RECEIVED",
     correlationId,
@@ -139,7 +238,7 @@ export async function handleWebhookRequest(
     bodySha256,
   });
 
-  // 5. Feature gating: route enabled check
+  // 5. Feature gating: route enabled check (ONLY a disabled route returns 200 ignored_disabled)
   if (!deps.isRouteEnabled(provider, environment)) {
     deps.logger?.info("Route disabled, acknowledging ignored_disabled", {
       correlationId,
@@ -149,20 +248,21 @@ export async function handleWebhookRequest(
     return jsonResponse(200, { status: "ignored_disabled", provider, environment });
   }
 
-  // 6. Adapter registration lookup
+  // 6. Adapter registration lookup: an ENABLED route missing its adapter or secret is a loud 500 config_error
   const adapter = deps.getAdapter(provider, environment);
   if (!adapter || !adapter.webhook) {
-    deps.logger?.info(
-      "Adapter unregistered or lacks webhook capability, acknowledging ignored_disabled",
+    deps.logger?.error(
+      "CRITICAL CONFIG ERROR: Route is enabled but adapter is unregistered or lacks webhook capability",
       {
+        tag: "WEBHOOK_CONFIG_ERROR",
         correlationId,
         provider,
         environment,
         reason: "adapter_unregistered",
       }
     );
-    return jsonResponse(200, {
-      status: "ignored_disabled",
+    return jsonResponse(500, {
+      error: "config_error",
       reason: "adapter_unregistered",
       provider,
       environment,
@@ -198,24 +298,13 @@ export async function handleWebhookRequest(
         );
       }
 
-      // 9. Unknown event acknowledgement
-      if (event.type === "unknown") {
-        deps.logger?.info("Acknowledging unknown event type", {
-          correlationId,
-          provider,
-          providerEventId: event.providerEventId,
-        });
-        results.push({ status: "ignored_unknown", providerEventId: event.providerEventId });
-        continue;
-      }
-
-      // 10. Paddle sandbox user allowlist check
-      if (provider === "paddle" && environment === "sandbox") {
+      // 9. Paddle sandbox user allowlist check (skip for unknown events; never log raw userId)
+      if (provider === "paddle" && environment === "sandbox" && event.type !== "unknown") {
         if (!deps.isSandboxUserAllowlisted(event.userId)) {
           deps.logger?.info("Paddle sandbox user not allowlisted, acknowledging ignored_disabled", {
             correlationId,
             provider,
-            userId: event.userId ?? "none",
+            hasUserId: Boolean(event.userId),
           });
           results.push({
             status: "ignored_disabled",
@@ -226,7 +315,7 @@ export async function handleWebhookRequest(
         }
       }
 
-      // 11. Project normalized event and build ingest params
+      // 10. Project normalized event and build ingest params (including unknown events so 0038:504-505 marks them 'ignored' for ops visibility)
       const projected = projectNormalizedPaymentEvent(event);
       let parsedRaw: Record<string, unknown> = {};
       try {
@@ -238,15 +327,21 @@ export async function handleWebhookRequest(
       const ingestParams = toIngestParams(projected, parsedRaw);
       const ingestResult = await deps.ingestEvent(ingestParams);
 
-      // 12. Duplicate handling & atomic application
+      // 11. Duplicate handling & atomic application
       if (!ingestResult.isNew) {
-        if (ingestResult.eventStatus === "processed") {
-          deps.logger?.info("Duplicate event already processed", {
+        if (ingestResult.eventStatus === "processed" || ingestResult.eventStatus === "ignored") {
+          deps.logger?.info("Duplicate event already in terminal state", {
             correlationId,
+            eventId: ingestResult.eventId,
+            eventStatus: ingestResult.eventStatus,
+            providerEventId: event.providerEventId,
+          });
+          results.push({
+            status:
+              ingestResult.eventStatus === "ignored" ? "ignored_unknown" : "duplicate_processed",
             eventId: ingestResult.eventId,
             providerEventId: event.providerEventId,
           });
-          results.push({ status: "duplicate_processed", eventId: ingestResult.eventId });
         } else {
           // Status is 'received' or 'failed' -> re-apply immediately
           deps.logger?.info("Duplicate event in non-terminal state, re-applying", {
@@ -259,14 +354,19 @@ export async function handleWebhookRequest(
           results.push({ status: "reapplied", eventId: ingestResult.eventId });
         }
       } else {
-        // Newly received event -> apply immediately
+        // Newly received event -> apply immediately (0038:504-505 marks 'unknown' events as 'ignored')
         deps.logger?.info("New event ingested, applying immediately", {
           correlationId,
           eventId: ingestResult.eventId,
+          eventType: event.type,
           providerEventId: event.providerEventId,
         });
         await deps.applyEvent(ingestResult.eventId);
-        results.push({ status: "processed", eventId: ingestResult.eventId });
+        results.push({
+          status: event.type === "unknown" ? "ignored_unknown" : "processed",
+          eventId: ingestResult.eventId,
+          providerEventId: event.providerEventId,
+        });
       }
     }
 

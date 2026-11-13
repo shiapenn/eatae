@@ -5,9 +5,14 @@ import {
   handleWebhookRequest,
   parseWebhookPath,
   computeSha256,
+  callIngestPaymentEvent,
+  callApplyPaymentEvent,
   MAX_BODY_BYTES,
   type WebhookHandlerDeps,
 } from "../handler.ts";
+import sql0039 from "../../../../drizzle/migrations/0039_payment_operational_functions.sql" with { type: "text" };
+import sql0038 from "../../../../drizzle/migrations/0038_payment_core_functions.sql" with { type: "text" };
+import indexTs from "../index.ts" with { type: "text" };
 import { createStripeInvoiceResolver } from "../../_shared/payments/stripe/resolver.ts";
 import type {
   PaymentAdapter,
@@ -218,9 +223,9 @@ Deno.test("payment-webhook - disabled route returns 200 ignored_disabled", async
 });
 
 Deno.test(
-  "payment-webhook - unregistered adapter returns 200 ignored_disabled (Spike A Paddle sandbox safety)",
+  "payment-webhook - enabled route with unregistered adapter or missing secret returns 500 config_error",
   async () => {
-    const { deps } = createMockDeps({
+    const { deps, logs } = createMockDeps({
       isRouteEnabled: (_p, _e) => true,
       getAdapter: (_p, _e) => null,
     });
@@ -230,10 +235,41 @@ Deno.test(
       body: JSON.stringify({ event_type: "transaction.completed" }),
     });
     const res = await handleWebhookRequest(req, deps);
-    assertEquals(res.status, 200);
+    assertEquals(res.status, 500);
     const body = await res.json();
-    assertEquals(body.status, "ignored_disabled");
+    assertEquals(body.error, "config_error");
     assertEquals(body.reason, "adapter_unregistered");
+    assertEquals(
+      logs.some((l) => l.level === "error" && l.meta?.tag === "WEBHOOK_CONFIG_ERROR"),
+      true
+    );
+  }
+);
+
+Deno.test(
+  "payment-webhook - adapter with missing secret on enabled route returns 500 config_error",
+  async () => {
+    // Simulates index.ts when ENABLED_PAYMENT_ROUTES=stripe:sandbox is set,
+    // but STRIPE_WEBHOOK_SECRET_SANDBOX is missing so adapters.get('stripe:sandbox') is undefined
+    const adapters = new Map<string, PaymentAdapter>();
+    const { deps, logs } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "stripe" && e === "sandbox",
+      getAdapter: (p, e) => adapters.get(`${p}:${e}`) ?? null,
+    });
+    const req = new Request("https://api.eatae.test/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "evt_missing_secret" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const body = await res.json();
+    assertEquals(body.error, "config_error");
+    assertEquals(body.reason, "adapter_unregistered");
+    assertEquals(
+      logs.some((l) => l.level === "error" && l.meta?.tag === "WEBHOOK_CONFIG_ERROR"),
+      true
+    );
   }
 );
 
@@ -373,10 +409,10 @@ Deno.test("payment-webhook - Paddle sandbox ignores non-allowlisted user with 20
 });
 
 // ----------------------------------------------------------------------------
-// 7. Unknown Event Type Acknowledged
+// 7. Unknown Event Type Ingested & Acknowledged
 // ----------------------------------------------------------------------------
 Deno.test(
-  "payment-webhook - unknown event type acknowledged with 200 ignored_unknown",
+  "payment-webhook - unknown event type is ingested and applied (marked ignored in DB) for ops visibility",
   async () => {
     const unknownAdapter = createFakeAdapter({
       verifyAndNormalize: async () => [
@@ -389,7 +425,7 @@ Deno.test(
         },
       ],
     });
-    const { deps, ingested } = createMockDeps({
+    const { deps, ingested, applied } = createMockDeps({
       getAdapter: () => unknownAdapter,
     });
     const req = new Request("https://api.eatae.test/payment-webhook/stripe-sandbox", {
@@ -401,12 +437,14 @@ Deno.test(
     assertEquals(res.status, 200);
     const body = await res.json();
     assertEquals(body.results[0].status, "ignored_unknown");
-    assertEquals(ingested.length, 0);
+    assertEquals(ingested.length, 1);
+    assertEquals(ingested[0].p_normalized.type, "unknown");
+    assertEquals(applied.length, 1);
   }
 );
 
 // ----------------------------------------------------------------------------
-// 8. Ingestion & Duplicate Handling (Processed vs Re-applied)
+// 8. Ingestion & Duplicate Handling (Processed vs Re-applied vs DB Failures)
 // ----------------------------------------------------------------------------
 Deno.test("payment-webhook - newly received event ingested and applied immediately", async () => {
   const { deps, ingested, applied } = createMockDeps({
@@ -446,6 +484,26 @@ Deno.test("payment-webhook - duplicate processed event does NOT re-apply", async
   assertEquals(applied.length, 0); // Not re-applied!
 });
 
+Deno.test("payment-webhook - duplicate ignored event does NOT re-apply", async () => {
+  const { deps, applied } = createMockDeps({
+    ingestEvent: async () => ({
+      eventId: "uuid-dup-ignored",
+      isNew: false,
+      eventStatus: "ignored",
+    }),
+  });
+  const req = new Request("https://api.eatae.test/payment-webhook/stripe-sandbox", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: "evt_dup_ignored" }),
+  });
+  const res = await handleWebhookRequest(req, deps);
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.results[0].status, "ignored_unknown");
+  assertEquals(applied.length, 0);
+});
+
 Deno.test(
   "payment-webhook - duplicate received or failed event re-applies immediately",
   async () => {
@@ -467,31 +525,211 @@ Deno.test(
   }
 );
 
-// ----------------------------------------------------------------------------
-// 9. Redaction & Privacy Guard in Logs
-// ----------------------------------------------------------------------------
-Deno.test("payment-webhook - logs are redacted and never contain raw body or secrets", async () => {
-  const { deps, logs } = createMockDeps();
-  const sensitivePayload = JSON.stringify({
-    id: "evt_secret_1",
-    customer_email: "sensitive@example.com",
-    secret_token: "sk_live_12345",
+Deno.test(
+  "payment-webhook error - ingestEvent throws maps to 500 service_unavailable",
+  async () => {
+    const { deps } = createMockDeps({
+      ingestEvent: async () => {
+        throw new Error("Database ingest_payment_event failed: connection reset");
+      },
+    });
+    const req = new Request("https://api.eatae.test/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "evt_ingest_err" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const body = await res.json();
+    assertEquals(body.error, "service_unavailable");
+  }
+);
+
+Deno.test("payment-webhook error - applyEvent throws maps to 500 service_unavailable", async () => {
+  const { deps } = createMockDeps({
+    applyEvent: async () => {
+      throw new Error("Database apply_payment_event failed: unknown_customer");
+    },
   });
   const req = new Request("https://api.eatae.test/payment-webhook/stripe-sandbox", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: sensitivePayload,
+    body: JSON.stringify({ id: "evt_apply_err" }),
   });
-
-  await handleWebhookRequest(req, deps);
-
-  for (const log of logs) {
-    const str = JSON.stringify(log);
-    assertEquals(str.includes("sensitive@example.com"), false);
-    assertEquals(str.includes("sk_live_12345"), false);
-    assertEquals(str.includes(sensitivePayload), false);
-  }
+  const res = await handleWebhookRequest(req, deps);
+  assertEquals(res.status, 500);
+  const body = await res.json();
+  assertEquals(body.error, "service_unavailable");
 });
+
+// ----------------------------------------------------------------------------
+// 9. Redaction & Privacy Guard in Logs (including userId)
+// ----------------------------------------------------------------------------
+Deno.test(
+  "payment-webhook - logs are redacted and never contain raw body, secrets, or userId",
+  async () => {
+    const paddleAdapter = createFakeAdapter({
+      verifyAndNormalize: async () => [
+        {
+          type: "payment.succeeded",
+          provider: "paddle",
+          providerEventId: "evt_paddle_userid_test",
+          occurredAt: new Date().toISOString(),
+          livemode: false,
+          userId: "99999999-8888-4777-8666-555555555555",
+          currency: "USD",
+          amountCents: 999,
+          payment: { providerPaymentRef: "txn_123" },
+        },
+      ],
+    });
+    const { deps, logs } = createMockDeps({
+      isRouteEnabled: () => true,
+      getAdapter: () => paddleAdapter,
+      isSandboxUserAllowlisted: () => false,
+    });
+    const sensitivePayload = JSON.stringify({
+      id: "evt_secret_1",
+      customer_email: "sensitive@example.com",
+      secret_token: "sk_live_12345",
+      user_id: "99999999-8888-4777-8666-555555555555",
+    });
+    const req = new Request("https://api.eatae.test/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: sensitivePayload,
+    });
+
+    await handleWebhookRequest(req, deps);
+
+    for (const log of logs) {
+      const str = JSON.stringify(log);
+      assertEquals(str.includes("sensitive@example.com"), false);
+      assertEquals(str.includes("sk_live_12345"), false);
+      assertEquals(str.includes("99999999-8888-4777-8666-555555555555"), false);
+      assertEquals(str.includes('"userId"'), false);
+      assertEquals(str.includes(sensitivePayload), false);
+    }
+  }
+);
+
+// ----------------------------------------------------------------------------
+// 10. RPC Contract Drift Guard (0038 & 0039 SQL headers vs index.ts)
+// ----------------------------------------------------------------------------
+const EXPECTED_RPC_CONTRACT = {
+  ingest_payment_event: {
+    params: ["p_provider", "p_provider_event_id", "p_livemode", "p_raw", "p_normalized"],
+    returns: ["event_id", "is_new", "event_status"],
+  },
+  apply_payment_event: {
+    params: ["p_event_id"],
+  },
+} as const;
+
+Deno.test(
+  "payment-webhook RPC contract - index.ts matches 0038 and 0039 CREATE FUNCTION headers",
+  async () => {
+    // 1. Parse ingest_payment_event header from 0039
+    const ingestMatch = sql0039.match(
+      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.ingest_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+TABLE\s*\(([\s\S]*?)\)/i
+    );
+    assertEquals(Boolean(ingestMatch), true, "ingest_payment_event header must exist in 0039");
+    const ingestSqlParams = ingestMatch![1]
+      .split(",")
+      .map((line) => line.trim().split(/\s+/)[0])
+      .filter(Boolean);
+    const ingestSqlReturns = ingestMatch![2]
+      .split(",")
+      .map((line) => line.trim().split(/\s+/)[0])
+      .filter(Boolean);
+
+    assertEquals(ingestSqlParams, [...EXPECTED_RPC_CONTRACT.ingest_payment_event.params]);
+    assertEquals(ingestSqlReturns, [...EXPECTED_RPC_CONTRACT.ingest_payment_event.returns]);
+
+    // 2. Parse apply_payment_event header from 0038
+    const applyMatch = sql0038.match(
+      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.apply_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+jsonb/i
+    );
+    assertEquals(Boolean(applyMatch), true, "apply_payment_event header must exist in 0038");
+    const applySqlParams = applyMatch![1]
+      .split(",")
+      .map((line) => line.trim().split(/\s+/)[0])
+      .filter(Boolean);
+
+    assertEquals(applySqlParams, [...EXPECTED_RPC_CONTRACT.apply_payment_event.params]);
+
+    // 3. Verify index.ts uses those exact parameter and return column names
+    const indexIngestCall = indexTs.match(
+      /supabase\.rpc\(\s*["']ingest_payment_event["']\s*,\s*\{([\s\S]*?)\}\s*\)/
+    );
+    assertEquals(Boolean(indexIngestCall), true, "index.ts must call ingest_payment_event RPC");
+    const indexIngestKeys = Array.from(indexIngestCall![1].matchAll(/^\s*([a-z0-9_]+)\s*:/gm)).map(
+      (m) => m[1]
+    );
+    assertEquals(indexIngestKeys, [...EXPECTED_RPC_CONTRACT.ingest_payment_event.params]);
+
+    for (const col of EXPECTED_RPC_CONTRACT.ingest_payment_event.returns) {
+      assertEquals(
+        indexTs.includes(`row.${col}`),
+        true,
+        `index.ts must read return column row.${col}`
+      );
+    }
+
+    const indexApplyCall = indexTs.match(
+      /supabase\.rpc\(\s*["']apply_payment_event["']\s*,\s*\{([\s\S]*?)\}\s*\)/
+    );
+    assertEquals(Boolean(indexApplyCall), true, "index.ts must call apply_payment_event RPC");
+    const indexApplyKeys = Array.from(indexApplyCall![1].matchAll(/^\s*([a-z0-9_]+)\s*:/gm)).map(
+      (m) => m[1]
+    );
+    assertEquals(indexApplyKeys, [...EXPECTED_RPC_CONTRACT.apply_payment_event.params]);
+
+    // 4. Also exercise callIngestPaymentEvent and callApplyPaymentEvent against a spy
+    const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
+    const fakeSupabase = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        rpcCalls.push({ fn, args });
+        if (fn === "ingest_payment_event") {
+          return {
+            data: [{ event_id: "uuid-rpc-1", is_new: true, event_status: "received" }],
+            error: null,
+          };
+        }
+        return { data: { status: "processed" }, error: null };
+      },
+    };
+
+    const ingestRes = await callIngestPaymentEvent(fakeSupabase, {
+      p_provider: "stripe",
+      p_provider_event_id: "evt_rpc_1",
+      p_livemode: false,
+      p_raw: { id: "evt_rpc_1" },
+      p_normalized: {
+        provider: "stripe",
+        providerEventId: "evt_rpc_1",
+        type: "unknown",
+        livemode: false,
+        occurredAt: "2026-11-10T00:00:00.000Z",
+      },
+    });
+    assertEquals(ingestRes, {
+      eventId: "uuid-rpc-1",
+      isNew: true,
+      eventStatus: "received",
+    });
+    await callApplyPaymentEvent(fakeSupabase, "uuid-rpc-1");
+
+    assertEquals(rpcCalls[0].fn, "ingest_payment_event");
+    assertEquals(Object.keys(rpcCalls[0].args), [
+      ...EXPECTED_RPC_CONTRACT.ingest_payment_event.params,
+    ]);
+    assertEquals(rpcCalls[1].fn, "apply_payment_event");
+    assertEquals(Object.keys(rpcCalls[1].args), [
+      ...EXPECTED_RPC_CONTRACT.apply_payment_event.params,
+    ]);
+  }
+);
 
 // ----------------------------------------------------------------------------
 // 10. Stripe Invoice Resolver Tests
