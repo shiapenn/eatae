@@ -604,6 +604,7 @@ Exit gate
 > 6. **Deployed edge functions sync:** Deployed edge-function code for `create-checkout`, `stripe-webhook` and `purchase-management-runtime` differs from the repo in import and type lines only (Lovable does not deploy on sync).
 > 7. **Missing amount handling:** The 15 baseline price literals include silent amount fallbacks `?? 499` in legacy payment paths (`fulfillment.ts:239` and `288`, `stripe-adapter.ts:46`, `check-subscription:207`, `verify-menu-purchase:176` and `232`, `create-checkout:185`). Rule: adapters and handlers must raise a typed error when an amount is missing; never default to a price.
 > 8. **CI runner and action deprecations:** GitHub runner label migration (`ubuntu-latest` -> Ubuntu 26) and the Node 20 deprecation warning for `actions/cache`; decide before they break CI; no action now.
+> 9. **Stripe Customer Portal configuration (go-live checklist):** Stripe's `flow_data.type = "subscription_update_confirm"` requires the Customer Portal configuration (`features[subscription_update][products]`) to explicitly list the Eatae subscription products and prices (`home_chef` and `pro_host`, monthly and annual); configure in sandbox and mirror to live before enabling Stripe.
 
 Tasks
 
@@ -858,6 +859,7 @@ There are two paths, and they can be combined because each subscription remember
 | Update the provider account to the entity (Path A), or open a Stripe account for the entity (Path B)                                                               | None                                    | Owner             |
 | Add live keys and the webhook secret in platform settings; register the webhook URL                                                                                | None (manual platform steps from 8.2 C) | Owner             |
 | Sync the catalog for the new provider with the `sync-catalog` admin tool                                                                                           | None                                    | Owner             |
+| Configure the Stripe Customer Portal (`features[subscription_update][products]`) with all Eatae subscription products and prices (mirroring sandbox configuration) | None (provider dashboard)               | Owner             |
 | Update the billing profile settings: `billing.entity_status` to `company`, entity name and jurisdiction, `billing.seller_mode` if it changed, `billing.processors` | None (settings)                         | Owner             |
 | Publish new dated versions of the legal pages (governing law, seller, processors)                                                                                  | Content only (templates from Phase 4)   | Owner, lawyer     |
 | Set the Stripe provider to `live` and enable its route; Path B: disable or narrow the Merchant of Record route                                                     | None (settings)                         | Owner             |
