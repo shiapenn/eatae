@@ -709,3 +709,99 @@ Deno.test(
     assertEquals(events[0].payment?.providerPaymentRef, "pi_synthetic_onetime_001");
   }
 );
+
+// R3: snake_case-only metadata and subscription_data.metadata / parent.subscription_details.metadata
+Deno.test(
+  "StripePaymentAdapter: checkout.session.completed (payment mode) accepts snake_case-only user_id and menu_id",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    const parsed = JSON.parse(SYNTHETIC_CHECKOUT_SESSION_COMPLETED_PAID);
+    parsed.data.object.client_reference_id = null;
+    parsed.data.object.metadata = {
+      user_id: "1b1e3644-2360-4e1b-be19-9e05046cc728",
+      menu_id: "58894c05-55a5-4d9f-ad7e-2ff5cf982cb4",
+      type: "menu_unlock",
+    };
+    const payload = JSON.stringify(parsed);
+    const headers = await createSignedSyntheticHeader(payload);
+    const events = await adapter.webhook.verifyAndNormalize(payload, headers);
+    assertEquals(events.length, 1);
+    assertEquals(events[0].type, "checkout.completed");
+    assertEquals(events[0].userId, "1b1e3644-2360-4e1b-be19-9e05046cc728");
+    assertEquals(events[0].payment?.menuId, "58894c05-55a5-4d9f-ad7e-2ff5cf982cb4");
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: checkout.session.completed (subscription mode) accepts snake_case-only metadata and subscription_data.metadata",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    for (const metaSource of ["top_level", "subscription_data"] as const) {
+      const parsed = JSON.parse(SYNTHETIC_CHECKOUT_SESSION_SUBSCRIPTION);
+      parsed.data.object.client_reference_id = null;
+      if (metaSource === "top_level") {
+        parsed.data.object.metadata = {
+          user_id: "1b1e3644-2360-4e1b-be19-9e05046cc728",
+          tier: "home_chef",
+          billing_cycle: "annual",
+        };
+        delete parsed.data.object.subscription_data;
+      } else {
+        parsed.data.object.metadata = {};
+        parsed.data.object.subscription_data = {
+          metadata: {
+            user_id: "1b1e3644-2360-4e1b-be19-9e05046cc728",
+            tier: "home_chef",
+            billing_cycle: "monthly",
+          },
+        };
+      }
+      const payload = JSON.stringify(parsed);
+      const headers = await createSignedSyntheticHeader(payload);
+      const events = await adapter.webhook.verifyAndNormalize(payload, headers);
+      assertEquals(events.length, 1);
+      assertEquals(events[0].type, "checkout.completed");
+      assertEquals(events[0].userId, "1b1e3644-2360-4e1b-be19-9e05046cc728");
+      assertEquals(events[0].payment?.providerSubscriptionId, "sub_synthetic_001");
+    }
+  }
+);
+
+Deno.test(
+  "StripePaymentAdapter: customer.subscription.created/updated/deleted accept snake_case-only metadata",
+  async () => {
+    const adapter = new StripePaymentAdapter({ webhookSecret: SYNTHETIC_SECRET, toleranceSec: 0 });
+    for (const rawType of [
+      "customer.subscription.created",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+    ] as const) {
+      const base =
+        rawType === "customer.subscription.deleted"
+          ? JSON.parse(SYNTHETIC_SUBSCRIPTION_DELETED)
+          : JSON.parse(SYNTHETIC_SUBSCRIPTION_DELETED);
+      base.type = rawType;
+      base.data.object.status = rawType === "customer.subscription.deleted" ? "canceled" : "active";
+      base.data.object.cancel_at_period_end = false;
+      base.data.object.items = {
+        data: [
+          {
+            price: { id: "price_1UXuf9FuRDRxvkauLjVfbNB2" },
+            current_period_start: 1794535816,
+            current_period_end: 1797127816,
+          },
+        ],
+      };
+      base.data.object.metadata = {
+        user_id: "1b1e3644-2360-4e1b-be19-9e05046cc728",
+        tier: "home_chef",
+        billing_cycle: "monthly",
+      };
+      const payload = JSON.stringify(base);
+      const headers = await createSignedSyntheticHeader(payload);
+      const events = await adapter.webhook.verifyAndNormalize(payload, headers);
+      assertEquals(events.length, 1);
+      assertEquals(events[0].userId, "1b1e3644-2360-4e1b-be19-9e05046cc728");
+    }
+  }
+);
