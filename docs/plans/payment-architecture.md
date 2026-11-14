@@ -574,7 +574,7 @@ Exit gate
 > 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
 > 2. No Stripe catalog rows seeded in Phase 1 (real Stripe test IDs will be populated via `sync-catalog` during Phase 2).
 > 3. Partial-refund semantics locked to "any refund sets status to refunded and revokes entitlement" (granular balance tracking deferred to Phase 2).
-> 4. The frozen contract (P1-WP06) is deferred with the Paddle fixtures; a provisional contract is written in P2-WP01 PR 2; freeze before P2-WP03 deploys. Added 8 Nov 2026 after review.
+> 4. **Closed (14 Nov 2026):** The frozen contract (`p1-wp06-frozen-contract.md`) was validated against the 10 Paddle fixtures (PR #38) and 13 Stripe `2025-12-15.clover` fixtures (PR #46, PR #47, PR #48) and formally frozen with SHA-256 guard enforcement in `scripts/monetization/checkFrozenContracts.ts` (PR #41).
 
 ### Phase 2: Adapter layer, unified webhook and Stripe parity (cutover)
 
@@ -594,7 +594,7 @@ Exit gate
 > - **Admin "Offers & Prices" Screen Restriction:** Saving a subscription price in the Admin "Offers & Prices" screen triggers the legacy `sync-stripe-price` edge function with the Stripe test key, creating a new Stripe price. The owner must **not** use the "Offers & Prices" admin screen until the catalog switch is complete.
 > - **Stripe Catalog Rows:** Do not invent or hand-author Stripe catalog rows; real Stripe test IDs will be populated via `sync-catalog` during Phase 2.
 >
-> **Phase 2 Open Items:**
+> **Phase 2 Open Items & Go-Live Checklist:**
 >
 > 1. **Partial-refund semantics:** Lock behavior where any partial refund sets `payments.status` to `refunded`, records partial `refunded_amount_cents`, and revokes the entitlement; design granular partial-refund semantics and balance tracking in Phase 2.
 > 2. **Concurrency test:** Concurrency test (`apply_payment_event` advisory lock / multi-connection race) must pass before the Phase 2 cutover migration is applied.
@@ -604,7 +604,11 @@ Exit gate
 > 6. **Deployed edge functions sync:** Deployed edge-function code for `create-checkout`, `stripe-webhook` and `purchase-management-runtime` differs from the repo in import and type lines only (Lovable does not deploy on sync).
 > 7. **Missing amount handling:** The 15 baseline price literals include silent amount fallbacks `?? 499` in legacy payment paths (`fulfillment.ts:239` and `288`, `stripe-adapter.ts:46`, `check-subscription:207`, `verify-menu-purchase:176` and `232`, `create-checkout:185`). Rule: adapters and handlers must raise a typed error when an amount is missing; never default to a price.
 > 8. **CI runner and action deprecations:** GitHub runner label migration (`ubuntu-latest` -> Ubuntu 26) and the Node 20 deprecation warning for `actions/cache`; decide before they break CI; no action now.
-> 9. **Stripe Customer Portal configuration (go-live checklist):** Stripe's `flow_data.type = "subscription_update_confirm"` requires the Customer Portal configuration (`features[subscription_update][products]`) to explicitly list the Eatae subscription products and prices (`home_chef` and `pro_host`, monthly and annual); configure in sandbox and mirror to live before enabling Stripe.
+> 9. **Stripe Customer Portal configuration (`features[subscription_update][products]`):** The Stripe Customer Portal configuration must list the Eatae catalog products and prices (`prod_UWA3t7dfBdeAFk` Home Chef: `price_1UXuf9FuRDRxvkauLjVfbNB2` monthly, `price_1UXufiFuRDRxvkauPW0eBfbT` annual; `prod_UWA4cFTeDYuKxm` Pro Host: `price_1UXugQFuRDRxvkauOcTBKX0T` monthly, `price_1UXugdFuRDRxvkaufeRxhglk` annual) under `"Customers can switch plans"` (dashboard label `UNVERIFIED`), in the sandbox now (owner configuring sandbox) and mirrored in live before Stripe go-live.
+> 10. **Sandbox data cleanup before go-live:** Sandbox Stripe and Paddle data (`livemode: false` rows in `payment_events`, `payments`, `billing_subscriptions`, `payment_customers`, and sandbox-granted rows in `entitlements` which has no `livemode` column, plus legacy sandbox rows in `menu_purchases`, `subscriptions`, `subscription_starts`, `subscription_refunds`) must be cleared or excluded before real money flows.
+> 11. **Stripe unified webhook destination configuration:** The Stripe destination for the unified webhook (`/functions/v1/payment-webhook/stripe-sandbox` and live `/functions/v1/payment-webhook/stripe`) must be created with explicit API version **`2025-12-15.clover`** and the **12 events** used by the capture destination: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed`.
+> 12. **Same-tier billing-cycle switch on `/pricing` (P2-WP06):** `src/pages/Pricing.tsx:102-105` currently returns early when `tierId === currentTier`, blocking an active subscriber from switching Monthly ↔ Annual within the same tier; fix in P2-WP06 by checking `tierId === currentTier && billingCycle === subscription?.billingCycle`.
+> 13. **Stripe Customer Portal configuration (go-live checklist):** Stripe's `flow_data.type = "subscription_update_confirm"` requires the Customer Portal configuration (`features[subscription_update][products]`) to explicitly list the Eatae subscription products and prices (`home_chef` and `pro_host`, monthly and annual); configure in sandbox and mirror to live before enabling Stripe.
 
 Tasks
 
