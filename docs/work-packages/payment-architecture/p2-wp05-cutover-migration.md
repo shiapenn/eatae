@@ -10,6 +10,14 @@
 
 Switch the database readers to the neutral tables in one migration, with a one-apply rollback.
 
+> [!IMPORTANT]
+> **Staging & Maintenance-Window Procedure (`docs/plans/migration-conventions.md` 1.1 & 3.3):**
+> Under DL14, Lovable's migration tool executes **every** pending `drizzle/migrations/meta/_journal.json` entry on `main` in order. To prevent an unrelated migration run from applying the cutover prematurely:
+>
+> 1. **Before the window:** Stage the cutover SQL and rollback SQL in `drizzle/unapplied/` (ignored by `checkMigrationNames.ts` and `replay.sh`); keep `drizzle/migrations/` and `_journal.json` untouched. Test it in CI via `scripts/db-tests/payment-cutover.sql` applied on top of `replay.sh`.
+> 2. **Zero data statements:** No `cron.schedule`, `cron.unschedule`, `INSERT`, or `UPDATE` statements in the migration file; `cron.schedule` and seeds go through Lovable `run_sql`.
+> 3. **During the single maintenance window:** `git mv drizzle/unapplied/p2_wp05_payment_cutover.sql drizzle/migrations/0041_p2_wp05_payment_cutover.sql` (next free prefix after `0040`), add the `0041_p2_wp05_payment_cutover` entry to `drizzle/migrations/meta/_journal.json`, merge to `main`, and ask Lovable to run the migration (Step 1), then run `cron.schedule` / `cron.unschedule` via `run_sql`.
+
 ## Tasks
 
 - [ ] Replace `get_effective_limits`, `consume_usage_quota_for`, `refund_eligibility_for` and the new payment expiry function (`expire_stale_pending_payments`) to read neutral tables.
