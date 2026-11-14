@@ -145,9 +145,10 @@ Per `docs/plans/payment-architecture.md` (section 8.1) and `docs/plans/migration
 
 ## 6. Owner Sign-Off Checklist
 
-- [ ] Stripe Sandbox destination created with explicit API version `2025-12-15.clover`.
+- [ ] Stripe Sandbox destination (`/functions/v1/payment-webhook/stripe-sandbox`) and live destination (`/functions/v1/payment-webhook/stripe`) created with explicit API version `2025-12-15.clover` and the 12 events used by the capture destination (`checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`).
+- [ ] Stripe Customer Portal configuration lists Eatae catalog products and prices (`prod_UWA3t7dfBdeAFk` Home Chef monthly `price_1UXuf9FuRDRxvkauLjVfbNB2` & annual `price_1UXufiFuRDRxvkauPW0eBfbT`; `prod_UWA4cFTeDYuKxm` Pro Host monthly `price_1UXugQFuRDRxvkauOcTBKX0T` & annual `price_1UXugdFuRDRxvkaufeRxhglk`) under `"Customers can switch plans"` (dashboard label `UNVERIFIED`), in sandbox now and mirrored in live.
 - [ ] Secrets added to Lovable platform: `STRIPE_WEBHOOK_SECRET_SANDBOX` and `STRIPE_WEBHOOK_SECRET_LIVE`.
 - [ ] Webhook URL configured in provider dashboard:
       `https://<project-ref>.supabase.co/functions/v1/payment-webhook/stripe-sandbox`
 - [ ] Existing Stripe test endpoint re-pointed to unified webhook (no duplicate delivery).
-- [ ] Go-live sandbox data cleanup verified before real money processing.
+- [ ] Go-live sandbox data cleanup verified before real money processing (sandbox Stripe and Paddle `livemode: false` rows and sandbox-granted `entitlements` rows cleared or excluded before real money flows).

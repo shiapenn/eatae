@@ -17,6 +17,7 @@ Move the app's reads and checkout flow to the neutral layer.
 - [ ] Enforce CI price-literal guard and drift check between `catalog_prices` and `app_settings`.
 - [ ] `CheckoutReturn` uses the internal payment ID.
 - [ ] Rename the `stripe_portal_active` session marker to a provider-neutral name (for example `billing_portal_active`) and update its readers and tests. Phase 4 must not edit these files in parallel.
+- [ ] Fix `src/pages/Pricing.tsx:102-105` early return (`if (tierId === currentTier) return;`) so an active subscriber on `currentTier` can switch billing cycle (Monthly ↔ Annual) within the same tier when `billingCycle !== subscription?.billingCycle`.
 - [ ] New EN/ZH strings in locale files only.
 
 ## Exit gate
