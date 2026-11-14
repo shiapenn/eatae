@@ -80,3 +80,12 @@ export class SignatureVerificationError extends PaymentError {
     super(message, "SIGNATURE_VERIFICATION_FAILED");
   }
 }
+
+export class ProviderLookupError extends PaymentError {
+  readonly paymentIntentId?: string;
+
+  constructor(message: string, paymentIntentId?: string) {
+    super(message, "PROVIDER_LOOKUP_ERROR");
+    this.paymentIntentId = paymentIntentId;
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "id": "evt_1UbCn2FuRDRxvkauIHREwDxY",
+  "object": "event",
+  "api_version": "2025-12-15.clover",
+  "created": 1794546764,
+  "data": {
+    "object": {
+      "id": "cs_test_b0BMPMBWCn2MAUH41331VTnVBX6r66THX0iVkLcFQNlhC9fEk5EEKU24Bo",
+      "object": "checkout.session",
+      "adaptive_pricing": {
+        "enabled": true
+      },
+      "after_expiration": null,
+      "allow_promotion_codes": true,
+      "allowed_payment_method_types": null,
+      "amount_subtotal": 999,
+      "amount_total": 999,
+      "automatic_tax": {
+        "address_collection_precision": null,
+        "enabled": false,
+        "liability": null,
+        "provider": null,
+        "status": null
+      },
+      "billing_address_collection": "required",
+      "branding_settings": {
+        "background_color": "#2b2b2b",
+        "border_style": "rounded",
+        "button_color": "#c2a86b",
+        "display_name": "Eatae sandbox",
+        "font_family": "default",
+        "icon": {
+          "file": "file_1SvyKHFuRDRxvkaux8xzoKES",
+          "type": "file"
+        },
+        "logo": {
+          "file": "file_1SvyKLFuRDRxvkaukIYTYFBb",
+          "type": "file"
+        }
+      },
+      "cancel_url": "https://eatae.xyz/pricing?canceled=true",
+      "client_reference_id": null,
+      "client_secret": null,
+      "collected_information": {
+        "business_name": null,
+        "individual_name": null,
+        "shipping_details": null
+      },
+      "consent": null,
+      "consent_collection": null,
+      "created": 1794546680,
+      "currency": "usd",
+      "currency_conversion": null,
+      "custom_fields": [],
+      "custom_text": {
+        "after_submit": null,
+        "shipping_address": null,
+        "submit": null,
+        "terms_of_service_acceptance": null
+      },
+      "customer": "cus_VcRgCzo2JNQE3T",
+      "customer_account": null,
+      "customer_creation": "always",
+      "customer_details": {
+        "address": {
+          "city": null,
+          "country": "US",
+          "line1": null,
+          "line2": null,
+          "postal_code": null,
+          "state": null
+        },
+        "business_name": null,
+        "email": "fixture-user@example.test",
+        "individual_name": null,
+        "name": "fixture-user",
+        "phone": null,
+        "tax_exempt": "none",
+        "tax_ids": []
+      },
+      "customer_email": "fixture-user@example.test",
+      "discounts": [],
+      "expires_at": 1794633080,
+      "integration_identifier": null,
+      "invoice": "in_1UbCmzFuRDRxvkaueSsylCgT",
+      "invoice_creation": null,
+      "livemode": false,
+      "locale": null,
+      "managed_payments": {
+        "enabled": false
+      },
+      "marketing_attributions": null,
+      "metadata": {
+        "tier": "home_chef",
+        "user_id": "259591b2-d13f-4020-8d7b-e89d4668f4da",
+        "context_id": "",
+        "billing_cycle": "monthly"
+      },
+      "mode": "subscription",
+      "origin_context": null,
+      "payment_intent": null,
+      "payment_link": null,
+      "payment_method_collection": "always",
+      "payment_method_configuration_details": {
+        "id": "pmc_1SozpVFuRDRxvkauvBKJB8Uu",
+        "parent": null
+      },
+      "payment_method_options": {
+        "card": {
+          "request_three_d_secure": "automatic"
+        }
+      },
+      "payment_method_types": ["card", "link"],
+      "payment_status": "paid",
+      "permissions": null,
+      "phone_number_collection": {
+        "enabled": false
+      },
+      "recovered_from": null,
+      "saved_payment_method_options": {
+        "allow_redisplay_filters": ["always"],
+        "payment_method_remove": "disabled",
+        "payment_method_save": null
+      },
+      "setup_intent": null,
+      "shipping_address_collection": null,
+      "shipping_cost": null,
+      "shipping_options": [],
+      "status": "complete",
+      "submit_type": null,
+      "subscription": "sub_1UbCn1FuRDRxvkauakg67tpj",
+      "success_url": "https://eatae.xyz/pricing?success=true",
+      "total_details": {
+        "amount_discount": 0,
+        "amount_shipping": 0,
+        "amount_tax": 0
+      },
+      "ui_mode": "hosted",
+      "url": null,
+      "wallet_options": null
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 2,
+  "request": {
+    "id": null,
+    "idempotency_key": null
+  },
+  "type": "checkout.session.completed"
+}
