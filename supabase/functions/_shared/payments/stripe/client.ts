@@ -1,0 +1,255 @@
+/** ## Modification Guide: runtime-independent Stripe REST client interface and fetch implementation (2025-12-15.clover). Never logs API secrets. */
+import { ProviderLookupError, ValidationError } from "../core/errors.ts";
+
+export interface StripeCheckoutSessionCreateParams {
+  customer?: string;
+  customerEmail?: string;
+  clientReferenceId: string;
+  mode: "payment" | "subscription";
+  lineItems: Array<{
+    price?: string;
+    priceData?: {
+      currency: string;
+      unitAmount: number;
+      productName: string;
+      productDescription?: string;
+    };
+    quantity: number;
+  }>;
+  metadata: Record<string, string>;
+  subscriptionMetadata?: Record<string, string>;
+  successUrl: string;
+  cancelUrl: string;
+  locale?: "en" | "zh";
+}
+
+export interface StripeApiClient {
+  createCheckoutSession(
+    params: StripeCheckoutSessionCreateParams
+  ): Promise<{ id: string; url: string | null }>;
+  retrieveSubscription(subId: string): Promise<Record<string, unknown> | null>;
+  updateSubscription(
+    subId: string,
+    params: {
+      cancelAtPeriodEnd?: boolean;
+      items?: Array<{ id: string; price: string }>;
+      prorationBehavior?: "always_invoice" | "none" | "create_prorations";
+    }
+  ): Promise<Record<string, unknown>>;
+  cancelSubscription(subId: string): Promise<Record<string, unknown>>;
+  createBillingPortalSession(params: {
+    customer: string;
+    returnUrl?: string;
+  }): Promise<{ url: string }>;
+  createRefund(params: {
+    paymentIntent: string;
+    amountCents?: number;
+    reason?: string;
+  }): Promise<{ id: string }>;
+  retrieveInvoice(invoiceId: string): Promise<Record<string, unknown> | null>;
+  retrievePaymentIntent(paymentIntentId: string): Promise<Record<string, unknown> | null>;
+  resolvePaymentIntentForInvoice(invoiceId: string): Promise<string | null>;
+}
+
+export interface StripeRestClientOptions {
+  apiKey: string;
+  apiVersion?: string;
+  fetchFn?: typeof fetch;
+}
+
+function appendFormValue(form: URLSearchParams, key: string, value: string | undefined): void {
+  if (value !== undefined) {
+    form.append(key, value);
+  }
+}
+
+export function createStripeRestClient(options: StripeRestClientOptions): StripeApiClient {
+  const { apiKey, apiVersion = "2025-12-15.clover", fetchFn = fetch } = options;
+
+  if (!apiKey || typeof apiKey !== "string" || apiKey.trim().length === 0) {
+    throw new ValidationError("Stripe apiKey is required for createStripeRestClient", "apiKey");
+  }
+
+  const request = async (
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    form?: URLSearchParams,
+    allowNotFound = false
+  ): Promise<Record<string, unknown> | null> => {
+    const url = `https://api.stripe.com/v1${path}`;
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${apiKey}`,
+      "Stripe-Version": apiVersion,
+    };
+    const init: RequestInit = { method, headers };
+    if (form && method === "POST") {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      init.body = form.toString();
+    }
+
+    let response: Response;
+    try {
+      response = await fetchFn(url, init);
+    } catch (err) {
+      throw new ProviderLookupError(
+        `Stripe API network error on ${method} ${path}: ${err instanceof Error ? err.message : "unknown"}`
+      );
+    }
+
+    if (allowNotFound && response.status === 404) {
+      return null;
+    }
+
+    if (!response.ok) {
+      let stripeCode = "";
+      try {
+        const errBody = (await response.json()) as { error?: { code?: string; type?: string } };
+        stripeCode = errBody?.error?.code || errBody?.error?.type || "";
+      } catch {
+        // Ignore unparseable error body; never echo raw response.
+      }
+      throw new ProviderLookupError(
+        `Stripe API ${method} ${path} failed with HTTP ${response.status}${stripeCode ? ` (${stripeCode})` : ""}`
+      );
+    }
+
+    return (await response.json()) as Record<string, unknown>;
+  };
+
+  return {
+    async createCheckoutSession(params) {
+      const form = new URLSearchParams();
+      form.append("mode", params.mode);
+      form.append("client_reference_id", params.clientReferenceId);
+      form.append("success_url", params.successUrl);
+      form.append("cancel_url", params.cancelUrl);
+      appendFormValue(form, "customer", params.customer);
+      appendFormValue(form, "customer_email", params.customer ? undefined : params.customerEmail);
+      appendFormValue(form, "locale", params.locale);
+
+      params.lineItems.forEach((item, idx) => {
+        form.append(`line_items[${idx}][quantity]`, String(item.quantity));
+        if (item.price) {
+          form.append(`line_items[${idx}][price]`, item.price);
+        } else if (item.priceData) {
+          form.append(`line_items[${idx}][price_data][currency]`, item.priceData.currency);
+          form.append(
+            `line_items[${idx}][price_data][unit_amount]`,
+            String(item.priceData.unitAmount)
+          );
+          form.append(
+            `line_items[${idx}][price_data][product_data][name]`,
+            item.priceData.productName
+          );
+          appendFormValue(
+            form,
+            `line_items[${idx}][price_data][product_data][description]`,
+            item.priceData.productDescription
+          );
+        }
+      });
+
+      for (const [k, v] of Object.entries(params.metadata)) {
+        form.append(`metadata[${k}]`, v);
+      }
+      if (params.subscriptionMetadata) {
+        for (const [k, v] of Object.entries(params.subscriptionMetadata)) {
+          form.append(`subscription_data[metadata][${k}]`, v);
+        }
+      }
+
+      const data = await request("POST", "/checkout/sessions", form);
+      const id = typeof data?.id === "string" ? data.id : "";
+      const url = typeof data?.url === "string" ? data.url : null;
+      if (!id) {
+        throw new ProviderLookupError("Stripe checkout session response missing id");
+      }
+      return { id, url };
+    },
+
+    async retrieveSubscription(subId) {
+      return request("GET", `/subscriptions/${encodeURIComponent(subId)}`, undefined, true);
+    },
+
+    async updateSubscription(subId, params) {
+      const form = new URLSearchParams();
+      if (params.cancelAtPeriodEnd !== undefined) {
+        form.append("cancel_at_period_end", String(params.cancelAtPeriodEnd));
+      }
+      if (params.prorationBehavior) {
+        form.append("proration_behavior", params.prorationBehavior);
+      }
+      if (params.items) {
+        params.items.forEach((item, idx) => {
+          form.append(`items[${idx}][id]`, item.id);
+          form.append(`items[${idx}][price]`, item.price);
+        });
+      }
+      const data = await request("POST", `/subscriptions/${encodeURIComponent(subId)}`, form);
+      return data ?? {};
+    },
+
+    async cancelSubscription(subId) {
+      const data = await request("DELETE", `/subscriptions/${encodeURIComponent(subId)}`);
+      return data ?? {};
+    },
+
+    async createBillingPortalSession(params) {
+      const form = new URLSearchParams();
+      form.append("customer", params.customer);
+      appendFormValue(form, "return_url", params.returnUrl);
+      const data = await request("POST", "/billing_portal/sessions", form);
+      const url = typeof data?.url === "string" ? data.url : "";
+      if (!url) {
+        throw new ProviderLookupError("Stripe billing portal session response missing url");
+      }
+      return { url };
+    },
+
+    async createRefund(params) {
+      const form = new URLSearchParams();
+      form.append("payment_intent", params.paymentIntent);
+      if (params.amountCents !== undefined) {
+        form.append("amount", String(params.amountCents));
+      }
+      appendFormValue(form, "reason", params.reason);
+      const data = await request("POST", "/refunds", form);
+      const id = typeof data?.id === "string" ? data.id : "";
+      if (!id) {
+        throw new ProviderLookupError("Stripe refund response missing id");
+      }
+      return { id };
+    },
+
+    async retrieveInvoice(invoiceId) {
+      return request("GET", `/invoices/${encodeURIComponent(invoiceId)}`, undefined, true);
+    },
+
+    async retrievePaymentIntent(paymentIntentId) {
+      return request(
+        "GET",
+        `/payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=latest_charge`,
+        undefined,
+        true
+      );
+    },
+
+    async resolvePaymentIntentForInvoice(invoiceId) {
+      const data = await request(
+        "GET",
+        `/invoice_payments?invoice=${encodeURIComponent(invoiceId)}`,
+        undefined,
+        true
+      );
+      const rows = data?.data;
+      if (!Array.isArray(rows) || rows.length === 0) return null;
+      const payment = (rows[0] as { payment?: { payment_intent?: unknown } }).payment;
+      const pi = payment?.payment_intent;
+      if (typeof pi === "string" && pi) return pi;
+      if (pi && typeof pi === "object" && typeof (pi as { id?: unknown }).id === "string") {
+        return (pi as { id: string }).id;
+      }
+      return null;
+    },
+  };
+}
