@@ -1,0 +1,394 @@
+import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
+import { failureReference } from "../_shared/failure.ts";
+import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
+import type { CheckoutKind, PaymentAdapter, Presentation } from "../_shared/payments/core/types.ts";
+
+export const CREATE_CHECKOUT_VERSION = "p2-wp04a-v1";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CURRENCY_RE = /^[A-Z]{3}$/;
+
+export type RouteCheckoutKind = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
+
+export interface AuthenticatedUser {
+  id: string;
+  email?: string;
+}
+
+export interface ResolvedCheckoutRoute {
+  provider: string;
+  productKey: string;
+  cycle: string;
+  amountCents: number;
+  currency: string;
+  providerPriceId: string;
+  providerProductId?: string | null;
+  presentationType: string;
+}
+
+export interface CreateCheckoutDeps {
+  livemode: boolean;
+  authenticate: (req: Request) => Promise<AuthenticatedUser | null>;
+  checkRateLimit: (
+    userId: string,
+    req: Request
+  ) => Promise<{ allowed: boolean; retryAfter: number }>;
+  findOwnedMenu: (
+    menuId: string,
+    userId: string
+  ) => Promise<{ id: string; title: string | null } | null>;
+  hasPaidMenuPass: (menuId: string) => Promise<boolean>;
+  hasLiveSubscription: (userId: string) => Promise<boolean>;
+  resolveCheckoutRoute: (params: {
+    userId: string;
+    kind: RouteCheckoutKind;
+    cycle?: "monthly" | "annual";
+    region?: string;
+    currency?: string;
+    livemode: boolean;
+  }) => Promise<ResolvedCheckoutRoute | null>;
+  findProviderCustomerId: (
+    userId: string,
+    provider: string,
+    livemode: boolean
+  ) => Promise<string | null>;
+  createPendingPayment: (params: {
+    userId: string;
+    provider: string;
+    livemode: boolean;
+    kind: "menu_pass" | "subscription";
+    menuId?: string;
+    menuTitleSnapshot?: string | null;
+    amountCents: number;
+    currency: string;
+  }) => Promise<string>;
+  attachProviderSession: (paymentId: string, providerSessionId: string) => Promise<void>;
+  markPaymentFailed: (paymentId: string) => Promise<void>;
+  getAdapter: (provider: string, livemode: boolean) => PaymentAdapter | null;
+  logger?: {
+    info: (msg: string, meta?: Record<string, unknown>) => void;
+    warn: (msg: string, meta?: Record<string, unknown>) => void;
+    error: (msg: string, meta?: Record<string, unknown>) => void;
+  };
+}
+
+function jsonResponse(
+  status: number,
+  payload: Record<string, unknown>,
+  corsHeaders: Record<string, string>,
+  extraHeaders?: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders },
+  });
+}
+
+function parseCheckoutKind(body: Record<string, unknown>): {
+  kind: RouteCheckoutKind;
+  cycle?: "monthly" | "annual";
+  menuId?: string;
+} | null {
+  const rawKind = body.kind;
+  const mode = body.mode;
+  const tier = body.tier;
+  const rawCycle = body.billingCycle ?? body.cycle;
+
+  if (rawKind === "menu_pass" || mode === "menu_unlock") {
+    const rawMenuId = body.menuId ?? body.menu_id;
+    const menuId = typeof rawMenuId === "string" ? rawMenuId.trim() : "";
+    return { kind: "menu_pass", menuId };
+  }
+
+  let kind: RouteCheckoutKind | null = null;
+  if (rawKind === "subscription.home_chef" || tier === "home_chef") {
+    kind = "subscription.home_chef";
+  } else if (rawKind === "subscription.pro_host" || tier === "pro_host") {
+    kind = "subscription.pro_host";
+  }
+  if (!kind) return null;
+
+  const cycle = rawCycle === "monthly" || rawCycle === "annual" ? rawCycle : undefined;
+  return { kind, cycle };
+}
+
+function appendPaymentId(baseUrl: string, paymentId: string): string {
+  const url = new URL(baseUrl);
+  if (!url.searchParams.has("payment_id")) {
+    url.searchParams.set("payment_id", paymentId);
+  }
+  return url.toString().replace(/%7BCHECKOUT_SESSION_ID%7D/g, "{CHECKOUT_SESSION_ID}");
+}
+
+export async function handleCreateCheckout(
+  req: Request,
+  deps: CreateCheckoutDeps
+): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(req);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse(
+      405,
+      { code: "method_not_allowed", version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const user = await deps.authenticate(req).catch(() => null);
+  if (!user || !UUID_RE.test(user.id)) {
+    return jsonResponse(
+      401,
+      { code: "authentication_required", version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await req.json();
+  } catch {
+    return jsonResponse(
+      400,
+      { code: "invalid_request", version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+    return jsonResponse(
+      400,
+      { code: "invalid_request", version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+  const body = parsedBody as Record<string, unknown>;
+
+  const origin = resolveOrigin(req);
+  let validatedReturnUrl: string | undefined;
+  if (body.returnUrl != null) {
+    let target: URL | null = null;
+    try {
+      target = typeof body.returnUrl === "string" ? new URL(body.returnUrl) : null;
+    } catch {
+      target = null;
+    }
+    if (!target || target.origin !== origin || target.username || target.password) {
+      return jsonResponse(
+        400,
+        { code: "invalid_return_url", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+    validatedReturnUrl = target
+      .toString()
+      .replace(/%7BCHECKOUT_SESSION_ID%7D/g, "{CHECKOUT_SESSION_ID}");
+  }
+
+  let rate: { allowed: boolean; retryAfter: number };
+  try {
+    rate = await deps.checkRateLimit(user.id, req);
+  } catch {
+    const ref = failureReference("create-checkout", "rate_limit_unavailable");
+    deps.logger?.error("rate_limit_unavailable", { ref, userId: user.id });
+    return jsonResponse(
+      503,
+      { code: "billing_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+  if (!rate.allowed) {
+    return jsonResponse(
+      429,
+      {
+        code: "rate_limited",
+        retryAfter: rate.retryAfter,
+        version: CREATE_CHECKOUT_VERSION,
+      },
+      corsHeaders,
+      { "Retry-After": String(rate.retryAfter) }
+    );
+  }
+
+  const parsed = parseCheckoutKind(body);
+  if (!parsed) {
+    return jsonResponse(
+      400,
+      { code: "invalid_checkout_kind", version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  let menuTitleSnapshot: string | null = null;
+  if (parsed.kind === "menu_pass") {
+    if (!parsed.menuId || !UUID_RE.test(parsed.menuId)) {
+      return jsonResponse(
+        400,
+        { code: "invalid_menu_id", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+    const ownedMenu = await deps.findOwnedMenu(parsed.menuId, user.id);
+    if (!ownedMenu) {
+      return jsonResponse(
+        404,
+        { code: "menu_not_found", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+    if (await deps.hasPaidMenuPass(parsed.menuId)) {
+      return jsonResponse(
+        409,
+        { code: "already_purchased", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+    menuTitleSnapshot = ownedMenu.title;
+  } else {
+    if (!parsed.cycle) {
+      return jsonResponse(
+        400,
+        { code: "invalid_billing_cycle", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+    if (await deps.hasLiveSubscription(user.id)) {
+      return jsonResponse(
+        409,
+        { code: "already_subscribed", version: CREATE_CHECKOUT_VERSION },
+        corsHeaders
+      );
+    }
+  }
+
+  const region = typeof body.region === "string" ? body.region.trim() : undefined;
+  const currency =
+    typeof body.currency === "string" ? body.currency.trim().toUpperCase() : undefined;
+
+  let route: ResolvedCheckoutRoute | null;
+  try {
+    route = await deps.resolveCheckoutRoute({
+      userId: user.id,
+      kind: parsed.kind,
+      cycle: parsed.cycle,
+      region,
+      currency,
+      livemode: deps.livemode,
+    });
+  } catch (err) {
+    const ref = failureReference("create-checkout", "route_resolution_failed");
+    deps.logger?.error("route_resolution_failed", {
+      ref,
+      code: err instanceof PaymentError ? err.code : "unknown",
+    });
+    return jsonResponse(
+      503,
+      { code: "checkout_route_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  if (
+    !route ||
+    !Number.isInteger(route.amountCents) ||
+    route.amountCents <= 0 ||
+    !CURRENCY_RE.test(route.currency) ||
+    !route.providerPriceId
+  ) {
+    const ref = failureReference("create-checkout", "invalid_route_configuration");
+    deps.logger?.error("invalid_route_configuration", { ref });
+    return jsonResponse(
+      500,
+      { code: "invalid_route_configuration", ref, version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const adapter = deps.getAdapter(route.provider, deps.livemode);
+  if (!adapter || !adapter.checkout) {
+    const ref = failureReference("create-checkout", "provider_unavailable");
+    deps.logger?.error("provider_unavailable", { ref, provider: route.provider });
+    return jsonResponse(
+      503,
+      { code: "provider_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const providerCustomerId = await deps.findProviderCustomerId(
+    user.id,
+    route.provider,
+    deps.livemode
+  );
+
+  const paymentId = await deps.createPendingPayment({
+    userId: user.id,
+    provider: route.provider,
+    livemode: deps.livemode,
+    kind: parsed.kind === "menu_pass" ? "menu_pass" : "subscription",
+    menuId: parsed.menuId,
+    menuTitleSnapshot,
+    amountCents: route.amountCents,
+    currency: route.currency,
+  });
+
+  const successUrl = appendPaymentId(validatedReturnUrl ?? `${origin}/checkout-return`, paymentId);
+  const cancelUrl = `${origin}/pricing`;
+
+  const locale: "en" | "zh" = body.locale === "zh" ? "zh" : "en";
+  let presentation: Presentation;
+  let providerSessionId: string;
+  try {
+    const created = await adapter.checkout.createCheckout({
+      paymentId,
+      userId: user.id,
+      email: user.email ?? "",
+      kind: parsed.kind === "menu_pass" ? "menu_pass" : "subscription",
+      providerPriceId: route.providerPriceId,
+      amountCents: route.amountCents,
+      currency: route.currency,
+      providerCustomerId: providerCustomerId ?? undefined,
+      menuId: parsed.menuId,
+      locale,
+      successUrl,
+      cancelUrl,
+    });
+    providerSessionId = created.providerSessionId;
+    presentation = created.presentation;
+  } catch (err) {
+    await deps.markPaymentFailed(paymentId).catch(() => undefined);
+    const ref = failureReference("create-checkout", "provider_checkout_failed");
+    const status = err instanceof ValidationError ? 400 : 502;
+    deps.logger?.error("provider_checkout_failed", {
+      ref,
+      provider: route.provider,
+      paymentId,
+      code: err instanceof PaymentError ? err.code : "unknown",
+    });
+    return jsonResponse(
+      status,
+      {
+        code:
+          err instanceof ValidationError ? "invalid_checkout_request" : "checkout_provider_error",
+        ref,
+        version: CREATE_CHECKOUT_VERSION,
+      },
+      corsHeaders
+    );
+  }
+
+  await deps.attachProviderSession(paymentId, providerSessionId);
+
+  return jsonResponse(
+    200,
+    {
+      paymentId,
+      provider: route.provider,
+      providerSessionId,
+      presentation,
+      url: presentation.type === "redirect" ? presentation.url : undefined,
+      version: CREATE_CHECKOUT_VERSION,
+    },
+    corsHeaders
+  );
+}

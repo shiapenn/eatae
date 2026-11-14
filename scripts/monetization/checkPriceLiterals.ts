@@ -40,7 +40,6 @@ export const BASELINE_PRICE_LITERALS: readonly { file: string; snippet: string }
     file: "supabase/functions/check-subscription/index.ts",
     snippet: "amount_cents: session.amount_total ?? 499,",
   },
-  { file: "supabase/functions/create-checkout/index.ts", snippet: ": 499;" },
   {
     file: "supabase/functions/_shared/payments/fulfillment.ts",
     snippet: "amount_cents: event.data.amountCents ?? 499,",
