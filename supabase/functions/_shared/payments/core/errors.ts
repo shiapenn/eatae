@@ -89,3 +89,14 @@ export class ProviderLookupError extends PaymentError {
     this.paymentIntentId = paymentIntentId;
   }
 }
+
+export class EnvironmentMismatchError extends PaymentError {
+  readonly expectedLivemode: boolean;
+  readonly actualLivemode: boolean;
+
+  constructor(message: string, expectedLivemode?: boolean, actualLivemode?: boolean) {
+    super(message, "ENVIRONMENT_MISMATCH");
+    this.expectedLivemode = expectedLivemode ?? false;
+    this.actualLivemode = actualLivemode ?? false;
+  }
+}
