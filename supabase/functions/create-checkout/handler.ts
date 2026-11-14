@@ -137,7 +137,7 @@ export async function handleCreateCheckout(
   }
 
   const user = await deps.authenticate(req).catch(() => null);
-  if (!user || !UUID_RE.test(user.id)) {
+  if (!user || typeof user.id !== "string" || user.id.trim().length === 0) {
     return jsonResponse(
       401,
       { code: "authentication_required", version: CREATE_CHECKOUT_VERSION },
@@ -192,7 +192,7 @@ export async function handleCreateCheckout(
     const ref = failureReference("create-checkout", "rate_limit_unavailable");
     deps.logger?.error("rate_limit_unavailable", { ref, userId: user.id });
     return jsonResponse(
-      503,
+      500,
       { code: "billing_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
       corsHeaders
     );
@@ -201,7 +201,7 @@ export async function handleCreateCheckout(
     return jsonResponse(
       429,
       {
-        code: "rate_limited",
+        code: "rate_limit_exceeded",
         retryAfter: rate.retryAfter,
         version: CREATE_CHECKOUT_VERSION,
       },

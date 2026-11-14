@@ -139,7 +139,7 @@ Deno.test("create-checkout (negative): rate limited returns 429 with Retry-After
   );
   assertEquals(res.status, 429);
   assertEquals(res.headers.get("Retry-After"), "42");
-  assertEquals((await res.json()).code, "rate_limited");
+  assertEquals((await res.json()).code, "rate_limit_exceeded");
 });
 
 Deno.test("create-checkout (negative): already paid menu pass returns 409", async () => {
