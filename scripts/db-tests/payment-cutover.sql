@@ -18,8 +18,13 @@ BEGIN
   VALUES (v_user, 'cutover-test@example.com')
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.saved_menus (id, user_id, menu_name, status)
-  VALUES (v_menu, v_user, 'Cutover Test Menu', 'saved');
+  INSERT INTO public.saved_menus (
+    id, user_id, menu_name, carte_blanche_phrase, dining_date, diners, location, budget, currency, menu_data, input_data, status, is_shared
+  )
+  VALUES (
+    v_menu, v_user, 'Cutover Test Menu', 'Cutover Phrase', current_date, 2, 'Tokyo', 50, 'USD',
+    '{"carteBlanche":{"phrase":"Cutover"},"manifesto":[],"dishes":[],"totalCost":0}'::jsonb, '{}'::jsonb, 'saved', false
+  );
 
   -- 1. Free fallback when no active subscription entitlement exists
   PERFORM set_config('request.jwt.claim.sub', v_user::text, true);
