@@ -1,11 +1,17 @@
-/** ## Modification Guide: Stripe payment adapter implementing WebhookCapability with strict signature verification, event mapping, and contract compliance. */
+/** ## Modification Guide: Stripe payment adapter implementing Webhook, Checkout, Manage, Refund, and Reconcile capabilities with strict validation and contract compliance. */
 import type {
   Capability,
+  CheckoutCapability,
+  CheckoutRequest,
+  ManageCapability,
   NormalizedPaymentEvent,
   NormalizedPaymentDetails,
   NormalizedSubscriptionDetails,
   NormalizedEventType,
   PaymentAdapter,
+  Presentation,
+  ReconcileCapability,
+  RefundCapability,
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
@@ -14,7 +20,13 @@ import {
   SignatureVerificationError,
   ValidationError,
 } from "../core/errors.ts";
-import { validateNormalizedPaymentEvent, validateUuid } from "../core/contract.ts";
+import {
+  validateIntegerCents,
+  validateIsoCurrency,
+  validateNormalizedPaymentEvent,
+  validateUuid,
+} from "../core/contract.ts";
+import type { StripeApiClient } from "./client.ts";
 
 function isoFromUnix(value: unknown): string | null {
   if (typeof value === "number" && !isNaN(value)) {
@@ -63,16 +75,24 @@ export interface StripeAdapterOptions {
   webhookSecret: string;
   toleranceSec?: number;
   resolveInvoiceIdForPaymentIntent?: (paymentIntentId: string) => Promise<string | null>;
+  apiClient?: StripeApiClient;
+}
+
+function requireNonEmptyString(value: unknown, fieldName: string): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ValidationError(`${fieldName} must be a non-empty string`, fieldName);
+  }
+  return value.trim();
 }
 
 export class StripePaymentAdapter implements PaymentAdapter {
   readonly provider = "stripe" as const;
-  readonly capabilities: ReadonlySet<Capability> = new Set<Capability>(["webhook"]);
+  readonly capabilities: ReadonlySet<Capability>;
   readonly webhook: WebhookCapability;
-  checkout?: undefined;
-  manage?: undefined;
-  refund?: undefined;
-  reconcile?: undefined;
+  readonly checkout?: CheckoutCapability;
+  readonly manage?: ManageCapability;
+  readonly refund?: RefundCapability;
+  readonly reconcile?: ReconcileCapability;
 
   constructor(private readonly options: StripeAdapterOptions) {
     if (!options.webhookSecret || typeof options.webhookSecret !== "string") {
@@ -87,6 +107,38 @@ export class StripePaymentAdapter implements PaymentAdapter {
         return this.verifyAndNormalizeInternal(rawBody, headers);
       },
     };
+
+    const apiClient = options.apiClient;
+    if (apiClient) {
+      this.capabilities = new Set<Capability>([
+        "webhook",
+        "checkout",
+        "manage",
+        "refund",
+        "reconcile",
+      ]);
+      this.checkout = {
+        createCheckout: (req) => this.createCheckoutInternal(apiClient, req),
+      };
+      this.manage = {
+        cancel: (subId, mode) => this.cancelSubscriptionInternal(apiClient, subId, mode),
+        resume: (subId) => this.resumeSubscriptionInternal(apiClient, subId),
+        changePlan: (subId, newProviderPriceId, timing) =>
+          this.changePlanInternal(apiClient, subId, newProviderPriceId, timing),
+        managementLinks: (subId, customerId) =>
+          this.managementLinksInternal(apiClient, subId, customerId),
+      };
+      this.refund = {
+        refund: (paymentRef, amountCents, reason) =>
+          this.refundInternal(apiClient, paymentRef, amountCents, reason),
+      };
+      this.reconcile = {
+        getSubscription: (subId) => this.getSubscriptionInternal(apiClient, subId),
+        getPayment: (paymentRef) => this.getPaymentInternal(apiClient, paymentRef),
+      };
+    } else {
+      this.capabilities = new Set<Capability>(["webhook"]);
+    }
   }
 
   private async verifySignature(rawBody: string, headers: Headers): Promise<void> {
@@ -519,5 +571,270 @@ export class StripePaymentAdapter implements PaymentAdapter {
       cancelAtPeriodEnd: obj.cancel_at_period_end === true,
       canceledAt: isoFromUnix(obj.canceled_at),
     };
+  }
+
+  private async createCheckoutInternal(
+    apiClient: StripeApiClient,
+    req: CheckoutRequest
+  ): Promise<{ providerSessionId: string; presentation: Presentation }> {
+    const paymentId = validateUuid(req.paymentId, "paymentId");
+    const userId = validateUuid(req.userId, "userId");
+    const email = requireNonEmptyString(req.email, "email");
+    const currency = validateIsoCurrency(req.currency, "currency");
+    const amountCents = validateIntegerCents(req.amountCents, "amountCents");
+    if (amountCents <= 0) {
+      throw new ValidationError("amountCents must be positive", "amountCents");
+    }
+    const successUrl = requireNonEmptyString(req.successUrl, "successUrl");
+    const cancelUrl = requireNonEmptyString(req.cancelUrl, "cancelUrl");
+
+    if (req.kind !== "menu_pass" && req.kind !== "subscription") {
+      throw new ValidationError(`Unsupported checkout kind: ${String(req.kind)}`, "kind");
+    }
+
+    const baseMetadata: Record<string, string> = {
+      user_id: userId,
+      userId,
+      payment_id: paymentId,
+    };
+
+    let mode: "payment" | "subscription";
+    let lineItems: Parameters<StripeApiClient["createCheckoutSession"]>[0]["lineItems"];
+    let subscriptionMetadata: Record<string, string> | undefined;
+
+    if (req.kind === "menu_pass") {
+      const menuId = validateUuid(req.menuId, "menuId");
+      mode = "payment";
+      baseMetadata.type = "menu_unlock";
+      baseMetadata.menu_id = menuId;
+      baseMetadata.menuId = menuId;
+      lineItems = [
+        {
+          priceData: {
+            currency: currency.toLowerCase(),
+            unitAmount: amountCents,
+            productName: "Eatae Menu Pass",
+          },
+          quantity: 1,
+        },
+      ];
+    } else {
+      const providerPriceId = requireNonEmptyString(req.providerPriceId, "providerPriceId");
+      mode = "subscription";
+      subscriptionMetadata = { ...baseMetadata };
+      lineItems = [{ price: providerPriceId, quantity: 1 }];
+    }
+
+    const session = await apiClient.createCheckoutSession({
+      customer: req.providerCustomerId
+        ? requireNonEmptyString(req.providerCustomerId, "providerCustomerId")
+        : undefined,
+      customerEmail: req.providerCustomerId ? undefined : email,
+      clientReferenceId: userId,
+      mode,
+      lineItems,
+      metadata: baseMetadata,
+      subscriptionMetadata,
+      successUrl,
+      cancelUrl,
+      locale: req.locale,
+    });
+
+    if (!session.id || !session.url) {
+      throw new ProviderLookupError("Stripe checkout session did not return a redirect URL");
+    }
+
+    return {
+      providerSessionId: session.id,
+      presentation: { type: "redirect", url: session.url },
+    };
+  }
+
+  private async cancelSubscriptionInternal(
+    apiClient: StripeApiClient,
+    subId: string,
+    mode: "period_end" | "immediately"
+  ): Promise<void> {
+    const id = requireNonEmptyString(subId, "subId");
+    if (mode !== "period_end" && mode !== "immediately") {
+      throw new ValidationError(`Invalid cancel mode: ${String(mode)}`, "mode");
+    }
+    if (mode === "period_end") {
+      await apiClient.updateSubscription(id, { cancelAtPeriodEnd: true });
+    } else {
+      await apiClient.cancelSubscription(id);
+    }
+  }
+
+  private async resumeSubscriptionInternal(
+    apiClient: StripeApiClient,
+    subId: string
+  ): Promise<void> {
+    const id = requireNonEmptyString(subId, "subId");
+    await apiClient.updateSubscription(id, { cancelAtPeriodEnd: false });
+  }
+
+  private async changePlanInternal(
+    apiClient: StripeApiClient,
+    subId: string,
+    newProviderPriceId: string,
+    timing: "now_prorated" | "next_renewal"
+  ): Promise<void> {
+    const id = requireNonEmptyString(subId, "subId");
+    const priceId = requireNonEmptyString(newProviderPriceId, "newProviderPriceId");
+    if (timing !== "now_prorated" && timing !== "next_renewal") {
+      throw new ValidationError(`Invalid changePlan timing: ${String(timing)}`, "timing");
+    }
+
+    const sub = await apiClient.retrieveSubscription(id);
+    if (!sub) {
+      throw new ProviderLookupError(`Stripe subscription '${id}' not found`);
+    }
+    const items = (sub.items as { data?: Array<{ id?: unknown }> } | undefined)?.data;
+    const itemId = typeof items?.[0]?.id === "string" ? items[0].id : "";
+    if (!itemId) {
+      throw new ProviderLookupError(`Stripe subscription '${id}' has no modifiable item`);
+    }
+
+    await apiClient.updateSubscription(id, {
+      items: [{ id: itemId, price: priceId }],
+      prorationBehavior: timing === "now_prorated" ? "always_invoice" : "none",
+    });
+  }
+
+  private async managementLinksInternal(
+    apiClient: StripeApiClient,
+    subId: string,
+    customerId: string
+  ): Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }> {
+    requireNonEmptyString(subId, "subId");
+    const cust = requireNonEmptyString(customerId, "customerId");
+    const session = await apiClient.createBillingPortalSession({ customer: cust });
+    if (!session.url) {
+      throw new ProviderLookupError("Stripe billing portal session did not return a URL");
+    }
+    return { portalUrl: session.url };
+  }
+
+  private async refundInternal(
+    apiClient: StripeApiClient,
+    paymentRef: string,
+    amountCents?: number,
+    reason?: string
+  ): Promise<{ refundId: string }> {
+    const ref = requireNonEmptyString(paymentRef, "paymentRef");
+    if (amountCents !== undefined) {
+      const valid = validateIntegerCents(amountCents, "amountCents");
+      if (valid <= 0) {
+        throw new ValidationError("amountCents must be positive when specified", "amountCents");
+      }
+    }
+
+    let paymentIntentId = ref;
+    if (ref.startsWith("in_")) {
+      const resolved = await apiClient.resolvePaymentIntentForInvoice(ref);
+      if (!resolved) {
+        throw new ProviderLookupError(`No payment_intent found for Stripe invoice '${ref}'`);
+      }
+      paymentIntentId = resolved;
+    } else if (!ref.startsWith("pi_")) {
+      throw new ValidationError(
+        "Stripe refund paymentRef must be a payment_intent (pi_...) or invoice (in_...) ID",
+        "paymentRef"
+      );
+    }
+
+    const { id } = await apiClient.createRefund({
+      paymentIntent: paymentIntentId,
+      amountCents,
+      reason,
+    });
+    return { refundId: id };
+  }
+
+  private async getSubscriptionInternal(
+    apiClient: StripeApiClient,
+    subId: string
+  ): Promise<NormalizedSubscriptionDetails | null> {
+    const id = requireNonEmptyString(subId, "subId");
+    const sub = await apiClient.retrieveSubscription(id);
+    if (!sub) return null;
+    const customerId = typeof sub.customer === "string" ? sub.customer : null;
+    return this.extractSubscriptionDetails(sub, customerId);
+  }
+
+  private async getPaymentInternal(
+    apiClient: StripeApiClient,
+    paymentRef: string
+  ): Promise<NormalizedPaymentDetails | null> {
+    const ref = requireNonEmptyString(paymentRef, "paymentRef");
+
+    if (ref.startsWith("in_")) {
+      const inv = await apiClient.retrieveInvoice(ref);
+      if (!inv) return null;
+      const amount =
+        typeof inv.amount_paid === "number"
+          ? inv.amount_paid
+          : typeof inv.amount_due === "number"
+            ? inv.amount_due
+            : null;
+      if (amount === null) {
+        throw new ValidationError("Stripe invoice is missing amount", "payment.amountCents");
+      }
+      if (typeof inv.currency !== "string" || !inv.currency) {
+        throw new ValidationError("Stripe invoice is missing currency", "payment.currency");
+      }
+      const parentSub = (
+        inv.parent as { subscription_details?: { subscription?: unknown } } | undefined
+      )?.subscription_details?.subscription;
+      const providerSubscriptionId =
+        typeof inv.subscription === "string"
+          ? inv.subscription
+          : typeof parentSub === "string"
+            ? parentSub
+            : null;
+      return {
+        providerPaymentRef: typeof inv.id === "string" ? inv.id : ref,
+        providerSubscriptionId,
+        amountCents: validateIntegerCents(amount, "payment.amountCents"),
+        currency: validateIsoCurrency(inv.currency.toUpperCase(), "payment.currency"),
+        receiptUrl: typeof inv.hosted_invoice_url === "string" ? inv.hosted_invoice_url : null,
+      };
+    }
+
+    if (ref.startsWith("pi_")) {
+      const pi = await apiClient.retrievePaymentIntent(ref);
+      if (!pi) return null;
+      if (typeof pi.amount !== "number") {
+        throw new ValidationError("Stripe payment_intent is missing amount", "payment.amountCents");
+      }
+      if (typeof pi.currency !== "string" || !pi.currency) {
+        throw new ValidationError("Stripe payment_intent is missing currency", "payment.currency");
+      }
+      const latestCharge = pi.latest_charge as Record<string, unknown> | undefined;
+      const receiptUrl =
+        latestCharge && typeof latestCharge.receipt_url === "string"
+          ? latestCharge.receipt_url
+          : null;
+      const metadata = (pi.metadata as Record<string, string> | undefined) || {};
+      const menuId =
+        typeof metadata.menu_id === "string"
+          ? metadata.menu_id
+          : typeof metadata.menuId === "string"
+            ? metadata.menuId
+            : null;
+      return {
+        providerPaymentRef: typeof pi.id === "string" ? pi.id : ref,
+        menuId,
+        amountCents: validateIntegerCents(pi.amount, "payment.amountCents"),
+        currency: validateIsoCurrency(pi.currency.toUpperCase(), "payment.currency"),
+        receiptUrl,
+      };
+    }
+
+    throw new ValidationError(
+      "Stripe getPayment paymentRef must be a payment_intent (pi_...) or invoice (in_...) ID",
+      "paymentRef"
+    );
   }
 }
