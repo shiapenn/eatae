@@ -30,3 +30,13 @@ done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/seeds/01_payment_foundation.sql >/dev/null
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/seeds/01_payment_foundation.sql >/dev/null
 echo "Applied supabase/seeds/01_payment_foundation.sql (idempotent 2x)"
+
+# Apply staged P2-WP05 cutover migration on top of replay, run its safeguard suite, then verify rollback.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/unapplied/p2_wp05_payment_cutover.sql >/dev/null
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f scripts/db-tests/payment-cutover.sql >"/tmp/eatae-payment-cutover.out" 2>&1; then
+  grep -oE "PASS: .*" "/tmp/eatae-payment-cutover.out"; echo "payment-cutover database suite passed ($(grep -c 'PASS:' "/tmp/eatae-payment-cutover.out") checks)"
+else
+  grep -oE "(PASS|FAIL): .*|ERROR: .*" "/tmp/eatae-payment-cutover.out"; echo "payment-cutover database suite FAILED"; exit 1
+fi
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/unapplied/p2_wp05_rollback.sql >/dev/null
+echo "Verified drizzle/unapplied/p2_wp05_rollback.sql replays cleanly"
