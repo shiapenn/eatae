@@ -1,6 +1,13 @@
 # Payment adapter contract
 
-Status: draft until P1-WP06 freezes it against the Phase 0 Paddle fixtures.
+Status: **FROZEN v1 (PAYMENT_CONTRACT_VERSION = 1)**
+
+Frozen Core Checksums:
+
+- `supabase/functions/_shared/payments/core/contract.ts`: `6aabcfb3415493cdcd446f53f45c8806e8d7e519078c01113947c97860eb369e`
+- `supabase/functions/_shared/payments/core/types.ts`: `5ab733db4c2d1d12a7e2c54edc750f9c782fe37c75757dc542b977d20b2b5d56`
+
+Enforced in CI by `bun run check:guards` (`scripts/monetization/checkFrozenContracts.ts`).
 
 ## Names
 
@@ -8,7 +15,7 @@ Status: draft until P1-WP06 freezes it against the Phase 0 Paddle fixtures.
 - `NormalizedPaymentEvent` — the provider-independent event every webhook maps to.
 - `PAYMENT_CONTRACT_VERSION` — integer constant, starts at `1`.
 
-Source of truth once frozen: `supabase/functions/_shared/payments/core/contract.ts`.
+Source of truth: `supabase/functions/_shared/payments/core/contract.ts`.
 
 ## Capabilities
 
@@ -18,10 +25,13 @@ Source of truth once frozen: `supabase/functions/_shared/payments/core/contract.
 
 Type (union including `unknown`), provider, dedupe key, `livemode`, `user_id`, provider IDs (customer, subscription, payment, session), amount in integer cents, ISO currency, occurred-at timestamp.
 
-## Change rules
+## Change rules (Governance)
 
-1. After the Phase 1 gate the contract is additive-only: new event types, new optional fields and new optional methods are allowed without a version bump.
-2. Removing or renaming anything, or changing a field type, requires bumping `PAYMENT_CONTRACT_VERSION` and owner approval recorded in the plan's decision log.
+1. Any modification to a frozen contract file requires:
+   - Incrementing the numeric constant `PAYMENT_CONTRACT_VERSION` in `contract.ts` (e.g. `1` → `2`).
+   - Recording an entry in `docs/work-packages/payment-architecture/p0-wp01-decision-log.md` detailing justification and scope.
+   - Explicit Product Owner sign-off before unfreezing.
+2. The contract is strictly additive-only for non-breaking changes; breaking renames or deletions require a version bump.
 3. Every adapter must pass the shared contract suite before any sandbox testing.
 
 ## Fixtures
