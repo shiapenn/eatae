@@ -99,8 +99,8 @@ export default function Pricing() {
 
     const currentTier = subscription?.tier || "free";
 
-    // Already on this tier - do nothing
-    if (tierId === currentTier) {
+    // Already on this exact tier and billing cycle - do nothing
+    if (tierId === currentTier && billingCycle === subscription?.billingCycle) {
       return;
     }
 

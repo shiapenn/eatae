@@ -44,7 +44,7 @@ import {
 } from "../../supabase/functions/_shared/payments/subscription-state";
 
 /** Portal return marker: which flow was opened, so the refetch knows what to wait for. */
-export const PORTAL_RETURN_KEY = "stripe_portal_active";
+export const PORTAL_RETURN_KEY = "billing_portal_active";
 export const PORTAL_SYNC_TIMEOUT_MS = 15000;
 const PORTAL_SYNC_INTERVAL_MS = 2500;
 /** Weekly usage share (percent) at which the "approaching limits" notice appears. */
