@@ -17,13 +17,14 @@
    - P2-WP05 staged SQL (`drizzle/unapplied/p2_wp05_payment_cutover.sql`, `drizzle/unapplied/p2_wp05_rollback.sql`, PR #52)
    - P2-WP06 frontend cutover (`src/**`, architect-approved and merged)
    - P2-WP07 (`payment-reconcile`, if included in this window)
-2. **Secrets Present in Lovable Platform UI (Secrets Tab — NEVER via chat or migrations):**
-   - `STRIPE_SECRET_KEY_SANDBOX` (and `STRIPE_SECRET_KEY_LIVE` when live is enabled)
-   - `STRIPE_WEBHOOK_SECRET_SANDBOX` (and `STRIPE_WEBHOOK_SECRET_LIVE` when live is enabled)
+2. **Secrets Present in Lovable Platform UI (Secrets Tab — NEVER via chat or migrations; can be configured BEFORE the window):**
    - `ENABLED_PAYMENT_ROUTES` (e.g. `stripe:sandbox`)
-   - `PAYMENT_SANDBOX_USER_IDS` (owner test user UUIDs for sandbox route gating)
-   - `PAYMENT_LIVEMODE` (`false` during sandbox validation; `true` only at go-live)
-3. **Stripe Sandbox Webhook Destination Configured:**
+   - `PAYMENT_SANDBOX_USER_IDS` (applies **only to Paddle sandbox**; comma-separated user UUIDs for Paddle sandbox gating)
+   - `STRIPE_SECRET_KEY_SANDBOX` (and `STRIPE_SECRET_KEY_LIVE` when live is enabled; `create-checkout` also falls back to `STRIPE_SECRET_KEY`)
+   - `STRIPE_WEBHOOK_SECRET_SANDBOX` (and `STRIPE_WEBHOOK_SECRET_LIVE` when live is enabled; `create-checkout` also falls back to `STRIPE_WEBHOOK_SECRET`)
+   - `PADDLE_WEBHOOK_SECRET_SANDBOX` / `PADDLE_WEBHOOK_SECRET_LIVE` (when Paddle is enabled)
+   - Platform-provided: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+3. **Stripe Sandbox Webhook Destination Configured (can be created BEFORE the window — the deployed spike answers `200` meanwhile):**
    - URL: `https://<project-ref>.supabase.co/functions/v1/payment-webhook/stripe-sandbox`
    - Explicit API version: **`2025-12-15.clover`**
    - 12 subscribed events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
@@ -138,7 +139,7 @@ Keep all legacy function names (`verify-menu-purchase`, `customer-portal`, `resu
 
 ### Step 5 — Sandbox Smoke Test (~10 min, Owner)
 
-Run with an allowlisted sandbox user (`PAYMENT_SANDBOX_USER_IDS`):
+Run with a sandbox test user (note: `PAYMENT_SANDBOX_USER_IDS` applies only to Paddle sandbox; Stripe sandbox uses `stripe:sandbox` route / sandbox keys):
 
 1. **Menu Pass Purchase:** Unlock one saved menu via `/pricing` or menu paywall -> confirm Stripe Checkout redirect -> `/checkout-return?payment_id=<uuid>` polls `get-payment-status` and unlocks full recipes -> click Receipt (`get-purchase-receipt`) and confirm Stripe receipt URL opens.
 2. **Subscription Purchase:** Subscribe to Home Chef Monthly -> confirm redirect & return -> confirm `get_effective_limits()` returns Home Chef limits and Billing page shows active subscription.
@@ -167,11 +168,11 @@ SELECT jsonb_build_object(
 
 ## 3. Sandbox Data Cleanup (Before Enabling Live Mode)
 
-Before switching `PAYMENT_LIVEMODE=true` and enabling the live Stripe route (`stripe:live`):
+Before enabling the live Stripe route (`stripe:live`) in `ENABLED_PAYMENT_ROUTES`:
 
 1. Delete sandbox rows (`livemode = false`) from `payment_events`, `payments`, `billing_subscriptions`, `payment_customers`, and sandbox-granted rows in `entitlements` (which has no `livemode` column — filter by sandbox user IDs or `created_at` before go-live timestamp).
 2. Clear legacy sandbox rows from `menu_purchases`, `subscriptions`, `subscription_starts`, `subscription_refunds` if any were created during earlier tests.
-3. Mirror Sandbox Customer Portal & Webhook Destination (`2025-12-15.clover`, 12 events) in Stripe Live Mode and set `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`, `ENABLED_PAYMENT_ROUTES=stripe:live`, and `PAYMENT_LIVEMODE=true` in Lovable Secrets UI.
+3. Mirror Sandbox Customer Portal & Webhook Destination (`2025-12-15.clover`, 12 events) in Stripe Live Mode and set `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`, and `ENABLED_PAYMENT_ROUTES=stripe:live` in Lovable Secrets UI.
 
 ---
 
