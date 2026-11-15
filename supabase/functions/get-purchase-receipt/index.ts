@@ -1,11 +1,47 @@
-/** ## Modification Guide: owner-paid lookup and Stripe expansion live in shared purchase management. */
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createPurchaseManagementHandler } from "../_shared/payments/purchase-management-runtime.ts";
-const handler = createPurchaseManagementHandler("receipt");
-console.log("[GET-PURCHASE-RECEIPT v=phase10-v3] started");
-Deno.serve(async (req) => {
-  const response = await handler(req);
-  for (const [key, value] of Object.entries(corsHeaders))
-    if (!response.headers.has(key)) response.headers.set(key, value);
-  return response;
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { handleGetPurchaseReceipt, type GetPurchaseReceiptDeps } from "./handler.ts";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
 });
+
+const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const deps: GetPurchaseReceiptDeps = {
+  authenticate: async (req) => {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return null;
+    const token = authHeader.slice(7);
+    const { data, error } = await authClient.auth.getUser(token);
+    if (error || !data?.user?.id) return null;
+    return data.user.id;
+  },
+  findPaymentForReceipt: async (paymentId, userId) => {
+    const { data, error } = await serviceClient
+      .from("payments")
+      .select("id,user_id,provider,status,receipt_url")
+      .eq("id", paymentId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(`payments receipt lookup failed: ${error.message}`);
+    if (!data) return null;
+    return {
+      id: data.id,
+      userId: data.user_id,
+      provider: data.provider,
+      status: data.status,
+      receiptUrl: data.receipt_url ?? null,
+    };
+  },
+  logger: {
+    error: (msg, meta) => console.error(JSON.stringify({ level: "error", msg, ...meta })),
+  },
+};
+
+Deno.serve((req: Request) => handleGetPurchaseReceipt(req, deps));

@@ -5,7 +5,6 @@ import { join, resolve } from "node:path";
 export const STRIPE_LEGACY_ALLOWLIST = new Set([
   "supabase/functions/_shared/payments/purchase-management-runtime.ts",
   "supabase/functions/check-subscription/index.ts",
-  "supabase/functions/create-checkout/index.ts",
   "supabase/functions/customer-portal/index.ts",
   "supabase/functions/resume-subscription/index.ts",
   "supabase/functions/verify-menu-purchase/index.ts",
