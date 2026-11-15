@@ -104,12 +104,14 @@ export default function MenuView() {
 
     const reconcile = async () => {
       try {
-        const { data, error: verifyError } = await supabase.functions.invoke(
-          "verify-menu-purchase",
-          {
-            body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
-          }
-        );
+        const paymentId = searchParams.get("payment_id");
+        const { data, error: verifyError } = paymentId
+          ? await supabase.functions.invoke("get-payment-status", {
+              body: { payment_id: paymentId },
+            })
+          : await supabase.functions.invoke("verify-menu-purchase", {
+              body: { sessionId, session_id: sessionId, menuId, menu_id: menuId },
+            });
 
         if (!active) return;
         if (verifyError || data?.error) {
