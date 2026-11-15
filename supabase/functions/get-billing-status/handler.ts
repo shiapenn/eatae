@@ -1,0 +1,137 @@
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { failureReference } from "../_shared/failure.ts";
+import { resolveSubscriptionState } from "../_shared/payments/subscription-state.ts";
+
+export const GET_BILLING_STATUS_VERSION = "2026-11-15-p2-wp04b-v1";
+
+export interface BillingSubscriptionSnapshot {
+  provider: string;
+  tier: string;
+  billingCycle: string | null;
+  status: string;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: string | null;
+  currentPeriodEnd: string | null;
+}
+
+export interface ActiveEntitlementSnapshot {
+  tier: string | null;
+  endsAt: string | null;
+}
+
+export interface GetBillingStatusDeps {
+  livemode: boolean;
+  authenticateUser: (req: Request) => Promise<{ id: string } | null>;
+  findLatestSubscription: (
+    userId: string,
+    livemode: boolean
+  ) => Promise<BillingSubscriptionSnapshot | null>;
+  findActiveSubscriptionEntitlement: (userId: string) => Promise<ActiveEntitlementSnapshot | null>;
+  logger?: {
+    error?: (msg: string, meta?: Record<string, unknown>) => void;
+  };
+}
+
+function jsonResponse(
+  status: number,
+  body: Record<string, unknown>,
+  corsHeaders: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+export async function handleGetBillingStatus(
+  req: Request,
+  deps: GetBillingStatusDeps
+): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(req);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return jsonResponse(
+      405,
+      { code: "method_not_allowed", version: GET_BILLING_STATUS_VERSION },
+      corsHeaders
+    );
+  }
+
+  let user: { id: string } | null;
+  try {
+    user = await deps.authenticateUser(req);
+  } catch {
+    return jsonResponse(
+      401,
+      { code: "authentication_required", version: GET_BILLING_STATUS_VERSION },
+      corsHeaders
+    );
+  }
+  if (!user?.id) {
+    return jsonResponse(
+      401,
+      { code: "authentication_required", version: GET_BILLING_STATUS_VERSION },
+      corsHeaders
+    );
+  }
+
+  let sub: BillingSubscriptionSnapshot | null;
+  let entitlement: ActiveEntitlementSnapshot | null;
+  try {
+    [sub, entitlement] = await Promise.all([
+      deps.findLatestSubscription(user.id, deps.livemode),
+      deps.findActiveSubscriptionEntitlement(user.id),
+    ]);
+  } catch {
+    const ref = failureReference("get-billing-status", "lookup_failed");
+    deps.logger?.error?.("billing_status_lookup_failed", { ref });
+    return jsonResponse(
+      503,
+      { code: "billing_status_unavailable", ref, version: GET_BILLING_STATUS_VERSION },
+      corsHeaders
+    );
+  }
+
+  const effectiveTier = entitlement?.tier ?? sub?.tier ?? "free";
+  const display = resolveSubscriptionState(
+    sub
+      ? {
+          tier: effectiveTier,
+          status: sub.status,
+          cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+          cancelAt: sub.canceledAt,
+          currentPeriodEnd: sub.currentPeriodEnd,
+        }
+      : entitlement
+        ? {
+            tier: effectiveTier,
+            status: "active",
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: entitlement.endsAt,
+          }
+        : null
+  );
+
+  const subscribed =
+    display.state === "renewing" ||
+    display.state === "cancel_scheduled" ||
+    display.state === "past_due";
+
+  return jsonResponse(
+    200,
+    {
+      subscribed,
+      tier: subscribed ? effectiveTier : "free",
+      billing_cycle: subscribed ? (sub?.billingCycle ?? null) : null,
+      provider: sub?.provider ?? null,
+      status: sub?.status ?? (entitlement ? "active" : "free"),
+      cancel_at_period_end: sub?.cancelAtPeriodEnd ?? false,
+      current_period_end: sub?.currentPeriodEnd ?? entitlement?.endsAt ?? null,
+      display_state: display,
+      version: GET_BILLING_STATUS_VERSION,
+    },
+    corsHeaders
+  );
+}
