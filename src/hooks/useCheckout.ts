@@ -76,6 +76,23 @@ export function normalizeCheckoutPresentation(
   return null;
 }
 
+/** Extracts and validates a safe redirect URL from a `{ paymentId, presentation }` response. */
+export function resolveCheckoutRedirectUrl(data: unknown): string | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const obj = data as Record<string, unknown>;
+  const resolvedPaymentId =
+    typeof obj.paymentId === "string"
+      ? obj.paymentId
+      : typeof obj.payment_id === "string"
+        ? obj.payment_id
+        : "";
+  const pres = normalizeCheckoutPresentation(obj.presentation, resolvedPaymentId);
+  if (pres?.type === "redirect" && isSafeCheckoutRedirectUrl(pres.url)) {
+    return pres.url;
+  }
+  return null;
+}
+
 export function useCheckout() {
   const [loading, setLoading] = useState(false);
   const [presentation, setPresentation] = useState<CheckoutPresentation | null>(null);
@@ -90,8 +107,8 @@ export function useCheckout() {
         const { data, error } = await supabase.functions.invoke("create-checkout", {
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
           body: {
-            kind: params.kind,
-            billing_cycle: params.billingCycle,
+            kind: params.kind === "menu_pass" ? "menu_pass" : `subscription.${params.kind}`,
+            billingCycle: params.billingCycle,
             menuId: params.menuId,
             locale: params.locale ?? "en",
             returnUrl: params.returnUrl,

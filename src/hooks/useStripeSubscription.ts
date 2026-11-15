@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
 import { billingErrorMessage } from "@/lib/billingError";
+import { resolveCheckoutRedirectUrl } from "@/hooks/useCheckout";
 import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
 
 /** Result of a portal/resume request: `code` is the backend's stable outcome code. */
@@ -200,9 +201,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       setError(null);
 
       try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
         const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
           body: {
-            tier,
+            kind: tier === "home_chef" ? "subscription.home_chef" : "subscription.pro_host",
             billingCycle,
             contextId,
             returnUrl: window.location.origin + "/pricing",
@@ -221,24 +225,11 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           return;
         }
 
-        // Handle direct subscription upgrade (no redirect needed)
-        if (data.success && data.upgraded) {
-          toast.success(t.billing.resumed);
-          // Refresh subscription status
-          await checkSubscription();
-          return;
+        const redirectUrl = resolveCheckoutRedirectUrl(data);
+        if (!redirectUrl) {
+          throw new Error("missing_checkout_presentation");
         }
-
-        // Handle portal redirect (for same plan or management)
-        if (data.url) {
-          if (data.isPortal) {
-            toast.info(t.billing.updating);
-          }
-          // Open Stripe checkout/portal in same tab for consistent UX
-          window.location.href = data.url;
-        } else {
-          throw new Error("No checkout URL returned");
-        }
+        window.location.href = redirectUrl;
       } catch (err) {
         const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
         setError(message);

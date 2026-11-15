@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { normalizeCheckoutPresentation, isSafeCheckoutRedirectUrl } from "@/hooks/useCheckout";
+import {
+  normalizeCheckoutPresentation,
+  isSafeCheckoutRedirectUrl,
+  resolveCheckoutRedirectUrl,
+} from "@/hooks/useCheckout";
 
 describe("normalizeCheckoutPresentation", () => {
   it("handles redirect presentation", () => {
@@ -58,5 +62,32 @@ describe("normalizeCheckoutPresentation", () => {
   it("returns null on invalid or unsupported presentation", () => {
     expect(normalizeCheckoutPresentation({ type: "unknown" }, "pay-4")).toBeNull();
     expect(normalizeCheckoutPresentation(null, "pay-4")).toBeNull();
+  });
+
+  it("resolveCheckoutRedirectUrl extracts safe redirect URL from { paymentId, presentation }", () => {
+    expect(
+      resolveCheckoutRedirectUrl({
+        paymentId: "pay-5",
+        presentation: { type: "redirect", url: "https://checkout.stripe.com/c/pay/cs_123" },
+      })
+    ).toBe("https://checkout.stripe.com/c/pay/cs_123");
+  });
+
+  it("resolveCheckoutRedirectUrl rejects legacy url-only shape and unsafe redirect hosts", () => {
+    expect(
+      resolveCheckoutRedirectUrl({ url: "https://checkout.stripe.com/c/pay/cs_legacy" })
+    ).toBeNull();
+    expect(
+      resolveCheckoutRedirectUrl({
+        paymentId: "pay-6",
+        presentation: { type: "redirect", url: "https://evil.example/phish" },
+      })
+    ).toBeNull();
+    expect(
+      resolveCheckoutRedirectUrl({
+        paymentId: "pay-7",
+        presentation: { type: "overlay", provider: "paddle", sessionId: "txn_1" },
+      })
+    ).toBeNull();
   });
 });

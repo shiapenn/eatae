@@ -20,6 +20,7 @@ import { recipeOnly } from "../../supabase/functions/_shared/menu-contract";
 import { readServiceFailure } from "@/lib/serviceErrors";
 import { recipesFromMenuContent, type RecipeLike } from "@/lib/pdf/recipePages";
 import { billingErrorMessage } from "@/lib/billingError";
+import { resolveCheckoutRedirectUrl } from "@/hooks/useCheckout";
 
 export function useMenuOutputActions({
   menu,
@@ -224,22 +225,24 @@ export function useMenuOutputActions({
     }
     if (!id) return;
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
       const { data, error } = await supabase.functions.invoke("create-checkout", {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
         body: {
-          mode: "payment",
-          item_type: "menu_pass",
+          kind: "menu_pass",
           menuId: id,
-          menu_id: id,
-          returnUrl: `${window.location.origin}/checkout/return?session_id={CHECKOUT_SESSION_ID}&menu_id=${id}`,
+          returnUrl: `${window.location.origin}/checkout/return?menu_id=${id}`,
         },
       });
-      if (error || data?.error || !data?.url) {
+      const redirectUrl = !error && !data?.error ? resolveCheckoutRedirectUrl(data) : null;
+      if (error || data?.error || !redirectUrl) {
         toast.error(
           await billingErrorMessage(error, data, t.billing.errors, t.checkoutReturn.reference)
         );
         return;
       }
-      window.location.href = data.url;
+      window.location.href = redirectUrl;
     } catch (err) {
       toast.error(
         await billingErrorMessage(err, null, t.billing.errors, t.checkoutReturn.reference)
