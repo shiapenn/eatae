@@ -9,26 +9,26 @@ if ! git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
   exit 1
 fi
 
-MERGE_BASE="$(git merge-base "$BASE_REF" "$HEAD_REF")"
+RANGE="${BASE_REF}...${HEAD_REF}"
 
 echo "========================================================================"
-echo "REVIEW PACK: $(git rev-parse --short "$HEAD_REF") vs $BASE_REF (base $MERGE_BASE)"
+echo "REVIEW PACK: $(git rev-parse --short "$HEAD_REF") vs $BASE_REF ($RANGE)"
 echo "========================================================================"
 
 echo ""
 echo "--- (1) git diff --stat ---"
-git diff --stat "$MERGE_BASE" "$HEAD_REF"
+git diff --stat "$RANGE"
 
 echo ""
 echo "--- (2) files grouped by risk class ---"
-python3 - "$MERGE_BASE" "$HEAD_REF" <<'PY'
+python3 - "$RANGE" <<'PY'
 import fnmatch
 import subprocess
 import sys
 
-base, head = sys.argv[1], sys.argv[2]
+range_spec = sys.argv[1]
 files = subprocess.check_output(
-    ["git", "diff", "--name-only", base, head], text=True
+    ["git", "diff", "--name-only", range_spec], text=True
 ).splitlines()
 
 hot_patterns = [
@@ -85,14 +85,14 @@ PY
 
 echo ""
 echo "--- (3) behaviour delta (exports, routes, env vars, DB calls) ---"
-python3 - "$MERGE_BASE" "$HEAD_REF" <<'PY'
+python3 - "$RANGE" <<'PY'
 import re
 import subprocess
 import sys
 
-base, head = sys.argv[1], sys.argv[2]
+range_spec = sys.argv[1]
 diff = subprocess.check_output(
-    ["git", "diff", "-U0", "--no-color", base, head], text=True
+    ["git", "diff", "-U0", "--no-color", range_spec], text=True
 )
 
 current_file = None
@@ -159,14 +159,14 @@ PY
 
 echo ""
 echo "--- (4) forbidden-pattern greps over added lines ---"
-python3 - "$MERGE_BASE" "$HEAD_REF" <<'PY'
+python3 - "$RANGE" <<'PY'
 import re
 import subprocess
 import sys
 
-base, head = sys.argv[1], sys.argv[2]
+range_spec = sys.argv[1]
 diff = subprocess.check_output(
-    ["git", "diff", "-U0", "--no-color", base, head], text=True
+    ["git", "diff", "-U0", "--no-color", range_spec], text=True
 )
 
 added = []
@@ -256,14 +256,14 @@ PY
 
 echo ""
 echo "--- (5) test inventory ---"
-python3 - "$MERGE_BASE" "$HEAD_REF" <<'PY'
+python3 - "$RANGE" "$HEAD_REF" <<'PY'
 import re
 import subprocess
 import sys
 
-base, head = sys.argv[1], sys.argv[2]
+range_spec, head = sys.argv[1], sys.argv[2]
 files = subprocess.check_output(
-    ["git", "diff", "--name-only", base, head], text=True
+    ["git", "diff", "--name-only", range_spec], text=True
 ).splitlines()
 
 test_files = [
