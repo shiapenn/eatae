@@ -13,56 +13,52 @@
    - Phase 1 foundation (`0035`–`0040`, `supabase/seeds/01_payment_foundation.sql`)
    - P2-WP01 & P2-WP02 (`_shared/payments/core/**`, `_shared/payments/stripe/**` including PR #51)
    - P2-WP03 (`supabase/functions/payment-webhook/**`, PR #42)
-   - P2-WP04a & P2-WP04b (`create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account` update, plus `supabase/config.toml` entry PR)
-   - P2-WP05 staged SQL (`drizzle/unapplied/p2_wp05_payment_cutover.sql`, `drizzle/unapplied/p2_wp05_rollback.sql`, PR #52)
-   - P2-WP06 frontend cutover (`src/**`, architect-approved and merged)
-   - P2-WP07 (`payment-reconcile`, if included in this window)
-2. **Secrets Present in Lovable Platform UI (Secrets Tab — NEVER via chat or migrations; can be configured BEFORE the window):**
-   - `ENABLED_PAYMENT_ROUTES` (e.g. `stripe:sandbox`)
-   - `PAYMENT_SANDBOX_USER_IDS` (applies **only to Paddle sandbox**; comma-separated user UUIDs for Paddle sandbox gating)
-   - `STRIPE_SECRET_KEY_SANDBOX` (and `STRIPE_SECRET_KEY_LIVE` when live is enabled; `create-checkout` also falls back to `STRIPE_SECRET_KEY`)
-   - `STRIPE_WEBHOOK_SECRET_SANDBOX` (and `STRIPE_WEBHOOK_SECRET_LIVE` when live is enabled; `create-checkout` also falls back to `STRIPE_WEBHOOK_SECRET`)
-   - `PADDLE_WEBHOOK_SECRET_SANDBOX` / `PADDLE_WEBHOOK_SECRET_LIVE` (when Paddle is enabled)
-   - Platform-provided: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-3. **Stripe Sandbox Webhook Destination Configured (can be created BEFORE the window — the deployed spike answers `200` meanwhile):**
-   - URL: `https://<project-ref>.supabase.co/functions/v1/payment-webhook/stripe-sandbox`
-   - Explicit API version: **`2025-12-15.clover`**
-   - 12 subscribed events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
+   - P2-WP04a & P2-WP04b (`create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account` update, plus `supabase/config.toml` entry PRs)
+   - P2-WP05 staged SQL (`drizzle/unapplied/p2_wp05_payment_cutover.sql`, `drizzle/unapplied/p2_wp05_rollback.sql`, PR #52 & PR #59)
+   - P2-WP06 frontend cutover (`src/**`, PR #62 — architect-approved and merged at window start)
+2. **Hosted Pre-Flight Facts (Verified via Owner Read-Only Audit):**
+   - **Applied migrations:** `41` applied, latest tag `0040_payment_foundation_queue_marker`; **next migration prefix is `0041`** (`idx: 41`).
+   - **Neutral foundation rows:** `payment_providers = 2`, `payment_routes = 2`, `catalog_prices = 5`; `payments`, `billing_subscriptions`, `entitlements`, `payment_events` all `0`.
+   - **Legacy rows:** `subscriptions = 4` rows, `menu_purchases = 6` rows (sandbox test data; **ignored after cutover** — the owner re-buys during the Step 5 smoke test).
+   - **Active `pg_cron` jobs:** `eatae-pending-expiry` (`0 * * * *`, active, `SELECT public.expire_stale_pending_purchases();`), `eatae-menu-purge` (`10 1 * * *`, active), `eatae-export-cleanup` (`30 2 * * 0`, active).
+   - **Deployed Edge Functions (24):** `admin-menu-content`, `authorize-menu-export`, `check-email-status`, `check-subscription`, `cleanup-draft-menus`, `consume-quota`, `create-checkout`, `customer-portal`, `delete-account`, `delete-menu-permanently`, `export-menu`, `generate-menu`, `get-purchase-receipt`, `menu-content`, `menu-og`, `payment-webhook`, `purge-menu-exports`, `reset-weekly-counters`, `resume-subscription`, `shared-menu`, `stripe-webhook`, `submit-feedback`, `sync-stripe-price`, `verify-menu-purchase`.
+3. **Secrets Present in Lovable Platform UI (Secrets Tab — NEVER via chat or migrations):**
+   - **Already created for Sandbox:** `STRIPE_SECRET_KEY_SANDBOX`, `STRIPE_WEBHOOK_SECRET_SANDBOX`, `ENABLED_PAYMENT_ROUTES=stripe:sandbox`.
+   - **Legacy secrets (keep until legacy functions are retired):** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (Lovable-badged; legacy functions still use them — **never delete anything with the Lovable badge**).
+   - **Paddle (only if Paddle is enabled):** `PAYMENT_SANDBOX_USER_IDS` (applies **only to Paddle sandbox**; comma-separated user UUIDs for Paddle sandbox gating), `PADDLE_WEBHOOK_SECRET_SANDBOX` / `PADDLE_WEBHOOK_SECRET_LIVE`.
+   - **Go-Live (added in Section 3 after sandbox verification):** `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`.
+   - **Platform-provided:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+4. **Stripe Sandbox Webhook Destination Configured:**
+   - Already created in Stripe Sandbox (`API version: 2025-12-15.clover`, URL `https://<project-ref>.supabase.co/functions/v1/payment-webhook/stripe-sandbox`).
+   - 12 subscribed events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`.
    - Capture destination disabled; Sandbox Customer Portal configured with Eatae products/prices.
 
 ---
 
 ## 2. Ordered Maintenance-Window Steps
 
-### Step 0 — Pre-Apply Database Audit (~5 min, Owner + Lovable)
+### Step 0 — Pre-Apply Database & Function-MD5 Gate (~5 min, Owner + Lovable)
 
-Per `docs/plans/migration-conventions.md` §3.4, ask Lovable to run a single aggregated `jsonb` audit query via `run_sql` (never inspect secrets).
+Per `docs/plans/migration-conventions.md` §3.4, ask Lovable to run a single aggregated `jsonb` audit query via `run_sql` (never inspect secrets) and confirm the hosted function `md5(pg_get_functiondef(p.oid))` values match the pre-cutover disposable-Postgres baseline (AB2):
 
-**Exact Lovable Prompt (`UNVERIFIED`):**
+| Function                                                 | Expected Pre-Cutover MD5           | Expected Post-Cutover MD5          |
+| -------------------------------------------------------- | ---------------------------------- | ---------------------------------- |
+| `get_tier_limits(subscription_tier)`                     | `d89a50c3c0bfcf2c5cf7f1c7ccffe6ad` | `d89a50c3c0bfcf2c5cf7f1c7ccffe6ad` |
+| `get_effective_limits()`                                 | `e9a3413464a5536c047a395c21793a8a` | `a2deefe2a3ba253e6b7208c33c1c2716` |
+| `consume_usage_quota_for(text,uuid)`                     | `ba7795196f556b915e9de4026a01f962` | `213bcde3f34157177e9227ce983ff7d8` |
+| `refund_eligibility_for(uuid,timestamp with time zone)`  | `f83b55e60b0fc7e40c1dde3dda04a3a3` | `46c187aae33401e138c7891a1c046549` |
+| `expire_stale_pending_purchases()`                       | `06d858fa7cdd2b458b8acca613c8a566` | `e1b1eb8c6ddd007f3715a4f155013f82` |
+| `menu_lifecycle_guard()`                                 | `de33f85af107804f7726fc1d1f815e24` | `39d321bbfd7151335f69c3e9b62449aa` |
+| `restore_saved_menu(uuid)`                               | `fc039d358b5be4d285d5eb08ce41c842` | `9a23a0668cf7f7c1852156f857f70f90` |
+| `purge_deleted_menus()`                                  | `4f47068e942fcecd7dec369bd3b7a367` | `767c9ef5eb9220df8e685bbedda547e0` |
+| `update_setting(text,jsonb,integer,text,boolean,bigint)` | `0e4f3fd1209d2ec19dc54155f0520df7` | `db48b34493ab07f30817a9b61ad96e00` |
+| `log_pdf_export(uuid,uuid,boolean,text)`                 | `188083b84257bcdbc9a1c92ee7dd8632` | `2c490b548bc65fe959d58af16b54fbab` |
 
-> Use `run_sql` (read-only) to return ONE aggregated `jsonb` object checking: (1) applied migrations count and latest tag in `drizzle.__drizzle_migrations`, (2) row counts in `payment_providers`, `payment_routes`, `catalog_prices`, `payments`, `billing_subscriptions`, `entitlements`, and `payment_events`, and (3) existing `pg_cron` job names in `cron.job`. Return the single JSON object only.
-
-**Verification Query:**
-
-```sql
-SELECT jsonb_build_object(
-  'latest_migration', (SELECT tag FROM drizzle.__drizzle_migrations ORDER BY id DESC LIMIT 1),
-  'providers', (SELECT count(*) FROM public.payment_providers),
-  'routes', (SELECT count(*) FROM public.payment_routes),
-  'catalog_prices', (SELECT count(*) FROM public.catalog_prices),
-  'payments', (SELECT count(*) FROM public.payments),
-  'billing_subscriptions', (SELECT count(*) FROM public.billing_subscriptions),
-  'entitlements', (SELECT count(*) FROM public.entitlements),
-  'payment_events', (SELECT count(*) FROM public.payment_events),
-  'cron_jobs', (SELECT COALESCE(jsonb_agg(jsonb_build_object('jobname', jobname, 'schedule', schedule, 'active', active)), '[]'::jsonb) FROM cron.job)
-) AS pre_apply_audit;
-```
-
-**Gate:** Confirm `providers >= 1`, `catalog_prices >= 5` (if 0, run `supabase/seeds/01_payment_foundation.sql` via `run_sql` before Step 1).
+**Gate:** Confirm migration count `41` (`0040_payment_foundation_queue_marker`), `payment_providers = 2`, `payment_routes = 2`, `catalog_prices = 5`, and all 10 pre-cutover `md5(pg_get_functiondef(p.oid))` values match the table above before proceeding to Step 1.
 
 ---
 
-### Step 1 — Promote & Apply Cutover Migration (~5–10 min, Repo + Owner + Lovable)
+### Step 1 — Promote & Apply Cutover Migration `0041` (~5–10 min, Repo + Owner + Lovable)
 
 1. **Repo (Antigravity / Owner):** Move the staged cutover file into the active migration queue and register it in `drizzle/migrations/meta/_journal.json`:
    - `git mv drizzle/unapplied/p2_wp05_payment_cutover.sql drizzle/migrations/0041_p2_wp05_payment_cutover.sql`
@@ -70,27 +66,13 @@ SELECT jsonb_build_object(
    - Merge to `main` (with architect approval because `drizzle/migrations/**` and `drizzle/migrations/meta/**` are hot files).
 2. **Owner -> Lovable Prompt (`UNVERIFIED`):**
 
-> Sync from GitHub `main` and apply pending Drizzle migrations through `0041_p2_wp05_payment_cutover`. Do not run any `INSERT`/`UPDATE` statements outside the migration tool. After apply, run a single `run_sql` check returning `pg_get_functiondef` hashes or `proname` for `get_effective_limits`, `consume_usage_quota_for`, `refund_eligibility_for`, and `expire_stale_pending_purchases`.
+> Sync from GitHub `main` and apply pending Drizzle migrations through `0041_p2_wp05_payment_cutover`. Do not run any `INSERT`/`UPDATE` statements outside the migration tool. After apply, run a single `run_sql` check returning `md5(pg_get_functiondef(p.oid))` for `get_tier_limits`, `get_effective_limits`, `consume_usage_quota_for`, `refund_eligibility_for`, `expire_stale_pending_purchases`, `menu_lifecycle_guard`, `restore_saved_menu`, `purge_deleted_menus`, `update_setting`, and `log_pdf_export`.
 
-**Per-Step Verification Query:**
-
-```sql
-SELECT jsonb_build_object(
-  'applied_0041', EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE tag = '0041_p2_wp05_payment_cutover'),
-  'expire_noop', public.expire_stale_pending_purchases(),
-  'functions_present', (
-    SELECT jsonb_agg(p.proname ORDER BY p.proname)
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN ('get_effective_limits', 'consume_usage_quota_for', 'refund_eligibility_for', 'expire_stale_pending_purchases')
-  )
-) AS step1_verify;
-```
+**Per-Step Verification:** Confirm `0041_p2_wp05_payment_cutover` is recorded in `drizzle.__drizzle_migrations` and all 10 function MD5s match the **Expected Post-Cutover MD5** column above.
 
 ---
 
-### Step 2 — Schedule Neutral Cron Jobs & Unschedule Legacy Job via `run_sql` (~3 min, Owner + Lovable)
+### Step 2 — Unschedule `eatae-pending-expiry` & Schedule Neutral Cron Jobs via `run_sql` (~3 min, Owner + Lovable)
 
 Per the zero-data-statements rule (`docs/plans/migration-conventions.md` §3.3), `cron.schedule` and `cron.unschedule` run via Lovable `run_sql`, never inside a migration file.
 
@@ -99,8 +81,8 @@ Per the zero-data-statements rule (`docs/plans/migration-conventions.md` §3.3),
 > Run these `cron.unschedule` and `cron.schedule` statements via `run_sql` and return the resulting `cron.job` rows as one `jsonb` array:
 
 ```sql
-SELECT cron.unschedule('expire-stale-pending-purchases')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'expire-stale-pending-purchases');
+SELECT cron.unschedule('eatae-pending-expiry')
+WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'eatae-pending-expiry');
 
 SELECT cron.schedule('expire-stale-pending-payments', '0 * * * *', $$SELECT public.expire_stale_pending_payments();$$);
 SELECT cron.schedule('retry-failed-payment-events', '*/5 * * * *', $$SELECT public.retry_failed_payment_events();$$);
@@ -112,20 +94,22 @@ SELECT cron.schedule('purge-payment-event-payloads', '15 3 * * *', $$SELECT publ
 ```sql
 SELECT jsonb_agg(jsonb_build_object('jobname', jobname, 'schedule', schedule, 'active', active) ORDER BY jobname) AS cron_verify
 FROM cron.job
-WHERE jobname IN ('expire-stale-pending-purchases', 'expire-stale-pending-payments', 'retry-failed-payment-events', 'purge-payment-event-payloads');
+WHERE jobname IN ('eatae-pending-expiry', 'expire-stale-pending-payments', 'retry-failed-payment-events', 'purge-payment-event-payloads');
 ```
+
+Confirm `eatae-pending-expiry` is absent and `expire-stale-pending-payments`, `retry-failed-payment-events`, and `purge-payment-event-payloads` are active.
 
 ---
 
 ### Step 3 — Deploy Edge Functions (~5–10 min, Owner + Lovable)
 
-Keep all legacy function names (`verify-menu-purchase`, `customer-portal`, `resume-subscription`, `check-subscription`, `stripe-webhook`) deployed until Step 4 completes so live clients never hit a 404.
+Deploy **only** the 8 cutover functions listed below. Keep all legacy function names (`stripe-webhook`, `check-subscription`, `customer-portal`, `resume-subscription`, `verify-menu-purchase`, `sync-stripe-price`) deployed until retired post-window so live clients never hit a 404.
 
 **Exact Lovable Prompt (`UNVERIFIED`):**
 
-> Deploy the following Supabase Edge Functions from `main` using `supabase/config.toml`: `payment-webhook`, `create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account`, and `payment-reconcile`. Confirm each deployed function's `verify_jwt` setting matches `supabase/config.toml`.
+> Deploy the following 8 Supabase Edge Functions from `main` using `supabase/config.toml` (and no others): `create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account`, and `payment-webhook`. Confirm each deployed function's `verify_jwt` setting matches `supabase/config.toml`.
 
-**Per-Step Verification:** Confirm `payment-webhook/stripe-sandbox` responds `400`/`401` (signature error, not `404`) on an unsigned `POST`, and `get-payment-status` returns `401` without a JWT (not `404`).
+**Per-Step Verification:** Confirm `payment-webhook/stripe-sandbox` responds `400`/`401` (signature error, not `404`) on an unsigned `POST`, and `get-payment-status` / `get-billing-status` / `manage-subscription` return `401` without a JWT (not `404`).
 
 ---
 
@@ -139,7 +123,7 @@ Keep all legacy function names (`verify-menu-purchase`, `customer-portal`, `resu
 
 ### Step 5 — Sandbox Smoke Test (~10 min, Owner)
 
-Run with a sandbox test user (note: `PAYMENT_SANDBOX_USER_IDS` applies only to Paddle sandbox; Stripe sandbox uses `stripe:sandbox` route / sandbox keys):
+Note: Existing legacy rows (`subscriptions`: 4 rows, `menu_purchases`: 6 rows — sandbox test data) are **ignored after cutover**; the owner re-buys fresh sandbox purchases during this smoke test.
 
 1. **Menu Pass Purchase:** Unlock one saved menu via `/pricing` or menu paywall -> confirm Stripe Checkout redirect -> `/checkout-return?payment_id=<uuid>` polls `get-payment-status` and unlocks full recipes -> click Receipt (`get-purchase-receipt`) and confirm Stripe receipt URL opens.
 2. **Subscription Purchase:** Subscribe to Home Chef Monthly -> confirm redirect & return -> confirm `get_effective_limits()` returns Home Chef limits and Billing page shows active subscription.
@@ -166,7 +150,9 @@ SELECT jsonb_build_object(
 
 ---
 
-## 3. Sandbox Data Cleanup (Before Enabling Live Mode)
+## 3. Go-Live & Post-Verification Cleanup
+
+### Step 6 — Sandbox Data Cleanup & Go-Live (LIVE Secrets)
 
 Before enabling the live Stripe route (`stripe:live`) in `ENABLED_PAYMENT_ROUTES`:
 
@@ -174,17 +160,24 @@ Before enabling the live Stripe route (`stripe:live`) in `ENABLED_PAYMENT_ROUTES
 2. Clear legacy sandbox rows from `menu_purchases`, `subscriptions`, `subscription_starts`, `subscription_refunds` if any were created during earlier tests.
 3. Mirror Sandbox Customer Portal & Webhook Destination (`2025-12-15.clover`, 12 events) in Stripe Live Mode and set `STRIPE_SECRET_KEY_LIVE`, `STRIPE_WEBHOOK_SECRET_LIVE`, and `ENABLED_PAYMENT_ROUTES=stripe:live` in Lovable Secrets UI.
 
+### Step 7 — Secrets Cleanup (After Legacy Function Retirement)
+
+Only **after** all 6 legacy functions (`stripe-webhook`, `check-subscription`, `customer-portal`, `resume-subscription`, `verify-menu-purchase`, `sync-stripe-price`) are retired and deleted in a post-window cleanup PR/deploy:
+
+- Remove legacy `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` **only if they are custom user-added secrets without the Lovable badge** — **never delete any secret carrying the Lovable badge**.
+- Disable and remove the legacy Stripe webhook destination pointing to `/functions/v1/stripe-webhook`.
+
 ---
 
 ## 4. Rollback Per Step
 
 - **Step 4 (Frontend Publish):** In Lovable, revert/re-publish the previous production deployment snapshot (`UNVERIFIED` UI action name).
-- **Step 3 (Edge Functions):** Re-deploy the previous commit's edge functions; legacy function names (`verify-menu-purchase`, `customer-portal`, `resume-subscription`, `check-subscription`) remain intact throughout the window.
-- **Step 2 (Cron Jobs):** Run via `run_sql`:
+- **Step 3 (Edge Functions):** Re-deploy the previous commit's edge functions; legacy function names (`stripe-webhook`, `check-subscription`, `customer-portal`, `resume-subscription`, `verify-menu-purchase`, `sync-stripe-price`) remain intact throughout the window.
+- **Step 2 (Cron Jobs):** Run via `run_sql` (restores `eatae-pending-expiry` with its exact original schedule and command):
   ```sql
   SELECT cron.unschedule('expire-stale-pending-payments');
   SELECT cron.unschedule('retry-failed-payment-events');
   SELECT cron.unschedule('purge-payment-event-payloads');
-  SELECT cron.schedule('expire-stale-pending-purchases', '0 * * * *', $$SELECT public.expire_stale_pending_purchases();$$);
+  SELECT cron.schedule('eatae-pending-expiry', '0 * * * *', $$SELECT public.expire_stale_pending_purchases();$$);
   ```
-- **Step 1 (Cutover Migration):** Apply `drizzle/unapplied/p2_wp05_rollback.sql` via `run_sql` (restores exact `0012`/`0020`/`0023` definitions of `get_effective_limits`, `consume_usage_quota_for`, `refund_eligibility_for`, and `expire_stale_pending_purchases`).
+- **Step 1 (Cutover Migration):** Apply `drizzle/unapplied/p2_wp05_rollback.sql` via `run_sql` (restores exact pre-cutover definitions and MD5s of all 10 functions verified in AB2).
