@@ -1,0 +1,149 @@
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { failureReference } from "../_shared/failure.ts";
+
+export const GET_PURCHASE_RECEIPT_VERSION = "p2-wp04a-v1";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RECEIPT_ALLOWED_STATUSES = new Set(["paid", "partially_refunded", "refunded", "disputed"]);
+
+export interface PurchaseReceiptRecord {
+  id: string;
+  userId: string;
+  provider: string;
+  status: string;
+  receiptUrl: string | null;
+}
+
+export interface GetPurchaseReceiptDeps {
+  authenticate: (req: Request) => Promise<string | null>;
+  findPaymentForReceipt: (
+    paymentId: string,
+    userId: string
+  ) => Promise<PurchaseReceiptRecord | null>;
+  logger?: {
+    error: (msg: string, meta?: Record<string, unknown>) => void;
+  };
+}
+
+function jsonResponse(
+  status: number,
+  payload: Record<string, unknown>,
+  corsHeaders: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function extractPaymentId(req: Request): Promise<string | null> {
+  const url = new URL(req.url);
+  const fromQuery =
+    url.searchParams.get("payment_id") ??
+    url.searchParams.get("paymentId") ??
+    url.searchParams.get("purchaseId");
+  if (fromQuery && fromQuery.trim().length > 0) {
+    return fromQuery.trim();
+  }
+  if (req.method === "POST") {
+    try {
+      const body = await req.json();
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        const record = body as Record<string, unknown>;
+        const raw = record.paymentId ?? record.payment_id ?? record.purchaseId;
+        if (typeof raw === "string" && raw.trim().length > 0) {
+          return raw.trim();
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function validateHttpsUrl(raw: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function handleGetPurchaseReceipt(
+  req: Request,
+  deps: GetPurchaseReceiptDeps
+): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(req);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== "POST" && req.method !== "GET") {
+    return jsonResponse(
+      405,
+      { code: "method_not_allowed", version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const userId = await deps.authenticate(req).catch(() => null);
+  if (!userId || !UUID_RE.test(userId)) {
+    return jsonResponse(
+      401,
+      { code: "authentication_required", version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const paymentId = await extractPaymentId(req);
+  if (!paymentId || !UUID_RE.test(paymentId)) {
+    return jsonResponse(
+      400,
+      { code: "invalid_payment_id", version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  let payment: PurchaseReceiptRecord | null;
+  try {
+    payment = await deps.findPaymentForReceipt(paymentId, userId);
+  } catch {
+    const ref = failureReference("get-purchase-receipt", "lookup_failed");
+    deps.logger?.error("receipt_lookup_failed", { ref, paymentId });
+    return jsonResponse(
+      503,
+      { code: "receipt_lookup_unavailable", ref, version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  if (!payment || !RECEIPT_ALLOWED_STATUSES.has(payment.status)) {
+    return jsonResponse(
+      404,
+      { code: "purchase_not_found", version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  const receiptUrl = validateHttpsUrl(payment.receiptUrl);
+  if (!receiptUrl) {
+    return jsonResponse(
+      404,
+      { code: "receipt_unavailable", version: GET_PURCHASE_RECEIPT_VERSION },
+      corsHeaders
+    );
+  }
+
+  return jsonResponse(
+    200,
+    {
+      paymentId: payment.id,
+      provider: payment.provider,
+      receiptUrl,
+      version: GET_PURCHASE_RECEIPT_VERSION,
+    },
+    corsHeaders
+  );
+}

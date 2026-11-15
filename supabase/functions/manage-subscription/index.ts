@@ -1,0 +1,107 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
+import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
+import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import {
+  handleManageSubscription,
+  type BillingSubscriptionRow,
+  type ManageSubscriptionDeps,
+} from "./handler.ts";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const enabledRoutes = (Deno.env.get("ENABLED_PAYMENT_ROUTES") ?? "")
+  .split(",")
+  .map((s) => s.trim().toLowerCase())
+  .filter(Boolean);
+const livemode = enabledRoutes.includes("stripe:live");
+
+const stripeSecretKey = livemode
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+
+const stripeWebhookSecret = livemode
+  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ??
+    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
+    "webhook-secret-unused-in-manage")
+  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ??
+    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
+    "webhook-secret-unused-in-manage");
+
+const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const adapters = new Map<string, PaymentAdapter>();
+if (stripeSecretKey) {
+  const stripeClient = createStripeRestClient({ apiKey: stripeSecretKey });
+  adapters.set(
+    "stripe",
+    new StripePaymentAdapter({
+      webhookSecret: stripeWebhookSecret,
+      apiClient: stripeClient,
+    })
+  );
+}
+
+const deps: ManageSubscriptionDeps = {
+  livemode,
+  authenticateUser: async (req) => {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return null;
+    const token = authHeader.slice("Bearer ".length).trim();
+    if (!token) return null;
+    const { data, error } = await authClient.auth.getUser(token);
+    if (error || !data?.user?.id) return null;
+    return { id: data.user.id, email: data.user.email ?? null };
+  },
+  findSubscriptionForUser: async (userId, isLive): Promise<BillingSubscriptionRow | null> => {
+    const { data, error } = await serviceClient
+      .from("billing_subscriptions")
+      .select(
+        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, tier, billing_cycle, status, cancel_at_period_end"
+      )
+      .eq("user_id", userId)
+      .eq("livemode", isLive)
+      .in("status", ["active", "trialing", "past_due"])
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    return {
+      id: data.id,
+      userId: data.user_id,
+      provider: data.provider,
+      livemode: Boolean(data.livemode),
+      providerSubscriptionId: data.provider_subscription_id,
+      providerCustomerId: data.provider_customer_id,
+      tier: data.tier,
+      billingCycle: data.billing_cycle,
+      status: data.status,
+      cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
+    };
+  },
+  resolveCatalogPriceId: async ({ provider, livemode: isLive, tier, billingCycle }) => {
+    const { data, error } = await serviceClient
+      .from("catalog_prices")
+      .select("provider_price_id")
+      .eq("provider", provider)
+      .eq("livemode", isLive)
+      .eq("tier", tier)
+      .eq("billing_cycle", billingCycle)
+      .eq("active", true)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data?.provider_price_id ?? null;
+  },
+  getAdapter: (provider) => adapters.get(provider) ?? null,
+};
+
+Deno.serve((req) => handleManageSubscription(req, deps));

@@ -2,12 +2,6 @@
 // Menu deletion is the blocking first write, then refund export records (blocking);
 // export file cleanup is logged and best effort. Purchase records are never touched.
 // Keep subscription eligibility before writes and test failures with mocked services only.
-// Delete Account Edge Function
-// Handles secure account deletion with:
-// 1. Subscription eligibility verification
-// 2. Optional feedback collection
-// 3. Data anonymization for GDPR compliance
-// 4. User account deletion
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildCorsHeaders } from "../_shared/cors.ts";
@@ -25,13 +19,11 @@ interface DeleteAccountRequest {
 Deno.serve(async (req: Request) => {
   console.log(`[delete-account v=${EXPORT_CLEANUP_VERSION}] request`);
   const corsHeaders = buildCorsHeaders(req);
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Verify authorization
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing authorization header" }), {
@@ -40,22 +32,18 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Initialize Supabase clients
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey)
+    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
       throw new Error("configuration_unavailable");
+    }
 
-    // User client for auth verification
     const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
-
-    // Service role client for admin operations
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Get authenticated user
     const {
       data: { user },
       error: authError,
@@ -70,15 +58,17 @@ Deno.serve(async (req: Request) => {
     const userId = user.id;
     console.log(`Processing account deletion for user: ${userId}`);
 
-    // Parse request body
     const body: DeleteAccountRequest = await req.json().catch(() => ({}));
 
-    // Step 1: Verify user is eligible for deletion
+    // Step 1: Verify user is eligible for deletion using neutral billing_subscriptions
     const { data: subscription, error: subError } = await supabaseAdmin
-      .from("subscriptions")
+      .from("billing_subscriptions")
       .select("tier, status, cancel_at_period_end, current_period_end")
       .eq("user_id", userId)
-      .single();
+      .in("status", ["active", "trialing", "past_due"])
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
     if (subError && subError.code !== "PGRST116") {
       console.error("Error fetching subscription:", subError);
@@ -88,14 +78,12 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Check eligibility
     if (subscription && subscription.tier !== "free") {
       const now = new Date();
       const endDate = subscription.current_period_end
         ? new Date(subscription.current_period_end)
         : null;
 
-      // Active subscription (not canceled)
       if (subscription.status === "active" && !subscription.cancel_at_period_end) {
         return new Response(JSON.stringify({ error: "Cancel subscription first" }), {
           status: 400,
@@ -103,7 +91,6 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      // Canceled but still in billing period
       if (subscription.cancel_at_period_end && endDate && now < endDate) {
         return new Response(JSON.stringify({ error: "Wait until billing period ends" }), {
           status: 400,
@@ -130,8 +117,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Refund-eligibility records are personal data: every export-log row (and the
-    // subscription start link) is deleted before the account. Failure stops deletion.
+    // Refund-eligibility records are personal data: every export-log row is deleted before the account.
     const { error: refundRecordsError } = await supabaseAdmin.rpc("delete_refund_records_for", {
       p_user: userId,
     });
@@ -156,13 +142,11 @@ Deno.serve(async (req: Request) => {
         created_at: new Date().toISOString(),
       };
 
-      // Insert into a feedback table if it exists, otherwise just log
       const { error: feedbackError } = await supabaseAdmin
         .from("account_deletion_feedback")
         .insert(feedbackData);
 
       if (feedbackError) {
-        // Log but don't fail - feedback is optional
         console.log("Could not save feedback (table may not exist):", feedbackError.message);
       }
     }
@@ -178,57 +162,57 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Step 3: Delete user data (cascade will handle related records)
-    // Order matters due to foreign key constraints
-
-    // Delete usage counters
+    // Step 3: Delete user data and anonymize neutral payment records
     const { error: usageError } = await supabaseAdmin
       .from("usage_counters")
       .delete()
       .eq("user_id", userId);
-
     if (usageError) {
       console.error("Error deleting usage counters:", usageError);
     }
 
-    // Delete payment contexts
     const { error: paymentError } = await supabaseAdmin
       .from("payment_contexts")
       .delete()
       .eq("user_id", userId);
-
     if (paymentError) {
       console.error("Error deleting payment contexts:", paymentError);
     }
 
-    // Anonymize subscription data (keep for legal compliance)
-    const { error: subAnonymizeError } = await supabaseAdmin
-      .from("subscriptions")
-      .update({
-        stripe_customer_id: null,
-        stripe_subscription_id: null,
-        status: "canceled",
-        tier: "free",
-      })
-      .eq("user_id", userId);
-
-    if (subAnonymizeError) {
-      console.error("Error anonymizing subscription:", subAnonymizeError);
+    const { error: paymentRecordsError } = await supabaseAdmin.rpc("delete_payment_records_for", {
+      p_user_id: userId,
+    });
+    if (paymentRecordsError) {
+      console.error("Error deleting payment records:", paymentRecordsError);
+      const isBlocked = paymentRecordsError.message?.includes(
+        "active_paid_subscription_blocks_deletion"
+      );
+      return new Response(
+        JSON.stringify({
+          code: isBlocked
+            ? "active_paid_subscription_blocks_deletion"
+            : "payment_records_deletion_failed",
+          error: isBlocked
+            ? "Cancel subscription first"
+            : "Your billing records could not be updated. Your account has not been deleted. Please try again.",
+        }),
+        {
+          status: isBlocked ? 400 : 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
-    // Delete profile
     const { error: profileError } = await supabaseAdmin
       .from("profiles")
       .delete()
       .eq("user_id", userId);
-
     if (profileError) {
       console.error("Error deleting profile:", profileError);
     }
 
     // Step 4: Delete the auth user
     const { error: deleteUserError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-
     if (deleteUserError) {
       console.error("Error deleting auth user:", deleteUserError);
       return new Response(JSON.stringify({ error: "Failed to delete user account" }), {
@@ -245,10 +229,7 @@ Deno.serve(async (req: Request) => {
         version: EXPORT_CLEANUP_VERSION,
         message: "Account permanently deleted",
       }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: unknown) {
     console.error("Unexpected error in delete-account:", error);

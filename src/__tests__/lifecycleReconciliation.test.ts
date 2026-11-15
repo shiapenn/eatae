@@ -209,7 +209,7 @@ describe("delete-account best-effort exports", () => {
     );
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ code: "menu_deletion_failed" });
-    expect(tables).toEqual(["subscriptions", "saved_menus"]);
+    expect(tables).toEqual(["billing_subscriptions", "saved_menus"]);
     expect(storageFrom).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
   });
@@ -283,7 +283,7 @@ describe("delete-account best-effort exports", () => {
       from: (table: string) => {
         order.push(table);
         return query({
-          data: table === "subscriptions" ? (options.subscription ?? null) : null,
+          data: table === "billing_subscriptions" ? (options.subscription ?? null) : null,
           error: null,
         });
       },
@@ -301,7 +301,8 @@ describe("delete-account best-effort exports", () => {
     const { handler } = loadHandler("delete-account", db);
     const response = await handler(deleteRequest());
     expect(response.status).toBe(200);
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("delete_refund_records_for", { p_user: "owner" });
+    expect(rpc).toHaveBeenCalledWith("delete_refund_records_for", { p_user: "owner" });
+    expect(rpc).toHaveBeenCalledWith("delete_payment_records_for", { p_user_id: "owner" });
     expect(order.indexOf("saved_menus")).toBeLessThan(
       order.indexOf("rpc:delete_refund_records_for")
     );
@@ -309,6 +310,7 @@ describe("delete-account best-effort exports", () => {
       order.indexOf("auth.deleteUser")
     );
     expect(order).not.toContain("menu_purchases");
+    expect(order).not.toContain("payments");
   });
   it("stops with a clear error and keeps the account when export records cannot be deleted", async () => {
     const { db, order, deleteUser } = deletionDb({ refundRecordsError: { code: "XX000" } });
@@ -347,7 +349,7 @@ describe("delete-account best-effort exports", () => {
       const response = await handler(deleteRequest());
       expect(response.status).toBe(400);
       expect((await response.json()).error).toBe(error);
-      expect(order).toEqual(["subscriptions"]);
+      expect(order).toEqual(["billing_subscriptions"]);
       expect(rpc).not.toHaveBeenCalled();
       expect(deleteUser).not.toHaveBeenCalled();
     });
