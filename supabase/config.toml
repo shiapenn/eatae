@@ -50,3 +50,13 @@ verify_jwt = true
 # Signed-out email-step status lookup; origin allowlist and atomic counters are enforced in code.
 [functions.check-email-status]
 verify_jwt = false
+
+# Neutral billing management, status, and admin catalog sync; JWTs are verified in code.
+[functions.manage-subscription]
+verify_jwt = true
+
+[functions.get-billing-status]
+verify_jwt = true
+
+[functions.sync-catalog]
+verify_jwt = true
