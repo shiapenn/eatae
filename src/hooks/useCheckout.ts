@@ -19,6 +19,26 @@ export interface StartCheckoutResult {
   presentation: CheckoutPresentation;
 }
 
+const ALLOWED_CHECKOUT_HOSTS = new Set([
+  "checkout.stripe.com",
+  "billing.stripe.com",
+  "checkout.paddle.com",
+  "sandbox-checkout.paddle.com",
+  "app.lemonsqueezy.com",
+]);
+
+export function isSafeCheckoutRedirectUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_CHECKOUT_HOSTS.has(host) || host.endsWith(".lemonsqueezy.com");
+  } catch {
+    return false;
+  }
+}
+
 export function normalizeCheckoutPresentation(
   raw: unknown,
   paymentId: string
@@ -26,6 +46,7 @@ export function normalizeCheckoutPresentation(
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   if (obj.type === "redirect" && typeof obj.url === "string" && obj.url) {
+    if (!isSafeCheckoutRedirectUrl(obj.url)) return null;
     return { type: "redirect", url: obj.url };
   }
   if (
@@ -64,7 +85,10 @@ export function useCheckout() {
     async (params: StartCheckoutParams): Promise<StartCheckoutResult> => {
       setLoading(true);
       try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
         const { data, error } = await supabase.functions.invoke("create-checkout", {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
           body: {
             kind: params.kind,
             billing_cycle: params.billingCycle,
@@ -74,10 +98,15 @@ export function useCheckout() {
           },
         });
         if (error) throw error;
-        const resolvedPaymentId = typeof data?.payment_id === "string" ? data.payment_id : "";
+        const resolvedPaymentId =
+          typeof data?.paymentId === "string"
+            ? data.paymentId
+            : typeof data?.payment_id === "string"
+              ? data.payment_id
+              : "";
         const pres =
           normalizeCheckoutPresentation(data?.presentation, resolvedPaymentId) ??
-          (typeof data?.url === "string" && data.url
+          (typeof data?.url === "string" && data.url && isSafeCheckoutRedirectUrl(data.url)
             ? ({ type: "redirect", url: data.url } as const)
             : null);
         if (!pres) {

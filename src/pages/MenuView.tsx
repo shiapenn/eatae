@@ -104,7 +104,12 @@ export default function MenuView() {
 
     const reconcile = async () => {
       try {
-        const paymentId = searchParams.get("payment_id");
+        const rawPaymentId = searchParams.get("payment_id");
+        const paymentId =
+          rawPaymentId &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawPaymentId)
+            ? rawPaymentId
+            : null;
         const { data, error: verifyError } = paymentId
           ? await supabase.functions.invoke("get-payment-status", {
               body: { payment_id: paymentId },

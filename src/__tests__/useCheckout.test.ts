@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeCheckoutPresentation } from "@/hooks/useCheckout";
+import { normalizeCheckoutPresentation, isSafeCheckoutRedirectUrl } from "@/hooks/useCheckout";
 
 describe("normalizeCheckoutPresentation", () => {
   it("handles redirect presentation", () => {
@@ -12,6 +12,15 @@ describe("normalizeCheckoutPresentation", () => {
       type: "redirect",
       url: "https://checkout.stripe.com/c/1",
     });
+  });
+
+  it("rejects non-https or untrusted redirect hosts (no open redirect)", () => {
+    expect(isSafeCheckoutRedirectUrl("http://checkout.stripe.com/c/1")).toBe(false);
+    expect(isSafeCheckoutRedirectUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeCheckoutRedirectUrl("https://evil.example/phish")).toBe(false);
+    expect(
+      normalizeCheckoutPresentation({ type: "redirect", url: "https://evil.example/phish" }, "p-x")
+    ).toBeNull();
   });
 
   it("handles overlay presentation", () => {
