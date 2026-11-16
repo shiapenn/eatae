@@ -2,13 +2,13 @@ import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { CheckoutKind, PaymentAdapter, Presentation } from "../_shared/payments/core/types.ts";
+import type { RouteCheckoutKind } from "../_shared/payments/checkout-contract.ts";
 
+export type { RouteCheckoutKind };
 export const CREATE_CHECKOUT_VERSION = "p2-wp04a-v1";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CURRENCY_RE = /^[A-Z]{3}$/;
-
-export type RouteCheckoutKind = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
 
 export interface AuthenticatedUser {
   id: string;

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
 import { billingErrorMessage } from "@/lib/billingError";
+import { resolveCheckoutRedirectUrl, type CreateCheckoutRequestBody } from "@/hooks/useCheckout";
 import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
 
 /** Result of a portal/resume request: `code` is the backend's stable outcome code. */
@@ -101,19 +102,11 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             const { data: sessionData } = await supabase.auth.getSession();
             const accessToken = sessionData.session?.access_token;
             if (!accessToken) throw new Error("session_unavailable");
-            const result = await supabase.functions.invoke("check-subscription", {
+            const result = await supabase.functions.invoke("get-billing-status", {
               headers: { Authorization: `Bearer ${accessToken}` },
             });
             if (result.error || result.data?.error)
               throw result.error ?? new Error("billing_unavailable");
-            if (result.data?.refundCheck === "in_progress") {
-              await new Promise((resolve) => setTimeout(resolve, 750));
-              const followup = await supabase.functions.invoke("check-subscription", {
-                headers: { Authorization: `Bearer ${accessToken}` },
-              });
-              if (followup.error) throw followup.error;
-              result.data = followup.data;
-            }
             // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
             await Promise.all([
               client.refetchQueries({
@@ -145,17 +138,18 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       // Anonymous fallback answers never override the signed-in user's stored plan.
       if (data.authenticated === false) throw new Error("session_unavailable");
 
+      const displayState = data.display_state ?? null;
       const status: StripeSubscriptionStatus = {
-        subscribed: data.subscribed,
+        subscribed: Boolean(data.subscribed),
         tier: data.tier || "free",
-        billingCycle: data.billingCycle || null,
-        subscriptionEnd: data.subscriptionEnd || null,
-        cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
-        cancelAt: data.cancelAt || null,
-        state: data.state,
+        billingCycle: data.billing_cycle ?? data.billingCycle ?? null,
+        subscriptionEnd: data.current_period_end ?? data.subscriptionEnd ?? null,
+        cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
+        cancelAt: displayState?.cancelAt ?? data.cancelAt ?? null,
+        state: displayState?.state ?? data.state,
         status: data.status,
         subscriptionId: data.subscriptionId || undefined,
-        refunded: data.refunded === true,
+        refunded: data.refunded === true || data.status === "refunded",
       };
 
       // The status reader may reconcile billing rows. Refresh observed display reads together
@@ -207,13 +201,17 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       setError(null);
 
       try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        const body: CreateCheckoutRequestBody = {
+          kind: tier === "home_chef" ? "subscription.home_chef" : "subscription.pro_host",
+          billingCycle,
+          contextId,
+          returnUrl: window.location.origin + "/pricing",
+        };
         const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
-          body: {
-            tier,
-            billingCycle,
-            contextId,
-            returnUrl: window.location.origin + "/pricing",
-          },
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+          body,
         });
 
         if (fnError || data?.error) {
@@ -228,24 +226,11 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           return;
         }
 
-        // Handle direct subscription upgrade (no redirect needed)
-        if (data.success && data.upgraded) {
-          toast.success(t.billing.resumed);
-          // Refresh subscription status
-          await checkSubscription();
-          return;
+        const redirectUrl = resolveCheckoutRedirectUrl(data);
+        if (!redirectUrl) {
+          throw new Error("missing_checkout_presentation");
         }
-
-        // Handle portal redirect (for same plan or management)
-        if (data.url) {
-          if (data.isPortal) {
-            toast.info(t.billing.updating);
-          }
-          // Open Stripe checkout/portal in same tab for consistent UX
-          window.location.href = data.url;
-        } else {
-          throw new Error("No checkout URL returned");
-        }
+        window.location.href = redirectUrl;
       } catch (err) {
         const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
         setError(message);
@@ -280,14 +265,29 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
 
       try {
         const effectiveReturnUrl = returnUrl || window.location.href;
-        const { data, error: fnError } = await supabase.functions.invoke("customer-portal", {
+        if (options?.flowType === "subscription_update" && options.tier && options.billingCycle) {
+          const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
+            body: {
+              action: "change_plan",
+              tier: options.tier,
+              billing_cycle: options.billingCycle,
+            },
+          });
+          if (fnError || !data?.ok) {
+            const code = (fnError ? await functionErrorCode(fnError) : null) ?? data?.code ?? null;
+            const message = subscriptionErrorMessage(errors, code);
+            setError(message);
+            toast.error(message);
+            return { ok: false, code: code ?? undefined };
+          }
+          await checkSubscription();
+          return { ok: true };
+        }
+
+        const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
           body: {
+            action: "portal",
             returnUrl: effectiveReturnUrl,
-            flowType: options?.flowType,
-            subscriptionId: options?.subscriptionId,
-            tier: options?.tier,
-            billingCycle: options?.billingCycle,
-            isIntervalDowngrade: options?.isIntervalDowngrade,
           },
         });
         if (fnError || !data?.url) {
@@ -318,8 +318,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     setIsLoading(true);
     setError(null);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("resume-subscription", {
-        body: {},
+      const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
+        body: { action: "resume" },
       });
       if (fnError) {
         const code = await functionErrorCode(fnError);

@@ -28,6 +28,7 @@ type ReturnStatus = "confirming" | "unlocked" | "processing" | "failed";
 /** Stripe confirmation polling: every 2 s for up to 30 s. */
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_ATTEMPTS = 15;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function CheckoutReturn() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function CheckoutReturn() {
   const { t } = useLanguage();
   const copy = t.checkoutReturn;
 
+  const paymentId = searchParams.get("payment_id");
   const sessionId = searchParams.get("session_id");
   const menuId = searchParams.get("menu_id");
 
@@ -48,7 +50,8 @@ export default function CheckoutReturn() {
 
   const verifyPayment = useCallback(
     async (isManualRetry = false) => {
-      if (!sessionId && !menuId) {
+      const validPaymentId = paymentId && UUID_RE.test(paymentId) ? paymentId : null;
+      if ((paymentId && !validPaymentId) || (!validPaymentId && !sessionId && !menuId)) {
         setStatus("failed");
         setReferenceId(clientReference());
         setErrorMessage(copy.missingIdentifier);
@@ -71,14 +74,18 @@ export default function CheckoutReturn() {
         setPollAttempt(attempt);
 
         try {
-          const { data, error } = await supabase.functions.invoke("verify-menu-purchase", {
-            body: {
-              sessionId,
-              session_id: sessionId,
-              menuId,
-              menu_id: menuId,
-            },
-          });
+          const { data, error } = paymentId
+            ? await supabase.functions.invoke("get-payment-status", {
+                body: { payment_id: paymentId },
+              })
+            : await supabase.functions.invoke("verify-menu-purchase", {
+                body: {
+                  sessionId,
+                  session_id: sessionId,
+                  menuId,
+                  menu_id: menuId,
+                },
+              });
 
           if (!activeRef.current) return;
 
