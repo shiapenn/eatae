@@ -15,11 +15,7 @@ export interface SchemaColumnViolation {
   key: string;
 }
 
-export const SCHEMA_COLUMN_BASELINE = new Set<string>([
-  "supabase/functions/create-checkout/index.ts|saved_menus|select|title",
-  "supabase/functions/manage-subscription/index.ts|catalog_prices|eq|tier",
-  "supabase/functions/manage-subscription/index.ts|catalog_prices|eq|billing_cycle",
-]);
+export const SCHEMA_COLUMN_BASELINE = new Set<string>([]);
 
 export function parseDatabaseTables(
   typesPath = "src/integrations/supabase/types.ts"
