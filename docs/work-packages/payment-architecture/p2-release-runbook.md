@@ -125,6 +125,15 @@ Deploy **only** the 8 cutover functions listed below. Keep all legacy function n
 
 Note: Existing legacy rows (`subscriptions`: 4 rows, `menu_purchases`: 6 rows — sandbox test data) are **ignored after cutover**; the owner re-buys fresh sandbox purchases during this smoke test.
 
+0. **Step 5.0 (Precondition — Provider Route & Stripe Catalog Prices):**
+   `01_payment_foundation.sql` seeds `payment_providers` with `enabled = false` and `catalog_prices` with only the 5 Paddle sandbox rows (`0` Stripe rows). Before running any purchase, verify via `run_sql` that `payment_providers` has `provider = 'stripe'` with `enabled = true, retired = false`, `payment_routes` has an enabled `stripe` route, and `catalog_prices` has 5 active `stripe` rows for `livemode = false` (`menu_pass`, `subscription.home_chef` monthly/annual, `subscription.pro_host` monthly/annual). If missing, populate Stripe sandbox `catalog_prices` via `sync-catalog` (admin JWT) or `run_sql` and enable `stripe` in `payment_providers`.
+   ```sql
+   SELECT jsonb_build_object(
+     'providers', (SELECT coalesce(jsonb_agg(jsonb_build_object('provider', provider, 'mode', mode, 'enabled', enabled, 'retired', retired) ORDER BY provider), '[]'::jsonb) FROM public.payment_providers),
+     'routes', (SELECT coalesce(jsonb_agg(jsonb_build_object('priority', priority, 'kind', kind, 'currency', currency, 'provider', provider, 'enabled', enabled) ORDER BY priority), '[]'::jsonb) FROM public.payment_routes),
+     'stripe_sandbox_catalog', (SELECT coalesce(jsonb_agg(jsonb_build_object('product_key', product_key, 'cycle', cycle, 'amount_cents', amount_cents, 'provider_price_id', provider_price_id, 'active', active) ORDER BY product_key, cycle), '[]'::jsonb) FROM public.catalog_prices WHERE provider = 'stripe' AND livemode = false)
+   ) AS step_5_0_precondition;
+   ```
 1. **Menu Pass Purchase:** Unlock one saved menu via `/pricing` or menu paywall -> confirm Stripe Checkout redirect -> `/checkout-return?payment_id=<uuid>` polls `get-payment-status` and unlocks full recipes -> click Receipt (`get-purchase-receipt`) and confirm Stripe receipt URL opens.
 2. **Subscription Purchase:** Subscribe to Home Chef Monthly -> confirm redirect & return -> confirm `get_effective_limits()` returns Home Chef limits and Billing page shows active subscription.
 3. **Refund Verification:** Issue a refund in Stripe Sandbox Dashboard for the Menu Pass (or subscription) -> confirm `charge.refunded` arrives at `payment-webhook/stripe-sandbox` -> verify `payments.status = 'refunded'` and `entitlements.status = 'revoked'`.
@@ -134,16 +143,20 @@ Note: Existing legacy rows (`subscriptions`: 4 rows, `menu_purchases`: 6 rows �
 ```sql
 SELECT jsonb_build_object(
   'recent_payments', (
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'status', status, 'amount_cents', amount_cents, 'receipt_present', receipt_url IS NOT NULL) ORDER BY created_at DESC), '[]'::jsonb)
-    FROM (SELECT id, kind, status, amount_cents, receipt_url, created_at FROM public.payments ORDER BY created_at DESC LIMIT 5) p
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'status', status, 'livemode', livemode, 'amount_cents', amount_cents, 'receipt_present', receipt_url IS NOT NULL) ORDER BY created_at DESC), '[]'::jsonb)
+    FROM (SELECT id, kind, status, livemode, amount_cents, receipt_url, created_at FROM public.payments ORDER BY created_at DESC LIMIT 5) p
   ),
   'recent_entitlements', (
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('kind', kind, 'status', status, 'tier', tier) ORDER BY updated_at DESC), '[]'::jsonb)
-    FROM (SELECT kind, status, tier, updated_at FROM public.entitlements ORDER BY updated_at DESC LIMIT 5) e
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('kind', kind, 'status', status, 'tier', tier, 'menu_id', menu_id) ORDER BY updated_at DESC), '[]'::jsonb)
+    FROM (SELECT kind, status, tier, menu_id, updated_at FROM public.entitlements ORDER BY updated_at DESC LIMIT 5) e
+  ),
+  'recent_subscriptions', (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('tier', tier, 'cycle', cycle, 'status', status, 'livemode', livemode) ORDER BY updated_at DESC), '[]'::jsonb)
+    FROM (SELECT tier, cycle, status, livemode, updated_at FROM public.billing_subscriptions ORDER BY updated_at DESC LIMIT 5) bs
   ),
   'recent_events', (
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('provider_event_id', provider_event_id, 'status', status, 'event_type', normalized->>'type') ORDER BY received_at DESC), '[]'::jsonb)
-    FROM (SELECT provider_event_id, status, normalized, received_at FROM public.payment_events ORDER BY received_at DESC LIMIT 10) ev
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('provider_event_id', provider_event_id, 'status', status, 'event_type', event_type, 'last_error', last_error) ORDER BY received_at DESC), '[]'::jsonb)
+    FROM (SELECT provider_event_id, status, event_type, last_error, received_at FROM public.payment_events ORDER BY received_at DESC LIMIT 10) ev
   )
 ) AS smoke_test_verify;
 ```
