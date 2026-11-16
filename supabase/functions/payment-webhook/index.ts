@@ -3,6 +3,7 @@
 // Wires Deno.serve with real database client, environment secrets, and adapters.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeInvoiceResolver } from "../_shared/payments/stripe/resolver.ts";
 import { loadConfigFromEnv, isRouteEnabled, isSandboxUserAllowlisted } from "./config.ts";
@@ -104,4 +105,10 @@ const deps: WebhookHandlerDeps = {
   },
 };
 
-Deno.serve((req: Request) => handleWebhookRequest(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleWebhookRequest(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("payment-webhook", err, {});
+  }
+});

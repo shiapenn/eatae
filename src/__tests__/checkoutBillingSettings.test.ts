@@ -132,6 +132,14 @@ function setup(missing = false) {
     require: (id: string) => {
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.includes("billing-request")) return billingRequest;
+      if (id.includes("_shared/cors")) return { buildCorsHeaders: () => ({}) };
+      if (id.includes("_shared/failure"))
+        return {
+          unhandledErrorResponse: () =>
+            new Response(JSON.stringify({ code: "billing_unavailable", reference: "TEST000001" }), {
+              status: 500,
+            }),
+        };
       if (id.includes("billing-ip")) return { billingClientIp };
       if (id.includes("stripe/client")) return { createStripeRestClient: () => ({}) };
       if (id.includes("stripe/adapter"))
@@ -186,7 +194,7 @@ describe("actual checkout uses server route resolution only", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({
       code: "invalid_route_configuration",
-      ref: expect.any(String),
+      reference: expect.any(String),
     });
     expect(createCheckout).not.toHaveBeenCalled();
   });

@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 import { checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
@@ -58,13 +60,13 @@ const deps: CreateCheckoutDeps = {
   findOwnedMenu: async (menuId, userId) => {
     const { data, error } = await serviceClient
       .from("saved_menus")
-      .select("id,title")
+      .select("id,menu_name")
       .eq("id", menuId)
       .eq("user_id", userId)
       .eq("status", "active")
       .maybeSingle();
     if (error) throw new Error(`saved_menus lookup failed: ${error.message}`);
-    return data ? { id: data.id, title: data.title ?? null } : null;
+    return data ? { id: data.id, title: data.menu_name ?? null } : null;
   },
   hasPaidMenuPass: async (menuId) => {
     const { data, error } = await serviceClient
@@ -164,4 +166,10 @@ const deps: CreateCheckoutDeps = {
   },
 };
 
-Deno.serve((req: Request) => handleCreateCheckout(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleCreateCheckout(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("create-checkout", err, buildCorsHeaders(req));
+  }
+});

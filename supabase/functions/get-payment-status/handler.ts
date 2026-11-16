@@ -102,11 +102,11 @@ export async function handleGetPaymentStatus(
   try {
     payment = await deps.findPaymentByIdForUser(paymentId, userId);
   } catch {
-    const ref = failureReference("get-payment-status", "lookup_failed");
-    deps.logger?.error("payment_status_lookup_failed", { ref, paymentId });
+    const reference = failureReference("get-payment-status", "lookup_failed");
+    deps.logger?.error("payment_status_lookup_failed", { reference, paymentId });
     return jsonResponse(
       503,
-      { code: "payment_status_unavailable", ref, version: GET_PAYMENT_STATUS_VERSION },
+      { code: "payment_status_unavailable", reference, version: GET_PAYMENT_STATUS_VERSION },
       corsHeaders
     );
   }
