@@ -85,11 +85,11 @@ export async function handleGetBillingStatus(
       deps.findActiveSubscriptionEntitlement(user.id),
     ]);
   } catch {
-    const ref = failureReference("get-billing-status", "lookup_failed");
-    deps.logger?.error?.("billing_status_lookup_failed", { ref });
+    const reference = failureReference("get-billing-status", "lookup_failed");
+    deps.logger?.error?.("billing_status_lookup_failed", { reference });
     return jsonResponse(
       503,
-      { code: "billing_status_unavailable", ref, version: GET_BILLING_STATUS_VERSION },
+      { code: "billing_status_unavailable", reference, version: GET_BILLING_STATUS_VERSION },
       corsHeaders
     );
   }

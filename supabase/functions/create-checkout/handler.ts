@@ -189,11 +189,11 @@ export async function handleCreateCheckout(
   try {
     rate = await deps.checkRateLimit(user.id, req);
   } catch {
-    const ref = failureReference("create-checkout", "rate_limit_unavailable");
-    deps.logger?.error("rate_limit_unavailable", { ref, userId: user.id });
+    const reference = failureReference("create-checkout", "rate_limit_unavailable");
+    deps.logger?.error("rate_limit_unavailable", { reference, userId: user.id });
     return jsonResponse(
       500,
-      { code: "billing_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      { code: "billing_unavailable", reference, version: CREATE_CHECKOUT_VERSION },
       corsHeaders
     );
   }
@@ -276,14 +276,14 @@ export async function handleCreateCheckout(
       livemode: deps.livemode,
     });
   } catch (err) {
-    const ref = failureReference("create-checkout", "route_resolution_failed");
+    const reference = failureReference("create-checkout", "route_resolution_failed");
     deps.logger?.error("route_resolution_failed", {
-      ref,
+      reference,
       code: err instanceof PaymentError ? err.code : "unknown",
     });
     return jsonResponse(
       503,
-      { code: "checkout_route_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      { code: "checkout_route_unavailable", reference, version: CREATE_CHECKOUT_VERSION },
       corsHeaders
     );
   }
@@ -295,22 +295,22 @@ export async function handleCreateCheckout(
     !CURRENCY_RE.test(route.currency) ||
     !route.providerPriceId
   ) {
-    const ref = failureReference("create-checkout", "invalid_route_configuration");
-    deps.logger?.error("invalid_route_configuration", { ref });
+    const reference = failureReference("create-checkout", "invalid_route_configuration");
+    deps.logger?.error("invalid_route_configuration", { reference });
     return jsonResponse(
       500,
-      { code: "invalid_route_configuration", ref, version: CREATE_CHECKOUT_VERSION },
+      { code: "invalid_route_configuration", reference, version: CREATE_CHECKOUT_VERSION },
       corsHeaders
     );
   }
 
   const adapter = deps.getAdapter(route.provider, deps.livemode);
   if (!adapter || !adapter.checkout) {
-    const ref = failureReference("create-checkout", "provider_unavailable");
-    deps.logger?.error("provider_unavailable", { ref, provider: route.provider });
+    const reference = failureReference("create-checkout", "provider_unavailable");
+    deps.logger?.error("provider_unavailable", { reference, provider: route.provider });
     return jsonResponse(
       503,
-      { code: "provider_unavailable", ref, version: CREATE_CHECKOUT_VERSION },
+      { code: "provider_unavailable", reference, version: CREATE_CHECKOUT_VERSION },
       corsHeaders
     );
   }
@@ -357,10 +357,10 @@ export async function handleCreateCheckout(
     presentation = created.presentation;
   } catch (err) {
     await deps.markPaymentFailed(paymentId).catch(() => undefined);
-    const ref = failureReference("create-checkout", "provider_checkout_failed");
+    const reference = failureReference("create-checkout", "provider_checkout_failed");
     const status = err instanceof ValidationError ? 400 : 502;
     deps.logger?.error("provider_checkout_failed", {
-      ref,
+      reference,
       provider: route.provider,
       paymentId,
       code: err instanceof PaymentError ? err.code : "unknown",
@@ -370,7 +370,7 @@ export async function handleCreateCheckout(
       {
         code:
           err instanceof ValidationError ? "invalid_checkout_request" : "checkout_provider_error",
-        ref,
+        reference,
         version: CREATE_CHECKOUT_VERSION,
       },
       corsHeaders

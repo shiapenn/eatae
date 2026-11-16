@@ -196,11 +196,11 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
       corsHeaders
     );
   } catch {
-    const ref = failureReference("sync-catalog", "upsert_failed");
-    deps.logger?.error?.("catalog_sync_failed", { ref, provider });
+    const reference = failureReference("sync-catalog", "upsert_failed");
+    deps.logger?.error?.("catalog_sync_failed", { reference, provider });
     return jsonResponse(
       503,
-      { code: "catalog_sync_unavailable", ref, version: SYNC_CATALOG_VERSION },
+      { code: "catalog_sync_unavailable", reference, version: SYNC_CATALOG_VERSION },
       corsHeaders
     );
   }
