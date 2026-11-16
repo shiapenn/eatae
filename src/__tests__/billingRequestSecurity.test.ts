@@ -26,7 +26,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
   let handler: Handler | undefined;
   let caller = "owner";
   const counters = new Map<string, number>();
-  const stripeCall = vi.fn(async () => {
+  const stripeCall = vi.fn(async (_arg?: unknown) => {
     if (fail) throw new Error("private Stripe/database detail https://secret.test/token");
     if (name === "verify-menu-purchase")
       return {
