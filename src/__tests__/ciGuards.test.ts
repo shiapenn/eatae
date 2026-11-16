@@ -1,5 +1,9 @@
 /** ## Modification Guide: unit tests and negative proofs for monetization CI guards (provider boundary ratchet, price literal ratchet, core isolation, and event matrix drift). */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { scanSchemaColumns } from "../../scripts/monetization/checkSchemaColumns";
 import { checkProviderBoundaries } from "../../scripts/monetization/checkProviderBoundaries";
 import { checkPriceLiterals } from "../../scripts/monetization/checkPriceLiterals";
 import { checkCoreIsolation } from "../../scripts/monetization/checkCoreIsolation";
@@ -53,5 +57,28 @@ describe("CI Guard: Event Matrix Drift", () => {
     `;
     const extracted = extractSqlHandledEventTypes(sampleSql);
     expect(extracted).toEqual(["checkout.completed", "checkout.failed", "checkout.expired"]);
+  });
+});
+
+describe("CI Guard: Schema Columns", () => {
+  it("passes cleanly on current supabase/functions with zero new violations", () => {
+    const res = scanSchemaColumns();
+    expect(res.filesChecked).toBeGreaterThan(50);
+    expect(res.newViolations).toEqual([]);
+  });
+
+  it("negative proof: fails when a .from() chain references a column absent from types.ts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "schema-guard-"));
+    try {
+      writeFileSync(
+        join(dir, "bad.ts"),
+        `const q = client.from("saved_menus").select("id,nonexistent_col").eq("user_id", u);`
+      );
+      const res = scanSchemaColumns(dir);
+      expect(res.newViolations.length).toBe(1);
+      expect(res.newViolations[0].column).toBe("nonexistent_col");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
