@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import {
   handleGetBillingStatus,
   type ActiveEntitlementSnapshot,
@@ -78,4 +80,10 @@ const deps: GetBillingStatusDeps = {
   },
 };
 
-Deno.serve((req) => handleGetBillingStatus(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleGetBillingStatus(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("get-billing-status", err, buildCorsHeaders(req));
+  }
+});

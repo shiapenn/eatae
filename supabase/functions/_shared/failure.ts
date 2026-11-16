@@ -26,3 +26,15 @@ export function failureReference(
   );
   return reference;
 }
+
+export function unhandledErrorResponse(
+  fnName: string,
+  error: unknown,
+  corsHeaders: Record<string, string>
+): Response {
+  const reference = failureReference(fnName, error);
+  return new Response(JSON.stringify({ code: "billing_unavailable", reference }), {
+    status: 500,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}

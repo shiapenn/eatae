@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { handleSyncCatalog, type SyncCatalogDeps } from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -54,4 +56,10 @@ const deps: SyncCatalogDeps = {
   },
 };
 
-Deno.serve((req) => handleSyncCatalog(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleSyncCatalog(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("sync-catalog", err, buildCorsHeaders(req));
+  }
+});

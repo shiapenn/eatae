@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { handleGetPaymentStatus, type GetPaymentStatusDeps } from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -49,4 +51,10 @@ const deps: GetPaymentStatusDeps = {
   },
 };
 
-Deno.serve((req: Request) => handleGetPaymentStatus(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleGetPaymentStatus(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("get-payment-status", err, buildCorsHeaders(req));
+  }
+});

@@ -132,11 +132,11 @@ export async function handleManageSubscription(
   try {
     sub = await deps.findSubscriptionForUser(user.id, deps.livemode);
   } catch {
-    const ref = failureReference("manage-subscription", "subscription_lookup_failed");
-    deps.logger?.error?.("subscription_lookup_failed", { ref });
+    const reference = failureReference("manage-subscription", "subscription_lookup_failed");
+    deps.logger?.error?.("subscription_lookup_failed", { reference });
     return jsonResponse(
       503,
-      { code: "subscription_lookup_unavailable", ref, version: MANAGE_SUBSCRIPTION_VERSION },
+      { code: "subscription_lookup_unavailable", reference, version: MANAGE_SUBSCRIPTION_VERSION },
       corsHeaders
     );
   }
@@ -251,16 +251,16 @@ export async function handleManageSubscription(
       corsHeaders
     );
   } catch (err) {
-    const ref = failureReference("manage-subscription", "provider_manage_failed");
+    const reference = failureReference("manage-subscription", "provider_manage_failed");
     const status = err instanceof ValidationError ? 400 : 502;
     deps.logger?.error?.("provider_manage_failed", {
-      ref,
+      reference,
       action,
       code: err instanceof PaymentError ? err.code : "unknown",
     });
     return jsonResponse(
       status,
-      { code: "subscription_manage_failed", ref, version: MANAGE_SUBSCRIPTION_VERSION },
+      { code: "subscription_manage_failed", reference, version: MANAGE_SUBSCRIPTION_VERSION },
       corsHeaders
     );
   }

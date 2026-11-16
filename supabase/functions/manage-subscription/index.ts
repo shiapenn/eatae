@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
@@ -93,8 +95,8 @@ const deps: ManageSubscriptionDeps = {
       .select("provider_price_id")
       .eq("provider", provider)
       .eq("livemode", isLive)
-      .eq("tier", tier)
-      .eq("billing_cycle", billingCycle)
+      .eq("product_key", `subscription.${tier}`)
+      .eq("cycle", billingCycle)
       .eq("active", true)
       .limit(1)
       .maybeSingle();
@@ -104,4 +106,10 @@ const deps: ManageSubscriptionDeps = {
   getAdapter: (provider) => adapters.get(provider) ?? null,
 };
 
-Deno.serve((req) => handleManageSubscription(req, deps));
+Deno.serve(async (req: Request) => {
+  try {
+    return await handleManageSubscription(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("manage-subscription", err, buildCorsHeaders(req));
+  }
+});

@@ -110,11 +110,11 @@ export async function handleGetPurchaseReceipt(
   try {
     payment = await deps.findPaymentForReceipt(paymentId, userId);
   } catch {
-    const ref = failureReference("get-purchase-receipt", "lookup_failed");
-    deps.logger?.error("receipt_lookup_failed", { ref, paymentId });
+    const reference = failureReference("get-purchase-receipt", "lookup_failed");
+    deps.logger?.error("receipt_lookup_failed", { reference, paymentId });
     return jsonResponse(
       503,
-      { code: "receipt_lookup_unavailable", ref, version: GET_PURCHASE_RECEIPT_VERSION },
+      { code: "receipt_lookup_unavailable", reference, version: GET_PURCHASE_RECEIPT_VERSION },
       corsHeaders
     );
   }
