@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
 import { billingErrorMessage } from "@/lib/billingError";
-import { resolveCheckoutRedirectUrl } from "@/hooks/useCheckout";
+import { resolveCheckoutRedirectUrl, type CreateCheckoutRequestBody } from "@/hooks/useCheckout";
 import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
 
 /** Result of a portal/resume request: `code` is the backend's stable outcome code. */
@@ -203,14 +203,15 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         const accessToken = sessionData.session?.access_token;
+        const body: CreateCheckoutRequestBody = {
+          kind: tier === "home_chef" ? "subscription.home_chef" : "subscription.pro_host",
+          billingCycle,
+          contextId,
+          returnUrl: window.location.origin + "/pricing",
+        };
         const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-          body: {
-            kind: tier === "home_chef" ? "subscription.home_chef" : "subscription.pro_host",
-            billingCycle,
-            contextId,
-            returnUrl: window.location.origin + "/pricing",
-          },
+          body,
         });
 
         if (fnError || data?.error) {

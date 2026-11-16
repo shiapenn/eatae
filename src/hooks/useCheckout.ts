@@ -1,15 +1,26 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type {
+  CheckoutBillingCycle,
+  CheckoutPresentation,
+  CreateCheckoutRequestBody,
+  CreateCheckoutResponseBody,
+  RouteCheckoutKind,
+} from "../../supabase/functions/_shared/payments/checkout-contract";
 
-export type CheckoutPresentation =
-  | { type: "redirect"; url: string }
-  | { type: "overlay"; provider: string; sessionId: string; clientToken?: string }
-  | { type: "qr_code"; qrDataUrl: string; expiresAt: string; paymentId: string };
+export type {
+  CheckoutBillingCycle,
+  CheckoutPresentation,
+  CreateCheckoutRequestBody,
+  CreateCheckoutResponseBody,
+  RouteCheckoutKind,
+};
 
 export interface StartCheckoutParams {
-  kind: "menu_pass" | "home_chef" | "pro_host";
-  billingCycle?: "monthly" | "annual";
+  kind: RouteCheckoutKind;
+  billingCycle?: CheckoutBillingCycle;
   menuId?: string;
+  contextId?: string;
   locale?: "en" | "zh";
   returnUrl?: string;
 }
@@ -104,15 +115,17 @@ export function useCheckout() {
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         const accessToken = sessionData.session?.access_token;
+        const body: CreateCheckoutRequestBody = {
+          kind: params.kind,
+          billingCycle: params.billingCycle,
+          menuId: params.menuId,
+          contextId: params.contextId,
+          locale: params.locale ?? "en",
+          returnUrl: params.returnUrl,
+        };
         const { data, error } = await supabase.functions.invoke("create-checkout", {
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-          body: {
-            kind: params.kind === "menu_pass" ? "menu_pass" : `subscription.${params.kind}`,
-            billingCycle: params.billingCycle,
-            menuId: params.menuId,
-            locale: params.locale ?? "en",
-            returnUrl: params.returnUrl,
-          },
+          body,
         });
         if (error) throw error;
         const resolvedPaymentId =

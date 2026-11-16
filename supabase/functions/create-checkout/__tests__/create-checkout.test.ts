@@ -205,3 +205,102 @@ Deno.test(
     assertEquals((await res.json()).code, "checkout_provider_error");
   }
 );
+
+Deno.test(
+  "create-checkout: accepts exact request bodies from all frontend call sites and returns CreateCheckoutResponseBody keys",
+  async () => {
+    const cases: Array<{
+      site: string;
+      body: Record<string, unknown>;
+      expectedKind: string;
+    }> = [
+      {
+        site: "useStripeSubscription / Pricing (home_chef monthly)",
+        body: {
+          kind: "subscription.home_chef",
+          billingCycle: "monthly",
+          contextId: undefined,
+          returnUrl: "http://localhost/pricing",
+        },
+        expectedKind: "subscription.home_chef",
+      },
+      {
+        site: "useStripeSubscription / Pricing (pro_host annual)",
+        body: {
+          kind: "subscription.pro_host",
+          billingCycle: "annual",
+          contextId: "ctx-1",
+          returnUrl: "http://localhost/pricing",
+        },
+        expectedKind: "subscription.pro_host",
+      },
+      {
+        site: "useMenuOutputActions (menu_pass)",
+        body: {
+          kind: "menu_pass",
+          menuId: MENU_ID,
+          returnUrl: `http://localhost/checkout/return?menu_id=${MENU_ID}`,
+        },
+        expectedKind: "menu_pass",
+      },
+      {
+        site: "useCheckout (subscription.home_chef + locale)",
+        body: {
+          kind: "subscription.home_chef",
+          billingCycle: "annual",
+          menuId: undefined,
+          contextId: undefined,
+          locale: "zh",
+          returnUrl: "http://localhost/pricing",
+        },
+        expectedKind: "subscription.home_chef",
+      },
+    ];
+
+    for (const tc of cases) {
+      let routedKind = "";
+      const res = await handleCreateCheckout(
+        postJson(tc.body, "http://localhost"),
+        makeDeps({
+          resolveCheckoutRoute: async (params) => {
+            routedKind = params.kind;
+            return {
+              provider: "stripe",
+              productKey: params.kind,
+              cycle: params.cycle ?? "one_time",
+              amountCents: 990,
+              currency: "USD",
+              providerPriceId: "price_123",
+              presentationType: "redirect",
+            };
+          },
+        })
+      );
+      assertEquals(res.status, 200, `${tc.site} should return 200`);
+      assertEquals(routedKind, tc.expectedKind, `${tc.site} routed kind mismatch`);
+      const payload = (await res.json()) as Record<string, unknown>;
+      assertEquals(typeof payload.paymentId, "string", `${tc.site} missing paymentId`);
+      assertEquals(typeof payload.provider, "string", `${tc.site} missing provider`);
+      assertEquals(
+        typeof payload.providerSessionId,
+        "string",
+        `${tc.site} missing providerSessionId`
+      );
+      assertEquals(
+        (payload.presentation as Record<string, unknown>)?.type,
+        "redirect",
+        `${tc.site} missing presentation.type`
+      );
+      assertEquals(typeof payload.url, "string", `${tc.site} missing url`);
+      assertEquals(typeof payload.version, "string", `${tc.site} missing version`);
+    }
+
+    // Negative: unprefixed tier in `kind` without `tier` field is rejected
+    const badRes = await handleCreateCheckout(
+      postJson({ kind: "home_chef", billingCycle: "monthly" }),
+      makeDeps()
+    );
+    assertEquals(badRes.status, 400);
+    assertEquals((await badRes.json()).code, "invalid_checkout_kind");
+  }
+);

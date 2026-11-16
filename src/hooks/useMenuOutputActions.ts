@@ -20,7 +20,7 @@ import { recipeOnly } from "../../supabase/functions/_shared/menu-contract";
 import { readServiceFailure } from "@/lib/serviceErrors";
 import { recipesFromMenuContent, type RecipeLike } from "@/lib/pdf/recipePages";
 import { billingErrorMessage } from "@/lib/billingError";
-import { resolveCheckoutRedirectUrl } from "@/hooks/useCheckout";
+import { resolveCheckoutRedirectUrl, type CreateCheckoutRequestBody } from "@/hooks/useCheckout";
 
 export function useMenuOutputActions({
   menu,
@@ -227,13 +227,14 @@ export function useMenuOutputActions({
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
+      const body: CreateCheckoutRequestBody = {
+        kind: "menu_pass",
+        menuId: id,
+        returnUrl: `${window.location.origin}/checkout/return?menu_id=${id}`,
+      };
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-        body: {
-          kind: "menu_pass",
-          menuId: id,
-          returnUrl: `${window.location.origin}/checkout/return?menu_id=${id}`,
-        },
+        body,
       });
       const redirectUrl = !error && !data?.error ? resolveCheckoutRedirectUrl(data) : null;
       if (error || data?.error || !redirectUrl) {
