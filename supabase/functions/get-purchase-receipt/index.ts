@@ -2,7 +2,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
-import { handleGetPurchaseReceipt, type GetPurchaseReceiptDeps } from "./handler.ts";
+import {
+  handleGetPurchaseReceipt,
+  resolveStripeSessionReceiptUrl,
+  type GetPurchaseReceiptDeps,
+} from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -51,10 +55,7 @@ const deps: GetPurchaseReceiptDeps = {
       : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
     if (!apiKey) throw new Error("stripe_secret_unavailable");
     const client = createStripeRestClient({ apiKey });
-    const session = await client.retrieveCheckoutSession?.(payment.providerSessionId);
-    const intent = session?.payment_intent as Record<string, unknown> | undefined;
-    const latestCharge = intent?.latest_charge as Record<string, unknown> | undefined;
-    return typeof latestCharge?.receipt_url === "string" ? latestCharge.receipt_url : null;
+    return resolveStripeSessionReceiptUrl(client, payment.providerSessionId);
   },
   cacheReceiptUrl: async (paymentId, receiptUrl) => {
     await serviceClient
