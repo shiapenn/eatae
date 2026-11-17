@@ -1,6 +1,6 @@
 /** ## Modification Guide: server facts determine lifecycle; dates only drive display. */
 import { formatDate } from "@/lib/localeFormat";
-export type PurchaseStatus = "paid" | "refunded" | "disputed";
+export type PurchaseStatus = "paid" | "refunded" | "partially_refunded" | "disputed";
 export interface PurchasedMenu {
   id: string;
   status: PurchaseStatus;
@@ -24,10 +24,17 @@ export interface PurchasedMenu {
 export const PURCHASED_MENU_SELECT =
   "id, status, menu_id, amount_cents, refunded_amount_cents, refunded_at, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
 /** Billing records shown on Purchased Menus: active passes plus refunded/disputed ones (owner rows only via RLS). */
-export const PURCHASED_MENU_STATUSES: PurchaseStatus[] = ["paid", "refunded", "disputed"];
+export const PURCHASED_MENU_STATUSES: PurchaseStatus[] = [
+  "paid",
+  "refunded",
+  "partially_refunded",
+  "disputed",
+];
 /** Refunded or disputed: access has ended; the row stays listed as a billing record. */
 export function isRevokedPurchase(row: PurchasedMenu): boolean {
-  return row.status === "refunded" || row.status === "disputed";
+  return (
+    row.status === "refunded" || row.status === "partially_refunded" || row.status === "disputed"
+  );
 }
 /** Locale key for a revoked purchase's status line. */
 export function revokedStatusKey(row: PurchasedMenu): "refundedStatus" | "disputedStatus" {
@@ -47,7 +54,8 @@ export function purchaseAmount(cents: number, currency: string, language: string
   }).format(cents / 100);
 }
 export function purchaseRefundDetails(row: PurchasedMenu, language: string) {
-  if (row.status !== "refunded") return { amount: null, date: null };
+  if (row.status !== "refunded" && row.status !== "partially_refunded")
+    return { amount: null, date: null };
   const cents = row.refunded_amount_cents;
   const amount =
     typeof cents === "number" &&

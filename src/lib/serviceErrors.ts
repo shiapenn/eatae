@@ -6,7 +6,7 @@
  * - Logic: `classifyServiceFailure` is pure and unit-tested; it is the single place that
  *   decides Not Found vs Limit Reached vs Temporarily Unavailable. Transport failures
  *   (no HTTP status, e.g. a browser-blocked request) are "unavailable" with a client-side
- *   reference prefixed `C-` because no server log exists for them.
+ *   reference prefixed `L-` because no server log exists for them.
  * - Data: reads only the error body fields `error`, `code` and `reference`.
  */
 export type ServiceFailureKind =
@@ -51,7 +51,7 @@ export function clientReference(): string {
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : Math.random().toString(16).slice(2);
-  return `C-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  return `L-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
 /** Reads a function-call error (or a 2xx body carrying `error`) into a ServiceFailure. */

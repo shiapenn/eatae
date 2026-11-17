@@ -43,20 +43,22 @@ interface PurchaseRow {
   user_id: string | null;
   menu_id: string | null;
   provider: string;
-  provider_session_id: string;
+  provider_session_id: string | null;
   provider_payment_ref: string | null;
   amount_cents: number;
   currency: string;
   status: string;
-  refund_id: string | null;
   refund_reason: string | null;
   created_at: string;
 }
 
 async function loadPurchases() {
   const { data, error } = await supabase
-    .from("menu_purchases")
-    .select("*")
+    .from("payments")
+    .select(
+      "id, user_id, menu_id, provider, provider_session_id, provider_payment_ref, amount_cents, currency, status, refund_reason, created_at"
+    )
+    .eq("kind", "menu_pass")
     .order("created_at", { ascending: false })
     .limit(100);
 

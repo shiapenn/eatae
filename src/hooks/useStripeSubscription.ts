@@ -9,8 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { functionErrorCode, subscriptionErrorMessage } from "@/lib/functionError";
 import { billingErrorMessage } from "@/lib/billingError";
+import { readServiceFailure } from "@/lib/serviceErrors";
 import { resolveCheckoutRedirectUrl, type CreateCheckoutRequestBody } from "@/hooks/useCheckout";
 import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/payments/subscription-state";
 
@@ -271,14 +271,20 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
               action: "change_plan",
               tier: options.tier,
               billing_cycle: options.billingCycle,
+              is_interval_downgrade: options.isIntervalDowngrade === true,
             },
           });
           if (fnError || !data?.ok) {
-            const code = (fnError ? await functionErrorCode(fnError) : null) ?? data?.code ?? null;
-            const message = subscriptionErrorMessage(errors, code);
+            const failure = await readServiceFailure(fnError, data);
+            const message = await billingErrorMessage(
+              fnError,
+              data,
+              errors,
+              t.checkoutReturn.reference
+            );
             setError(message);
             toast.error(message);
-            return { ok: false, code: code ?? undefined };
+            return { ok: false, code: failure.code };
           }
           await checkSubscription();
           return { ok: true };
@@ -291,17 +297,22 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           },
         });
         if (fnError || !data?.url) {
-          const code = (fnError ? await functionErrorCode(fnError) : null) ?? data?.code ?? null;
-          const message = subscriptionErrorMessage(errors, code);
+          const failure = await readServiceFailure(fnError, data);
+          const message = await billingErrorMessage(
+            fnError,
+            data,
+            errors,
+            t.checkoutReturn.reference
+          );
           setError(message);
-          if (code === "cancellation_already_scheduled") toast.info(message);
+          if (failure.code === "cancellation_already_scheduled") toast.info(message);
           else toast.error(message);
-          return { ok: false, code: code ?? undefined };
+          return { ok: false, code: failure.code };
         }
         window.location.href = data.url;
         return { ok: true };
       } catch {
-        const message = subscriptionErrorMessage(errors, null);
+        const message = await billingErrorMessage(null, null, errors, t.checkoutReturn.reference);
         setError(message);
         toast.error(message);
         return { ok: false };
@@ -309,7 +320,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         setIsLoading(false);
       }
     },
-    [user, errors]
+    [user, errors, t.checkoutReturn.reference, checkSubscription]
   );
 
   // Resume a scheduled cancellation (owner's own subscription only, server-side).
@@ -322,22 +333,33 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         body: { action: "resume" },
       });
       if (fnError) {
-        const code = await functionErrorCode(fnError);
-        const message = subscriptionErrorMessage(errors, code ?? "resume_unavailable");
+        const failure = await readServiceFailure(fnError, data);
+        const message = await billingErrorMessage(
+          fnError,
+          data,
+          { ...errors, billing_unavailable: errors.resume_unavailable },
+          t.checkoutReturn.reference
+        );
         setError(message);
         toast.error(message);
-        return { ok: false, code: code ?? undefined };
+        return { ok: false, code: failure.code };
       }
       toast.success(t.billing.resumed);
       await checkSubscription();
       return { ok: true, code: data?.code };
     } catch {
-      toast.error(errors.resume_unavailable);
+      const message = await billingErrorMessage(
+        null,
+        null,
+        { ...errors, billing_unavailable: errors.resume_unavailable },
+        t.checkoutReturn.reference
+      );
+      toast.error(message);
       return { ok: false };
     } finally {
       setIsLoading(false);
     }
-  }, [user, errors, t.billing.resumed, checkSubscription]);
+  }, [user, errors, t.billing.resumed, t.checkoutReturn.reference, checkSubscription]);
 
   // Save payment context for post-payment restoration
   const savePaymentContext = useCallback(

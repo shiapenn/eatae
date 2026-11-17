@@ -7,6 +7,7 @@ import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { purchaseAmount } from "@/lib/purchasedMenus";
 
 export interface SubscriptionRefundRecord {
+  payment_id?: string;
   charge_id: string;
   stripe_subscription_id: string;
   tier: string | null;
@@ -17,18 +18,29 @@ export interface SubscriptionRefundRecord {
   paid_at: string | null;
   refunded_at: string;
   receipt_url: string | null;
+  status?: "subscribed" | "paid" | "refunded" | "partially_refunded" | "disputed";
 }
 
-export const SUBSCRIPTION_REFUND_SELECT =
-  "charge_id, stripe_subscription_id, tier, billing_cycle, amount_paid_cents, amount_refunded_cents, currency, paid_at, refunded_at, receipt_url";
+export const SUBSCRIPTION_PAYMENT_SELECT =
+  "id, provider_payment_ref, provider_subscription_id, amount_cents, refunded_amount_cents, currency, status, created_at, refunded_at, receipt_url, metadata";
 
 /** True when the stored subscription was refunded (never shown as a paid plan again). */
 export function isRefundedSubscription(
   subscriptionId: string | null | undefined,
-  refunds: Pick<SubscriptionRefundRecord, "stripe_subscription_id">[]
+  refunds: Array<
+    Pick<SubscriptionRefundRecord, "stripe_subscription_id"> &
+      Partial<Pick<SubscriptionRefundRecord, "status" | "amount_refunded_cents" | "refunded_at">>
+  >
 ): boolean {
   return Boolean(
-    subscriptionId && refunds.some((r) => r.stripe_subscription_id === subscriptionId)
+    subscriptionId &&
+    refunds.some(
+      (r) =>
+        r.stripe_subscription_id === subscriptionId &&
+        r.status !== "subscribed" &&
+        r.status !== "paid" &&
+        r.status !== "disputed"
+    )
   );
 }
 

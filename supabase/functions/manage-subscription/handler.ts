@@ -57,6 +57,20 @@ function jsonResponse(
   });
 }
 
+function errorJson(
+  status: number,
+  code: string,
+  corsHeaders: Record<string, string>,
+  context: Record<string, string | number | boolean | null> = {}
+): Response {
+  const reference = failureReference("manage-subscription", code, context);
+  return jsonResponse(
+    status,
+    { code, reference, version: MANAGE_SUBSCRIPTION_VERSION },
+    corsHeaders
+  );
+}
+
 function isValidTier(v: unknown): v is "home_chef" | "pro_host" {
   return v === "home_chef" || v === "pro_host";
 }
@@ -74,29 +88,17 @@ export async function handleManageSubscription(
     return new Response(null, { status: 204, headers: corsHeaders });
   }
   if (req.method !== "POST") {
-    return jsonResponse(
-      405,
-      { code: "method_not_allowed", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(405, "method_not_allowed", corsHeaders);
   }
 
   let user: AuthenticatedUser | null;
   try {
     user = await deps.authenticateUser(req);
   } catch {
-    return jsonResponse(
-      401,
-      { code: "authentication_required", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(401, "authentication_required", corsHeaders);
   }
   if (!user?.id) {
-    return jsonResponse(
-      401,
-      { code: "authentication_required", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(401, "authentication_required", corsHeaders);
   }
 
   let body: Record<string, unknown>;
@@ -107,11 +109,7 @@ export async function handleManageSubscription(
     }
     body = raw as Record<string, unknown>;
   } catch {
-    return jsonResponse(
-      400,
-      { code: "invalid_request_body", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(400, "invalid_request_body", corsHeaders);
   }
 
   const action = body.action;
@@ -121,18 +119,14 @@ export async function handleManageSubscription(
     action !== "change_plan" &&
     action !== "portal"
   ) {
-    return jsonResponse(
-      400,
-      { code: "invalid_action", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(400, "invalid_action", corsHeaders);
   }
 
   let sub: BillingSubscriptionRow | null;
   try {
     sub = await deps.findSubscriptionForUser(user.id, deps.livemode);
-  } catch {
-    const reference = failureReference("manage-subscription", "subscription_lookup_failed");
+  } catch (err) {
+    const reference = failureReference("manage-subscription", err, { action: String(action) });
     deps.logger?.error?.("subscription_lookup_failed", { reference });
     return jsonResponse(
       503,
@@ -142,31 +136,22 @@ export async function handleManageSubscription(
   }
 
   if (!sub || !sub.providerSubscriptionId) {
-    return jsonResponse(
-      404,
-      { code: "subscription_not_found", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(404, "subscription_not_found", corsHeaders, { action: String(action) });
   }
 
   const adapter = deps.getAdapter(sub.provider, deps.livemode);
   if (!adapter?.manage) {
-    return jsonResponse(
-      503,
-      { code: "provider_manage_unavailable", version: MANAGE_SUBSCRIPTION_VERSION },
-      corsHeaders
-    );
+    return errorJson(503, "provider_manage_unavailable", corsHeaders, {
+      action: String(action),
+      provider: sub.provider,
+    });
   }
 
   try {
     if (action === "cancel") {
       const mode = body.mode ?? "period_end";
       if (mode !== "period_end" && mode !== "immediately") {
-        return jsonResponse(
-          400,
-          { code: "invalid_cancel_mode", version: MANAGE_SUBSCRIPTION_VERSION },
-          corsHeaders
-        );
+        return errorJson(400, "invalid_cancel_mode", corsHeaders, { action });
       }
       await adapter.manage.cancel(sub.providerSubscriptionId, mode);
       return jsonResponse(
@@ -187,11 +172,7 @@ export async function handleManageSubscription(
 
     if (action === "change_plan") {
       if (!isValidTier(body.tier) || !isValidCycle(body.billing_cycle)) {
-        return jsonResponse(
-          400,
-          { code: "invalid_plan_selection", version: MANAGE_SUBSCRIPTION_VERSION },
-          corsHeaders
-        );
+        return errorJson(400, "invalid_plan_selection", corsHeaders, { action });
       }
       const providerPriceId = await deps.resolveCatalogPriceId({
         provider: sub.provider,
@@ -200,19 +181,23 @@ export async function handleManageSubscription(
         billingCycle: body.billing_cycle,
       });
       if (!providerPriceId) {
-        return jsonResponse(
-          404,
-          { code: "catalog_price_not_found", version: MANAGE_SUBSCRIPTION_VERSION },
-          corsHeaders
-        );
+        return errorJson(404, "catalog_price_not_found", corsHeaders, {
+          action,
+          tier: body.tier,
+          billing_cycle: body.billing_cycle,
+        });
       }
-      // Always invoice immediately on plan change as agreed in P2-WP04b.
-      await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, "now_prorated");
+      const isIntervalDowngrade =
+        body.is_interval_downgrade === true ||
+        (sub.billingCycle === "annual" && body.billing_cycle === "monthly");
+      const timing = isIntervalDowngrade ? "next_renewal" : "now_prorated";
+      await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, timing);
       return jsonResponse(
         200,
         {
           ok: true,
           action: "change_plan",
+          scheduled: isIntervalDowngrade,
           tier: body.tier,
           billing_cycle: body.billing_cycle,
           version: MANAGE_SUBSCRIPTION_VERSION,
@@ -223,22 +208,14 @@ export async function handleManageSubscription(
 
     // action === "portal"
     if (!sub.providerCustomerId) {
-      return jsonResponse(
-        409,
-        { code: "provider_customer_missing", version: MANAGE_SUBSCRIPTION_VERSION },
-        corsHeaders
-      );
+      return errorJson(409, "provider_customer_missing", corsHeaders, { action });
     }
     const links = await adapter.manage.managementLinks(
       sub.providerSubscriptionId,
       sub.providerCustomerId
     );
     if (!links.portalUrl) {
-      return jsonResponse(
-        502,
-        { code: "portal_url_unavailable", version: MANAGE_SUBSCRIPTION_VERSION },
-        corsHeaders
-      );
+      return errorJson(502, "portal_url_unavailable", corsHeaders, { action });
     }
     return jsonResponse(
       200,
@@ -251,7 +228,7 @@ export async function handleManageSubscription(
       corsHeaders
     );
   } catch (err) {
-    const reference = failureReference("manage-subscription", "provider_manage_failed");
+    const reference = failureReference("manage-subscription", err, { action: String(action) });
     const status = err instanceof ValidationError ? 400 : 502;
     deps.logger?.error?.("provider_manage_failed", {
       reference,

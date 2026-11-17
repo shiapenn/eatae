@@ -98,7 +98,7 @@ describe("create-checkout & manage-subscription schema columns", () => {
 });
 
 describe("edge function { code, reference } error contract", () => {
-  it("unhandledErrorResponse logs 10-hex reference and readServiceFailure preserves it without inventing C-...", async () => {
+  it("unhandledErrorResponse logs 10-hex reference and readServiceFailure preserves it without inventing L-...", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const res = unhandledErrorResponse("create-checkout", new Error("db_boom"), {
@@ -113,7 +113,7 @@ describe("edge function { code, reference } error contract", () => {
 
       const failure = await readServiceFailure({ context: res }, null);
       expect(failure.reference).toBe(body.reference);
-      expect(failure.reference.startsWith("C-")).toBe(false);
+      expect(failure.reference.startsWith("L-")).toBe(false);
     } finally {
       errSpy.mockRestore();
     }

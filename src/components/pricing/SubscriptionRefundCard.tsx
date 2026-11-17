@@ -6,11 +6,13 @@
 import { ReceiptText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptButton } from "@/components/ReceiptButton";
+import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { AccountHeading, AccountSection } from "@/components/account/AccountLayout";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { fillCopy } from "@/lib/localeFormat";
 import { validReceiptUrl } from "@/lib/purchasedMenus";
 import {
+  centsToMoney,
   refundAmountLine,
   refundDate,
   type SubscriptionRefundRecord,
@@ -34,9 +36,19 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
       <div className="divide-y divide-border">
         {refunds.map((record) => {
           const cycle = cycleName(record.billing_cycle);
+          const isRefunded =
+            record.status === "refunded" ||
+            record.status === "partially_refunded" ||
+            record.amount_refunded_cents > 0 ||
+            Boolean(record.refunded_at);
+          const statusLabel = isRefunded
+            ? copy.refundStatus
+            : record.status === "subscribed"
+              ? copy.subscriptionSubscribedStatus
+              : copy.subscriptionPaidStatus;
           return (
             <div
-              key={record.charge_id}
+              key={record.payment_id ?? record.charge_id}
               data-testid="subscription-refund-record"
               className="py-4 first:pt-0 last:pb-0 space-y-2"
             >
@@ -46,12 +58,23 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                     ? fillCopy(copy.refundPlan, { tier: tierName(record.tier), cycle })
                     : tierName(record.tier)}
                 </h3>
-                <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
-                  {copy.refundStatus}
+                <Badge
+                  variant={record.status === "subscribed" ? "secondary" : "outline"}
+                  className={
+                    record.status === "subscribed"
+                      ? "shrink-0"
+                      : "shrink-0 border-stone/20 text-stone"
+                  }
+                >
+                  {statusLabel}
                 </Badge>
               </div>
               <p className="text-sm text-charcoal" data-testid="refund-amount">
-                {refundAmountLine(copy.refundAmount, record, language)}
+                {isRefunded
+                  ? refundAmountLine(copy.refundAmount, record, language)
+                  : fillCopy(copy.subscriptionPaidAmount, {
+                      paid: centsToMoney(record.amount_paid_cents, record.currency, language),
+                    })}
               </p>
               <div className="space-y-0.5 text-xs text-stone">
                 {record.paid_at && (
@@ -59,11 +82,17 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                     {fillCopy(copy.refundPaidOn, { date: refundDate(record.paid_at, language) })}
                   </p>
                 )}
-                <p>
-                  {fillCopy(copy.refundedOn, { date: refundDate(record.refunded_at, language) })}
-                </p>
+                {record.refunded_at && (
+                  <p>
+                    {fillCopy(copy.refundedOn, { date: refundDate(record.refunded_at, language) })}
+                  </p>
+                )}
               </div>
-              {validReceiptUrl(record.receipt_url) && <ReceiptButton href={record.receipt_url} />}
+              {validReceiptUrl(record.receipt_url) ? (
+                <ReceiptButton href={record.receipt_url} />
+              ) : record.payment_id ? (
+                <PurchaseReceiptLink purchaseId={record.payment_id} />
+              ) : null}
             </div>
           );
         })}

@@ -40,6 +40,10 @@ export interface StripeApiClient {
     subId: string,
     options?: { prorate?: boolean; invoiceNow?: boolean; idempotencyKey?: string }
   ): Promise<Record<string, unknown>>;
+  schedulePlanChange?(
+    subId: string,
+    newPriceId: string
+  ): Promise<{ scheduleId: string; effectiveAt: string | null }>;
   createBillingPortalSession(params: {
     customer: string;
     returnUrl?: string;
@@ -205,6 +209,47 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       const path = `/subscriptions/${encodeURIComponent(subId)}${query ? `?${query}` : ""}`;
       const data = await request("DELETE", path, undefined, true, opts?.idempotencyKey);
       return data ?? { id: subId, status: "canceled" };
+    },
+
+    async schedulePlanChange(subId, newPriceId) {
+      const createForm = new URLSearchParams();
+      createForm.append("from_subscription", subId);
+      const created = await request("POST", "/subscription_schedules", createForm);
+      const scheduleId = typeof created?.id === "string" ? created.id : "";
+      const phases = Array.isArray(created?.phases)
+        ? (created.phases as Array<Record<string, unknown>>)
+        : [];
+      const phase0 = phases[0];
+      const phase0Items = Array.isArray(phase0?.items)
+        ? (phase0.items as Array<Record<string, unknown>>)
+        : [];
+      const currentPrice =
+        typeof phase0Items[0]?.price === "string" ? (phase0Items[0].price as string) : "";
+      const startDate = typeof phase0?.start_date === "number" ? phase0.start_date : null;
+      const endDate = typeof phase0?.end_date === "number" ? phase0.end_date : null;
+      if (!scheduleId || !currentPrice || startDate === null || endDate === null) {
+        throw new ProviderLookupError("Stripe subscription schedule missing phase metadata");
+      }
+
+      const updateForm = new URLSearchParams();
+      updateForm.append("end_behavior", "release");
+      updateForm.append("phases[0][start_date]", String(startDate));
+      updateForm.append("phases[0][end_date]", String(endDate));
+      updateForm.append("phases[0][items][0][price]", currentPrice);
+      updateForm.append("phases[0][items][0][quantity]", "1");
+      updateForm.append("phases[1][start_date]", String(endDate));
+      updateForm.append("phases[1][items][0][price]", newPriceId);
+      updateForm.append("phases[1][items][0][quantity]", "1");
+      updateForm.append("phases[1][proration_behavior]", "none");
+      await request(
+        "POST",
+        `/subscription_schedules/${encodeURIComponent(scheduleId)}`,
+        updateForm
+      );
+      return {
+        scheduleId,
+        effectiveAt: new Date(endDate * 1000).toISOString(),
+      };
     },
 
     async createBillingPortalSession(params) {

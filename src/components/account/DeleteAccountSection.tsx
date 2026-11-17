@@ -44,10 +44,12 @@ export function DeleteAccountSection({ userId, initialDecision }: DeleteAccountS
   const fetchDeletionState = useCallback(async () => {
     try {
       const { data: subscription, error } = await supabase
-        .from("subscriptions")
+        .from("billing_subscriptions")
         .select("tier, status, cancel_at_period_end, current_period_end")
         .eq("user_id", userId)
-        .single();
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
       if (error && error.code !== "PGRST116") {
         console.error("Error fetching subscription:", error);
       }
