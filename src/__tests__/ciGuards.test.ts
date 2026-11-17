@@ -81,4 +81,19 @@ describe("CI Guard: Schema Columns", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("negative proof: fails when .eq('status', 'active') uses an invalid menu_status enum literal", () => {
+    const dir = mkdtempSync(join(tmpdir(), "schema-enum-"));
+    try {
+      writeFileSync(
+        join(dir, "bad-enum.ts"),
+        `const q = client.from("saved_menus").select("id").eq("status", "active");`
+      );
+      const res = scanSchemaColumns(dir);
+      expect(res.newViolations.length).toBe(1);
+      expect(res.newViolations[0].key).toContain("saved_menus|eq_enum|status=active");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

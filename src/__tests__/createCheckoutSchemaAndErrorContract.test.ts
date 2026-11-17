@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { Constants } from "@/integrations/supabase/types";
 import { readServiceFailure } from "@/lib/serviceErrors";
 import { unhandledErrorResponse } from "../../supabase/functions/_shared/failure";
 
@@ -69,6 +70,30 @@ describe("create-checkout & manage-subscription schema columns", () => {
     expect(catalogPricesCols.has("cycle")).toBe(true);
     expect(catalogPricesCols.has("tier")).toBe(false);
     expect(catalogPricesCols.has("billing_cycle")).toBe(false);
+  });
+
+  it("validates saved_menus.status literals in create-checkout against Enums.menu_status (and rejects 'active')", () => {
+    const allowedMenuStatuses = new Set<string>(Constants.public.Enums.menu_status);
+    expect([...allowedMenuStatuses]).toEqual(["draft", "saved", "deleted"]);
+
+    const src = readFileSync("supabase/functions/create-checkout/index.ts", "utf8");
+    const menuBlock = src.match(/\.from\(\s*["']saved_menus["']\s*\)([\s\S]*?);/);
+    expect(menuBlock).not.toBeNull();
+    const chain = menuBlock![1];
+    expect(chain).toContain('.in("status", ["draft", "saved"])');
+    expect(chain).toContain('.is("deleted_at", null)');
+
+    const fakeValidateMenuStatus = (statuses: string[]) => {
+      for (const s of statuses) {
+        if (!allowedMenuStatuses.has(s)) {
+          throw new Error(`invalid input value for enum menu_status: "${s}"`);
+        }
+      }
+    };
+    expect(() => fakeValidateMenuStatus(["draft", "saved"])).not.toThrow();
+    expect(() => fakeValidateMenuStatus(["active"])).toThrow(
+      'invalid input value for enum menu_status: "active"'
+    );
   });
 });
 
