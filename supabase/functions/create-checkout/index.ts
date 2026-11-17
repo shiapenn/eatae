@@ -63,7 +63,8 @@ const deps: CreateCheckoutDeps = {
       .select("id,menu_name")
       .eq("id", menuId)
       .eq("user_id", userId)
-      .eq("status", "active")
+      .in("status", ["draft", "saved"])
+      .is("deleted_at", null)
       .maybeSingle();
     if (error) throw new Error(`saved_menus lookup failed: ${error.message}`);
     return data ? { id: data.id, title: data.menu_name ?? null } : null;
