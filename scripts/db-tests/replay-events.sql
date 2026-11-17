@@ -62,7 +62,7 @@ CREATE FUNCTION t.snapshot_state() RETURNS jsonb LANGUAGE sql AS $$
   );
 $$;
 
-CREATE FUNCTION t.run_hosted_sequence(p_shuffled boolean) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE FUNCTION t.run_hosted_sequence(p_mode text) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
   v_uid uuid := '1b1e3644-2360-4e1b-be19-9e05046cc728'::uuid;
   v_mid uuid := '422eae17-b4ac-46ce-971e-2aa091b476d3'::uuid;
@@ -91,7 +91,7 @@ BEGIN
     (v_e7, 'stripe', 'evt_3UccQWFuRDRxvkau0z6Nd34A', false, 'received', '{"type":"payment.refunded","payment":{"reason":null,"currency":"USD","refundId":null,"receiptUrl":"https://pay.stripe.com/receipts/invoices/test","amountCents":999,"providerPaymentRef":"in_1UccQVFuRDRxvkau527ETb9u","refundedAmountCents":999},"livemode":false,"provider":"stripe","occurredAt":"2026-11-17T09:40:39.000Z","providerEventId":"evt_3UccQWFuRDRxvkau0z6Nd34A","providerCustomerId":"cus_VduE0hjK5gJm6w"}'::jsonb),
     (v_e8, 'stripe', 'evt_1UcisYFuRDRxvkauEMANSFmY', false, 'received', '{"type":"subscription.canceled","userId":"1b1e3644-2360-4e1b-be19-9e05046cc728","livemode":false,"provider":"stripe","occurredAt":"2026-11-17T09:40:42.000Z","subscription":{"status":"canceled","canceledAt":"2026-11-17T09:40:42.000Z","providerCustomerId":"cus_VduE0hjK5gJm6w","providerSubscriptionId":"sub_1UccQXFuRDRxvkauPYMpzmCQ"},"providerEventId":"evt_1UcisYFuRDRxvkauEMANSFmY","providerCustomerId":"cus_VduE0hjK5gJm6w"}'::jsonb);
 
-  IF NOT p_shuffled THEN
+  IF p_mode = 'in_order' THEN
     PERFORM public.apply_payment_event(v_e1);
     PERFORM public.apply_payment_event(v_e2);
     PERFORM public.apply_payment_event(v_e3);
@@ -100,8 +100,8 @@ BEGIN
     PERFORM public.apply_payment_event(v_e6);
     PERFORM public.apply_payment_event(v_e7);
     PERFORM public.apply_payment_event(v_e8);
-  ELSE
-    -- Shuffled: subscription checkout.completed before subscription.created; Menu Pass refund before sub events
+  ELSIF p_mode = 'shuffled_checkout_sub' THEN
+    -- Shuffled: subscription checkout.completed before subscription.created; Menu Pass refund after Menu Pass checkout
     PERFORM public.apply_payment_event(v_e1);
     PERFORM public.apply_payment_event(v_e6);
     PERFORM public.apply_payment_event(v_e4);
@@ -109,6 +109,16 @@ BEGIN
     PERFORM public.apply_payment_event(v_e2);
     PERFORM public.apply_payment_event(v_e5);
     PERFORM public.apply_payment_event(v_e7);
+    PERFORM public.apply_payment_event(v_e8);
+  ELSE
+    -- Refund before checkout: subscription refund (e7, has cus_VduE0...) arrives after customer mapping (e3) but BEFORE subscription checkout (e4)
+    PERFORM public.apply_payment_event(v_e1);
+    PERFORM public.apply_payment_event(v_e6);
+    PERFORM public.apply_payment_event(v_e3);
+    PERFORM public.apply_payment_event(v_e7);
+    PERFORM public.apply_payment_event(v_e4);
+    PERFORM public.apply_payment_event(v_e2);
+    PERFORM public.apply_payment_event(v_e5);
     PERFORM public.apply_payment_event(v_e8);
   END IF;
 
@@ -141,17 +151,29 @@ INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, curren
 VALUES ('subscription.home_chef', 'monthly', 'stripe', false, 'USD', 999, 'price_1UXuf9FuRDRxvkauLjVfbNB2', 'prod_replay_hc', true);
 
 SAVEPOINT clean_base;
-SELECT t.run_hosted_sequence(false) AS snap1 \gset
+SELECT t.run_hosted_sequence('in_order') AS snap1 \gset
 ROLLBACK TO SAVEPOINT clean_base;
 
-SELECT t.run_hosted_sequence(false) AS snap2 \gset
+SELECT t.run_hosted_sequence('in_order') AS snap2 \gset
 ROLLBACK TO SAVEPOINT clean_base;
 
-SELECT t.run_hosted_sequence(true) AS snap3 \gset
+SELECT t.run_hosted_sequence('shuffled_checkout_sub') AS snap3 \gset
+ROLLBACK TO SAVEPOINT clean_base;
+
+SELECT t.run_hosted_sequence('refund_before_checkout') AS snap4 \gset
 ROLLBACK TO SAVEPOINT clean_base;
 
 SELECT t.ok(:'snap1'::jsonb = :'snap2'::jsonb, 'replay of 8 hosted events produces identical database state');
-SELECT t.ok(:'snap1'::jsonb = :'snap3'::jsonb, 'shuffled order-independent replay produces identical database state');
+SELECT t.ok(:'snap1'::jsonb = :'snap3'::jsonb, 'shuffled subscription checkout/created order produces identical database state');
+SELECT t.ok(
+  NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(:'snap4'::jsonb->'entitlements') e WHERE e->>'status' = 'active'
+  )
+  AND EXISTS (
+    SELECT 1 FROM jsonb_array_elements(:'snap4'::jsonb->'payments') p WHERE p->>'status' = 'refunded'
+  ),
+  'refund-before-checkout permutation yields tombstone + ignored late checkout with zero active entitlements (effective-access equivalence)'
+);
 SELECT t.ok(
   (:'snap1'::jsonb->'payments'->0->>'status' = 'refunded')
   AND (:'snap1'::jsonb->'payments'->1->>'status' = 'refunded')

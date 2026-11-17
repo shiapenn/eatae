@@ -255,9 +255,10 @@ describe("Purchased Menus restore flow", () => {
   });
   it("loads paid owner receipts with one joined query", async () => {
     await render();
-    expect(mocks.from).toHaveBeenCalledExactlyOnceWith("menu_purchases");
+    expect(mocks.from).toHaveBeenCalledExactlyOnceWith("payments");
     expect(select).toHaveBeenCalledWith(PURCHASED_MENU_SELECT);
     expect(filters).toHaveBeenCalledWith("user_id", "owner");
+    expect(filters).toHaveBeenCalledWith("kind", "menu_pass");
     expect(filters).toHaveBeenCalledWith("status", ["paid", "refunded", "disputed"]);
   });
   it("failed permanent deletion retains the menu and purchase, without usage changes", async () => {

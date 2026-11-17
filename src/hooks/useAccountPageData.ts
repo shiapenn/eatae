@@ -26,9 +26,10 @@ export const paidMenuIdsOptions = (userId: string | undefined) =>
   pageQueryOptions(["paid-menu-ids", userId], async () => {
     if (!userId) return [] as string[];
     const { data, error } = await supabase
-      .from("menu_purchases")
+      .from("payments")
       .select("menu_id")
       .eq("user_id", userId)
+      .eq("kind", "menu_pass")
       .eq("status", "paid");
     if (error) throw error;
     return (data ?? []).flatMap((row) => (row.menu_id ? [row.menu_id] : []));

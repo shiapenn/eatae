@@ -74,11 +74,19 @@ export class MenuRepository implements AccessRepository {
     return this.readSettings(true);
   }
   async subscription(userId: string): Promise<SubscriptionFacts | null> {
-    const rows = await this.rows<JsonObject>("subscriptions", {
+    let rows = await this.rows<JsonObject>("billing_subscriptions", {
       user_id: `eq.${userId}`,
       select: "tier,status,current_period_end",
+      order: "updated_at.desc",
       limit: "1",
     });
+    if (rows.length === 0) {
+      rows = await this.rows<JsonObject>("subscriptions", {
+        user_id: `eq.${userId}`,
+        select: "tier,status,current_period_end",
+        limit: "1",
+      });
+    }
     const row = rows[0];
     if (!row) return null;
     if (
@@ -93,13 +101,23 @@ export class MenuRepository implements AccessRepository {
     };
   }
   async purchase(userId: string, menuId: string): Promise<PurchaseFacts | null> {
-    const rows = await this.rows<JsonObject>("menu_purchases", {
+    let rows = await this.rows<JsonObject>("payments", {
       user_id: `eq.${userId}`,
       menu_id: `eq.${menuId}`,
+      kind: "eq.menu_pass",
       status: "eq.paid",
       select: "user_id,menu_id,status",
       limit: "1",
     });
+    if (rows.length === 0) {
+      rows = await this.rows<JsonObject>("menu_purchases", {
+        user_id: `eq.${userId}`,
+        menu_id: `eq.${menuId}`,
+        status: "eq.paid",
+        select: "user_id,menu_id,status",
+        limit: "1",
+      });
+    }
     const row = rows[0];
     return row
       ? { userId: String(row.user_id), menuId: String(row.menu_id), status: "paid" }

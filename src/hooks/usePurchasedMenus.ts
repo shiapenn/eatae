@@ -14,9 +14,10 @@ export const purchasedMenusOptions = (userId: string | undefined) =>
   pageQueryOptions(purchasedMenusKey(userId), async (): Promise<PurchasedMenu[]> => {
     if (!userId) return [];
     const { data, error } = await supabase
-      .from("menu_purchases")
+      .from("payments")
       .select(PURCHASED_MENU_SELECT)
       .eq("user_id", userId)
+      .eq("kind", "menu_pass")
       .in("status", PURCHASED_MENU_STATUSES)
       .order("created_at", { ascending: false });
     if (error) throw error;

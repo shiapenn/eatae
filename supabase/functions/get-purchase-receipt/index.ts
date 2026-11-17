@@ -30,22 +30,45 @@ const deps: GetPurchaseReceiptDeps = {
     return data.user.id;
   },
   findPaymentForReceipt: async (paymentId, userId) => {
+    const columns = "id,user_id,provider,livemode,status,provider_session_id,receipt_url";
     const { data, error } = await serviceClient
       .from("payments")
-      .select("id,user_id,provider,livemode,status,provider_session_id,receipt_url")
+      .select(columns)
       .eq("id", paymentId)
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw new Error(`payments receipt lookup failed: ${error.message}`);
-    if (!data) return null;
+    let row = data;
+    if (!row) {
+      const { data: legacy, error: legacyError } = await serviceClient
+        .from("menu_purchases")
+        .select("provider_session_id")
+        .eq("id", paymentId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (legacyError) throw new Error(`legacy receipt lookup failed: ${legacyError.message}`);
+      if (legacy?.provider_session_id) {
+        const { data: bySession, error: bySessionError } = await serviceClient
+          .from("payments")
+          .select(columns)
+          .eq("provider_session_id", legacy.provider_session_id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (bySessionError) {
+          throw new Error(`payments session receipt lookup failed: ${bySessionError.message}`);
+        }
+        row = bySession;
+      }
+    }
+    if (!row) return null;
     return {
-      id: data.id,
-      userId: data.user_id,
-      provider: data.provider,
-      livemode: Boolean(data.livemode),
-      status: data.status,
-      providerSessionId: data.provider_session_id ?? null,
-      receiptUrl: data.receipt_url ?? null,
+      id: row.id,
+      userId: row.user_id,
+      provider: row.provider,
+      livemode: Boolean(row.livemode),
+      status: row.status,
+      providerSessionId: row.provider_session_id ?? null,
+      receiptUrl: row.receipt_url ?? null,
     };
   },
   fetchProviderReceiptUrl: async (payment) => {
