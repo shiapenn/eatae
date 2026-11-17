@@ -1,4 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { failureReference } from "../../_shared/failure.ts";
 import { ProviderLookupError } from "../../_shared/payments/core/errors.ts";
 import type { StripeApiClient } from "../../_shared/payments/stripe/client.ts";
 import {
@@ -218,7 +219,17 @@ Deno.test(
     );
     assertEquals(subRes.status, 200);
     assertEquals((await subRes.json()).receiptUrl, "https://invoice.stripe.com/i/acct_test/sub_1");
+  }
+);
 
+Deno.test(
+  "get-purchase-receipt (negative): fake Stripe client ProviderLookupError returns 503 with reference",
+  async () => {
+    const errClient: Pick<StripeApiClient, "retrieveCheckoutSession"> = {
+      retrieveCheckoutSession: async () => {
+        throw new ProviderLookupError("Stripe API failed with HTTP 502");
+      },
+    };
     const errRes = await handleGetPurchaseReceipt(
       postJson({ paymentId: PAYMENT_ID }),
       makeDeps({
@@ -232,7 +243,7 @@ Deno.test(
           receiptUrl: null,
         }),
         fetchProviderReceiptUrl: (p) =>
-          resolveStripeSessionReceiptUrl(mpClient, p.providerSessionId!),
+          resolveStripeSessionReceiptUrl(errClient, p.providerSessionId!),
       })
     );
     assertEquals(errRes.status, 503);
@@ -241,3 +252,19 @@ Deno.test(
     assertEquals(typeof errBody.reference, "string");
   }
 );
+
+Deno.test("failureReference logs String(value) for thrown non-Error values", () => {
+  const logged: string[] = [];
+  const origError = console.error;
+  console.error = (msg: unknown) => logged.push(String(msg));
+  try {
+    const ref = failureReference("test-event", "non_error_string_failure");
+    assertEquals(logged.length, 1);
+    const parsed = JSON.parse(logged[0]) as Record<string, unknown>;
+    assertEquals(parsed.reference, ref);
+    assertEquals(parsed.error_name, "string");
+    assertEquals(parsed.error_message, "non_error_string_failure");
+  } finally {
+    console.error = origError;
+  }
+});

@@ -132,8 +132,8 @@ export async function handleGetPurchaseReceipt(
   let payment: PurchaseReceiptRecord | null;
   try {
     payment = await deps.findPaymentForReceipt(paymentId, userId);
-  } catch {
-    const reference = failureReference("get-purchase-receipt", "lookup_failed");
+  } catch (err) {
+    const reference = failureReference("get-purchase-receipt", err, { stage: "lookup" });
     deps.logger?.error("receipt_lookup_failed", { reference, paymentId });
     return jsonResponse(
       503,
@@ -155,8 +155,10 @@ export async function handleGetPurchaseReceipt(
     let resolvedUrl: string | null;
     try {
       resolvedUrl = await deps.fetchProviderReceiptUrl(payment);
-    } catch {
-      const reference = failureReference("get-purchase-receipt", "provider_lookup_failed");
+    } catch (err) {
+      const reference = failureReference("get-purchase-receipt", err, {
+        stage: "provider_lookup",
+      });
       deps.logger?.error("receipt_provider_lookup_failed", { reference, paymentId });
       return jsonResponse(
         503,

@@ -32,6 +32,7 @@ dist-ssr
 # Package manager — project uses Bun (bun.lock is the authoritative lockfile)
 bun.lockb
 package-lock.json
+deno.lock
 .bun/
 
 # Vite cache

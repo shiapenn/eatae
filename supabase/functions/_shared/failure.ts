@@ -13,7 +13,8 @@ export function failureReference(
 ): string {
   const reference = crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
   const e = error instanceof Error ? error : null;
-  const message = e?.message ? e.message.replace(/https?:\/\/\S+/g, "[url]").slice(0, 300) : null;
+  const rawMessage = e ? e.message : error != null ? String(error) : "";
+  const message = rawMessage ? rawMessage.replace(/https?:\/\/\S+/g, "[url]").slice(0, 300) : null;
   console.error(
     JSON.stringify({
       level: "error",
