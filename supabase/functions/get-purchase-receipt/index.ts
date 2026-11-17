@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import { handleGetPurchaseReceipt, type GetPurchaseReceiptDeps } from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -27,7 +28,7 @@ const deps: GetPurchaseReceiptDeps = {
   findPaymentForReceipt: async (paymentId, userId) => {
     const { data, error } = await serviceClient
       .from("payments")
-      .select("id,user_id,provider,status,receipt_url")
+      .select("id,user_id,provider,livemode,status,provider_session_id,receipt_url")
       .eq("id", paymentId)
       .eq("user_id", userId)
       .maybeSingle();
@@ -37,9 +38,30 @@ const deps: GetPurchaseReceiptDeps = {
       id: data.id,
       userId: data.user_id,
       provider: data.provider,
+      livemode: Boolean(data.livemode),
       status: data.status,
+      providerSessionId: data.provider_session_id ?? null,
       receiptUrl: data.receipt_url ?? null,
     };
+  },
+  fetchProviderReceiptUrl: async (payment) => {
+    if (payment.provider !== "stripe" || !payment.providerSessionId) return null;
+    const apiKey = payment.livemode
+      ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
+      : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
+    if (!apiKey) throw new Error("stripe_secret_unavailable");
+    const client = createStripeRestClient({ apiKey });
+    const session = await client.retrieveCheckoutSession?.(payment.providerSessionId);
+    const intent = session?.payment_intent as Record<string, unknown> | undefined;
+    const latestCharge = intent?.latest_charge as Record<string, unknown> | undefined;
+    return typeof latestCharge?.receipt_url === "string" ? latestCharge.receipt_url : null;
+  },
+  cacheReceiptUrl: async (paymentId, receiptUrl) => {
+    await serviceClient
+      .from("payments")
+      .update({ receipt_url: receiptUrl })
+      .eq("id", paymentId)
+      .is("receipt_url", null);
   },
   logger: {
     error: (msg, meta) => console.error(JSON.stringify({ level: "error", msg, ...meta })),
