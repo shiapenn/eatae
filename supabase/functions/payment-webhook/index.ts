@@ -5,9 +5,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
+import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import { createStripeInvoiceResolver } from "../_shared/payments/stripe/resolver.ts";
 import { loadConfigFromEnv, isRouteEnabled, isSandboxUserAllowlisted } from "./config.ts";
-import { handleWebhookRequest, type WebhookHandlerDeps } from "./handler.ts";
+import {
+  handleWebhookRequest,
+  type PaymentEventFollowup,
+  type WebhookHandlerDeps,
+} from "./handler.ts";
 import type { PaymentAdapter, IngestPaymentEventParams } from "../_shared/payments/core/types.ts";
 
 const config = loadConfigFromEnv();
@@ -90,12 +95,61 @@ const deps: WebhookHandlerDeps = {
   },
 
   applyEvent: async (eventId: string) => {
-    const { error } = await supabase.rpc("apply_payment_event", {
+    const { data, error } = await supabase.rpc("apply_payment_event", {
       p_event_id: eventId,
     });
     if (error) {
       throw new Error(`Database apply_payment_event failed: ${error.message}`);
     }
+    const record = data as { followups?: unknown } | null | undefined;
+    return Array.isArray(record?.followups) ? (record.followups as PaymentEventFollowup[]) : [];
+  },
+
+  executeFollowup: async (provider, environment, followup, eventId) => {
+    if (
+      followup.action !== "cancel_subscription" ||
+      provider !== "stripe" ||
+      !followup.provider_subscription_id
+    ) {
+      return;
+    }
+    const apiKey =
+      environment === "live" ? config.stripeSecretKeyLive : config.stripeSecretKeySandbox;
+    if (!apiKey) {
+      throw new Error(`Missing Stripe secret key for ${environment} cancel_subscription followup`);
+    }
+    const client = createStripeRestClient({ apiKey });
+    const subId = followup.provider_subscription_id;
+    try {
+      await client.cancelSubscription(subId, {
+        prorate: false,
+        invoiceNow: false,
+        idempotencyKey: `cancel_sub:${eventId}:${subId}`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("resource_missing") || msg.includes("subscription_canceled")) {
+        return;
+      }
+      throw err;
+    }
+  },
+
+  getPendingFollowups: async (eventId: string) => {
+    const { data, error } = await supabase
+      .from("payment_events")
+      .select("followups")
+      .eq("id", eventId)
+      .maybeSingle();
+    if (error || !data) return [];
+    return Array.isArray(data.followups) ? (data.followups as PaymentEventFollowup[]) : [];
+  },
+
+  markFollowupsDone: async (eventId: string) => {
+    await supabase
+      .from("payment_events")
+      .update({ followups: [], updated_at: new Date().toISOString() })
+      .eq("id", eventId);
   },
 
   logger: {

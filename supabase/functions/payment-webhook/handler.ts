@@ -61,19 +61,27 @@ export async function callIngestPaymentEvent(
   };
 }
 
+export interface PaymentEventFollowup {
+  action: string;
+  provider?: string;
+  provider_subscription_id?: string;
+}
+
 /**
  * Calls public.apply_payment_event with the exact parameter contract from 0038.
  */
 export async function callApplyPaymentEvent(
   supabase: WebhookRpcClient,
   eventId: string
-): Promise<void> {
-  const { error } = await supabase.rpc("apply_payment_event", {
+): Promise<PaymentEventFollowup[]> {
+  const { data, error } = await supabase.rpc("apply_payment_event", {
     p_event_id: eventId,
   });
   if (error) {
     throw new Error(`Database apply_payment_event failed: ${error.message}`);
   }
+  const record = data as { followups?: unknown } | null | undefined;
+  return Array.isArray(record?.followups) ? (record.followups as PaymentEventFollowup[]) : [];
 }
 
 export interface WebhookHandlerDeps {
@@ -85,7 +93,15 @@ export interface WebhookHandlerDeps {
     isNew: boolean;
     eventStatus: string;
   }>;
-  applyEvent: (eventId: string) => Promise<void>;
+  applyEvent: (eventId: string) => Promise<PaymentEventFollowup[] | void>;
+  executeFollowup?: (
+    provider: string,
+    environment: "live" | "sandbox",
+    followup: PaymentEventFollowup,
+    eventId: string
+  ) => Promise<void>;
+  getPendingFollowups?: (eventId: string) => Promise<PaymentEventFollowup[]>;
+  markFollowupsDone?: (eventId: string) => Promise<void>;
   logger?: {
     info: (msg: string, meta?: Record<string, unknown>) => void;
     warn: (msg: string, meta?: Record<string, unknown>) => void;
@@ -328,8 +344,22 @@ export async function handleWebhookRequest(
       const ingestResult = await deps.ingestEvent(ingestParams);
 
       // 11. Duplicate handling & atomic application
+      const runFollowups = async (followups: PaymentEventFollowup[] | void) => {
+        if (!Array.isArray(followups) || followups.length === 0 || !deps.executeFollowup) {
+          return;
+        }
+        for (const followup of followups) {
+          await deps.executeFollowup(provider, environment, followup, ingestResult.eventId);
+        }
+        await deps.markFollowupsDone?.(ingestResult.eventId);
+      };
+
       if (!ingestResult.isNew) {
         if (ingestResult.eventStatus === "processed" || ingestResult.eventStatus === "ignored") {
+          if (ingestResult.eventStatus === "processed" && deps.getPendingFollowups) {
+            const pending = await deps.getPendingFollowups(ingestResult.eventId);
+            await runFollowups(pending);
+          }
           deps.logger?.info("Duplicate event already in terminal state", {
             correlationId,
             eventId: ingestResult.eventId,
@@ -350,7 +380,8 @@ export async function handleWebhookRequest(
             eventStatus: ingestResult.eventStatus,
             providerEventId: event.providerEventId,
           });
-          await deps.applyEvent(ingestResult.eventId);
+          const followups = await deps.applyEvent(ingestResult.eventId);
+          await runFollowups(followups);
           results.push({ status: "reapplied", eventId: ingestResult.eventId });
         }
       } else {
@@ -361,7 +392,8 @@ export async function handleWebhookRequest(
           eventType: event.type,
           providerEventId: event.providerEventId,
         });
-        await deps.applyEvent(ingestResult.eventId);
+        const followups = await deps.applyEvent(ingestResult.eventId);
+        await runFollowups(followups);
         results.push({
           status: event.type === "unknown" ? "ignored_unknown" : "processed",
           eventId: ingestResult.eventId,
