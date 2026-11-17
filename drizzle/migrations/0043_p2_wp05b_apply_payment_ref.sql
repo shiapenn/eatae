@@ -1,4 +1,4 @@
--- P2-WP05B: persist provider_payment_ref and provider_subscription_id when checkout.completed updates an existing pending payment row.
+-- P2-WP05B: persist provider_payment_ref/provider_subscription_id, guard refund-tombstone conflicts, and preserve period dates.
 -- 2. apply_payment_event
 -- Applies a stored normalized payment event in one transaction under an advisory lock.
 CREATE OR REPLACE FUNCTION public.apply_payment_event(p_event_id uuid)
@@ -41,6 +41,7 @@ DECLARE
   v_sub_cancel_at_end boolean;
   v_sub_canceled_at timestamptz;
   v_existing_payment public.payments%ROWTYPE;
+  v_conflict_status text;
 BEGIN
   -- Lock event row for update
   SELECT * INTO v_evt FROM public.payment_events WHERE id = p_event_id FOR UPDATE;
@@ -129,35 +130,43 @@ BEGIN
         IF v_existing_payment.status IN ('refunded', 'disputed') THEN
           v_evt.status := 'ignored';
         ELSE
-          UPDATE public.payments
-             SET status = 'paid',
-                 provider_payment_ref = CASE
-                   WHEN provider_payment_ref IS NOT NULL THEN provider_payment_ref
-                   WHEN v_provider_payment_ref IS NOT NULL AND NOT EXISTS (
-                     SELECT 1
-                       FROM public.payments p_conflict
-                      WHERE p_conflict.provider = v_provider
-                        AND p_conflict.livemode = v_livemode
-                        AND p_conflict.provider_payment_ref = v_provider_payment_ref
-                        AND p_conflict.id <> v_existing_payment.id
-                   ) THEN v_provider_payment_ref
-                   ELSE NULL
-                 END,
-                 provider_subscription_id = COALESCE(provider_subscription_id, v_provider_sub_id),
-                 amount_cents = COALESCE(v_amount_cents, amount_cents),
-                 currency = COALESCE(v_currency, currency),
-                 tax_cents = COALESCE(v_tax_cents, tax_cents),
-                 receipt_url = COALESCE(v_receipt_url, receipt_url),
-                 paid_at = COALESCE(paid_at, now()),
-                 updated_at = now()
-           WHERE id = v_existing_payment.id;
+          v_conflict_status := NULL;
+          IF v_provider_payment_ref IS NOT NULL THEN
+            SELECT status INTO v_conflict_status
+              FROM public.payments
+             WHERE provider = v_provider
+               AND livemode = v_livemode
+               AND provider_payment_ref = v_provider_payment_ref
+               AND id <> v_existing_payment.id
+             LIMIT 1;
+          END IF;
 
-          -- Grant menu_pass entitlement if kind is menu_pass
-          IF v_existing_payment.kind = 'menu_pass' AND v_menu_id IS NOT NULL THEN
-            INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
-            VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_existing_payment.id)
-            ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
-            DO UPDATE SET status = 'active', updated_at = now();
+          IF v_conflict_status IN ('refunded', 'disputed', 'partially_refunded') THEN
+            v_evt.status := 'ignored';
+          ELSE
+            UPDATE public.payments
+               SET status = 'paid',
+                   provider_payment_ref = CASE
+                     WHEN provider_payment_ref IS NOT NULL THEN provider_payment_ref
+                     WHEN v_provider_payment_ref IS NOT NULL AND v_conflict_status IS NULL THEN v_provider_payment_ref
+                     ELSE NULL
+                   END,
+                   provider_subscription_id = COALESCE(provider_subscription_id, v_provider_sub_id),
+                   amount_cents = COALESCE(v_amount_cents, amount_cents),
+                   currency = COALESCE(v_currency, currency),
+                   tax_cents = COALESCE(v_tax_cents, tax_cents),
+                   receipt_url = COALESCE(v_receipt_url, receipt_url),
+                   paid_at = COALESCE(paid_at, now()),
+                   updated_at = now()
+             WHERE id = v_existing_payment.id;
+
+            -- Grant menu_pass entitlement if kind is menu_pass
+            IF v_existing_payment.kind = 'menu_pass' AND v_menu_id IS NOT NULL THEN
+              INSERT INTO public.entitlements (user_id, type, menu_id, status, source, payment_id)
+              VALUES (v_user_id, 'menu_pass', v_menu_id, 'active', 'payment', v_existing_payment.id)
+              ON CONFLICT (menu_id) WHERE type = 'menu_pass' AND status = 'active' AND menu_id IS NOT NULL
+              DO UPDATE SET status = 'active', updated_at = now();
+            END IF;
           END IF;
         END IF;
       ELSE
@@ -251,8 +260,8 @@ BEGIN
         tier = EXCLUDED.tier,
         billing_cycle = EXCLUDED.billing_cycle,
         status = EXCLUDED.status,
-        current_period_start = EXCLUDED.current_period_start,
-        current_period_end = EXCLUDED.current_period_end,
+        current_period_start = COALESCE(EXCLUDED.current_period_start, billing_subscriptions.current_period_start),
+        current_period_end = COALESCE(EXCLUDED.current_period_end, billing_subscriptions.current_period_end),
         cancel_at_period_end = EXCLUDED.cancel_at_period_end,
         canceled_at = EXCLUDED.canceled_at,
         updated_at = now()

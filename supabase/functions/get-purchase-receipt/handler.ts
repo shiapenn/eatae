@@ -23,7 +23,7 @@ export async function resolveStripeSessionReceiptUrl(
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const RECEIPT_ALLOWED_STATUSES = new Set(["paid", "partially_refunded", "refunded", "disputed"]);
+const RECEIPT_ALLOWED_STATUSES = new Set(["paid", "partially_refunded", "refunded"]);
 
 export interface PurchaseReceiptRecord {
   id: string;
@@ -143,9 +143,13 @@ export async function handleGetPurchaseReceipt(
   }
 
   if (!payment || !RECEIPT_ALLOWED_STATUSES.has(payment.status)) {
+    const reference = failureReference("get-purchase-receipt", "purchase_not_found", {
+      paymentId,
+      status: payment?.status ?? "missing",
+    });
     return jsonResponse(
       404,
-      { code: "purchase_not_found", version: GET_PURCHASE_RECEIPT_VERSION },
+      { code: "purchase_not_found", reference, version: GET_PURCHASE_RECEIPT_VERSION },
       corsHeaders
     );
   }

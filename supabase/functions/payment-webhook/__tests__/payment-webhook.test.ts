@@ -94,6 +94,9 @@ function createMockDeps(overrides?: Partial<WebhookHandlerDeps>): {
       if (overrides?.applyEvent) return overrides.applyEvent(eventId);
       applied.push(eventId);
     },
+    executeFollowup: overrides?.executeFollowup,
+    getPendingFollowups: overrides?.getPendingFollowups,
+    markFollowupsDone: overrides?.markFollowupsDone,
     logger: {
       info: (msg, meta) => logs.push({ level: "info", msg, meta }),
       warn: (msg, meta) => logs.push({ level: "warn", msg, meta }),
@@ -794,3 +797,112 @@ Deno.test("stripe resolver - throws ProviderLookupError on HTTP failure", async 
     "Stripe invoice payment lookup failed with HTTP 429"
   );
 });
+
+Deno.test(
+  "payment-webhook followups - executes cancel_subscription and retries on failure without re-applying event",
+  async () => {
+    let applyCount = 0;
+    let followupCalls = 0;
+    let markedDone = false;
+    let shouldFailFollowup = true;
+    const pendingFollowups = [
+      { action: "cancel_subscription", provider: "stripe", provider_subscription_id: "sub_ref_1" },
+    ];
+
+    const fakeAdapter = createFakeAdapter({
+      verifyAndNormalize: async () => [
+        {
+          provider: "stripe",
+          providerEventId: "evt_ref_sub_1",
+          type: "payment.refunded",
+          occurredAt: "2026-11-17T00:00:00Z",
+          livemode: false,
+          payment: { providerPaymentRef: "in_ref_1", amountCents: 999 },
+        },
+      ],
+    });
+
+    const { deps } = createMockDeps({
+      getAdapter: () => fakeAdapter,
+      ingestEvent: async () => ({
+        eventId: "evt-uuid-followup-1",
+        isNew: applyCount === 0,
+        eventStatus: applyCount === 0 ? "received" : "processed",
+      }),
+      applyEvent: async () => {
+        applyCount++;
+        return pendingFollowups;
+      },
+      executeFollowup: async (_provider, _env, followup, eventId) => {
+        followupCalls++;
+        assertEquals(followup.action, "cancel_subscription");
+        assertEquals(eventId, "evt-uuid-followup-1");
+        if (shouldFailFollowup) {
+          throw new ProviderLookupError("Stripe 502");
+        }
+      },
+      getPendingFollowups: async () => (markedDone ? [] : pendingFollowups),
+      markFollowupsDone: async () => {
+        markedDone = true;
+      },
+    });
+
+    const makeReq = () =>
+      new Request("https://edge.example/payment-webhook/stripe-sandbox", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: "evt_ref_sub_1" }),
+      });
+
+    // 1. First delivery applies event, attempts followup, fails -> 500
+    const res1 = await handleWebhookRequest(makeReq(), deps);
+    assertEquals(res1.status, 500);
+    assertEquals(applyCount, 1);
+    assertEquals(followupCalls, 1);
+    assertEquals(markedDone, false);
+
+    // 2. Retry delivery sees eventStatus="processed": does NOT re-call applyEvent, retries followup -> 200
+    shouldFailFollowup = false;
+    const res2 = await handleWebhookRequest(makeReq(), deps);
+    assertEquals(res2.status, 200);
+    assertEquals(applyCount, 1);
+    assertEquals(followupCalls, 2);
+    assertEquals(markedDone, true);
+  }
+);
+
+Deno.test(
+  "StripeRestClient.cancelSubscription - sends prorate=false, invoice_now=false, Idempotency-Key, and treats 404 resource_missing as success",
+  async () => {
+    const { createStripeRestClient } = await import("../../_shared/payments/stripe/client.ts");
+    const calls: Array<{ url: string; method: string; idempotencyKey: string | null }> = [];
+    const client = createStripeRestClient({
+      apiKey: "sk_test_fake",
+      fetchFn: async (input, init) => {
+        const headers = new Headers(init?.headers);
+        calls.push({
+          url: String(input),
+          method: init?.method ?? "GET",
+          idempotencyKey: headers.get("Idempotency-Key"),
+        });
+        return new Response(JSON.stringify({ error: { code: "resource_missing" } }), {
+          status: 404,
+        });
+      },
+    });
+
+    const result = await client.cancelSubscription("sub_missing_1", {
+      prorate: false,
+      invoiceNow: false,
+      idempotencyKey: "cancel_sub:evt1:sub_missing_1",
+    });
+    assertEquals(result.status, "canceled");
+    assertEquals(calls.length, 1);
+    assertEquals(calls[0].method, "DELETE");
+    assertEquals(
+      calls[0].url,
+      "https://api.stripe.com/v1/subscriptions/sub_missing_1?prorate=false&invoice_now=false"
+    );
+    assertEquals(calls[0].idempotencyKey, "cancel_sub:evt1:sub_missing_1");
+  }
+);

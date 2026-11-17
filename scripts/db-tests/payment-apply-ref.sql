@@ -219,12 +219,80 @@ INSERT INTO public.payment_events(
 SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000006'::uuid);
 
 SELECT t.ok(
-  (SELECT status = 'processed' FROM public.payment_events WHERE id = 'd2000000-0000-4000-8000-000000000006'::uuid)
-  AND (SELECT status = 'paid' AND provider_payment_ref IS NULL
+  (SELECT status = 'ignored' FROM public.payment_events WHERE id = 'd2000000-0000-4000-8000-000000000006'::uuid)
+  AND (SELECT status = 'pending' AND provider_payment_ref IS NULL
          FROM public.payments WHERE id = 'c2000000-0000-4000-8000-000000000004'::uuid)
+  AND NOT EXISTS (SELECT 1 FROM public.entitlements WHERE menu_id = :m2)
   AND (SELECT status = 'refunded' AND provider_payment_ref = 'pi_tombstone_conflict_01'
          FROM public.payments WHERE id = 'c2000000-0000-4000-8000-000000000003'::uuid),
-  'existing refund tombstone with same ref does not cause unique violation; session row wins and keeps provider_payment_ref NULL'
+  'existing refund tombstone with same ref causes event ignored, pending row stays pending, no entitlement granted, tombstone unchanged'
+);
+
+-- 7. Item 4: subscription.updated with NULL period dates and subscription.canceled preserve current_period_end
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000007'::uuid,
+  'stripe', 'evt_period_preserve_cr_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.created',
+    'userId', :u1,
+    'providerCustomerId', 'cus_period_01',
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_period_preserve_01',
+      'providerPriceId', 'price_applyref_hc_m',
+      'status', 'active',
+      'currentPeriodStart', '2026-11-17T00:00:00Z',
+      'currentPeriodEnd', '2026-12-17T00:00:00Z',
+      'cancelAtPeriodEnd', false
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000007'::uuid);
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000008'::uuid,
+  'stripe', 'evt_period_preserve_upd_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.updated',
+    'userId', :u1,
+    'providerCustomerId', 'cus_period_01',
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_period_preserve_01',
+      'providerPriceId', 'price_applyref_hc_m',
+      'status', 'active',
+      'currentPeriodStart', NULL,
+      'currentPeriodEnd', NULL,
+      'cancelAtPeriodEnd', true
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000008'::uuid);
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000009'::uuid,
+  'stripe', 'evt_period_preserve_canc_01', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.canceled',
+    'userId', :u1,
+    'providerCustomerId', 'cus_period_01',
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_period_preserve_01',
+      'status', 'canceled',
+      'canceledAt', '2026-11-18T00:00:00Z'
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000009'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'canceled' AND current_period_end = '2026-12-17T00:00:00Z'::timestamptz
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_period_preserve_01'),
+  'subscription.updated with null period dates and subscription.canceled preserve current_period_end'
 );
 
 ROLLBACK;

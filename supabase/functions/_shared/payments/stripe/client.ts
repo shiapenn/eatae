@@ -36,7 +36,10 @@ export interface StripeApiClient {
       prorationBehavior?: "always_invoice" | "none" | "create_prorations";
     }
   ): Promise<Record<string, unknown>>;
-  cancelSubscription(subId: string): Promise<Record<string, unknown>>;
+  cancelSubscription(
+    subId: string,
+    options?: { prorate?: boolean; invoiceNow?: boolean; idempotencyKey?: string }
+  ): Promise<Record<string, unknown>>;
   createBillingPortalSession(params: {
     customer: string;
     returnUrl?: string;
@@ -75,13 +78,17 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
     method: "GET" | "POST" | "DELETE",
     path: string,
     form?: URLSearchParams,
-    allowNotFound = false
+    allowNotFound = false,
+    idempotencyKey?: string
   ): Promise<Record<string, unknown> | null> => {
     const url = `https://api.stripe.com/v1${path}`;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${apiKey}`,
       "Stripe-Version": apiVersion,
     };
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
     const init: RequestInit = { method, headers };
     if (form && method === "POST") {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -190,9 +197,14 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       return data ?? {};
     },
 
-    async cancelSubscription(subId) {
-      const data = await request("DELETE", `/subscriptions/${encodeURIComponent(subId)}`);
-      return data ?? {};
+    async cancelSubscription(subId, opts) {
+      const qs = new URLSearchParams();
+      if (opts?.prorate !== undefined) qs.set("prorate", String(opts.prorate));
+      if (opts?.invoiceNow !== undefined) qs.set("invoice_now", String(opts.invoiceNow));
+      const query = qs.toString();
+      const path = `/subscriptions/${encodeURIComponent(subId)}${query ? `?${query}` : ""}`;
+      const data = await request("DELETE", path, undefined, true, opts?.idempotencyKey);
+      return data ?? { id: subId, status: "canceled" };
     },
 
     async createBillingPortalSession(params) {

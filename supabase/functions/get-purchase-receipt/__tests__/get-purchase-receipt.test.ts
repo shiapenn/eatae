@@ -268,3 +268,70 @@ Deno.test("failureReference logs String(value) for thrown non-Error values", () 
     console.error = origError;
   }
 });
+
+Deno.test(
+  "get-purchase-receipt: accepts paid, partially_refunded, refunded (including refunded subscription invoice) and rejects pending, failed, expired, canceled, disputed with 404 + reference",
+  async () => {
+    for (const status of ["paid", "partially_refunded", "refunded"]) {
+      const res = await handleGetPurchaseReceipt(
+        postJson({ paymentId: PAYMENT_ID }),
+        makeDeps({
+          findPaymentForReceipt: async () => ({
+            id: PAYMENT_ID,
+            userId: USER_ID,
+            provider: "stripe",
+            livemode: false,
+            status,
+            providerSessionId: "cs_sub_refunded",
+            receiptUrl: null,
+          }),
+          fetchProviderReceiptUrl: async () =>
+            resolveStripeSessionReceiptUrl(
+              {
+                retrieveCheckoutSession: async () => ({
+                  payment_intent: null,
+                  invoice: {
+                    status: "paid",
+                    hosted_invoice_url: "https://invoice.stripe.com/i/acct_test/refunded_sub",
+                  },
+                }),
+              },
+              "cs_sub_refunded"
+            ),
+        })
+      );
+      assertEquals(res.status, 200);
+      assertEquals(
+        (await res.json()).receiptUrl,
+        "https://invoice.stripe.com/i/acct_test/refunded_sub"
+      );
+    }
+
+    const origError = console.error;
+    console.error = () => {};
+    try {
+      for (const status of ["pending", "failed", "expired", "canceled", "disputed"]) {
+        const res = await handleGetPurchaseReceipt(
+          postJson({ paymentId: PAYMENT_ID }),
+          makeDeps({
+            findPaymentForReceipt: async () => ({
+              id: PAYMENT_ID,
+              userId: USER_ID,
+              provider: "stripe",
+              livemode: false,
+              status,
+              providerSessionId: "cs_test_123",
+              receiptUrl: "https://pay.stripe.com/receipts/test_abc",
+            }),
+          })
+        );
+        assertEquals(res.status, 404);
+        const body = await res.json();
+        assertEquals(body.code, "purchase_not_found");
+        assertEquals(typeof body.reference, "string");
+      }
+    } finally {
+      console.error = origError;
+    }
+  }
+);
