@@ -10,7 +10,9 @@ export interface PurchaseReceiptRecord {
   id: string;
   userId: string;
   provider: string;
+  livemode: boolean;
   status: string;
+  providerSessionId: string | null;
   receiptUrl: string | null;
 }
 
@@ -20,6 +22,8 @@ export interface GetPurchaseReceiptDeps {
     paymentId: string,
     userId: string
   ) => Promise<PurchaseReceiptRecord | null>;
+  fetchProviderReceiptUrl?: (payment: PurchaseReceiptRecord) => Promise<string | null>;
+  cacheReceiptUrl?: (paymentId: string, receiptUrl: string) => Promise<void>;
   logger?: {
     error: (msg: string, meta?: Record<string, unknown>) => void;
   };
@@ -127,7 +131,26 @@ export async function handleGetPurchaseReceipt(
     );
   }
 
-  const receiptUrl = validateHttpsUrl(payment.receiptUrl);
+  let receiptUrl = validateHttpsUrl(payment.receiptUrl);
+  if (!receiptUrl && deps.fetchProviderReceiptUrl) {
+    let resolvedUrl: string | null;
+    try {
+      resolvedUrl = await deps.fetchProviderReceiptUrl(payment);
+    } catch {
+      const reference = failureReference("get-purchase-receipt", "provider_lookup_failed");
+      deps.logger?.error("receipt_provider_lookup_failed", { reference, paymentId });
+      return jsonResponse(
+        503,
+        { code: "receipt_lookup_unavailable", reference, version: GET_PURCHASE_RECEIPT_VERSION },
+        corsHeaders
+      );
+    }
+    receiptUrl = validateHttpsUrl(resolvedUrl);
+    if (receiptUrl) {
+      await deps.cacheReceiptUrl?.(payment.id, receiptUrl).catch(() => {});
+    }
+  }
+
   if (!receiptUrl) {
     return jsonResponse(
       404,
@@ -142,6 +165,7 @@ export async function handleGetPurchaseReceipt(
       paymentId: payment.id,
       provider: payment.provider,
       receiptUrl,
+      receipt_url: receiptUrl,
       version: GET_PURCHASE_RECEIPT_VERSION,
     },
     corsHeaders

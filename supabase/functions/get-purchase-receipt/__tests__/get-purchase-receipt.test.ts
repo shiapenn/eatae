@@ -11,7 +11,9 @@ function makeDeps(overrides?: Partial<GetPurchaseReceiptDeps>): GetPurchaseRecei
       id: PAYMENT_ID,
       userId: USER_ID,
       provider: "stripe",
+      livemode: false,
       status: "paid",
+      providerSessionId: "cs_test_123",
       receiptUrl: "https://pay.stripe.com/receipts/test_abc",
     }),
     ...overrides,
@@ -32,6 +34,7 @@ Deno.test("get-purchase-receipt: returns receipt_url from payments table", async
   const data = await res.json();
   assertEquals(data.paymentId, PAYMENT_ID);
   assertEquals(data.receiptUrl, "https://pay.stripe.com/receipts/test_abc");
+  assertEquals(data.receipt_url, "https://pay.stripe.com/receipts/test_abc");
 });
 
 Deno.test("get-purchase-receipt (negative): unauthenticated request returns 401", async () => {
@@ -51,7 +54,9 @@ Deno.test("get-purchase-receipt (negative): pending payment is rejected with 404
         id: PAYMENT_ID,
         userId: USER_ID,
         provider: "stripe",
+        livemode: false,
         status: "pending",
+        providerSessionId: "cs_test_123",
         receiptUrl: "https://pay.stripe.com/receipts/test_abc",
       }),
     })
@@ -70,12 +75,74 @@ Deno.test(
           id: PAYMENT_ID,
           userId: USER_ID,
           provider: "stripe",
+          livemode: false,
           status: "paid",
+          providerSessionId: "cs_test_123",
           receiptUrl: "http://insecure.example/receipt",
         }),
       })
     );
     assertEquals(res.status, 404);
     assertEquals((await res.json()).code, "receipt_unavailable");
+  }
+);
+
+Deno.test(
+  "get-purchase-receipt: lazily resolves Stripe receipt when payments.receipt_url is null and caches it",
+  async () => {
+    const cached: Array<{ paymentId: string; receiptUrl: string }> = [];
+    const res = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "cs_test_lazy",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: async (payment) => {
+          assertEquals(payment.providerSessionId, "cs_test_lazy");
+          return "https://pay.stripe.com/receipts/lazy_123";
+        },
+        cacheReceiptUrl: async (paymentId, receiptUrl) => {
+          cached.push({ paymentId, receiptUrl });
+        },
+      })
+    );
+    assertEquals(res.status, 200);
+    const data = await res.json();
+    assertEquals(data.receiptUrl, "https://pay.stripe.com/receipts/lazy_123");
+    assertEquals(data.receipt_url, "https://pay.stripe.com/receipts/lazy_123");
+    assertEquals(cached, [
+      { paymentId: PAYMENT_ID, receiptUrl: "https://pay.stripe.com/receipts/lazy_123" },
+    ]);
+  }
+);
+
+Deno.test(
+  "get-purchase-receipt (negative): lazy provider lookup failure returns 503 receipt_lookup_unavailable",
+  async () => {
+    const res = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "cs_test_err",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: async () => {
+          throw new Error("Stripe API GET /checkout/sessions/cs_test_err failed with HTTP 500");
+        },
+      })
+    );
+    assertEquals(res.status, 503);
+    assertEquals((await res.json()).code, "receipt_lookup_unavailable");
   }
 );

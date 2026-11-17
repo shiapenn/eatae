@@ -48,6 +48,7 @@ export interface StripeApiClient {
   }): Promise<{ id: string }>;
   retrieveInvoice(invoiceId: string): Promise<Record<string, unknown> | null>;
   retrievePaymentIntent(paymentIntentId: string): Promise<Record<string, unknown> | null>;
+  retrieveCheckoutSession?(sessionId: string): Promise<Record<string, unknown> | null>;
   resolvePaymentIntentForInvoice(invoiceId: string): Promise<string | null>;
 }
 
@@ -229,6 +230,15 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       return request(
         "GET",
         `/payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=latest_charge`,
+        undefined,
+        true
+      );
+    },
+
+    async retrieveCheckoutSession(sessionId) {
+      return request(
+        "GET",
+        `/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`,
         undefined,
         true
       );
