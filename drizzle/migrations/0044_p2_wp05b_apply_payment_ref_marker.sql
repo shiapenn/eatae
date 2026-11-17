@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.payment_providers IS 'Payment providers registry (Phase 2 cutover applied)';
