@@ -1,5 +1,11 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { handleGetPurchaseReceipt, type GetPurchaseReceiptDeps } from "../handler.ts";
+import { ProviderLookupError } from "../../_shared/payments/core/errors.ts";
+import type { StripeApiClient } from "../../_shared/payments/stripe/client.ts";
+import {
+  handleGetPurchaseReceipt,
+  resolveStripeSessionReceiptUrl,
+  type GetPurchaseReceiptDeps,
+} from "../handler.ts";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
@@ -143,6 +149,95 @@ Deno.test(
       })
     );
     assertEquals(res.status, 503);
-    assertEquals((await res.json()).code, "receipt_lookup_unavailable");
+    const body = await res.json();
+    assertEquals(body.code, "receipt_lookup_unavailable");
+    assertEquals(typeof body.reference, "string");
+  }
+);
+
+Deno.test(
+  "get-purchase-receipt: fake Stripe client resolves Menu Pass charge receipt_url and Subscription invoice hosted_invoice_url",
+  async () => {
+    const makeFakeClient = (
+      sessions: Record<string, Record<string, unknown> | null>
+    ): Pick<StripeApiClient, "retrieveCheckoutSession"> => ({
+      retrieveCheckoutSession: async (sessionId) => {
+        if (sessionId === "cs_err") {
+          throw new ProviderLookupError("Stripe API failed with HTTP 502");
+        }
+        return sessions[sessionId] ?? null;
+      },
+    });
+
+    const mpClient = makeFakeClient({
+      cs_mp_1: {
+        payment_intent: { latest_charge: { receipt_url: "https://pay.stripe.com/receipts/mp_1" } },
+      },
+    });
+    const subClient = makeFakeClient({
+      cs_sub_1: {
+        payment_intent: null,
+        invoice: { hosted_invoice_url: "https://invoice.stripe.com/i/acct_test/sub_1" },
+      },
+    });
+
+    const mpRes = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "cs_mp_1",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolveStripeSessionReceiptUrl(mpClient, p.providerSessionId!),
+      })
+    );
+    assertEquals(mpRes.status, 200);
+    assertEquals((await mpRes.json()).receiptUrl, "https://pay.stripe.com/receipts/mp_1");
+
+    const subRes = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "cs_sub_1",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolveStripeSessionReceiptUrl(subClient, p.providerSessionId!),
+      })
+    );
+    assertEquals(subRes.status, 200);
+    assertEquals((await subRes.json()).receiptUrl, "https://invoice.stripe.com/i/acct_test/sub_1");
+
+    const errRes = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "cs_err",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolveStripeSessionReceiptUrl(mpClient, p.providerSessionId!),
+      })
+    );
+    assertEquals(errRes.status, 503);
+    const errBody = await errRes.json();
+    assertEquals(errBody.code, "receipt_lookup_unavailable");
+    assertEquals(typeof errBody.reference, "string");
   }
 );

@@ -1,7 +1,26 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
+import type { StripeApiClient } from "../_shared/payments/stripe/client.ts";
 
 export const GET_PURCHASE_RECEIPT_VERSION = "p2-wp04a-v1";
+
+export async function resolveStripeSessionReceiptUrl(
+  client: Pick<StripeApiClient, "retrieveCheckoutSession">,
+  sessionId: string
+): Promise<string | null> {
+  const session = await client.retrieveCheckoutSession?.(sessionId);
+  if (!session) return null;
+  const intent = session.payment_intent as Record<string, unknown> | undefined;
+  const latestCharge = intent?.latest_charge as Record<string, unknown> | undefined;
+  if (typeof latestCharge?.receipt_url === "string") {
+    return latestCharge.receipt_url;
+  }
+  const invoice = session.invoice as Record<string, unknown> | undefined;
+  if (typeof invoice?.hosted_invoice_url === "string") {
+    return invoice.hosted_invoice_url;
+  }
+  return null;
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RECEIPT_ALLOWED_STATUSES = new Set(["paid", "partially_refunded", "refunded", "disputed"]);

@@ -238,7 +238,7 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
     async retrieveCheckoutSession(sessionId) {
       return request(
         "GET",
-        `/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`,
+        `/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge&expand[]=invoice`,
         undefined,
         true
       );
