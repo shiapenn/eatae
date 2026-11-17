@@ -335,3 +335,59 @@ Deno.test(
     }
   }
 );
+
+Deno.test(
+  "get-purchase-receipt: reproduces real refunded Menu Pass row (status=refunded, receipt_url=null, provider_session_id set) and resolves + caches charge receipt_url",
+  async () => {
+    const cached: Array<{ paymentId: string; receiptUrl: string }> = [];
+    const client: Pick<StripeApiClient, "retrieveCheckoutSession"> = {
+      retrieveCheckoutSession: async (sessionId) => {
+        assertEquals(
+          sessionId,
+          "cs_test_a0NZzQUW2e4g17A8IdfukhGBZQmhBOxZXgcObqfK9wP6ENPvFGpR5QHBOX"
+        );
+        return {
+          id: sessionId,
+          mode: "payment",
+          payment_intent: {
+            id: "pi_3UcbqsFuRDRxvkau02OnPSuN",
+            latest_charge: {
+              receipt_url: "https://pay.stripe.com/receipts/payment/test_refunded_menu_pass",
+            },
+          },
+        };
+      },
+    };
+    const res = await handleGetPurchaseReceipt(
+      postJson({ purchaseId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "refunded",
+          providerSessionId: "cs_test_a0NZzQUW2e4g17A8IdfukhGBZQmhBOxZXgcObqfK9wP6ENPvFGpR5QHBOX",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolveStripeSessionReceiptUrl(client, p.providerSessionId!),
+        cacheReceiptUrl: async (paymentId, receiptUrl) => {
+          cached.push({ paymentId, receiptUrl });
+        },
+      })
+    );
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(
+      body.receipt_url,
+      "https://pay.stripe.com/receipts/payment/test_refunded_menu_pass"
+    );
+    assertEquals(cached, [
+      {
+        paymentId: PAYMENT_ID,
+        receiptUrl: "https://pay.stripe.com/receipts/payment/test_refunded_menu_pass",
+      },
+    ]);
+  }
+);
