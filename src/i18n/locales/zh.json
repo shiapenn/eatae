@@ -154,11 +154,14 @@
       "generic": "出现问题，请稍后重试。",
       "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。"
     },
-    "refundRecordTitle": "退款记录",
+    "refundRecordTitle": "订阅记录",
     "refundPlan": "{tier} · {cycle}",
     "refundPlanUnknown": "订阅",
     "cycleMonthly": "按月",
     "cycleAnnual": "按年",
+    "subscriptionSubscribedStatus": "已订阅",
+    "subscriptionPaidStatus": "已付款",
+    "subscriptionPaidAmount": "已付款 {paid}",
     "refundAmount": "已退款 {refunded}（共 {paid}）",
     "refundPaidOn": "付款日期：{date}",
     "refundedOn": "退款日期：{date}",
@@ -234,8 +237,9 @@
     "giveFeedback": "提供反馈"
   },
   "purchasedMenus": {
-    "activeTitle": "您的已购菜单",
+    "activeTitle": "购买记录",
     "deletedTitle": "最近删除",
+    "purchasedAccessStatus": "已购买，可访问",
     "activeEmpty": "暂无可用的已购菜单。",
     "deletedEmpty": "暂无已删除的已购菜单。",
     "retentionNotice": "拥有菜单通行证的菜单在删除后保留 30 天。请在下方所示日期前恢复。",

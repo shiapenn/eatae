@@ -154,11 +154,14 @@
       "generic": "Something went wrong. Please try again in a moment.",
       "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time."
     },
-    "refundRecordTitle": "Refund records",
+    "refundRecordTitle": "Subscription records",
     "refundPlan": "{tier} · {cycle}",
     "refundPlanUnknown": "Subscription",
     "cycleMonthly": "Monthly",
     "cycleAnnual": "Annual",
+    "subscriptionSubscribedStatus": "Subscribed",
+    "subscriptionPaidStatus": "Paid",
+    "subscriptionPaidAmount": "Paid {paid}",
     "refundAmount": "Refunded {refunded} of {paid}",
     "refundPaidOn": "Paid on {date}",
     "refundedOn": "Refunded on {date}",
@@ -234,8 +237,9 @@
     "giveFeedback": "Give feedback"
   },
   "purchasedMenus": {
-    "activeTitle": "Your purchased menus",
+    "activeTitle": "Purchase records",
     "deletedTitle": "Recently deleted",
+    "purchasedAccessStatus": "Purchased, access available",
     "activeEmpty": "No active purchased menus yet.",
     "deletedEmpty": "No deleted purchased menus.",
     "retentionNotice": "Menus with a Menu Pass are kept for 30 days after deletion. Restore them before the date shown below.",

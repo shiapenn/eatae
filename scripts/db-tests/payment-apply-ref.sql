@@ -295,4 +295,83 @@ SELECT t.ok(
   'subscription.updated with null period dates and subscription.canceled preserve current_period_end'
 );
 
+-- 8. AV4: duplicate payment.succeeded deliveries for same invoice id produce 1 payments row, both processed
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES
+  (
+    'd2000000-0000-4000-8000-000000000010'::uuid,
+    'stripe', 'evt_dup_inv_paid_01', false, 'received',
+    jsonb_build_object(
+      'type', 'payment.succeeded',
+      'userId', :u1,
+      'payment', jsonb_build_object(
+        'providerPaymentRef', 'in_dup_invoice_01',
+        'providerSubscriptionId', 'sub_period_preserve_01',
+        'amountCents', 999,
+        'currency', 'USD',
+        'receiptUrl', 'https://invoice.stripe.com/i/acct/dup1'
+      )
+    )
+  ),
+  (
+    'd2000000-0000-4000-8000-000000000011'::uuid,
+    'stripe', 'evt_dup_inv_paid_02', false, 'received',
+    jsonb_build_object(
+      'type', 'payment.succeeded',
+      'userId', :u1,
+      'payment', jsonb_build_object(
+        'providerPaymentRef', 'in_dup_invoice_01',
+        'providerSubscriptionId', 'sub_period_preserve_01',
+        'amountCents', 999,
+        'currency', 'USD',
+        'receiptUrl', 'https://invoice.stripe.com/i/acct/dup1'
+      )
+    )
+  );
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000010'::uuid);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000011'::uuid);
+
+SELECT t.ok(
+  (SELECT count(*) = 1 FROM public.payments WHERE provider = 'stripe' AND livemode = false AND provider_payment_ref = 'in_dup_invoice_01')
+  AND (SELECT status = 'processed' FROM public.payment_events WHERE id = 'd2000000-0000-4000-8000-000000000010'::uuid)
+  AND (SELECT status = 'processed' FROM public.payment_events WHERE id = 'd2000000-0000-4000-8000-000000000011'::uuid),
+  'AV4: two payment.succeeded events for same invoice produce 1 payments row and both end processed'
+);
+
+-- 9. AV5: partial refund (amountCents 499, refundedAmountCents 200) persists refunded_amount_cents=200 and revokes entitlement
+INSERT INTO public.payments(
+  id, user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id, menu_title_snapshot, status, amount_cents, currency
+) VALUES (
+  'c2000000-0000-4000-8000-000000000005'::uuid,
+  :u1, 'stripe', false, 'menu_pass', 'cs_partial_ref_01', 'pi_partial_ref_01', :m2, 'ApplyRef Menu 2', 'paid', 499, 'USD'
+);
+INSERT INTO public.entitlements(user_id, type, menu_id, status, source, payment_id)
+VALUES (:u1, 'menu_pass', :m2, 'active', 'payment', 'c2000000-0000-4000-8000-000000000005'::uuid);
+
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000012'::uuid,
+  'stripe', 'evt_partial_ref_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'pi_partial_ref_01',
+      'amountCents', 499,
+      'refundedAmountCents', 200,
+      'refundId', 're_partial_01',
+      'currency', 'USD'
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000012'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'refunded' AND refunded_amount_cents = 200
+     FROM public.payments WHERE id = 'c2000000-0000-4000-8000-000000000005'::uuid)
+  AND (SELECT status = 'revoked' FROM public.entitlements WHERE user_id = :u1 AND menu_id = :m2 AND type = 'menu_pass'),
+  'AV5: partial refund with amountCents=499 and refundedAmountCents=200 persists refunded_amount_cents=200 and revokes entitlement'
+);
+
 ROLLBACK;

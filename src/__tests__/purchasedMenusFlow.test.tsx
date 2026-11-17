@@ -259,7 +259,12 @@ describe("Purchased Menus restore flow", () => {
     expect(select).toHaveBeenCalledWith(PURCHASED_MENU_SELECT);
     expect(filters).toHaveBeenCalledWith("user_id", "owner");
     expect(filters).toHaveBeenCalledWith("kind", "menu_pass");
-    expect(filters).toHaveBeenCalledWith("status", ["paid", "refunded", "disputed"]);
+    expect(filters).toHaveBeenCalledWith("status", [
+      "paid",
+      "refunded",
+      "partially_refunded",
+      "disputed",
+    ]);
   });
   it("failed permanent deletion retains the menu and purchase, without usage changes", async () => {
     mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
@@ -450,15 +455,15 @@ describe("Purchased Menus restore flow", () => {
       },
     ];
     await render();
-    expect(sectionHeadings()).toContain(en.purchasedMenus.refundedTitle);
+    expect(sectionHeadings()).toContain(en.purchasedMenus.activeTitle);
     const [row] = refundedRows();
     expect(row.textContent).toContain("Frost and Hearth");
     expect(row.textContent).toContain("October 1, 2026");
     expect(row.textContent).toContain("Refunded, access ended");
     expect(row.querySelector('a[href="/menu/menu"]')?.textContent).toContain("View menu");
     expect(row.textContent).toContain(en.purchasedMenus.receipt);
-    // Not an active purchase: the active card keeps its empty text.
-    expect(container.textContent).toContain(en.purchasedMenus.activeEmpty);
+    // Listed in the merged Purchase records card, so the empty state is not shown.
+    expect(container.textContent).not.toContain(en.purchasedMenus.activeEmpty);
     expect(row.querySelector('[data-testid="menu-pass-refund"]')).toBeNull();
   });
   it("keeps a refunded purchase whose menu was deleted, without a View Menu button", async () => {

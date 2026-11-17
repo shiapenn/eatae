@@ -44,7 +44,13 @@ export function subscriptionOptions(user: User) {
   return pageQueryOptions(subscriptionKey(user.id), async () => {
     const [resolved, subResult, usageResult] = await Promise.all([
       supabase.rpc("get_effective_limits"),
-      supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase
+        .from("billing_subscriptions")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       supabase.from("usage_counters").select("*").eq("user_id", user.id).maybeSingle(),
     ]);
     const current = resolved.data?.[0];
@@ -72,14 +78,14 @@ export function subscriptionOptions(user: User) {
         tier: subData.tier as SubscriptionTier,
         billingCycle: subData.billing_cycle as Subscription["billingCycle"],
         status: subData.status as Subscription["status"],
-        stripeSubscriptionId: subData.stripe_subscription_id,
-        stripeCustomerId: subData.stripe_customer_id,
+        stripeSubscriptionId: subData.provider_subscription_id,
+        stripeCustomerId: subData.provider_customer_id,
         currentPeriodStart: subData.current_period_start,
         currentPeriodEnd: subData.current_period_end,
         cancelAtPeriodEnd: subData.cancel_at_period_end,
         cancelAt: subData.cancel_at ?? null,
         canceledAt: subData.canceled_at,
-        pdfExportsAtCancel: subData.pdf_exports_at_cancel,
+        pdfExportsAtCancel: null,
       };
     } else {
       // No row yet — the handle_new_user_tier trigger creates the free

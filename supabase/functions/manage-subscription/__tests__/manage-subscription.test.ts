@@ -116,5 +116,110 @@ Deno.test(
       makeDeps({ resolveCatalogPriceId: async () => null })
     );
     assertEquals(res.status, 404);
+    const body = await res.json();
+    assertEquals(body.code, "catalog_price_not_found");
+    assertEquals(typeof body.reference, "string");
+    assertEquals(body.reference.length > 0, true);
+  }
+);
+
+Deno.test(
+  "manage-subscription (AV2): all error paths return stable { code, reference }",
+  async () => {
+    const scenarios = [
+      {
+        req: new Request("https://eatae.test/manage-subscription", { method: "GET" }),
+        deps: makeDeps(),
+        expectedStatus: 405,
+        expectedCode: "method_not_allowed",
+      },
+      {
+        req: new Request("https://eatae.test/manage-subscription", {
+          method: "POST",
+          body: JSON.stringify({ action: "portal" }),
+        }),
+        deps: makeDeps({ authenticateUser: async () => null }),
+        expectedStatus: 401,
+        expectedCode: "authentication_required",
+      },
+      {
+        req: new Request("https://eatae.test/manage-subscription", {
+          method: "POST",
+          body: JSON.stringify({ action: "unknown_action" }),
+        }),
+        deps: makeDeps(),
+        expectedStatus: 400,
+        expectedCode: "invalid_action",
+      },
+      {
+        req: new Request("https://eatae.test/manage-subscription", {
+          method: "POST",
+          body: JSON.stringify({ action: "portal" }),
+        }),
+        deps: makeDeps({ findSubscriptionForUser: async () => null }),
+        expectedStatus: 404,
+        expectedCode: "subscription_not_found",
+      },
+    ];
+
+    for (const s of scenarios) {
+      const res = await handleManageSubscription(s.req, s.deps);
+      assertEquals(res.status, s.expectedStatus);
+      const body = await res.json();
+      assertEquals(body.code, s.expectedCode);
+      assertEquals(typeof body.reference, "string");
+      assertEquals(body.reference.length >= 8, true);
+    }
+  }
+);
+
+Deno.test(
+  "manage-subscription (AV2): annual -> monthly downgrade schedules next_renewal without proration",
+  async () => {
+    let capturedTiming: string | undefined;
+    const req = new Request("https://eatae.test/manage-subscription", {
+      method: "POST",
+      body: JSON.stringify({ action: "change_plan", tier: "home_chef", billing_cycle: "monthly" }),
+    });
+    const res = await handleManageSubscription(
+      req,
+      makeDeps({
+        findSubscriptionForUser: async () => ({
+          id: "sub_row_1",
+          userId: "user_1",
+          provider: "stripe",
+          livemode: false,
+          providerSubscriptionId: "sub_123",
+          providerCustomerId: "cus_123",
+          tier: "home_chef",
+          billingCycle: "annual",
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: "2027-11-17T00:00:00Z",
+        }),
+        getAdapter: () => ({
+          provider: "stripe",
+          capabilities: new Set(["manage"]),
+          webhook: {
+            verifyAndNormalize: () => {
+              throw new Error("unused");
+            },
+          },
+          manage: {
+            cancel: async () => undefined,
+            resume: async () => undefined,
+            changePlan: async (_id: string, _price: string, timing: string) => {
+              capturedTiming = timing;
+            },
+            managementLinks: async () => ({ portalUrl: "https://billing.stripe.com/p/session_1" }),
+          },
+        }),
+      })
+    );
+    assertEquals(res.status, 200);
+    assertEquals(capturedTiming, "next_renewal");
+    const body = await res.json();
+    assertEquals(body.ok, true);
+    assertEquals(body.scheduled, true);
   }
 );

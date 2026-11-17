@@ -437,13 +437,17 @@ describe("portal hook: a repeated Cancel never surfaces a raw non-2xx", () => {
       }),
     });
     expect(result).toEqual({ ok: false, code: "cancellation_already_scheduled" });
-    expect(mocks.toast.info).toHaveBeenCalledWith(en.billing.errors.cancellation_already_scheduled);
+    expect(mocks.toast.info).toHaveBeenCalledTimes(1);
+    expect(allToasts()[0]).toContain(en.billing.errors.cancellation_already_scheduled);
+    expect(allToasts()[0]).toMatch(/Ref: L-[A-F0-9]{8}/);
     expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
   });
-  it("an unreadable error falls back to the generic translated message (ZH)", async () => {
+  it("an unreadable error falls back to the billing_unavailable translated message with L- reference (ZH)", async () => {
     mocks.language = "zh";
     await callPortal({ message: "Edge Function returned a non-2xx status code" });
-    expect(mocks.toast.error).toHaveBeenCalledWith(zh.billing.errors.generic);
+    expect(mocks.toast.error).toHaveBeenCalledTimes(1);
+    expect(allToasts()[0]).toContain(zh.billing.errors.billing_unavailable);
+    expect(allToasts()[0]).toMatch(/参考编号: L-[A-F0-9]{8}/);
     expect(allToasts().join(" ")).not.toMatch(/non-2xx/);
   });
 });

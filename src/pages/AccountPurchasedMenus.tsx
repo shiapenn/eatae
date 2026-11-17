@@ -253,11 +253,16 @@ export default function AccountPurchasedMenus() {
               {copy.deleted}
             </Badge>
           ) : (
-            <DeleteMenuDialog
-              paid
-              disabled={Boolean(deletingId || restoringId)}
-              onDelete={() => remove(row, false)}
-            />
+            <div className="flex items-center gap-2 shrink-0">
+              <Badge variant="secondary" className="shrink-0">
+                {copy.purchasedAccessStatus}
+              </Badge>
+              <DeleteMenuDialog
+                paid
+                disabled={Boolean(deletingId || restoringId)}
+                onDelete={() => remove(row, false)}
+              />
+            </div>
           )}
         </div>
         {refundLine(row.id) && (
@@ -348,9 +353,10 @@ export default function AccountPurchasedMenus() {
                     onRetry={retryPage}
                   />
                 )}
-                {active.length ? (
+                {active.length || revoked.length ? (
                   <div className="divide-y divide-stone/10 text-sm">
                     {active.map((row) => renderRow(row, false))}
+                    {revoked.map(renderRevokedRow)}
                   </div>
                 ) : (
                   <EmptyState>{copy.activeEmpty}</EmptyState>
@@ -367,14 +373,6 @@ export default function AccountPurchasedMenus() {
                   <EmptyState>{copy.deletedEmpty}</EmptyState>
                 )}
               </AccountSection>
-              {revoked.length > 0 && (
-                <AccountSection>
-                  <AccountHeading icon={ReceiptText}>{copy.refundedTitle}</AccountHeading>
-                  <div className="divide-y divide-stone/10 text-sm">
-                    {revoked.map(renderRevokedRow)}
-                  </div>
-                </AccountSection>
-              )}
             </>
           )}
         </div>

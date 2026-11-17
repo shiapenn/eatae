@@ -686,6 +686,11 @@ export class StripePaymentAdapter implements PaymentAdapter {
       throw new ValidationError(`Invalid changePlan timing: ${String(timing)}`, "timing");
     }
 
+    if (timing === "next_renewal" && apiClient.schedulePlanChange) {
+      await apiClient.schedulePlanChange(id, priceId);
+      return;
+    }
+
     const sub = await apiClient.retrieveSubscription(id);
     if (!sub) {
       throw new ProviderLookupError(`Stripe subscription '${id}' not found`);
