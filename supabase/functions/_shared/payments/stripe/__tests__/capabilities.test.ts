@@ -212,6 +212,13 @@ Deno.test(
           calls.push(`update:${subId}:${JSON.stringify(params)}`);
           return { id: subId };
         },
+        retrieveSubscription: async (subId) => ({
+          id: subId,
+          status: "active",
+          cancel_at_period_end: true,
+          cancel_at: 1797579480,
+          items: { data: [{ id: "si_1" }] },
+        }),
         cancelSubscription: async (subId) => {
           calls.push(`delete:${subId}`);
           return { id: subId };
@@ -228,7 +235,7 @@ Deno.test(
 
     assertEquals(calls[0], 'update:sub_1:{"cancelAtPeriodEnd":true}');
     assertEquals(calls[1], "delete:sub_1");
-    assertEquals(calls[2], 'update:sub_1:{"cancelAtPeriodEnd":false,"cancelAt":""}');
+    assertEquals(calls[2], 'update:sub_1:{"cancelAtPeriodEnd":false}');
     assertStringIncludes(calls[3], '"prorationBehavior":"always_invoice"');
     assertStringIncludes(calls[4], '"prorationBehavior":"none"');
     assertEquals(links.portalUrl, "https://billing.stripe.com/p/session/bps_test_123");

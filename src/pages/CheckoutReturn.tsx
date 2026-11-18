@@ -214,7 +214,9 @@ export default function CheckoutReturn() {
                     </span>
                   )}
                   <h1 className="text-2xl font-serif text-charcoal font-semibold">
-                    {copy.unlockedTitle}
+                    {purchaseType === "subscription"
+                      ? copy.subscriptionUnlockedTitle
+                      : copy.unlockedTitle}
                   </h1>
                 </div>
 
@@ -225,7 +227,16 @@ export default function CheckoutReturn() {
                 </p>
 
                 <div className="w-full flex flex-col sm:flex-row gap-3 mt-4">
-                  {menuId ? (
+                  {purchaseType === "subscription" ? (
+                    <Button
+                      variant="hero"
+                      className="flex-1 gap-2"
+                      onClick={() => navigate("/menu")}
+                    >
+                      {copy.viewMenus}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  ) : menuId ? (
                     <Button
                       variant="hero"
                       className="flex-1 gap-2"

@@ -293,6 +293,8 @@
     "syncing": "Synchronizing status ({{seconds}}s)…",
     "menuPassBadge": "Lifetime Menu Pass Active",
     "unlockedTitle": "Full Recipes Unlocked!",
+    "subscriptionUnlockedTitle": "Successfully subscribed",
+    "viewMenus": "View menus",
     "menuPassConfirmed": "Payment confirmed. You now have permanent lifetime access to full cooking recipes, chef plating notes, and clean vector PDF exports.",
     "viewMyPurchases": "View my purchases",
     "processingTitle": "Payment Still Processing",

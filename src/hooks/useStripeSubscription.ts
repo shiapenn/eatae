@@ -222,7 +222,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           kind: tier === "home_chef" ? "subscription.home_chef" : "subscription.pro_host",
           billingCycle,
           contextId,
-          returnUrl: window.location.origin + "/pricing",
+          returnUrl: window.location.origin + "/checkout/return",
         };
         const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,

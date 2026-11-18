@@ -293,6 +293,8 @@
     "syncing": "正在同步状态（{{seconds}}秒）…",
     "menuPassBadge": "Menu Pass 永久解锁",
     "unlockedTitle": "全套食谱已解锁！",
+    "subscriptionUnlockedTitle": "订阅成功！",
+    "viewMenus": "查看菜单",
     "menuPassConfirmed": "支付已确认。您现在拥有该菜单的完整烹饪步骤、主厨技法以及高清矢量 A4 PDF 导出权限。",
     "viewMyPurchases": "查看我的购买",
     "processingTitle": "支付处理中",

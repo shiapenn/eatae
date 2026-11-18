@@ -413,4 +413,49 @@ SELECT t.ok(
   'AX1: subscription.updated persists cancel_at while keeping status=active and cancel_at_period_end=false'
 );
 
+-- AZ1: subscription.updated clearing cancel state resets cancel_at_period_end=false and cancel_at=NULL (not preserved by COALESCE).
+INSERT INTO public.payment_events (
+  id, provider, provider_event_id, livemode, status, raw, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000014'::uuid,
+  'stripe',
+  'evt_az1_resume_clear',
+  false,
+  'received',
+  jsonb_build_object(
+    'id', 'evt_az1_resume_clear',
+    'type', 'customer.subscription.updated',
+    'data', jsonb_build_object(
+      'object', jsonb_build_object(
+        'id', 'sub_1UckwMFuRDRxvkau9y3ZBYO0',
+        'status', 'active',
+        'cancel_at', null,
+        'cancel_at_period_end', false,
+        'canceled_at', null
+      )
+    )
+  ),
+  jsonb_build_object(
+    'type', 'subscription.updated',
+    'userId', :u1::text,
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_1UckwMFuRDRxvkau9y3ZBYO0',
+      'providerPriceId', 'price_hc_annual_test',
+      'status', 'active',
+      'currentPeriodStart', '2026-11-17T11:52:45.000Z',
+      'currentPeriodEnd', '2027-11-17T11:52:45.000Z',
+      'cancelAtPeriodEnd', false,
+      'cancelAt', null,
+      'canceledAt', null
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000014'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'active' AND cancel_at_period_end = false AND cancel_at IS NULL AND canceled_at IS NULL
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_1UckwMFuRDRxvkau9y3ZBYO0'),
+  'AZ1: subscription.updated clearing cancel state sets cancel_at_period_end=false and cancel_at=NULL'
+);
+
 ROLLBACK;
