@@ -131,7 +131,7 @@ describe("AW1 client schema & PostgREST embed guard", () => {
       /\.from\(\s*["']([a-z0-9_]+)["']\s*\)\s*\.select\(\s*(?:(["'`])([\s\S]*?)\2|([A-Z0-9_]+))/g;
 
     for (const file of files) {
-      const rel = relative(root, file).replaceAll("\\", "/");
+      const rel = relative(root, file).split("\\").join("/");
       if (rel === "src/integrations/supabase/types.ts") continue;
       const src = readFileSync(file, "utf8");
       let m: RegExpExecArray | null;

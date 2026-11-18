@@ -47,7 +47,7 @@ describe("AV1 legacy payment reader guard", () => {
     const violations: string[] = [];
 
     for (const file of files) {
-      const rel = relative(root, file).replaceAll("\\", "/");
+      const rel = relative(root, file).split("\\").join("/");
       if (rel === "src/integrations/supabase/types.ts") continue;
       if (ALLOWLIST.has(rel)) continue;
       const content = readFileSync(file, "utf8");
@@ -67,7 +67,7 @@ describe("AV1 legacy payment reader guard", () => {
       /\.from\(\s*["'`](?:subscriptions|menu_purchases|subscription_refunds)["'`]\s*\)/;
 
     for (const file of files) {
-      const rel = relative(root, file).replaceAll("\\", "/");
+      const rel = relative(root, file).split("\\").join("/");
       const content = readFileSync(file, "utf8");
       if (legacyTableRe.test(content)) {
         tableReads.push(rel);

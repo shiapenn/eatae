@@ -74,7 +74,7 @@ export function subscriptionOptions(user: User) {
     if (subData) {
       nextSubscription = {
         id: subData.id,
-        userId: subData.user_id,
+        userId: user.id,
         tier: subData.tier as SubscriptionTier,
         billingCycle: subData.billing_cycle as Subscription["billingCycle"],
         status: subData.status as Subscription["status"],
