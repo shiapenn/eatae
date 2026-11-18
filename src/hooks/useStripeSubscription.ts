@@ -56,7 +56,9 @@ interface UseStripeSubscriptionReturn {
     billingCycle: BillingCycle,
     contextId?: string
   ) => Promise<void>;
-  checkSubscription: () => Promise<StripeSubscriptionStatus | null>;
+  checkSubscription: (options?: {
+    background?: boolean;
+  }) => Promise<StripeSubscriptionStatus | null>;
   openCustomerPortal: (
     returnUrl?: string,
     options?: {
@@ -93,98 +95,108 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
   const errors = t.billing.errors as Record<string, string>;
 
   // Check subscription status from Stripe
-  const checkSubscription = useCallback(async (): Promise<StripeSubscriptionStatus | null> => {
-    if (!user) {
-      setStripeStatus(null);
-      return null;
-    }
-
-    setStatusLoading(true);
-    try {
-      // Send the hydrated session token explicitly; a check made before the session is ready
-      // would otherwise come back as an anonymous "free" answer and hide the real plan.
-      const { data, error: fnError } = await client.fetchQuery(
-        pageQueryOptions(
-          ["stripe-status", user.id],
-          async () => {
-            const { data: sessionData } = await supabase.auth.getSession();
-            const accessToken = sessionData.session?.access_token;
-            if (!accessToken) throw new Error("session_unavailable");
-            const result = await supabase.functions.invoke("get-billing-status", {
-              headers: { Authorization: `Bearer ${accessToken}` },
-            });
-            if (result.error || result.data?.error)
-              throw result.error ?? new Error("billing_unavailable");
-            // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
-            await Promise.all([
-              client.refetchQueries({
-                queryKey: ["account-subscription", user.id],
-                type: "active",
-              }),
-              client.refetchQueries({
-                queryKey: ["subscription-refunds", user.id],
-                type: "active",
-              }),
-            ]);
-            return result;
-          },
-          BILLING_RECOVERY_TIMEOUT_MS
-        )
-      );
-
-      if (fnError || data?.error) {
-        const message = await billingErrorMessage(
-          fnError,
-          data,
-          errors,
-          t.checkoutReturn.reference
-        );
-        setError(message);
+  const checkSubscription = useCallback(
+    async (options?: { background?: boolean }): Promise<StripeSubscriptionStatus | null> => {
+      if (!user) {
+        setStripeStatus(null);
         return null;
       }
 
-      // Anonymous fallback answers never override the signed-in user's stored plan.
-      if (data.authenticated === false) throw new Error("session_unavailable");
+      if (!options?.background) {
+        setStatusLoading(true);
+      } else {
+        await client.invalidateQueries({
+          queryKey: ["stripe-status", user.id],
+          refetchType: "none",
+        });
+      }
+      try {
+        // Send the hydrated session token explicitly; a check made before the session is ready
+        // would otherwise come back as an anonymous "free" answer and hide the real plan.
+        const { data, error: fnError } = await client.fetchQuery(
+          pageQueryOptions(
+            ["stripe-status", user.id],
+            async () => {
+              const { data: sessionData } = await supabase.auth.getSession();
+              const accessToken = sessionData.session?.access_token;
+              if (!accessToken) throw new Error("session_unavailable");
+              const result = await supabase.functions.invoke("get-billing-status", {
+                headers: { Authorization: `Bearer ${accessToken}` },
+              });
+              if (result.error || result.data?.error)
+                throw result.error ?? new Error("billing_unavailable");
+              // Recovery writes fresh rows; include their read-back in this primary query's lifetime.
+              await Promise.all([
+                client.refetchQueries({
+                  queryKey: ["account-subscription", user.id],
+                  type: "active",
+                }),
+                client.refetchQueries({
+                  queryKey: ["subscription-refunds", user.id],
+                  type: "active",
+                }),
+              ]);
+              return result;
+            },
+            BILLING_RECOVERY_TIMEOUT_MS
+          )
+        );
 
-      const displayState = data.display_state ?? null;
-      const status: StripeSubscriptionStatus = {
-        subscribed: Boolean(data.subscribed),
-        tier: data.tier || "free",
-        billingCycle: data.billing_cycle ?? data.billingCycle ?? null,
-        subscriptionEnd: data.current_period_end ?? data.subscriptionEnd ?? null,
-        cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
-        cancelAt: displayState?.cancelAt ?? data.cancelAt ?? null,
-        scheduledChange: data.scheduled_change
-          ? {
-              tier: data.scheduled_change.tier,
-              billingCycle: data.scheduled_change.billing_cycle,
-              effectiveAt: data.scheduled_change.effective_at,
-            }
-          : null,
-        state: displayState?.state ?? data.state,
-        status: data.status,
-        subscriptionId: data.subscriptionId || undefined,
-        refunded: data.refunded === true || data.status === "refunded",
-      };
+        if (fnError || data?.error) {
+          const message = await billingErrorMessage(
+            fnError,
+            data,
+            errors,
+            t.checkoutReturn.reference
+          );
+          setError(message);
+          return null;
+        }
 
-      // The status reader may reconcile billing rows. Refresh observed display reads together
-      // before the page gate opens, including refund history created by that reconciliation.
-      setStripeStatus(status);
-      setStatusError(false);
-      setStatusReference(null);
-      setError(null);
-      return status;
-    } catch (err) {
-      const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
-      setError(message);
-      setStatusError(true);
-      setStatusReference(message.match(/\b[A-Z0-9-]{8,24}\b/)?.[0] ?? null);
-      return null;
-    } finally {
-      setSettledIdentity(user.id);
-      setStatusLoading(false);
-    }
-  }, [user?.id, errors, t.checkoutReturn.reference, client]);
+        // Anonymous fallback answers never override the signed-in user's stored plan.
+        if (data.authenticated === false) throw new Error("session_unavailable");
+
+        const displayState = data.display_state ?? null;
+        const status: StripeSubscriptionStatus = {
+          subscribed: Boolean(data.subscribed),
+          tier: data.tier || "free",
+          billingCycle: data.billing_cycle ?? data.billingCycle ?? null,
+          subscriptionEnd: data.current_period_end ?? data.subscriptionEnd ?? null,
+          cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
+          cancelAt: displayState?.cancelAt ?? data.cancelAt ?? null,
+          scheduledChange: data.scheduled_change
+            ? {
+                tier: data.scheduled_change.tier,
+                billingCycle: data.scheduled_change.billing_cycle,
+                effectiveAt: data.scheduled_change.effective_at,
+              }
+            : null,
+          state: displayState?.state ?? data.state,
+          status: data.status,
+          subscriptionId: data.subscriptionId || undefined,
+          refunded: data.refunded === true || data.status === "refunded",
+        };
+
+        // The status reader may reconcile billing rows. Refresh observed display reads together
+        // before the page gate opens, including refund history created by that reconciliation.
+        setStripeStatus(status);
+        setStatusError(false);
+        setStatusReference(null);
+        setError(null);
+        return status;
+      } catch (err) {
+        const message = await billingErrorMessage(err, null, errors, t.checkoutReturn.reference);
+        setError(message);
+        setStatusError(true);
+        setStatusReference(message.match(/\b[A-Z0-9-]{8,24}\b/)?.[0] ?? null);
+        return null;
+      } finally {
+        setSettledIdentity(user.id);
+        setStatusLoading(false);
+      }
+    },
+    [user?.id, errors, t.checkoutReturn.reference, client]
+  );
 
   const refreshSubscription = useCallback(async () => {
     await client.invalidateQueries({ queryKey: ["stripe-status", user?.id], refetchType: "none" });

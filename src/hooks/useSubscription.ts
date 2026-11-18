@@ -149,11 +149,12 @@ export function useSubscription(user: User | null): UseSubscriptionReturn {
       user ? subscriptionOptions(user).queryFn() : null
     ),
     enabled: Boolean(user),
+    refetchOnWindowFocus: false,
   });
   const subscription = query.data?.subscription ?? null;
   const usage = query.data?.usage ?? null;
   const limits = query.data?.limits ?? null;
-  const loading = Boolean(user) && (query.isPending || query.isFetching);
+  const loading = Boolean(user) && query.isPending;
   const error = query.isError ? "subscription_unavailable" : null;
   const setUsage = (update: (prev: UsageCounters | null) => UsageCounters | null) => {
     client.setQueryData<NonNullable<typeof query.data>>(subscriptionKey(user?.id), (prev) => {

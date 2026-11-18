@@ -103,7 +103,7 @@ export function useSubscriptionRefunds(userId: string | undefined) {
   return {
     refunds: query.data ?? [],
     error: query.isError,
-    loading: Boolean(userId) && (query.isPending || query.isFetching),
+    loading: Boolean(userId) && query.isPending,
     reload: query.refetch,
   };
 }

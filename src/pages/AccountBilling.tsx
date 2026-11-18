@@ -132,13 +132,15 @@ export default function AccountBilling() {
   refreshRef.current = refreshUsage;
   useEffect(() => {
     let active = true;
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastFocusRefetchAt = 0;
+
     const runPortalPoll = (intent: PortalIntent) => {
       const started = Date.now();
       setSyncing(true);
       const poll = async () => {
         if (!active) return;
-        const status = await checkRef.current();
-        await refreshRef.current();
+        const status = await checkRef.current({ background: true });
         if (!active) return;
         const settled =
           status !== null &&
@@ -166,18 +168,26 @@ export default function AccountBilling() {
 
     const onFocusOrVisible = () => {
       if (document.visibilityState === "hidden") return;
-      const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
-      if (pendingIntent) {
-        sessionStorage.removeItem(PORTAL_RETURN_KEY);
-        runPortalPoll(pendingIntent);
-      } else {
-        void Promise.all([checkRef.current(), refreshRef.current()]);
-      }
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(() => {
+        if (!active) return;
+        const now = Date.now();
+        if (now - lastFocusRefetchAt < 500) return;
+        lastFocusRefetchAt = now;
+        const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
+        if (pendingIntent) {
+          sessionStorage.removeItem(PORTAL_RETURN_KEY);
+          runPortalPoll(pendingIntent);
+        } else {
+          void checkRef.current({ background: true });
+        }
+      }, 150);
     };
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
       active = false;
+      clearTimeout(focusTimer);
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
@@ -211,7 +221,7 @@ export default function AccountBilling() {
       }
       const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
       while (Date.now() < deadline) {
-        const [status] = await Promise.all([checkSubscription(), refreshUsage()]);
+        const status = await checkSubscription({ background: true });
         if (
           status &&
           status.state === "renewing" &&
