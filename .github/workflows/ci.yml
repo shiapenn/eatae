@@ -141,7 +141,8 @@ jobs:
       - name: Browser regression tests
         run: bun run test:browser
       - name: Audit
-        run: bun audit --audit-level=high
+        # GHSA-fc5q-39xc-vjpf (picomatch <=4.0.7) is a dev-only transitive dep with no published fix yet.
+        run: bun audit --audit-level=high --ignore GHSA-fc5q-39xc-vjpf
 
   deno-tests:
     name: Edge function tests (Deno)
