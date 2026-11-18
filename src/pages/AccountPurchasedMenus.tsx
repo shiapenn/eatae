@@ -24,6 +24,7 @@ import {
   purchaseDate,
   purchaseAmount,
   purchaseRefundDetails,
+  sortRecordsNewestFirst,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
 
@@ -73,8 +74,10 @@ export default function AccountPurchasedMenus() {
     if (!authLoading && !user) navigate("/", { replace: true });
   }, [authLoading, user, navigate]);
 
-  const paid = purchases.filter((row) => !isRevokedPurchase(row));
-  const revoked = purchases.filter(isRevokedPurchase);
+  const orderedPurchases = sortRecordsNewestFirst(
+    purchases,
+    (row) => row.paid_at ?? row.created_at
+  );
 
   // Historical nulls are unknown, not zero; never use a purchase/update date as a refund date.
   const renderRevokedRow = (row: PurchasedMenu) => (
@@ -192,10 +195,11 @@ export default function AccountPurchasedMenus() {
                   onRetry={retryPage}
                 />
               )}
-              {paid.length || revoked.length ? (
+              {orderedPurchases.length ? (
                 <div className="divide-y divide-stone/10 text-sm">
-                  {paid.map(renderPaidRow)}
-                  {revoked.map(renderRevokedRow)}
+                  {orderedPurchases.map((row) =>
+                    isRevokedPurchase(row) ? renderRevokedRow(row) : renderPaidRow(row)
+                  )}
                 </div>
               ) : (
                 <EmptyState>{copy.activeEmpty}</EmptyState>

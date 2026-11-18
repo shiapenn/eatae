@@ -103,5 +103,48 @@ Deno.test(
     const body = await res.json();
     assertEquals(body.paymentId, PAYMENT_ID);
     assertEquals(body.status, "paid");
+    assertEquals(body.kind, "menu_pass");
+    assertEquals(body.purchaseType, "menu_pass");
+  }
+);
+
+Deno.test(
+  "get-payment-status (AY1): returns disputed, refunded, failed, expired, canceled and subscription purchaseType",
+  async () => {
+    for (const status of [
+      "disputed",
+      "refunded",
+      "partially_refunded",
+      "failed",
+      "expired",
+      "canceled",
+    ]) {
+      const req = new Request(`https://edge.example/get-payment-status?payment_id=${PAYMENT_ID}`, {
+        method: "GET",
+        headers: { Authorization: "Bearer test-jwt" },
+      });
+      const res = await handleGetPaymentStatus(
+        req,
+        makeDeps({
+          findPaymentByIdForUser: async () => ({
+            id: PAYMENT_ID,
+            userId: USER_ID,
+            provider: "stripe",
+            kind: "subscription",
+            status,
+            amountCents: 999,
+            currency: "USD",
+            menuId: null,
+            paidAt: null,
+            receiptUrl: null,
+          }),
+        })
+      );
+      assertEquals(res.status, 200);
+      const body = await res.json();
+      assertEquals(body.status, status);
+      assertEquals(body.kind, "subscription");
+      assertEquals(body.purchaseType, "subscription");
+    }
   }
 );

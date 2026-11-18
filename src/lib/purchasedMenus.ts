@@ -12,6 +12,7 @@ export interface PurchasedMenu {
   refunded_at?: string | null;
   currency: string;
   created_at: string;
+  paid_at?: string | null;
   menu_title_snapshot: string | null;
   saved_menus: {
     menu_name: string;
@@ -22,7 +23,21 @@ export interface PurchasedMenu {
   } | null;
 }
 export const PURCHASED_MENU_SELECT =
-  "id, status, menu_id, amount_cents, refunded_amount_cents, refunded_at, currency, created_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
+  "id, status, menu_id, amount_cents, refunded_amount_cents, refunded_at, currency, created_at, paid_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
+
+/** Stable descending sort by purchase date (paid_at fallback created_at). */
+export function sortRecordsNewestFirst<T>(
+  rows: readonly T[],
+  getDate: (row: T) => string | null | undefined
+): T[] {
+  return [...rows].sort((a, b) => {
+    const ta = Date.parse(getDate(a) ?? "");
+    const tb = Date.parse(getDate(b) ?? "");
+    const va = Number.isFinite(ta) ? ta : 0;
+    const vb = Number.isFinite(tb) ? tb : 0;
+    return vb - va;
+  });
+}
 /** Billing records shown on Purchased Menus: active passes plus refunded/disputed ones (owner rows only via RLS). */
 export const PURCHASED_MENU_STATUSES: PurchaseStatus[] = [
   "paid",

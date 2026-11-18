@@ -22,7 +22,7 @@ export interface SubscriptionRefundRecord {
 }
 
 export const SUBSCRIPTION_PAYMENT_SELECT =
-  "id, provider_payment_ref, provider_subscription_id, amount_cents, refunded_amount_cents, currency, status, created_at, refunded_at, receipt_url";
+  "id, provider_payment_ref, provider_subscription_id, amount_cents, refunded_amount_cents, currency, status, created_at, paid_at, refunded_at, receipt_url";
 
 /** True when the stored subscription was refunded (never shown as a paid plan again). */
 export function isRefundedSubscription(

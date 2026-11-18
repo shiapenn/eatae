@@ -132,12 +132,16 @@ export async function handleGetPaymentStatus(
     );
   }
 
+  const purchaseType =
+    payment.kind === "menu_pass" || payment.kind === "subscription" ? payment.kind : null;
+
   return jsonResponse(
     200,
     {
       paymentId: payment.id,
       provider: payment.provider,
       kind: payment.kind,
+      purchaseType,
       status: payment.status,
       amountCents: payment.amountCents,
       currency: payment.currency,
