@@ -72,3 +72,37 @@ Deno.test("get-billing-status (negative): lookup failure returns 503", async () 
   );
   assertEquals(res.status, 503);
 });
+
+Deno.test(
+  "get-billing-status (AW2): returns scheduled_change when Stripe schedule is active",
+  async () => {
+    const req = new Request("https://eatae.test/get-billing-status", { method: "GET" });
+    const res = await handleGetBillingStatus(
+      req,
+      makeDeps({
+        findLatestSubscription: async () => ({
+          provider: "stripe",
+          providerSubscriptionId: "sub_sched_123",
+          tier: "home_chef",
+          billingCycle: "annual",
+          status: "active",
+          cancelAtPeriodEnd: false,
+          canceledAt: null,
+          currentPeriodEnd: "2027-11-14T00:00:00Z",
+        }),
+        findScheduledChange: async () => ({
+          tier: "home_chef",
+          billingCycle: "monthly",
+          effectiveAt: "2027-11-14T00:00:00Z",
+        }),
+      })
+    );
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.scheduled_change, {
+      tier: "home_chef",
+      billing_cycle: "monthly",
+      effective_at: "2027-11-14T00:00:00Z",
+    });
+  }
+);

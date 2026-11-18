@@ -32,6 +32,16 @@ export function createPurchaseManagementHandler(kind: "receipt" | "delete") {
         return !error && typeof data?.claims?.sub === "string" ? data.claims.sub : null;
       },
       findPaidPurchase: async (id, userId) => {
+        const { data: payment, error: paymentError } = await client
+          .from("payments")
+          .select("provider,provider_session_id")
+          .eq("id", id)
+          .eq("user_id", userId)
+          .eq("kind", "menu_pass")
+          .eq("status", "paid")
+          .maybeSingle();
+        if (paymentError) throw new Error("purchase_lookup_failed");
+        if (payment) return payment;
         const { data, error } = await client
           .from("menu_purchases")
           .select("provider,provider_session_id")

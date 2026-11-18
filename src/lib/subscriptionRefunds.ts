@@ -18,11 +18,11 @@ export interface SubscriptionRefundRecord {
   paid_at: string | null;
   refunded_at: string;
   receipt_url: string | null;
-  status?: "subscribed" | "paid" | "refunded" | "partially_refunded" | "disputed";
+  status?: "subscribed" | "paid" | "plan_change" | "refunded" | "partially_refunded" | "disputed";
 }
 
 export const SUBSCRIPTION_PAYMENT_SELECT =
-  "id, provider_payment_ref, provider_subscription_id, amount_cents, refunded_amount_cents, currency, status, created_at, refunded_at, receipt_url, metadata";
+  "id, provider_payment_ref, provider_subscription_id, amount_cents, refunded_amount_cents, currency, status, created_at, refunded_at, receipt_url";
 
 /** True when the stored subscription was refunded (never shown as a paid plan again). */
 export function isRefundedSubscription(
@@ -39,6 +39,7 @@ export function isRefundedSubscription(
         r.stripe_subscription_id === subscriptionId &&
         r.status !== "subscribed" &&
         r.status !== "paid" &&
+        r.status !== "plan_change" &&
         r.status !== "disputed"
     )
   );

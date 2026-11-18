@@ -18,6 +18,8 @@ import type { SubscriptionDisplayState } from "../../supabase/functions/_shared/
 export interface SubscriptionActionResult {
   ok: boolean;
   code?: string;
+  scheduled?: boolean;
+  effectiveAt?: string | null;
 }
 
 interface StripeSubscriptionStatus {
@@ -28,6 +30,12 @@ interface StripeSubscriptionStatus {
   cancelAtPeriodEnd: boolean;
   /** Stripe cancel_at (scheduled cancellation time), if any. */
   cancelAt?: string | null;
+  /** Scheduled plan/cycle change (e.g. annual -> monthly at period end). */
+  scheduledChange?: {
+    tier: string;
+    billingCycle: BillingCycle;
+    effectiveAt: string;
+  } | null;
   /** Shared display state computed by check-subscription. */
   state?: SubscriptionDisplayState;
   status?: string;
@@ -146,6 +154,13 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
         subscriptionEnd: data.current_period_end ?? data.subscriptionEnd ?? null,
         cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
         cancelAt: displayState?.cancelAt ?? data.cancelAt ?? null,
+        scheduledChange: data.scheduled_change
+          ? {
+              tier: data.scheduled_change.tier,
+              billingCycle: data.scheduled_change.billing_cycle,
+              effectiveAt: data.scheduled_change.effective_at,
+            }
+          : null,
         state: displayState?.state ?? data.state,
         status: data.status,
         subscriptionId: data.subscriptionId || undefined,
@@ -286,8 +301,12 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             toast.error(message);
             return { ok: false, code: failure.code };
           }
-          await checkSubscription();
-          return { ok: true };
+          await refreshSubscription();
+          return {
+            ok: true,
+            scheduled: Boolean(data?.scheduled),
+            effectiveAt: typeof data?.effective_at === "string" ? data.effective_at : null,
+          };
         }
 
         const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
