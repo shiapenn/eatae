@@ -22,7 +22,6 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
 import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
-import { isRefundedSubscription } from "@/lib/subscriptionRefunds";
 import { SubscriptionRefundCard } from "@/components/pricing/SubscriptionRefundCard";
 import { UsageDisplay, CancellationModal, ChangePlanModal } from "@/components/pricing";
 import {
@@ -38,14 +37,11 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { Seo } from "@/components/Seo";
 import { ROUTE_SEO } from "@/config/seo";
 import { AccountLayout, AccountSection, AccountHeading } from "@/components/account/AccountLayout";
-import {
-  resolveSubscriptionState,
-  type SubscriptionStateInput,
-} from "../../supabase/functions/_shared/payments/subscription-state";
+import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 
 /** Portal return marker: which flow was opened, so the refetch knows what to wait for. */
 export const PORTAL_RETURN_KEY = "stripe_portal_active";
-export const PORTAL_SYNC_TIMEOUT_MS = 15000;
+export const PORTAL_SYNC_TIMEOUT_MS = 30000;
 const PORTAL_SYNC_INTERVAL_MS = 2500;
 /** Weekly usage share (percent) at which the "approaching limits" notice appears. */
 const USAGE_WARNING_PERCENT = 80;
@@ -135,36 +131,55 @@ export default function AccountBilling() {
   checkRef.current = checkSubscription;
   refreshRef.current = refreshUsage;
   useEffect(() => {
+    let active = true;
+    const runPortalPoll = (intent: PortalIntent) => {
+      const started = Date.now();
+      setSyncing(true);
+      const poll = async () => {
+        if (!active) return;
+        const status = await checkRef.current();
+        await refreshRef.current();
+        if (!active) return;
+        const settled =
+          status !== null &&
+          (intent !== "cancel" ||
+            status.state === "cancel_scheduled" ||
+            status.state === "ended" ||
+            !status.subscribed);
+        if (settled || Date.now() - started >= PORTAL_SYNC_TIMEOUT_MS) {
+          setSyncing(false);
+          return;
+        }
+        setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
+      };
+      void poll();
+    };
+
     const intent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
     const params = new URLSearchParams(window.location.search);
     const hasSuccess = params.get("success") === "true";
-    if (!intent && !hasSuccess) return;
-    sessionStorage.removeItem(PORTAL_RETURN_KEY);
-    if (hasSuccess) navigate("/account/billing", { replace: true });
+    if (intent || hasSuccess) {
+      sessionStorage.removeItem(PORTAL_RETURN_KEY);
+      if (hasSuccess) navigate("/account/billing", { replace: true });
+      runPortalPoll(intent ?? "manage");
+    }
 
-    let active = true;
-    const started = Date.now();
-    setSyncing(true);
-    const poll = async () => {
-      if (!active) return;
-      const status = await checkRef.current();
-      await refreshRef.current();
-      if (!active) return;
-      const settled =
-        status !== null &&
-        (intent !== "cancel" ||
-          status.state === "cancel_scheduled" ||
-          status.state === "ended" ||
-          !status.subscribed);
-      if (settled || Date.now() - started >= PORTAL_SYNC_TIMEOUT_MS) {
-        setSyncing(false);
-        return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
+      if (pendingIntent) {
+        sessionStorage.removeItem(PORTAL_RETURN_KEY);
+        runPortalPoll(pendingIntent);
+      } else {
+        void Promise.all([checkRef.current(), refreshRef.current()]);
       }
-      setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
     };
-    void poll();
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
   }, [navigate]);
 
@@ -187,9 +202,29 @@ export default function AccountBilling() {
   };
 
   const handleResume = async () => {
-    const result = await resumeSubscription();
-    await refreshUsage();
-    if (!result.ok) await checkSubscription();
+    setSyncing(true);
+    try {
+      const result = await resumeSubscription();
+      if (!result.ok) {
+        await Promise.all([checkSubscription(), refreshUsage()]);
+        return;
+      }
+      const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        const [status] = await Promise.all([checkSubscription(), refreshUsage()]);
+        if (
+          status &&
+          status.state === "renewing" &&
+          !status.cancelAtPeriodEnd &&
+          !status.cancelAt
+        ) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+      }
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const handleChangePlan = async (
@@ -247,39 +282,12 @@ export default function AccountBilling() {
     }
   };
 
-  // Live Stripe status (check-subscription) wins; the stored row is the fallback. A stored
-  // subscription with a refund record is never shown as paid (even before the check returns).
-  const refundedStored =
-    !stripeStatus?.subscribed &&
-    (stripeStatus?.refunded === true ||
-      isRefundedSubscription(subscription?.stripeSubscriptionId, refunds));
-  const stateInput: SubscriptionStateInput | null = refundedStored
-    ? { tier: "free", status: "canceled" }
-    : stripeStatus
-      ? {
-          tier: stripeStatus.tier,
-          status: stripeStatus.status ?? (stripeStatus.subscribed ? "active" : null),
-          cancelAtPeriodEnd: stripeStatus.cancelAtPeriodEnd,
-          cancelAt: stripeStatus.cancelAt ?? null,
-          currentPeriodEnd: stripeStatus.subscriptionEnd,
-        }
-      : subscription
-        ? {
-            tier: subscription.tier,
-            status: subscription.status,
-            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-            cancelAt: subscription.cancelAt ?? null,
-            currentPeriodEnd: subscription.currentPeriodEnd,
-          }
-        : null;
-  const display = resolveSubscriptionState(stateInput);
-  const planTier: SubscriptionTier =
-    display.state === "renewing" ||
-    display.state === "cancel_scheduled" ||
-    display.state === "past_due"
-      ? ((display.tier as SubscriptionTier | null) ?? "free")
-      : "free";
-  const billingCycle = stripeStatus?.billingCycle ?? subscription?.billingCycle ?? null;
+  const {
+    display,
+    effectiveTier: planTier,
+    billingCycle,
+    refundedStored,
+  } = resolveEffectiveSubscription({ stripeStatus, subscription, refunds });
   const tierConfig = getTierConfig(planTier);
   const isPaidTier = planTier !== "free";
   const isPastDue = display.state === "past_due";

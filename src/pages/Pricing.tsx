@@ -11,6 +11,8 @@ import { AuthModal } from "@/components/AuthModal";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
+import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
+import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
@@ -21,46 +23,29 @@ export default function Pricing() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { subscription, refreshUsage, loading: subLoading } = useSubscription(user);
-  const { createCheckout, checkSubscription, openCustomerPortal, stripeStatus } =
+  const { subscription, loading: subLoading } = useSubscription(user);
+  const { createCheckout, openCustomerPortal, stripeStatus, statusLoading } =
     useStripeSubscription(user);
+  const { refunds } = useSubscriptionRefunds(user?.id);
   const { t } = useLanguage();
+
+  const { effectiveTier, billingCycle: effectiveBillingCycle } = resolveEffectiveSubscription({
+    stripeStatus,
+    subscription,
+    refunds,
+  });
 
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
 
-  // Handle success/cancel from Stripe checkout
+  // Handle checkout cancel query param only; payment_id verification belongs on /checkout/return.
   useEffect(() => {
-    const success = searchParams.get("success");
     const canceled = searchParams.get("canceled");
-
-    if (success === "true") {
-      toast.success(t.pricing.subscriptionSuccess || "Subscription activated!");
-      // Clear URL params
-      navigate("/pricing", { replace: true });
-
-      // Immediate and retry polling to reflect webhook and customer updates without manual reload
-      let count = 0;
-      let active = true;
-      const poll = async () => {
-        if (!active) return;
-        count++;
-        await checkSubscription();
-        await refreshUsage();
-        if (count < 5 && active) {
-          setTimeout(poll, 1500);
-        }
-      };
-      poll();
-
-      return () => {
-        active = false;
-      };
-    } else if (canceled === "true") {
+    if (canceled === "true") {
       toast.info(t.pricing.subscriptionCanceled || "Checkout canceled");
       navigate("/pricing", { replace: true });
     }
-  }, [searchParams, navigate, checkSubscription, refreshUsage, t]);
+  }, [searchParams, navigate, t]);
 
   /**
    * Handle tier selection per spec:
@@ -97,10 +82,10 @@ export default function Pricing() {
       return;
     }
 
-    const currentTier = subscription?.tier || "free";
+    const currentTier = effectiveTier;
 
     // Already on this exact tier and billing cycle - do nothing
-    if (tierId === currentTier && billingCycle === subscription?.billingCycle) {
+    if (tierId === currentTier && billingCycle === effectiveBillingCycle) {
       return;
     }
 
@@ -197,11 +182,11 @@ export default function Pricing() {
       <div className="flex-1 pt-16 sm:pt-20 pb-6 sm:pb-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <PricingSection
-            currentTier={subscription?.tier}
+            currentTier={effectiveTier}
             currentSubscription={subscription}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
-            isLoading={subLoading}
+            isLoading={subLoading || statusLoading}
             headingLevel="h1"
             dense
           />

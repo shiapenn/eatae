@@ -302,5 +302,38 @@ Deno.test(
     );
     assertEquals(badRes.status, 400);
     assertEquals((await badRes.json()).code, "invalid_checkout_kind");
+
+    // AZ2: subscription checkout always returns /checkout/return?payment_id=<id>, never /pricing
+    let subSuccessUrl = "";
+    const subRes = await handleCreateCheckout(
+      postJson(
+        {
+          kind: "subscription.home_chef",
+          billingCycle: "monthly",
+          returnUrl: "http://localhost/pricing",
+        },
+        "http://localhost"
+      ),
+      makeDeps({
+        getAdapter: () => ({
+          provider: "stripe",
+          capabilities: new Set(["checkout"]),
+          checkout: {
+            createCheckout: async (req) => {
+              subSuccessUrl = req.successUrl;
+              return {
+                providerSessionId: "cs_sub_az2",
+                presentation: {
+                  type: "redirect",
+                  url: "https://checkout.stripe.com/c/pay/cs_sub_az2",
+                },
+              };
+            },
+          },
+        }),
+      })
+    );
+    assertEquals(subRes.status, 200);
+    assertEquals(subSuccessUrl, `http://localhost/checkout/return?payment_id=${PAYMENT_ID}`);
   }
 );

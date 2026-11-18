@@ -677,9 +677,13 @@ export class StripePaymentAdapter implements PaymentAdapter {
     }
   }
 
-  private async releaseAttachedSchedule(apiClient: StripeApiClient, subId: string): Promise<void> {
+  private async releaseAttachedSchedule(
+    apiClient: StripeApiClient,
+    subId: string,
+    preloadedSub?: Record<string, unknown> | null
+  ): Promise<void> {
     if (!apiClient.releaseSubscriptionSchedule) return;
-    const sub = await apiClient.retrieveSubscription(subId);
+    const sub = preloadedSub ?? (await apiClient.retrieveSubscription(subId));
     const rawSchedule = sub?.schedule;
     const scheduleId =
       typeof rawSchedule === "string"
@@ -699,8 +703,31 @@ export class StripePaymentAdapter implements PaymentAdapter {
     subId: string
   ): Promise<void> {
     const id = requireNonEmptyString(subId, "subId");
-    await this.releaseAttachedSchedule(apiClient, id);
-    await apiClient.updateSubscription(id, { cancelAtPeriodEnd: false, cancelAt: "" });
+    const sub = await apiClient.retrieveSubscription(id);
+    if (!sub) {
+      throw new ProviderLookupError(`Stripe subscription '${id}' not found`);
+    }
+    const rawStatus = typeof sub.status === "string" ? sub.status : "";
+    if (rawStatus === "canceled" || rawStatus === "incomplete_expired") {
+      throw new ValidationError(
+        `Stripe subscription '${id}' is already ${rawStatus}`,
+        "subscription_canceled"
+      );
+    }
+    await this.releaseAttachedSchedule(apiClient, id, sub);
+    const cancelAtPeriodEnd = sub.cancel_at_period_end === true;
+    const hasCancelAt =
+      sub.cancel_at !== null && sub.cancel_at !== undefined && sub.cancel_at !== "";
+    if (!cancelAtPeriodEnd && !hasCancelAt) {
+      // Already active and not scheduled for cancellation.
+      return;
+    }
+    // Stripe rejects sending cancel_at_period_end=false and cancel_at="" together (HTTP 400).
+    if (cancelAtPeriodEnd) {
+      await apiClient.updateSubscription(id, { cancelAtPeriodEnd: false });
+    } else {
+      await apiClient.updateSubscription(id, { cancelAt: "" });
+    }
   }
 
   private async changePlanInternal(

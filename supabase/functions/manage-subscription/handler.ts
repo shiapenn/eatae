@@ -245,7 +245,9 @@ export async function handleManageSubscription(
     );
   } catch (err) {
     const reference = failureReference("manage-subscription", err, { action: String(action) });
-    const status = err instanceof ValidationError ? 400 : 502;
+    const isCanceled = err instanceof ValidationError && err.field === "subscription_canceled";
+    const status = isCanceled ? 409 : err instanceof ValidationError ? 400 : 502;
+    const code = isCanceled ? "subscription_canceled" : "subscription_manage_failed";
     deps.logger?.error?.("provider_manage_failed", {
       reference,
       action,
@@ -253,7 +255,7 @@ export async function handleManageSubscription(
     });
     return jsonResponse(
       status,
-      { code: "subscription_manage_failed", reference, version: MANAGE_SUBSCRIPTION_VERSION },
+      { code, reference, version: MANAGE_SUBSCRIPTION_VERSION },
       corsHeaders
     );
   }

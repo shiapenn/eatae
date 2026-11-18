@@ -272,6 +272,9 @@ Deno.test(
           return new Response(
             JSON.stringify({
               id: "sub_1",
+              status: "active",
+              cancel_at_period_end: true,
+              cancel_at: 1797579480,
               schedule: "sub_sched_1",
               items: { data: [{ id: "si_1" }] },
             }),
@@ -341,7 +344,7 @@ Deno.test(
     );
     assertEquals(createSchedCalls.length, 1);
 
-    // 3. Resume releases attached schedule and clears BOTH cancel_at_period_end and cancel_at
+    // 3. Resume releases attached schedule and clears ONLY cancel_at_period_end=false (never cancel_at="" with it)
     calls.length = 0;
     await adapter.manage!.resume("sub_1");
     assertEquals(
@@ -355,7 +358,7 @@ Deno.test(
     )!;
     const resumeParams = new URLSearchParams(resumeUpdate.body);
     assertEquals(resumeParams.get("cancel_at_period_end"), "false");
-    assertEquals(resumeParams.get("cancel_at"), "");
+    assertEquals(resumeParams.has("cancel_at"), false);
 
     // 4. Upgrade (now_prorated) releases attached schedule first
     calls.length = 0;
@@ -377,5 +380,112 @@ Deno.test(
       ),
       true
     );
+  }
+);
+
+Deno.test(
+  "AZ1: resume handles cancel_at_period_end=true, cancel_at-only, already resumed, canceled (409), and Stripe 400 error shape",
+  async () => {
+    const { createStripeRestClient } = await import("../../_shared/payments/stripe/client.ts");
+    const { StripePaymentAdapter } = await import("../../_shared/payments/stripe/adapter.ts");
+    const makeSubClient = (subObj: Record<string, unknown>, failPost = false) => {
+      const sent: Array<{ method: string; path: string; body: string }> = [];
+      const client = createStripeRestClient({
+        apiKey: "sk_test_fake",
+        fetchFn: async (input, init) => {
+          const url = new URL(String(input));
+          const method = init?.method ?? "GET";
+          const body = typeof init?.body === "string" ? init.body : "";
+          sent.push({ method, path: url.pathname, body });
+          if (method === "GET" && url.pathname.startsWith("/v1/subscriptions/")) {
+            return new Response(JSON.stringify(subObj), { status: 200 });
+          }
+          if (method === "POST" && failPost) {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  type: "invalid_request_error",
+                  message: "Cannot specify both cancel_at_period_end and cancel_at.",
+                },
+              }),
+              { status: 400 }
+            );
+          }
+          return new Response(JSON.stringify({ id: subObj.id, status: "active" }), { status: 200 });
+        },
+      });
+      return {
+        sent,
+        adapter: new StripePaymentAdapter({ webhookSecret: "whsec_test", apiClient: client }),
+      };
+    };
+
+    // 1. cancel_at_period_end=true + cancel_at set (real sub_1Ud3ROFuRDRxvkau2fluO6E2 shape) -> sends ONLY cancel_at_period_end=false
+    const case1 = makeSubClient({
+      id: "sub_1Ud3ROFuRDRxvkau2fluO6E2",
+      status: "active",
+      cancel_at_period_end: true,
+      cancel_at: 1797579480,
+    });
+    await case1.adapter.manage!.resume("sub_1Ud3ROFuRDRxvkau2fluO6E2");
+    const post1 = case1.sent.find((c) => c.method === "POST")!;
+    const p1 = new URLSearchParams(post1.body);
+    assertEquals(p1.get("cancel_at_period_end"), "false");
+    assertEquals(p1.has("cancel_at"), false);
+
+    // 2. cancel_at_period_end=false + cancel_at set (portal fixed date) -> sends ONLY cancel_at=""
+    const case2 = makeSubClient({
+      id: "sub_1UckwMFuRDRxvkau9y3ZBYO0",
+      status: "active",
+      cancel_at_period_end: false,
+      cancel_at: 1826452365,
+    });
+    await case2.adapter.manage!.resume("sub_1UckwMFuRDRxvkau9y3ZBYO0");
+    const post2 = case2.sent.find((c) => c.method === "POST")!;
+    const p2 = new URLSearchParams(post2.body);
+    assertEquals(p2.has("cancel_at_period_end"), false);
+    assertEquals(p2.get("cancel_at"), "");
+
+    // 3. Already resumed (neither set) -> no POST update, returns cleanly
+    const case3 = makeSubClient({
+      id: "sub_active",
+      status: "active",
+      cancel_at_period_end: false,
+      cancel_at: null,
+    });
+    await case3.adapter.manage!.resume("sub_active");
+    assertEquals(
+      case3.sent.some((c) => c.method === "POST"),
+      false
+    );
+
+    // 4. Canceled subscription -> handler returns typed 409 subscription_canceled
+    const case4 = makeSubClient({ id: "sub_canceled", status: "canceled" });
+    const res4 = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resume" }),
+      }),
+      makeDeps({ getAdapter: () => case4.adapter })
+    );
+    assertEquals(res4.status, 409);
+    assertEquals((await res4.json()).code, "subscription_canceled");
+
+    // 5. Stripe HTTP 400 invalid_request_error -> handler maps to 502 subscription_manage_failed with reference
+    const case5 = makeSubClient(
+      { id: "sub_err", status: "active", cancel_at_period_end: true, cancel_at: 1797579480 },
+      true
+    );
+    const res5 = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resume" }),
+      }),
+      makeDeps({ getAdapter: () => case5.adapter })
+    );
+    assertEquals(res5.status, 502);
+    assertEquals((await res5.json()).code, "subscription_manage_failed");
   }
 );

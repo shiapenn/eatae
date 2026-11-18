@@ -94,10 +94,11 @@ describe("Checkout success page second button", () => {
       await act(async () => link?.click());
       expect(container.textContent).toContain("purchased-menus-page");
     });
-    it(`Subscription (${language}): View Full Menu + Billing & Purchases routing to Billing`, async () => {
+    it(`Subscription (${language}): Successfully subscribed + View menus (/menu) + Billing & Purchases routing to Billing`, async () => {
       mocks.language = language;
       await render({ status: "paid", unlocked: true, purchaseType: "subscription" });
-      expect(button(bundle.checkoutReturn.viewFullMenu)).toBeDefined();
+      expect(container.textContent).toContain(bundle.checkoutReturn.subscriptionUnlockedTitle);
+      expect(button(bundle.checkoutReturn.viewMenus)).toBeDefined();
       const link = links().find((a) => a.textContent === bundle.checkoutReturn.billingPurchases);
       expect(link?.getAttribute("href")).toBe("/account/billing");
       await act(async () => link?.click());

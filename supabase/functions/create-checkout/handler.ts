@@ -332,7 +332,11 @@ export async function handleCreateCheckout(
     currency: route.currency,
   });
 
-  const successUrl = appendPaymentId(validatedReturnUrl ?? `${origin}/checkout-return`, paymentId);
+  const checkoutReturnBase =
+    parsed.kind === "menu_pass"
+      ? (validatedReturnUrl ?? `${origin}/checkout/return`)
+      : `${origin}/checkout/return`;
+  const successUrl = appendPaymentId(checkoutReturnBase, paymentId);
   const cancelUrl = `${origin}/pricing`;
 
   const locale: "en" | "zh" = body.locale === "zh" ? "zh" : "en";
