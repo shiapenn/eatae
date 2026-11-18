@@ -52,7 +52,11 @@ describe("Checkout success page second button", () => {
       root.render(
         createElement(
           MemoryRouter,
-          { initialEntries: ["/checkout/return?session_id=cs_test_1&menu_id=menu-1"] },
+          {
+            initialEntries: [
+              "/checkout/return?payment_id=00000000-0000-4000-8000-000000000001&menu_id=menu-1",
+            ],
+          },
           createElement(
             Routes,
             {},
@@ -175,7 +179,11 @@ describe("Checkout success page second button", () => {
       root.render(
         createElement(
           MemoryRouter,
-          { initialEntries: ["/checkout/return?session_id=cs_test_1&menu_id=menu-1"] },
+          {
+            initialEntries: [
+              "/checkout/return?payment_id=00000000-0000-4000-8000-000000000001&menu_id=menu-1",
+            ],
+          },
           createElement(
             Routes,
             {},

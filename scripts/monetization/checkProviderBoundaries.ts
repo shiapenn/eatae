@@ -4,10 +4,6 @@ import { join, resolve } from "node:path";
 
 export const STRIPE_LEGACY_ALLOWLIST = new Set([
   "supabase/functions/_shared/payments/purchase-management-runtime.ts",
-  "supabase/functions/check-subscription/index.ts",
-  "supabase/functions/customer-portal/index.ts",
-  "supabase/functions/resume-subscription/index.ts",
-  "supabase/functions/verify-menu-purchase/index.ts",
 ]);
 
 export const PADDLE_LEGACY_ALLOWLIST = new Set<string>([]);
@@ -28,9 +24,7 @@ function isExcludedPath(path: string): boolean {
 function isAllowedStripeFolder(path: string): boolean {
   return (
     path.startsWith("supabase/functions/_shared/payments/stripe/") ||
-    path.startsWith("supabase/functions/_shared/payments/stripe-") ||
-    path.startsWith("supabase/functions/stripe-webhook/") ||
-    path.startsWith("supabase/functions/sync-stripe-price/")
+    path.startsWith("supabase/functions/_shared/payments/stripe-")
   );
 }
 

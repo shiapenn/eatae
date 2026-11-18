@@ -148,12 +148,20 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
     setSyncBusy(true);
     try {
-      // 1. Try invoking the sync-stripe-price edge function
-      const { data, error } = await supabase.functions.invoke("sync-stripe-price", {
+      const { data, error } = await supabase.functions.invoke("sync-catalog", {
         body: {
-          tier: syncTier,
-          billingCycle: syncCycle,
-          newPriceCents: cents,
+          provider: "stripe",
+          livemode: false,
+          entries: [
+            {
+              kind: "subscription",
+              tier: syncTier,
+              billing_cycle: syncCycle,
+              currency: "USD",
+              amount_cents: cents,
+              active: true,
+            },
+          ],
           reason: syncReason.trim(),
         },
       });

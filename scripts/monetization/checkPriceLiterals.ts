@@ -37,10 +37,6 @@ export const BASELINE_PRICE_LITERALS: readonly { file: string; snippet: string }
       '? `$${(Number(index.get("offers.menu_pass.price_cents")?.value ?? 499) / 100).toFixed(2)}`',
   },
   {
-    file: "supabase/functions/check-subscription/index.ts",
-    snippet: "amount_cents: session.amount_total ?? 499,",
-  },
-  {
     file: "supabase/functions/_shared/payments/fulfillment.ts",
     snippet: "amount_cents: event.data.amountCents ?? 499,",
   },
@@ -52,14 +48,6 @@ export const BASELINE_PRICE_LITERALS: readonly { file: string; snippet: string }
   {
     file: "supabase/functions/_shared/payments/stripe-adapter.ts",
     snippet: "const amount = options.amountCents ?? 499;",
-  },
-  {
-    file: "supabase/functions/verify-menu-purchase/index.ts",
-    snippet: "amount_cents: session.amount_total ?? 499,",
-  },
-  {
-    file: "supabase/functions/verify-menu-purchase/index.ts",
-    snippet: "amount_cents: session.amount_total ?? 499,",
   },
 ] as const;
 

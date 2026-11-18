@@ -224,7 +224,7 @@ function setup(name: string, fail = false, limiterFailure = false) {
 }
 
 describe("billing endpoint safeguards", () => {
-  for (const endpoint of ["check-subscription", "create-checkout", "verify-menu-purchase"]) {
+  for (const endpoint of ["create-checkout"]) {
     const body =
       endpoint === "create-checkout"
         ? { tier: "home_chef", billingCycle: "monthly" }
@@ -254,7 +254,7 @@ describe("billing endpoint safeguards", () => {
       }
     });
   }
-  for (const endpoint of ["create-checkout", "verify-menu-purchase"] as const) {
+  for (const endpoint of ["create-checkout"] as const) {
     const body =
       endpoint === "create-checkout"
         ? { tier: "home_chef", billingCycle: "monthly" }

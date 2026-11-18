@@ -16,20 +16,11 @@ verify_jwt = false
 [functions.consume-quota]
 verify_jwt = false
 
-[functions.stripe-webhook]
-verify_jwt = false
-
 # Unified payment webhook (Spike A / Phase 0 & Phase 2)
 [functions.payment-webhook]
 verify_jwt = false
 
-[functions.verify-menu-purchase]
-verify_jwt = true
-
 [functions.create-checkout]
-verify_jwt = false
-
-[functions.check-subscription]
 verify_jwt = false
 
 # Weekly cleanup: gateway JWT plus a database-issued single-use code checked in code.
@@ -44,10 +35,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.delete-menu-permanently]
-verify_jwt = true
-
-# Owner-only resume of a scheduled cancellation; the JWT is verified again in code.
-[functions.resume-subscription]
 verify_jwt = true
 
 # Signed-out email-step status lookup; origin allowlist and atomic counters are enforced in code.
