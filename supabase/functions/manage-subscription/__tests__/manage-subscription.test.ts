@@ -489,3 +489,81 @@ Deno.test(
     assertEquals((await res5.json()).code, "subscription_manage_failed");
   }
 );
+
+Deno.test(
+  "BA1: fake client replaying real Stripe 400 rejects PR #81 dual-param resume and accepts PR #83 single-param resume",
+  async () => {
+    const { createStripeRestClient } = await import("../../_shared/payments/stripe/client.ts");
+    const { StripePaymentAdapter } = await import("../../_shared/payments/stripe/adapter.ts");
+    const { ProviderLookupError } = await import("../../_shared/payments/core/errors.ts");
+
+    let currentSub: Record<string, unknown> = {
+      id: "sub_1Ud3ROFuRDRxvkau2fluO6E2",
+      status: "active",
+      cancel_at_period_end: true,
+      cancel_at: 1797579480,
+    };
+    const postedBodies: string[] = [];
+
+    const client = createStripeRestClient({
+      apiKey: "sk_test_fake",
+      fetchFn: async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const body = typeof init?.body === "string" ? init.body : "";
+        if (method === "GET" && url.pathname.startsWith("/v1/subscriptions/")) {
+          return new Response(JSON.stringify(currentSub), { status: 200 });
+        }
+        if (method === "POST" && url.pathname.startsWith("/v1/subscriptions/")) {
+          postedBodies.push(body);
+          const params = new URLSearchParams(body);
+          if (params.has("cancel_at_period_end") && params.has("cancel_at")) {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  message:
+                    "Received both cancel_at_period_end and cancel_at parameters. Please pass in only one.",
+                  type: "invalid_request_error",
+                },
+              }),
+              { status: 400 }
+            );
+          }
+          return new Response(JSON.stringify({ id: currentSub.id, status: "active" }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({}), { status: 200 });
+      },
+    });
+
+    // PR #81 behavior (sending both) fails with the exact real Stripe 400 error
+    let pr81Err: unknown = null;
+    try {
+      await client.updateSubscription("sub_1Ud3ROFuRDRxvkau2fluO6E2", {
+        cancelAtPeriodEnd: false,
+        cancelAt: "",
+      });
+    } catch (e) {
+      pr81Err = e;
+    }
+    assertEquals(pr81Err instanceof ProviderLookupError, true);
+
+    // PR #83 behavior on cancel_at_period_end=true -> sends ONLY cancel_at_period_end=false
+    postedBodies.length = 0;
+    const adapter = new StripePaymentAdapter({ webhookSecret: "whsec_test", apiClient: client });
+    await adapter.manage!.resume("sub_1Ud3ROFuRDRxvkau2fluO6E2");
+    assertEquals(postedBodies, ["cancel_at_period_end=false"]);
+
+    // PR #83 behavior on cancel_at set with cancel_at_period_end=false -> sends ONLY cancel_at=""
+    postedBodies.length = 0;
+    currentSub = {
+      id: "sub_1UckwMFuRDRxvkau9y3ZBYO0",
+      status: "active",
+      cancel_at_period_end: false,
+      cancel_at: 1826452365,
+    };
+    await adapter.manage!.resume("sub_1UckwMFuRDRxvkau9y3ZBYO0");
+    assertEquals(postedBodies, ["cancel_at="]);
+  }
+);
