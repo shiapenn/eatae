@@ -313,6 +313,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           body: {
             action: "portal",
             returnUrl: effectiveReturnUrl,
+            flowType: options?.flowType,
           },
         });
         if (fnError || !data?.url) {

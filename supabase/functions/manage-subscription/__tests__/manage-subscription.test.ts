@@ -223,3 +223,159 @@ Deno.test(
     assertEquals(body.scheduled, true);
   }
 );
+
+Deno.test(
+  "StripeRestClient + StripePaymentAdapter (AX1 & AX4): portal redirect flow_data, resume clears cancel_at, repeated schedule updates in-place, cancel/upgrade/refund release schedule",
+  async () => {
+    const { createStripeRestClient } = await import("../../_shared/payments/stripe/client.ts");
+    const { StripePaymentAdapter } = await import("../../_shared/payments/stripe/adapter.ts");
+
+    const calls: Array<{ method: string; path: string; body: string }> = [];
+    let deleteAttempt = 0;
+
+    const client = createStripeRestClient({
+      apiKey: "sk_test_fake",
+      fetchFn: async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const body = typeof init?.body === "string" ? init.body : "";
+        calls.push({ method, path: url.pathname + url.search, body });
+
+        if (
+          method === "GET" &&
+          url.pathname === "/v1/subscriptions/sub_1" &&
+          url.search.includes("expand")
+        ) {
+          // Simulate existing active schedule on second schedulePlanChange call
+          const hasExisting = calls.some((c) => c.path === "/v1/subscription_schedules");
+          return new Response(
+            JSON.stringify({
+              id: "sub_1",
+              schedule: hasExisting
+                ? {
+                    id: "sub_sched_1",
+                    status: "active",
+                    phases: [
+                      {
+                        start_date: 1700000000,
+                        end_date: 1731536000,
+                        items: [{ price: "price_annual" }],
+                      },
+                    ],
+                  }
+                : null,
+            }),
+            { status: 200 }
+          );
+        }
+        if (method === "GET" && url.pathname === "/v1/subscriptions/sub_1") {
+          return new Response(
+            JSON.stringify({
+              id: "sub_1",
+              schedule: "sub_sched_1",
+              items: { data: [{ id: "si_1" }] },
+            }),
+            { status: 200 }
+          );
+        }
+        if (method === "POST" && url.pathname === "/v1/subscription_schedules") {
+          return new Response(
+            JSON.stringify({
+              id: "sub_sched_1",
+              phases: [
+                {
+                  start_date: 1700000000,
+                  end_date: 1731536000,
+                  items: [{ price: "price_annual" }],
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        if (method === "DELETE" && url.pathname === "/v1/subscriptions/sub_1") {
+          deleteAttempt++;
+          if (deleteAttempt === 1) {
+            return new Response(JSON.stringify({ error: { message: "schedule_attached" } }), {
+              status: 400,
+            });
+          }
+          return new Response(JSON.stringify({ id: "sub_1", status: "canceled" }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({ id: "bps_1", url: "https://billing.stripe.com/session/1" }),
+          { status: 200 }
+        );
+      },
+    });
+
+    const adapter = new StripePaymentAdapter({ webhookSecret: "whsec_test", apiClient: client });
+
+    // 1. Portal subscription_cancel sets flow_data + after_completion redirect
+    const links = await (
+      adapter.manage!.managementLinks as (
+        s: string,
+        c: string,
+        o?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
+      ) => Promise<{ portalUrl?: string }>
+    )("sub_1", "cus_1", {
+      returnUrl: "https://eatae.test/account/billing",
+      flowType: "subscription_cancel",
+    });
+    assertEquals(links.portalUrl, "https://billing.stripe.com/session/1");
+    const portalCall = calls.find((c) => c.path === "/v1/billing_portal/sessions")!;
+    const portalParams = new URLSearchParams(portalCall.body);
+    assertEquals(portalParams.get("flow_data[type]"), "subscription_cancel");
+    assertEquals(portalParams.get("flow_data[subscription_cancel][subscription]"), "sub_1");
+    assertEquals(portalParams.get("flow_data[after_completion][type]"), "redirect");
+    assertEquals(
+      portalParams.get("flow_data[after_completion][redirect][return_url]"),
+      "https://eatae.test/account/billing"
+    );
+
+    // 2. Repeated annual -> monthly creates schedule once, then updates existing schedule
+    await adapter.manage!.changePlan("sub_1", "price_monthly_1", "next_renewal");
+    await adapter.manage!.changePlan("sub_1", "price_monthly_2", "next_renewal");
+    const createSchedCalls = calls.filter(
+      (c) => c.method === "POST" && c.path === "/v1/subscription_schedules"
+    );
+    assertEquals(createSchedCalls.length, 1);
+
+    // 3. Resume releases attached schedule and clears BOTH cancel_at_period_end and cancel_at
+    calls.length = 0;
+    await adapter.manage!.resume("sub_1");
+    assertEquals(
+      calls.some(
+        (c) => c.method === "POST" && c.path === "/v1/subscription_schedules/sub_sched_1/release"
+      ),
+      true
+    );
+    const resumeUpdate = calls.find(
+      (c) => c.method === "POST" && c.path === "/v1/subscriptions/sub_1"
+    )!;
+    const resumeParams = new URLSearchParams(resumeUpdate.body);
+    assertEquals(resumeParams.get("cancel_at_period_end"), "false");
+    assertEquals(resumeParams.get("cancel_at"), "");
+
+    // 4. Upgrade (now_prorated) releases attached schedule first
+    calls.length = 0;
+    await adapter.manage!.changePlan("sub_1", "price_pro_annual", "now_prorated");
+    assertEquals(
+      calls.some(
+        (c) => c.method === "POST" && c.path === "/v1/subscription_schedules/sub_sched_1/release"
+      ),
+      true
+    );
+
+    // 5. Full refund cancelSubscription releases schedule and retries DELETE cleanly
+    calls.length = 0;
+    const canceled = await client.cancelSubscription("sub_1");
+    assertEquals(canceled.status, "canceled");
+    assertEquals(
+      calls.some(
+        (c) => c.method === "POST" && c.path === "/v1/subscription_schedules/sub_sched_1/release"
+      ),
+      true
+    );
+  }
+);

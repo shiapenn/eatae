@@ -147,10 +147,6 @@ describe("Purchased Menus restore flow", () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
   };
-  const restoreButton = () =>
-    Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes(en.purchasedMenus.restore)
-    );
   const clickText = async (text: string) => {
     const scope = document.querySelector('[role="alertdialog"]') ?? container;
     const button = Array.from(scope.querySelectorAll("button")).find(
@@ -215,43 +211,20 @@ describe("Purchased Menus restore flow", () => {
     await act(async () => resolve?.({ data: { receipt_url: null }, error: null }));
     expect(button?.disabled).toBe(false);
   });
-  it("confirmed paid soft deletion moves the row without reload and invalidates library", async () => {
+  it("shows Purchased, access available badge with View menu and Receipt, and no delete button", async () => {
     if (rows[0].saved_menus) rows[0].saved_menus.status = "saved";
-    const invalidate = vi.spyOn(client, "invalidateQueries");
     await render();
-    const trash = container.querySelector<HTMLButtonElement>(
-      `button[aria-label="${en.library.deleteMenu}"]`
-    );
-    expect(trash).not.toBeNull();
-    await act(async () => trash?.click());
-    await clickText(en.library.deleteMenu);
-    expect(
-      client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0].saved_menus?.status
-    ).toBe("deleted");
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["menu-library", "owner"] });
-    expect(mocks.usage).toHaveBeenCalledOnce();
+    expect(container.textContent).toContain(en.purchasedMenus.purchasedAccessStatus);
+    expect(container.textContent).toContain(en.purchasedMenus.viewMenu);
+    expect(container.textContent).toContain(en.purchasedMenus.receipt);
+    expect(container.querySelector(`button[aria-label="${en.library.deleteMenu}"]`)).toBeNull();
   });
-  it("permanent-delete confirmation preserves detached receipt and removes all menu actions", async () => {
-    mocks.invoke.mockImplementation(async (name: string) => {
-      if (name === "delete-menu-permanently") {
-        rows[0].menu_id = null;
-        rows[0].saved_menus = null;
-        return { data: { state: "deleted" }, error: null };
-      }
-      return { data: { receipt_url: null }, error: null };
-    });
+  it("shows Menu deleted badge and omits View menu when the paid menu no longer exists", async () => {
+    rows = [{ ...receipt, menu_id: null, saved_menus: null }];
     await render();
-    await clickText(en.purchasedMenus.deletePermanently);
-    await clickText(en.purchasedMenus.deletePermanently);
-    expect(mocks.invoke).toHaveBeenCalledWith("delete-menu-permanently", {
-      body: { menuId: "menu" },
-    });
-    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({
-      menu_id: null,
-      saved_menus: null,
-      menu_title_snapshot: "Frost on Bough",
-    });
-    expect(restoreButton()).toBeUndefined();
+    expect(container.textContent).toContain(en.purchasedMenus.menuDeleted);
+    expect(container.textContent).not.toContain(en.purchasedMenus.viewMenu);
+    expect(container.textContent).toContain(en.purchasedMenus.receipt);
   });
   it("loads paid owner receipts with one joined query", async () => {
     await render();
@@ -265,72 +238,6 @@ describe("Purchased Menus restore flow", () => {
       "partially_refunded",
       "disputed",
     ]);
-  });
-  it("failed permanent deletion retains the menu and purchase, without usage changes", async () => {
-    mocks.invoke.mockResolvedValue({ data: null, error: new Error("network") });
-    await render();
-    await clickText(en.purchasedMenus.deletePermanently);
-    await clickText(en.purchasedMenus.deletePermanently);
-    expect(client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0]).toMatchObject({
-      menu_id: "menu",
-      saved_menus: { status: "deleted" },
-    });
-    expect(mocks.error).toHaveBeenCalledWith(en.purchasedMenus.permanentDeleteFailed);
-    expect(mocks.usage).not.toHaveBeenCalled();
-  });
-  it("RPC-confirmed restore moves the same item to active without reload and refreshes usage", async () => {
-    mocks.rpc.mockImplementation(async () => {
-      const menu = rows[0].saved_menus;
-      if (menu) {
-        menu.status = "saved";
-        menu.deleted_at = null;
-        menu.purge_at = null;
-      }
-      return { data: { state: "restored", id: "menu" }, error: null };
-    });
-    await render();
-    await act(async () => restoreButton()?.click());
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("restore_saved_menu", { p_menu: "menu" });
-    expect(
-      client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0].saved_menus?.status
-    ).toBe("saved");
-    expect(mocks.usage).toHaveBeenCalledOnce();
-    expect(mocks.success).toHaveBeenCalledWith(
-      en.purchasedMenus.restoreSuccess,
-      expect.objectContaining({
-        action: expect.objectContaining({ label: en.purchasedMenus.viewMenu }),
-      })
-    );
-  });
-  for (const message of [
-    "restore_not_paid",
-    "restore_expired",
-    "menu_not_found",
-    "Failed to fetch",
-  ])
-    it(`${message} retains deleted state and does not refresh usage`, async () => {
-      mocks.rpc.mockResolvedValue({ data: null, error: { message } });
-      await render();
-      await act(async () => restoreButton()?.click());
-      expect(
-        client.getQueryData<PurchasedMenu[]>(["purchased-menus", "owner"])?.[0].saved_menus?.status
-      ).toBe("deleted");
-      expect(mocks.error).toHaveBeenCalledOnce();
-      expect(mocks.usage).not.toHaveBeenCalled();
-    });
-  it("permanently detached receipts cannot call restore", async () => {
-    rows = [{ ...receipt, menu_id: null, saved_menus: null }];
-    await render();
-    expect(restoreButton()).toBeUndefined();
-    expect(mocks.rpc).not.toHaveBeenCalled();
-  });
-  it("expired receipts keep restore disabled", async () => {
-    if (rows[0].saved_menus) rows[0].saved_menus.purge_at = new Date(Date.now() - 1).toISOString();
-    await render();
-    expect(restoreButton()?.disabled).toBe(true);
   });
   const refundText = () => container.querySelector('[data-testid="menu-pass-refund"]')?.textContent;
   it("shows the backend Menu Pass refund result without a refund button", async () => {
@@ -371,19 +278,11 @@ describe("Purchased Menus restore flow", () => {
   const refundedRows = () =>
     Array.from(container.querySelectorAll('[data-testid="refunded-purchase"]'));
   for (const language of ["en", "zh"] as const) {
-    it(`${language}: deletion deadline replaces the locale placeholder`, async () => {
-      mocks.language = language;
-      await render();
-      expect(container.textContent).not.toMatch(/\{\{?date\}\}?/);
-      expect(container.textContent).toContain(
-        language === "zh" ? "永久删除日期：" : "Permanently deleted on "
-      );
-    });
     it(`${language}: empty purchased sections are neutral, not alerts/notices`, async () => {
       mocks.language = language;
       rows = [];
       await render();
-      expect(container.querySelectorAll("[data-empty-state]")).toHaveLength(2);
+      expect(container.querySelectorAll("[data-empty-state]")).toHaveLength(1);
       expect(
         container.querySelector('[data-notification], [role="alert"], [role="status"]')
       ).toBeNull();

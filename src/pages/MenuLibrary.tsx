@@ -238,11 +238,13 @@ export default function MenuLibrary() {
                               </p>
                             )}
                         </div>
-                        <DeleteMenuDialog
-                          paid={purchasedMenuIds.has(menu.id)}
-                          disabled={!purchasesKnown}
-                          onDelete={() => handleDelete(menu.id)}
-                        />
+                        {!purchasedMenuIds.has(menu.id) && (
+                          <DeleteMenuDialog
+                            paid={false}
+                            disabled={!purchasesKnown}
+                            onDelete={() => handleDelete(menu.id)}
+                          />
+                        )}
                       </div>
 
                       {/* Middle: Meta info - Location, Date, Guests, Budget */}

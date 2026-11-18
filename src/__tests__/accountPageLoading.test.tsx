@@ -218,7 +218,7 @@ describe("each page reveals dependent cards together", () => {
       for (const [Page, layout, titleKeys] of [
         [Billing, "billing", ["currentPlanTitle", "usageThisWeek"]],
         [Settings, "settings", ["setPassword"]],
-        [Purchases, "purchases", ["activeTitle", "deletedTitle"]],
+        [Purchases, "purchases", ["activeTitle"]],
         [Library, "library", []],
       ] as const)
         it(`${layout} ${language} ${width}: delayed secondary read cannot stagger cards`, async () => {

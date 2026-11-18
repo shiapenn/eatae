@@ -60,14 +60,7 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                     ? fillCopy(copy.refundPlan, { tier: tierName(record.tier), cycle })
                     : tierName(record.tier)}
                 </h3>
-                <Badge
-                  variant={record.status === "subscribed" ? "secondary" : "outline"}
-                  className={
-                    record.status === "subscribed"
-                      ? "shrink-0"
-                      : "shrink-0 border-stone/20 text-stone"
-                  }
-                >
+                <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
                   {statusLabel}
                 </Badge>
               </div>

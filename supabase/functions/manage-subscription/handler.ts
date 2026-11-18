@@ -210,10 +210,26 @@ export async function handleManageSubscription(
     if (!sub.providerCustomerId) {
       return errorJson(409, "provider_customer_missing", corsHeaders, { action });
     }
-    const links = await adapter.manage.managementLinks(
-      sub.providerSubscriptionId,
-      sub.providerCustomerId
-    );
+    const rawReturnUrl = typeof body.returnUrl === "string" ? body.returnUrl.trim() : "";
+    const safeReturnUrl = /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(
+      rawReturnUrl
+    )
+      ? rawReturnUrl
+      : undefined;
+    const flowType =
+      body.flowType === "subscription_cancel" || body.flowType === "subscription_update"
+        ? body.flowType
+        : undefined;
+    const links = await (
+      adapter.manage.managementLinks as (
+        subId: string,
+        customerId: string,
+        options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
+      ) => Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }>
+    )(sub.providerSubscriptionId, sub.providerCustomerId, {
+      returnUrl: safeReturnUrl,
+      flowType,
+    });
     if (!links.portalUrl) {
       return errorJson(502, "portal_url_unavailable", corsHeaders, { action });
     }
