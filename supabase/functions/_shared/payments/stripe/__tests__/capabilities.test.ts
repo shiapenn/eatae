@@ -228,7 +228,7 @@ Deno.test(
 
     assertEquals(calls[0], 'update:sub_1:{"cancelAtPeriodEnd":true}');
     assertEquals(calls[1], "delete:sub_1");
-    assertEquals(calls[2], 'update:sub_1:{"cancelAtPeriodEnd":false}');
+    assertEquals(calls[2], 'update:sub_1:{"cancelAtPeriodEnd":false,"cancelAt":""}');
     assertStringIncludes(calls[3], '"prorationBehavior":"always_invoice"');
     assertStringIncludes(calls[4], '"prorationBehavior":"none"');
     assertEquals(links.portalUrl, "https://billing.stripe.com/p/session/bps_test_123");
