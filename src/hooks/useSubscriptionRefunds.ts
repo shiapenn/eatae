@@ -19,7 +19,6 @@ interface SubscriptionPaymentRow {
   created_at: string;
   refunded_at: string | null;
   receipt_url: string | null;
-  metadata: Record<string, unknown> | null;
 }
 
 interface BillingSubMeta {
@@ -28,8 +27,6 @@ interface BillingSubMeta {
   billing_cycle: string | null;
   status: string;
 }
-
-const ACTIVE_SUB_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export const subscriptionRefundsOptions = (userId: string | undefined) =>
   pageQueryOptions(["subscription-refunds", userId], async () => {
@@ -48,34 +45,44 @@ export const subscriptionRefundsOptions = (userId: string | undefined) =>
         .eq("user_id", userId),
     ]);
     if (paymentsRes.error) throw paymentsRes.error;
+    if (subsRes.error) throw subsRes.error;
     const subMap = new Map<string, BillingSubMeta>();
     for (const row of (subsRes.data ?? []) as BillingSubMeta[]) {
       if (row.provider_subscription_id) {
         subMap.set(row.provider_subscription_id, row);
       }
     }
-    return ((paymentsRes.data ?? []) as SubscriptionPaymentRow[]).map((row) => {
+    const rows = (paymentsRes.data ?? []) as SubscriptionPaymentRow[];
+    // Earliest non-zero payment per subscription (or overall if no sub id) gets "Subscribed".
+    const earliestBySub = new Map<string, string>();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      const key = r.provider_subscription_id || r.id;
+      if (r.amount_cents > 0 && !earliestBySub.has(key)) {
+        earliestBySub.set(key, r.id);
+      }
+    }
+    return rows.map((row) => {
       const sub = row.provider_subscription_id
         ? subMap.get(row.provider_subscription_id)
         : undefined;
-      const meta = row.metadata ?? {};
-      const tier = sub?.tier ?? (typeof meta.tier === "string" ? meta.tier : null);
-      const billingCycle =
-        sub?.billing_cycle ?? (typeof meta.billing_cycle === "string" ? meta.billing_cycle : null);
       const isRefunded = row.status === "refunded" || row.status === "partially_refunded";
+      const subKey = row.provider_subscription_id || row.id;
       const status: SubscriptionRefundRecord["status"] = isRefunded
         ? (row.status as "refunded" | "partially_refunded")
         : row.status === "disputed"
           ? "disputed"
-          : sub && ACTIVE_SUB_STATUSES.has(sub.status)
-            ? "subscribed"
-            : "paid";
+          : row.amount_cents === 0
+            ? "plan_change"
+            : earliestBySub.get(subKey) === row.id
+              ? "subscribed"
+              : "paid";
       return {
         payment_id: row.id,
         charge_id: row.provider_payment_ref || row.id,
         stripe_subscription_id: row.provider_subscription_id || "",
-        tier,
-        billing_cycle: billingCycle,
+        tier: sub?.tier ?? null,
+        billing_cycle: sub?.billing_cycle ?? null,
         amount_paid_cents: row.amount_cents,
         amount_refunded_cents: row.refunded_amount_cents ?? 0,
         currency: row.currency,

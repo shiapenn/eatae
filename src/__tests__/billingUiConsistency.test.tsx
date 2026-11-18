@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
 import { USAGE_LIMITS } from "@/config/usageLimits";
-import { getAnnualSavings, getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
+import { getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
 import { fillCopy, formatDate, formatMoney } from "@/lib/localeFormat";
 import CheckoutReturn from "@/pages/CheckoutReturn";
 
@@ -267,24 +267,15 @@ describe("rendered copy comes from locale + plan data", () => {
                 refund: null,
                 refundStatus: "ready",
                 onConfirmCancel: async () => {},
-                onSwitchToMonthly: () => {},
               })
             )
           )
         );
         const text = document.body.textContent ?? "";
         const tierName = tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
-        const config = getTierConfig(tier);
         expect(text).toContain(fillCopy(t.cancellation.dialogTitle, { tier: tierName }));
         expect(text).toContain(formatDate(END, language, "long")!);
         expect(text).toContain(String(USAGE_LIMITS[tier].weeklyMenuLimit));
-        expect(text).toContain(
-          formatMoney(
-            getAnnualSavings(config.monthlyPrice, config.annualPrice),
-            PLAN_PRICE_CURRENCY,
-            language
-          )
-        );
         expect(text).not.toMatch(/\{\w+\}/);
         expect(text).not.toContain("$25");
         if (language === "zh") expect(text).not.toMatch(/Cancel|You'll keep/);

@@ -15,19 +15,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Subscription,
-  getAnnualSavings,
-  getTierConfig,
-  planLimitValues,
-  PLAN_PRICE_CURRENCY,
-} from "@/types/subscription";
+import { Subscription, planLimitValues } from "@/types/subscription";
 import { Check, X, AlertTriangle, Loader2 } from "lucide-react";
 import { Notification } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { REFUND_WINDOW_DAYS, type SubscriptionRefundEligibility } from "@/lib/refundEligibility";
-import { fillCopy, formatDate, formatMoney, renderCopy } from "@/lib/localeFormat";
+import { fillCopy, formatDate, renderCopy } from "@/lib/localeFormat";
 import { RefundRequestNote } from "./RefundRequestNote";
 
 interface CancellationModalProps {
@@ -38,7 +32,6 @@ interface CancellationModalProps {
   refund: SubscriptionRefundEligibility | null;
   refundStatus: "loading" | "ready" | "error";
   onConfirmCancel: () => Promise<void>;
-  onSwitchToMonthly?: () => void;
 }
 
 export function CancellationModal({
@@ -48,7 +41,6 @@ export function CancellationModal({
   refund,
   refundStatus,
   onConfirmCancel,
-  onSwitchToMonthly,
 }: CancellationModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const { t, language } = useLanguage();
@@ -75,7 +67,6 @@ export function CancellationModal({
   // Access end date (locale-formatted) and plan copy filled from plan data, never literals.
   const accessEndDate =
     formatDate(subscription.currentPeriodEnd, language, "long") ?? copy.endOfPeriod;
-  const isAnnual = subscription.billingCycle === "annual";
   const tierName =
     subscription.tier === "home_chef" ? t.pricing.tiers.homeChef : t.pricing.tiers.proHost;
   const limitValues = planLimitValues(subscription.tier);
@@ -90,12 +81,6 @@ export function CancellationModal({
           plan: t.pricing.tiers.free,
           ...planLimitValues("free"),
         });
-  const tierConfig = getTierConfig(subscription.tier);
-  const annualSavings = formatMoney(
-    getAnnualSavings(tierConfig.monthlyPrice, tierConfig.annualPrice),
-    PLAN_PRICE_CURRENCY,
-    language
-  );
 
   const handleCancel = async () => {
     setIsProcessing(true);
@@ -179,24 +164,6 @@ export function CancellationModal({
             )}
             <RefundRequestNote />
           </div>
-
-          {/* Annual subscriber retention nudge */}
-          {isAnnual && onSwitchToMonthly && (
-            <Notification
-              variant="info"
-              actions={
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-foreground hover:text-foreground/80 active:text-foreground/70 underline"
-                  onClick={onSwitchToMonthly}
-                >
-                  {copy.switchToMonthly} →
-                </Button>
-              }
-            >
-              {fillCopy(copy.annualSavingsNudge, { savings: annualSavings })}
-            </Notification>
-          )}
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">

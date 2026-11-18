@@ -218,14 +218,30 @@ export default function AccountBilling() {
     }
 
     if (subscriptionId) {
-      markPortal("update");
-      await openCustomerPortal(window.location.origin + "/account/billing", {
+      setSyncing(true);
+      const result = await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_update",
         subscriptionId,
         tier,
         billingCycle,
         isIntervalDowngrade,
       });
+      if (!result.ok) {
+        setSyncing(false);
+        return;
+      }
+      if (result.scheduled) {
+        await Promise.all([checkSubscription(), refreshUsage(), reloadRefunds()]);
+        setSyncing(false);
+        return;
+      }
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        const [status] = await Promise.all([checkSubscription(), refreshUsage(), reloadRefunds()]);
+        if (status?.tier === tier && status?.billingCycle === billingCycle) break;
+        await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+      }
+      setSyncing(false);
     } else {
       await createCheckout(tier as Exclude<SubscriptionTier, "free">, billingCycle);
     }
@@ -466,6 +482,22 @@ export default function AccountBilling() {
                           {statusLine}
                         </p>
                       )}
+                      {!syncing &&
+                        display.state === "renewing" &&
+                        stripeStatus?.scheduledChange && (
+                          <p
+                            data-testid="scheduled-change"
+                            className="text-sm text-muted-foreground"
+                          >
+                            {fillCopy(t.billing.scheduledCycleChange, {
+                              cycle:
+                                stripeStatus.scheduledChange.billingCycle === "annual"
+                                  ? t.billing.cycleAnnual
+                                  : t.billing.cycleMonthly,
+                              date: formatDate(stripeStatus.scheduledChange.effectiveAt) ?? "",
+                            })}
+                          </p>
+                        )}
                       <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
                     </div>
 
@@ -592,10 +624,6 @@ export default function AccountBilling() {
               refundEligibility.isError ? "error" : refundEligibility.data ? "ready" : "loading"
             }
             onConfirmCancel={handleCancelSubscription}
-            onSwitchToMonthly={() => {
-              setShowCancelModal(false);
-              setShowChangePlanModal(true);
-            }}
           />
         )}
       </PageDataBoundary>

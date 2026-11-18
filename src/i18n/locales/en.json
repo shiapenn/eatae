@@ -161,7 +161,9 @@
     "cycleAnnual": "Annual",
     "subscriptionSubscribedStatus": "Subscribed",
     "subscriptionPaidStatus": "Paid",
+    "subscriptionPlanChangeStatus": "Plan change",
     "subscriptionPaidAmount": "Paid {paid}",
+    "scheduledCycleChange": "Switches to {cycle} on {date}",
     "refundAmount": "Refunded {refunded} of {paid}",
     "refundPaidOn": "Paid on {date}",
     "refundedOn": "Refunded on {date}",
@@ -934,9 +936,7 @@
     "proHostBenefits": "{{menus}} generations/week, Unlimited saved menus, and {{pdfs}} clean PDFs/week",
     "afterThatFreePlan": "After that, your account switches to {{plan}} ({{menus}} generations/week, no PDF exports, unlimited saved menus).",
     "afterThatUnlessDifferent": "After that, you'll move to the Free Plan unless you choose a different tier.",
-    "allDataRemains": "All your saved menus and history will remain available.",
-    "annualSavingsNudge": "You're saving {{savings}}/year. Want to switch to monthly instead of canceling?",
-    "switchToMonthly": "Switch to monthly"
+    "allDataRemains": "All your saved menus and history will remain available."
   },
   "common": {
     "language": "Language",

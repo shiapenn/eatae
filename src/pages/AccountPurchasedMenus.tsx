@@ -253,16 +253,9 @@ export default function AccountPurchasedMenus() {
               {copy.deleted}
             </Badge>
           ) : (
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="secondary" className="shrink-0">
-                {copy.purchasedAccessStatus}
-              </Badge>
-              <DeleteMenuDialog
-                paid
-                disabled={Boolean(deletingId || restoringId)}
-                onDelete={() => remove(row, false)}
-              />
-            </div>
+            <Badge variant="outline" className="shrink-0 border-stone/20 text-stone">
+              {copy.purchasedAccessStatus}
+            </Badge>
           )}
         </div>
         {refundLine(row.id) && (
@@ -325,6 +318,13 @@ export default function AccountPurchasedMenus() {
               </Button>
             ))}
           <PurchaseReceiptLink purchaseId={row.id} />
+          {!isDeleted && (
+            <DeleteMenuDialog
+              paid
+              disabled={Boolean(deletingId || restoringId)}
+              onDelete={() => remove(row, false)}
+            />
+          )}
         </div>
       </div>
     );

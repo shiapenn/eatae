@@ -6,12 +6,19 @@ export const GET_BILLING_STATUS_VERSION = "2026-11-15-p2-wp04b-v1";
 
 export interface BillingSubscriptionSnapshot {
   provider: string;
+  providerSubscriptionId?: string | null;
   tier: string;
   billingCycle: string | null;
   status: string;
   cancelAtPeriodEnd: boolean;
   canceledAt: string | null;
   currentPeriodEnd: string | null;
+}
+
+export interface ScheduledChangeSnapshot {
+  tier: string;
+  billingCycle: string;
+  effectiveAt: string;
 }
 
 export interface ActiveEntitlementSnapshot {
@@ -27,6 +34,9 @@ export interface GetBillingStatusDeps {
     livemode: boolean
   ) => Promise<BillingSubscriptionSnapshot | null>;
   findActiveSubscriptionEntitlement: (userId: string) => Promise<ActiveEntitlementSnapshot | null>;
+  findScheduledChange?: (
+    sub: BillingSubscriptionSnapshot
+  ) => Promise<ScheduledChangeSnapshot | null>;
   logger?: {
     error?: (msg: string, meta?: Record<string, unknown>) => void;
   };
@@ -119,6 +129,11 @@ export async function handleGetBillingStatus(
     display.state === "cancel_scheduled" ||
     display.state === "past_due";
 
+  let scheduledChange: ScheduledChangeSnapshot | null = null;
+  if (subscribed && sub?.providerSubscriptionId && deps.findScheduledChange) {
+    scheduledChange = await deps.findScheduledChange(sub).catch(() => null);
+  }
+
   return jsonResponse(
     200,
     {
@@ -129,6 +144,13 @@ export async function handleGetBillingStatus(
       status: sub?.status ?? (entitlement ? "active" : "free"),
       cancel_at_period_end: sub?.cancelAtPeriodEnd ?? false,
       current_period_end: sub?.currentPeriodEnd ?? entitlement?.endsAt ?? null,
+      scheduled_change: scheduledChange
+        ? {
+            tier: scheduledChange.tier,
+            billing_cycle: scheduledChange.billingCycle,
+            effective_at: scheduledChange.effectiveAt,
+          }
+        : null,
       display_state: display,
       version: GET_BILLING_STATUS_VERSION,
     },

@@ -161,7 +161,9 @@
     "cycleAnnual": "按年",
     "subscriptionSubscribedStatus": "已订阅",
     "subscriptionPaidStatus": "已付款",
+    "subscriptionPlanChangeStatus": "方案变更",
     "subscriptionPaidAmount": "已付款 {paid}",
+    "scheduledCycleChange": "将于 {date} 切换为{cycle}",
     "refundAmount": "已退款 {refunded}（共 {paid}）",
     "refundPaidOn": "付款日期：{date}",
     "refundedOn": "退款日期：{date}",
@@ -934,9 +936,7 @@
     "proHostBenefits": "每周 {{menus}} 次生成、保存菜单不限量和每周 {{pdfs}} 个无水印 PDF",
     "afterThatFreePlan": "之后，您的账户将切换到{{plan}}（每周 {{menus}} 次菜单生成、无 PDF 导出、保存菜单不限量）。",
     "afterThatUnlessDifferent": "之后，您将转为免费计划，除非您选择其他套餐。",
-    "allDataRemains": "您所有保存的菜单和历史记录将保留。",
-    "annualSavingsNudge": "您每年节省 {{savings}}。想要切换到月付而不是取消吗？",
-    "switchToMonthly": "切换到月付"
+    "allDataRemains": "您所有保存的菜单和历史记录将保留。"
   },
   "common": {
     "language": "语言",

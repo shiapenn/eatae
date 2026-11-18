@@ -43,9 +43,11 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
             Boolean(record.refunded_at);
           const statusLabel = isRefunded
             ? copy.refundStatus
-            : record.status === "subscribed"
-              ? copy.subscriptionSubscribedStatus
-              : copy.subscriptionPaidStatus;
+            : record.status === "plan_change"
+              ? copy.subscriptionPlanChangeStatus
+              : record.status === "subscribed"
+                ? copy.subscriptionSubscribedStatus
+                : copy.subscriptionPaidStatus;
           return (
             <div
               key={record.payment_id ?? record.charge_id}
