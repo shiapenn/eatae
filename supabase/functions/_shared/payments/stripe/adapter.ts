@@ -125,8 +125,17 @@ export class StripePaymentAdapter implements PaymentAdapter {
         resume: (subId) => this.resumeSubscriptionInternal(apiClient, subId),
         changePlan: (subId, newProviderPriceId, timing) =>
           this.changePlanInternal(apiClient, subId, newProviderPriceId, timing),
-        managementLinks: (subId, customerId) =>
-          this.managementLinksInternal(apiClient, subId, customerId),
+        managementLinks: ((
+          subId: string,
+          customerId: string,
+          options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
+        ) =>
+          this.managementLinksInternal(
+            apiClient,
+            subId,
+            customerId,
+            options
+          )) as ManageCapability["managementLinks"],
       };
       this.refund = {
         refund: (paymentRef, amountCents, reason) =>
@@ -569,8 +578,9 @@ export class StripePaymentAdapter implements PaymentAdapter {
       currentPeriodStart,
       currentPeriodEnd,
       cancelAtPeriodEnd: obj.cancel_at_period_end === true,
+      cancelAt: isoFromUnix(obj.cancel_at),
       canceledAt: isoFromUnix(obj.canceled_at),
-    };
+    } as NormalizedSubscriptionDetails;
   }
 
   private async createCheckoutInternal(
@@ -660,9 +670,27 @@ export class StripePaymentAdapter implements PaymentAdapter {
       throw new ValidationError(`Invalid cancel mode: ${String(mode)}`, "mode");
     }
     if (mode === "period_end") {
+      await this.releaseAttachedSchedule(apiClient, id);
       await apiClient.updateSubscription(id, { cancelAtPeriodEnd: true });
     } else {
       await apiClient.cancelSubscription(id);
+    }
+  }
+
+  private async releaseAttachedSchedule(apiClient: StripeApiClient, subId: string): Promise<void> {
+    if (!apiClient.releaseSubscriptionSchedule) return;
+    const sub = await apiClient.retrieveSubscription(subId);
+    const rawSchedule = sub?.schedule;
+    const scheduleId =
+      typeof rawSchedule === "string"
+        ? rawSchedule
+        : rawSchedule &&
+            typeof rawSchedule === "object" &&
+            typeof (rawSchedule as { id?: unknown }).id === "string"
+          ? (rawSchedule as { id: string }).id
+          : null;
+    if (scheduleId) {
+      await apiClient.releaseSubscriptionSchedule(scheduleId);
     }
   }
 
@@ -671,7 +699,8 @@ export class StripePaymentAdapter implements PaymentAdapter {
     subId: string
   ): Promise<void> {
     const id = requireNonEmptyString(subId, "subId");
-    await apiClient.updateSubscription(id, { cancelAtPeriodEnd: false });
+    await this.releaseAttachedSchedule(apiClient, id);
+    await apiClient.updateSubscription(id, { cancelAtPeriodEnd: false, cancelAt: "" });
   }
 
   private async changePlanInternal(
@@ -689,6 +718,10 @@ export class StripePaymentAdapter implements PaymentAdapter {
     if (timing === "next_renewal" && apiClient.schedulePlanChange) {
       await apiClient.schedulePlanChange(id, priceId);
       return;
+    }
+
+    if (timing === "now_prorated") {
+      await this.releaseAttachedSchedule(apiClient, id);
     }
 
     const sub = await apiClient.retrieveSubscription(id);
@@ -710,11 +743,17 @@ export class StripePaymentAdapter implements PaymentAdapter {
   private async managementLinksInternal(
     apiClient: StripeApiClient,
     subId: string,
-    customerId: string
+    customerId: string,
+    options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
   ): Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }> {
-    requireNonEmptyString(subId, "subId");
+    const id = requireNonEmptyString(subId, "subId");
     const cust = requireNonEmptyString(customerId, "customerId");
-    const session = await apiClient.createBillingPortalSession({ customer: cust });
+    const session = await apiClient.createBillingPortalSession({
+      customer: cust,
+      returnUrl: options?.returnUrl,
+      subId: id,
+      flowType: options?.flowType,
+    });
     if (!session.url) {
       throw new ProviderLookupError("Stripe billing portal session did not return a URL");
     }

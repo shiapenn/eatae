@@ -28,10 +28,13 @@ export interface StripeApiClient {
     params: StripeCheckoutSessionCreateParams
   ): Promise<{ id: string; url: string | null }>;
   retrieveSubscription(subId: string): Promise<Record<string, unknown> | null>;
+  retrieveSubscriptionWithSchedule?(subId: string): Promise<Record<string, unknown> | null>;
+  releaseSubscriptionSchedule?(scheduleId: string): Promise<void>;
   updateSubscription(
     subId: string,
     params: {
       cancelAtPeriodEnd?: boolean;
+      cancelAt?: string;
       items?: Array<{ id: string; price: string }>;
       prorationBehavior?: "always_invoice" | "none" | "create_prorations";
     }
@@ -47,6 +50,8 @@ export interface StripeApiClient {
   createBillingPortalSession(params: {
     customer: string;
     returnUrl?: string;
+    subId?: string;
+    flowType?: "subscription_cancel" | "subscription_update";
   }): Promise<{ url: string }>;
   createRefund(params: {
     paymentIntent: string;
@@ -183,10 +188,30 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       return request("GET", `/subscriptions/${encodeURIComponent(subId)}`, undefined, true);
     },
 
+    async retrieveSubscriptionWithSchedule(subId) {
+      return request(
+        "GET",
+        `/subscriptions/${encodeURIComponent(subId)}?expand[]=schedule`,
+        undefined,
+        true
+      );
+    },
+
+    async releaseSubscriptionSchedule(scheduleId) {
+      await request(
+        "POST",
+        `/subscription_schedules/${encodeURIComponent(scheduleId)}/release`,
+        new URLSearchParams()
+      );
+    },
+
     async updateSubscription(subId, params) {
       const form = new URLSearchParams();
       if (params.cancelAtPeriodEnd !== undefined) {
         form.append("cancel_at_period_end", String(params.cancelAtPeriodEnd));
+      }
+      if (params.cancelAt !== undefined) {
+        form.append("cancel_at", params.cancelAt);
       }
       if (params.prorationBehavior) {
         form.append("proration_behavior", params.prorationBehavior);
@@ -207,24 +232,76 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       if (opts?.invoiceNow !== undefined) qs.set("invoice_now", String(opts.invoiceNow));
       const query = qs.toString();
       const path = `/subscriptions/${encodeURIComponent(subId)}${query ? `?${query}` : ""}`;
-      const data = await request("DELETE", path, undefined, true, opts?.idempotencyKey);
-      return data ?? { id: subId, status: "canceled" };
+      try {
+        const data = await request("DELETE", path, undefined, true, opts?.idempotencyKey);
+        return data ?? { id: subId, status: "canceled" };
+      } catch (err) {
+        // If a subscription schedule prevented direct cancellation, release it and retry DELETE.
+        const existing = await request(
+          "GET",
+          `/subscriptions/${encodeURIComponent(subId)}`,
+          undefined,
+          true
+        );
+        const rawSchedule = existing?.schedule;
+        const scheduleId =
+          typeof rawSchedule === "string"
+            ? rawSchedule
+            : rawSchedule &&
+                typeof rawSchedule === "object" &&
+                typeof (rawSchedule as { id?: unknown }).id === "string"
+              ? (rawSchedule as { id: string }).id
+              : null;
+        if (!scheduleId) throw err;
+        await request(
+          "POST",
+          `/subscription_schedules/${encodeURIComponent(scheduleId)}/release`,
+          new URLSearchParams(),
+          true
+        );
+        const retryData = await request("DELETE", path, undefined, true, opts?.idempotencyKey);
+        return retryData ?? { id: subId, status: "canceled" };
+      }
     },
 
     async schedulePlanChange(subId, newPriceId) {
-      const createForm = new URLSearchParams();
-      createForm.append("from_subscription", subId);
-      const created = await request("POST", "/subscription_schedules", createForm);
-      const scheduleId = typeof created?.id === "string" ? created.id : "";
-      const phases = Array.isArray(created?.phases)
-        ? (created.phases as Array<Record<string, unknown>>)
+      const existingSub = await request(
+        "GET",
+        `/subscriptions/${encodeURIComponent(subId)}?expand[]=schedule`,
+        undefined,
+        true
+      );
+      const existingSched = existingSub?.schedule as
+        Record<string, unknown> | string | null | undefined;
+      let scheduleObj: Record<string, unknown> | null = null;
+      if (
+        existingSched &&
+        typeof existingSched === "object" &&
+        (existingSched.status === "active" || existingSched.status === "not_started")
+      ) {
+        scheduleObj = existingSched;
+      } else {
+        const createForm = new URLSearchParams();
+        createForm.append("from_subscription", subId);
+        scheduleObj = await request("POST", "/subscription_schedules", createForm);
+      }
+      const scheduleId = typeof scheduleObj?.id === "string" ? scheduleObj.id : "";
+      const phases = Array.isArray(scheduleObj?.phases)
+        ? (scheduleObj.phases as Array<Record<string, unknown>>)
         : [];
       const phase0 = phases[0];
       const phase0Items = Array.isArray(phase0?.items)
         ? (phase0.items as Array<Record<string, unknown>>)
         : [];
+      const rawPhase0Price = phase0Items[0]?.price;
       const currentPrice =
-        typeof phase0Items[0]?.price === "string" ? (phase0Items[0].price as string) : "";
+        typeof rawPhase0Price === "string"
+          ? rawPhase0Price
+          : rawPhase0Price &&
+              typeof rawPhase0Price === "object" &&
+              typeof (rawPhase0Price as { id?: unknown }).id === "string"
+            ? (rawPhase0Price as { id: string }).id
+            : "";
       const startDate = typeof phase0?.start_date === "number" ? phase0.start_date : null;
       const endDate = typeof phase0?.end_date === "number" ? phase0.end_date : null;
       if (!scheduleId || !currentPrice || startDate === null || endDate === null) {
@@ -256,6 +333,14 @@ export function createStripeRestClient(options: StripeRestClientOptions): Stripe
       const form = new URLSearchParams();
       form.append("customer", params.customer);
       appendFormValue(form, "return_url", params.returnUrl);
+      if (params.flowType && params.subId) {
+        form.append("flow_data[type]", params.flowType);
+        form.append(`flow_data[${params.flowType}][subscription]`, params.subId);
+        if (params.returnUrl) {
+          form.append("flow_data[after_completion][type]", "redirect");
+          form.append("flow_data[after_completion][redirect][return_url]", params.returnUrl);
+        }
+      }
       const data = await request("POST", "/billing_portal/sessions", form);
       const url = typeof data?.url === "string" ? data.url : "";
       if (!url) {

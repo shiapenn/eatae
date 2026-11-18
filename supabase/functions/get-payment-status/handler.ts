@@ -24,6 +24,10 @@ export interface GetPaymentStatusDeps {
     paymentId: string,
     userId: string
   ) => Promise<PaymentStatusRecord | null>;
+  findPaymentBySessionForUser?: (
+    sessionId: string,
+    userId: string
+  ) => Promise<PaymentStatusRecord | null>;
   logger?: {
     error: (msg: string, meta?: Record<string, unknown>) => void;
   };
@@ -40,28 +44,33 @@ function jsonResponse(
   });
 }
 
-async function extractPaymentId(req: Request): Promise<string | null> {
+async function extractLookupIds(
+  req: Request
+): Promise<{ paymentId: string | null; sessionId: string | null }> {
   const url = new URL(req.url);
-  const fromQuery = url.searchParams.get("payment_id") ?? url.searchParams.get("paymentId");
-  if (fromQuery && fromQuery.trim().length > 0) {
-    return fromQuery.trim();
-  }
+  const qPayment = url.searchParams.get("payment_id") ?? url.searchParams.get("paymentId");
+  const qSession = url.searchParams.get("session_id") ?? url.searchParams.get("sessionId");
+  let paymentId = qPayment && qPayment.trim().length > 0 ? qPayment.trim() : null;
+  let sessionId = qSession && qSession.trim().length > 0 ? qSession.trim() : null;
   if (req.method === "POST") {
     try {
       const body = await req.json();
       if (body && typeof body === "object" && !Array.isArray(body)) {
-        const raw =
-          (body as Record<string, unknown>).paymentId ??
-          (body as Record<string, unknown>).payment_id;
-        if (typeof raw === "string" && raw.trim().length > 0) {
-          return raw.trim();
+        const rec = body as Record<string, unknown>;
+        const rawP = rec.paymentId ?? rec.payment_id;
+        if (!paymentId && typeof rawP === "string" && rawP.trim().length > 0) {
+          paymentId = rawP.trim();
+        }
+        const rawS = rec.sessionId ?? rec.session_id;
+        if (!sessionId && typeof rawS === "string" && rawS.trim().length > 0) {
+          sessionId = rawS.trim();
         }
       }
     } catch {
-      return null;
+      return { paymentId, sessionId };
     }
   }
-  return null;
+  return { paymentId, sessionId };
 }
 
 export async function handleGetPaymentStatus(
@@ -89,8 +98,10 @@ export async function handleGetPaymentStatus(
     );
   }
 
-  const paymentId = await extractPaymentId(req);
-  if (!paymentId || !UUID_RE.test(paymentId)) {
+  const { paymentId, sessionId } = await extractLookupIds(req);
+  const validPaymentId = Boolean(paymentId && UUID_RE.test(paymentId));
+  const validSessionId = Boolean(sessionId && sessionId.length <= 255);
+  if (!validPaymentId && (!validSessionId || !deps.findPaymentBySessionForUser)) {
     return jsonResponse(
       400,
       { code: "invalid_payment_id", version: GET_PAYMENT_STATUS_VERSION },
@@ -100,10 +111,12 @@ export async function handleGetPaymentStatus(
 
   let payment: PaymentStatusRecord | null;
   try {
-    payment = await deps.findPaymentByIdForUser(paymentId, userId);
+    payment = validPaymentId
+      ? await deps.findPaymentByIdForUser(paymentId!, userId)
+      : await deps.findPaymentBySessionForUser!(sessionId!, userId);
   } catch {
     const reference = failureReference("get-payment-status", "lookup_failed");
-    deps.logger?.error("payment_status_lookup_failed", { reference, paymentId });
+    deps.logger?.error("payment_status_lookup_failed", { reference, paymentId, sessionId });
     return jsonResponse(
       503,
       { code: "payment_status_unavailable", reference, version: GET_PAYMENT_STATUS_VERSION },

@@ -70,3 +70,38 @@ Deno.test("get-payment-status (negative): non-owned or missing payment returns 4
   assertEquals(res.status, 404);
   assertEquals((await res.json()).code, "payment_not_found");
 });
+
+Deno.test(
+  "get-payment-status (AX5): resolves payment by session_id when payment_id is omitted",
+  async () => {
+    const req = new Request("https://edge.example/get-payment-status", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-jwt", "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: "cs_test_ax5_123" }),
+    });
+    const res = await handleGetPaymentStatus(
+      req,
+      makeDeps({
+        findPaymentBySessionForUser: async (sessionId, userId) =>
+          sessionId === "cs_test_ax5_123" && userId === USER_ID
+            ? {
+                id: PAYMENT_ID,
+                userId: USER_ID,
+                provider: "stripe",
+                kind: "menu_pass",
+                status: "paid",
+                amountCents: 499,
+                currency: "USD",
+                menuId: "22222222-2222-4222-8222-222222222222",
+                paidAt: "2026-11-18T00:00:00Z",
+                receiptUrl: "https://pay.stripe.com/receipts/test",
+              }
+            : null,
+      })
+    );
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.paymentId, PAYMENT_ID);
+    assertEquals(body.status, "paid");
+  }
+);

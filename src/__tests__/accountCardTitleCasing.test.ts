@@ -18,8 +18,6 @@ const TITLES = (t: typeof en) => [
   t.billing.usageThisWeek,
   t.billing.refundRecordTitle,
   t.purchasedMenus.activeTitle,
-  t.purchasedMenus.deletedTitle,
-  t.purchasedMenus.refundedTitle,
   t.account.setPassword,
   t.deleteAccount.title,
 ];

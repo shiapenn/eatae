@@ -240,7 +240,7 @@
   },
   "purchasedMenus": {
     "activeTitle": "Purchase records",
-    "deletedTitle": "Recently deleted",
+    "menuDeleted": "Menu deleted",
     "purchasedAccessStatus": "Purchased, access available",
     "activeEmpty": "No active purchased menus yet.",
     "deletedEmpty": "No deleted purchased menus.",

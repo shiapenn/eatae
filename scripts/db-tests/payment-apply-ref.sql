@@ -374,4 +374,43 @@ SELECT t.ok(
   'AV5: partial refund with amountCents=499 and refundedAmountCents=200 persists refunded_amount_cents=200 and revokes entitlement'
 );
 
+-- 10. AX1: real Stripe 2025-12-15.clover portal cancel event (cancel_at set, cancel_at_period_end=false, canceled_at set)
+INSERT INTO public.payment_events(
+  id, provider, provider_event_id, livemode, status, raw, normalized
+) VALUES (
+  'd2000000-0000-4000-8000-000000000013'::uuid,
+  'stripe', 'evt_ax1_cancel_at_01', false, 'received',
+  jsonb_build_object(
+    'data', jsonb_build_object(
+      'object', jsonb_build_object(
+        'id', 'sub_1UckwMFuRDRxvkau9y3ZBYO0',
+        'cancel_at', 1826452365,
+        'cancel_at_period_end', false,
+        'canceled_at', 1794976713
+      )
+    )
+  ),
+  jsonb_build_object(
+    'type', 'subscription.updated',
+    'userId', :u1::text,
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_1UckwMFuRDRxvkau9y3ZBYO0',
+      'providerPriceId', 'price_hc_annual_test',
+      'status', 'active',
+      'currentPeriodStart', '2026-11-17T11:52:45.000Z',
+      'currentPeriodEnd', '2027-11-17T11:52:45.000Z',
+      'cancelAtPeriodEnd', false,
+      'cancelAt', '2027-11-17T11:52:45.000Z',
+      'canceledAt', '2026-11-18T04:38:33.000Z'
+    )
+  )
+);
+SELECT public.apply_payment_event('d2000000-0000-4000-8000-000000000013'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'active' AND cancel_at_period_end = false AND cancel_at = '2027-11-17T11:52:45.000Z'::timestamptz AND canceled_at = '2026-11-18T04:38:33.000Z'::timestamptz
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_1UckwMFuRDRxvkau9y3ZBYO0'),
+  'AX1: subscription.updated persists cancel_at while keeping status=active and cancel_at_period_end=false'
+);
+
 ROLLBACK;

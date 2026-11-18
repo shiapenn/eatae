@@ -46,6 +46,28 @@ const deps: GetPaymentStatusDeps = {
       receiptUrl: data.receipt_url ?? null,
     };
   },
+  findPaymentBySessionForUser: async (sessionId, userId) => {
+    const { data, error } = await serviceClient
+      .from("payments")
+      .select("id,user_id,provider,kind,status,amount_cents,currency,menu_id,paid_at,receipt_url")
+      .eq("provider_session_id", sessionId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(`payments session lookup failed: ${error.message}`);
+    if (!data) return null;
+    return {
+      id: data.id,
+      userId: data.user_id,
+      provider: data.provider,
+      kind: data.kind,
+      status: data.status,
+      amountCents: data.amount_cents,
+      currency: data.currency,
+      menuId: data.menu_id ?? null,
+      paidAt: data.paid_at ?? null,
+      receiptUrl: data.receipt_url ?? null,
+    };
+  },
   logger: {
     error: (msg, meta) => console.error(JSON.stringify({ level: "error", msg, ...meta })),
   },

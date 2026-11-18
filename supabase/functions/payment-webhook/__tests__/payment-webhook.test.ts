@@ -906,3 +906,56 @@ Deno.test(
     assertEquals(calls[0].idempotencyKey, "cancel_sub:evt1:sub_missing_1");
   }
 );
+
+Deno.test(
+  "StripePaymentAdapter (AX1): real customer.subscription.updated event maps cancel_at alongside cancel_at_period_end=false",
+  async () => {
+    const { StripePaymentAdapter } = await import("../../_shared/payments/stripe/adapter.ts");
+    const secret = "whsec_ax1_test";
+    const adapter = new StripePaymentAdapter({ webhookSecret: secret });
+    const rawEvent = {
+      id: "evt_1Ud0djFuRDRxvkau0YQIAlxu",
+      type: "customer.subscription.updated",
+      livemode: false,
+      created: 1794976716,
+      data: {
+        object: {
+          id: "sub_1UckwMFuRDRxvkau9y3ZBYO0",
+          customer: "cus_VduE0hjK5gJm6w",
+          status: "active",
+          cancel_at: 1826452365,
+          cancel_at_period_end: false,
+          canceled_at: 1794976713,
+          current_period_start: 1794916365,
+          current_period_end: 1826452365,
+          items: { data: [{ price: { id: "price_1UXufHFuRDRxvkauVd8W4x9k" } }] },
+        },
+      },
+    };
+    const body = JSON.stringify(rawEvent);
+    const ts = Math.floor(Date.now() / 1000);
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const sig = Array.from(
+      new Uint8Array(
+        await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}.${body}`))
+      )
+    )
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const headers = new Headers({ "stripe-signature": `t=${ts},v1=${sig}` });
+    const [normalized] = await adapter.webhook!.verifyAndNormalize(body, headers);
+    assertEquals(normalized.type, "subscription.updated");
+    assertEquals(normalized.subscription?.cancelAtPeriodEnd, false);
+    assertEquals(
+      (normalized.subscription as { cancelAt?: string | null } | undefined)?.cancelAt,
+      new Date(1826452365 * 1000).toISOString()
+    );
+    assertEquals(normalized.subscription?.canceledAt, new Date(1794976713 * 1000).toISOString());
+  }
+);

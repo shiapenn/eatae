@@ -74,18 +74,12 @@ export default function CheckoutReturn() {
         setPollAttempt(attempt);
 
         try {
-          const { data, error } = paymentId
-            ? await supabase.functions.invoke("get-payment-status", {
-                body: { payment_id: paymentId },
-              })
-            : await supabase.functions.invoke("verify-menu-purchase", {
-                body: {
-                  sessionId,
-                  session_id: sessionId,
-                  menuId,
-                  menu_id: menuId,
-                },
-              });
+          const { data, error } = await supabase.functions.invoke("get-payment-status", {
+            body: {
+              payment_id: paymentId ?? undefined,
+              session_id: sessionId ?? undefined,
+            },
+          });
 
           if (!activeRef.current) return;
 

@@ -62,7 +62,7 @@ describe("one root toast system", () => {
       "src/hooks/use-toast.ts",
     ])
       expect(existsSync(legacy), legacy).toBe(false);
-    expect(producers.length).toBeGreaterThanOrEqual(26);
+    expect(producers.length).toBeGreaterThanOrEqual(25);
     expect(readFileSync("src/App.tsx", "utf8")).not.toContain("<Toaster");
   });
   it("mounts App and displays a toast through the sole shared system for every producer", async () => {

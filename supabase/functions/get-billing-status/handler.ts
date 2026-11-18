@@ -11,8 +11,46 @@ export interface BillingSubscriptionSnapshot {
   billingCycle: string | null;
   status: string;
   cancelAtPeriodEnd: boolean;
+  cancelAt?: string | null;
   canceledAt: string | null;
   currentPeriodEnd: string | null;
+}
+
+export async function parseScheduledChangeFromStripeSub(
+  stripeSub: Record<string, unknown> | null | undefined,
+  resolvePrice: (priceId: string) => Promise<{ tier: string; billingCycle: string } | null>,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): Promise<ScheduledChangeSnapshot | null> {
+  const schedule = stripeSub?.schedule as
+    | {
+        status?: string;
+        phases?: Array<{
+          start_date?: number;
+          items?: Array<{ price?: string | { id?: string } }>;
+        }>;
+      }
+    | null
+    | undefined;
+  if (!schedule || typeof schedule !== "object") return null;
+  if (schedule.status !== "active" && schedule.status !== "not_started") return null;
+  const phases = Array.isArray(schedule.phases) ? schedule.phases : [];
+  const nextPhase = phases.find((p) => typeof p.start_date === "number" && p.start_date > nowSec);
+  if (!nextPhase || typeof nextPhase.start_date !== "number") return null;
+  const rawPrice = nextPhase.items?.[0]?.price;
+  const priceId =
+    typeof rawPrice === "string"
+      ? rawPrice
+      : rawPrice && typeof rawPrice === "object" && typeof rawPrice.id === "string"
+        ? rawPrice.id
+        : null;
+  if (!priceId) return null;
+  const resolved = await resolvePrice(priceId);
+  if (!resolved) return null;
+  return {
+    tier: resolved.tier,
+    billingCycle: resolved.billingCycle,
+    effectiveAt: new Date(nextPhase.start_date * 1000).toISOString(),
+  };
 }
 
 export interface ScheduledChangeSnapshot {
@@ -111,7 +149,7 @@ export async function handleGetBillingStatus(
           tier: effectiveTier,
           status: sub.status,
           cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-          cancelAt: sub.canceledAt,
+          cancelAt: sub.cancelAt ?? null,
           currentPeriodEnd: sub.currentPeriodEnd,
         }
       : entitlement
@@ -131,7 +169,13 @@ export async function handleGetBillingStatus(
 
   let scheduledChange: ScheduledChangeSnapshot | null = null;
   if (subscribed && sub?.providerSubscriptionId && deps.findScheduledChange) {
-    scheduledChange = await deps.findScheduledChange(sub).catch(() => null);
+    scheduledChange = await deps.findScheduledChange(sub).catch((err) => {
+      const reference = failureReference("get-billing-status", err, {
+        stage: "scheduled_change_lookup",
+      });
+      deps.logger?.error?.("scheduled_change_lookup_failed", { reference });
+      return null;
+    });
   }
 
   return jsonResponse(
@@ -143,6 +187,7 @@ export async function handleGetBillingStatus(
       provider: sub?.provider ?? null,
       status: sub?.status ?? (entitlement ? "active" : "free"),
       cancel_at_period_end: sub?.cancelAtPeriodEnd ?? false,
+      cancel_at: sub?.cancelAt ?? null,
       current_period_end: sub?.currentPeriodEnd ?? entitlement?.endsAt ?? null,
       scheduled_change: scheduledChange
         ? {
