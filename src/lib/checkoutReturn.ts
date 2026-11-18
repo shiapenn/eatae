@@ -13,10 +13,11 @@ export function successSecondaryTarget(type: PurchaseType | null): {
 }
 
 export function readPurchaseType(
-  data: { purchaseType?: unknown; purchaseId?: unknown } | null
+  data: { purchaseType?: unknown; kind?: unknown; purchaseId?: unknown } | null
 ): PurchaseType | null {
   if (data?.purchaseType === "menu_pass" || data?.purchaseType === "subscription")
     return data.purchaseType as PurchaseType;
+  if (data?.kind === "menu_pass" || data?.kind === "subscription") return data.kind as PurchaseType;
   // Older verifier responses: a purchase record is always a one-time Menu Pass.
   return typeof data?.purchaseId === "string" ? "menu_pass" : null;
 }

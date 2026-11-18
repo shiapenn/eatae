@@ -24,7 +24,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-type ReturnStatus = "confirming" | "unlocked" | "processing" | "failed";
+type ReturnStatus = "confirming" | "unlocked" | "processing" | "disputed" | "refunded" | "failed";
 /** Stripe confirmation polling: every 2 s for up to 30 s. */
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_ATTEMPTS = 15;
@@ -108,7 +108,27 @@ export default function CheckoutReturn() {
             return;
           }
 
-          // Payment still unpaid/pending according to Stripe
+          if (data?.status === "disputed") {
+            setStatus("disputed");
+            return;
+          }
+
+          if (data?.status === "refunded" || data?.status === "partially_refunded") {
+            setStatus("refunded");
+            return;
+          }
+
+          if (
+            data?.status === "failed" ||
+            data?.status === "expired" ||
+            data?.status === "canceled"
+          ) {
+            setStatus("failed");
+            setErrorMessage(copy.paymentNotCompleted);
+            return;
+          }
+
+          // Payment still pending according to Stripe
           if (attempt < maxAttempts) {
             setTimeout(runPoll, POLL_INTERVAL_MS);
           } else {
@@ -218,7 +238,7 @@ export default function CheckoutReturn() {
                     <Button
                       variant="hero"
                       className="flex-1"
-                      onClick={() => navigate("/account/billing")}
+                      onClick={() => navigate(successSecondaryTarget(purchaseType).route)}
                     >
                       {copy.viewMyPurchases}
                     </Button>
@@ -268,6 +288,46 @@ export default function CheckoutReturn() {
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       {copy.needHelp}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3b. DISPUTED / REFUNDED FINAL STATES */}
+            {(status === "disputed" || status === "refunded") && (
+              <div className="flex flex-col items-center gap-4 py-2">
+                <h1 className="sr-only">
+                  {status === "disputed" ? copy.disputedTitle : copy.refundedTitle}
+                </h1>
+                <Notification
+                  variant="error"
+                  title={
+                    <span aria-hidden="true">
+                      {status === "disputed" ? copy.disputedTitle : copy.refundedTitle}
+                    </span>
+                  }
+                >
+                  <p>{status === "disputed" ? copy.disputedBody : copy.refundedBody}</p>
+                </Notification>
+
+                <div className="w-full flex flex-col gap-2 mt-4">
+                  {menuId && (
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => navigate(`/menu/${menuId}`)}
+                    >
+                      {copy.backToMenu}
+                    </Button>
+                  )}
+                  <div className="pt-2">
+                    <Link
+                      to="/support"
+                      className="inline-flex items-center gap-1 text-xs text-stone hover:text-charcoal underline"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      {copy.contactSupport}
                     </Link>
                   </div>
                 </div>

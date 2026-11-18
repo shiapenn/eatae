@@ -388,4 +388,38 @@ describe("Purchased Menus restore flow", () => {
     expect(zh.purchasedMenus.disputedStatus).toBe("争议中");
     expect(refundedRows()[0].textContent).toContain("2026年10月1日");
   });
+
+  it("AY2: sorts Purchase records newest first even when the newest row is refunded (b251dc0b above e02bc4ec)", async () => {
+    mocks.language = "en";
+    rows = [
+      {
+        ...receipt,
+        id: "e02bc4ec",
+        status: "paid",
+        created_at: "2026-10-01T10:00:00Z",
+        menu_title_snapshot: "Older Paid Menu e02bc4ec",
+        saved_menus: {
+          ...receipt.saved_menus!,
+          menu_name: "Older Paid Menu e02bc4ec",
+          status: "saved",
+        },
+      },
+      {
+        ...receipt,
+        id: "b251dc0b",
+        status: "refunded",
+        created_at: "2026-11-18T12:00:00Z",
+        refunded_amount_cents: 200,
+        menu_title_snapshot: "Newest Refunded Menu b251dc0b",
+        saved_menus: {
+          ...receipt.saved_menus!,
+          menu_name: "Newest Refunded Menu b251dc0b",
+          status: "saved",
+        },
+      },
+    ];
+    await render();
+    const titles = Array.from(container.querySelectorAll("h3")).map((h) => h.textContent);
+    expect(titles).toEqual(["Newest Refunded Menu b251dc0b", "Older Paid Menu e02bc4ec"]);
+  });
 });

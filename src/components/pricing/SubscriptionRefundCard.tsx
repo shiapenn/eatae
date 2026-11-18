@@ -10,7 +10,7 @@ import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { AccountHeading, AccountSection } from "@/components/account/AccountLayout";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { fillCopy } from "@/lib/localeFormat";
-import { validReceiptUrl } from "@/lib/purchasedMenus";
+import { sortRecordsNewestFirst, validReceiptUrl } from "@/lib/purchasedMenus";
 import {
   centsToMoney,
   refundAmountLine,
@@ -30,11 +30,12 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
         : copy.refundPlanUnknown;
   const cycleName = (cycle: string | null) =>
     cycle === "annual" ? copy.cycleAnnual : cycle === "monthly" ? copy.cycleMonthly : null;
+  const orderedRefunds = sortRecordsNewestFirst(refunds, (r) => r.paid_at);
   return (
     <AccountSection>
       <AccountHeading icon={ReceiptText}>{copy.refundRecordTitle}</AccountHeading>
       <div className="divide-y divide-border">
-        {refunds.map((record) => {
+        {orderedRefunds.map((record) => {
           const cycle = cycleName(record.billing_cycle);
           const isRefunded =
             record.status === "refunded" ||

@@ -111,14 +111,61 @@ describe("Checkout success page second button", () => {
     expect(en.checkoutReturn.viewFullMenu).toBe("View full menu");
     expect(zh.checkoutReturn.purchasedMenus).toBe("已购菜单");
   });
-  it("type comes from the server response, with a purchase record meaning Menu Pass", () => {
+  it("type comes from the server response, with kind or a purchase record meaning Menu Pass", () => {
     expect(readPurchaseType({ purchaseType: "subscription", purchaseId: "p" })).toBe(
       "subscription"
     );
+    expect(readPurchaseType({ kind: "menu_pass", paymentId: "p" })).toBe("menu_pass");
+    expect(readPurchaseType({ kind: "subscription", paymentId: "p" })).toBe("subscription");
     expect(readPurchaseType({ purchaseId: "p" })).toBe("menu_pass");
     expect(readPurchaseType({})).toBeNull();
     expect(successSecondaryTarget(null).route).toBe("/account/billing");
   });
+
+  it("AY1: get-payment-status kind=menu_pass routes secondary button to Purchased Menus (not Billing)", async () => {
+    mocks.language = "en";
+    await render({ status: "paid", kind: "menu_pass", paymentId: "p1" });
+    const link = links().find((a) => a.textContent === en.checkoutReturn.purchasedMenus);
+    expect(link?.getAttribute("href")).toBe("/account/purchased-menus");
+    expect(links().some((a) => a.getAttribute("href") === "/account/billing")).toBe(false);
+  });
+
+  for (const [language, bundle] of [
+    ["en", en],
+    ["zh", zh],
+  ] as const) {
+    it(`AY1 (${language}): disputed renders final review state immediately without polling or still processing`, async () => {
+      mocks.language = language;
+      await render({ status: "disputed", kind: "menu_pass", paymentId: "8d5d9ca7" });
+      expect(mocks.invoke).toHaveBeenCalledTimes(1);
+      expect(container.textContent).toContain(bundle.checkoutReturn.disputedTitle);
+      expect(container.textContent).toContain(bundle.checkoutReturn.disputedBody);
+      expect(container.textContent).not.toContain(bundle.checkoutReturn.processingTitle);
+    });
+
+    for (const status of ["refunded", "partially_refunded"] as const) {
+      it(`AY1 (${language}): ${status} renders final refunded state immediately`, async () => {
+        mocks.language = language;
+        await render({ status, kind: "menu_pass", paymentId: "b251dc0b" });
+        expect(mocks.invoke).toHaveBeenCalledTimes(1);
+        expect(container.textContent).toContain(bundle.checkoutReturn.refundedTitle);
+        expect(container.textContent).toContain(bundle.checkoutReturn.refundedBody);
+        expect(container.textContent).not.toContain(bundle.checkoutReturn.processingTitle);
+      });
+    }
+
+    for (const status of ["failed", "expired", "canceled"] as const) {
+      it(`AY1 (${language}): ${status} renders failed state with retry immediately`, async () => {
+        mocks.language = language;
+        await render({ status, kind: "menu_pass", paymentId: "p-fail" });
+        expect(mocks.invoke).toHaveBeenCalledTimes(1);
+        expect(container.textContent).toContain(bundle.checkoutReturn.failedTitle);
+        expect(container.textContent).toContain(bundle.checkoutReturn.paymentNotCompleted);
+        expect(button(bundle.checkoutReturn.retryVerification)).toBeDefined();
+        expect(container.textContent).not.toContain(bundle.checkoutReturn.processingTitle);
+      });
+    }
+  }
 
   it("failure state: one h1, and the title is announced once (visible notice title hidden from AT)", async () => {
     mocks.language = "en";

@@ -7,6 +7,7 @@ import {
   SUBSCRIPTION_PAYMENT_SELECT,
   type SubscriptionRefundRecord,
 } from "@/lib/subscriptionRefunds";
+import { sortRecordsNewestFirst } from "@/lib/purchasedMenus";
 
 interface SubscriptionPaymentRow {
   id: string;
@@ -17,6 +18,7 @@ interface SubscriptionPaymentRow {
   currency: string;
   status: string;
   created_at: string;
+  paid_at: string | null;
   refunded_at: string | null;
   receipt_url: string | null;
 }
@@ -52,7 +54,10 @@ export const subscriptionRefundsOptions = (userId: string | undefined) =>
         subMap.set(row.provider_subscription_id, row);
       }
     }
-    const rows = (paymentsRes.data ?? []) as SubscriptionPaymentRow[];
+    const rows = sortRecordsNewestFirst(
+      (paymentsRes.data ?? []) as SubscriptionPaymentRow[],
+      (r) => r.paid_at ?? r.created_at
+    );
     // Earliest non-zero payment per subscription (or overall if no sub id) gets "Subscribed".
     const earliestBySub = new Map<string, string>();
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -86,7 +91,7 @@ export const subscriptionRefundsOptions = (userId: string | undefined) =>
         amount_paid_cents: row.amount_cents,
         amount_refunded_cents: row.refunded_amount_cents ?? 0,
         currency: row.currency,
-        paid_at: row.created_at,
+        paid_at: row.paid_at ?? row.created_at,
         refunded_at: row.refunded_at ?? "",
         receipt_url: row.receipt_url,
         status,
