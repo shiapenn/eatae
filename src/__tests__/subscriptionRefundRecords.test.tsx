@@ -200,4 +200,80 @@ describe("CA3: Subscription records lists all subscription payments newest first
       expect(card.querySelector("a[href^='https://pay.stripe.com/receipts/']")).not.toBeNull();
     }
   });
+
+  it("EA2: hides Receipt button on Subscription records for disputed/rejected statuses and keeps it for paid, partially_refunded, refunded", async () => {
+    const records = [
+      {
+        payment_id: "8d5d9ca7-4848-434e-874c-e392dbc3ce8c",
+        charge_id: "ch_disputed",
+        subscription_id: "sub_1",
+        stripe_subscription_id: "sub_1",
+        tier: "home_chef",
+        billing_cycle: "monthly",
+        amount_paid_cents: 999,
+        amount_refunded_cents: 0,
+        currency: "USD",
+        paid_at: "2026-11-18T06:00:00Z",
+        refunded_at: "",
+        receipt_url: "https://pay.stripe.com/receipts/disputed",
+        status: "disputed" as const,
+      },
+      {
+        payment_id: "paid-1",
+        charge_id: "ch_paid",
+        subscription_id: "sub_1",
+        stripe_subscription_id: "sub_1",
+        tier: "home_chef",
+        billing_cycle: "monthly",
+        amount_paid_cents: 999,
+        amount_refunded_cents: 0,
+        currency: "USD",
+        paid_at: "2026-11-18T05:00:00Z",
+        refunded_at: "",
+        receipt_url: "https://pay.stripe.com/receipts/paid",
+        status: "paid" as const,
+      },
+      {
+        payment_id: "partial-1",
+        charge_id: "ch_partial",
+        subscription_id: "sub_1",
+        stripe_subscription_id: "sub_1",
+        tier: "home_chef",
+        billing_cycle: "monthly",
+        amount_paid_cents: 999,
+        amount_refunded_cents: 200,
+        currency: "USD",
+        paid_at: "2026-11-18T04:00:00Z",
+        refunded_at: "2026-11-18T04:30:00Z",
+        receipt_url: "https://pay.stripe.com/receipts/partial",
+        status: "partially_refunded" as const,
+      },
+      {
+        payment_id: "refunded-1",
+        charge_id: "ch_refunded",
+        subscription_id: "sub_1",
+        stripe_subscription_id: "sub_1",
+        tier: "home_chef",
+        billing_cycle: "monthly",
+        amount_paid_cents: 999,
+        amount_refunded_cents: 999,
+        currency: "USD",
+        paid_at: "2026-11-18T03:00:00Z",
+        refunded_at: "2026-11-18T03:30:00Z",
+        receipt_url: "https://pay.stripe.com/receipts/refunded",
+        status: "refunded" as const,
+      },
+    ];
+    await act(async () => {
+      root.render(createElement(SubscriptionRefundCard, { refunds: records }));
+    });
+    const cards = Array.from(
+      container.querySelectorAll('[data-testid="subscription-refund-record"]')
+    );
+    expect(cards).toHaveLength(4);
+    expect(cards[0].querySelector("a[href^='https://pay.stripe.com/receipts/']")).toBeNull();
+    expect(cards[1].querySelector("a[href^='https://pay.stripe.com/receipts/']")).not.toBeNull();
+    expect(cards[2].querySelector("a[href^='https://pay.stripe.com/receipts/']")).not.toBeNull();
+    expect(cards[3].querySelector("a[href^='https://pay.stripe.com/receipts/']")).not.toBeNull();
+  });
 });

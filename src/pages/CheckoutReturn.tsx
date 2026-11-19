@@ -24,7 +24,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
-type ReturnStatus = "confirming" | "unlocked" | "processing" | "disputed" | "refunded" | "failed";
+type ReturnStatus =
+  "confirming" | "unlocked" | "processing" | "disputed" | "refunded" | "not_found" | "failed";
 /** Stripe confirmation polling: every 2 s for up to 30 s. */
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_ATTEMPTS = 15;
@@ -51,7 +52,11 @@ export default function CheckoutReturn() {
   const verifyPayment = useCallback(
     async (isManualRetry = false) => {
       const validPaymentId = paymentId && UUID_RE.test(paymentId) ? paymentId : null;
-      if ((paymentId && !validPaymentId) || (!validPaymentId && !sessionId && !menuId)) {
+      if (paymentId && !validPaymentId) {
+        setStatus("not_found");
+        return;
+      }
+      if (!validPaymentId && !sessionId && !menuId) {
         setStatus("failed");
         setReferenceId(clientReference());
         setErrorMessage(copy.missingIdentifier);
@@ -86,6 +91,14 @@ export default function CheckoutReturn() {
           // Network or server error (404, 5xx, gateway error)
           if (error) {
             const failure = await readServiceFailure(error, data);
+            if (
+              failure.kind === "not_found" ||
+              failure.code === "payment_not_found" ||
+              failure.code === "invalid_payment_id"
+            ) {
+              setStatus("not_found");
+              return;
+            }
             console.error("[CHECKOUT-RETURN] Verification error:", {
               status: failure.status,
               code: failure.code,
@@ -153,7 +166,7 @@ export default function CheckoutReturn() {
 
       void runPoll();
     },
-    [sessionId, menuId, copy, t.billing.errors.rate_limit_exceeded]
+    [paymentId, sessionId, menuId, copy, t.billing.errors.rate_limit_exceeded]
   );
 
   useEffect(() => {
@@ -341,6 +354,28 @@ export default function CheckoutReturn() {
                       {copy.contactSupport}
                     </Link>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3c. NOT FOUND / MALFORMED / FOREIGN PAYMENT ID */}
+            {status === "not_found" && (
+              <div className="flex flex-col items-center gap-4 py-2">
+                <h1 className="sr-only">{copy.notFoundTitle}</h1>
+                <Notification
+                  variant="error"
+                  title={<span aria-hidden="true">{copy.notFoundTitle}</span>}
+                >
+                  <p>{copy.notFoundBody}</p>
+                </Notification>
+
+                <div className="w-full flex flex-col sm:flex-row gap-3 mt-4">
+                  <Button variant="hero" className="flex-1" asChild>
+                    <Link to="/account/purchased-menus">{copy.purchasedMenus}</Link>
+                  </Button>
+                  <Button variant="outline" className="flex-1" asChild>
+                    <Link to="/account/billing">{copy.billingPurchases}</Link>
+                  </Button>
                 </div>
               </div>
             )}

@@ -422,4 +422,50 @@ describe("Purchased Menus restore flow", () => {
     const titles = Array.from(container.querySelectorAll("h3")).map((h) => h.textContent);
     expect(titles).toEqual(["Newest Refunded Menu b251dc0b", "Older Paid Menu e02bc4ec"]);
   });
+
+  it("EA2: hides Receipt button for disputed row (8d5d9ca7) while keeping it for paid, partially_refunded, and refunded", async () => {
+    mocks.language = "en";
+    rows = [
+      {
+        ...receipt,
+        id: "8d5d9ca7-4848-434e-874c-e392dbc3ce8c",
+        status: "disputed",
+        created_at: "2026-11-18T12:00:00Z",
+        menu_title_snapshot: "Disputed Menu 8d5d9ca7",
+      },
+      {
+        ...receipt,
+        id: "b251dc0b-12f5-4a25-893f-d785d04b0e0b",
+        status: "refunded",
+        created_at: "2026-11-18T11:00:00Z",
+        refunded_amount_cents: 200,
+        menu_title_snapshot: "Refunded Menu b251dc0b",
+      },
+      {
+        ...receipt,
+        id: "partial-1",
+        status: "partially_refunded",
+        created_at: "2026-11-18T10:00:00Z",
+        refunded_amount_cents: 100,
+        menu_title_snapshot: "Partial Menu",
+      },
+      {
+        ...receipt,
+        id: "443b0ed5-9314-4362-8284-52933ef90c8a",
+        status: "paid",
+        created_at: "2026-11-18T09:00:00Z",
+        menu_title_snapshot: "Paid Menu 443b0ed5",
+      },
+    ];
+    await render();
+    const receiptButtons = Array.from(container.querySelectorAll("button")).filter(
+      (b) => b.textContent === en.purchasedMenus.receipt
+    );
+    expect(receiptButtons).toHaveLength(3);
+    const disputedRow = Array.from(container.querySelectorAll("div.py-4")).find((el) =>
+      el.textContent?.includes("Disputed Menu 8d5d9ca7")
+    );
+    expect(disputedRow).toBeDefined();
+    expect(disputedRow?.textContent).not.toContain(en.purchasedMenus.receipt);
+  });
 });

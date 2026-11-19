@@ -304,6 +304,8 @@
     "needHelp": "Need help? Contact support",
     "failedTitle": "We couldn't confirm your payment",
     "failedBody": "We couldn't confirm your payment, please retry or reach out to support.",
+    "notFoundTitle": "We couldn't find this payment",
+    "notFoundBody": "This payment link is invalid or unavailable. Check your Purchased Menus or Billing & Purchases for your records.",
     "disputedTitle": "Payment under review",
     "disputedBody": "This payment is under review due to a dispute, so access has not been granted.",
     "refundedTitle": "Payment refunded",

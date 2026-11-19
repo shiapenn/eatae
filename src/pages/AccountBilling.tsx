@@ -20,6 +20,7 @@ import { subscriptionEndNoticeKey, showEndNotice } from "@/lib/subscriptionEndNo
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
+import { useFocusVisibilityRefetch } from "@/hooks/useFocusVisibilityRefetch";
 import { useRefundEligibility } from "@/hooks/useRefundEligibility";
 import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
 import { SubscriptionRefundCard } from "@/components/pricing/SubscriptionRefundCard";
@@ -130,10 +131,9 @@ export default function AccountBilling() {
   const refreshRef = useRef(refreshUsage);
   checkRef.current = checkSubscription;
   refreshRef.current = refreshUsage;
+  const runPortalPollRef = useRef<(intent: PortalIntent) => void>(() => {});
   useEffect(() => {
     let active = true;
-    let focusTimer: ReturnType<typeof setTimeout> | undefined;
-    let lastFocusRefetchAt = 0;
 
     const runPortalPoll = (intent: PortalIntent) => {
       const started = Date.now();
@@ -156,6 +156,7 @@ export default function AccountBilling() {
       };
       void poll();
     };
+    runPortalPollRef.current = runPortalPoll;
 
     const intent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
     const params = new URLSearchParams(window.location.search);
@@ -166,32 +167,20 @@ export default function AccountBilling() {
       runPortalPoll(intent ?? "manage");
     }
 
-    const onFocusOrVisible = () => {
-      if (document.visibilityState === "hidden") return;
-      clearTimeout(focusTimer);
-      focusTimer = setTimeout(() => {
-        if (!active) return;
-        const now = Date.now();
-        if (now - lastFocusRefetchAt < 500) return;
-        lastFocusRefetchAt = now;
-        const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
-        if (pendingIntent) {
-          sessionStorage.removeItem(PORTAL_RETURN_KEY);
-          runPortalPoll(pendingIntent);
-        } else {
-          void checkRef.current({ background: true });
-        }
-      }, 150);
-    };
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
       active = false;
-      clearTimeout(focusTimer);
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
   }, [navigate]);
+
+  useFocusVisibilityRefetch(() => {
+    const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
+    if (pendingIntent) {
+      sessionStorage.removeItem(PORTAL_RETURN_KEY);
+      runPortalPollRef.current(pendingIntent);
+    } else {
+      void checkRef.current({ background: true });
+    }
+  }, Boolean(user));
 
   const handleCancelSubscription = async () => {
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;

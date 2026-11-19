@@ -10,7 +10,11 @@ import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { AccountHeading, AccountSection } from "@/components/account/AccountLayout";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { fillCopy } from "@/lib/localeFormat";
-import { sortRecordsNewestFirst, validReceiptUrl } from "@/lib/purchasedMenus";
+import {
+  receiptAvailableForStatus,
+  sortRecordsNewestFirst,
+  validReceiptUrl,
+} from "@/lib/purchasedMenus";
 import {
   centsToMoney,
   refundAmountLine,
@@ -84,11 +88,12 @@ export function SubscriptionRefundCard({ refunds }: { refunds: SubscriptionRefun
                   </p>
                 )}
               </div>
-              {validReceiptUrl(record.receipt_url) ? (
-                <ReceiptButton href={record.receipt_url} />
-              ) : record.payment_id ? (
-                <PurchaseReceiptLink purchaseId={record.payment_id} />
-              ) : null}
+              {(record.status == null || receiptAvailableForStatus(record.status)) &&
+                (validReceiptUrl(record.receipt_url) ? (
+                  <ReceiptButton href={record.receipt_url} />
+                ) : record.payment_id ? (
+                  <PurchaseReceiptLink purchaseId={record.payment_id} />
+                ) : null)}
             </div>
           );
         })}

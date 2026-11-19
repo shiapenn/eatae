@@ -198,10 +198,16 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     [user?.id, errors, t.checkoutReturn.reference, client]
   );
 
-  const refreshSubscription = useCallback(async () => {
-    await client.invalidateQueries({ queryKey: ["stripe-status", user?.id], refetchType: "none" });
-    return checkSubscription();
-  }, [client, user?.id, checkSubscription]);
+  const refreshSubscription = useCallback(
+    async (options?: { background?: boolean }) => {
+      await client.invalidateQueries({
+        queryKey: ["stripe-status", user?.id],
+        refetchType: "none",
+      });
+      return checkSubscription(options);
+    },
+    [client, user?.id, checkSubscription]
+  );
 
   // Check subscription on mount and when user changes
   useEffect(() => {
