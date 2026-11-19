@@ -13,7 +13,7 @@ export function successSecondaryTarget(type: PurchaseType | null): {
 }
 
 export function readPurchaseType(
-  data: { purchaseType?: unknown; kind?: unknown; purchaseId?: unknown } | null
+  data: { purchaseType?: unknown; kind?: unknown; purchaseId?: unknown; paymentId?: unknown } | null
 ): PurchaseType | null {
   if (data?.purchaseType === "menu_pass" || data?.purchaseType === "subscription")
     return data.purchaseType as PurchaseType;

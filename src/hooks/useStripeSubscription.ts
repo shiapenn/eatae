@@ -163,7 +163,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
           billingCycle: data.billing_cycle ?? data.billingCycle ?? null,
           subscriptionEnd: data.current_period_end ?? data.subscriptionEnd ?? null,
           cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
-          cancelAt: displayState?.cancelAt ?? data.cancelAt ?? null,
+          cancelAt: data.cancel_at ?? data.cancelAt ?? null,
           scheduledChange: data.scheduled_change
             ? {
                 tier: data.scheduled_change.tier,
