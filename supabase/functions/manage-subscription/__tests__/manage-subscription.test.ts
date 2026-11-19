@@ -619,7 +619,7 @@ Deno.test(
     assertEquals((await res1.json()).code, "cancellation_already_scheduled");
     assertEquals(stripeCalled, false);
 
-    // 2. Race condition: DB row not yet updated, Stripe POST /billing_portal/sessions returns HTTP 400 -> 409 cancellation_already_scheduled
+    // 2. Race condition: DB row not yet updated, Stripe POST /billing_portal/sessions returns HTTP 400 with exact real error text -> 409 cancellation_already_scheduled
     const client = createStripeRestClient({
       apiKey: "sk_test_fake",
       fetchFn: async () =>
@@ -627,7 +627,8 @@ Deno.test(
           JSON.stringify({
             error: {
               type: "invalid_request_error",
-              message: "This subscription is already scheduled to be canceled.",
+              message:
+                "The subscription sub_1Ud4dDFuRDRxvkau8GPkxVjd is already set to be canceled at period end.",
             },
           }),
           { status: 400 }
