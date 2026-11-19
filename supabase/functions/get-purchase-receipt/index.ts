@@ -4,7 +4,7 @@ import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
   handleGetPurchaseReceipt,
-  resolveStripeSessionReceiptUrl,
+  resolveStripeReceiptUrl,
   type GetPurchaseReceiptDeps,
 } from "./handler.ts";
 
@@ -30,7 +30,8 @@ const deps: GetPurchaseReceiptDeps = {
     return data.user.id;
   },
   findPaymentForReceipt: async (paymentId, userId) => {
-    const columns = "id,user_id,provider,livemode,status,provider_session_id,receipt_url";
+    const columns =
+      "id,user_id,provider,livemode,status,provider_session_id,provider_payment_ref,receipt_url";
     const { data, error } = await serviceClient
       .from("payments")
       .select(columns)
@@ -68,17 +69,22 @@ const deps: GetPurchaseReceiptDeps = {
       livemode: Boolean(row.livemode),
       status: row.status,
       providerSessionId: row.provider_session_id ?? null,
+      providerPaymentRef: row.provider_payment_ref ?? null,
       receiptUrl: row.receipt_url ?? null,
     };
   },
   fetchProviderReceiptUrl: async (payment) => {
-    if (payment.provider !== "stripe" || !payment.providerSessionId) return null;
+    if (payment.provider !== "stripe") return null;
+    if (!payment.providerSessionId && !payment.providerPaymentRef) return null;
     const apiKey = payment.livemode
       ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
       : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
     if (!apiKey) throw new Error("stripe_secret_unavailable");
     const client = createStripeRestClient({ apiKey });
-    return resolveStripeSessionReceiptUrl(client, payment.providerSessionId);
+    return resolveStripeReceiptUrl(client, {
+      sessionId: payment.providerSessionId,
+      paymentRef: payment.providerPaymentRef,
+    });
   },
   cacheReceiptUrl: async (paymentId, receiptUrl) => {
     await serviceClient

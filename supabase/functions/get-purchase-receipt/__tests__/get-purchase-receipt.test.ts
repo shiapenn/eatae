@@ -4,6 +4,7 @@ import { ProviderLookupError } from "../../_shared/payments/core/errors.ts";
 import type { StripeApiClient } from "../../_shared/payments/stripe/client.ts";
 import {
   handleGetPurchaseReceipt,
+  resolveStripeReceiptUrl,
   resolveStripeSessionReceiptUrl,
   type GetPurchaseReceiptDeps,
 } from "../handler.ts";
@@ -387,6 +388,59 @@ Deno.test(
       {
         paymentId: PAYMENT_ID,
         receiptUrl: "https://pay.stripe.com/receipts/payment/test_refunded_menu_pass",
+      },
+    ]);
+  }
+);
+
+Deno.test(
+  "FA3: resolves hosted_invoice_url lazily via retrieveInvoice when provider_payment_ref is in_... and provider_session_id is null",
+  async () => {
+    const cached: Array<{ paymentId: string; receiptUrl: string }> = [];
+    const client: Pick<
+      StripeApiClient,
+      "retrieveCheckoutSession" | "retrieveInvoice" | "retrievePaymentIntent"
+    > = {
+      retrieveCheckoutSession: async () => {
+        throw new Error("should not call retrieveCheckoutSession when sessionId is null");
+      },
+      retrieveInvoice: async (invoiceId) => {
+        assertEquals(invoiceId, "in_account_c_first");
+        return { hosted_invoice_url: "https://invoice.stripe.com/i/acct_test/in_account_c_first" };
+      },
+      retrievePaymentIntent: async () => null,
+    };
+
+    const res = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          status: "paid",
+          providerSessionId: null,
+          providerPaymentRef: "in_account_c_first",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolveStripeReceiptUrl(client, {
+            sessionId: p.providerSessionId,
+            paymentRef: p.providerPaymentRef,
+          }),
+        cacheReceiptUrl: async (paymentId, receiptUrl) => {
+          cached.push({ paymentId, receiptUrl });
+        },
+      })
+    );
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.receipt_url, "https://invoice.stripe.com/i/acct_test/in_account_c_first");
+    assertEquals(cached, [
+      {
+        paymentId: PAYMENT_ID,
+        receiptUrl: "https://invoice.stripe.com/i/acct_test/in_account_c_first",
       },
     ]);
   }
