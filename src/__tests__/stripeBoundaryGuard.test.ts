@@ -11,19 +11,7 @@ import { describe, expect, it } from "vitest";
 const STRIPE_SDK_OR_URL_RE =
   /api\.stripe\.com|from\s+["'](?:https:\/\/esm\.sh\/stripe[^"']*|stripe)["']/;
 
-const LEGACY_PR68_ALLOWLIST = new Set([
-  "supabase/functions/_shared/payments/purchase-management-runtime.ts",
-  "supabase/functions/_shared/payments/receipt.ts",
-  "supabase/functions/_shared/payments/subscription-refund.ts",
-  "supabase/functions/_shared/payments/subscription-resume.ts",
-  "supabase/functions/check-subscription/index.ts",
-  "supabase/functions/customer-portal/index.ts",
-  "supabase/functions/request-subscription-refund/index.ts",
-  "supabase/functions/resume-subscription/index.ts",
-  "supabase/functions/stripe-webhook/index.ts",
-  "supabase/functions/sync-stripe-price/index.ts",
-  "supabase/functions/verify-menu-purchase/index.ts",
-]);
+const LEGACY_PR68_ALLOWLIST = new Set<string>([]);
 
 function walkFunctions(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

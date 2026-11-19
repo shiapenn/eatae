@@ -14,16 +14,12 @@ const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
 const stripeSecretKey = livemode
-  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
-  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
 
 const stripeWebhookSecret = livemode
-  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ??
-    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
-    "webhook-secret-unused-in-checkout")
-  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ??
-    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
-    "webhook-secret-unused-in-checkout");
+  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-checkout")
+  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-checkout");
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },

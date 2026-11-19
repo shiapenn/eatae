@@ -20,16 +20,12 @@ const enabledRoutes = (Deno.env.get("ENABLED_PAYMENT_ROUTES") ?? "")
 const livemode = enabledRoutes.includes("stripe:live");
 
 const stripeSecretKey = livemode
-  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
-  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
 
 const stripeWebhookSecret = livemode
-  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ??
-    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
-    "webhook-secret-unused-in-manage")
-  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ??
-    Deno.env.get("STRIPE_WEBHOOK_SECRET") ??
-    "webhook-secret-unused-in-manage");
+  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-manage")
+  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-manage");
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },

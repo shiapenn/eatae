@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
 import * as failureModule from "../../supabase/functions/_shared/failure";
 import { billingClientIp } from "../../supabase/functions/_shared/payments/billing-ip";
-import * as sessionAuthorization from "../../supabase/functions/_shared/payments/checkout-session-authorization";
 import * as paymentErrors from "../../supabase/functions/_shared/payments/core/errors";
 import { billingErrorMessage } from "@/lib/billingError";
 import en from "@/i18n/locales/en.json";
@@ -203,19 +202,14 @@ function setup(name: string, fail = false, limiterFailure = false) {
       if (id.includes("supabase-js")) return { createClient: () => db };
       if (id.includes("cors")) return corsMock;
       if (id.includes("billing-request")) return billingRequest;
-      if (id.includes("recovery-flight"))
-        return { claimRecovery: async () => "test-lease", releaseRecovery: async () => {} };
       if (id.includes("failure")) return failureModule;
       if (id.includes("billing-ip")) return { billingClientIp };
-      if (id.includes("checkout-session-authorization")) return sessionAuthorization;
       if (id.includes("billing-settings"))
         return {
           loadBillingSettings: async () => ({
             tiers: { home_chef: { monthly: { priceId: "price_Fixture" } } },
           }),
         };
-      if (id.includes("subscription-refund"))
-        return { refundedSubscriptionIds: async () => new Set() };
       return {};
     },
   });

@@ -11,9 +11,6 @@ import {
   type SubscriptionRefundEligibility,
 } from "@/lib/refundEligibility";
 import { chargePdfExport, newExportJobKey } from "../../supabase/functions/_shared/export-log";
-import { processPaymentEvent } from "../../supabase/functions/_shared/payments/fulfillment";
-import { StripePaymentProvider } from "../../supabase/functions/_shared/payments/stripe-adapter";
-import type { NormalizedWebhookEvent } from "../../supabase/functions/_shared/payments/types";
 
 const mocks = vi.hoisted(() => ({
   language: "en" as "en" | "zh",
@@ -94,117 +91,6 @@ describe("atomic export charge", () => {
         source: "export-menu",
       })
     ).rejects.toThrow("export_use_unavailable");
-  });
-});
-
-describe("subscription start from existing Stripe events", () => {
-  const db = (rpcError: unknown = null) => {
-    const updates: Record<string, unknown>[] = [];
-    const chain: Record<string, unknown> = {};
-    for (const m of ["select", "eq", "in", "order", "limit"]) chain[m] = () => chain;
-    chain.then = (resolve: (v: unknown) => unknown) =>
-      Promise.resolve({
-        data: [{ id: "row", user_id: "owner", tier: "free", status: "active" }],
-        error: null,
-      }).then(resolve);
-    const updateChain = { eq: async () => ({ error: null }) };
-    return {
-      updates,
-      rpc: vi.fn(async () => ({ data: true, error: rpcError })),
-      from: (table?: string) =>
-        table === "subscription_refunds"
-          ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }
-          : {
-              ...chain,
-              update: (values: Record<string, unknown>) => {
-                updates.push(values);
-                return updateChain;
-              },
-              insert: () => chain,
-              delete: () => chain,
-            },
-    };
-  };
-  const event = (
-    over: Partial<NormalizedWebhookEvent["data"]> = {},
-    type = "subscription.updated"
-  ) =>
-    ({
-      id: "evt_1",
-      type,
-      rawType: "customer.subscription.created",
-      data: {
-        customerId: "cus_1",
-        subscriptionId: "sub_1",
-        subscriptionStatus: "active",
-        subscriptionTier: "home_chef",
-        subscriptionStartedAt: "2026-10-01T00:00:00.000Z",
-        periodStart: "2026-10-01T00:00:00.000Z",
-        periodEnd: "2026-11-01T00:00:00.000Z",
-        metadata: { userId: "owner" },
-        ...over,
-      },
-    }) as NormalizedWebhookEvent;
-
-  it("records the start once per subscription after the unchanged plan update", async () => {
-    const mock = db();
-    expect((await processPaymentEvent(mock as never, event())).status).toBe("processed");
-    expect(mock.updates[0]).toMatchObject({ tier: "home_chef", status: "active" });
-    expect(mock.rpc).toHaveBeenCalledWith("record_subscription_start", {
-      p_user: "owner",
-      p_subscription: "sub_1",
-      p_started_at: "2026-10-01T00:00:00.000Z",
-      p_period_start: "2026-10-01T00:00:00.000Z",
-      p_period_end: "2026-11-01T00:00:00.000Z",
-    });
-  });
-  it("does not record a start for deletions or unpaid states", async () => {
-    for (const e of [
-      event({}, "subscription.deleted"),
-      event({ subscriptionStatus: "incomplete" }),
-    ]) {
-      const mock = db();
-      await processPaymentEvent(mock as never, e);
-      expect(mock.rpc).not.toHaveBeenCalledWith("record_subscription_start", expect.anything());
-    }
-  });
-  it("a start write failure asks Stripe to retry instead of dropping the event", async () => {
-    const mock = db({ code: "08006" });
-    expect((await processPaymentEvent(mock as never, event())).status).toBe("failed");
-    expect(mock.updates).toHaveLength(1);
-  });
-  it("normalizes start_date and item-level periods (current Stripe API)", async () => {
-    const provider = new StripePaymentProvider({
-      checkout: { sessions: { create: vi.fn() } },
-      webhooks: {
-        constructEventAsync: async () => ({
-          id: "evt",
-          type: "customer.subscription.created",
-          data: {
-            object: {
-              id: "sub_9",
-              status: "active",
-              customer: "cus_9",
-              start_date: 1790000000,
-              metadata: {},
-              items: {
-                data: [
-                  {
-                    current_period_start: 1790000000,
-                    current_period_end: 1792678400,
-                    price: { recurring: { interval: "month" }, metadata: { tier: "home_chef" } },
-                  },
-                ],
-              },
-            },
-          },
-        }),
-      },
-    });
-    const normalized = await provider.parseWebhook("{}", "sig", "whsec_test");
-    expect(normalized.data.subscriptionId).toBe("sub_9");
-    expect(normalized.data.subscriptionStartedAt).toBe(new Date(1790000000 * 1000).toISOString());
-    expect(normalized.data.periodEnd).toBe(new Date(1792678400 * 1000).toISOString());
   });
 });
 

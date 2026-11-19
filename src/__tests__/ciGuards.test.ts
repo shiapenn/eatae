@@ -15,16 +15,16 @@ import {
 describe("CI Guard: Provider Boundaries", () => {
   it("passes cleanly on current codebase", () => {
     const res = checkProviderBoundaries();
-    expect(res.stripeImports.length).toBe(1);
+    expect(res.stripeImports.length).toBe(0);
     expect(res.paddleImports.length).toBe(0);
   });
 });
 
 describe("CI Guard: Price Literals Ratchet", () => {
-  it("verifies the exact baseline of 11 occurrences", () => {
+  it("verifies the exact baseline of 8 occurrences", () => {
     const res = checkPriceLiterals();
-    expect(res.baselineCount).toBe(11);
-    expect(res.matches.length).toBe(11);
+    expect(res.baselineCount).toBe(8);
+    expect(res.matches.length).toBe(8);
   });
 });
 

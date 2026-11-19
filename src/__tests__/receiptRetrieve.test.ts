@@ -1,6 +1,6 @@
 /** ## Modification Guide: test the production single-request adapter, with synthetic transport. */
 import { describe, expect, it, vi } from "vitest";
-import { retrieveReceipt } from "../../supabase/functions/_shared/payments/receipt";
+import { retrieveReceipt } from "../../supabase/functions/_shared/payments/stripe/receipt";
 describe("receipt transport", () => {
   it("retrieves once with nested charge expansion and logs duration", async () => {
     const retrieve = vi.fn(async () => ({

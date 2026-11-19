@@ -77,7 +77,7 @@ const deps: GetPurchaseReceiptDeps = {
     if (payment.provider !== "stripe") return null;
     if (!payment.providerSessionId && !payment.providerPaymentRef) return null;
     const apiKey = payment.livemode
-      ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
+      ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
       : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
     if (!apiKey) throw new Error("stripe_secret_unavailable");
     const client = createStripeRestClient({ apiKey });
