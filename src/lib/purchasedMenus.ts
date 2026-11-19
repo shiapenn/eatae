@@ -25,6 +25,19 @@ export interface PurchasedMenu {
 export const PURCHASED_MENU_SELECT =
   "id, status, menu_id, amount_cents, refunded_amount_cents, refunded_at, currency, created_at, paid_at, menu_title_snapshot, saved_menus(menu_name, carte_blanche_phrase, status, deleted_at, purge_at)";
 
+const RECEIPT_ALLOWED_STATUSES = new Set([
+  "paid",
+  "partially_refunded",
+  "refunded",
+  "subscribed",
+  "plan_change",
+]);
+
+/** Matches get-purchase-receipt allowed statuses (plus derived paid subscription labels). */
+export function receiptAvailableForStatus(status: string | null | undefined): boolean {
+  return Boolean(status && RECEIPT_ALLOWED_STATUSES.has(status));
+}
+
 /** Stable descending sort by purchase date (paid_at fallback created_at). */
 export function sortRecordsNewestFirst<T>(
   rows: readonly T[],

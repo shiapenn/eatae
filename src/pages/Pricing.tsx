@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useStripeSubscription } from "@/hooks/useStripeSubscription";
 import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
+import { useFocusVisibilityRefetch } from "@/hooks/useFocusVisibilityRefetch";
 import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -24,10 +25,14 @@ export default function Pricing() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { subscription, loading: subLoading } = useSubscription(user);
-  const { createCheckout, openCustomerPortal, stripeStatus, statusLoading } =
+  const { createCheckout, openCustomerPortal, checkSubscription, stripeStatus, statusLoading } =
     useStripeSubscription(user);
   const { refunds } = useSubscriptionRefunds(user?.id);
   const { t } = useLanguage();
+
+  useFocusVisibilityRefetch(() => {
+    void checkSubscription({ background: true });
+  }, Boolean(user));
 
   const { effectiveTier, billingCycle: effectiveBillingCycle } = resolveEffectiveSubscription({
     stripeStatus,

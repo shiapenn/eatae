@@ -202,4 +202,135 @@ describe("Checkout success page second button", () => {
     );
     expect(exposed).toEqual([headings[0]]);
   });
+
+  it("EA1: malformed 8-char prefix or 404 payment_not_found shows not-found message with Purchased Menus and Billing links", async () => {
+    mocks.language = "en";
+    // 1) Malformed 8-char prefix never calls get-payment-status
+    mocks.invoke.mockClear();
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/checkout/return?payment_id=d463878a"] },
+          createElement(
+            Routes,
+            {},
+            createElement(Route, {
+              path: "/checkout/return",
+              element: createElement(CheckoutReturn),
+            })
+          )
+        )
+      )
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(en.checkoutReturn.notFoundTitle);
+    expect(container.textContent).not.toContain(en.checkoutReturn.failedTitle);
+    const links = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(links).toContain("/account/purchased-menus");
+    expect(links).toContain("/account/billing");
+
+    // 2) Valid unknown/foreign UUID returning 404 payment_not_found shows not-found message + links
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    mocks.invoke.mockResolvedValueOnce({
+      data: { code: "payment_not_found" },
+      error: {
+        context: new Response(JSON.stringify({ code: "payment_not_found" }), { status: 404 }),
+      },
+    });
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          {
+            initialEntries: ["/checkout/return?payment_id=d463878a-c2f5-40ed-af60-2fcfef0e50e7"],
+          },
+          createElement(
+            Routes,
+            {},
+            createElement(Route, {
+              path: "/checkout/return",
+              element: createElement(CheckoutReturn),
+            })
+          )
+        )
+      )
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain(en.checkoutReturn.notFoundTitle);
+    expect(container.textContent).not.toContain(en.checkoutReturn.failedTitle);
+  });
+
+  it("EA1: accepts all 7 full UUID return shapes and renders their respective states", async () => {
+    mocks.language = "en";
+    const cases = [
+      {
+        id: "d463878a-c2f5-40ed-af60-2fcfef0e50e7",
+        response: { status: "paid", unlocked: true, kind: "subscription" },
+        expectedText: en.checkoutReturn.subscriptionUnlockedTitle,
+      },
+      {
+        id: "443b0ed5-9314-4362-8284-52933ef90c8a",
+        response: { status: "paid", unlocked: true, kind: "menu_pass" },
+        expectedText: en.checkoutReturn.unlockedTitle,
+      },
+      {
+        id: "b251dc0b-12f5-4a25-893f-d785d04b0e0b",
+        response: { status: "refunded", unlocked: false, kind: "menu_pass" },
+        expectedText: en.checkoutReturn.refundedTitle,
+      },
+      {
+        id: "105a481a-90be-4687-8708-4182d474d88a",
+        response: { status: "refunded", unlocked: false, kind: "subscription" },
+        expectedText: en.checkoutReturn.refundedTitle,
+      },
+      {
+        id: "8d5d9ca7-4848-434e-874c-e392dbc3ce8c",
+        response: { status: "disputed", unlocked: false, kind: "menu_pass" },
+        expectedText: en.checkoutReturn.disputedTitle,
+      },
+      {
+        id: "69e726c5-2a66-4444-a4b5-97ed48f3c068",
+        response: { status: "expired", unlocked: false, kind: "menu_pass" },
+        expectedText: en.checkoutReturn.paymentNotCompleted,
+      },
+      {
+        id: "7a1aac4c-8b1e-4839-ad6a-07a309b8e505",
+        response: { status: "expired", unlocked: false, kind: "menu_pass" },
+        expectedText: en.checkoutReturn.paymentNotCompleted,
+      },
+    ];
+    for (const c of cases) {
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      mocks.invoke.mockResolvedValueOnce({ data: c.response, error: null });
+      await act(async () =>
+        root.render(
+          createElement(
+            MemoryRouter,
+            { initialEntries: [`/checkout/return?payment_id=${c.id}`] },
+            createElement(
+              Routes,
+              {},
+              createElement(Route, {
+                path: "/checkout/return",
+                element: createElement(CheckoutReturn),
+              })
+            )
+          )
+        )
+      );
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(container.textContent).toContain(c.expectedText);
+    }
+  });
 });

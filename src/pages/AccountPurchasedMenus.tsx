@@ -24,6 +24,7 @@ import {
   purchaseDate,
   purchaseAmount,
   purchaseRefundDetails,
+  receiptAvailableForStatus,
   sortRecordsNewestFirst,
   type PurchasedMenu,
 } from "@/lib/purchasedMenus";
@@ -125,7 +126,7 @@ export default function AccountPurchasedMenus() {
             </Link>
           </Button>
         )}
-        <PurchaseReceiptLink purchaseId={row.id} />
+        {receiptAvailableForStatus(row.status) && <PurchaseReceiptLink purchaseId={row.id} />}
       </div>
     </div>
   );
@@ -166,7 +167,7 @@ export default function AccountPurchasedMenus() {
               </Link>
             </Button>
           )}
-          <PurchaseReceiptLink purchaseId={row.id} />
+          {receiptAvailableForStatus(row.status) && <PurchaseReceiptLink purchaseId={row.id} />}
         </div>
       </div>
     );
