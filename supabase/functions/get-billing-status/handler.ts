@@ -168,7 +168,7 @@ export async function handleGetBillingStatus(
     display.state === "past_due";
 
   let scheduledChange: ScheduledChangeSnapshot | null = null;
-  if (subscribed && sub?.providerSubscriptionId && deps.findScheduledChange) {
+  if (display.state === "renewing" && sub?.providerSubscriptionId && deps.findScheduledChange) {
     scheduledChange = await deps.findScheduledChange(sub).catch((err) => {
       const reference = failureReference("get-billing-status", err, {
         stage: "scheduled_change_lookup",

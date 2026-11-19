@@ -136,6 +136,8 @@ Deno.test(
     assertEquals(body.subscribed, true);
     assertEquals(body.display_state.state, "cancel_scheduled");
     assertEquals(body.display_state.endsAt, "2027-11-17T11:52:45.000Z");
+    assertEquals(body.cancel_at, "2027-11-17T11:52:45.000Z");
+    assertEquals(body.scheduled_change, null);
   }
 );
 

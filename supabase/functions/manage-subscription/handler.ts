@@ -23,6 +23,7 @@ export interface BillingSubscriptionRow {
   billingCycle: string;
   status: string;
   cancelAtPeriodEnd: boolean;
+  cancelAt?: string | null;
 }
 
 export interface ManageSubscriptionDeps {
@@ -220,6 +221,9 @@ export async function handleManageSubscription(
       body.flowType === "subscription_cancel" || body.flowType === "subscription_update"
         ? body.flowType
         : undefined;
+    if (flowType === "subscription_cancel" && (sub.cancelAtPeriodEnd || Boolean(sub.cancelAt))) {
+      return errorJson(409, "cancellation_already_scheduled", corsHeaders, { action });
+    }
     const links = await (
       adapter.manage.managementLinks as (
         subId: string,
@@ -246,8 +250,20 @@ export async function handleManageSubscription(
   } catch (err) {
     const reference = failureReference("manage-subscription", err, { action: String(action) });
     const isCanceled = err instanceof ValidationError && err.field === "subscription_canceled";
-    const status = isCanceled ? 409 : err instanceof ValidationError ? 400 : 502;
-    const code = isCanceled ? "subscription_canceled" : "subscription_manage_failed";
+    const errMsg = err instanceof Error ? err.message : "";
+    const isAlreadyCancelling =
+      action === "portal" &&
+      body.flowType === "subscription_cancel" &&
+      /billing_portal\/sessions failed with HTTP 400|already.*cancel|cancel.*already|cancellation.*scheduled/i.test(
+        errMsg
+      );
+    const status =
+      isCanceled || isAlreadyCancelling ? 409 : err instanceof ValidationError ? 400 : 502;
+    const code = isCanceled
+      ? "subscription_canceled"
+      : isAlreadyCancelling
+        ? "cancellation_already_scheduled"
+        : "subscription_manage_failed";
     deps.logger?.error?.("provider_manage_failed", {
       reference,
       action,

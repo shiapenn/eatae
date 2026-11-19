@@ -197,4 +197,54 @@ describe("BA1 & BA2: server reference display & debounced focus without double l
     expect(statusCalls).toBe(2);
     expect(container.textContent).toContain("Home Chef");
   });
+
+  it("CA1(b): renders cancel_scheduled, end date, and Resume only for cancel_at with cancel_at_period_end=false (a2a2bef5) and monthly cancel_at_period_end=true", async () => {
+    for (const payload of [
+      {
+        subscribed: true,
+        tier: "home_chef",
+        billing_cycle: "annual",
+        status: "active",
+        cancel_at_period_end: false,
+        cancel_at: "2027-11-18T08:54:17Z",
+        current_period_end: "2027-11-18T08:54:17Z",
+      },
+      {
+        subscribed: true,
+        tier: "home_chef",
+        billing_cycle: "monthly",
+        status: "active",
+        cancel_at_period_end: true,
+        cancel_at: "2099-12-18T07:38:00Z",
+        current_period_end: "2099-12-18T07:38:00Z",
+      },
+    ]) {
+      mocks.invoke.mockImplementation((fnName: string) => {
+        if (fnName === "get-billing-status") {
+          return Promise.resolve({ data: payload, error: null });
+        }
+        return Promise.resolve({ data: null, error: null });
+      });
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      await act(async () => {
+        root.render(
+          createElement(
+            QueryClientProvider,
+            { client: qc },
+            createElement(MemoryRouter, {}, createElement(AccountBilling))
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      const planCard = container.querySelector('[data-testid="plan-card"]');
+      expect(planCard?.getAttribute("data-state")).toBe("cancel_scheduled");
+      expect(container.textContent).toContain("Resume");
+      expect(container.textContent).not.toContain("Cancel subscription");
+      expect(container.textContent).not.toContain("Change plan");
+    }
+  });
 });

@@ -567,3 +567,86 @@ Deno.test(
     assertEquals(postedBodies, ["cancel_at="]);
   }
 );
+
+Deno.test(
+  "CA1(d): portal subscription_cancel returns 409 cancellation_already_scheduled when cancelAt is set or Stripe returns 400",
+  async () => {
+    const { createStripeRestClient } = await import("../../_shared/payments/stripe/client.ts");
+    const { StripePaymentAdapter } = await import("../../_shared/payments/stripe/adapter.ts");
+
+    // 1. DB row already has cancelAt set (cancel_at_period_end=false) -> 409 without calling Stripe
+    let stripeCalled = false;
+    const res1 = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "portal",
+          flowType: "subscription_cancel",
+          returnUrl: "https://eatae.xyz/account/billing",
+        }),
+      }),
+      makeDeps({
+        findSubscriptionForUser: async () => ({
+          id: "a2a2bef5",
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          providerSubscriptionId: "sub_1Ud4dDFuRDRxvkau8GPkxVjd",
+          providerCustomerId: "cus_VduE0hjK5gJm6w",
+          tier: "home_chef",
+          billingCycle: "annual",
+          status: "active",
+          cancelAtPeriodEnd: false,
+          cancelAt: "2027-11-18T08:54:17Z",
+        }),
+        getAdapter: () => ({
+          provider: "stripe",
+          capabilities: new Set(["manage"]),
+          manage: {
+            cancel: async () => {},
+            resume: async () => {},
+            changePlan: async () => {},
+            managementLinks: async () => {
+              stripeCalled = true;
+              return { portalUrl: "https://billing.stripe.com/should-not-call" };
+            },
+          },
+        }),
+      })
+    );
+    assertEquals(res1.status, 409);
+    assertEquals((await res1.json()).code, "cancellation_already_scheduled");
+    assertEquals(stripeCalled, false);
+
+    // 2. Race condition: DB row not yet updated, Stripe POST /billing_portal/sessions returns HTTP 400 -> 409 cancellation_already_scheduled
+    const client = createStripeRestClient({
+      apiKey: "sk_test_fake",
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              type: "invalid_request_error",
+              message: "This subscription is already scheduled to be canceled.",
+            },
+          }),
+          { status: 400 }
+        ),
+    });
+    const adapter = new StripePaymentAdapter({ webhookSecret: "whsec_test", apiClient: client });
+    const res2 = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "portal",
+          flowType: "subscription_cancel",
+          returnUrl: "https://eatae.xyz/account/billing",
+        }),
+      }),
+      makeDeps({ getAdapter: () => adapter })
+    );
+    assertEquals(res2.status, 409);
+    assertEquals((await res2.json()).code, "cancellation_already_scheduled");
+  }
+);

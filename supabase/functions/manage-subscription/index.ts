@@ -66,7 +66,7 @@ const deps: ManageSubscriptionDeps = {
     const { data, error } = await serviceClient
       .from("billing_subscriptions")
       .select(
-        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, tier, billing_cycle, status, cancel_at_period_end"
+        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, tier, billing_cycle, status, cancel_at_period_end, cancel_at"
       )
       .eq("user_id", userId)
       .eq("livemode", isLive)
@@ -87,6 +87,7 @@ const deps: ManageSubscriptionDeps = {
       billingCycle: data.billing_cycle,
       status: data.status,
       cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
+      cancelAt: data.cancel_at ?? null,
     };
   },
   resolveCatalogPriceId: async ({ provider, livemode: isLive, tier, billingCycle }) => {
