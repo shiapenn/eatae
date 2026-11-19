@@ -22,6 +22,34 @@ export async function resolveStripeSessionReceiptUrl(
   return null;
 }
 
+export async function resolveStripeReceiptUrl(
+  client: Pick<
+    StripeApiClient,
+    "retrieveCheckoutSession" | "retrieveInvoice" | "retrievePaymentIntent"
+  >,
+  refs: { sessionId?: string | null; paymentRef?: string | null }
+): Promise<string | null> {
+  if (refs.sessionId) {
+    const fromSession = await resolveStripeSessionReceiptUrl(client, refs.sessionId);
+    if (fromSession) return fromSession;
+  }
+  const paymentRef = refs.paymentRef ?? null;
+  if (paymentRef?.startsWith("in_")) {
+    const invoice = await client.retrieveInvoice?.(paymentRef);
+    if (typeof invoice?.hosted_invoice_url === "string") {
+      return invoice.hosted_invoice_url;
+    }
+  }
+  if (paymentRef?.startsWith("pi_")) {
+    const intent = await client.retrievePaymentIntent?.(paymentRef);
+    const latestCharge = intent?.latest_charge as Record<string, unknown> | undefined;
+    if (typeof latestCharge?.receipt_url === "string") {
+      return latestCharge.receipt_url;
+    }
+  }
+  return null;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RECEIPT_ALLOWED_STATUSES = new Set(["paid", "partially_refunded", "refunded"]);
 
@@ -32,6 +60,7 @@ export interface PurchaseReceiptRecord {
   livemode: boolean;
   status: string;
   providerSessionId: string | null;
+  providerPaymentRef?: string | null;
   receiptUrl: string | null;
 }
 
