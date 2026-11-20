@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP01 · **Estimate:** 2 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -42,3 +42,8 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp02.md
+
+## Evidence
+
+- `StripeRestClient + StripePaymentAdapter (AX1 & AX4)` unit tests in `supabase/functions/manage-subscription/__tests__/manage-subscription.test.ts` pass; Deno suite `202 passed` (PR #88 `02fd2689` / CI `44472650797`).
+- Live Stripe sandbox parity verified across Accounts B, C, and D (see `p2-wp03-unified-webhook.md`, `p2-wp04-edge-functions.md`, `p2-wp06-frontend-cutover.md`, and `p2-wp08-stripe-parity-matrix.md`).

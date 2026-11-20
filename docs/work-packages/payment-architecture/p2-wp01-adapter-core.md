@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P1-WP05 (DB foundation seeded) · **Estimate:** 2 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -39,3 +39,8 @@ Contract names are fixed: `PaymentAdapter` and `NormalizedPaymentEvent`, exporte
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp01.md
+
+## Evidence
+
+- Stripe boundary guard (`src/__tests__/stripeBoundaryGuard.test.ts`): zero `api.stripe.com` or Stripe SDK imports outside `supabase/functions/_shared/payments/stripe/` (PR #68 `872bf3e5` empties `LEGACY_PR68_ALLOWLIST` to `0` files).
+- Provider boundary guard PASS: `0` Stripe allowlisted, `0` Paddle allowlisted.

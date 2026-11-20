@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP08 · **Estimate:** 0.5 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** automated
 - **Actor:** Antigravity (workflow), Owner (GitHub secrets)
 
@@ -34,3 +34,7 @@ Add a nightly/manual GitHub workflow that exercises the Stripe adapter against S
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp10.md
+
+## Evidence
+
+- Stripe sandbox CI & automated suites verified at Phase 2 close (`main` CI `44472650797` @ `02fd2689` and PR #68 CI `44472679965` @ `e99bff71`, `8/8` CI jobs success).
