@@ -12,16 +12,8 @@ const LEGACY_TABLE_OR_COL =
 
 /** Explicit allowlist of legacy functions/helpers & historical-only fallbacks. */
 const ALLOWLIST = new Set([
-  // Historical-only fallbacks in active functions (never primary or gating):
+  // Historical-only fallback in active function (never primary or gating):
   "supabase/functions/get-purchase-receipt/index.ts",
-  "supabase/functions/_shared/payments/purchase-management-runtime.ts",
-  // Legacy functions/helpers (not part of the new payment pipeline):
-  "supabase/functions/check-subscription/index.ts",
-  "supabase/functions/resume-subscription/index.ts",
-  "supabase/functions/verify-menu-purchase/index.ts",
-  "supabase/functions/_shared/payments/fulfillment.ts",
-  "supabase/functions/_shared/payments/subscription-refund.ts",
-  "supabase/functions/_shared/payments/subscription-resume.ts",
   // Frontend TypeScript interface property `stripe_subscription_id` (populated from `payments.provider_subscription_id`, no DB read):
   "src/lib/subscriptionRefunds.ts",
   "src/hooks/useSubscriptionRefunds.ts",

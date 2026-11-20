@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const FILES = [
   "supabase/functions/create-checkout/index.ts",
-  "supabase/functions/verify-menu-purchase/index.ts",
-  "supabase/functions/check-subscription/index.ts",
+  "supabase/functions/get-payment-status/index.ts",
+  "supabase/functions/get-billing-status/index.ts",
+  "supabase/functions/manage-subscription/index.ts",
 ];
 // Every log call or response body, captured up to its closing parenthesis on the same statement.
 const SINKS = /(logStep|console\.(?:log|warn|error|info)|JSON\.stringify)\(([\s\S]*?)\);/g;

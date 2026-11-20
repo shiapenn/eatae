@@ -15,8 +15,8 @@ const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 const stripeSecretKey = livemode
-  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "")
-  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
 const stripeClient = stripeSecretKey ? createStripeRestClient({ apiKey: stripeSecretKey }) : null;
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {

@@ -1,14 +1,12 @@
-/** ## Modification Guide: verified JWT subject, service-scoped queries and ephemeral Stripe receipt expansion. */
+/** ## Modification Guide: verified JWT subject and service-scoped permanent menu deletion. */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import Stripe from "https://esm.sh/stripe@18.5.0";
-import { retrieveReceipt } from "./receipt.ts";
 import {
   purchaseManagementHandler,
   PURCHASE_MANAGEMENT_VERSION,
   type ManagementDependencies,
 } from "./purchase-management.ts";
 
-export function createPurchaseManagementHandler(kind: "receipt" | "delete") {
+export function createPurchaseManagementHandler(kind: "delete") {
   // Construct lazily so OPTIONS and malformed authentication survive missing service configuration.
   let deps: ManagementDependencies | null = null;
   const configure = () => {
@@ -31,39 +29,8 @@ export function createPurchaseManagementHandler(kind: "receipt" | "delete") {
         const { data, error } = await authClient.auth.getClaims(auth.slice(7));
         return !error && typeof data?.claims?.sub === "string" ? data.claims.sub : null;
       },
-      findPaidPurchase: async (id, userId) => {
-        const { data: payment, error: paymentError } = await client
-          .from("payments")
-          .select("provider,provider_session_id")
-          .eq("id", id)
-          .eq("user_id", userId)
-          .eq("kind", "menu_pass")
-          .eq("status", "paid")
-          .maybeSingle();
-        if (paymentError) throw new Error("purchase_lookup_failed");
-        if (payment) return payment;
-        const { data, error } = await client
-          .from("menu_purchases")
-          .select("provider,provider_session_id")
-          .eq("id", id)
-          .eq("user_id", userId)
-          .eq("status", "paid")
-          .maybeSingle();
-        if (error) throw new Error("purchase_lookup_failed");
-        return data;
-      },
-      receipt: async (sessionId) => {
-        const secret = Deno.env.get("STRIPE_SECRET_KEY");
-        if (!secret) throw new Error("stripe_unavailable");
-        const stripe = new Stripe(secret, {
-          apiVersion: "2025-08-27.basil",
-          maxNetworkRetries: 0,
-          timeout: 10000,
-        });
-        return retrieveReceipt(stripe.checkout.sessions, sessionId, (details) =>
-          console.log("[GET-PURCHASE-RECEIPT] Stripe retrieve", JSON.stringify(details))
-        );
-      },
+      findPaidPurchase: async () => null,
+      receipt: async () => null,
       findMenu: async (id) => {
         const { data, error } = await client
           .from("saved_menus")
