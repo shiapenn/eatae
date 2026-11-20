@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP04 · **Estimate:** 1 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (deploy, schedule)
 
@@ -34,3 +34,7 @@ Add the reconcile job: daily sweep, per-user refresh under a token-fenced lease,
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp07.md
+
+## Evidence
+
+- `payment-operational-functions` (44 checks) passes in `scripts/db-tests/run.sh`; Deno test suite `202 passed` (main CI `44472650797` @ `02fd2689`).

@@ -32,3 +32,10 @@ Security review (RLS, webhook fuzzing, replay attack) and the due-diligence pack
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p5-wp05.md
+
+## Carried over from Phase 2
+
+- Switch from standard Stripe secret key (used in sandbox) to restricted Stripe keys before live mode.
+- `AO1` real-database CI harness moves to Phase 5.
+- Lovable cannot read `auth.users`.
+- `STRIPE_SECRET_KEY` is platform-managed and unused (kept on Lovable platform; runtime uses `STRIPE_SECRET_KEY_SANDBOX` / `STRIPE_WEBHOOK_SECRET_SANDBOX`).

@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP04 · **Estimate:** 1.5 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (apply, `run_sql`)
 
@@ -47,3 +47,7 @@ Switch the database readers to the neutral tables in one migration, with a one-a
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp05.md
+
+## Evidence
+
+- Disposable Postgres replay (`scripts/db-tests/run.sh`): `93` migrations replayed, `49` active SQL files (through `0048_apply_payment_cancel_at_marker.sql`), `apply_payment_event` md5 `094fb07fd4e36f3890d7c0fb1302c31d`, `payment-cutover` (10 checks), `payment-apply-ref` (11 checks including AZ1 cancel-clear), `p2_wp05_rollback.sql` verified.

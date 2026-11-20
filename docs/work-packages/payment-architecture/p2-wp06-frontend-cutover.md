@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP05 · **Estimate:** 2 days
-- **Status:** todo
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (publish)
 
@@ -40,3 +40,14 @@ Move the app's reads and checkout flow to the neutral layer.
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p2-wp06.md
+
+## Evidence
+
+### Scenario Matrix (Stripe Sandbox, Account B)
+
+| #   | Cell                                              | Expected                                                                                                                                                                                                                                                                                                                                                                | Evidence                                                                                                                                                                                        |
+| --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Records UI check                                  | Billing shows Subscription records; Purchased Menus shows Purchase records                                                                                                                                                                                                                                                                                              | **PASS** (Sitting 1)                                                                                                                                                                            |
+| 11  | Focus reload & `/pricing` live refresh            | Single debounced background refetch on tab focus; no loading state or skeleton flash; `/pricing` and Billing refresh each other                                                                                                                                                                                                                                         | **PASS** (verified live on Window 4 & Window 5: `/pricing` and Billing refresh each other and after a Dashboard cancel)                                                                         |
+| 12  | Cancel via portal updates Billing without refresh | Portal cancel polls 30s with `"Updating your subscription..."` and shows `Cancellation scheduled` + `Resume` without hard refresh                                                                                                                                                                                                                                       | **PASS** (verified live on Window 4)                                                                                                                                                            |
+| 14  | Seven `/checkout/return` pages (full UUIDs)       | `d463878a-c2f5-40ed-af60-2fcfef0e50e7` (paid sub), `443b0ed5-9314-4362-8284-52933ef90c8a` (paid Menu Pass), `b251dc0b-12f5-4a25-893f-d785d04b0e0b` (refunded), `105a481a-90be-4687-8708-4182d474d88a` (refunded), `8d5d9ca7-4848-434e-874c-e392dbc3ce8c` (disputed), `69e726c5-2a66-4444-a4b5-97ed48f3c068` (expired), `7a1aac4c-8b1e-4839-ad6a-07a309b8e505` (expired) | **PASS** (verified live on Window 5: paid sub, paid Menu Pass, refunded x2 `"Payment refunded"`, disputed `"Payment under review"`, expired x2 `"We couldn't confirm your payment"` with Retry) |

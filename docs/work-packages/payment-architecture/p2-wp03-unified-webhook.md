@@ -2,7 +2,7 @@
 
 - **Plan:** `docs/plans/payment-architecture.md` (section 7, Phase 2)
 - **Phase:** 2 · **Depends on:** P2-WP01, P1-WP06 (frozen contract, gated on P0-WP05 fixtures), P0-WP05 (Paddle fixtures deferral deadline) · **Estimate:** 1.5 days
-- **Status:** in-progress
+- **Status:** done
 - **Gate type:** both
 - **Actor:** Antigravity (code), Lovable (deploy), Owner (Stripe dashboard)
 
@@ -152,3 +152,14 @@ Per `docs/plans/payment-architecture.md` (section 8.1) and `docs/plans/migration
       `https://<project-ref>.supabase.co/functions/v1/payment-webhook/stripe-sandbox`
 - [ ] Existing Stripe test endpoint re-pointed to unified webhook (no duplicate delivery).
 - [ ] Go-live sandbox data cleanup verified before real money processing (sandbox Stripe and Paddle `livemode: false` rows and sandbox-granted `entitlements` rows cleared or excluded before real money flows).
+
+## Evidence
+
+### Scenario Matrix (Stripe Sandbox, Accounts B & D)
+
+| #   | Cell                                                  | Expected                                                                                                                                                                                                            | Evidence                                                                                                                                                                                                                                                                                      |
+| --- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Immediate cancel from Stripe Dashboard (twice)        | `customer.subscription.deleted` transitions `billing_subscriptions` to `canceled` and ends active entitlement; `/pricing` and Billing agree (`Free`)                                                                | **PASS** (`03acca86` + `a2a2bef5` / `sub_1Ud4dDFuRDRxvkau8GPkxVjd`, verified twice live)                                                                                                                                                                                                      |
+| 5   | Executor proof (full refund `$99` payment `a2d5494d`) | `payments.status=refunded`, `refunded_amount_cents=9900`, `billing_subscriptions=canceled`, entitlement revoked, `payment-webhook` issues `DELETE /v1/subscriptions/...`                                            | **PASS** (Request `req_nkQmWQkb1unjeD`, Idempotency-Key `cancel_sub:8a58047e-ff03-494e-864b-7657fc3fa28f:sub_1UckwMFuRDRxvkau9y3ZBYO0`, `billing_subscriptions a641b8ac` canceled, app Free)                                                                                                  |
+| 7   | Dispute (`4000 0000 0000 0259`)                       | `payments.status=disputed` (`8d5d9ca7`); entitlement revoked (`dispute`); return page shows disputed review state                                                                                                   | **PASS** (data PASS live; return-page UI fixed by AY1)                                                                                                                                                                                                                                        |
+| 15b | Test clock (Account D): renewal, past due, recovery   | Renewal (`invoice.paid` -> `payment.succeeded`), past due (`status='past_due'`, entitlement active, `"Payment past due"` + `Update payment method`), recovery (`Charge customer` -> `status='active'`, notice gone) | **PASS** (Account D `cus_VenJKgepM5fZIa` / `8d5e69a0-d03f-44cd-93af-cacfb1fb7ba7`: renewal `0816c912` paid 999 w/ receipt, `2027-01-19`; `past_due` w/ entitlement active, `"Payment past due"`, invoice Retrying; recovery `c5b7dbb4` paid w/ receipt, `active`, notice gone; clock deleted) |
