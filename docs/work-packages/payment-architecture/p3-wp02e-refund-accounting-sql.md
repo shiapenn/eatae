@@ -10,6 +10,9 @@
 
 Add `payment_refunds` (`UNIQUE (provider, livemode, refund_id)`) and update `apply_payment_event` to support incremental per-adjustment refunds (Paddle) alongside cumulative charge refunds (Stripe) without double-counting `adjustment.created` + `adjustment.updated` duplicates.
 
+> [!NOTE]
+> **v1 Partial-Refund Behaviour Decision:** Any `payment.refunded` event (including a partial refund) currently sets `payments.status = 'refunded'` and revokes access. v1 keeps this behaviour: operators refund fully in the provider dashboard, and partial refunds also end access.
+
 ## Tasks
 
 - [ ] Additive migration creating `public.payment_refunds` and updating `public.apply_payment_event` (SQL-only; no frozen contract change).

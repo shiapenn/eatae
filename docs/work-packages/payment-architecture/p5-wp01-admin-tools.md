@@ -37,7 +37,7 @@ Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p5-wp01
 
 - `correlation_id` on `payment_events` is `NULL` (deferred to Phase 5).
 - Refund-before-checkout tombstone for a subscription is created with `kind = 'menu_pass'` (Phase 5 data-quality gap).
-- `partially_refunded` payment status (Scenario 8.4) and "access ends on partial refund" policy (owner may revisit; `0045` persists `refunded_amount_cents` with `status = 'refunded'`).
+- `partially_refunded` payment status (Scenario 8.4) and "access ends on partial refund" policy (any `payment.refunded`, including a partial one, currently sets `payments.status = 'refunded'` and revokes access; v1 keeps this behaviour — refund fully in the dashboard; partial refunds also end access; owner may revisit in Phase 5).
 - `invoice.payment_succeeded` noise: maps to `unknown` (`ignored`) in `StripePaymentAdapter` so `invoice.paid` is the single invoice-payment source of truth.
 - Stripe customer credit balance on plan changes can absorb an invoice total, producing a `$0` (`amount_cents = 0`) paid row (`Plan change`).
 - A paid upgrade proration (`c5fa7dac` `8901`, `8de7eb1c` `8902`) is labelled `"Paid"` in Subscription records rather than a dedicated upgrade label.
