@@ -170,3 +170,41 @@ Deno.test(
     assertEquals(result.timestamp, ts);
   }
 );
+
+Deno.test(
+  "Paddle signature (P3-WP01d) - multiple h1 values: single h1, two h1 (first wrong, second right), and none",
+  async () => {
+    const now = 1730800000;
+    const validH1 = await computePaddleSignatureHex(TEST_BODY, now, TEST_SECRET);
+    const wrongH1 = "0".repeat(64);
+
+    // Single h1
+    const parsedSingle = parsePaddleSignatureHeader(`ts=${now};h1=${validH1}`);
+    assertEquals(parsedSingle.h1s, [validH1]);
+    const resSingle = await verifyPaddleWebhookSignature(
+      TEST_BODY,
+      `ts=${now};h1=${validH1}`,
+      TEST_SECRET,
+      { nowSeconds: now }
+    );
+    assertEquals(resSingle.ok, true);
+
+    // Two h1 values: first wrong, second right -> accepted
+    const twoHeader = `ts=${now};h1=${wrongH1};h1=${validH1}`;
+    const parsedTwo = parsePaddleSignatureHeader(twoHeader);
+    assertEquals(parsedTwo.h1s, [wrongH1, validH1]);
+    const resTwo = await verifyPaddleWebhookSignature(TEST_BODY, twoHeader, TEST_SECRET, {
+      nowSeconds: now,
+    });
+    assertEquals(resTwo.ok, true);
+
+    // No h1 value -> rejected as malformed_header
+    const parsedNone = parsePaddleSignatureHeader(`ts=${now}`);
+    assertEquals(parsedNone.h1s, []);
+    const resNone = await verifyPaddleWebhookSignature(TEST_BODY, `ts=${now}`, TEST_SECRET, {
+      nowSeconds: now,
+    });
+    assertEquals(resNone.ok, false);
+    assertEquals(resNone.reason, "malformed_header");
+  }
+);

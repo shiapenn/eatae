@@ -422,12 +422,18 @@ export async function handleWebhookRequest(
     });
   } catch (err) {
     if (err instanceof SignatureVerificationError) {
+      const reason = err.reason ?? "hmac_mismatch";
       deps.logger?.warn("Webhook signature verification failed", {
         correlationId,
         provider,
         environment,
+        reason,
       });
-      return jsonResponse(400, { error: "invalid_signature" });
+      const responseBody: Record<string, unknown> =
+        environment === "sandbox"
+          ? { error: "invalid_signature", reason }
+          : { error: "invalid_signature" };
+      return jsonResponse(400, responseBody);
     }
     if (err instanceof EnvironmentMismatchError) {
       return jsonResponse(400, {

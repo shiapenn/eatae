@@ -8,7 +8,11 @@ import type {
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
-import { SignatureVerificationError, ValidationError } from "../core/errors.ts";
+import {
+  SignatureVerificationError,
+  type SignatureVerificationFailureReason,
+  ValidationError,
+} from "../core/errors.ts";
 import {
   validateIntegerCents,
   validateIsoCurrency,
@@ -98,8 +102,17 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     );
 
     if (!sigResult.ok) {
+      const reasonMap: Record<string, SignatureVerificationFailureReason> = {
+        missing_header: "header_missing",
+        malformed_header: "header_malformed",
+        stale_timestamp: "timestamp_out_of_tolerance",
+        invalid_signature: "hmac_mismatch",
+      };
+      const reason: SignatureVerificationFailureReason =
+        (sigResult.reason ? reasonMap[sigResult.reason] : undefined) ?? "hmac_mismatch";
       throw new SignatureVerificationError(
-        `Paddle webhook signature verification failed: ${sigResult.reason ?? "invalid"}`
+        `Paddle webhook signature verification failed: ${reason}`,
+        reason
       );
     }
 
