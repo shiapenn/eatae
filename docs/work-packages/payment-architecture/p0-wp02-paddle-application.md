@@ -32,7 +32,7 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 - **Status & Date:**
   - Submitted: `2026-11-08`
   - **Approved:** `2026-11-12` (source: owner email `"Your account is live"`, `13:32`, owner local time).
-  - **Owner-only follow-up:** Owner still to add payout details in Paddle (owner-only; nothing in the repo).
+  - **Owner-only follow-up:** Owner added payout details in Paddle (recorded 2026-11-24; no bank data stored in the repository).
   - **Review-request history:** Not retained by the owner; waived by architect decision, approval received.
 
 ### 3. Public Site Legal and Pricing Verification

@@ -8,7 +8,7 @@
 
 ## Goal
 
-Implement Paddle subscription management in `PaddlePaymentAdapter.manage` (cancel, resume, plan change, and customer portal / payment-method update link). Note: self-service `refund` capability for Paddle v1 is omitted on purpose (refunds are issued in the Paddle dashboard; the app hides self-service refund for Paddle).
+Implement Paddle subscription management in `PaddlePaymentAdapter.manage` (cancel, resume, plan change, and customer portal / payment-method update link). Note: owner decision — Paddle refunds are dashboard-only in v1, same as Stripe (self-service `refund` capability is omitted on purpose). Instead of a refund button, a Paddle subscriber sees the email-only refund request route / support email contact per the Refund Policy.
 
 ## Tasks
 
