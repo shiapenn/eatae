@@ -158,6 +158,15 @@ function setup(name: string, fail = false, limiterFailure = false) {
             return stripe;
           },
         };
+      if (id.includes("paddle/client")) return { createPaddleApiClient: () => ({}) };
+      if (id.includes("paddle/adapter"))
+        return {
+          PaddlePaymentAdapter: class {
+            provider = "paddle";
+            capabilities = new Set(["webhook", "checkout"]);
+            checkout = { createCheckout: vi.fn() };
+          },
+        };
       if (id.includes("stripe/client")) return { createStripeRestClient: () => ({}) };
       if (id.includes("stripe/adapter"))
         return {
