@@ -241,7 +241,7 @@ describe("billing endpoint safeguards", () => {
         const data = await response.json();
         expect(data).toMatchObject({
           code: endpoint === "create-checkout" ? "checkout_provider_error" : "billing_unavailable",
-          version: endpoint === "create-checkout" ? "p2-wp04a-v1" : "phase10-v12",
+          version: endpoint === "create-checkout" ? "p3-wp02c-v1" : "phase10-v12",
         });
         const refId = data.reference ?? data.ref;
         expect(refId).toMatch(/^[A-Z0-9]{10}$/);
