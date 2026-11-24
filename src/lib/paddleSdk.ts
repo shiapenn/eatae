@@ -74,6 +74,21 @@ export function loadPaddleSdk(): Promise<PaddleGlobal> {
   return loadPromise;
 }
 
+const PADDLE_TXN_ID_RE = /^txn_[A-Za-z0-9]+$/;
+
+export function isValidPaddleTransactionId(value: string | null): value is string {
+  return typeof value === "string" && PADDLE_TXN_ID_RE.test(value.trim());
+}
+
+export function buildPaddleReturnUrl(transactionId: string, paymentId?: string | null): string {
+  const params = new URLSearchParams();
+  params.set("session_id", transactionId);
+  if (paymentId && paymentId.trim().length > 0) {
+    params.set("payment_id", paymentId.trim());
+  }
+  return `/checkout/return?${params.toString()}`;
+}
+
 export function resetPaddleSdkLoaderForTests(): void {
   loadPromise = null;
 }

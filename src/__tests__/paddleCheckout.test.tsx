@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildPaddleReturnUrl,
+  isValidPaddleTransactionId,
   loadPaddleSdk,
   resetPaddleSdkLoaderForTests,
   type PaddleCheckoutEvent,
@@ -28,10 +30,7 @@ vi.mock("@/i18n/LanguageContext", () => ({
   }),
 }));
 
-import PaddleCheckout, {
-  buildPaddleReturnUrl,
-  isValidPaddleTransactionId,
-} from "@/pages/PaddleCheckout";
+import PaddleCheckout from "@/pages/PaddleCheckout";
 
 function LocationEcho() {
   const loc = useLocation();
