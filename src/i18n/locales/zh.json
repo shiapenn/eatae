@@ -152,7 +152,8 @@
       "billing_unavailable": "账单服务暂时不可用，请稍后重试。",
       "rate_limit_exceeded": "账单请求过于频繁，请稍等几分钟后重试。",
       "generic": "出现问题，请稍后重试。",
-      "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。"
+      "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。",
+      "paddle_manage_via_provider": "您的订阅由 Paddle 管理。请使用 Paddle 收据邮件中的管理链接，或联系 info@eatae.xyz 获取帮助。"
     },
     "refundRecordTitle": "订阅记录",
     "refundPlan": "{tier} · {cycle}",

@@ -651,3 +651,43 @@ Deno.test(
     assertEquals((await res2.json()).code, "cancellation_already_scheduled");
   }
 );
+
+Deno.test(
+  "PR3: Paddle subscriber without manage adapter gets 409 paddle_manage_via_provider (never 500/503) across cancel, resume, change_plan, and portal",
+  async () => {
+    const actions: Array<Record<string, unknown>> = [
+      { action: "cancel" },
+      { action: "resume" },
+      { action: "change_plan", tier: "pro_host", billing_cycle: "annual" },
+      { action: "portal", flowType: "subscription_cancel" },
+    ];
+    for (const payload of actions) {
+      const res = await handleManageSubscription(
+        new Request("https://edge.example/manage-subscription", {
+          method: "POST",
+          headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+        makeDeps({
+          findSubscriptionForUser: async () => ({
+            id: "sub-paddle-1",
+            userId: USER_ID,
+            provider: "paddle",
+            livemode: false,
+            providerSubscriptionId: "sub_01paddle_test",
+            providerCustomerId: "ctm_01paddle_test",
+            tier: "home_chef",
+            billingCycle: "monthly",
+            status: "active",
+            cancelAtPeriodEnd: false,
+          }),
+          getAdapter: () => null,
+        })
+      );
+      assertEquals(res.status, 409, String(payload.action));
+      const data = await res.json();
+      assertEquals(data.code, "paddle_manage_via_provider", String(payload.action));
+      assertEquals(data.provider, "paddle", String(payload.action));
+    }
+  }
+);

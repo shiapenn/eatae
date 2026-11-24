@@ -152,7 +152,8 @@
       "billing_unavailable": "Billing is temporarily unavailable. Please try again in a moment.",
       "rate_limit_exceeded": "Too many billing requests. Please wait a few minutes and try again.",
       "generic": "Something went wrong. Please try again in a moment.",
-      "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time."
+      "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time.",
+      "paddle_manage_via_provider": "Your subscription is managed through Paddle. Use the management link in your Paddle receipt email, or contact info@eatae.xyz for help."
     },
     "refundRecordTitle": "Subscription records",
     "refundPlan": "{tier} · {cycle}",

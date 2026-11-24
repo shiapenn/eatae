@@ -142,6 +142,17 @@ export async function handleManageSubscription(
 
   const adapter = deps.getAdapter(sub.provider, deps.livemode);
   if (!adapter?.manage) {
+    if (sub.provider === "paddle") {
+      return jsonResponse(
+        409,
+        {
+          code: "paddle_manage_via_provider",
+          provider: "paddle",
+          version: MANAGE_SUBSCRIPTION_VERSION,
+        },
+        corsHeaders
+      );
+    }
     return errorJson(503, "provider_manage_unavailable", corsHeaders, {
       action: String(action),
       provider: sub.provider,
