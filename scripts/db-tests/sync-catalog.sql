@@ -89,4 +89,27 @@ SELECT t.ok(
   'sync-catalog active-row swap deactivates old price_id and activates new price_id cleanly'
 );
 
+-- 5. PJ1a: provider_price_id collision check across different (product_key, cycle, currency)
+SELECT t.ok(
+  EXISTS (
+    SELECT 1 FROM public.catalog_prices
+     WHERE provider = 'stripe'
+       AND livemode = false
+       AND provider_price_id = 'price_dbtest_hc_m_2'
+       AND (product_key <> 'subscription.pro_host' OR cycle <> 'monthly' OR currency <> 'USD')
+  ),
+  'sync-catalog pre-write lookup detects provider_price_id already owned by a different (product_key, cycle, currency)'
+);
+
+SELECT t.raises(
+  $$INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+    VALUES ('subscription.pro_host', 'monthly', 'stripe', false, 'USD', 1999, 'price_dbtest_hc_m_2', true)$$,
+  'catalog_prices_provider_price_unique prevents reusing provider_price_id for another product_key'
+);
+
+SELECT t.ok(
+  (SELECT product_key FROM public.catalog_prices WHERE provider = 'stripe' AND livemode = false AND provider_price_id = 'price_dbtest_hc_m_2') = 'subscription.home_chef',
+  'original catalog_prices row remains untouched after rejected provider_price_id collision'
+);
+
 ROLLBACK;

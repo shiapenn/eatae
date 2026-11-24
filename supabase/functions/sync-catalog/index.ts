@@ -5,6 +5,7 @@ import {
   handleSyncCatalog,
   upsertCatalogEntriesWithSwap,
   type CatalogSwapStore,
+  type ExistingCatalogPriceSlot,
   type SyncCatalogDeps,
 } from "./handler.ts";
 
@@ -21,6 +22,17 @@ const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 const catalogStore: CatalogSwapStore = {
+  findExistingByPriceIds: async ({ provider, livemode, providerPriceIds }) => {
+    if (providerPriceIds.length === 0) return [];
+    const { data, error } = await serviceClient
+      .from("catalog_prices")
+      .select("provider_price_id, product_key, cycle, currency")
+      .eq("provider", provider)
+      .eq("livemode", livemode)
+      .in("provider_price_id", providerPriceIds);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ExistingCatalogPriceSlot[];
+  },
   deactivateConflictingActive: async ({ provider, livemode, entry, updatedAt }) => {
     const { data, error } = await serviceClient
       .from("catalog_prices")
@@ -74,6 +86,10 @@ const deps: SyncCatalogDeps = {
   },
   upsertCatalogEntries: ({ provider, livemode, entries }) =>
     upsertCatalogEntriesWithSwap(catalogStore, { provider, livemode, entries }),
+  logger: {
+    info: (msg, meta) => console.info(JSON.stringify({ event: msg, ...meta })),
+    error: (msg, meta) => console.error(JSON.stringify({ event: msg, ...meta })),
+  },
 };
 
 Deno.serve(async (req: Request) => {

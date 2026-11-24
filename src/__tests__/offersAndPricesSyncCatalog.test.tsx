@@ -35,6 +35,8 @@ vi.mock("@/hooks/useAdminLanguage", () => ({
     annual: "Annual",
     changePrice: "Change Price",
     priceDollars: "Price in USD",
+    providerPriceId: "Provider Price ID",
+    providerPriceIdPlaceholder: "e.g. price_1UXuf9...",
     changeReason: "Reason",
     changeReasonRequired: "Reason must be at least 3 characters",
     validPriceRequired: "Valid price required",

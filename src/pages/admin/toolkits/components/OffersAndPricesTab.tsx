@@ -547,9 +547,9 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
             </div>
 
             <div className="space-y-1.5">
-              <Label>Provider Price ID</Label>
+              <Label>{t.providerPriceId}</Label>
               <Input
-                placeholder="e.g. price_1UXuf9..."
+                placeholder={t.providerPriceIdPlaceholder}
                 value={syncPriceId}
                 onChange={(e) => setSyncPriceId(e.target.value)}
               />
