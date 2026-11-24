@@ -28,7 +28,36 @@ declare global {
   }
 }
 
+export const PADDLE_AUTO_OPEN_FALLBACK_MS = 1500;
+
 let loadPromise: Promise<PaddleGlobal> | null = null;
+let initialized = false;
+let activeEventListener: ((event: PaddleCheckoutEvent) => void) | null = null;
+
+export function ensurePaddleInitialized(
+  paddle: PaddleGlobal,
+  options: { environment: "sandbox" | "production"; token: string },
+  onEvent: (event: PaddleCheckoutEvent) => void
+): () => void {
+  activeEventListener = onEvent;
+  if (!initialized) {
+    if (options.environment === "sandbox") {
+      paddle.Environment?.set("sandbox");
+    }
+    paddle.Initialize({
+      token: options.token,
+      eventCallback: (event) => {
+        activeEventListener?.(event);
+      },
+    });
+    initialized = true;
+  }
+  return () => {
+    if (activeEventListener === onEvent) {
+      activeEventListener = null;
+    }
+  };
+}
 
 export function loadPaddleSdk(): Promise<PaddleGlobal> {
   if (typeof window === "undefined" || typeof document === "undefined") {
@@ -91,4 +120,6 @@ export function buildPaddleReturnUrl(transactionId: string, paymentId?: string |
 
 export function resetPaddleSdkLoaderForTests(): void {
   loadPromise = null;
+  initialized = false;
+  activeEventListener = null;
 }

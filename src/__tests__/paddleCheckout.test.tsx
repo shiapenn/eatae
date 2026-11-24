@@ -46,6 +46,7 @@ describe("PaddleCheckout (P3-WP03)", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     delete window.Paddle;
     resetPaddleSdkLoaderForTests();
   });
@@ -83,7 +84,8 @@ describe("PaddleCheckout (P3-WP03)", () => {
     expect(r2).toBe(mockPaddle);
   });
 
-  it("initializes Paddle in sandbox with client token, opens overlay, and navigates to /checkout/return on checkout.completed", async () => {
+  it("auto-open path: does not call Checkout.open when checkout.loaded fires within 1500ms, and navigates to /checkout/return on checkout.completed", async () => {
+    vi.useFakeTimers();
     let capturedCallback: ((event: PaddleCheckoutEvent) => void) | undefined;
     const setEnv = vi.fn();
     const initMock = vi.fn(
@@ -115,8 +117,15 @@ describe("PaddleCheckout (P3-WP03)", () => {
     });
 
     expect(setEnv).toHaveBeenCalledWith("sandbox");
+    expect(initMock).toHaveBeenCalledTimes(1);
     expect(initMock).toHaveBeenCalledWith(expect.objectContaining({ token: FAKE_CLIENT_TOKEN }));
-    expect(openMock).toHaveBeenCalledWith({ transactionId: "txn_01unit123" });
+    expect(openMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      capturedCallback?.({ name: "checkout.loaded" });
+      vi.advanceTimersByTime(3000);
+    });
+    expect(openMock).not.toHaveBeenCalled();
 
     await act(async () => {
       capturedCallback?.({ name: "checkout.completed", data: { transaction_id: "txn_01unit123" } });
@@ -128,6 +137,73 @@ describe("PaddleCheckout (P3-WP03)", () => {
 
     await act(async () => {
       root.unmount();
+    });
+  });
+
+  it("fallback path: calls Checkout.open once after 1500ms if checkout.loaded never fires, and Initialize is called only once across remounts", async () => {
+    vi.useFakeTimers();
+    const setEnv = vi.fn();
+    const initMock = vi.fn();
+    const openMock = vi.fn();
+    window.Paddle = {
+      Environment: { set: setEnv },
+      Initialize: initMock,
+      Checkout: { open: openMock },
+    };
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/checkout/paddle?_ptxn=txn_01fallback123"]}>
+          <Routes>
+            <Route path="/checkout/paddle" element={<PaddleCheckout />} />
+            <Route path="/pricing" element={<LocationEcho />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+    expect(initMock).toHaveBeenCalledTimes(1);
+    expect(openMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1499);
+    });
+    expect(openMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(openMock).toHaveBeenCalledTimes(1);
+    expect(openMock).toHaveBeenCalledWith({ transactionId: "txn_01fallback123" });
+
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(openMock).toHaveBeenCalledTimes(1);
+
+    // Remount on same page load: Initialize must NOT be called a second time
+    await act(async () => {
+      root.unmount();
+    });
+    const root2 = createRoot(container);
+    await act(async () => {
+      root2.render(
+        <MemoryRouter initialEntries={["/checkout/paddle?_ptxn=txn_01fallback456"]}>
+          <Routes>
+            <Route path="/checkout/paddle" element={<PaddleCheckout />} />
+            <Route path="/pricing" element={<LocationEcho />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+    expect(initMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root2.unmount();
     });
   });
 

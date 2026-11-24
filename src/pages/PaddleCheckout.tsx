@@ -5,7 +5,13 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notification } from "@/components/ui/alert";
 import { PADDLE_CLIENT_ENV, PADDLE_CLIENT_TOKEN } from "@/config/paddle";
-import { buildPaddleReturnUrl, isValidPaddleTransactionId, loadPaddleSdk } from "@/lib/paddleSdk";
+import {
+  PADDLE_AUTO_OPEN_FALLBACK_MS,
+  buildPaddleReturnUrl,
+  ensurePaddleInitialized,
+  isValidPaddleTransactionId,
+  loadPaddleSdk,
+} from "@/lib/paddleSdk";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function PaddleCheckout() {
@@ -27,21 +33,36 @@ export default function PaddleCheckout() {
     }
 
     let cancelled = false;
+    let checkoutLoaded = false;
+    let fallbackOpened = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    let detachListener: (() => void) | null = null;
     completedRef.current = false;
     setError(null);
+
+    const clearFallbackTimer = () => {
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
 
     loadPaddleSdk()
       .then((paddle) => {
         if (cancelled) return;
-        if (PADDLE_CLIENT_ENV === "sandbox") {
-          paddle.Environment?.set("sandbox");
-        }
-        paddle.Initialize({
-          token: PADDLE_CLIENT_TOKEN,
-          eventCallback: (event) => {
+        detachListener = ensurePaddleInitialized(
+          paddle,
+          { environment: PADDLE_CLIENT_ENV, token: PADDLE_CLIENT_TOKEN },
+          (event) => {
             if (cancelled) return;
+            if (event?.name === "checkout.loaded") {
+              checkoutLoaded = true;
+              clearFallbackTimer();
+              return;
+            }
             if (event?.name === "checkout.completed") {
               completedRef.current = true;
+              clearFallbackTimer();
               const resolvedTxn =
                 typeof event.data?.transaction_id === "string" &&
                 isValidPaddleTransactionId(event.data.transaction_id)
@@ -49,11 +70,19 @@ export default function PaddleCheckout() {
                   : validTxnId;
               navigate(buildPaddleReturnUrl(resolvedTxn, paymentId), { replace: true });
             } else if (event?.name === "checkout.closed" && !completedRef.current) {
+              clearFallbackTimer();
               navigate("/pricing", { replace: true });
             }
-          },
-        });
-        paddle.Checkout.open({ transactionId: validTxnId });
+          }
+        );
+
+        fallbackTimer = setTimeout(() => {
+          fallbackTimer = null;
+          if (!cancelled && !checkoutLoaded && !fallbackOpened) {
+            fallbackOpened = true;
+            paddle.Checkout.open({ transactionId: validTxnId });
+          }
+        }, PADDLE_AUTO_OPEN_FALLBACK_MS);
       })
       .catch(() => {
         if (!cancelled) {
@@ -63,6 +92,8 @@ export default function PaddleCheckout() {
 
     return () => {
       cancelled = true;
+      clearFallbackTimer();
+      detachListener?.();
     };
   }, [validTxnId, paymentId, navigate, retryCount]);
 
