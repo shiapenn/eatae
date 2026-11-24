@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
 - **Phase:** 3 · **Depends on:** P3-WP01c · **Estimate:** 0.5 days
-- **Status:** merged, not deployed, blocked on PL3 (`P3-WP02a2`)
+- **Status:** merged, not deployed (`P3-WP02a2` merged at `fca4a55c`)
 - **Gate type:** automated
 - **Actor:** Antigravity
 
