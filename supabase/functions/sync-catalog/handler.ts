@@ -1,17 +1,166 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 
-export const SYNC_CATALOG_VERSION = "2026-11-15-p2-wp04b-v1";
+export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02a-v1";
+
+export type CatalogProductKey = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
+
+export type CatalogCycle = "one_time" | "monthly" | "annual";
 
 export interface CatalogSyncEntry {
-  kind: "menu_pass" | "subscription";
-  tier: "free" | "home_chef" | "pro_host" | null;
-  billingCycle: "monthly" | "annual" | null;
+  productKey: CatalogProductKey;
+  cycle: CatalogCycle;
   currency: string;
   amountCents: number;
   providerPriceId: string;
   providerProductId: string | null;
   active: boolean;
+}
+
+export interface CatalogPriceRow {
+  product_key: CatalogProductKey;
+  cycle: CatalogCycle;
+  provider: string;
+  livemode: boolean;
+  currency: string;
+  amount_cents: number;
+  provider_price_id: string;
+  provider_product_id: string | null;
+  active: boolean;
+  updated_at: string;
+}
+
+export interface ExistingCatalogPriceSlot {
+  provider_price_id: string;
+  product_key: string;
+  cycle: string;
+  currency: string;
+}
+
+export class PriceIdInUseError extends Error {
+  readonly code = "price_id_in_use";
+  constructor(message = "provider_price_id is already assigned to a different catalog slot") {
+    super(message);
+    this.name = "PriceIdInUseError";
+  }
+}
+
+export const PROVIDER_PRICE_ID_PREFIX: Record<"stripe" | "paddle", string> = {
+  stripe: "price_",
+  paddle: "pri_",
+};
+
+export function hasValidProviderPriceIdPrefix(
+  provider: "stripe" | "paddle",
+  providerPriceId: string
+): boolean {
+  const prefix = PROVIDER_PRICE_ID_PREFIX[provider];
+  return providerPriceId.startsWith(prefix) && providerPriceId.length > prefix.length;
+}
+
+export interface CatalogSwapStore {
+  findExistingByPriceIds: (params: {
+    provider: string;
+    livemode: boolean;
+    providerPriceIds: string[];
+  }) => Promise<ExistingCatalogPriceSlot[]>;
+  deactivateConflictingActive: (params: {
+    provider: string;
+    livemode: boolean;
+    entry: CatalogSyncEntry;
+    updatedAt: string;
+  }) => Promise<string[]>;
+  upsertRows: (rows: CatalogPriceRow[]) => Promise<void>;
+  reactivateByIds: (ids: string[], updatedAt: string) => Promise<void>;
+}
+
+/**
+ * Performs an active-row swap followed by upsert.
+ * Rejects any provider_price_id already bound to a different (product_key, cycle, currency)
+ * before writing anything. Collects exact deactivated IDs and re-activates them if upsert fails.
+ */
+export async function upsertCatalogEntriesWithSwap(
+  store: CatalogSwapStore,
+  params: {
+    provider: string;
+    livemode: boolean;
+    entries: CatalogSyncEntry[];
+    nowIso?: string;
+  }
+): Promise<number> {
+  const entryByPriceId = new Map<string, CatalogSyncEntry>();
+  for (const entry of params.entries) {
+    const prev = entryByPriceId.get(entry.providerPriceId);
+    if (
+      prev &&
+      (prev.productKey !== entry.productKey ||
+        prev.cycle !== entry.cycle ||
+        prev.currency !== entry.currency)
+    ) {
+      throw new PriceIdInUseError();
+    }
+    entryByPriceId.set(entry.providerPriceId, entry);
+  }
+
+  const existingRows = await store.findExistingByPriceIds({
+    provider: params.provider,
+    livemode: params.livemode,
+    providerPriceIds: Array.from(entryByPriceId.keys()),
+  });
+
+  for (const existing of existingRows) {
+    const incoming = entryByPriceId.get(existing.provider_price_id);
+    if (!incoming) continue;
+    if (
+      existing.product_key !== incoming.productKey ||
+      existing.cycle !== incoming.cycle ||
+      existing.currency !== incoming.currency
+    ) {
+      throw new PriceIdInUseError();
+    }
+  }
+
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const deactivatedIds: string[] = [];
+
+  for (const entry of params.entries) {
+    if (!entry.active) continue;
+    const ids = await store.deactivateConflictingActive({
+      provider: params.provider,
+      livemode: params.livemode,
+      entry,
+      updatedAt: nowIso,
+    });
+    for (const id of ids) {
+      if (!deactivatedIds.includes(id)) {
+        deactivatedIds.push(id);
+      }
+    }
+  }
+
+  const rows: CatalogPriceRow[] = params.entries.map((e) => ({
+    product_key: e.productKey,
+    cycle: e.cycle,
+    provider: params.provider,
+    livemode: params.livemode,
+    currency: e.currency,
+    amount_cents: e.amountCents,
+    provider_price_id: e.providerPriceId,
+    provider_product_id: e.providerProductId,
+    active: e.active,
+    updated_at: nowIso,
+  }));
+
+  try {
+    await store.upsertRows(rows);
+  } catch (err) {
+    if (deactivatedIds.length > 0) {
+      await store.reactivateByIds(deactivatedIds, new Date().toISOString());
+    }
+    throw err;
+  }
+
+  return rows.length;
 }
 
 export interface SyncCatalogDeps {
@@ -24,8 +173,10 @@ export interface SyncCatalogDeps {
     provider: string;
     livemode: boolean;
     entries: CatalogSyncEntry[];
+    reason?: string;
   }) => Promise<number>;
   logger?: {
+    info?: (msg: string, meta?: Record<string, unknown>) => void;
     error?: (msg: string, meta?: Record<string, unknown>) => void;
   };
 }
@@ -46,21 +197,25 @@ function jsonResponse(
 function parseEntry(raw: unknown): CatalogSyncEntry | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  const kind = obj.kind;
-  if (kind !== "menu_pass" && kind !== "subscription") return null;
 
-  const tier = obj.tier === undefined || obj.tier === null ? null : obj.tier;
-  if (tier !== null && tier !== "free" && tier !== "home_chef" && tier !== "pro_host") {
+  const productKey = obj.product_key;
+  if (
+    productKey !== "menu_pass" &&
+    productKey !== "subscription.home_chef" &&
+    productKey !== "subscription.pro_host"
+  ) {
     return null;
   }
 
-  const billingCycle =
-    obj.billing_cycle === undefined || obj.billing_cycle === null ? null : obj.billing_cycle;
-  if (billingCycle !== null && billingCycle !== "monthly" && billingCycle !== "annual") {
+  const cycle = obj.cycle;
+  if (cycle !== "one_time" && cycle !== "monthly" && cycle !== "annual") {
     return null;
   }
 
-  if (kind === "subscription" && (!tier || tier === "free" || !billingCycle)) {
+  if (productKey === "menu_pass" && cycle !== "one_time") {
+    return null;
+  }
+  if (productKey !== "menu_pass" && cycle === "one_time") {
     return null;
   }
 
@@ -82,9 +237,8 @@ function parseEntry(raw: unknown): CatalogSyncEntry | null {
       : null;
 
   return {
-    kind,
-    tier: tier as CatalogSyncEntry["tier"],
-    billingCycle: billingCycle as CatalogSyncEntry["billingCycle"],
+    productKey,
+    cycle,
     currency,
     amountCents,
     providerPriceId,
@@ -155,6 +309,13 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
       corsHeaders
     );
   }
+  if (provider === "paddle") {
+    return jsonResponse(
+      400,
+      { code: "paddle_validation_not_available", version: SYNC_CATALOG_VERSION },
+      corsHeaders
+    );
+  }
   if (typeof body.livemode !== "boolean") {
     return jsonResponse(
       400,
@@ -181,21 +342,48 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
         corsHeaders
       );
     }
+    if (!hasValidProviderPriceIdPrefix(provider, parsed.providerPriceId)) {
+      return jsonResponse(
+        400,
+        { code: "invalid_provider_price_id", version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
     entries.push(parsed);
   }
+
+  const reason =
+    typeof body.reason === "string" && body.reason.trim().length > 0
+      ? body.reason.trim()
+      : undefined;
 
   try {
     const synced = await deps.upsertCatalogEntries({
       provider,
       livemode: body.livemode,
       entries,
+      reason,
+    });
+    deps.logger?.info?.("catalog_synced", {
+      provider,
+      livemode: body.livemode,
+      synced,
+      actorUserId: authResult.userId,
+      reason: reason ?? null,
     });
     return jsonResponse(
       200,
       { ok: true, provider, livemode: body.livemode, synced, version: SYNC_CATALOG_VERSION },
       corsHeaders
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof PriceIdInUseError) {
+      return jsonResponse(
+        409,
+        { code: "price_id_in_use", version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
     const reference = failureReference("sync-catalog", "upsert_failed");
     deps.logger?.error?.("catalog_sync_failed", { reference, provider });
     return jsonResponse(

@@ -120,6 +120,8 @@
   "guidedSync": "Stripe 指导同步",
   "guidedSyncDesc": "在 Stripe 上创建新价格，归档旧价格，并原子更新系统设置与审计历史。",
   "priceDollars": "价格 (美元)",
+  "providerPriceId": "支付渠道价格 ID",
+  "providerPriceIdPlaceholder": "例如 price_1UXuf9...",
   "saveChanges": "保存修改",
   "overrideSubscribers": "覆盖活跃订阅者保护限制",
   "overrideSubscribersNote": "当前存在活跃订阅者。勾选此项以确认停用订阅方案。",

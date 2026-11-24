@@ -120,6 +120,8 @@
   "guidedSync": "Guided Stripe sync",
   "guidedSyncDesc": "Creates a new Price on Stripe, archives the previous Price, and atomically updates settings and history.",
   "priceDollars": "Price (USD)",
+  "providerPriceId": "Provider Price ID",
+  "providerPriceIdPlaceholder": "e.g. price_1UXuf9...",
   "saveChanges": "Save changes",
   "overrideSubscribers": "Override active subscribers safeguard",
   "overrideSubscribersNote": "There are active subscribers. Check this to proceed with disabling subscriptions.",
