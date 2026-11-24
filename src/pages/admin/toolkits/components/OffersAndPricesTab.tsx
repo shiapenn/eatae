@@ -69,6 +69,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   const [syncTier, setSyncTier] = useState<"home_chef" | "pro_host">("home_chef");
   const [syncCycle, setSyncCycle] = useState<"monthly" | "annual">("monthly");
   const [syncPriceDollars, setSyncPriceDollars] = useState("");
+  const [syncPriceId, setSyncPriceId] = useState("");
   const [syncReason, setSyncReason] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
 
@@ -145,6 +146,10 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
       return;
     }
+    if (!syncPriceId.trim()) {
+      toast.error("Provider price ID is required");
+      return;
+    }
 
     setSyncBusy(true);
     try {
@@ -154,11 +159,11 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
           livemode: false,
           entries: [
             {
-              kind: "subscription",
-              tier: syncTier,
-              billing_cycle: syncCycle,
+              product_key: `subscription.${syncTier}`,
+              cycle: syncCycle,
               currency: "USD",
               amount_cents: cents,
+              provider_price_id: syncPriceId.trim(),
               active: true,
             },
           ],
@@ -174,6 +179,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       toast.success(t.synced || "Price synced with Stripe successfully");
       setSyncOpen(false);
       setSyncPriceDollars("");
+      setSyncPriceId("");
       setSyncReason("");
       await onRefresh();
     } catch (err) {
@@ -298,6 +304,9 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                 setSyncTier("home_chef");
                 setSyncCycle("monthly");
                 setSyncPriceDollars("9.99");
+                setSyncPriceId(
+                  String(index.get("subscription.home_chef.monthly_price_id")?.value ?? "")
+                );
                 setSyncReason("");
                 setSyncOpen(true);
               }}
@@ -374,6 +383,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                           setSyncTier(row.tier);
                           setSyncCycle(row.cycle);
                           setSyncPriceDollars((cents / 100).toFixed(2));
+                          setSyncPriceId(priceId === "—" ? "" : priceId);
                           setSyncReason("");
                           setSyncOpen(true);
                         }}
@@ -537,6 +547,15 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
             </div>
 
             <div className="space-y-1.5">
+              <Label>Provider Price ID</Label>
+              <Input
+                placeholder="e.g. price_1UXuf9..."
+                value={syncPriceId}
+                onChange={(e) => setSyncPriceId(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <Label>{t.changeReason}</Label>
               <Input
                 placeholder="Reason for price update (min 3 chars)"
@@ -551,7 +570,9 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               {t.cancel}
             </Button>
             <Button
-              disabled={syncBusy || syncReason.trim().length < 3 || !syncPriceDollars}
+              disabled={
+                syncBusy || syncReason.trim().length < 3 || !syncPriceDollars || !syncPriceId.trim()
+              }
               onClick={handleGuidedSync}
             >
               {syncBusy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

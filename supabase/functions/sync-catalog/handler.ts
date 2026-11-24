@@ -1,12 +1,15 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 
-export const SYNC_CATALOG_VERSION = "2026-11-15-p2-wp04b-v1";
+export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02a-v1";
+
+export type CatalogProductKey = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
+
+export type CatalogCycle = "one_time" | "monthly" | "annual";
 
 export interface CatalogSyncEntry {
-  kind: "menu_pass" | "subscription";
-  tier: "free" | "home_chef" | "pro_host" | null;
-  billingCycle: "monthly" | "annual" | null;
+  productKey: CatalogProductKey;
+  cycle: CatalogCycle;
   currency: string;
   amountCents: number;
   providerPriceId: string;
@@ -24,6 +27,7 @@ export interface SyncCatalogDeps {
     provider: string;
     livemode: boolean;
     entries: CatalogSyncEntry[];
+    reason?: string;
   }) => Promise<number>;
   logger?: {
     error?: (msg: string, meta?: Record<string, unknown>) => void;
@@ -46,21 +50,25 @@ function jsonResponse(
 function parseEntry(raw: unknown): CatalogSyncEntry | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  const kind = obj.kind;
-  if (kind !== "menu_pass" && kind !== "subscription") return null;
 
-  const tier = obj.tier === undefined || obj.tier === null ? null : obj.tier;
-  if (tier !== null && tier !== "free" && tier !== "home_chef" && tier !== "pro_host") {
+  const productKey = obj.product_key;
+  if (
+    productKey !== "menu_pass" &&
+    productKey !== "subscription.home_chef" &&
+    productKey !== "subscription.pro_host"
+  ) {
     return null;
   }
 
-  const billingCycle =
-    obj.billing_cycle === undefined || obj.billing_cycle === null ? null : obj.billing_cycle;
-  if (billingCycle !== null && billingCycle !== "monthly" && billingCycle !== "annual") {
+  const cycle = obj.cycle;
+  if (cycle !== "one_time" && cycle !== "monthly" && cycle !== "annual") {
     return null;
   }
 
-  if (kind === "subscription" && (!tier || tier === "free" || !billingCycle)) {
+  if (productKey === "menu_pass" && cycle !== "one_time") {
+    return null;
+  }
+  if (productKey !== "menu_pass" && cycle === "one_time") {
     return null;
   }
 
@@ -82,9 +90,8 @@ function parseEntry(raw: unknown): CatalogSyncEntry | null {
       : null;
 
   return {
-    kind,
-    tier: tier as CatalogSyncEntry["tier"],
-    billingCycle: billingCycle as CatalogSyncEntry["billingCycle"],
+    productKey,
+    cycle,
     currency,
     amountCents,
     providerPriceId,
@@ -184,11 +191,17 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
     entries.push(parsed);
   }
 
+  const reason =
+    typeof body.reason === "string" && body.reason.trim().length > 0
+      ? body.reason.trim()
+      : undefined;
+
   try {
     const synced = await deps.upsertCatalogEntries({
       provider,
       livemode: body.livemode,
       entries,
+      reason,
     });
     return jsonResponse(
       200,

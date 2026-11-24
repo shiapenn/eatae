@@ -9,17 +9,20 @@ function makeDeps(overrides: Partial<SyncCatalogDeps> = {}): SyncCatalogDeps {
   };
 }
 
-Deno.test("sync-catalog: admin upserts valid entries", async () => {
+Deno.test("sync-catalog: admin upserts valid neutral entries and forwards reason", async () => {
+  let capturedReason: string | undefined;
+  let capturedKey = "";
+  let capturedCycle = "";
   const req = new Request("https://eatae.test/sync-catalog", {
     method: "POST",
     body: JSON.stringify({
       provider: "stripe",
       livemode: false,
+      reason: "Update Home Chef monthly sandbox price",
       entries: [
         {
-          kind: "subscription",
-          tier: "home_chef",
-          billing_cycle: "monthly",
+          product_key: "subscription.home_chef",
+          cycle: "monthly",
           currency: "USD",
           amount_cents: 999,
           provider_price_id: "price_test_home_monthly",
@@ -27,10 +30,85 @@ Deno.test("sync-catalog: admin upserts valid entries", async () => {
       ],
     }),
   });
-  const res = await handleSyncCatalog(req, makeDeps());
+  const res = await handleSyncCatalog(
+    req,
+    makeDeps({
+      upsertCatalogEntries: async ({ entries, reason }) => {
+        capturedReason = reason;
+        capturedKey = entries[0].productKey;
+        capturedCycle = entries[0].cycle;
+        return entries.length;
+      },
+    })
+  );
   assertEquals(res.status, 200);
   const body = await res.json();
   assertEquals(body.synced, 1);
+  assertEquals(capturedKey, "subscription.home_chef");
+  assertEquals(capturedCycle, "monthly");
+  assertEquals(capturedReason, "Update Home Chef monthly sandbox price");
+});
+
+Deno.test("sync-catalog: accepts menu_pass with one_time cycle", async () => {
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({
+      provider: "stripe",
+      livemode: false,
+      entries: [
+        {
+          product_key: "menu_pass",
+          cycle: "one_time",
+          currency: "USD",
+          amount_cents: 499,
+          provider_price_id: "price_test_menu_pass",
+        },
+      ],
+    }),
+  });
+  const res = await handleSyncCatalog(req, makeDeps());
+  assertEquals(res.status, 200);
+});
+
+Deno.test("sync-catalog (negative): rejects mismatched product_key and cycle", async () => {
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({
+      provider: "stripe",
+      livemode: false,
+      entries: [
+        {
+          product_key: "menu_pass",
+          cycle: "monthly",
+          currency: "USD",
+          amount_cents: 499,
+          provider_price_id: "price_test_bad_cycle",
+        },
+      ],
+    }),
+  });
+  const res = await handleSyncCatalog(req, makeDeps());
+  assertEquals(res.status, 400);
+});
+
+Deno.test("sync-catalog (negative): rejects missing provider_price_id", async () => {
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({
+      provider: "stripe",
+      livemode: false,
+      entries: [
+        {
+          product_key: "subscription.home_chef",
+          cycle: "monthly",
+          currency: "USD",
+          amount_cents: 999,
+        },
+      ],
+    }),
+  });
+  const res = await handleSyncCatalog(req, makeDeps());
+  assertEquals(res.status, 400);
 });
 
 Deno.test("sync-catalog (negative): non-admin returns 403", async () => {
@@ -55,7 +133,8 @@ Deno.test(
         livemode: false,
         entries: [
           {
-            kind: "menu_pass",
+            product_key: "menu_pass",
+            cycle: "one_time",
             currency: "USD",
             amount_cents: 0,
             provider_price_id: "price_test_pass",
