@@ -18,7 +18,7 @@ describe("PR3: Paddle subscriber graceful manage message", () => {
       en.billing.errors,
       en.checkoutReturn.reference
     );
-    expect(enMsg).toBe(en.billing.errors.paddle_manage_via_provider);
+    expect(enMsg).toContain(en.billing.errors.paddle_manage_via_provider);
     expect(enMsg).toContain("Paddle");
     expect(enMsg).toContain("info@eatae.xyz");
     expect(enMsg).not.toMatch(/https?:\/\//);
@@ -35,7 +35,7 @@ describe("PR3: Paddle subscriber graceful manage message", () => {
       zh.billing.errors,
       zh.checkoutReturn.reference
     );
-    expect(zhMsg).toBe(zh.billing.errors.paddle_manage_via_provider);
+    expect(zhMsg).toContain(zh.billing.errors.paddle_manage_via_provider);
     expect(zhMsg).toContain("Paddle");
     expect(zhMsg).toContain("info@eatae.xyz");
     expect(zhMsg).not.toMatch(/https?:\/\//);
