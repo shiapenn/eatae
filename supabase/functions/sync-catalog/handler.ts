@@ -5,7 +5,7 @@ import {
   type PaddlePriceDetails,
 } from "../_shared/payments/paddle/client.ts";
 
-export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02a-v1";
+export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02b-v1";
 
 export type CatalogProductKey = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
 

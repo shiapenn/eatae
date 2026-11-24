@@ -3,6 +3,7 @@ import { ProviderLookupError, ValidationError } from "../core/errors.ts";
 
 export const PADDLE_SANDBOX_BASE_URL = "https://sandbox-api.paddle.com";
 export const PADDLE_LIVE_BASE_URL = "https://api.paddle.com";
+export const DEFAULT_PADDLE_API_TIMEOUT_MS = 8_000;
 
 export interface PaddleBillingCycle {
   interval: "day" | "week" | "month" | "year";
@@ -34,6 +35,7 @@ export interface PaddleApiClientOptions {
   apiKey: string;
   livemode: boolean;
   fetchFn?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export interface PaddleApiClient {
@@ -68,6 +70,10 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
   }
   const baseUrl = options.livemode ? PADDLE_LIVE_BASE_URL : PADDLE_SANDBOX_BASE_URL;
   const fetchImpl = options.fetchFn ?? fetch;
+  const timeoutMs =
+    typeof options.timeoutMs === "number" && options.timeoutMs > 0
+      ? options.timeoutMs
+      : DEFAULT_PADDLE_API_TIMEOUT_MS;
 
   return {
     baseUrl,
@@ -78,6 +84,8 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         throw new ValidationError("priceId is required", "priceId");
       }
       const url = `${baseUrl}/prices/${encodeURIComponent(trimmedId)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       let res: Response;
       try {
         res = await fetchImpl(url, {
@@ -86,11 +94,17 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
             Authorization: `Bearer ${apiKey}`,
             Accept: "application/json",
           },
+          signal: controller.signal,
         });
       } catch (err) {
+        if (controller.signal.aborted) {
+          throw new ProviderLookupError(`Paddle API request timed out after ${timeoutMs}ms`);
+        }
         throw new ProviderLookupError(
           `Paddle API request failed: ${err instanceof Error ? err.message : "network_error"}`
         );
+      } finally {
+        clearTimeout(timer);
       }
 
       if (res.status === 404) {
@@ -126,6 +140,11 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         typeof unitPrice.currency_code !== "string"
       ) {
         throw new ProviderLookupError("Paddle API price response missing required fields");
+      }
+      if (d.id !== trimmedId) {
+        throw new ProviderLookupError(
+          `Paddle API price response id mismatch: expected ${trimmedId}, got ${d.id}`
+        );
       }
 
       return {

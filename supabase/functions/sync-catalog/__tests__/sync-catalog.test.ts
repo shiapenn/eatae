@@ -4,6 +4,7 @@ import {
   handleSyncCatalog,
   hasValidProviderPriceIdPrefix,
   PriceIdInUseError,
+  SYNC_CATALOG_VERSION,
   upsertCatalogEntriesWithSwap,
   type CatalogSyncEntry,
   type SyncCatalogDeps,
@@ -528,6 +529,8 @@ Deno.test(
     assertEquals(res.status, 200);
     const body = await res.json();
     assertEquals(body.synced, 3);
+    assertEquals(body.version, SYNC_CATALOG_VERSION);
+    assertEquals(body.version, "2026-11-24-p3-wp02b-v1");
     assertEquals(capturedEntries[0].providerProductId, "pro_01mp");
     assertEquals(capturedEntries[1].providerProductId, "pro_01hc");
     assertEquals(capturedEntries[2].providerProductId, "pro_01ph");

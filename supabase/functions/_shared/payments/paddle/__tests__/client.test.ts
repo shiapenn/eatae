@@ -114,3 +114,52 @@ Deno.test(
     assertEquals(emptyKeyErr instanceof ValidationError, true);
   }
 );
+
+Deno.test(
+  "PaddleApiClient.getPrice (PN1b): aborts after timeout and throws ProviderLookupError",
+  async () => {
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      timeoutMs: 25,
+      fetchFn: (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("The operation was aborted.", "AbortError"));
+          });
+        }),
+    });
+
+    await assertRejects(() => client.getPrice("pri_01slow"), ProviderLookupError, "timed out");
+  }
+);
+
+Deno.test(
+  "PaddleApiClient.getPrice (PN1c): throws ProviderLookupError when data.id does not match requested priceId",
+  async () => {
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "pri_01different",
+              product_id: "pro_01hc",
+              status: "active",
+              unit_price: { amount: "999", currency_code: "USD" },
+              billing_cycle: { interval: "month", frequency: 1 },
+              tax_mode: "location",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        ),
+    });
+
+    await assertRejects(
+      () => client.getPrice("pri_01requested"),
+      ProviderLookupError,
+      "id mismatch"
+    );
+  }
+);
