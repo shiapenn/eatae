@@ -24,7 +24,7 @@ vi.mock("@/i18n/LanguageContext", () => ({
   useLanguage: () => ({
     language: "en",
     t: {
-      common: { loading: "Loading...", retry: "Retry", back: "Back" },
+      common: { loading: "Loading...", retry: "Retry", close: "Close" },
       messages: { somethingWentWrong: "Something went wrong" },
     },
   }),

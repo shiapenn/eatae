@@ -81,7 +81,7 @@ export default function PaddleCheckout() {
                   </Button>
                 )}
                 <Button variant="hero" onClick={() => navigate("/pricing", { replace: true })}>
-                  {t.common.back}
+                  {t.common.close}
                 </Button>
               </div>
             }
