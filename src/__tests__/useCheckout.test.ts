@@ -22,9 +22,24 @@ describe("normalizeCheckoutPresentation", () => {
     expect(isSafeCheckoutRedirectUrl("http://checkout.stripe.com/c/1")).toBe(false);
     expect(isSafeCheckoutRedirectUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeCheckoutRedirectUrl("https://evil.example/phish")).toBe(false);
+    expect(isSafeCheckoutRedirectUrl("https://evil.example/checkout/paddle?_ptxn=txn_01abc")).toBe(
+      false
+    );
+    expect(isSafeCheckoutRedirectUrl("https://eatae.xyz/other?_ptxn=txn_01abc")).toBe(false);
     expect(
       normalizeCheckoutPresentation({ type: "redirect", url: "https://evil.example/phish" }, "p-x")
     ).toBeNull();
+  });
+
+  it("allows https://eatae.xyz/checkout/paddle redirect URLs for Paddle overlay checkout", () => {
+    const paddleUrl = "https://eatae.xyz/checkout/paddle?_ptxn=txn_01sandbox123";
+    expect(isSafeCheckoutRedirectUrl(paddleUrl)).toBe(true);
+    expect(
+      resolveCheckoutRedirectUrl({
+        paymentId: "pay-paddle-1",
+        presentation: { type: "redirect", url: paddleUrl },
+      })
+    ).toBe(paddleUrl);
   });
 
   it("handles overlay presentation", () => {

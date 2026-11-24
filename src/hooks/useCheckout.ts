@@ -30,6 +30,8 @@ export interface StartCheckoutResult {
   presentation: CheckoutPresentation;
 }
 
+import { PADDLE_CHECKOUT_PATH } from "@/config/paddle";
+
 const ALLOWED_CHECKOUT_HOSTS = new Set([
   "checkout.stripe.com",
   "billing.stripe.com",
@@ -38,13 +40,26 @@ const ALLOWED_CHECKOUT_HOSTS = new Set([
   "app.lemonsqueezy.com",
 ]);
 
+const ALLOWED_PADDLE_CHECKOUT_PAGE_HOSTS = new Set(["eatae.xyz", "www.eatae.xyz"]);
+
 export function isSafeCheckoutRedirectUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "https:") return false;
     if (parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase();
-    return ALLOWED_CHECKOUT_HOSTS.has(host) || host.endsWith(".lemonsqueezy.com");
+    if (ALLOWED_CHECKOUT_HOSTS.has(host) || host.endsWith(".lemonsqueezy.com")) {
+      return true;
+    }
+    if (parsed.pathname === PADDLE_CHECKOUT_PATH) {
+      if (ALLOWED_PADDLE_CHECKOUT_PAGE_HOSTS.has(host)) {
+        return true;
+      }
+      if (typeof window !== "undefined" && parsed.origin === window.location.origin) {
+        return true;
+      }
+    }
+    return false;
   } catch {
     return false;
   }
