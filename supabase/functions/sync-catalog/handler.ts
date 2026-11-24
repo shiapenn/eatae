@@ -1,7 +1,11 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
+import {
+  PaddlePriceNotFoundError,
+  type PaddlePriceDetails,
+} from "../_shared/payments/paddle/client.ts";
 
-export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02a-v1";
+export const SYNC_CATALOG_VERSION = "2026-11-24-p3-wp02b-v1";
 
 export type CatalogProductKey = "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
 
@@ -173,6 +177,72 @@ export interface CatalogPriceListItem {
   updated_at: string;
 }
 
+export interface PaddlePriceMismatch {
+  provider_price_id: string;
+  field:
+    "provider_price_id" | "status" | "currency" | "amount_cents" | "cycle" | "provider_product_id";
+  expected: string;
+  actual: string;
+}
+
+export function mapPaddleBillingCycle(billingCycle: PaddlePriceDetails["billing_cycle"]): string {
+  if (!billingCycle) return "one_time";
+  if (billingCycle.interval === "month" && billingCycle.frequency === 1) return "monthly";
+  if (billingCycle.interval === "year" && billingCycle.frequency === 1) return "annual";
+  return `${billingCycle.interval}/${billingCycle.frequency}`;
+}
+
+export function validatePaddleCatalogEntry(
+  entry: CatalogSyncEntry,
+  remote: PaddlePriceDetails
+): PaddlePriceMismatch[] {
+  const mismatches: PaddlePriceMismatch[] = [];
+  if (remote.status !== "active") {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "status",
+      expected: "active",
+      actual: remote.status,
+    });
+  }
+  const remoteCurrency = remote.unit_price.currency_code.trim().toUpperCase();
+  if (remoteCurrency !== entry.currency) {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "currency",
+      expected: entry.currency,
+      actual: remoteCurrency,
+    });
+  }
+  const remoteAmountValid = /^\d+$/.test(remote.unit_price.amount);
+  if (!remoteAmountValid || Number(remote.unit_price.amount) !== entry.amountCents) {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "amount_cents",
+      expected: String(entry.amountCents),
+      actual: remote.unit_price.amount,
+    });
+  }
+  const remoteCycle = mapPaddleBillingCycle(remote.billing_cycle);
+  if (remoteCycle !== entry.cycle) {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "cycle",
+      expected: entry.cycle,
+      actual: remoteCycle,
+    });
+  }
+  if (entry.providerProductId && remote.product_id !== entry.providerProductId) {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "provider_product_id",
+      expected: entry.providerProductId,
+      actual: remote.product_id,
+    });
+  }
+  return mismatches;
+}
+
 export interface SyncCatalogDeps {
   authenticateAdmin: (
     req: Request
@@ -183,6 +253,7 @@ export interface SyncCatalogDeps {
     provider: string;
     livemode: boolean;
   }) => Promise<CatalogPriceListItem[]>;
+  getPaddlePrice?: (priceId: string, livemode: boolean) => Promise<PaddlePriceDetails>;
   upsertCatalogEntries: (params: {
     provider: string;
     livemode: boolean;
@@ -357,14 +428,6 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
     }
   }
 
-  if (provider === "paddle") {
-    return jsonResponse(
-      400,
-      { code: "paddle_validation_not_available", version: SYNC_CATALOG_VERSION },
-      corsHeaders
-    );
-  }
-
   if (!Array.isArray(body.entries) || body.entries.length === 0) {
     return jsonResponse(
       400,
@@ -391,6 +454,55 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
       );
     }
     entries.push(parsed);
+  }
+
+  if (provider === "paddle") {
+    if (!deps.getPaddlePrice) {
+      return jsonResponse(
+        503,
+        { code: "paddle_api_unavailable", version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
+    const mismatches: PaddlePriceMismatch[] = [];
+    for (const entry of entries) {
+      let remote: PaddlePriceDetails;
+      try {
+        remote = await deps.getPaddlePrice(entry.providerPriceId, body.livemode);
+      } catch (err) {
+        if (err instanceof PaddlePriceNotFoundError) {
+          mismatches.push({
+            provider_price_id: entry.providerPriceId,
+            field: "provider_price_id",
+            expected: entry.providerPriceId,
+            actual: "not_found",
+          });
+          continue;
+        }
+        const reference = failureReference("sync-catalog", "paddle_lookup_failed");
+        deps.logger?.error?.("paddle_price_lookup_failed", { reference, provider });
+        return jsonResponse(
+          503,
+          { code: "paddle_api_unavailable", reference, version: SYNC_CATALOG_VERSION },
+          corsHeaders
+        );
+      }
+
+      const entryMismatches = validatePaddleCatalogEntry(entry, remote);
+      if (entryMismatches.length > 0) {
+        mismatches.push(...entryMismatches);
+      } else if (!entry.providerProductId) {
+        entry.providerProductId = remote.product_id;
+      }
+    }
+
+    if (mismatches.length > 0) {
+      return jsonResponse(
+        409,
+        { code: "paddle_price_mismatch", mismatches, version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
   }
 
   const reason =
