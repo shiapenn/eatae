@@ -959,3 +959,106 @@ Deno.test(
     assertEquals(normalized.subscription?.canceledAt, new Date(1794976713 * 1000).toISOString());
   }
 );
+
+Deno.test(
+  "P3-WP01b Paddle registration: enabled paddle:sandbox with missing secret returns 500 config_error",
+  async () => {
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: () => null,
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event_id: "evt_paddle_missing_secret" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const json = await res.json();
+    assertEquals(json.error, "config_error");
+    assertEquals(json.reason, "adapter_unregistered");
+    assertEquals(json.provider, "paddle");
+    assertEquals(json.environment, "sandbox");
+  }
+);
+
+Deno.test(
+  "P3-WP01b Paddle registration: disabled paddle:sandbox route returns 200 ignored_disabled",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: "pdl_ntfset_test_disabled",
+      livemode: false,
+    });
+    const { deps } = createMockDeps({
+      isRouteEnabled: () => false,
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event_id: "evt_paddle_disabled" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.status, "ignored_disabled");
+    assertEquals(json.provider, "paddle");
+    assertEquals(json.environment, "sandbox");
+  }
+);
+
+Deno.test(
+  "P3-WP01b Paddle registration: non-allowlisted sandbox user returns 200 ignored_disabled",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const secret = "pdl_ntfset_test_allowlist";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const payload = {
+      event_id: "evt_paddle_non_allowlisted",
+      event_type: "subscription.created",
+      occurred_at: "2026-11-24T00:00:00.000Z",
+      data: {
+        id: "sub_01paddle_allowlist_test",
+        customer_id: "ctm_01paddle_allowlist_test",
+        status: "active",
+        custom_data: { user_id: "a0000000-0000-4000-8000-000000000099" },
+        items: [{ price: { id: "pri_01m6jn1q648sj4h0r3shh82ywz" } }],
+        current_billing_period: {
+          starts_at: "2026-11-24T00:00:00.000Z",
+          ends_at: "2026-12-24T00:00:00.000Z",
+        },
+        scheduled_change: null,
+      },
+    };
+    const body = JSON.stringify(payload);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    let ingestCalled = false;
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: () => false,
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => {
+        ingestCalled = true;
+        return { eventId: "should_not_run", isNew: true, eventStatus: "received" };
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${ts};h1=${sig}`,
+      },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "ignored_disabled");
+    assertEquals(json.results[0].reason, "user_not_allowlisted");
+    assertEquals(ingestCalled, false);
+  }
+);

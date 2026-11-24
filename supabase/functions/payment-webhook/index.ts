@@ -7,6 +7,7 @@ import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import { createStripeInvoiceResolver } from "../_shared/payments/stripe/resolver.ts";
+import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { loadConfigFromEnv, isRouteEnabled, isSandboxUserAllowlisted } from "./config.ts";
 import {
   handleWebhookRequest,
@@ -50,6 +51,26 @@ if (config.stripeWebhookSecretLive) {
     new StripePaymentAdapter({
       webhookSecret: config.stripeWebhookSecretLive,
       resolveInvoiceIdForPaymentIntent: invoiceResolver,
+    })
+  );
+}
+
+if (config.paddleWebhookSecretSandbox) {
+  adapters.set(
+    "paddle:sandbox",
+    new PaddlePaymentAdapter({
+      webhookSecret: config.paddleWebhookSecretSandbox,
+      livemode: false,
+    })
+  );
+}
+
+if (config.paddleWebhookSecretLive) {
+  adapters.set(
+    "paddle:live",
+    new PaddlePaymentAdapter({
+      webhookSecret: config.paddleWebhookSecretLive,
+      livemode: true,
     })
   );
 }
