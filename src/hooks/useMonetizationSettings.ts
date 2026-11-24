@@ -88,22 +88,37 @@ const DEFAULT_TRIGGER_COPY: Record<
 
 export function useMonetizationSettings(): MonetizationSettingsState {
   const [settingsMap, setSettingsMap] = useState<Map<string, unknown> | null>(null);
+  const [catalogMenuPass, setCatalogMenuPass] = useState<{
+    amountCents: number;
+    currency: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     async function fetchPublicSettings() {
       try {
-        const { data, error } = await supabase
-          .from("app_settings")
-          .select("key, value")
-          .eq("is_public", true);
+        const [settingsRes, catalogRes] = await Promise.all([
+          supabase.from("app_settings").select("key, value").eq("is_public", true),
+          supabase.rpc("get_public_catalog", { p_currency: "USD", p_livemode: false }),
+        ]);
 
-        if (!error && data && active) {
-          setSettingsMap(new Map(data.map((row) => [row.key, row.value])));
+        if (!settingsRes.error && settingsRes.data && active) {
+          setSettingsMap(new Map(settingsRes.data.map((row) => [row.key, row.value])));
+        }
+        if (!catalogRes.error && Array.isArray(catalogRes.data) && active) {
+          const mp = catalogRes.data.find(
+            (row) => row.product_key === "menu_pass" && row.cycle === "one_time"
+          );
+          if (mp && typeof mp.amount_cents === "number" && mp.amount_cents > 0) {
+            setCatalogMenuPass({
+              amountCents: mp.amount_cents,
+              currency: typeof mp.currency === "string" && mp.currency ? mp.currency : "USD",
+            });
+          }
         }
       } catch {
-        // Fall back gracefully to compile-time defaults
+        // Fall back gracefully to app_settings / compile-time defaults
       } finally {
         if (active) setLoading(false);
       }
@@ -146,8 +161,10 @@ export function useMonetizationSettings(): MonetizationSettingsState {
 
   const menuPassEnabled = getBool("offers.menu_pass.enabled", true);
   const subscriptionEnabled = getBool("offers.subscription.enabled", true);
-  const menuPassPriceCents = getNumber("offers.menu_pass.price_cents", 499);
-  const menuPassCurrency = getString("offers.menu_pass.currency", "USD");
+  const fallbackMenuPassPriceCents = getNumber("offers.menu_pass.price_cents", 499);
+  const menuPassPriceCents = catalogMenuPass?.amountCents ?? fallbackMenuPassPriceCents;
+  const menuPassCurrency =
+    catalogMenuPass?.currency ?? getString("offers.menu_pass.currency", "USD");
   const menuPassDisplayName = getI18n("offers.menu_pass.display_name", {
     en: "À la Carte",
     zh: "单份菜单通行证",

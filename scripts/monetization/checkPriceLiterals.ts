@@ -16,13 +16,9 @@ export const BASELINE_PRICE_LITERALS: readonly { file: string; snippet: string }
   { file: "src/types/subscription.ts", snippet: "monthlyPrice: 19.99," },
   {
     file: "src/hooks/useMonetizationSettings.ts",
-    snippet: 'const menuPassPriceCents = getNumber("offers.menu_pass.price_cents", 499);',
+    snippet: 'const fallbackMenuPassPriceCents = getNumber("offers.menu_pass.price_cents", 499);',
   },
   { file: "src/lib/conflictEngine.ts", snippet: "return idx === -1 ? 999 : idx;" },
-  {
-    file: "src/pages/admin/toolkits/components/OffersAndPricesTab.tsx",
-    snippet: "const menuPassPriceCents = Number(menuPassPriceSetting?.value ?? 499);",
-  },
   {
     file: "src/pages/admin/toolkits/components/OffersAndPricesTab.tsx",
     snippet: 'placeholder="e.g. 9.99"',
