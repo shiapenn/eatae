@@ -88,6 +88,11 @@ export interface WebhookHandlerDeps {
   getAdapter: (provider: string, environment: "live" | "sandbox") => PaymentAdapter | null;
   isRouteEnabled: (provider: string, environment: "live" | "sandbox") => boolean;
   isSandboxUserAllowlisted: (userId: string | null | undefined) => boolean;
+  resolveUserIdByCustomer?: (
+    provider: string,
+    livemode: boolean,
+    providerCustomerId: string
+  ) => Promise<string | null>;
   ingestEvent: (params: IngestPaymentEventParams) => Promise<{
     eventId: string;
     isNew: boolean;
@@ -314,13 +319,21 @@ export async function handleWebhookRequest(
         );
       }
 
-      // 9. Paddle sandbox user allowlist check (skip for unknown events; never log raw userId)
+      // 9. Paddle sandbox user allowlist check (skip for unknown events; never log raw userId or customerId)
       if (provider === "paddle" && environment === "sandbox" && event.type !== "unknown") {
-        if (!deps.isSandboxUserAllowlisted(event.userId)) {
+        let effectiveUserId: string | null = event.userId ?? null;
+        if (!effectiveUserId && event.providerCustomerId && deps.resolveUserIdByCustomer) {
+          effectiveUserId = await deps.resolveUserIdByCustomer(
+            provider,
+            expectedLivemode,
+            event.providerCustomerId
+          );
+        }
+        if (!deps.isSandboxUserAllowlisted(effectiveUserId)) {
           deps.logger?.info("Paddle sandbox user not allowlisted, acknowledging ignored_disabled", {
             correlationId,
             provider,
-            hasUserId: Boolean(event.userId),
+            hasUserId: Boolean(effectiveUserId),
           });
           results.push({
             status: "ignored_disabled",

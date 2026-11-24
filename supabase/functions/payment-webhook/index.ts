@@ -90,6 +90,26 @@ const deps: WebhookHandlerDeps = {
     return isSandboxUserAllowlisted(config.sandboxUserIds, userId);
   },
 
+  resolveUserIdByCustomer: async (
+    provider: string,
+    livemode: boolean,
+    providerCustomerId: string
+  ): Promise<string | null> => {
+    const { data, error } = await supabase
+      .from("payment_customers")
+      .select("user_id")
+      .eq("provider", provider)
+      .eq("livemode", livemode)
+      .eq("provider_customer_id", providerCustomerId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Database payment_customers lookup failed: ${error.message}`);
+    }
+
+    return typeof data?.user_id === "string" ? data.user_id : null;
+  },
+
   ingestEvent: async (params: IngestPaymentEventParams) => {
     const { data, error } = await supabase.rpc("ingest_payment_event", {
       p_provider: params.p_provider,
