@@ -1558,3 +1558,60 @@ Deno.test(
     assertEquals(warnLogs[0].meta?.reason, "hmac_mismatch");
   }
 );
+
+Deno.test(
+  "P3-WP01d (PM1a) Stripe sandbox signature failure without err.reason returns exact {error: invalid_signature} and logs reason=unknown",
+  async () => {
+    const failingStripeAdapter = createFakeAdapter({
+      verifyAndNormalize: async () => {
+        throw new SignatureVerificationError("Stripe signature verification failed");
+      },
+    });
+    const { deps, logs } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "stripe" && e === "sandbox",
+      getAdapter: (p, e) => (p === "stripe" && e === "sandbox" ? failingStripeAdapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "evt_stripe_bad_sig" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 400);
+    const json = await res.json();
+    assertEquals(json, { error: "invalid_signature" });
+    assertEquals("reason" in json, false);
+    const warnLogs = logs.filter((l) => l.level === "warn");
+    assertEquals(warnLogs.length, 1);
+    assertEquals(warnLogs[0].meta?.reason, "unknown");
+  }
+);
+
+Deno.test(
+  "P3-WP01d (PM1b) Paddle missing_secret throws ValidationError (configuration error) and handler returns 500 config_error before signature check",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    let ctorError: unknown = null;
+    try {
+      new PaddlePaymentAdapter({ webhookSecret: "   \n", livemode: false });
+    } catch (err) {
+      ctorError = err;
+    }
+    assertEquals(ctorError instanceof ValidationError, true);
+
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: () => null,
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event_id: "evt_paddle_no_secret" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const json = await res.json();
+    assertEquals(json.error, "config_error");
+    assertEquals(json.reason, "adapter_unregistered");
+  }
+);
