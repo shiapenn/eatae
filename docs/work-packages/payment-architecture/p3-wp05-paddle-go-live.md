@@ -15,8 +15,8 @@ Go live on Paddle. External dependency: Paddle live application approved (DL1).
 - [ ] Staged: the full spec is written after the Phase 2 gate passes, using the final `apply_payment_event` signature and Phase 0 fixtures.
 - [ ] Owner sets the Paddle provider `mode` to live and flips `payment_providers.enabled` for Paddle through the admin setting; enables the Paddle route and disables the Stripe route.
 - [ ] Remove the Stripe test endpoint from the hosted URL (DL13).
-- [ ] Phase 3 execution order: `P3-WP01b` → `P3-WP02a` → `P3-WP02b` → `P3-WP02c` → `P3-WP03` → `P3-WP02d` → `P3-WP02e` → `custom_data` capture round → `P3-WP02f` → `P3-WP04` → `P4-WP00..04` → `P3-WP05`.
-- [ ] **Paddle v1 Refund Decision:** Owner decision — Paddle refunds are dashboard-only in v1, same as Stripe (self-service `refund` capability is omitted on purpose). Instead of a refund button, a Paddle subscriber sees the email-only refund request route / support email contact per the Refund Policy.
+- [ ] Phase 3 execution order: `P3-WP01b` → `P3-WP01c` → `P3-WP02a` → `P3-WP02b` → `P3-WP02c` → `P3-WP03` → `P3-WP02d` → `P3-WP02e` → `custom_data` capture round → `P3-WP02f` → `P3-WP04` → `P4-WP00..04` → `P3-WP05`.
+- [ ] **Paddle v1 Refund Decision:** Owner decision — Paddle refunds are dashboard-only in v1, same as Stripe (self-service `refund` capability is omitted on purpose). Neither Stripe nor Paddle has a self-service refund button in the app; both render backend refund eligibility (`CancellationModal.tsx`) and `<RefundRequestNote />` (email `info@eatae.xyz` with subject `"Refund Request"` plus link to `/legal/refund`, per Refund Policy §5; hardcoded Stripe wording in §5 is replaced in `P4-WP00`/`P4-WP02`).
 
 ## Exit gate
 
