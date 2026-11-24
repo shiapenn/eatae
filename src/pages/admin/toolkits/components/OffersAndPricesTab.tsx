@@ -147,7 +147,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       return;
     }
     if (!syncPriceId.trim()) {
-      toast.error("Provider price ID is required");
+      toast.error(t.validPriceRequired);
       return;
     }
 
