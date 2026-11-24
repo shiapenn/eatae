@@ -1,7 +1,7 @@
 # P3-WP02a — sync-catalog neutral fix (Stripe path)
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
-- **Phase:** 3 · **Depends on:** P3-WP01b · **Estimate:** 0.5 days
+- **Phase:** 3 · **Depends on:** P3-WP01c · **Estimate:** 0.5 days
 - **Status:** staged (outline only)
 - **Gate type:** automated
 - **Actor:** Antigravity
