@@ -1425,3 +1425,193 @@ Deno.test(
     assertEquals(lookupCalled, false);
   }
 );
+
+Deno.test("P3-WP01d config.ts trims every secret env value in loadConfigFromEnv", async () => {
+  const { loadConfigFromEnv } = await import("../config.ts");
+  const env: Record<string, string> = {
+    ENABLED_PAYMENT_ROUTES: "stripe:sandbox,paddle:sandbox",
+    PAYMENT_SANDBOX_USER_IDS: "user-1",
+    STRIPE_WEBHOOK_SECRET_SANDBOX: "  whsec_sbx_123\n",
+    STRIPE_WEBHOOK_SECRET_LIVE: "\twhsec_live_456  \r\n",
+    STRIPE_SECRET_KEY_SANDBOX: " sk_test_789\n",
+    STRIPE_SECRET_KEY_LIVE: "   ",
+    PADDLE_WEBHOOK_SECRET_SANDBOX: " pdl_ntfset_sbx_abc\n",
+    PADDLE_WEBHOOK_SECRET_LIVE: "\npdl_ntfset_live_def ",
+    SUPABASE_URL: " https://example.supabase.co \n",
+    SUPABASE_SERVICE_ROLE_KEY: " service_role_xyz\n",
+  };
+  const cfg = loadConfigFromEnv((k) => env[k]);
+  assertEquals(cfg.stripeWebhookSecretSandbox, "whsec_sbx_123");
+  assertEquals(cfg.stripeWebhookSecretLive, "whsec_live_456");
+  assertEquals(cfg.stripeSecretKeySandbox, "sk_test_789");
+  assertEquals(cfg.stripeSecretKeyLive, undefined);
+  assertEquals(cfg.paddleWebhookSecretSandbox, "pdl_ntfset_sbx_abc");
+  assertEquals(cfg.paddleWebhookSecretLive, "pdl_ntfset_live_def");
+  assertEquals(cfg.supabaseUrl, "https://example.supabase.co");
+  assertEquals(cfg.supabaseServiceRoleKey, "service_role_xyz");
+});
+
+Deno.test(
+  "P3-WP01d sandbox reason codes: header_missing, header_malformed, timestamp_out_of_tolerance, hmac_mismatch",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const secret = "pdl_ntfset_p3_wp01d_secret_value";
+    const now = 1730800000;
+    const rawBody = JSON.stringify({ event_id: "evt_wp01d_1", event_type: "customer.created" });
+    const realHmac = await computePaddleSignatureHex(rawBody, now, secret);
+    const staleTs = now - 120;
+    const staleHmac = await computePaddleSignatureHex(rawBody, staleTs, secret);
+
+    const cases: Array<{
+      name: string;
+      header: string | null;
+      expectedReason: string;
+    }> = [
+      { name: "header_missing", header: null, expectedReason: "header_missing" },
+      { name: "header_malformed", header: "ts=bad;h1=nothex", expectedReason: "header_malformed" },
+      {
+        name: "timestamp_out_of_tolerance",
+        header: `ts=${staleTs};h1=${staleHmac}`,
+        expectedReason: "timestamp_out_of_tolerance",
+      },
+      {
+        name: "hmac_mismatch",
+        header: `ts=${now};h1=${"a".repeat(64)}`,
+        expectedReason: "hmac_mismatch",
+      },
+    ];
+
+    for (const c of cases) {
+      const adapter = new PaddlePaymentAdapter({
+        webhookSecret: secret,
+        livemode: false,
+        nowSeconds: now,
+      });
+      const { deps, logs } = createMockDeps({
+        isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+        getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      });
+      const headers: Record<string, string> = { "content-type": "application/json" };
+      if (c.header !== null) {
+        headers["Paddle-Signature"] = c.header;
+      }
+      const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+        method: "POST",
+        headers,
+        body: rawBody,
+      });
+      const res = await handleWebhookRequest(req, deps);
+      assertEquals(res.status, 400, c.name);
+      const bodyText = await res.text();
+      const json = JSON.parse(bodyText);
+      assertEquals(json.error, "invalid_signature", c.name);
+      assertEquals(json.reason, c.expectedReason, c.name);
+      assertEquals(bodyText.includes(secret), false, `${c.name} must not leak secret`);
+      assertEquals(bodyText.includes(realHmac), false, `${c.name} must not leak computed HMAC`);
+
+      const warnLogs = logs.filter((l) => l.level === "warn");
+      assertEquals(warnLogs.length, 1, c.name);
+      assertEquals(warnLogs[0].meta?.reason, c.expectedReason, c.name);
+      const serializedLog = JSON.stringify(warnLogs[0]);
+      assertEquals(serializedLog.includes(secret), false, `${c.name} log must not leak secret`);
+      assertEquals(
+        serializedLog.includes(realHmac),
+        false,
+        `${c.name} log must not leak computed HMAC`
+      );
+    }
+  }
+);
+
+Deno.test(
+  "P3-WP01d live never exposes reason in 400 response body (logs reason internally only)",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const secret = "pdl_ntfset_p3_wp01d_live_secret";
+    const now = 1730800000;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: secret,
+      livemode: true,
+      nowSeconds: now,
+    });
+    const { deps, logs } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "live",
+      getAdapter: (p, e) => (p === "paddle" && e === "live" ? adapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${now};h1=${"b".repeat(64)}`,
+      },
+      body: JSON.stringify({ event_id: "evt_wp01d_live_1", event_type: "customer.created" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 400);
+    const json = await res.json();
+    assertEquals(json, { error: "invalid_signature" });
+    assertEquals("reason" in json, false);
+    const warnLogs = logs.filter((l) => l.level === "warn");
+    assertEquals(warnLogs.length, 1);
+    assertEquals(warnLogs[0].meta?.reason, "hmac_mismatch");
+  }
+);
+
+Deno.test(
+  "P3-WP01d (PM1a) Stripe sandbox signature failure without err.reason returns exact {error: invalid_signature} and logs reason=unknown",
+  async () => {
+    const failingStripeAdapter = createFakeAdapter({
+      verifyAndNormalize: async () => {
+        throw new SignatureVerificationError("Stripe signature verification failed");
+      },
+    });
+    const { deps, logs } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "stripe" && e === "sandbox",
+      getAdapter: (p, e) => (p === "stripe" && e === "sandbox" ? failingStripeAdapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "evt_stripe_bad_sig" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 400);
+    const json = await res.json();
+    assertEquals(json, { error: "invalid_signature" });
+    assertEquals("reason" in json, false);
+    const warnLogs = logs.filter((l) => l.level === "warn");
+    assertEquals(warnLogs.length, 1);
+    assertEquals(warnLogs[0].meta?.reason, "unknown");
+  }
+);
+
+Deno.test(
+  "P3-WP01d (PM1b) Paddle missing_secret throws ValidationError (configuration error) and handler returns 500 config_error before signature check",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    let ctorError: unknown = null;
+    try {
+      new PaddlePaymentAdapter({ webhookSecret: "   \n", livemode: false });
+    } catch (err) {
+      ctorError = err;
+    }
+    assertEquals(ctorError instanceof ValidationError, true);
+
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: () => null,
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event_id: "evt_paddle_no_secret" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const json = await res.json();
+    assertEquals(json.error, "config_error");
+    assertEquals(json.reason, "adapter_unregistered");
+  }
+);

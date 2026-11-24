@@ -8,7 +8,11 @@ import type {
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
-import { SignatureVerificationError, ValidationError } from "../core/errors.ts";
+import {
+  SignatureVerificationError,
+  type SignatureVerificationFailureReason,
+  ValidationError,
+} from "../core/errors.ts";
 import {
   validateIntegerCents,
   validateIsoCurrency,
@@ -66,7 +70,11 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
   private readonly nowSeconds?: number;
 
   constructor(options: PaddleAdapterOptions) {
-    if (!options.webhookSecret || typeof options.webhookSecret !== "string") {
+    if (
+      !options.webhookSecret ||
+      typeof options.webhookSecret !== "string" ||
+      options.webhookSecret.trim().length === 0
+    ) {
       throw new ValidationError("PaddlePaymentAdapter requires a non-empty webhookSecret string");
     }
     this.webhookSecret = options.webhookSecret;
@@ -98,8 +106,21 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     );
 
     if (!sigResult.ok) {
+      if (sigResult.reason === "missing_secret") {
+        throw new ValidationError("Paddle webhook secret is not configured", "webhookSecret");
+      }
+      const reasonMap: Record<string, SignatureVerificationFailureReason> = {
+        missing_header: "header_missing",
+        malformed_header: "header_malformed",
+        stale_timestamp: "timestamp_out_of_tolerance",
+        invalid_signature: "hmac_mismatch",
+      };
+      const reason: SignatureVerificationFailureReason | undefined = sigResult.reason
+        ? reasonMap[sigResult.reason]
+        : undefined;
       throw new SignatureVerificationError(
-        `Paddle webhook signature verification failed: ${sigResult.reason ?? "invalid"}`
+        `Paddle webhook signature verification failed: ${reason ?? "unknown"}`,
+        reason
       );
     }
 

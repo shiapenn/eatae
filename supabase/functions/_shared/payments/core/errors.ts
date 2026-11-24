@@ -75,9 +75,18 @@ export class AdapterCapabilityMismatchError extends PaymentError {
   }
 }
 
+export type SignatureVerificationFailureReason =
+  "header_missing" | "header_malformed" | "timestamp_out_of_tolerance" | "hmac_mismatch";
+
 export class SignatureVerificationError extends PaymentError {
-  constructor(message = "Webhook signature verification failed") {
+  readonly reason?: SignatureVerificationFailureReason;
+
+  constructor(
+    message = "Webhook signature verification failed",
+    reason?: SignatureVerificationFailureReason
+  ) {
     super(message, "SIGNATURE_VERIFICATION_FAILED");
+    this.reason = reason;
   }
 }
 

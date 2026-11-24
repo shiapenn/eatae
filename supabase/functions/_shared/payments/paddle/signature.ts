@@ -8,6 +8,8 @@
  * No external dependencies outside Web Crypto.
  */
 
+export const DEFAULT_PADDLE_SIGNATURE_TOLERANCE_SECONDS = 30;
+
 export interface VerifySignatureResult {
   ok: boolean;
   reason?:
@@ -56,19 +58,20 @@ export function hexToBytes(hex: string): Uint8Array | null {
 
 /**
  * Parse the `Paddle-Signature` header into timestamp and hash components.
- * Header format: `ts=<unix_timestamp>;h1=<hex_hash>`
+ * Header format: `ts=<unix_timestamp>;h1=<hex_hash>[;h1=<hex_hash>...]`
  */
 export function parsePaddleSignatureHeader(header: string | null | undefined): {
   timestamp: number | null;
   h1: string | null;
+  h1s: string[];
 } {
   if (!header || typeof header !== "string") {
-    return { timestamp: null, h1: null };
+    return { timestamp: null, h1: null, h1s: [] };
   }
 
   const parts = header.split(";");
   let ts: number | null = null;
-  let h1: string | null = null;
+  const h1s: string[] = [];
 
   for (const part of parts) {
     const trimmed = part.trim();
@@ -85,12 +88,12 @@ export function parsePaddleSignatureHeader(header: string | null | undefined): {
       }
     } else if (key === "h1") {
       if (val.length > 0) {
-        h1 = val;
+        h1s.push(val);
       }
     }
   }
 
-  return { timestamp: ts, h1 };
+  return { timestamp: ts, h1: h1s.length > 0 ? h1s[h1s.length - 1] : null, h1s };
 }
 
 /**
@@ -158,17 +161,23 @@ export async function verifyPaddleWebhookSignature(
     return { ok: false, reason: "missing_secret" };
   }
 
-  const { timestamp, h1 } = parsePaddleSignatureHeader(signatureHeader);
-  if (timestamp === null || !h1) {
+  const { timestamp, h1s } = parsePaddleSignatureHeader(signatureHeader);
+  if (timestamp === null || h1s.length === 0) {
     return { ok: false, reason: "malformed_header" };
   }
 
-  const expectedBytes = hexToBytes(h1);
-  if (!expectedBytes || expectedBytes.length !== 32) {
+  const candidateBytesList: Uint8Array[] = [];
+  for (const candidate of h1s) {
+    const decoded = hexToBytes(candidate);
+    if (decoded && decoded.length === 32) {
+      candidateBytesList.push(decoded);
+    }
+  }
+  if (candidateBytesList.length === 0) {
     return { ok: false, reason: "malformed_header", timestamp };
   }
 
-  const tolerance = options?.toleranceSeconds ?? 30;
+  const tolerance = options?.toleranceSeconds ?? DEFAULT_PADDLE_SIGNATURE_TOLERANCE_SECONDS;
   const now = options?.nowSeconds ?? Math.floor(Date.now() / 1000);
 
   if (Math.abs(now - timestamp) > tolerance) {
@@ -177,8 +186,13 @@ export async function verifyPaddleWebhookSignature(
 
   const actualBytes = await computePaddleSignature(rawBody, timestamp, secret);
 
-  const matches = constantTimeEqual(expectedBytes, actualBytes);
-  if (!matches) {
+  let matched = false;
+  for (const expectedBytes of candidateBytesList) {
+    if (constantTimeEqual(expectedBytes, actualBytes)) {
+      matched = true;
+    }
+  }
+  if (!matched) {
     return { ok: false, reason: "invalid_signature", timestamp };
   }
 

@@ -426,8 +426,13 @@ export async function handleWebhookRequest(
         correlationId,
         provider,
         environment,
+        reason: err.reason ?? "unknown",
       });
-      return jsonResponse(400, { error: "invalid_signature" });
+      const responseBody: Record<string, unknown> =
+        environment === "sandbox" && err.reason
+          ? { error: "invalid_signature", reason: err.reason }
+          : { error: "invalid_signature" };
+      return jsonResponse(400, responseBody);
     }
     if (err instanceof EnvironmentMismatchError) {
       return jsonResponse(400, {

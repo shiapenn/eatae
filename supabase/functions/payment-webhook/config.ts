@@ -54,17 +54,23 @@ export function isSandboxUserAllowlisted(
   return sandboxUserIds.has(userId.trim().toLowerCase());
 }
 
+function trimSecretEnv(raw?: string | null): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function loadConfigFromEnv(getEnv = (k: string) => Deno.env.get(k)): WebhookConfig {
   return {
     enabledRoutes: parseEnabledRoutes(getEnv("ENABLED_PAYMENT_ROUTES")),
     sandboxUserIds: parseAllowlistedUserIds(getEnv("PAYMENT_SANDBOX_USER_IDS")),
-    stripeWebhookSecretSandbox: getEnv("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? undefined,
-    stripeWebhookSecretLive: getEnv("STRIPE_WEBHOOK_SECRET_LIVE") ?? undefined,
-    stripeSecretKeySandbox: getEnv("STRIPE_SECRET_KEY_SANDBOX") ?? undefined,
-    stripeSecretKeyLive: getEnv("STRIPE_SECRET_KEY_LIVE") ?? undefined,
-    paddleWebhookSecretSandbox: getEnv("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? undefined,
-    paddleWebhookSecretLive: getEnv("PADDLE_WEBHOOK_SECRET_LIVE") ?? undefined,
-    supabaseUrl: getEnv("SUPABASE_URL") ?? undefined,
-    supabaseServiceRoleKey: getEnv("SUPABASE_SERVICE_ROLE_KEY") ?? undefined,
+    stripeWebhookSecretSandbox: trimSecretEnv(getEnv("STRIPE_WEBHOOK_SECRET_SANDBOX")),
+    stripeWebhookSecretLive: trimSecretEnv(getEnv("STRIPE_WEBHOOK_SECRET_LIVE")),
+    stripeSecretKeySandbox: trimSecretEnv(getEnv("STRIPE_SECRET_KEY_SANDBOX")),
+    stripeSecretKeyLive: trimSecretEnv(getEnv("STRIPE_SECRET_KEY_LIVE")),
+    paddleWebhookSecretSandbox: trimSecretEnv(getEnv("PADDLE_WEBHOOK_SECRET_SANDBOX")),
+    paddleWebhookSecretLive: trimSecretEnv(getEnv("PADDLE_WEBHOOK_SECRET_LIVE")),
+    supabaseUrl: trimSecretEnv(getEnv("SUPABASE_URL")),
+    supabaseServiceRoleKey: trimSecretEnv(getEnv("SUPABASE_SERVICE_ROLE_KEY")),
   };
 }
