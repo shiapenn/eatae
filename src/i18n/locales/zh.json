@@ -61,7 +61,7 @@
     "footerGenerated": "由 Eatae 生成",
     "purchased": "已购买",
     "purchaseSuccess": "单次通行证已激活！完整食谱与 PDF 导出已解锁。",
-    "purchasePending": "Stripe 正在确认支付，确认后食谱与导出将自动解锁。"
+    "purchasePending": "正在确认您的支付，确认后食谱与导出将自动解锁。"
   },
   "library": {
     "title": "我的菜单",
@@ -289,7 +289,7 @@
     "verifyFailed": "无法验证您的支付，请重试。",
     "connectFailed": "无法连接至验证服务，请重试。",
     "confirmingTitle": "正在确认您的支付…",
-    "confirmingBody": "我们正在与 Stripe 验证您的订单状态，这通常需要几秒钟。",
+    "confirmingBody": "我们正在验证您的支付状态，这通常需要几秒钟。",
     "syncing": "正在同步状态（{{seconds}}秒）…",
     "menuPassBadge": "Menu Pass 永久解锁",
     "unlockedTitle": "全套食谱已解锁！",
@@ -298,7 +298,7 @@
     "menuPassConfirmed": "支付已确认。您现在拥有该菜单的完整烹饪步骤、主厨技法以及高清矢量 A4 PDF 导出权限。",
     "viewMyPurchases": "查看我的购买",
     "processingTitle": "支付处理中",
-    "processingBody": "Stripe 仍在处理这笔支付。如果您已经完成了付款，通常会在 1 分钟内完成确认。",
+    "processingBody": "您的支付仍在处理中。如果您已经完成了付款，通常会在 1 分钟内完成确认。",
     "checkAgain": "再次检查支付状态",
     "returnToMenu": "返回菜单页面",
     "needHelp": "联系客服与技术支持",
