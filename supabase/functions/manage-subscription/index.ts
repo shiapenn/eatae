@@ -2,6 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
+import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
+import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
@@ -13,19 +15,23 @@ import {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const enabledRoutes = (Deno.env.get("ENABLED_PAYMENT_ROUTES") ?? "")
-  .split(",")
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean);
-const livemode = enabledRoutes.includes("stripe:live");
+const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
 const stripeSecretKey = livemode
-  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
-  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "").trim();
 
 const stripeWebhookSecret = livemode
   ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-manage")
   : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-manage");
+
+const paddleApiKey = livemode
+  ? (Deno.env.get("PADDLE_API_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("PADDLE_API_KEY_SANDBOX") ?? "").trim();
+
+const paddleWebhookSecret = livemode
+  ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-manage")
+  : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-manage");
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -43,6 +49,17 @@ if (stripeSecretKey) {
     new StripePaymentAdapter({
       webhookSecret: stripeWebhookSecret,
       apiClient: stripeClient,
+    })
+  );
+}
+if (paddleApiKey) {
+  const paddleClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
+  adapters.set(
+    "paddle",
+    new PaddlePaymentAdapter({
+      webhookSecret: paddleWebhookSecret,
+      livemode,
+      apiClient: paddleClient,
     })
   );
 }

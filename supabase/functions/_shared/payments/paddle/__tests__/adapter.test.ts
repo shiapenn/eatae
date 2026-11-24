@@ -643,3 +643,108 @@ Deno.test(
     );
   }
 );
+
+// 7. P3-WP02d Paddle manage capability tests (mocked HTTP only)
+Deno.test(
+  "PaddlePaymentAdapter.manage (P3-WP02d): cancel, resume (scheduled/noop/canceled), changePlan (prorated_immediately), and managementLinks",
+  async () => {
+    const calls: Array<{ method: string; path: string; body?: unknown }> = [];
+    let currentSub: Record<string, unknown> = {
+      id: "sub_01paddle_m1",
+      status: "active",
+      customer_id: "ctm_01p",
+      scheduled_change: { action: "cancel", effective_at: "2026-12-24T00:00:00Z" },
+      management_urls: {
+        update_payment_method: "https://sandbox-customer-portal.paddle.com/update/1",
+        cancel: "https://sandbox-customer-portal.paddle.com/cancel/1",
+      },
+    };
+
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ method, path: url.pathname, body });
+
+        if (method === "POST" && url.pathname.endsWith("/cancel")) {
+          return new Response(JSON.stringify({ data: currentSub }), { status: 200 });
+        }
+        if (method === "GET" && url.pathname.startsWith("/subscriptions/")) {
+          return new Response(JSON.stringify({ data: currentSub }), { status: 200 });
+        }
+        if (method === "PATCH" && url.pathname.startsWith("/subscriptions/")) {
+          return new Response(JSON.stringify({ data: currentSub }), { status: 200 });
+        }
+        return new Response("unexpected", { status: 500 });
+      },
+    });
+
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+    });
+    assertEquals(adapter.capabilities.has("manage"), true);
+
+    // 1. cancel period_end & immediately
+    await adapter.manage!.cancel("sub_01paddle_m1", "period_end");
+    await adapter.manage!.cancel("sub_01paddle_m1", "immediately");
+    assertEquals(calls[0], {
+      method: "POST",
+      path: "/subscriptions/sub_01paddle_m1/cancel",
+      body: { effective_from: "next_billing_period" },
+    });
+    assertEquals(calls[1], {
+      method: "POST",
+      path: "/subscriptions/sub_01paddle_m1/cancel",
+      body: { effective_from: "immediately" },
+    });
+
+    // 2. resume clears scheduled_change: null
+    calls.length = 0;
+    await adapter.manage!.resume("sub_01paddle_m1");
+    assertEquals(calls.length, 2);
+    assertEquals(calls[1], {
+      method: "PATCH",
+      path: "/subscriptions/sub_01paddle_m1",
+      body: { scheduled_change: null },
+    });
+
+    // 3. resume when already active with no scheduled cancel is a no-op
+    calls.length = 0;
+    currentSub = { ...currentSub, scheduled_change: null };
+    await adapter.manage!.resume("sub_01paddle_m1");
+    assertEquals(calls.length, 1);
+    assertEquals(calls[0].method, "GET");
+
+    // 4. resume when already canceled throws ValidationError(subscription_canceled)
+    currentSub = { ...currentSub, status: "canceled" };
+    await assertRejects(
+      () => adapter.manage!.resume("sub_01paddle_m1"),
+      ValidationError,
+      "already canceled"
+    );
+
+    // 5. changePlan now_prorated uses prorated_immediately
+    calls.length = 0;
+    currentSub = { ...currentSub, status: "active" };
+    await adapter.manage!.changePlan("sub_01paddle_m1", "pri_01pro_monthly", "now_prorated");
+    assertEquals(calls[0], {
+      method: "PATCH",
+      path: "/subscriptions/sub_01paddle_m1",
+      body: {
+        items: [{ price_id: "pri_01pro_monthly", quantity: 1 }],
+        proration_billing_mode: "prorated_immediately",
+      },
+    });
+
+    // 6. managementLinks returns updatePaymentUrl / cancelUrl
+    const links = await adapter.manage!.managementLinks("sub_01paddle_m1", "ctm_01p");
+    assertEquals(links.updatePaymentUrl, "https://sandbox-customer-portal.paddle.com/update/1");
+    assertEquals(links.cancelUrl, "https://sandbox-customer-portal.paddle.com/cancel/1");
+    assertEquals(links.portalUrl, "https://sandbox-customer-portal.paddle.com/update/1");
+  }
+);

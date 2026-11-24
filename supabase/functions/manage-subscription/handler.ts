@@ -3,7 +3,7 @@ import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 
-export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-15-p2-wp04b-v1";
+export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-24-p3-wp02d-v1";
 
 export type ManageAction = "cancel" | "resume" | "change_plan" | "portal";
 
@@ -175,6 +175,17 @@ export async function handleManageSubscription(
       if (!isValidTier(body.tier) || !isValidCycle(body.billing_cycle)) {
         return errorJson(400, "invalid_plan_selection", corsHeaders, { action });
       }
+      const isTierDowngrade = sub.tier === "pro_host" && body.tier === "home_chef";
+      const isIntervalDowngrade =
+        body.is_interval_downgrade === true ||
+        (sub.billingCycle === "annual" && body.billing_cycle === "monthly");
+      if (sub.provider === "paddle" && (isTierDowngrade || isIntervalDowngrade)) {
+        return jsonResponse(
+          409,
+          { code: "paddle_downgrade_unsupported", version: MANAGE_SUBSCRIPTION_VERSION },
+          corsHeaders
+        );
+      }
       const providerPriceId = await deps.resolveCatalogPriceId({
         provider: sub.provider,
         livemode: deps.livemode,
@@ -188,9 +199,6 @@ export async function handleManageSubscription(
           billing_cycle: body.billing_cycle,
         });
       }
-      const isIntervalDowngrade =
-        body.is_interval_downgrade === true ||
-        (sub.billingCycle === "annual" && body.billing_cycle === "monthly");
       const timing = isIntervalDowngrade ? "next_renewal" : "now_prorated";
       await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, timing);
       return jsonResponse(
