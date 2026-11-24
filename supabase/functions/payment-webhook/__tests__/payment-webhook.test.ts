@@ -85,6 +85,7 @@ function createMockDeps(overrides?: Partial<WebhookHandlerDeps>): {
       if (overrides?.isSandboxUserAllowlisted) return overrides.isSandboxUserAllowlisted(userId);
       return userId === "allowlisted-user-id";
     },
+    resolveUserIdByCustomer: overrides?.resolveUserIdByCustomer,
     ingestEvent: async (params) => {
       ingested.push(params);
       if (overrides?.ingestEvent) return overrides.ingestEvent(params);
@@ -1193,5 +1194,234 @@ Deno.test(
     assertEquals(res.status, 400);
     const json = await res.json();
     assertEquals(json.error, "invalid_signature");
+  }
+);
+
+Deno.test(
+  "P3-WP01c allowlist customer lookup (1): adjustment without custom_data + mapped allowlisted customer -> 200 processed",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const adjFixture = (
+      await import(
+        "../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json",
+        { with: { type: "json" } }
+      )
+    ).default;
+    const secret = "pdl_ntfset_test_pi1_1";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const allowlistedUserId = "a0000000-0000-4000-8000-000000000001";
+    const body = JSON.stringify(adjFixture);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    let lookupArgs: [string, boolean, string] | null = null;
+    let appliedId = "";
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: (uid) => uid === allowlistedUserId,
+      resolveUserIdByCustomer: async (provider, livemode, customerId) => {
+        lookupArgs = [provider, livemode, customerId];
+        return allowlistedUserId;
+      },
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt_row_pi1_1",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      applyEvent: async (id) => {
+        appliedId = id;
+        return [];
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json", "Paddle-Signature": `ts=${ts};h1=${sig}` },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "processed");
+    assertEquals(appliedId, "evt_row_pi1_1");
+    assertEquals(lookupArgs, ["paddle", false, adjFixture.data.customer_id]);
+  }
+);
+
+Deno.test(
+  "P3-WP01c allowlist customer lookup (2): adjustment without custom_data + mapped non-allowlisted customer -> 200 ignored_disabled",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const adjFixture = (
+      await import(
+        "../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json",
+        { with: { type: "json" } }
+      )
+    ).default;
+    const secret = "pdl_ntfset_test_pi1_2";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const body = JSON.stringify(adjFixture);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    let ingestCalled = false;
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: (uid) => uid === "a0000000-0000-4000-8000-000000000001",
+      resolveUserIdByCustomer: async () => "a0000000-0000-4000-8000-000000000099",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => {
+        ingestCalled = true;
+        return { eventId: "never", isNew: true, eventStatus: "received" };
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json", "Paddle-Signature": `ts=${ts};h1=${sig}` },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "ignored_disabled");
+    assertEquals(json.results[0].reason, "user_not_allowlisted");
+    assertEquals(ingestCalled, false);
+  }
+);
+
+Deno.test(
+  "P3-WP01c allowlist customer lookup (3): adjustment without custom_data + unmapped customer -> 200 ignored_disabled",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const adjFixture = (
+      await import(
+        "../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json",
+        { with: { type: "json" } }
+      )
+    ).default;
+    const secret = "pdl_ntfset_test_pi1_3";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const body = JSON.stringify(adjFixture);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    let ingestCalled = false;
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: (uid) => Boolean(uid),
+      resolveUserIdByCustomer: async () => null,
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => {
+        ingestCalled = true;
+        return { eventId: "never", isNew: true, eventStatus: "received" };
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json", "Paddle-Signature": `ts=${ts};h1=${sig}` },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "ignored_disabled");
+    assertEquals(json.results[0].reason, "user_not_allowlisted");
+    assertEquals(ingestCalled, false);
+  }
+);
+
+Deno.test(
+  "P3-WP01c allowlist customer lookup (4): lookup error returns 500 service_unavailable (provider retries)",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const adjFixture = (
+      await import(
+        "../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json",
+        { with: { type: "json" } }
+      )
+    ).default;
+    const secret = "pdl_ntfset_test_pi1_4";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const body = JSON.stringify(adjFixture);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      resolveUserIdByCustomer: async () => {
+        throw new Error("Database payment_customers lookup failed: connection timeout");
+      },
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json", "Paddle-Signature": `ts=${ts};h1=${sig}` },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    const json = await res.json();
+    assertEquals(json.error, "service_unavailable");
+  }
+);
+
+Deno.test(
+  "P3-WP01c allowlist customer lookup (5): Stripe sandbox without userId is unchanged (no allowlist or customer lookup)",
+  async () => {
+    let lookupCalled = false;
+    let appliedId = "";
+    const stripeNoUserAdapter = createFakeAdapter({
+      verifyAndNormalize: async () => [
+        {
+          provider: "stripe",
+          providerEventId: "evt_stripe_refund_no_user",
+          type: "payment.refunded",
+          livemode: false,
+          occurredAt: "2026-11-24T00:00:00.000Z",
+          userId: null,
+          providerCustomerId: "cus_stripe_test_1",
+          payment: {
+            providerPaymentRef: "pi_stripe_test_1",
+            amountCents: 499,
+            refundedAmountCents: 499,
+            currency: "USD",
+            refundId: "re_stripe_test_1",
+          },
+        },
+      ],
+    });
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "stripe" && e === "sandbox",
+      isSandboxUserAllowlisted: () => false,
+      resolveUserIdByCustomer: async () => {
+        lookupCalled = true;
+        return null;
+      },
+      getAdapter: (p, e) => (p === "stripe" && e === "sandbox" ? stripeNoUserAdapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt_row_stripe_1",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      applyEvent: async (id) => {
+        appliedId = id;
+        return [];
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "evt_stripe_refund_no_user" }),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "processed");
+    assertEquals(appliedId, "evt_row_stripe_1");
+    assertEquals(lookupCalled, false);
   }
 );
