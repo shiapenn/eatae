@@ -1,0 +1,373 @@
+/** ## Modification Guide: P3-WP01 PaddlePaymentAdapter skeleton contract tests against the shared adapter contract suite and all 18 Phase 0 scrubbed Paddle fixtures. */
+import {
+  assertEquals,
+  assertRejects,
+  assertThrows,
+} from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { PaddlePaymentAdapter } from "../adapter.ts";
+import { computePaddleSignatureHex } from "../signature.ts";
+import { runAdapterContractSuite } from "../../core/__tests__/adapter-contract.ts";
+import { validateNormalizedPaymentEvent } from "../../core/contract.ts";
+import {
+  CapabilityNotSupportedError,
+  PaymentAdapterRegistry,
+  ValidationError,
+} from "../../core/index.ts";
+
+import adjRefundMpCreated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-01.json" with { type: "json" };
+import adjRefundMpUpdated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json" with { type: "json" };
+import adjRefundSubCreated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-subscription-01.json" with { type: "json" };
+import adjRefundSubUpdated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-subscription-updated-01.json" with { type: "json" };
+import customerCreated from "../../../../../../docs/contracts/fixtures/paddle/customer-created-01.json" with { type: "json" };
+import subActivated from "../../../../../../docs/contracts/fixtures/paddle/subscription-activated-01.json" with { type: "json" };
+import subCancelScheduled from "../../../../../../docs/contracts/fixtures/paddle/subscription-cancel-scheduled-01.json" with { type: "json" };
+import subCanceled from "../../../../../../docs/contracts/fixtures/paddle/subscription-canceled-01.json" with { type: "json" };
+import subCreated from "../../../../../../docs/contracts/fixtures/paddle/subscription-created-01.json" with { type: "json" };
+import subResumed from "../../../../../../docs/contracts/fixtures/paddle/subscription-resumed-01.json" with { type: "json" };
+import subUpdatedCycle from "../../../../../../docs/contracts/fixtures/paddle/subscription-updated-cycle-change-01.json" with { type: "json" };
+import subUpdatedUpgrade from "../../../../../../docs/contracts/fixtures/paddle/subscription-updated-upgrade-01.json" with { type: "json" };
+import txnCompletedMp from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-menu-pass-01.json" with { type: "json" };
+import txnCompletedSub from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-subscription-01.json" with { type: "json" };
+import txnCompletedCycle from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-subscription-cycle-change-01.json" with { type: "json" };
+import txnCompletedUpgrade from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-subscription-upgrade-01.json" with { type: "json" };
+import txnPaymentFailed from "../../../../../../docs/contracts/fixtures/paddle/transaction-payment-failed-01.json" with { type: "json" };
+import txnUpdated from "../../../../../../docs/contracts/fixtures/paddle/transaction-updated-01.json" with { type: "json" };
+
+const TEST_WEBHOOK_SECRET = "pdl_ntfset_test_secret_p3_wp01";
+
+async function signPaddleBody(
+  rawBody: string,
+  nowSeconds = Math.floor(Date.now() / 1000)
+): Promise<Headers> {
+  const sigHex = await computePaddleSignatureHex(rawBody, nowSeconds, TEST_WEBHOOK_SECRET);
+  return new Headers({
+    "Paddle-Signature": `ts=${nowSeconds};h1=${sigHex}`,
+  });
+}
+
+// 1. Shared Adapter Contract Suite
+runAdapterContractSuite(
+  "PaddlePaymentAdapter",
+  () => new PaddlePaymentAdapter({ webhookSecret: TEST_WEBHOOK_SECRET, livemode: false }),
+  async () => {
+    const validPayload = JSON.stringify(txnCompletedSub);
+    const validHeaders = await signPaddleBody(validPayload);
+    const unrecognizedTypePayload = JSON.stringify({
+      event_id: "evt_01paddle_unknown_test",
+      event_type: "unrecognized.paddle.event",
+      occurred_at: "2026-11-10T00:00:00.000Z",
+      data: {},
+    });
+    return {
+      validPayload,
+      validHeaders,
+      tamperedHeaders: new Headers({
+        "Paddle-Signature": `ts=${Math.floor(Date.now() / 1000)};h1=${"0".repeat(64)}`,
+      }),
+      unrecognizedTypePayload,
+      signPayload: (payload: string) => signPaddleBody(payload),
+    };
+  }
+);
+
+// 2. Registry & Capability Skeleton Guard
+Deno.test(
+  "PaddlePaymentAdapter: registers with webhook-only capability and rejects unimplemented capabilities",
+  () => {
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: TEST_WEBHOOK_SECRET });
+    const registry = new PaymentAdapterRegistry();
+    registry.register(adapter);
+
+    assertEquals(registry.require("paddle", "webhook"), adapter);
+    for (const cap of ["checkout", "manage", "refund", "reconcile"] as const) {
+      assertThrows(() => registry.require("paddle", cap), CapabilityNotSupportedError);
+    }
+  }
+);
+
+const txnCompletedMpWithMenuId = {
+  ...txnCompletedMp,
+  data: {
+    ...txnCompletedMp.data,
+    custom_data: {
+      ...((txnCompletedMp.data.custom_data as Record<string, unknown> | null) ?? {}),
+      menu_id: "b0000000-0000-4000-8000-000000000001",
+    },
+  },
+};
+
+// 3. All 18 Phase 0 Scrubbed Paddle Fixtures
+const FIXTURE_CASES: Array<{
+  name: string;
+  fixture: unknown;
+  expectedType: string;
+  expectedCancelAtPeriodEnd?: boolean;
+}> = [
+  {
+    name: "transaction-completed-menu-pass-01 (PATCHED custom_data.menu_id)",
+    fixture: txnCompletedMpWithMenuId,
+    expectedType: "checkout.completed",
+  },
+  {
+    name: "transaction-completed-subscription-01",
+    fixture: txnCompletedSub,
+    expectedType: "checkout.completed",
+  },
+  {
+    name: "transaction-completed-subscription-upgrade-01",
+    fixture: txnCompletedUpgrade,
+    expectedType: "checkout.completed",
+  },
+  {
+    name: "transaction-completed-subscription-cycle-change-01",
+    fixture: txnCompletedCycle,
+    expectedType: "checkout.completed",
+  },
+  { name: "transaction-payment-failed-01", fixture: txnPaymentFailed, expectedType: "unknown" },
+  { name: "transaction-updated-01", fixture: txnUpdated, expectedType: "unknown" },
+  { name: "customer-created-01", fixture: customerCreated, expectedType: "unknown" },
+  {
+    name: "subscription-created-01",
+    fixture: subCreated,
+    expectedType: "subscription.created",
+    expectedCancelAtPeriodEnd: false,
+  },
+  {
+    name: "subscription-activated-01",
+    fixture: subActivated,
+    expectedType: "subscription.updated",
+    expectedCancelAtPeriodEnd: false,
+  },
+  {
+    name: "subscription-updated-upgrade-01",
+    fixture: subUpdatedUpgrade,
+    expectedType: "subscription.updated",
+    expectedCancelAtPeriodEnd: false,
+  },
+  {
+    name: "subscription-updated-cycle-change-01",
+    fixture: subUpdatedCycle,
+    expectedType: "subscription.updated",
+    expectedCancelAtPeriodEnd: false,
+  },
+  {
+    name: "subscription-cancel-scheduled-01",
+    fixture: subCancelScheduled,
+    expectedType: "subscription.updated",
+    expectedCancelAtPeriodEnd: true,
+  },
+  {
+    name: "subscription-resumed-01",
+    fixture: subResumed,
+    expectedType: "subscription.updated",
+    expectedCancelAtPeriodEnd: false,
+  },
+  { name: "subscription-canceled-01", fixture: subCanceled, expectedType: "subscription.canceled" },
+  {
+    name: "adjustment-refund-menu-pass-01 (pending_approval)",
+    fixture: adjRefundMpCreated,
+    expectedType: "unknown",
+  },
+  {
+    name: "adjustment-refund-menu-pass-updated-01 (approved)",
+    fixture: adjRefundMpUpdated,
+    expectedType: "payment.refunded",
+  },
+  {
+    name: "adjustment-refund-subscription-01 (pending_approval)",
+    fixture: adjRefundSubCreated,
+    expectedType: "unknown",
+  },
+  {
+    name: "adjustment-refund-subscription-updated-01 (approved)",
+    fixture: adjRefundSubUpdated,
+    expectedType: "payment.refunded",
+  },
+];
+
+for (const tc of FIXTURE_CASES) {
+  Deno.test(`Paddle Phase 0 Fixture: ${tc.name} -> ${tc.expectedType}`, async () => {
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+    const rawBody = JSON.stringify(tc.fixture);
+    const headers = await signPaddleBody(rawBody);
+    const events = await adapter.webhook.verifyAndNormalize(rawBody, headers);
+    assertEquals(events.length, 1);
+    const evt = events[0];
+    validateNormalizedPaymentEvent(evt);
+    assertEquals(evt.provider, "paddle");
+    assertEquals(evt.livemode, false);
+    assertEquals(evt.type, tc.expectedType);
+    if (tc.expectedCancelAtPeriodEnd !== undefined) {
+      assertEquals(evt.subscription?.cancelAtPeriodEnd, tc.expectedCancelAtPeriodEnd);
+    }
+  });
+}
+
+// 4. Unmodified Phase 0 menu-pass fixture throws ValidationError (missing custom_data.menu_id)
+Deno.test(
+  "Paddle Phase 0 Fixture (UNMODIFIED): transaction-completed-menu-pass-01 throws ValidationError when custom_data.menu_id is absent",
+  async () => {
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+    const rawBody = JSON.stringify(txnCompletedMp);
+    const headers = await signPaddleBody(rawBody);
+    await assertRejects(
+      () => adapter.webhook.verifyAndNormalize(rawBody, headers),
+      ValidationError,
+      "checkout.completed for menu_pass requires menuId"
+    );
+  }
+);
+
+// 5. SYNTHETIC unit tests (not captured fixtures): subscription statuses & adjustment actions
+const SYNTHETIC_SUBSCRIPTION_CASES: Array<{
+  rawStatus: string;
+  expectedEventType: "subscription.updated" | "unknown";
+  expectedSubStatus?: string;
+}> = [
+  {
+    rawStatus: "past_due",
+    expectedEventType: "subscription.updated",
+    expectedSubStatus: "past_due",
+  },
+  { rawStatus: "paused", expectedEventType: "subscription.updated", expectedSubStatus: "paused" },
+  {
+    rawStatus: "trialing",
+    expectedEventType: "subscription.updated",
+    expectedSubStatus: "trialing",
+  },
+  { rawStatus: "unrecognized_status", expectedEventType: "unknown" },
+];
+
+for (const sc of SYNTHETIC_SUBSCRIPTION_CASES) {
+  Deno.test(
+    `SYNTHETIC Paddle subscription.updated status=${sc.rawStatus} -> ${sc.expectedEventType}`,
+    async () => {
+      const adapter = new PaddlePaymentAdapter({
+        webhookSecret: TEST_WEBHOOK_SECRET,
+        livemode: false,
+      });
+      const payload = {
+        event_id: `evt_01synthetic_sub_${sc.rawStatus}`,
+        event_type: "subscription.updated",
+        occurred_at: "2026-11-24T00:00:00.000Z",
+        data: {
+          id: "sub_01synthetic0000000000000001",
+          customer_id: "ctm_01synthetic0000000000000001",
+          status: sc.rawStatus,
+          items: [{ price: { id: "pri_01m6jn1q648sj4h0r3shh82ywz" } }],
+          current_billing_period: {
+            starts_at: "2026-11-24T00:00:00.000Z",
+            ends_at: "2026-12-24T00:00:00.000Z",
+          },
+          scheduled_change: null,
+        },
+      };
+      const rawBody = JSON.stringify(payload);
+      const headers = await signPaddleBody(rawBody);
+      const [evt] = await adapter.webhook.verifyAndNormalize(rawBody, headers);
+      validateNormalizedPaymentEvent(evt);
+      assertEquals(evt.type, sc.expectedEventType);
+      if (sc.expectedSubStatus) {
+        assertEquals(evt.subscription?.status, sc.expectedSubStatus);
+      }
+    }
+  );
+}
+
+const SYNTHETIC_ADJUSTMENT_CASES: Array<{
+  label: string;
+  action: string;
+  type?: "full" | "partial";
+  status: string;
+  total: string;
+  expectedEventType: "payment.refunded" | "unknown";
+  expectedAmountCents?: number;
+}> = [
+  {
+    label: "chargeback",
+    action: "chargeback",
+    status: "approved",
+    total: "499",
+    expectedEventType: "unknown",
+  },
+  {
+    label: "chargeback_warning",
+    action: "chargeback_warning",
+    status: "approved",
+    total: "499",
+    expectedEventType: "unknown",
+  },
+  {
+    label: "chargeback_reverse",
+    action: "chargeback_reverse",
+    status: "approved",
+    total: "499",
+    expectedEventType: "unknown",
+  },
+  {
+    label: "credit",
+    action: "credit",
+    status: "approved",
+    total: "499",
+    expectedEventType: "unknown",
+  },
+  {
+    label: "credit_reverse",
+    action: "credit_reverse",
+    status: "approved",
+    total: "499",
+    expectedEventType: "unknown",
+  },
+  {
+    label: "partial_refund",
+    action: "refund",
+    type: "partial",
+    status: "approved",
+    total: "200",
+    expectedEventType: "payment.refunded",
+    expectedAmountCents: 200,
+  },
+];
+
+for (const ac of SYNTHETIC_ADJUSTMENT_CASES) {
+  Deno.test(
+    `SYNTHETIC Paddle adjustment.updated action=${ac.action}${ac.type ? ` type=${ac.type}` : ""} status=${ac.status} -> ${ac.expectedEventType}`,
+    async () => {
+      const adapter = new PaddlePaymentAdapter({
+        webhookSecret: TEST_WEBHOOK_SECRET,
+        livemode: false,
+      });
+      const payload = {
+        event_id: `evt_01synthetic_adj_${ac.label}`,
+        event_type: "adjustment.updated",
+        occurred_at: "2026-11-24T00:00:00.000Z",
+        data: {
+          id: `adj_01synthetic_${ac.label}`,
+          transaction_id: "txn_01synthetic0000000000000001",
+          customer_id: "ctm_01synthetic0000000000000001",
+          action: ac.action,
+          ...(ac.type ? { type: ac.type } : {}),
+          status: ac.status,
+          currency_code: "USD",
+          reason: `synthetic ${ac.label}`,
+          totals: { total: ac.total },
+        },
+      };
+      const rawBody = JSON.stringify(payload);
+      const headers = await signPaddleBody(rawBody);
+      const [evt] = await adapter.webhook.verifyAndNormalize(rawBody, headers);
+      validateNormalizedPaymentEvent(evt);
+      assertEquals(evt.type, ac.expectedEventType);
+      if (ac.expectedAmountCents !== undefined) {
+        assertEquals(evt.payment?.amountCents, ac.expectedAmountCents);
+        assertEquals(evt.payment?.refundedAmountCents, ac.expectedAmountCents);
+      }
+    }
+  );
+}
