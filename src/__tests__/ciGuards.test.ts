@@ -21,10 +21,10 @@ describe("CI Guard: Provider Boundaries", () => {
 });
 
 describe("CI Guard: Price Literals Ratchet", () => {
-  it("verifies the exact baseline of 8 occurrences", () => {
+  it("verifies the exact baseline of 7 occurrences", () => {
     const res = checkPriceLiterals();
-    expect(res.baselineCount).toBe(8);
-    expect(res.matches.length).toBe(8);
+    expect(res.baselineCount).toBe(7);
+    expect(res.matches.length).toBe(7);
   });
 });
 

@@ -25,10 +25,6 @@ export const BASELINE_PRICE_LITERALS: readonly { file: string; snippet: string }
   },
   {
     file: "src/pages/admin/toolkits/components/OffersAndPricesTab.tsx",
-    snippet: 'setSyncPriceDollars("9.99");',
-  },
-  {
-    file: "src/pages/admin/toolkits/components/OffersAndPricesTab.tsx",
     snippet: 'placeholder="e.g. 9.99"',
   },
   {

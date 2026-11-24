@@ -341,9 +341,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                 );
                 setSyncTier("home_chef");
                 setSyncCycle("monthly");
-                setSyncPriceDollars(
-                  defaultRow ? (defaultRow.amount_cents / 100).toFixed(2) : "9.99"
-                );
+                setSyncPriceDollars(defaultRow ? (defaultRow.amount_cents / 100).toFixed(2) : "");
                 setSyncPriceId(defaultRow?.provider_price_id ?? "");
                 setSyncReason("");
                 setSyncOpen(true);
