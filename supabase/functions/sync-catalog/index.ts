@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import {
   handleSyncCatalog,
   upsertCatalogEntriesWithSwap,
@@ -13,6 +14,8 @@ import {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const paddleApiKeySandbox = (Deno.env.get("PADDLE_API_KEY_SANDBOX") ?? "").trim();
+const paddleApiKeyLive = (Deno.env.get("PADDLE_API_KEY_LIVE") ?? "").trim();
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -95,6 +98,11 @@ const deps: SyncCatalogDeps = {
       .order("cycle", { ascending: true });
     if (error) throw new Error(error.message);
     return (data ?? []) as CatalogPriceListItem[];
+  },
+  getPaddlePrice: async (priceId, livemode) => {
+    const apiKey = livemode ? paddleApiKeyLive : paddleApiKeySandbox;
+    const client = createPaddleApiClient({ apiKey, livemode });
+    return await client.getPrice(priceId);
   },
   upsertCatalogEntries: ({ provider, livemode, entries }) =>
     upsertCatalogEntriesWithSwap(catalogStore, { provider, livemode, entries }),

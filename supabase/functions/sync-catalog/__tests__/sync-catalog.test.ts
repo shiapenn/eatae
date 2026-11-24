@@ -1,9 +1,11 @@
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { PaddlePriceNotFoundError } from "../../_shared/payments/paddle/client.ts";
 import {
   handleSyncCatalog,
   hasValidProviderPriceIdPrefix,
   PriceIdInUseError,
   upsertCatalogEntriesWithSwap,
+  type CatalogSyncEntry,
   type SyncCatalogDeps,
 } from "../handler.ts";
 
@@ -438,7 +440,202 @@ Deno.test(
 );
 
 Deno.test(
-  "sync-catalog (PJ1b): rejects provider paddle with 400 paddle_validation_not_available until P3-WP02b",
+  "sync-catalog (P3-WP02b): validates Paddle one_time, monthly, and annual prices and populates provider_product_id from remote",
+  async () => {
+    let capturedEntries: CatalogSyncEntry[] = [];
+    const req = new Request("https://eatae.test/sync-catalog", {
+      method: "POST",
+      body: JSON.stringify({
+        provider: "paddle",
+        livemode: false,
+        entries: [
+          {
+            product_key: "menu_pass",
+            cycle: "one_time",
+            currency: "USD",
+            amount_cents: 499,
+            provider_price_id: "pri_01mp",
+          },
+          {
+            product_key: "subscription.home_chef",
+            cycle: "monthly",
+            currency: "USD",
+            amount_cents: 999,
+            provider_price_id: "pri_01hc_m",
+          },
+          {
+            product_key: "subscription.pro_host",
+            cycle: "annual",
+            currency: "USD",
+            amount_cents: 19900,
+            provider_price_id: "pri_01ph_a",
+            provider_product_id: "pro_01ph",
+          },
+        ],
+      }),
+    });
+
+    const remoteMap = new Map([
+      [
+        "pri_01mp",
+        {
+          id: "pri_01mp",
+          product_id: "pro_01mp",
+          status: "active",
+          unit_price: { amount: "499", currency_code: "USD" },
+          billing_cycle: null,
+          tax_mode: "location",
+        },
+      ],
+      [
+        "pri_01hc_m",
+        {
+          id: "pri_01hc_m",
+          product_id: "pro_01hc",
+          status: "active",
+          unit_price: { amount: "999", currency_code: "USD" },
+          billing_cycle: { interval: "month" as const, frequency: 1 },
+          tax_mode: "location",
+        },
+      ],
+      [
+        "pri_01ph_a",
+        {
+          id: "pri_01ph_a",
+          product_id: "pro_01ph",
+          status: "active",
+          unit_price: { amount: "19900", currency_code: "USD" },
+          billing_cycle: { interval: "year" as const, frequency: 1 },
+          tax_mode: "location",
+        },
+      ],
+    ]);
+
+    const res = await handleSyncCatalog(
+      req,
+      makeDeps({
+        getPaddlePrice: async (priceId) => {
+          const found = remoteMap.get(priceId);
+          if (!found) throw new PaddlePriceNotFoundError(priceId);
+          return found;
+        },
+        upsertCatalogEntries: async ({ entries }) => {
+          capturedEntries = entries;
+          return entries.length;
+        },
+      })
+    );
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.synced, 3);
+    assertEquals(capturedEntries[0].providerProductId, "pro_01mp");
+    assertEquals(capturedEntries[1].providerProductId, "pro_01hc");
+    assertEquals(capturedEntries[2].providerProductId, "pro_01ph");
+  }
+);
+
+Deno.test(
+  "sync-catalog (P3-WP02b): returns 409 paddle_price_mismatch with details and 0 writes on status, currency, amount, cycle, product_id, or 404 mismatch",
+  async () => {
+    let upsertCalls = 0;
+    const cases = [
+      {
+        name: "archived status",
+        remote: {
+          id: "pri_01archived",
+          product_id: "pro_01hc",
+          status: "archived",
+          unit_price: { amount: "999", currency_code: "USD" },
+          billing_cycle: { interval: "month" as const, frequency: 1 },
+          tax_mode: "location",
+        },
+        expectedField: "status",
+      },
+      {
+        name: "currency mismatch",
+        remote: {
+          id: "pri_01eur",
+          product_id: "pro_01hc",
+          status: "active",
+          unit_price: { amount: "999", currency_code: "EUR" },
+          billing_cycle: { interval: "month" as const, frequency: 1 },
+          tax_mode: "location",
+        },
+        expectedField: "currency",
+      },
+      {
+        name: "amount mismatch",
+        remote: {
+          id: "pri_01amt",
+          product_id: "pro_01hc",
+          status: "active",
+          unit_price: { amount: "1099", currency_code: "USD" },
+          billing_cycle: { interval: "month" as const, frequency: 1 },
+          tax_mode: "location",
+        },
+        expectedField: "amount_cents",
+      },
+      {
+        name: "cycle mismatch",
+        remote: {
+          id: "pri_01cyc",
+          product_id: "pro_01hc",
+          status: "active",
+          unit_price: { amount: "999", currency_code: "USD" },
+          billing_cycle: { interval: "month" as const, frequency: 3 },
+          tax_mode: "location",
+        },
+        expectedField: "cycle",
+      },
+      {
+        name: "not found",
+        remote: null,
+        expectedField: "provider_price_id",
+      },
+    ];
+
+    for (const c of cases) {
+      const req = new Request("https://eatae.test/sync-catalog", {
+        method: "POST",
+        body: JSON.stringify({
+          provider: "paddle",
+          livemode: false,
+          entries: [
+            {
+              product_key: "subscription.home_chef",
+              cycle: "monthly",
+              currency: "USD",
+              amount_cents: 999,
+              provider_price_id: c.remote?.id ?? "pri_01missing",
+            },
+          ],
+        }),
+      });
+      const res = await handleSyncCatalog(
+        req,
+        makeDeps({
+          getPaddlePrice: async (priceId) => {
+            if (!c.remote) throw new PaddlePriceNotFoundError(priceId);
+            return c.remote;
+          },
+          upsertCatalogEntries: async () => {
+            upsertCalls += 1;
+            return 1;
+          },
+        })
+      );
+      assertEquals(res.status, 409, c.name);
+      const body = await res.json();
+      assertEquals(body.code, "paddle_price_mismatch", c.name);
+      assertEquals(body.mismatches[0].field, c.expectedField, c.name);
+    }
+
+    assertEquals(upsertCalls, 0);
+  }
+);
+
+Deno.test(
+  "sync-catalog (P3-WP02b): fails closed with 503 paddle_api_unavailable and 0 writes when Paddle API client is unavailable",
   async () => {
     let upsertCalled = false;
     const req = new Request("https://eatae.test/sync-catalog", {
@@ -466,9 +663,9 @@ Deno.test(
         },
       })
     );
-    assertEquals(res.status, 400);
+    assertEquals(res.status, 503);
     const body = await res.json();
-    assertEquals(body.code, "paddle_validation_not_available");
+    assertEquals(body.code, "paddle_api_unavailable");
     assertEquals(upsertCalled, false);
   }
 );
