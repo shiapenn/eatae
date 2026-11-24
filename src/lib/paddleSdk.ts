@@ -1,0 +1,79 @@
+/** ## Modification Guide: Single-promise dynamic loader for Paddle.js v2 (loaded only on /checkout/paddle; index.html untouched). */
+import { PADDLE_JS_SCRIPT_URL } from "@/config/paddle";
+
+export interface PaddleCheckoutEvent {
+  name?: string;
+  data?: {
+    transaction_id?: string;
+    [key: string]: unknown;
+  };
+}
+
+export interface PaddleGlobal {
+  Environment?: {
+    set: (env: "sandbox" | "production") => void;
+  };
+  Initialize: (options: {
+    token: string;
+    eventCallback?: (event: PaddleCheckoutEvent) => void;
+  }) => void;
+  Checkout: {
+    open: (options: { transactionId: string }) => void;
+  };
+}
+
+declare global {
+  interface Window {
+    Paddle?: PaddleGlobal;
+  }
+}
+
+let loadPromise: Promise<PaddleGlobal> | null = null;
+
+export function loadPaddleSdk(): Promise<PaddleGlobal> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return Promise.reject(new Error("Paddle.js requires a browser environment"));
+  }
+  if (window.Paddle) {
+    return Promise.resolve(window.Paddle);
+  }
+  if (loadPromise) {
+    return loadPromise;
+  }
+
+  loadPromise = new Promise<PaddleGlobal>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${PADDLE_JS_SCRIPT_URL}"]`
+    );
+    const script = existing ?? document.createElement("script");
+
+    const handleLoad = () => {
+      if (window.Paddle) {
+        resolve(window.Paddle);
+      } else {
+        loadPromise = null;
+        reject(new Error("Paddle.js loaded without exposing window.Paddle"));
+      }
+    };
+
+    const handleError = () => {
+      loadPromise = null;
+      reject(new Error("Failed to load Paddle.js"));
+    };
+
+    script.addEventListener("load", handleLoad, { once: true });
+    script.addEventListener("error", handleError, { once: true });
+
+    if (!existing) {
+      script.src = PADDLE_JS_SCRIPT_URL;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+
+  return loadPromise;
+}
+
+export function resetPaddleSdkLoaderForTests(): void {
+  loadPromise = null;
+}
