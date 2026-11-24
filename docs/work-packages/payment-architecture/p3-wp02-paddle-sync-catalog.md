@@ -3,6 +3,7 @@
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
 - **Phase:** 3 · **Depends on:** P3-WP01 · **Estimate:** 1 days
 - **Status:** staged (outline only)
+- **Amended:** Split into `P3-WP02a` (neutral `sync-catalog` fix, Stripe path), `P3-WP02b` (Paddle validate-only + `PaddleApiClient.getPrice`), `P3-WP02c` (Paddle `create-checkout`), `P3-WP02d` (Paddle `manage`), `P3-WP02e` (refund accounting SQL), and `P3-WP02f` (Paddle `reconcile`). Refund capability for Paddle v1 is **omitted on purpose** (refunds are issued in the Paddle dashboard; the app hides self-service refund for Paddle).
 - **Gate type:** both
 - **Actor:** Antigravity, Lovable
 

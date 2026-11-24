@@ -15,6 +15,8 @@ Go live on Paddle. External dependency: Paddle live application approved (DL1).
 - [ ] Staged: the full spec is written after the Phase 2 gate passes, using the final `apply_payment_event` signature and Phase 0 fixtures.
 - [ ] Owner sets the Paddle provider `mode` to live and flips `payment_providers.enabled` for Paddle through the admin setting; enables the Paddle route and disables the Stripe route.
 - [ ] Remove the Stripe test endpoint from the hosted URL (DL13).
+- [ ] Phase 3 execution order: `P3-WP01b` → `P3-WP02a` → `P3-WP02b` → `P3-WP02c` → `P3-WP03` → `P3-WP02d` → `P3-WP02e` → `custom_data` capture round → `P3-WP02f` → `P3-WP04` → `P4-WP00..04` → `P3-WP05`.
+- [ ] **Paddle v1 Refund Decision:** Self-service `refund` capability for Paddle v1 is **omitted on purpose**. Refunds are issued in the Paddle dashboard; the app hides self-service refund for Paddle purchases/subscriptions.
 
 ## Exit gate
 
