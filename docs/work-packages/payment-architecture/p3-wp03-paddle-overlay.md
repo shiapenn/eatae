@@ -1,7 +1,7 @@
 # P3-WP03 — Paddle.js overlay and management links
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
-- **Phase:** 3 · **Depends on:** P3-WP01 · **Estimate:** 1 days
+- **Phase:** 3 · **Depends on:** P3-WP02c · **Estimate:** 1 days
 - **Status:** staged (outline only)
 - **Gate type:** both
 - **Actor:** Antigravity, Lovable
