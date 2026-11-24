@@ -24,8 +24,9 @@ vi.mock("@/i18n/LanguageContext", () => ({
 
 vi.mock("@/hooks/useAdminLanguage", () => ({
   useAdminLanguage: () => ({
-    guidedSync: "Guided Sync",
-    guidedSyncDesc: "Sync prices",
+    guidedSync: "Register catalog price",
+    guidedSyncDesc:
+      "Registers an existing provider price ID in the Eatae catalog. Does not create or change prices at the payment provider.",
     tier: "Tier",
     cycle: "Cycle",
     currentPrice: "Current Price",
@@ -37,15 +38,13 @@ vi.mock("@/hooks/useAdminLanguage", () => ({
     priceDollars: "Price in USD",
     providerPriceId: "Provider Price ID",
     providerPriceIdPlaceholder: "e.g. price_1UXuf9...",
-    legacySettingsPrices: "Legacy App Settings Prices",
-    legacyNotUsedForCheckout: "Legacy, not used for checkout",
     changeReason: "Reason",
     changeReasonRequired: "Reason must be at least 3 characters",
     validPriceRequired: "Valid price required",
     cancel: "Cancel",
     confirm: "Confirm",
     unavailable: "Unavailable",
-    synced: "Synced",
+    synced: "Catalog price registered successfully",
   }),
 }));
 
@@ -68,8 +67,17 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     document.body.innerHTML = "";
   });
 
-  it("reads catalog_prices via sync-catalog list, refetches after sync, and renders legacy app_settings read-only", async () => {
+  it("reads catalog_prices via sync-catalog list, edits subscription and menu_pass via sync-catalog, and omits legacy app_settings card", async () => {
     let currentCatalogRows = [
+      {
+        product_key: "menu_pass",
+        cycle: "one_time",
+        currency: "USD",
+        amount_cents: 599,
+        provider_price_id: "price_catalog_mp_599",
+        active: true,
+        updated_at: "2026-11-24T00:00:00Z",
+      },
       {
         product_key: "subscription.home_chef",
         cycle: "monthly",
@@ -85,17 +93,29 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
         if (opts?.body?.action === "list") {
           return { data: { ok: true, rows: currentCatalogRows }, error: null };
         }
-        currentCatalogRows = [
-          {
-            product_key: "subscription.home_chef",
-            cycle: "monthly",
-            currency: "USD",
-            amount_cents: 1199,
-            provider_price_id: "price_test_new_1199",
-            active: true,
-            updated_at: "2026-11-24T01:00:00Z",
-          },
-        ];
+        const entries = (opts?.body?.entries as Array<Record<string, unknown>>) ?? [];
+        const entry = entries[0];
+        if (entry?.product_key === "menu_pass") {
+          currentCatalogRows = currentCatalogRows.map((r) =>
+            r.product_key === "menu_pass"
+              ? {
+                  ...r,
+                  amount_cents: Number(entry.amount_cents),
+                  provider_price_id: String(entry.provider_price_id),
+                }
+              : r
+          );
+        } else {
+          currentCatalogRows = currentCatalogRows.map((r) =>
+            r.product_key === "subscription.home_chef"
+              ? {
+                  ...r,
+                  amount_cents: Number(entry.amount_cents),
+                  provider_price_id: String(entry.provider_price_id),
+                }
+              : r
+          );
+        }
         return { data: { ok: true, synced: 1 }, error: null };
       }
     );
@@ -144,11 +164,70 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
       body: { action: "list", provider: "stripe", livemode: false },
     });
     expect(container.textContent).toContain("price_catalog_initial_999");
-    expect(container.textContent).toContain("Legacy, not used for checkout");
-    expect(container.textContent).toContain("price_legacy_app_settings_1");
+    expect(container.textContent).toContain("price_catalog_mp_599");
+    expect(container.textContent).toContain("$5.99");
+    expect(container.textContent).not.toContain("Legacy App Settings Prices");
+    expect(container.textContent).not.toContain("price_legacy_app_settings_1");
 
+    // 1. Edit Menu Pass via sync-catalog (product_key: "menu_pass", cycle: "one_time")
+    const changePriceBtns = Array.from(container.querySelectorAll("button")).filter((b) =>
+      b.textContent?.includes("Change Price")
+    );
+    expect(changePriceBtns.length).toBeGreaterThan(0);
+
+    await act(async () => {
+      changePriceBtns[0].click();
+    });
+
+    const mpPriceInput = document.querySelector(
+      'input[placeholder="e.g. 9.99"]'
+    ) as HTMLInputElement | null;
+    const mpPriceIdInput = document.querySelector(
+      'input[placeholder="e.g. price_1UXuf9..."]'
+    ) as HTMLInputElement | null;
+    const mpReasonInput = document.querySelector(
+      'input[placeholder="Reason for price update (min 3 chars)"]'
+    ) as HTMLInputElement | null;
+    expect(mpPriceIdInput?.value).toBe("price_catalog_mp_599");
+
+    await act(async () => {
+      setNativeInputValue(mpPriceInput!, "6.99");
+      setNativeInputValue(mpPriceIdInput!, "price_test_mp_699");
+      setNativeInputValue(mpReasonInput!, "Update Menu Pass catalog price");
+    });
+
+    const mpConfirmBtn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Confirm"
+    ) as HTMLButtonElement | undefined;
+    expect(mpConfirmBtn?.disabled).toBe(false);
+
+    await act(async () => {
+      mpConfirmBtn!.click();
+    });
+
+    expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
+      body: {
+        provider: "stripe",
+        livemode: false,
+        entries: [
+          {
+            product_key: "menu_pass",
+            cycle: "one_time",
+            currency: "USD",
+            amount_cents: 699,
+            provider_price_id: "price_test_mp_699",
+            active: true,
+          },
+        ],
+        reason: "Update Menu Pass catalog price",
+      },
+    });
+    expect(container.textContent).toContain("price_test_mp_699");
+    expect(container.textContent).toContain("$6.99");
+
+    // 2. Edit subscription via Register catalog price button
     const guidedBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Guided Sync")
+      b.textContent?.includes("Register catalog price")
     );
     expect(guidedBtn).toBeTruthy();
 

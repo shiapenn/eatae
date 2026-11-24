@@ -69,15 +69,16 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   // Dialog states for updating a setting
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [newValue, setNewValue] = useState<unknown>(null);
-  const [priceDraft, setPriceDraft] = useState("");
   const [reason, setReason] = useState("");
   const [overrideSubscribers, setOverrideSubscribers] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Guided Stripe Price Sync modal state
+  // Catalog Price Registration modal state
   const [syncOpen, setSyncOpen] = useState(false);
-  const [syncTier, setSyncTier] = useState<"home_chef" | "pro_host">("home_chef");
-  const [syncCycle, setSyncCycle] = useState<"monthly" | "annual">("monthly");
+  const [syncProduct, setSyncProduct] = useState<
+    "menu_pass" | "subscription.home_chef" | "subscription.pro_host"
+  >("subscription.home_chef");
+  const [syncCycle, setSyncCycle] = useState<"one_time" | "monthly" | "annual">("monthly");
   const [syncPriceDollars, setSyncPriceDollars] = useState("");
   const [syncPriceId, setSyncPriceId] = useState("");
   const [syncReason, setSyncReason] = useState("");
@@ -111,11 +112,15 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
   const menuPassSetting = index.get("offers.menu_pass.enabled");
   const subSetting = index.get("offers.subscription.enabled");
-  const menuPassPriceSetting = index.get("offers.menu_pass.price_cents");
 
   const isMenuPassEnabled = menuPassSetting?.value === true;
   const isSubEnabled = subSetting?.value === true;
-  const menuPassPriceCents = Number(menuPassPriceSetting?.value ?? 499);
+  const activeMenuPassRow = catalogRows.find(
+    (r) => r.product_key === "menu_pass" && r.cycle === "one_time" && r.active
+  );
+  const menuPassPriceCents = activeMenuPassRow?.amount_cents ?? 0;
+  const menuPassCurrency = activeMenuPassRow?.currency ?? "USD";
+  const menuPassPriceId = activeMenuPassRow?.provider_price_id ?? "—";
 
   // Helper to commit setting mutation
   const handleUpdateSetting = async () => {
@@ -125,13 +130,6 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
 
     if (reason.trim().length < 3) {
       toast.error(t.changeReasonRequired || "Reason must be at least 3 characters");
-      return;
-    }
-    if (
-      editingKey === "offers.menu_pass.price_cents" &&
-      (typeof newValue !== "number" || newValue < 50 || newValue > 10000)
-    ) {
-      toast.error(t.validPriceRequired);
       return;
     }
 
@@ -169,7 +167,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
     }
   };
 
-  // Helper for Guided Stripe Sync
+  // Helper for registering a catalog price via sync-catalog
   const handleGuidedSync = async () => {
     const cents = Math.round(parseFloat(syncPriceDollars) * 100);
     if (isNaN(cents) || cents <= 0) {
@@ -185,6 +183,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       return;
     }
 
+    const effectiveCycle = syncProduct === "menu_pass" ? "one_time" : syncCycle;
     setSyncBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke("sync-catalog", {
@@ -193,8 +192,8 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
           livemode: false,
           entries: [
             {
-              product_key: `subscription.${syncTier}`,
-              cycle: syncCycle,
+              product_key: syncProduct,
+              cycle: effectiveCycle,
               currency: "USD",
               amount_cents: cents,
               provider_price_id: syncPriceId.trim(),
@@ -210,7 +209,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         return;
       }
 
-      toast.success(t.synced || "Price synced with Stripe successfully");
+      toast.success(t.synced || "Catalog price registered successfully");
       setSyncOpen(false);
       setSyncPriceDollars("");
       setSyncPriceId("");
@@ -286,22 +285,26 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         </CardContent>
       </Card>
 
-      {/* 2. Menu Pass Price Setting */}
+      {/* 2. Menu Pass Price (from catalog_prices; edited via sync-catalog) */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-lg font-serif">À la Carte Menu Pass Price</CardTitle>
-              <CardDescription>One-time purchase price per menu in USD cents.</CardDescription>
+              <CardDescription>{t.guidedSyncDesc}</CardDescription>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
-                setEditingKey("offers.menu_pass.price_cents");
-                setNewValue(menuPassPriceCents);
-                setPriceDraft((menuPassPriceCents / 100).toFixed(2));
-                setReason("");
+                setSyncProduct("menu_pass");
+                setSyncCycle("one_time");
+                setSyncPriceDollars(
+                  activeMenuPassRow ? (activeMenuPassRow.amount_cents / 100).toFixed(2) : ""
+                );
+                setSyncPriceId(activeMenuPassRow?.provider_price_id ?? "");
+                setSyncReason("");
+                setSyncOpen(true);
               }}
             >
               <DollarSign className="w-4 h-4 mr-1.5" />
@@ -310,24 +313,27 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-serif text-charcoal">
-              ${(menuPassPriceCents / 100).toFixed(2)}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              USD / menu ({menuPassPriceCents} cents)
-            </span>
+          <div className="flex items-baseline justify-between gap-4 flex-wrap">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-serif text-charcoal">
+                ${(menuPassPriceCents / 100).toFixed(2)}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {menuPassCurrency} / menu ({menuPassPriceCents} cents)
+              </span>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">{menuPassPriceId}</span>
           </div>
         </CardContent>
       </Card>
 
-      {/* 3. Subscription Prices & Guided Stripe Sync */}
+      {/* 3. Subscription Prices & Catalog Price Registration */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-lg font-serif">
-                Subscription Prices & Guided Sync
+                Subscription Prices & Catalog Registration
               </CardTitle>
               <CardDescription>{t.guidedSyncDesc}</CardDescription>
             </div>
@@ -339,7 +345,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                   (r) =>
                     r.product_key === "subscription.home_chef" && r.cycle === "monthly" && r.active
                 );
-                setSyncTier("home_chef");
+                setSyncProduct("subscription.home_chef");
                 setSyncCycle("monthly");
                 setSyncPriceDollars(defaultRow ? (defaultRow.amount_cents / 100).toFixed(2) : "");
                 setSyncPriceId(defaultRow?.provider_price_id ?? "");
@@ -366,28 +372,24 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
             <TableBody>
               {[
                 {
-                  tier: "home_chef" as const,
                   tierLabel: t.home_chef,
                   cycle: "monthly" as const,
                   cycleLabel: t.monthly,
                   productKey: "subscription.home_chef" as const,
                 },
                 {
-                  tier: "home_chef" as const,
                   tierLabel: t.home_chef,
                   cycle: "annual" as const,
                   cycleLabel: t.annual,
                   productKey: "subscription.home_chef" as const,
                 },
                 {
-                  tier: "pro_host" as const,
                   tierLabel: t.pro_host,
                   cycle: "monthly" as const,
                   cycleLabel: t.monthly,
                   productKey: "subscription.pro_host" as const,
                 },
                 {
-                  tier: "pro_host" as const,
                   tierLabel: t.pro_host,
                   cycle: "annual" as const,
                   cycleLabel: t.annual,
@@ -416,7 +418,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          setSyncTier(row.tier);
+                          setSyncProduct(row.productKey);
                           setSyncCycle(row.cycle);
                           setSyncPriceDollars((cents / 100).toFixed(2));
                           setSyncPriceId(priceId === "—" ? "" : priceId);
@@ -435,77 +437,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         </CardContent>
       </Card>
 
-      {/* 4. Legacy app_settings subscription price keys (read-only; unused by checkout) */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-base font-serif">{t.legacySettingsPrices}</CardTitle>
-              <CardDescription>{t.legacyNotUsedForCheckout}</CardDescription>
-            </div>
-            <Badge variant="secondary">{t.legacyNotUsedForCheckout}</Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.tier}</TableHead>
-                <TableHead>{t.cycle}</TableHead>
-                <TableHead>{t.currentPrice}</TableHead>
-                <TableHead>{t.providerPriceId}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[
-                {
-                  tierLabel: t.home_chef,
-                  cycleLabel: t.monthly,
-                  centsKey: "subscription.home_chef.monthly_price_cents",
-                  idKey: "subscription.home_chef.monthly_price_id",
-                },
-                {
-                  tierLabel: t.home_chef,
-                  cycleLabel: t.annual,
-                  centsKey: "subscription.home_chef.annual_price_cents",
-                  idKey: "subscription.home_chef.annual_price_id",
-                },
-                {
-                  tierLabel: t.pro_host,
-                  cycleLabel: t.monthly,
-                  centsKey: "subscription.pro_host.monthly_price_cents",
-                  idKey: "subscription.pro_host.monthly_price_id",
-                },
-                {
-                  tierLabel: t.pro_host,
-                  cycleLabel: t.annual,
-                  centsKey: "subscription.pro_host.annual_price_cents",
-                  idKey: "subscription.pro_host.annual_price_id",
-                },
-              ].map((row) => {
-                const cents = Number(index.get(row.centsKey)?.value ?? 0);
-                const legacyPriceId = String(index.get(row.idKey)?.value ?? "—");
-                return (
-                  <TableRow key={row.centsKey}>
-                    <TableCell className="font-medium text-muted-foreground">
-                      {row.tierLabel}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{row.cycleLabel}</TableCell>
-                    <TableCell className="font-mono text-muted-foreground">
-                      ${(cents / 100).toFixed(2)} USD
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {legacyPriceId}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      {/* Setting Edit Dialog (for Offer toggles or Menu Pass price) */}
+      {/* Setting Edit Dialog (for Offer toggles) */}
       <Dialog
         open={!!editingKey}
         onOpenChange={(open) => {
@@ -519,33 +451,12 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            {editingKey === "offers.menu_pass.price_cents" ? (
-              <div className="space-y-2">
-                <Label>{t.priceDollars || "Price in USD"}</Label>
-                <div className="flex items-center gap-2">
-                  <span className="text-stone">$</span>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0.50"
-                    max="100.00"
-                    value={priceDraft}
-                    onChange={(e) => {
-                      setPriceDraft(e.target.value);
-                      const val = parseFloat(e.target.value);
-                      setNewValue(isNaN(val) ? null : Math.round(val * 100));
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
-                <span className="text-sm font-medium">New Status</span>
-                <Badge variant={newValue === true ? "default" : "secondary"}>
-                  {newValue === true ? t.enabled : t.disabled}
-                </Badge>
-              </div>
-            )}
+            <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+              <span className="text-sm font-medium">New Status</span>
+              <Badge variant={newValue === true ? "default" : "secondary"}>
+                {newValue === true ? t.enabled : t.disabled}
+              </Badge>
+            </div>
 
             {/* Subscriber override checkbox when disabling subscriptions */}
             {editingKey === "offers.subscription.enabled" && newValue === false && (
@@ -607,15 +518,25 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               <div className="space-y-1.5">
                 <Label>{t.tier}</Label>
                 <Select
-                  value={syncTier}
-                  onValueChange={(v) => setSyncTier(v as "home_chef" | "pro_host")}
+                  value={syncProduct}
+                  onValueChange={(v) => {
+                    const next = v as
+                      "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
+                    setSyncProduct(next);
+                    if (next === "menu_pass") {
+                      setSyncCycle("one_time");
+                    } else if (syncCycle === "one_time") {
+                      setSyncCycle("monthly");
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="home_chef">{t.home_chef}</SelectItem>
-                    <SelectItem value="pro_host">{t.pro_host}</SelectItem>
+                    <SelectItem value="menu_pass">À la Carte (Menu Pass)</SelectItem>
+                    <SelectItem value="subscription.home_chef">{t.home_chef}</SelectItem>
+                    <SelectItem value="subscription.pro_host">{t.pro_host}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -623,15 +544,22 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               <div className="space-y-1.5">
                 <Label>{t.cycle}</Label>
                 <Select
-                  value={syncCycle}
-                  onValueChange={(v) => setSyncCycle(v as "monthly" | "annual")}
+                  value={syncProduct === "menu_pass" ? "one_time" : syncCycle}
+                  disabled={syncProduct === "menu_pass"}
+                  onValueChange={(v) => setSyncCycle(v as "one_time" | "monthly" | "annual")}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="monthly">{t.monthly}</SelectItem>
-                    <SelectItem value="annual">{t.annual}</SelectItem>
+                    {syncProduct === "menu_pass" ? (
+                      <SelectItem value="one_time">One-time</SelectItem>
+                    ) : (
+                      <>
+                        <SelectItem value="monthly">{t.monthly}</SelectItem>
+                        <SelectItem value="annual">{t.annual}</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
