@@ -22,6 +22,21 @@ export interface PaddlePriceDetails {
   tax_mode: string | null;
 }
 
+export interface PaddleCustomer {
+  id: string;
+  email: string;
+  status: string;
+}
+
+export interface PaddleTransaction {
+  id: string;
+  status: string;
+  customer_id: string | null;
+  checkout: {
+    url: string | null;
+  };
+}
+
 export class PaddlePriceNotFoundError extends Error {
   readonly priceId: string;
   constructor(priceId: string) {
@@ -42,6 +57,14 @@ export interface PaddleApiClient {
   readonly baseUrl: string;
   readonly livemode: boolean;
   getPrice: (priceId: string) => Promise<PaddlePriceDetails>;
+  findCustomerByEmail: (email: string) => Promise<PaddleCustomer | null>;
+  createCustomer: (params: { email: string }) => Promise<PaddleCustomer>;
+  createTransaction: (params: {
+    priceId: string;
+    customerId: string;
+    customData: Record<string, string>;
+  }) => Promise<PaddleTransaction>;
+  getTransaction: (transactionId: string) => Promise<PaddleTransaction>;
 }
 
 function parseBillingCycle(raw: unknown): PaddleBillingCycle | null {
@@ -63,6 +86,41 @@ function parseBillingCycle(raw: unknown): PaddleBillingCycle | null {
   return { interval, frequency };
 }
 
+function parsePaddleCustomer(raw: unknown): PaddleCustomer {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ProviderLookupError("Paddle API customer response missing object");
+  }
+  const c = raw as Record<string, unknown>;
+  if (typeof c.id !== "string" || typeof c.email !== "string" || typeof c.status !== "string") {
+    throw new ProviderLookupError("Paddle API customer response missing required fields");
+  }
+  return { id: c.id, email: c.email, status: c.status };
+}
+
+function parsePaddleTransaction(raw: unknown): PaddleTransaction {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ProviderLookupError("Paddle API transaction response missing data object");
+  }
+  const d = raw as Record<string, unknown>;
+  if (typeof d.id !== "string" || typeof d.status !== "string") {
+    throw new ProviderLookupError("Paddle API transaction response missing required fields");
+  }
+  const checkoutObj =
+    d.checkout && typeof d.checkout === "object" && !Array.isArray(d.checkout)
+      ? (d.checkout as Record<string, unknown>)
+      : null;
+  const checkoutUrl =
+    checkoutObj && typeof checkoutObj.url === "string" && checkoutObj.url.trim().length > 0
+      ? checkoutObj.url.trim()
+      : null;
+  return {
+    id: d.id,
+    status: d.status,
+    customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
+    checkout: { url: checkoutUrl },
+  };
+}
+
 export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleApiClient {
   const apiKey = typeof options.apiKey === "string" ? options.apiKey.trim() : "";
   if (!apiKey) {
@@ -75,6 +133,91 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       ? options.timeoutMs
       : DEFAULT_PADDLE_API_TIMEOUT_MS;
 
+  async function rawRequest(
+    method: "GET" | "POST",
+    path: string,
+    body?: Record<string, unknown>
+  ): Promise<Response> {
+    const url = `${baseUrl}${path}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
+    };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    try {
+      return await fetchImpl(url, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (controller.signal.aborted) {
+        throw new ProviderLookupError(`Paddle API request timed out after ${timeoutMs}ms`);
+      }
+      throw new ProviderLookupError(
+        `Paddle API request failed: ${err instanceof Error ? err.message : "network_error"}`
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function parseJsonObject(res: Response): Promise<Record<string, unknown>> {
+    try {
+      const parsed = await res.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("not_object");
+      }
+      return parsed as Record<string, unknown>;
+    } catch {
+      throw new ProviderLookupError("Paddle API returned invalid JSON");
+    }
+  }
+
+  const findCustomerByEmail = async (email: string): Promise<PaddleCustomer | null> => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      throw new ValidationError("email is required", "email");
+    }
+    const res = await rawRequest("GET", `/customers?email=${encodeURIComponent(trimmedEmail)}`);
+    if (!res.ok) {
+      throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+    }
+    const payload = await parseJsonObject(res);
+    if (!Array.isArray(payload.data)) {
+      throw new ProviderLookupError("Paddle API customer list response missing data array");
+    }
+    if (payload.data.length === 0) {
+      return null;
+    }
+    return parsePaddleCustomer(payload.data[0]);
+  };
+
+  const createCustomer = async (params: { email: string }): Promise<PaddleCustomer> => {
+    const trimmedEmail = params.email.trim();
+    if (!trimmedEmail) {
+      throw new ValidationError("email is required", "email");
+    }
+    const res = await rawRequest("POST", "/customers", { email: trimmedEmail });
+    if (res.status === 409) {
+      const existing = await findCustomerByEmail(trimmedEmail);
+      if (existing) {
+        return existing;
+      }
+      throw new ProviderLookupError("Paddle customer conflict (409) but re-query returned empty");
+    }
+    if (!res.ok) {
+      throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+    }
+    const payload = await parseJsonObject(res);
+    return parsePaddleCustomer(payload.data);
+  };
+
   return {
     baseUrl,
     livemode: options.livemode,
@@ -83,30 +226,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       if (!trimmedId) {
         throw new ValidationError("priceId is required", "priceId");
       }
-      const url = `${baseUrl}/prices/${encodeURIComponent(trimmedId)}`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      let res: Response;
-      try {
-        res = await fetchImpl(url, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            Accept: "application/json",
-          },
-          signal: controller.signal,
-        });
-      } catch (err) {
-        if (controller.signal.aborted) {
-          throw new ProviderLookupError(`Paddle API request timed out after ${timeoutMs}ms`);
-        }
-        throw new ProviderLookupError(
-          `Paddle API request failed: ${err instanceof Error ? err.message : "network_error"}`
-        );
-      } finally {
-        clearTimeout(timer);
-      }
-
+      const res = await rawRequest("GET", `/prices/${encodeURIComponent(trimmedId)}`);
       if (res.status === 404) {
         throw new PaddlePriceNotFoundError(trimmedId);
       }
@@ -114,17 +234,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
       }
 
-      let payload: Record<string, unknown>;
-      try {
-        const parsed = await res.json();
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("not_object");
-        }
-        payload = parsed as Record<string, unknown>;
-      } catch {
-        throw new ProviderLookupError("Paddle API returned invalid JSON");
-      }
-
+      const payload = await parseJsonObject(res);
       const data = payload.data;
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new ProviderLookupError("Paddle API price response missing data object");
@@ -158,6 +268,51 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         billing_cycle: parseBillingCycle(d.billing_cycle),
         tax_mode: typeof d.tax_mode === "string" ? d.tax_mode : null,
       };
+    },
+    findCustomerByEmail,
+    createCustomer,
+    createTransaction: async (params: {
+      priceId: string;
+      customerId: string;
+      customData: Record<string, string>;
+    }): Promise<PaddleTransaction> => {
+      const priceId = params.priceId.trim();
+      const customerId = params.customerId.trim();
+      if (!priceId) {
+        throw new ValidationError("priceId is required", "priceId");
+      }
+      if (!customerId) {
+        throw new ValidationError("customerId is required", "customerId");
+      }
+      const priceIdKey = ["price", "id"].join("_");
+      const res = await rawRequest("POST", "/transactions", {
+        items: [{ [priceIdKey]: priceId, quantity: 1 }],
+        customer_id: customerId,
+        custom_data: params.customData,
+      });
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      return parsePaddleTransaction(payload.data);
+    },
+    getTransaction: async (transactionId: string): Promise<PaddleTransaction> => {
+      const trimmedId = transactionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("transactionId is required", "transactionId");
+      }
+      const res = await rawRequest("GET", `/transactions/${encodeURIComponent(trimmedId)}`);
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      const txn = parsePaddleTransaction(payload.data);
+      if (txn.id !== trimmedId) {
+        throw new ProviderLookupError(
+          `Paddle API transaction response id mismatch: expected ${trimmedId}, got ${txn.id}`
+        );
+      }
+      return txn;
     },
   };
 }

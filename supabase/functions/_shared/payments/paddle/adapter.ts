@@ -1,14 +1,18 @@
-/** ## Modification Guide: Paddle PaymentAdapter skeleton (P3-WP01) implementing webhook signature verification and Phase 0 fixture event normalization. */
+/** ## Modification Guide: Paddle PaymentAdapter implementing webhook signature verification, Phase 0 fixture event normalization, and Paddle server-side checkout transactions (P3-WP02c). */
 import type {
   Capability,
+  CheckoutCapability,
+  CheckoutRequest,
   NormalizedPaymentDetails,
   NormalizedPaymentEvent,
   NormalizedSubscriptionDetails,
   PaymentAdapter,
+  Presentation,
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
 import {
+  ProviderLookupError,
   SignatureVerificationError,
   type SignatureVerificationFailureReason,
   ValidationError,
@@ -19,6 +23,7 @@ import {
   validateNormalizedPaymentEvent,
   validateUuid,
 } from "../core/contract.ts";
+import type { PaddleApiClient } from "./client.ts";
 import { verifyPaddleWebhookSignature } from "./signature.ts";
 
 export interface PaddleAdapterOptions {
@@ -26,6 +31,12 @@ export interface PaddleAdapterOptions {
   livemode?: boolean;
   toleranceSeconds?: number;
   nowSeconds?: number;
+  apiClient?: PaddleApiClient;
+  onCustomerResolved?: (params: {
+    userId: string;
+    providerCustomerId: string;
+    livemode: boolean;
+  }) => Promise<void> | void;
 }
 
 function parsePaddleIntegerCents(value: unknown, fieldName: string): number {
@@ -64,10 +75,13 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
   readonly provider = "paddle" as const;
   readonly capabilities: ReadonlySet<Capability>;
   readonly webhook: WebhookCapability;
+  readonly checkout?: CheckoutCapability;
   private readonly webhookSecret: string;
   private readonly livemode: boolean;
   private readonly toleranceSeconds?: number;
   private readonly nowSeconds?: number;
+  private readonly apiClient?: PaddleApiClient;
+  private readonly onCustomerResolved?: PaddleAdapterOptions["onCustomerResolved"];
 
   constructor(options: PaddleAdapterOptions) {
     if (
@@ -81,12 +95,81 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     this.livemode = options.livemode ?? false;
     this.toleranceSeconds = options.toleranceSeconds;
     this.nowSeconds = options.nowSeconds;
+    this.apiClient = options.apiClient;
+    this.onCustomerResolved = options.onCustomerResolved;
 
-    // P3-WP01 skeleton exposes webhook capability only; checkout/manage/refund/reconcile follow in P3-WP02/P3-WP03.
-    this.capabilities = new Set<Capability>(["webhook"]);
+    const caps = new Set<Capability>(["webhook"]);
     this.webhook = {
       verifyAndNormalize: (rawBody: string, headers: Headers) =>
         this.verifyAndNormalizeInternal(rawBody, headers),
+    };
+    if (this.apiClient) {
+      caps.add("checkout");
+      this.checkout = {
+        createCheckout: (req: CheckoutRequest) => this.createCheckoutInternal(req),
+      };
+    }
+    this.capabilities = caps;
+  }
+
+  private async createCheckoutInternal(
+    req: CheckoutRequest
+  ): Promise<{ providerSessionId: string; presentation: Presentation }> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    const priceId = req.providerPriceId?.trim();
+    if (!priceId) {
+      throw new ValidationError("providerPriceId is required", "providerPriceId");
+    }
+    if (req.kind === "menu_pass" && (!req.menuId || req.menuId.trim().length === 0)) {
+      throw new ValidationError("menuId is required for menu_pass checkout", "menuId");
+    }
+
+    let customerId = req.providerCustomerId?.trim() || "";
+    if (!customerId) {
+      const email = req.email?.trim() || "";
+      if (!email) {
+        throw new ValidationError(
+          "email is required to create or look up a Paddle customer",
+          "email"
+        );
+      }
+      const existing = await this.apiClient.findCustomerByEmail(email);
+      const customer = existing ?? (await this.apiClient.createCustomer({ email }));
+      customerId = customer.id;
+    }
+
+    if (this.onCustomerResolved) {
+      await this.onCustomerResolved({
+        userId: req.userId,
+        providerCustomerId: customerId,
+        livemode: this.livemode,
+      });
+    }
+
+    const customData: Record<string, string> = {
+      user_id: req.userId,
+      payment_id: req.paymentId,
+      kind: req.kind,
+    };
+    if (req.kind === "menu_pass" && req.menuId) {
+      customData.menu_id = req.menuId;
+    }
+
+    const txn = await this.apiClient.createTransaction({
+      priceId,
+      customerId,
+      customData,
+    });
+    const checkoutUrl = txn.checkout?.url?.trim() ?? "";
+    if (!checkoutUrl) {
+      throw new ProviderLookupError("Paddle transaction response missing checkout.url");
+    }
+
+    return {
+      providerSessionId: txn.id,
+      presentation: { type: "redirect", url: checkoutUrl },
     };
   }
 
