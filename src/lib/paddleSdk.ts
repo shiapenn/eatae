@@ -9,16 +9,30 @@ export interface PaddleCheckoutEvent {
   };
 }
 
+export interface PaddleCheckoutSettings {
+  allowQuantity?: boolean;
+  allowLogout?: boolean;
+  [key: string]: unknown;
+}
+
+export const PADDLE_OVERLAY_CHECKOUT_SETTINGS: Readonly<PaddleCheckoutSettings> = Object.freeze({
+  allowQuantity: false,
+  allowLogout: false,
+});
+
 export interface PaddleGlobal {
   Environment?: {
     set: (env: "sandbox" | "production") => void;
   };
   Initialize: (options: {
     token: string;
+    checkout?: {
+      settings?: PaddleCheckoutSettings;
+    };
     eventCallback?: (event: PaddleCheckoutEvent) => void;
   }) => void;
   Checkout: {
-    open: (options: { transactionId: string }) => void;
+    open: (options: { transactionId: string; settings?: PaddleCheckoutSettings }) => void;
   };
 }
 
@@ -36,7 +50,11 @@ let activeEventListener: ((event: PaddleCheckoutEvent) => void) | null = null;
 
 export function ensurePaddleInitialized(
   paddle: PaddleGlobal,
-  options: { environment: "sandbox" | "production"; token: string },
+  options: {
+    environment: "sandbox" | "production";
+    token: string;
+    checkoutSettings?: PaddleCheckoutSettings;
+  },
   onEvent: (event: PaddleCheckoutEvent) => void
 ): () => void {
   activeEventListener = onEvent;
@@ -46,6 +64,12 @@ export function ensurePaddleInitialized(
     }
     paddle.Initialize({
       token: options.token,
+      checkout: {
+        settings: {
+          ...PADDLE_OVERLAY_CHECKOUT_SETTINGS,
+          ...options.checkoutSettings,
+        },
+      },
       eventCallback: (event) => {
         activeEventListener?.(event);
       },
