@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
 - **Phase:** 3 · **Depends on:** P3-WP02b · **Estimate:** 1 days
-- **Status:** in review (Draft PR #106, `265c9781`, hot files `create-checkout/*` awaiting owner approval)
+- **Status:** merged, not deployed (PR #106, `ad5182f8`, `main` CI `45363973645` 8/8)
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -22,4 +22,5 @@ Implement Paddle server-side transaction creation (`POST /transactions`) in `Pad
 ## Exit gate
 
 - [x] Deno unit tests (first payment, returning customer, `409` conflict, non-allowlisted user -> Stripe, live never bypasses, null `checkout.url`, double click) pass
-- [ ] Owner approves hot-file raw diff (`create-checkout/*`) and merges Draft PR #106
+- [x] Owner approved hot-file raw diff (`create-checkout/*`) and merged PR #106 (`ad5182f8`, `main` CI `45363973645` 8/8)
+- [ ] Lovable deploys `create-checkout` edge function
