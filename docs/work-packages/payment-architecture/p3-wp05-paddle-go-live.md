@@ -22,6 +22,9 @@ Go live on Paddle. External dependency: Paddle live application approved (DL1).
 - [ ] One real purchase and one real refund observed end to end
 - [ ] Legal pages name the correct seller; lawyer review recorded (P4-WP04)
 - [ ] Rollback verified: Paddle route and offer toggles off stop new sales without touching entitlements
+- [ ] `ValidationError` policy (Option B — keep HTTP `500` on `ValidationError`, rely on `create-checkout` setting `custom_data` + provider retries + reconcile) go-live gates satisfied:
+  - [ ] Paddle `reconcile` capability exists before go-live
+  - [ ] Paddle `create-checkout` always sets `custom_data` (`user_id`, plus `menu_id` for Menu Pass)
 
 ## Manual Lovable actions
 

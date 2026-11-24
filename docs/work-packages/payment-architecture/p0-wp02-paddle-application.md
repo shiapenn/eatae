@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 (+ external wait) days
-- **Status:** in-progress
+- **Status:** done
 - **Gate type:** manual
 - **Actor:** Owner
 
@@ -30,7 +30,10 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 
 - **Verification Submitted:** The owner submitted "Verify your account" in Paddle Live on 8 Nov 2026.
 - **Status & Date:**
-  `Status: In progress (submitted 8 Nov 2026; weekend review expected to take days) | Date: 2026-11-08`
+  - Submitted: `2026-11-08`
+  - **Approved:** `2026-11-12` (source: owner email `"Your account is live"`, `13:32`, owner local time).
+  - **Owner-only follow-up:** Owner still to add payout details in Paddle (owner-only; nothing in the repo).
+  - **Review-request history:** Not retained by the owner; waived by architect decision, approval received.
 
 ### 3. Public Site Legal and Pricing Verification
 
@@ -51,14 +54,14 @@ Phase 1 does not wait for this WP. Phase 3 go-live depends on approval.
 
 - [x] Owner confirms the Paddle sandbox account works and records the seller type (individual).
 - [x] Submit the live application (submitted by the owner on 8 Nov 2026, before the Phase 4 drafts, status 'In progress'). Sandbox "Get Started" steps 02 to 04 are not to be done manually.
-- [ ] Record every Paddle review request (documents, website comments, legal-page comments) with date in the execution report; open follow-up items where changes are needed.
-- [ ] Record the approval date (gates P3-WP05).
+- [x] Record every Paddle review request (documents, website comments, legal-page comments) with date in the execution report; open follow-up items where changes are needed. _(Waived by architect decision, approval received.)_
+- [x] Record the approval date (gates P3-WP05): `2026-11-12` (owner email `"Your account is live"`, `13:32`, owner local time).
 
 ## Exit gate
 
 - [x] Paddle sandbox account working
 - [x] Live application submitted (submitted by the owner on 8 Nov 2026, before the Phase 4 drafts, status 'In progress')
-- [ ] All Paddle review feedback logged; approval date recorded when received
+- [x] All Paddle review feedback logged _(waived by architect decision, approval received)_; approval date recorded when received (`2026-11-12`)
 
 ## Manual Lovable actions
 

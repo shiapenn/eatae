@@ -2,7 +2,7 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
 - **Phase:** 3 · **Depends on:** P2-WP08, P0-WP05 · **Estimate:** 2 days
-- **Status:** staged (outline only)
+- **Status:** done
 - **Gate type:** automated
 - **Actor:** Antigravity
 
@@ -16,8 +16,8 @@ Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same cont
 
 ## Exit gate
 
-- [ ] Contract suite (the same shared contract suite passed by Stripe) passes for Paddle BEFORE any sandbox testing
-- [ ] All Paddle fixtures map correctly
+- [x] Contract suite (the same shared contract suite passed by Stripe) passes for Paddle BEFORE any sandbox testing
+- [x] All Paddle fixtures map correctly
 
 ## Manual Lovable actions
 
@@ -32,3 +32,14 @@ Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same cont
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p3-wp01.md
+
+## Evidence
+
+- Merged in PR #91 (`5216fd1f`): `supabase/functions/_shared/payments/paddle/adapter.ts` and `supabase/functions/_shared/payments/paddle/__tests__/adapter.test.ts`.
+- `40 passed | 0 failed` in `paddle/__tests__/adapter.test.ts` (10 shared adapter contract tests, 1 registry/capability test, 18 Phase 0 fixtures, 1 unmodified menu-pass `ValidationError` assertion, 10 synthetic status/adjustment tests).
+- All 18 Phase 0 fixtures mapped; the 5 fixtures that map to `unknown` are:
+  - `transaction-payment-failed-01.json` (`transaction.payment_failed`)
+  - `transaction-updated-01.json` (`transaction.updated`)
+  - `customer-created-01.json` (`customer.created`)
+  - `adjustment-refund-menu-pass-01.json` (`adjustment.created`, `pending_approval`)
+  - `adjustment-refund-subscription-01.json` (`adjustment.created`, `pending_approval`)
