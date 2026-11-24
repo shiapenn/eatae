@@ -141,6 +141,15 @@ function setup(missing = false) {
             }),
         };
       if (id.includes("billing-ip")) return { billingClientIp };
+      if (id.includes("paddle/client")) return { createPaddleApiClient: () => ({}) };
+      if (id.includes("paddle/adapter"))
+        return {
+          PaddlePaymentAdapter: class {
+            provider = "paddle";
+            capabilities = new Set(["webhook", "checkout"]);
+            checkout = { createCheckout };
+          },
+        };
       if (id.includes("stripe/client")) return { createStripeRestClient: () => ({}) };
       if (id.includes("stripe/adapter"))
         return {

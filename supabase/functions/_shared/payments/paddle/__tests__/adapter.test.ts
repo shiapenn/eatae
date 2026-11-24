@@ -11,8 +11,10 @@ import { validateNormalizedPaymentEvent } from "../../core/contract.ts";
 import {
   CapabilityNotSupportedError,
   PaymentAdapterRegistry,
+  ProviderLookupError,
   ValidationError,
 } from "../../core/index.ts";
+import { createPaddleApiClient } from "../client.ts";
 
 import adjRefundMpCreated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-01.json" with { type: "json" };
 import adjRefundMpUpdated from "../../../../../../docs/contracts/fixtures/paddle/adjustment-refund-menu-pass-updated-01.json" with { type: "json" };
@@ -371,3 +373,273 @@ for (const ac of SYNTHETIC_ADJUSTMENT_CASES) {
     }
   );
 }
+
+// 6. P3-WP02c Paddle checkout capability tests (mocked HTTP only)
+Deno.test(
+  "PaddlePaymentAdapter.checkout (first payment): looks up email, creates customer, invokes onCustomerResolved, creates transaction with server custom_data",
+  async () => {
+    const resolvedCustomers: Array<{
+      userId: string;
+      providerCustomerId: string;
+      livemode: boolean;
+    }> = [];
+    let postedTxnBody: Record<string, unknown> | null = null;
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const url = String(input);
+        if (method === "GET" && url.includes("/customers?email=")) {
+          return new Response(JSON.stringify({ data: [] }), { status: 200 });
+        }
+        if (method === "POST" && url.endsWith("/customers")) {
+          return new Response(
+            JSON.stringify({
+              data: { id: "ctm_01first", email: "buyer@example.com", status: "active" },
+            }),
+            { status: 201 }
+          );
+        }
+        if (method === "POST" && url.endsWith("/transactions")) {
+          postedTxnBody = JSON.parse(String(init?.body ?? "{}"));
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "txn_01first_mp",
+                status: "ready",
+                customer_id: "ctm_01first",
+                checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01first_mp" },
+              },
+            }),
+            { status: 201 }
+          );
+        }
+        return new Response("unexpected", { status: 500 });
+      },
+    });
+
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+      onCustomerResolved: (p) => {
+        resolvedCustomers.push(p);
+      },
+    });
+
+    assertEquals(adapter.capabilities.has("checkout"), true);
+    const result = await adapter.checkout!.createCheckout({
+      paymentId: "33333333-3333-4333-8333-333333333333",
+      userId: "11111111-1111-4111-8111-111111111111",
+      email: "buyer@example.com",
+      kind: "menu_pass",
+      providerPriceId: "pri_01mp",
+      amountCents: 499,
+      currency: "USD",
+      menuId: "22222222-2222-4222-8222-222222222222",
+      locale: "en",
+      successUrl: "https://eatae.xyz/checkout/return",
+      cancelUrl: "https://eatae.xyz/pricing",
+    });
+
+    assertEquals(result, {
+      providerSessionId: "txn_01first_mp",
+      presentation: {
+        type: "redirect",
+        url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01first_mp",
+      },
+    });
+    assertEquals(resolvedCustomers, [
+      {
+        userId: "11111111-1111-4111-8111-111111111111",
+        providerCustomerId: "ctm_01first",
+        livemode: false,
+      },
+    ]);
+    assertEquals(postedTxnBody, {
+      items: [{ price_id: "pri_01mp", quantity: 1 }],
+      customer_id: "ctm_01first",
+      custom_data: {
+        user_id: "11111111-1111-4111-8111-111111111111",
+        payment_id: "33333333-3333-4333-8333-333333333333",
+        kind: "menu_pass",
+        menu_id: "22222222-2222-4222-8222-222222222222",
+      },
+    });
+  }
+);
+
+Deno.test(
+  "PaddlePaymentAdapter.checkout (returning customer): reuses providerCustomerId without customer API calls",
+  async () => {
+    const calledPaths: string[] = [];
+    let postedTxnBody: Record<string, unknown> | null = null;
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const url = String(input);
+        calledPaths.push(url);
+        postedTxnBody = JSON.parse(String(init?.body ?? "{}"));
+        return new Response(
+          JSON.stringify({
+            data: {
+              id: "txn_01sub_return",
+              status: "ready",
+              customer_id: "ctm_01saved",
+              checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01sub_return" },
+            },
+          }),
+          { status: 201 }
+        );
+      },
+    });
+
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+    });
+
+    const result = await adapter.checkout!.createCheckout({
+      paymentId: "33333333-3333-4333-8333-333333333333",
+      userId: "11111111-1111-4111-8111-111111111111",
+      email: "buyer@example.com",
+      kind: "subscription",
+      providerPriceId: "pri_01hc_m",
+      amountCents: 999,
+      currency: "USD",
+      providerCustomerId: "ctm_01saved",
+      locale: "en",
+      successUrl: "https://eatae.xyz/checkout/return",
+      cancelUrl: "https://eatae.xyz/pricing",
+    });
+
+    assertEquals(calledPaths, ["https://sandbox-api.paddle.com/transactions"]);
+    assertEquals(result.providerSessionId, "txn_01sub_return");
+    assertEquals(postedTxnBody, {
+      items: [{ price_id: "pri_01hc_m", quantity: 1 }],
+      customer_id: "ctm_01saved",
+      custom_data: {
+        user_id: "11111111-1111-4111-8111-111111111111",
+        payment_id: "33333333-3333-4333-8333-333333333333",
+        kind: "subscription",
+      },
+    });
+  }
+);
+
+Deno.test(
+  "PaddlePaymentAdapter.checkout (409 conflict): re-queries customer on 409 and completes transaction",
+  async () => {
+    let customerLookupCount = 0;
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const url = String(input);
+        if (method === "GET" && url.includes("/customers?email=")) {
+          customerLookupCount += 1;
+          return new Response(
+            JSON.stringify({
+              data:
+                customerLookupCount === 1
+                  ? []
+                  : [{ id: "ctm_01race", email: "race@example.com", status: "active" }],
+            }),
+            { status: 200 }
+          );
+        }
+        if (method === "POST" && url.endsWith("/customers")) {
+          return new Response(JSON.stringify({ error: { code: "customer_already_exists" } }), {
+            status: 409,
+          });
+        }
+        if (method === "POST" && url.endsWith("/transactions")) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "txn_01race_ok",
+                status: "ready",
+                customer_id: "ctm_01race",
+                checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01race_ok" },
+              },
+            }),
+            { status: 201 }
+          );
+        }
+        return new Response("unexpected", { status: 500 });
+      },
+    });
+
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+    });
+
+    const result = await adapter.checkout!.createCheckout({
+      paymentId: "33333333-3333-4333-8333-333333333333",
+      userId: "11111111-1111-4111-8111-111111111111",
+      email: "race@example.com",
+      kind: "subscription",
+      providerPriceId: "pri_01hc_m",
+      amountCents: 999,
+      currency: "USD",
+      locale: "en",
+      successUrl: "https://eatae.xyz/checkout/return",
+      cancelUrl: "https://eatae.xyz/pricing",
+    });
+    assertEquals(customerLookupCount, 2);
+    assertEquals(result.providerSessionId, "txn_01race_ok");
+  }
+);
+
+Deno.test(
+  "PaddlePaymentAdapter.checkout (null checkout.url): fails closed with ProviderLookupError",
+  async () => {
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "txn_01no_url",
+              status: "draft",
+              customer_id: "ctm_01saved",
+              checkout: { url: null },
+            },
+          }),
+          { status: 201 }
+        ),
+    });
+
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+    });
+
+    await assertRejects(
+      () =>
+        adapter.checkout!.createCheckout({
+          paymentId: "33333333-3333-4333-8333-333333333333",
+          userId: "11111111-1111-4111-8111-111111111111",
+          email: "buyer@example.com",
+          kind: "subscription",
+          providerPriceId: "pri_01hc_m",
+          amountCents: 999,
+          currency: "USD",
+          providerCustomerId: "ctm_01saved",
+          locale: "en",
+          successUrl: "https://eatae.xyz/checkout/return",
+          cancelUrl: "https://eatae.xyz/pricing",
+        }),
+      ProviderLookupError,
+      "checkout.url"
+    );
+  }
+);

@@ -3,13 +3,17 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 export function billingIdViolations(files: Array<{ path: string; source: string }>): string[] {
   return files
-    .filter(
-      ({ path, source }) =>
-        !/(?:^|\/)__tests__\//.test(path) &&
-        /(?:["'`]\s*(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+["'`]|\b(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+\s*:)/.test(
-          source
-        )
-    )
+    .filter(({ path, source }) => {
+      if (/(?:^|\/)__tests__\//.test(path)) return false;
+      // Narrow allowlist: Paddle Billing API v1 POST /transactions uses the JSON key `price_id`.
+      const sourceToScan =
+        path === "supabase/functions/_shared/payments/paddle/client.ts"
+          ? source.replace(/\bprice_id\s*:/g, "")
+          : source;
+      return /(?:["'`]\s*(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+["'`]|\b(?:price|prod)_(?!data\b|sanity\b)[A-Za-z0-9]+\s*:)/.test(
+        sourceToScan
+      );
+    })
     .map(({ path }) => path);
 }
 export function scanBillingIds(roots = ["src", "supabase/functions"]) {

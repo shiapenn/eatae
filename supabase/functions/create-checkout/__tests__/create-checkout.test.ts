@@ -1,6 +1,12 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import type { PaymentAdapter } from "../../_shared/payments/core/types.ts";
-import { handleCreateCheckout, type CreateCheckoutDeps } from "../handler.ts";
+import { PaddlePaymentAdapter } from "../../_shared/payments/paddle/adapter.ts";
+import { createPaddleApiClient } from "../../_shared/payments/paddle/client.ts";
+import {
+  handleCreateCheckout,
+  shouldUsePaddleSandboxCheckout,
+  type CreateCheckoutDeps,
+} from "../handler.ts";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const MENU_ID = "22222222-2222-4222-8222-222222222222";
@@ -335,5 +341,368 @@ Deno.test(
     );
     assertEquals(subRes.status, 200);
     assertEquals(subSuccessUrl, `http://localhost/checkout/return?payment_id=${PAYMENT_ID}`);
+  }
+);
+
+Deno.test(
+  "create-checkout (P3-WP02c): shouldUsePaddleSandboxCheckout enforces sandbox-only allowlist",
+  () => {
+    const enabled = new Set(["stripe:sandbox", "paddle:sandbox"]);
+    const allowlist = new Set([USER_ID]);
+    assertEquals(
+      shouldUsePaddleSandboxCheckout({
+        livemode: false,
+        enabledRoutes: enabled,
+        sandboxUserIds: allowlist,
+        userId: USER_ID,
+      }),
+      true
+    );
+    // Non-allowlisted user never routes to Paddle sandbox
+    assertEquals(
+      shouldUsePaddleSandboxCheckout({
+        livemode: false,
+        enabledRoutes: enabled,
+        sandboxUserIds: allowlist,
+        userId: "99999999-9999-4999-8999-999999999999",
+      }),
+      false
+    );
+    // Live mode never bypasses, even when user is allowlisted and paddle:sandbox is enabled
+    assertEquals(
+      shouldUsePaddleSandboxCheckout({
+        livemode: true,
+        enabledRoutes: new Set(["paddle:sandbox", "paddle:live"]),
+        sandboxUserIds: allowlist,
+        userId: USER_ID,
+      }),
+      false
+    );
+    // Disabled paddle:sandbox route never bypasses
+    assertEquals(
+      shouldUsePaddleSandboxCheckout({
+        livemode: false,
+        enabledRoutes: new Set(["stripe:sandbox"]),
+        sandboxUserIds: allowlist,
+        userId: USER_ID,
+      }),
+      false
+    );
+  }
+);
+
+Deno.test(
+  "create-checkout (P3-WP02c): non-allowlisted user goes to Stripe; live mode never bypasses to Paddle",
+  async () => {
+    let stripeRouteCalled = 0;
+    let paddleRouteCalled = 0;
+    const baseOverrides: Partial<CreateCheckoutDeps> = {
+      enabledRoutes: new Set(["stripe:sandbox", "paddle:sandbox"]),
+      sandboxUserIds: new Set(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]),
+      resolveCheckoutRoute: async (params) => {
+        stripeRouteCalled += 1;
+        return {
+          provider: "stripe",
+          productKey: params.kind,
+          cycle: params.cycle ?? "one_time",
+          amountCents: 499,
+          currency: "USD",
+          providerPriceId: "price_123",
+          presentationType: "redirect",
+        };
+      },
+      resolvePaddleSandboxRoute: async () => {
+        paddleRouteCalled += 1;
+        return {
+          provider: "paddle",
+          productKey: "menu_pass",
+          cycle: "one_time",
+          amountCents: 499,
+          currency: "USD",
+          providerPriceId: "pri_01mp",
+          presentationType: "redirect",
+        };
+      },
+    };
+
+    // Non-allowlisted sandbox user -> Stripe
+    const resNonAllow = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      makeDeps(baseOverrides)
+    );
+    assertEquals(resNonAllow.status, 200);
+    assertEquals((await resNonAllow.json()).provider, "stripe");
+    assertEquals(stripeRouteCalled, 1);
+    assertEquals(paddleRouteCalled, 0);
+
+    // Allowlisted user in live mode -> Stripe (live never bypasses)
+    const resLive = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      makeDeps({
+        ...baseOverrides,
+        livemode: true,
+        sandboxUserIds: new Set([USER_ID]),
+      })
+    );
+    assertEquals(resLive.status, 200);
+    assertEquals((await resLive.json()).provider, "stripe");
+    assertEquals(stripeRouteCalled, 2);
+    assertEquals(paddleRouteCalled, 0);
+  }
+);
+
+Deno.test(
+  "create-checkout (P3-WP02c): allowlisted sandbox user routes to Paddle, upserts customer, and fails closed on null checkout.url",
+  async () => {
+    let upsertedCustomer: string | null = null;
+    let failedPaymentId = "";
+    let returnNullUrl = false;
+    const paddleClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const url = String(input);
+        if (method === "GET" && url.includes("/customers?email=")) {
+          return new Response(JSON.stringify({ data: [] }), { status: 200 });
+        }
+        if (method === "POST" && url.endsWith("/customers")) {
+          return new Response(
+            JSON.stringify({
+              data: { id: "ctm_01buyer", email: "chef@example.com", status: "active" },
+            }),
+            { status: 201 }
+          );
+        }
+        if (method === "POST" && url.endsWith("/transactions")) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "txn_01mp_ok",
+                status: "ready",
+                customer_id: "ctm_01buyer",
+                checkout: {
+                  url: returnNullUrl ? null : "https://eatae.xyz/checkout/paddle?_ptxn=txn_01mp_ok",
+                },
+              },
+            }),
+            { status: 201 }
+          );
+        }
+        return new Response("unexpected", { status: 500 });
+      },
+    });
+    const paddleAdapter = new PaddlePaymentAdapter({
+      webhookSecret: "pdl_ntfset_unused",
+      livemode: false,
+      apiClient: paddleClient,
+      onCustomerResolved: ({ providerCustomerId }) => {
+        upsertedCustomer = providerCustomerId;
+      },
+    });
+
+    const paddleDeps = makeDeps({
+      livemode: false,
+      enabledRoutes: new Set(["paddle:sandbox"]),
+      sandboxUserIds: new Set([USER_ID]),
+      findProviderCustomerId: async () => null,
+      resolvePaddleSandboxRoute: async () => ({
+        provider: "paddle",
+        productKey: "menu_pass",
+        cycle: "one_time",
+        amountCents: 499,
+        currency: "USD",
+        providerPriceId: "pri_01mp",
+        presentationType: "redirect",
+      }),
+      getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : makeFakeAdapter()),
+      markPaymentFailed: async (id) => {
+        failedPaymentId = id;
+      },
+    });
+
+    const okRes = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      paddleDeps
+    );
+    assertEquals(okRes.status, 200);
+    const okData = await okRes.json();
+    assertEquals(okData.provider, "paddle");
+    assertEquals(okData.providerSessionId, "txn_01mp_ok");
+    assertEquals(okData.url, "https://eatae.xyz/checkout/paddle?_ptxn=txn_01mp_ok");
+    assertEquals(upsertedCustomer, "ctm_01buyer");
+
+    // Null checkout.url fails closed (502 + marks pending payment failed)
+    returnNullUrl = true;
+    const failRes = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      paddleDeps
+    );
+    assertEquals(failRes.status, 502);
+    assertEquals(failedPaymentId, PAYMENT_ID);
+    assertEquals((await failRes.json()).code, "checkout_provider_error");
+  }
+);
+
+Deno.test(
+  "create-checkout (P3-WP02c): double click within 60s reuses existing pending Paddle transaction without creating duplicate",
+  async () => {
+    let createPendingCalled = 0;
+    let createCheckoutCalled = 0;
+    let fetchedTxnId = "";
+    const paddleAdapter: PaymentAdapter = {
+      provider: "paddle",
+      capabilities: new Set(["webhook", "checkout"]),
+      checkout: {
+        createCheckout: async () => {
+          createCheckoutCalled += 1;
+          return {
+            providerSessionId: "txn_01should_not_be_created",
+            presentation: { type: "redirect", url: "https://eatae.xyz/checkout/paddle?_ptxn=dup" },
+          };
+        },
+      },
+    };
+
+    const res = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      makeDeps({
+        livemode: false,
+        enabledRoutes: new Set(["paddle:sandbox"]),
+        sandboxUserIds: new Set([USER_ID]),
+        resolvePaddleSandboxRoute: async () => ({
+          provider: "paddle",
+          productKey: "menu_pass",
+          cycle: "one_time",
+          amountCents: 499,
+          currency: "USD",
+          providerPriceId: "pri_01mp",
+          presentationType: "redirect",
+        }),
+        findRecentPendingPayment: async (params) => {
+          assertEquals(params.withinSeconds, 60);
+          assertEquals(params.provider, "paddle");
+          assertEquals(params.menuId, MENU_ID);
+          return {
+            id: "44444444-4444-4444-8444-444444444444",
+            providerSessionId: "txn_01existing",
+          };
+        },
+        getPaddleTransactionCheckoutUrl: async (txnId, _isLive, expectedPriceId) => {
+          fetchedTxnId = txnId;
+          return expectedPriceId === "pri_01mp"
+            ? "https://eatae.xyz/checkout/paddle?_ptxn=txn_01existing"
+            : null;
+        },
+        createPendingPayment: async () => {
+          createPendingCalled += 1;
+          return PAYMENT_ID;
+        },
+        getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : makeFakeAdapter()),
+      })
+    );
+
+    assertEquals(res.status, 200);
+    const data = await res.json();
+    assertEquals(data.paymentId, "44444444-4444-4444-8444-444444444444");
+    assertEquals(data.provider, "paddle");
+    assertEquals(data.providerSessionId, "txn_01existing");
+    assertEquals(data.url, "https://eatae.xyz/checkout/paddle?_ptxn=txn_01existing");
+    assertEquals(fetchedTxnId, "txn_01existing");
+    assertEquals(createPendingCalled, 0);
+    assertEquals(createCheckoutCalled, 0);
+  }
+);
+
+Deno.test(
+  "create-checkout (PQ1a): Home Chef monthly then Pro Host annual within 60s creates two transactions; same product reuses",
+  async () => {
+    const pendingPayments: Array<{ id: string; providerSessionId: string }> = [];
+    const txnStore = new Map<string, { priceId: string; url: string }>();
+    let createdCount = 0;
+
+    const paddleAdapter: PaymentAdapter = {
+      provider: "paddle",
+      capabilities: new Set(["webhook", "checkout"]),
+      checkout: {
+        createCheckout: async (req) => {
+          createdCount += 1;
+          const txnId = `txn_01seq_${createdCount}`;
+          const url = `https://eatae.xyz/checkout/paddle?_ptxn=${txnId}`;
+          txnStore.set(txnId, { priceId: req.providerPriceId, url });
+          return { providerSessionId: txnId, presentation: { type: "redirect", url } };
+        },
+      },
+    };
+
+    const deps = makeDeps({
+      livemode: false,
+      enabledRoutes: new Set(["paddle:sandbox"]),
+      sandboxUserIds: new Set([USER_ID]),
+      resolvePaddleSandboxRoute: async (params) => {
+        if (params.kind === "subscription.home_chef" && params.cycle === "monthly") {
+          return {
+            provider: "paddle",
+            productKey: "subscription.home_chef",
+            cycle: "monthly",
+            amountCents: 999,
+            currency: "USD",
+            providerPriceId: "pri_01hc_monthly",
+            presentationType: "redirect",
+          };
+        }
+        return {
+          provider: "paddle",
+          productKey: "subscription.pro_host",
+          cycle: "annual",
+          amountCents: 19900,
+          currency: "USD",
+          providerPriceId: "pri_01ph_annual",
+          presentationType: "redirect",
+        };
+      },
+      findRecentPendingPayment: async () =>
+        pendingPayments.length > 0 ? pendingPayments[pendingPayments.length - 1] : null,
+      getPaddleTransactionCheckoutUrl: async (txnId, _isLive, expectedPriceId) => {
+        const stored = txnStore.get(txnId);
+        if (!stored || stored.priceId !== expectedPriceId) return null;
+        return stored.url;
+      },
+      createPendingPayment: async () => `pay-${pendingPayments.length + 1}`,
+      attachProviderSession: async (paymentId, providerSessionId) => {
+        pendingPayments.push({ id: paymentId, providerSessionId });
+      },
+      getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : makeFakeAdapter()),
+    });
+
+    // 1. Home Chef monthly -> creates txn_01seq_1
+    const r1 = await handleCreateCheckout(
+      postJson({ kind: "subscription.home_chef", billingCycle: "monthly" }),
+      deps
+    );
+    assertEquals(r1.status, 200);
+    const d1 = await r1.json();
+    assertEquals(d1.providerSessionId, "txn_01seq_1");
+    assertEquals(createdCount, 1);
+
+    // 2. Home Chef monthly again within 60s -> reuses txn_01seq_1
+    const r2 = await handleCreateCheckout(
+      postJson({ kind: "subscription.home_chef", billingCycle: "monthly" }),
+      deps
+    );
+    assertEquals(r2.status, 200);
+    const d2 = await r2.json();
+    assertEquals(d2.providerSessionId, "txn_01seq_1");
+    assertEquals(createdCount, 1);
+
+    // 3. Pro Host annual within 60s -> price mismatch, creates txn_01seq_2
+    const r3 = await handleCreateCheckout(
+      postJson({ kind: "subscription.pro_host", billingCycle: "annual" }),
+      deps
+    );
+    assertEquals(r3.status, 200);
+    const d3 = await r3.json();
+    assertEquals(d3.providerSessionId, "txn_01seq_2");
+    assertEquals(createdCount, 2);
   }
 );

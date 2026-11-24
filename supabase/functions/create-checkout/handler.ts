@@ -5,10 +5,23 @@ import type { CheckoutKind, PaymentAdapter, Presentation } from "../_shared/paym
 import type { RouteCheckoutKind } from "../_shared/payments/checkout-contract.ts";
 
 export type { RouteCheckoutKind };
-export const CREATE_CHECKOUT_VERSION = "p2-wp04a-v1";
+export const CREATE_CHECKOUT_VERSION = "p3-wp02c-v1";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CURRENCY_RE = /^[A-Z]{3}$/;
+const PADDLE_IDEMPOTENCY_WINDOW_SECONDS = 60;
+
+export function shouldUsePaddleSandboxCheckout(params: {
+  livemode: boolean;
+  enabledRoutes: Set<string>;
+  sandboxUserIds: Set<string>;
+  userId: string;
+}): boolean {
+  if (params.livemode) return false;
+  if (!params.enabledRoutes.has("paddle:sandbox")) return false;
+  const normalizedUserId = params.userId.trim().toLowerCase();
+  return normalizedUserId.length > 0 && params.sandboxUserIds.has(normalizedUserId);
+}
 
 export interface AuthenticatedUser {
   id: string;
@@ -28,6 +41,8 @@ export interface ResolvedCheckoutRoute {
 
 export interface CreateCheckoutDeps {
   livemode: boolean;
+  enabledRoutes?: Set<string>;
+  sandboxUserIds?: Set<string>;
   authenticate: (req: Request) => Promise<AuthenticatedUser | null>;
   checkRateLimit: (
     userId: string,
@@ -47,6 +62,24 @@ export interface CreateCheckoutDeps {
     currency?: string;
     livemode: boolean;
   }) => Promise<ResolvedCheckoutRoute | null>;
+  resolvePaddleSandboxRoute?: (params: {
+    kind: RouteCheckoutKind;
+    cycle?: "monthly" | "annual";
+    currency?: string;
+  }) => Promise<ResolvedCheckoutRoute | null>;
+  findRecentPendingPayment?: (params: {
+    userId: string;
+    provider: string;
+    livemode: boolean;
+    kind: "menu_pass" | "subscription";
+    menuId?: string;
+    withinSeconds: number;
+  }) => Promise<{ id: string; providerSessionId: string } | null>;
+  getPaddleTransactionCheckoutUrl?: (
+    transactionId: string,
+    livemode: boolean,
+    expectedPriceId: string
+  ) => Promise<string | null>;
   findProviderCustomerId: (
     userId: string,
     provider: string,
@@ -265,16 +298,30 @@ export async function handleCreateCheckout(
   const currency =
     typeof body.currency === "string" ? body.currency.trim().toUpperCase() : undefined;
 
+  const usePaddleSandbox =
+    shouldUsePaddleSandboxCheckout({
+      livemode: deps.livemode,
+      enabledRoutes: deps.enabledRoutes ?? new Set<string>(),
+      sandboxUserIds: deps.sandboxUserIds ?? new Set<string>(),
+      userId: user.id,
+    }) && typeof deps.resolvePaddleSandboxRoute === "function";
+
   let route: ResolvedCheckoutRoute | null;
   try {
-    route = await deps.resolveCheckoutRoute({
-      userId: user.id,
-      kind: parsed.kind,
-      cycle: parsed.cycle,
-      region,
-      currency,
-      livemode: deps.livemode,
-    });
+    route = usePaddleSandbox
+      ? await deps.resolvePaddleSandboxRoute!({
+          kind: parsed.kind,
+          cycle: parsed.cycle,
+          currency,
+        })
+      : await deps.resolveCheckoutRoute({
+          userId: user.id,
+          kind: parsed.kind,
+          cycle: parsed.cycle,
+          region,
+          currency,
+          livemode: deps.livemode,
+        });
   } catch (err) {
     const reference = failureReference("create-checkout", "route_resolution_failed");
     deps.logger?.error("route_resolution_failed", {
@@ -315,6 +362,64 @@ export async function handleCreateCheckout(
     );
   }
 
+  const checkoutKind: CheckoutKind = parsed.kind === "menu_pass" ? "menu_pass" : "subscription";
+  if (
+    route.provider === "paddle" &&
+    deps.findRecentPendingPayment &&
+    deps.getPaddleTransactionCheckoutUrl
+  ) {
+    const existingPending = await deps.findRecentPendingPayment({
+      userId: user.id,
+      provider: route.provider,
+      livemode: deps.livemode,
+      kind: checkoutKind,
+      menuId: parsed.menuId,
+      withinSeconds: PADDLE_IDEMPOTENCY_WINDOW_SECONDS,
+    });
+    if (existingPending?.providerSessionId) {
+      let existingUrl: string | null;
+      try {
+        existingUrl = await deps.getPaddleTransactionCheckoutUrl(
+          existingPending.providerSessionId,
+          deps.livemode,
+          route.providerPriceId
+        );
+      } catch (err) {
+        const reference = failureReference("create-checkout", "provider_checkout_failed");
+        deps.logger?.error("provider_checkout_failed", {
+          reference,
+          provider: route.provider,
+          paymentId: existingPending.id,
+          code: err instanceof PaymentError ? err.code : "unknown",
+        });
+        return jsonResponse(
+          502,
+          {
+            code: "checkout_provider_error",
+            reference,
+            version: CREATE_CHECKOUT_VERSION,
+          },
+          corsHeaders
+        );
+      }
+      if (existingUrl) {
+        const reusedPresentation: Presentation = { type: "redirect", url: existingUrl };
+        return jsonResponse(
+          200,
+          {
+            paymentId: existingPending.id,
+            provider: route.provider,
+            providerSessionId: existingPending.providerSessionId,
+            presentation: reusedPresentation,
+            url: existingUrl,
+            version: CREATE_CHECKOUT_VERSION,
+          },
+          corsHeaders
+        );
+      }
+    }
+  }
+
   const providerCustomerId = await deps.findProviderCustomerId(
     user.id,
     route.provider,
@@ -325,7 +430,7 @@ export async function handleCreateCheckout(
     userId: user.id,
     provider: route.provider,
     livemode: deps.livemode,
-    kind: parsed.kind === "menu_pass" ? "menu_pass" : "subscription",
+    kind: checkoutKind,
     menuId: parsed.menuId,
     menuTitleSnapshot,
     amountCents: route.amountCents,

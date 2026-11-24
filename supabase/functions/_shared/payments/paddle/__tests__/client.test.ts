@@ -163,3 +163,181 @@ Deno.test(
     );
   }
 );
+
+Deno.test(
+  "PaddleApiClient.findCustomerByEmail & createCustomer: handles new customer and 409 conflict re-query",
+  async () => {
+    const calls: Array<{ method: string; url: string; body?: unknown }> = [];
+    let getCustomerCalls = 0;
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const url = String(input);
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ method, url, body });
+
+        if (method === "GET" && url.includes("/customers?email=")) {
+          getCustomerCalls += 1;
+          if (getCustomerCalls === 1) {
+            return new Response(JSON.stringify({ data: [] }), { status: 200 });
+          }
+          return new Response(
+            JSON.stringify({
+              data: [{ id: "ctm_01existing", email: "buyer@example.com", status: "active" }],
+            }),
+            { status: 200 }
+          );
+        }
+        if (method === "POST" && url.endsWith("/customers")) {
+          return new Response(JSON.stringify({ error: { code: "customer_already_exists" } }), {
+            status: 409,
+          });
+        }
+        return new Response("unexpected", { status: 500 });
+      },
+    });
+
+    const firstLookup = await client.findCustomerByEmail("buyer@example.com");
+    assertEquals(firstLookup, null);
+
+    const createdOn409 = await client.createCustomer({ email: "buyer@example.com" });
+    assertEquals(createdOn409, {
+      id: "ctm_01existing",
+      email: "buyer@example.com",
+      status: "active",
+    });
+    assertEquals(calls.length, 3);
+    assertEquals(calls[1].method, "POST");
+    assertEquals(calls[1].body, { email: "buyer@example.com" });
+  }
+);
+
+Deno.test(
+  "PaddleApiClient.createTransaction & getTransaction: sends custom_data and parses checkout.url (including null)",
+  async () => {
+    let postedBody: Record<string, unknown> | null = null;
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const url = String(input);
+        if (method === "POST" && url.endsWith("/transactions")) {
+          postedBody = JSON.parse(String(init?.body ?? "{}"));
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "txn_01created",
+                status: "ready",
+                customer_id: "ctm_01abc",
+                checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01created" },
+              },
+            }),
+            { status: 201 }
+          );
+        }
+        if (method === "GET" && url.endsWith("/transactions/txn_01created")) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "txn_01created",
+                status: "ready",
+                customer_id: "ctm_01abc",
+                checkout: { url: null },
+              },
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response("not found", { status: 404 });
+      },
+    });
+
+    const created = await client.createTransaction({
+      priceId: "pri_01mp",
+      customerId: "ctm_01abc",
+      customData: { user_id: "u1", payment_id: "p1", kind: "menu_pass", menu_id: "m1" },
+    });
+    assertEquals(postedBody, {
+      items: [{ price_id: "pri_01mp", quantity: 1 }],
+      customer_id: "ctm_01abc",
+      custom_data: { user_id: "u1", payment_id: "p1", kind: "menu_pass", menu_id: "m1" },
+    });
+    assertEquals(created.id, "txn_01created");
+    assertEquals(created.checkout.url, "https://eatae.xyz/checkout/paddle?_ptxn=txn_01created");
+
+    const fetched = await client.getTransaction("txn_01created");
+    assertEquals(fetched.id, "txn_01created");
+    assertEquals(fetched.checkout.url, null);
+  }
+);
+
+Deno.test(
+  "PaddleApiClient.findCustomerByEmail (PQ1b): selects first active customer and fails closed when only archived customers exist",
+  async () => {
+    const clientMixed = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              { id: "ctm_01archived", email: "buyer@example.com", status: "archived" },
+              { id: "ctm_01active", email: "buyer@example.com", status: "active" },
+            ],
+          }),
+          { status: 200 }
+        ),
+    });
+    const active = await clientMixed.findCustomerByEmail("buyer@example.com");
+    assertEquals(active, {
+      id: "ctm_01active",
+      email: "buyer@example.com",
+      status: "active",
+    });
+
+    const clientArchivedOnly = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ id: "ctm_01archived_only", email: "buyer@example.com", status: "archived" }],
+          }),
+          { status: 200 }
+        ),
+    });
+    await assertRejects(
+      () => clientArchivedOnly.findCustomerByEmail("buyer@example.com"),
+      ProviderLookupError,
+      "archived"
+    );
+  }
+);
+
+Deno.test(
+  "PaddleApiClient.getTransaction (PQ1a): parses item priceIds from Paddle transaction items",
+  async () => {
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "txn_01with_items",
+              status: "ready",
+              customer_id: "ctm_01abc",
+              items: [{ price: { id: "pri_01hc_monthly" }, quantity: 1 }],
+              checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01with_items" },
+            },
+          }),
+          { status: 200 }
+        ),
+    });
+    const txn = await client.getTransaction("txn_01with_items");
+    assertEquals(txn.priceIds, ["pri_01hc_monthly"]);
+  }
+);

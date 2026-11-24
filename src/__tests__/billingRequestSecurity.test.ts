@@ -158,6 +158,15 @@ function setup(name: string, fail = false, limiterFailure = false) {
             return stripe;
           },
         };
+      if (id.includes("paddle/client")) return { createPaddleApiClient: () => ({}) };
+      if (id.includes("paddle/adapter"))
+        return {
+          PaddlePaymentAdapter: class {
+            provider = "paddle";
+            capabilities = new Set(["webhook", "checkout"]);
+            checkout = { createCheckout: vi.fn() };
+          },
+        };
       if (id.includes("stripe/client")) return { createStripeRestClient: () => ({}) };
       if (id.includes("stripe/adapter"))
         return {
@@ -232,7 +241,7 @@ describe("billing endpoint safeguards", () => {
         const data = await response.json();
         expect(data).toMatchObject({
           code: endpoint === "create-checkout" ? "checkout_provider_error" : "billing_unavailable",
-          version: endpoint === "create-checkout" ? "p2-wp04a-v1" : "phase10-v12",
+          version: endpoint === "create-checkout" ? "p3-wp02c-v1" : "phase10-v12",
         });
         const refId = data.reference ?? data.ref;
         expect(refId).toMatch(/^[A-Z0-9]{10}$/);

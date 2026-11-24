@@ -3,23 +3,46 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { billingClientIp } from "../_shared/payments/billing-ip.ts";
 import { checkStripeRateLimit } from "../_shared/payments/billing-request.ts";
+import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
+import { createPaddleApiClient, type PaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { handleCreateCheckout, type CreateCheckoutDeps } from "./handler.ts";
+
+function parseCsvLowerSet(raw?: string | null): Set<string> {
+  if (!raw || typeof raw !== "string") return new Set<string>();
+  return new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length > 0)
+  );
+}
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
+const enabledRoutes = parseCsvLowerSet(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
+const sandboxUserIds = parseCsvLowerSet(Deno.env.get("PAYMENT_SANDBOX_USER_IDS"));
+
 const stripeSecretKey = livemode
-  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
-  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "").trim();
 
 const stripeWebhookSecret = livemode
   ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-checkout")
   : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-checkout");
+
+const paddleApiKey = livemode
+  ? (Deno.env.get("PADDLE_API_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("PADDLE_API_KEY_SANDBOX") ?? "").trim();
+
+const paddleWebhookSecret = livemode
+  ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-checkout")
+  : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-checkout");
 
 const authClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -28,6 +51,26 @@ const authClient = createClient(supabaseUrl, supabaseAnonKey, {
 const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+async function upsertProviderCustomerId(
+  userId: string,
+  provider: string,
+  isLive: boolean,
+  providerCustomerId: string
+): Promise<void> {
+  const { error } = await serviceClient.from("payment_customers").upsert(
+    {
+      user_id: userId,
+      provider,
+      livemode: isLive,
+      provider_customer_id: providerCustomerId,
+    },
+    { onConflict: "user_id,provider,livemode", ignoreDuplicates: true }
+  );
+  if (error) {
+    throw new Error(`payment_customers upsert failed: ${error.message}`);
+  }
+}
 
 const adapters = new Map<string, PaymentAdapter>();
 if (stripeSecretKey) {
@@ -41,8 +84,25 @@ if (stripeSecretKey) {
   );
 }
 
+let paddleClient: PaddleApiClient | null = null;
+if (paddleApiKey) {
+  paddleClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
+  adapters.set(
+    "paddle",
+    new PaddlePaymentAdapter({
+      webhookSecret: paddleWebhookSecret,
+      livemode,
+      apiClient: paddleClient,
+      onCustomerResolved: ({ userId, providerCustomerId, livemode: isLive }) =>
+        upsertProviderCustomerId(userId, "paddle", isLive, providerCustomerId),
+    })
+  );
+}
+
 const deps: CreateCheckoutDeps = {
   livemode,
+  enabledRoutes,
+  sandboxUserIds,
   authenticate: async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) return null;
@@ -108,6 +168,66 @@ const deps: CreateCheckoutDeps = {
       providerProductId: row.provider_product_id ?? null,
       presentationType: row.presentation_type,
     };
+  },
+  resolvePaddleSandboxRoute: async (params) => {
+    const cycle = params.kind === "menu_pass" ? "one_time" : params.cycle;
+    if (!cycle) return null;
+    const { data, error } = await serviceClient
+      .from("catalog_prices")
+      .select(
+        "provider,product_key,cycle,amount_cents,currency,provider_price_id,provider_product_id"
+      )
+      .eq("provider", "paddle")
+      .eq("livemode", false)
+      .eq("product_key", params.kind)
+      .eq("cycle", cycle)
+      .eq("currency", params.currency ?? "USD")
+      .eq("active", true)
+      .maybeSingle();
+    if (error) throw new Error(`paddle sandbox catalog_prices lookup failed: ${error.message}`);
+    if (!data) return null;
+    return {
+      provider: data.provider,
+      productKey: data.product_key,
+      cycle: data.cycle,
+      amountCents: data.amount_cents,
+      currency: data.currency,
+      providerPriceId: data.provider_price_id,
+      providerProductId: data.provider_product_id ?? null,
+      presentationType: "redirect",
+    };
+  },
+  findRecentPendingPayment: async (params) => {
+    const cutoffIso = new Date(Date.now() - params.withinSeconds * 1000).toISOString();
+    let query = serviceClient
+      .from("payments")
+      .select("id,provider_session_id")
+      .eq("user_id", params.userId)
+      .eq("provider", params.provider)
+      .eq("livemode", params.livemode)
+      .eq("kind", params.kind)
+      .eq("status", "pending")
+      .not("provider_session_id", "is", null)
+      .gte("created_at", cutoffIso)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (params.kind === "menu_pass" && params.menuId) {
+      query = query.eq("menu_id", params.menuId);
+    } else {
+      query = query.is("menu_id", null);
+    }
+    const { data, error } = await query.maybeSingle();
+    if (error) throw new Error(`recent pending payment lookup failed: ${error.message}`);
+    if (!data?.id || !data.provider_session_id) return null;
+    return { id: data.id, providerSessionId: data.provider_session_id };
+  },
+  getPaddleTransactionCheckoutUrl: async (transactionId, _isLive, expectedPriceId) => {
+    if (!paddleClient) return null;
+    const txn = await paddleClient.getTransaction(transactionId);
+    if (!txn.priceIds.includes(expectedPriceId)) {
+      return null;
+    }
+    return txn.checkout.url;
   },
   findProviderCustomerId: async (userId, provider, isLive) => {
     const { data, error } = await serviceClient
