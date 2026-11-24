@@ -17,6 +17,86 @@ export interface CatalogSyncEntry {
   active: boolean;
 }
 
+export interface CatalogPriceRow {
+  product_key: CatalogProductKey;
+  cycle: CatalogCycle;
+  provider: string;
+  livemode: boolean;
+  currency: string;
+  amount_cents: number;
+  provider_price_id: string;
+  provider_product_id: string | null;
+  active: boolean;
+  updated_at: string;
+}
+
+export interface CatalogSwapStore {
+  deactivateConflictingActive: (params: {
+    provider: string;
+    livemode: boolean;
+    entry: CatalogSyncEntry;
+    updatedAt: string;
+  }) => Promise<string[]>;
+  upsertRows: (rows: CatalogPriceRow[]) => Promise<void>;
+  reactivateByIds: (ids: string[], updatedAt: string) => Promise<void>;
+}
+
+/**
+ * Performs an active-row swap followed by upsert.
+ * Collects the exact IDs of deactivated rows and re-activates those exact IDs if the upsert fails.
+ */
+export async function upsertCatalogEntriesWithSwap(
+  store: CatalogSwapStore,
+  params: {
+    provider: string;
+    livemode: boolean;
+    entries: CatalogSyncEntry[];
+    nowIso?: string;
+  }
+): Promise<number> {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const deactivatedIds: string[] = [];
+
+  for (const entry of params.entries) {
+    if (!entry.active) continue;
+    const ids = await store.deactivateConflictingActive({
+      provider: params.provider,
+      livemode: params.livemode,
+      entry,
+      updatedAt: nowIso,
+    });
+    for (const id of ids) {
+      if (!deactivatedIds.includes(id)) {
+        deactivatedIds.push(id);
+      }
+    }
+  }
+
+  const rows: CatalogPriceRow[] = params.entries.map((e) => ({
+    product_key: e.productKey,
+    cycle: e.cycle,
+    provider: params.provider,
+    livemode: params.livemode,
+    currency: e.currency,
+    amount_cents: e.amountCents,
+    provider_price_id: e.providerPriceId,
+    provider_product_id: e.providerProductId,
+    active: e.active,
+    updated_at: nowIso,
+  }));
+
+  try {
+    await store.upsertRows(rows);
+  } catch (err) {
+    if (deactivatedIds.length > 0) {
+      await store.reactivateByIds(deactivatedIds, new Date().toISOString());
+    }
+    throw err;
+  }
+
+  return rows.length;
+}
+
 export interface SyncCatalogDeps {
   authenticateAdmin: (
     req: Request
