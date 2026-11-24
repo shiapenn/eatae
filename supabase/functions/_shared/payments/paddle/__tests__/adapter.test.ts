@@ -283,6 +283,7 @@ for (const sc of SYNTHETIC_SUBSCRIPTION_CASES) {
 const SYNTHETIC_ADJUSTMENT_CASES: Array<{
   label: string;
   action: string;
+  type?: "full" | "partial";
   status: string;
   total: string;
   expectedEventType: "payment.refunded" | "unknown";
@@ -326,6 +327,7 @@ const SYNTHETIC_ADJUSTMENT_CASES: Array<{
   {
     label: "partial_refund",
     action: "refund",
+    type: "partial",
     status: "approved",
     total: "200",
     expectedEventType: "payment.refunded",
@@ -335,7 +337,7 @@ const SYNTHETIC_ADJUSTMENT_CASES: Array<{
 
 for (const ac of SYNTHETIC_ADJUSTMENT_CASES) {
   Deno.test(
-    `SYNTHETIC Paddle adjustment.updated action=${ac.label} status=${ac.status} -> ${ac.expectedEventType}`,
+    `SYNTHETIC Paddle adjustment.updated action=${ac.action}${ac.type ? ` type=${ac.type}` : ""} status=${ac.status} -> ${ac.expectedEventType}`,
     async () => {
       const adapter = new PaddlePaymentAdapter({
         webhookSecret: TEST_WEBHOOK_SECRET,
@@ -350,6 +352,7 @@ for (const ac of SYNTHETIC_ADJUSTMENT_CASES) {
           transaction_id: "txn_01synthetic0000000000000001",
           customer_id: "ctm_01synthetic0000000000000001",
           action: ac.action,
+          ...(ac.type ? { type: ac.type } : {}),
           status: ac.status,
           currency_code: "USD",
           reason: `synthetic ${ac.label}`,
