@@ -8,16 +8,25 @@ import { createPaddleApiClient, type PaddleApiClient } from "../_shared/payments
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
-import { parseAllowlistedUserIds, parseEnabledRoutes } from "../payment-webhook/config.ts";
 import { handleCreateCheckout, type CreateCheckoutDeps } from "./handler.ts";
+
+function parseCsvLowerSet(raw?: string | null): Set<string> {
+  if (!raw || typeof raw !== "string") return new Set<string>();
+  return new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length > 0)
+  );
+}
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
-const enabledRoutes = parseEnabledRoutes(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
-const sandboxUserIds = parseAllowlistedUserIds(Deno.env.get("PAYMENT_SANDBOX_USER_IDS"));
+const enabledRoutes = parseCsvLowerSet(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
+const sandboxUserIds = parseCsvLowerSet(Deno.env.get("PAYMENT_SANDBOX_USER_IDS"));
 
 const stripeSecretKey = livemode
   ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "").trim()

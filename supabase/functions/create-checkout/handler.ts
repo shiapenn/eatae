@@ -3,7 +3,6 @@ import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { CheckoutKind, PaymentAdapter, Presentation } from "../_shared/payments/core/types.ts";
 import type { RouteCheckoutKind } from "../_shared/payments/checkout-contract.ts";
-import { isRouteEnabled, isSandboxUserAllowlisted } from "../payment-webhook/config.ts";
 
 export type { RouteCheckoutKind };
 export const CREATE_CHECKOUT_VERSION = "p3-wp02c-v1";
@@ -19,8 +18,9 @@ export function shouldUsePaddleSandboxCheckout(params: {
   userId: string;
 }): boolean {
   if (params.livemode) return false;
-  if (!isRouteEnabled(params.enabledRoutes, "paddle", "sandbox")) return false;
-  return isSandboxUserAllowlisted(params.sandboxUserIds, params.userId);
+  if (!params.enabledRoutes.has("paddle:sandbox")) return false;
+  const normalizedUserId = params.userId.trim().toLowerCase();
+  return normalizedUserId.length > 0 && params.sandboxUserIds.has(normalizedUserId);
 }
 
 export interface AuthenticatedUser {
