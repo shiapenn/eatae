@@ -2,25 +2,29 @@
 
 - **Plan:** docs/plans/payment-architecture.md (section 7, Phase 3)
 - **Phase:** 3 · **Depends on:** P3-WP02c · **Estimate:** 1 days
-- **Status:** staged (outline only)
+- **Status:** in review (Draft PR #107, `a0219dcc`)
 - **Gate type:** both
 - **Actor:** Antigravity, Lovable
 
 ## Goal
 
-Overlay checkout in `useCheckout` and Paddle management links on the billing page.
+Dedicated `/checkout/paddle` overlay checkout route and safe redirect allowlist; Paddle management links follow in `P3-WP02d`.
 
 ## Tasks
 
-- [ ] Staged: the full spec is written after the Phase 2 gate passes, using the final `apply_payment_event` signature and Phase 0 fixtures.
+- [x] Public client token and environment committed in `src/config/paddle.ts` (no `VITE_` env vars); tests use an obviously fake token.
+- [x] Dedicated route `/checkout/paddle` (`src/pages/PaddleCheckout.tsx`, registered in `src/App.tsx`) with single-promise dynamic loader `src/lib/paddleSdk.ts` (`https://cdn.paddle.com/paddle/v2/paddle.js`; `index.html` untouched).
+- [x] Default payment link configured as `https://eatae.xyz/checkout/paddle`; `useCheckout.ts` `isSafeCheckoutRedirectUrl` allows `/checkout/paddle` on `eatae.xyz` and same-origin.
+- [x] On `checkout.completed`, navigates to `/checkout/return?session_id=<_ptxn>` (existing `get-payment-status` already resolves `(user, provider_session_id = txn id)`; zero backend/hot-file edits required). On `checkout.closed`, navigates to `/pricing`.
 
 ## Exit gate
 
-- [ ] Browser tests for overlay states pass
+- [x] Vitest tests for `/checkout/paddle`, single-promise SDK loader, and `isSafeCheckoutRedirectUrl` pass (fake token only)
+- [ ] Draft PR #107 approved and merged; published on `https://eatae.xyz`
 
 ## Manual Lovable actions
 
-- Lovable: add client token; publish.
+- Lovable: publish frontend (client token is committed in `src/config/paddle.ts`; no `VITE_` env var needed).
 
 ## Actors
 
