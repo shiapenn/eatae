@@ -60,7 +60,12 @@ export function scanPriceLiterals(roots = ["src", "supabase/functions"]): PriceL
         }
         const lines = readFileSync(child, "utf8").split("\n");
         lines.forEach((line, idx) => {
-          if (PRICE_LITERAL_REGEX.test(line)) {
+          // Narrow allowlist: Paddle Billing API v1 POST /transactions uses the JSON key `price_id`.
+          const lineToScan =
+            child === "supabase/functions/_shared/payments/paddle/client.ts"
+              ? line.replace(/\bprice_id\s*:/g, "")
+              : line;
+          if (PRICE_LITERAL_REGEX.test(lineToScan)) {
             matches.push({
               file: child,
               line: idx + 1,
