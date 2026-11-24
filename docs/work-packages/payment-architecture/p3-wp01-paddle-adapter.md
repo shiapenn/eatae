@@ -43,3 +43,7 @@ Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p3-wp01
   - `customer-created-01.json` (`customer.created`)
   - `adjustment-refund-menu-pass-01.json` (`adjustment.created`, `pending_approval`)
   - `adjustment-refund-subscription-01.json` (`adjustment.created`, `pending_approval`)
+- **P3-WP01b (Paddle webhook wiring & sandbox connection) — Status: `done` (merged & deployed from PR #94 build):**
+  - Merged in PR #94 (`9699d288`, `main` CI 8/8); `payment-webhook` deployed from the PR #94 build (`P3-WP01c` PR #98 is not yet deployed).
+  - Verified Paddle sandbox connection (2026-11-24): real Paddle sandbox simulation `customer.created` returned HTTP `200 ignored_unknown`, and hosted `payment_events` recorded `paddle/false/ignored=1`.
+  - Operational lesson: secret values are write-only in Lovable; a wrong or stray-character value causes `400 invalid_signature`.
