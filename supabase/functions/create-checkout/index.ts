@@ -221,9 +221,12 @@ const deps: CreateCheckoutDeps = {
     if (!data?.id || !data.provider_session_id) return null;
     return { id: data.id, providerSessionId: data.provider_session_id };
   },
-  getPaddleTransactionCheckoutUrl: async (transactionId) => {
+  getPaddleTransactionCheckoutUrl: async (transactionId, _isLive, expectedPriceId) => {
     if (!paddleClient) return null;
     const txn = await paddleClient.getTransaction(transactionId);
+    if (!txn.priceIds.includes(expectedPriceId)) {
+      return null;
+    }
     return txn.checkout.url;
   },
   findProviderCustomerId: async (userId, provider, isLive) => {

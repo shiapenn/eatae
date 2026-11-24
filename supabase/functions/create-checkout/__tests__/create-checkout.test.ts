@@ -588,9 +588,11 @@ Deno.test(
             providerSessionId: "txn_01existing",
           };
         },
-        getPaddleTransactionCheckoutUrl: async (txnId) => {
+        getPaddleTransactionCheckoutUrl: async (txnId, _isLive, expectedPriceId) => {
           fetchedTxnId = txnId;
-          return "https://eatae.xyz/checkout/paddle?_ptxn=txn_01existing";
+          return expectedPriceId === "pri_01mp"
+            ? "https://eatae.xyz/checkout/paddle?_ptxn=txn_01existing"
+            : null;
         },
         createPendingPayment: async () => {
           createPendingCalled += 1;
@@ -609,5 +611,98 @@ Deno.test(
     assertEquals(fetchedTxnId, "txn_01existing");
     assertEquals(createPendingCalled, 0);
     assertEquals(createCheckoutCalled, 0);
+  }
+);
+
+Deno.test(
+  "create-checkout (PQ1a): Home Chef monthly then Pro Host annual within 60s creates two transactions; same product reuses",
+  async () => {
+    const pendingPayments: Array<{ id: string; providerSessionId: string }> = [];
+    const txnStore = new Map<string, { priceId: string; url: string }>();
+    let createdCount = 0;
+
+    const paddleAdapter: PaymentAdapter = {
+      provider: "paddle",
+      capabilities: new Set(["webhook", "checkout"]),
+      checkout: {
+        createCheckout: async (req) => {
+          createdCount += 1;
+          const txnId = `txn_01seq_${createdCount}`;
+          const url = `https://eatae.xyz/checkout/paddle?_ptxn=${txnId}`;
+          txnStore.set(txnId, { priceId: req.providerPriceId, url });
+          return { providerSessionId: txnId, presentation: { type: "redirect", url } };
+        },
+      },
+    };
+
+    const deps = makeDeps({
+      livemode: false,
+      enabledRoutes: new Set(["paddle:sandbox"]),
+      sandboxUserIds: new Set([USER_ID]),
+      resolvePaddleSandboxRoute: async (params) => {
+        if (params.kind === "subscription.home_chef" && params.cycle === "monthly") {
+          return {
+            provider: "paddle",
+            productKey: "subscription.home_chef",
+            cycle: "monthly",
+            amountCents: 999,
+            currency: "USD",
+            providerPriceId: "pri_01hc_monthly",
+            presentationType: "redirect",
+          };
+        }
+        return {
+          provider: "paddle",
+          productKey: "subscription.pro_host",
+          cycle: "annual",
+          amountCents: 19900,
+          currency: "USD",
+          providerPriceId: "pri_01ph_annual",
+          presentationType: "redirect",
+        };
+      },
+      findRecentPendingPayment: async () =>
+        pendingPayments.length > 0 ? pendingPayments[pendingPayments.length - 1] : null,
+      getPaddleTransactionCheckoutUrl: async (txnId, _isLive, expectedPriceId) => {
+        const stored = txnStore.get(txnId);
+        if (!stored || stored.priceId !== expectedPriceId) return null;
+        return stored.url;
+      },
+      createPendingPayment: async () => `pay-${pendingPayments.length + 1}`,
+      attachProviderSession: async (paymentId, providerSessionId) => {
+        pendingPayments.push({ id: paymentId, providerSessionId });
+      },
+      getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : makeFakeAdapter()),
+    });
+
+    // 1. Home Chef monthly -> creates txn_01seq_1
+    const r1 = await handleCreateCheckout(
+      postJson({ kind: "subscription.home_chef", billingCycle: "monthly" }),
+      deps
+    );
+    assertEquals(r1.status, 200);
+    const d1 = await r1.json();
+    assertEquals(d1.providerSessionId, "txn_01seq_1");
+    assertEquals(createdCount, 1);
+
+    // 2. Home Chef monthly again within 60s -> reuses txn_01seq_1
+    const r2 = await handleCreateCheckout(
+      postJson({ kind: "subscription.home_chef", billingCycle: "monthly" }),
+      deps
+    );
+    assertEquals(r2.status, 200);
+    const d2 = await r2.json();
+    assertEquals(d2.providerSessionId, "txn_01seq_1");
+    assertEquals(createdCount, 1);
+
+    // 3. Pro Host annual within 60s -> price mismatch, creates txn_01seq_2
+    const r3 = await handleCreateCheckout(
+      postJson({ kind: "subscription.pro_host", billingCycle: "annual" }),
+      deps
+    );
+    assertEquals(r3.status, 200);
+    const d3 = await r3.json();
+    assertEquals(d3.providerSessionId, "txn_01seq_2");
+    assertEquals(createdCount, 2);
   }
 );

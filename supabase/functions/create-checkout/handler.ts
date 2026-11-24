@@ -77,7 +77,8 @@ export interface CreateCheckoutDeps {
   }) => Promise<{ id: string; providerSessionId: string } | null>;
   getPaddleTransactionCheckoutUrl?: (
     transactionId: string,
-    livemode: boolean
+    livemode: boolean,
+    expectedPriceId: string
   ) => Promise<string | null>;
   findProviderCustomerId: (
     userId: string,
@@ -380,7 +381,8 @@ export async function handleCreateCheckout(
       try {
         existingUrl = await deps.getPaddleTransactionCheckoutUrl(
           existingPending.providerSessionId,
-          deps.livemode
+          deps.livemode,
+          route.providerPriceId
         );
       } catch (err) {
         const reference = failureReference("create-checkout", "provider_checkout_failed");

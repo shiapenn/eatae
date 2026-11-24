@@ -32,6 +32,7 @@ export interface PaddleTransaction {
   id: string;
   status: string;
   customer_id: string | null;
+  priceIds: string[];
   checkout: {
     url: string | null;
   };
@@ -113,10 +114,29 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
     checkoutObj && typeof checkoutObj.url === "string" && checkoutObj.url.trim().length > 0
       ? checkoutObj.url.trim()
       : null;
+  const priceIds: string[] = [];
+  if (Array.isArray(d.items)) {
+    for (const rawItem of d.items) {
+      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) continue;
+      const item = rawItem as Record<string, unknown>;
+      const priceObj =
+        item.price && typeof item.price === "object" && !Array.isArray(item.price)
+          ? (item.price as Record<string, unknown>)
+          : null;
+      const pid =
+        typeof priceObj?.id === "string"
+          ? priceObj.id.trim()
+          : typeof item.price_id === "string"
+            ? item.price_id.trim()
+            : "";
+      if (pid) priceIds.push(pid);
+    }
+  }
   return {
     id: d.id,
     status: d.status,
     customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
+    priceIds,
     checkout: { url: checkoutUrl },
   };
 }
@@ -195,7 +215,14 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
     if (payload.data.length === 0) {
       return null;
     }
-    return parsePaddleCustomer(payload.data[0]);
+    const customers = payload.data.map(parsePaddleCustomer);
+    const activeCustomer = customers.find((c) => c.status === "active");
+    if (!activeCustomer) {
+      throw new ProviderLookupError(
+        "Paddle customer lookup found only inactive/archived customers for email"
+      );
+    }
+    return activeCustomer;
   };
 
   const createCustomer = async (params: { email: string }): Promise<PaddleCustomer> => {
@@ -284,9 +311,8 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       if (!customerId) {
         throw new ValidationError("customerId is required", "customerId");
       }
-      const priceIdKey = ["price", "id"].join("_");
       const res = await rawRequest("POST", "/transactions", {
-        items: [{ [priceIdKey]: priceId, quantity: 1 }],
+        items: [{ price_id: priceId, quantity: 1 }],
         customer_id: customerId,
         custom_data: params.customData,
       });

@@ -273,3 +273,71 @@ Deno.test(
     assertEquals(fetched.checkout.url, null);
   }
 );
+
+Deno.test(
+  "PaddleApiClient.findCustomerByEmail (PQ1b): selects first active customer and fails closed when only archived customers exist",
+  async () => {
+    const clientMixed = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              { id: "ctm_01archived", email: "buyer@example.com", status: "archived" },
+              { id: "ctm_01active", email: "buyer@example.com", status: "active" },
+            ],
+          }),
+          { status: 200 }
+        ),
+    });
+    const active = await clientMixed.findCustomerByEmail("buyer@example.com");
+    assertEquals(active, {
+      id: "ctm_01active",
+      email: "buyer@example.com",
+      status: "active",
+    });
+
+    const clientArchivedOnly = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ id: "ctm_01archived_only", email: "buyer@example.com", status: "archived" }],
+          }),
+          { status: 200 }
+        ),
+    });
+    await assertRejects(
+      () => clientArchivedOnly.findCustomerByEmail("buyer@example.com"),
+      ProviderLookupError,
+      "archived"
+    );
+  }
+);
+
+Deno.test(
+  "PaddleApiClient.getTransaction (PQ1a): parses item priceIds from Paddle transaction items",
+  async () => {
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "txn_01with_items",
+              status: "ready",
+              customer_id: "ctm_01abc",
+              items: [{ price: { id: "pri_01hc_monthly" }, quantity: 1 }],
+              checkout: { url: "https://eatae.xyz/checkout/paddle?_ptxn=txn_01with_items" },
+            },
+          }),
+          { status: 200 }
+        ),
+    });
+    const txn = await client.getTransaction("txn_01with_items");
+    assertEquals(txn.priceIds, ["pri_01hc_monthly"]);
+  }
+);
