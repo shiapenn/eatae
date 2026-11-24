@@ -386,8 +386,8 @@ export default function MenuView() {
               </DialogTitle>
               <DialogDescription className="text-sm text-stone max-w-xs">
                 {language === "zh"
-                  ? "正在与 Stripe 确认支付状态，激活此菜单的永久完整食谱与 PDF 导出权限。"
-                  : "Connecting with Stripe to activate permanent access to full recipes and high-res vector PDF export."}
+                  ? "正在确认支付状态，激活此菜单的永久完整食谱与 PDF 导出权限。"
+                  : "Confirming your payment to activate permanent access to full recipes and high-res vector PDF export."}
               </DialogDescription>
             </div>
           )}
@@ -436,8 +436,8 @@ export default function MenuView() {
               </DialogTitle>
               <DialogDescription className="text-sm text-stone max-w-xs">
                 {language === "zh"
-                  ? "Stripe 正在处理您的支付。确认完成后，食谱与 PDF 导出将自动解锁。"
-                  : "Your payment was received and is being confirmed by Stripe. Recipes will unlock automatically once confirmed."}
+                  ? "支付正在处理中。确认完成后，食谱与 PDF 导出将自动解锁。"
+                  : "Your payment was received and is being confirmed. Recipes will unlock automatically once confirmed."}
               </DialogDescription>
               <Button
                 variant="outline"
