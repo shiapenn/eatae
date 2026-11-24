@@ -29,6 +29,7 @@ Deno.test(
               status: "active",
               unit_price: { amount: "999", currency_code: "USD" },
               billing_cycle: { interval: "month", frequency: 1 },
+              quantity: { minimum: 1, maximum: 1 },
               tax_mode: "location",
             },
           }),
@@ -49,6 +50,7 @@ Deno.test(
       status: "active",
       unit_price: { amount: "999", currency_code: "USD" },
       billing_cycle: { interval: "month", frequency: 1 },
+      quantity: { minimum: 1, maximum: 1 },
       tax_mode: "location",
     });
   }

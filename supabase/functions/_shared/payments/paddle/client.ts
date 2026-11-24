@@ -10,6 +10,11 @@ export interface PaddleBillingCycle {
   frequency: number;
 }
 
+export interface PaddleQuantity {
+  minimum: number;
+  maximum: number;
+}
+
 export interface PaddlePriceDetails {
   id: string;
   product_id: string;
@@ -19,6 +24,7 @@ export interface PaddlePriceDetails {
     currency_code: string;
   };
   billing_cycle: PaddleBillingCycle | null;
+  quantity: PaddleQuantity | null;
   tax_mode: string | null;
 }
 
@@ -66,6 +72,27 @@ export interface PaddleApiClient {
     customData: Record<string, string>;
   }) => Promise<PaddleTransaction>;
   getTransaction: (transactionId: string) => Promise<PaddleTransaction>;
+}
+
+function parseQuantity(raw: unknown): PaddleQuantity | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ProviderLookupError("Paddle price quantity is malformed");
+  }
+  const obj = raw as Record<string, unknown>;
+  const minimum = obj.minimum;
+  const maximum = obj.maximum;
+  if (
+    typeof minimum !== "number" ||
+    !Number.isInteger(minimum) ||
+    minimum <= 0 ||
+    typeof maximum !== "number" ||
+    !Number.isInteger(maximum) ||
+    maximum < minimum
+  ) {
+    throw new ProviderLookupError("Paddle price quantity has invalid minimum or maximum");
+  }
+  return { minimum, maximum };
 }
 
 function parseBillingCycle(raw: unknown): PaddleBillingCycle | null {
@@ -293,6 +320,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
           currency_code: unitPrice.currency_code,
         },
         billing_cycle: parseBillingCycle(d.billing_cycle),
+        quantity: parseQuantity(d.quantity),
         tax_mode: typeof d.tax_mode === "string" ? d.tax_mode : null,
       };
     },
