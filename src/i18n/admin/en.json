@@ -122,6 +122,8 @@
   "priceDollars": "Price (USD)",
   "providerPriceId": "Provider Price ID",
   "providerPriceIdPlaceholder": "e.g. price_1UXuf9...",
+  "legacySettingsPrices": "Legacy App Settings Prices",
+  "legacyNotUsedForCheckout": "Legacy, not used for checkout",
   "saveChanges": "Save changes",
   "overrideSubscribers": "Override active subscribers safeguard",
   "overrideSubscribersNote": "There are active subscribers. Check this to proceed with disabling subscriptions.",
