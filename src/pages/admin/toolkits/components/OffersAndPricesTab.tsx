@@ -8,7 +8,7 @@ import { Notification } from "@/components/ui/alert";
  * Data: app_settings, sync-stripe-price edge function, update_setting RPC.
  */
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, DollarSign, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { isEditConflict } from "@/lib/monetization/conflicts";
 import type { Setting } from "@/lib/monetization/settings";
 
+interface CatalogPriceListRow {
+  product_key: "menu_pass" | "subscription.home_chef" | "subscription.pro_host";
+  cycle: "one_time" | "monthly" | "annual";
+  currency: string;
+  amount_cents: number;
+  provider_price_id: string;
+  active: boolean;
+  updated_at: string;
+}
+
 interface OffersAndPricesTabProps {
   settings: Setting[];
   index: Map<string, Setting>;
@@ -72,6 +82,30 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   const [syncPriceId, setSyncPriceId] = useState("");
   const [syncReason, setSyncReason] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
+
+  // Neutral catalog_prices rows read via sync-catalog list action
+  const [catalogRows, setCatalogRows] = useState<CatalogPriceListRow[]>([]);
+
+  const loadCatalogPrices = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-catalog", {
+        body: {
+          action: "list",
+          provider: "stripe",
+          livemode: false,
+        },
+      });
+      if (!error && Array.isArray(data?.rows)) {
+        setCatalogRows(data.rows as CatalogPriceListRow[]);
+      }
+    } catch {
+      // Keep existing catalog rows on transient read failure
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalogPrices();
+  }, [loadCatalogPrices]);
 
   if (!t) return null;
 
@@ -181,7 +215,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       setSyncPriceDollars("");
       setSyncPriceId("");
       setSyncReason("");
-      await onRefresh();
+      await Promise.all([loadCatalogPrices(), onRefresh()]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sync failed");
     } finally {
@@ -301,12 +335,14 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
               variant="hero"
               size="sm"
               onClick={() => {
+                const defaultRow = catalogRows.find(
+                  (r) =>
+                    r.product_key === "subscription.home_chef" && r.cycle === "monthly" && r.active
+                );
                 setSyncTier("home_chef");
                 setSyncCycle("monthly");
-                setSyncPriceDollars("9.99");
-                setSyncPriceId(
-                  String(index.get("subscription.home_chef.monthly_price_id")?.value ?? "")
-                );
+                setSyncPriceDollars(defaultRow ? (defaultRow.amount_cents / 100).toFixed(2) : "");
+                setSyncPriceId(defaultRow?.provider_price_id ?? "");
                 setSyncReason("");
                 setSyncOpen(true);
               }}
@@ -323,7 +359,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                 <TableHead>{t.tier}</TableHead>
                 <TableHead>{t.cycle}</TableHead>
                 <TableHead>{t.currentPrice}</TableHead>
-                <TableHead>Stripe Price ID</TableHead>
+                <TableHead>{t.providerPriceId}</TableHead>
                 <TableHead className="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -334,43 +370,43 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                   tierLabel: t.home_chef,
                   cycle: "monthly" as const,
                   cycleLabel: t.monthly,
-                  centsKey: "subscription.home_chef.monthly_price_cents",
-                  idKey: "subscription.home_chef.monthly_price_id",
+                  productKey: "subscription.home_chef" as const,
                 },
                 {
                   tier: "home_chef" as const,
                   tierLabel: t.home_chef,
                   cycle: "annual" as const,
                   cycleLabel: t.annual,
-                  centsKey: "subscription.home_chef.annual_price_cents",
-                  idKey: "subscription.home_chef.annual_price_id",
+                  productKey: "subscription.home_chef" as const,
                 },
                 {
                   tier: "pro_host" as const,
                   tierLabel: t.pro_host,
                   cycle: "monthly" as const,
                   cycleLabel: t.monthly,
-                  centsKey: "subscription.pro_host.monthly_price_cents",
-                  idKey: "subscription.pro_host.monthly_price_id",
+                  productKey: "subscription.pro_host" as const,
                 },
                 {
                   tier: "pro_host" as const,
                   tierLabel: t.pro_host,
                   cycle: "annual" as const,
                   cycleLabel: t.annual,
-                  centsKey: "subscription.pro_host.annual_price_cents",
-                  idKey: "subscription.pro_host.annual_price_id",
+                  productKey: "subscription.pro_host" as const,
                 },
               ].map((row) => {
-                const cents = Number(index.get(row.centsKey)?.value ?? 0);
-                const priceId = String(index.get(row.idKey)?.value ?? "—");
+                const activeRow = catalogRows.find(
+                  (r) => r.product_key === row.productKey && r.cycle === row.cycle && r.active
+                );
+                const cents = activeRow?.amount_cents ?? 0;
+                const currency = activeRow?.currency ?? "USD";
+                const priceId = activeRow?.provider_price_id ?? "—";
 
                 return (
-                  <TableRow key={row.centsKey}>
+                  <TableRow key={`${row.productKey}.${row.cycle}`}>
                     <TableCell className="font-medium">{row.tierLabel}</TableCell>
                     <TableCell>{row.cycleLabel}</TableCell>
                     <TableCell className="font-mono text-charcoal">
-                      ${(cents / 100).toFixed(2)} USD
+                      ${(cents / 100).toFixed(2)} {currency}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {priceId}
@@ -390,6 +426,76 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
                       >
                         {t.changePrice}
                       </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* 4. Legacy app_settings subscription price keys (read-only; unused by checkout) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-serif">{t.legacySettingsPrices}</CardTitle>
+              <CardDescription>{t.legacyNotUsedForCheckout}</CardDescription>
+            </div>
+            <Badge variant="secondary">{t.legacyNotUsedForCheckout}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.tier}</TableHead>
+                <TableHead>{t.cycle}</TableHead>
+                <TableHead>{t.currentPrice}</TableHead>
+                <TableHead>{t.providerPriceId}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {[
+                {
+                  tierLabel: t.home_chef,
+                  cycleLabel: t.monthly,
+                  centsKey: "subscription.home_chef.monthly_price_cents",
+                  idKey: "subscription.home_chef.monthly_price_id",
+                },
+                {
+                  tierLabel: t.home_chef,
+                  cycleLabel: t.annual,
+                  centsKey: "subscription.home_chef.annual_price_cents",
+                  idKey: "subscription.home_chef.annual_price_id",
+                },
+                {
+                  tierLabel: t.pro_host,
+                  cycleLabel: t.monthly,
+                  centsKey: "subscription.pro_host.monthly_price_cents",
+                  idKey: "subscription.pro_host.monthly_price_id",
+                },
+                {
+                  tierLabel: t.pro_host,
+                  cycleLabel: t.annual,
+                  centsKey: "subscription.pro_host.annual_price_cents",
+                  idKey: "subscription.pro_host.annual_price_id",
+                },
+              ].map((row) => {
+                const cents = Number(index.get(row.centsKey)?.value ?? 0);
+                const legacyPriceId = String(index.get(row.idKey)?.value ?? "—");
+                return (
+                  <TableRow key={row.centsKey}>
+                    <TableCell className="font-medium text-muted-foreground">
+                      {row.tierLabel}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.cycleLabel}</TableCell>
+                    <TableCell className="font-mono text-muted-foreground">
+                      ${(cents / 100).toFixed(2)} USD
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {legacyPriceId}
                     </TableCell>
                   </TableRow>
                 );

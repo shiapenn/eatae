@@ -163,12 +163,26 @@ export async function upsertCatalogEntriesWithSwap(
   return rows.length;
 }
 
+export interface CatalogPriceListItem {
+  product_key: CatalogProductKey;
+  cycle: CatalogCycle;
+  currency: string;
+  amount_cents: number;
+  provider_price_id: string;
+  active: boolean;
+  updated_at: string;
+}
+
 export interface SyncCatalogDeps {
   authenticateAdmin: (
     req: Request
   ) => Promise<
     { status: "ok"; userId: string } | { status: "unauthenticated" } | { status: "forbidden" }
   >;
+  listCatalogEntries?: (params: {
+    provider: string;
+    livemode: boolean;
+  }) => Promise<CatalogPriceListItem[]>;
   upsertCatalogEntries: (params: {
     provider: string;
     livemode: boolean;
@@ -309,17 +323,44 @@ export async function handleSyncCatalog(req: Request, deps: SyncCatalogDeps): Pr
       corsHeaders
     );
   }
-  if (provider === "paddle") {
-    return jsonResponse(
-      400,
-      { code: "paddle_validation_not_available", version: SYNC_CATALOG_VERSION },
-      corsHeaders
-    );
-  }
   if (typeof body.livemode !== "boolean") {
     return jsonResponse(
       400,
       { code: "invalid_livemode", version: SYNC_CATALOG_VERSION },
+      corsHeaders
+    );
+  }
+
+  if (body.action === "list") {
+    if (!deps.listCatalogEntries) {
+      return jsonResponse(
+        503,
+        { code: "catalog_list_unavailable", version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
+    try {
+      const rows = await deps.listCatalogEntries({ provider, livemode: body.livemode });
+      return jsonResponse(
+        200,
+        { ok: true, provider, livemode: body.livemode, rows, version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    } catch {
+      const reference = failureReference("sync-catalog", "list_failed");
+      deps.logger?.error?.("catalog_list_failed", { reference, provider });
+      return jsonResponse(
+        503,
+        { code: "catalog_list_unavailable", reference, version: SYNC_CATALOG_VERSION },
+        corsHeaders
+      );
+    }
+  }
+
+  if (provider === "paddle") {
+    return jsonResponse(
+      400,
+      { code: "paddle_validation_not_available", version: SYNC_CATALOG_VERSION },
       corsHeaders
     );
   }

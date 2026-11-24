@@ -37,6 +37,8 @@ vi.mock("@/hooks/useAdminLanguage", () => ({
     priceDollars: "Price in USD",
     providerPriceId: "Provider Price ID",
     providerPriceIdPlaceholder: "e.g. price_1UXuf9...",
+    legacySettingsPrices: "Legacy App Settings Prices",
+    legacyNotUsedForCheckout: "Legacy, not used for checkout",
     changeReason: "Reason",
     changeReasonRequired: "Reason must be at least 3 characters",
     validPriceRequired: "Valid price required",
@@ -60,14 +62,44 @@ function setNativeInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
+describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () => {
   beforeEach(() => {
     invokeMock.mockReset();
-    invokeMock.mockResolvedValue({ data: { ok: true, synced: 1 }, error: null });
     document.body.innerHTML = "";
   });
 
-  it("requires provider_price_id and invokes sync-catalog with product_key, cycle, provider_price_id, and reason", async () => {
+  it("reads catalog_prices via sync-catalog list, refetches after sync, and renders legacy app_settings read-only", async () => {
+    let currentCatalogRows = [
+      {
+        product_key: "subscription.home_chef",
+        cycle: "monthly",
+        currency: "USD",
+        amount_cents: 999,
+        provider_price_id: "price_catalog_initial_999",
+        active: true,
+        updated_at: "2026-11-24T00:00:00Z",
+      },
+    ];
+    invokeMock.mockImplementation(
+      async (_fn: string, opts?: { body?: Record<string, unknown> }) => {
+        if (opts?.body?.action === "list") {
+          return { data: { ok: true, rows: currentCatalogRows }, error: null };
+        }
+        currentCatalogRows = [
+          {
+            product_key: "subscription.home_chef",
+            cycle: "monthly",
+            currency: "USD",
+            amount_cents: 1199,
+            provider_price_id: "price_test_new_1199",
+            active: true,
+            updated_at: "2026-11-24T01:00:00Z",
+          },
+        ];
+        return { data: { ok: true, synced: 1 }, error: null };
+      }
+    );
+
     const index = new Map([
       ["offers.menu_pass.enabled", { key: "offers.menu_pass.enabled", value: true, version: 1 }],
       [
@@ -86,7 +118,7 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
         "subscription.home_chef.monthly_price_id",
         {
           key: "subscription.home_chef.monthly_price_id",
-          value: "price_1UXuf9FuRDRxvkauLjVfbNB2",
+          value: "price_legacy_app_settings_1",
           version: 1,
         },
       ],
@@ -108,6 +140,13 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
       );
     });
 
+    expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
+      body: { action: "list", provider: "stripe", livemode: false },
+    });
+    expect(container.textContent).toContain("price_catalog_initial_999");
+    expect(container.textContent).toContain("Legacy, not used for checkout");
+    expect(container.textContent).toContain("price_legacy_app_settings_1");
+
     const guidedBtn = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("Guided Sync")
     );
@@ -117,11 +156,16 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
       guidedBtn!.click();
     });
 
+    const priceInput = document.querySelector(
+      'input[placeholder="e.g. 9.99"]'
+    ) as HTMLInputElement | null;
+    expect(priceInput).toBeTruthy();
+
     const priceIdInput = document.querySelector(
       'input[placeholder="e.g. price_1UXuf9..."]'
     ) as HTMLInputElement | null;
     expect(priceIdInput).toBeTruthy();
-    expect(priceIdInput!.value).toBe("price_1UXuf9FuRDRxvkauLjVfbNB2");
+    expect(priceIdInput!.value).toBe("price_catalog_initial_999");
 
     const reasonInput = document.querySelector(
       'input[placeholder="Reason for price update (min 3 chars)"]'
@@ -129,6 +173,7 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
     expect(reasonInput).toBeTruthy();
 
     await act(async () => {
+      setNativeInputValue(priceInput!, "11.99");
       setNativeInputValue(reasonInput!, "Rotate sandbox price");
       setNativeInputValue(priceIdInput!, "");
     });
@@ -140,7 +185,7 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
     expect(confirmBtn!.disabled).toBe(true);
 
     await act(async () => {
-      setNativeInputValue(priceIdInput!, "price_test_new_999");
+      setNativeInputValue(priceIdInput!, "price_test_new_1199");
     });
     expect(confirmBtn!.disabled).toBe(false);
 
@@ -157,14 +202,16 @@ describe("OffersAndPricesTab P3-WP02a sync-catalog neutral payload", () => {
             product_key: "subscription.home_chef",
             cycle: "monthly",
             currency: "USD",
-            amount_cents: 999,
-            provider_price_id: "price_test_new_999",
+            amount_cents: 1199,
+            provider_price_id: "price_test_new_1199",
             active: true,
           },
         ],
         reason: "Rotate sandbox price",
       },
     });
+    expect(container.textContent).toContain("price_test_new_1199");
+    expect(container.textContent).toContain("$11.99 USD");
 
     await act(async () => {
       root.unmount();

@@ -4,6 +4,7 @@ import { unhandledErrorResponse } from "../_shared/failure.ts";
 import {
   handleSyncCatalog,
   upsertCatalogEntriesWithSwap,
+  type CatalogPriceListItem,
   type CatalogSwapStore,
   type ExistingCatalogPriceSlot,
   type SyncCatalogDeps,
@@ -83,6 +84,17 @@ const deps: SyncCatalogDeps = {
     if (roleError || !roleRow) return { status: "forbidden" };
 
     return { status: "ok", userId: data.user.id };
+  },
+  listCatalogEntries: async ({ provider, livemode }) => {
+    const { data, error } = await serviceClient
+      .from("catalog_prices")
+      .select("product_key, cycle, currency, amount_cents, provider_price_id, active, updated_at")
+      .eq("provider", provider)
+      .eq("livemode", livemode)
+      .order("product_key", { ascending: true })
+      .order("cycle", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CatalogPriceListItem[];
   },
   upsertCatalogEntries: ({ provider, livemode, entries }) =>
     upsertCatalogEntriesWithSwap(catalogStore, { provider, livemode, entries }),

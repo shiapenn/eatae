@@ -122,6 +122,8 @@
   "priceDollars": "价格 (美元)",
   "providerPriceId": "支付渠道价格 ID",
   "providerPriceIdPlaceholder": "例如 price_1UXuf9...",
+  "legacySettingsPrices": "旧版应用设置价格",
+  "legacyNotUsedForCheckout": "旧版配置，不用于结账",
   "saveChanges": "保存修改",
   "overrideSubscribers": "覆盖活跃订阅者保护限制",
   "overrideSubscribersNote": "当前存在活跃订阅者。勾选此项以确认停用订阅方案。",

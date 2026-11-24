@@ -509,3 +509,78 @@ Deno.test(
     assertEquals(infoLogs[0].meta?.actorUserId, "admin-1");
   }
 );
+
+Deno.test("sync-catalog (P3-WP02a2 list): non-admin returns 403", async () => {
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({ action: "list", provider: "stripe", livemode: false }),
+  });
+  const res = await handleSyncCatalog(
+    req,
+    makeDeps({
+      authenticateAdmin: async () => ({ status: "forbidden" }),
+      listCatalogEntries: async () => [],
+    })
+  );
+  assertEquals(res.status, 403);
+});
+
+Deno.test("sync-catalog (P3-WP02a2 list): returns catalog_prices rows for admin", async () => {
+  const sampleRows = [
+    {
+      product_key: "subscription.home_chef" as const,
+      cycle: "monthly" as const,
+      currency: "USD",
+      amount_cents: 999,
+      provider_price_id: "price_list_hc_m",
+      active: true,
+      updated_at: "2026-11-24T00:00:00Z",
+    },
+    {
+      product_key: "subscription.pro_host" as const,
+      cycle: "annual" as const,
+      currency: "USD",
+      amount_cents: 19900,
+      provider_price_id: "price_list_ph_a",
+      active: true,
+      updated_at: "2026-11-24T00:00:00Z",
+    },
+  ];
+  let capturedParams: { provider: string; livemode: boolean } | null = null;
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({ action: "list", provider: "stripe", livemode: false }),
+  });
+  const res = await handleSyncCatalog(
+    req,
+    makeDeps({
+      listCatalogEntries: async (params) => {
+        capturedParams = params;
+        return sampleRows;
+      },
+    })
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ok, true);
+  assertEquals(body.provider, "stripe");
+  assertEquals(body.livemode, false);
+  assertEquals(body.rows, sampleRows);
+  assertEquals(capturedParams, { provider: "stripe", livemode: false });
+});
+
+Deno.test("sync-catalog (P3-WP02a2 list): invalid provider returns 400", async () => {
+  const req = new Request("https://eatae.test/sync-catalog", {
+    method: "POST",
+    body: JSON.stringify({ action: "list", provider: "unknown_psp", livemode: false }),
+  });
+  const res = await handleSyncCatalog(
+    req,
+    makeDeps({
+      listCatalogEntries: async () => [],
+    })
+  );
+  assertEquals(res.status, 400);
+  const body = await res.json();
+  assertEquals(body.code, "invalid_provider");
+});
