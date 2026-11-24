@@ -1062,3 +1062,136 @@ Deno.test(
     assertEquals(ingestCalled, false);
   }
 );
+
+Deno.test(
+  "P3-WP01b Paddle handler happy path: signed subscription-created-01 -> 200 processed",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const subCreatedFixture = (
+      await import("../../../../docs/contracts/fixtures/paddle/subscription-created-01.json", {
+        with: { type: "json" },
+      })
+    ).default;
+    const secret = "pdl_ntfset_test_happy";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const allowlistedUserId = "a0000000-0000-4000-8000-000000000001";
+    const payload = {
+      ...subCreatedFixture,
+      data: {
+        ...subCreatedFixture.data,
+        custom_data: { user_id: allowlistedUserId },
+      },
+    };
+    const body = JSON.stringify(payload);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    let appliedId = "";
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: (uid) => uid === allowlistedUserId,
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt_row_paddle_sub_1",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      applyEvent: async (id) => {
+        appliedId = id;
+        return [];
+      },
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${ts};h1=${sig}`,
+      },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.ok, true);
+    assertEquals(json.results[0].status, "processed");
+    assertEquals(json.results[0].eventId, "evt_row_paddle_sub_1");
+    assertEquals(appliedId, "evt_row_paddle_sub_1");
+  }
+);
+
+Deno.test(
+  "P3-WP01b Paddle handler unknown event: signed customer-created-01 -> 200 ignored_unknown",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const customerCreatedFixture = (
+      await import("../../../../docs/contracts/fixtures/paddle/customer-created-01.json", {
+        with: { type: "json" },
+      })
+    ).default;
+    const secret = "pdl_ntfset_test_unknown";
+    const adapter = new PaddlePaymentAdapter({ webhookSecret: secret, livemode: false });
+    const body = JSON.stringify(customerCreatedFixture);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = await computePaddleSignatureHex(body, ts, secret);
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: () => false,
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt_row_paddle_cust_1",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      applyEvent: async () => [],
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${ts};h1=${sig}`,
+      },
+      body,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.ok, true);
+    assertEquals(json.results[0].status, "ignored_unknown");
+    assertEquals(json.results[0].eventId, "evt_row_paddle_cust_1");
+  }
+);
+
+Deno.test(
+  "P3-WP01b Paddle handler bad signature: invalid Paddle-Signature -> 400 invalid_signature",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const subCreatedFixture = (
+      await import("../../../../docs/contracts/fixtures/paddle/subscription-created-01.json", {
+        with: { type: "json" },
+      })
+    ).default;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: "pdl_ntfset_test_badsig",
+      livemode: false,
+    });
+    const { deps } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+    });
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${Math.floor(Date.now() / 1000)};h1=${"0".repeat(64)}`,
+      },
+      body: JSON.stringify(subCreatedFixture),
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 400);
+    const json = await res.json();
+    assertEquals(json.error, "invalid_signature");
+  }
+);
