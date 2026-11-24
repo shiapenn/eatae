@@ -15,6 +15,13 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
+vi.mock("@/i18n/LanguageContext", () => ({
+  useLanguage: () => ({
+    language: "en",
+    t: { common: { close: "Close" } },
+  }),
+}));
+
 vi.mock("@/hooks/useAdminLanguage", () => ({
   useAdminLanguage: () => ({
     guidedSync: "Guided Sync",
