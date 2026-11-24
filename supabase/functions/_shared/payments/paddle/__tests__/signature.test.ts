@@ -150,3 +150,23 @@ Deno.test("Paddle signature - Supports Uint8Array raw body bytes directly", asyn
 
   assertEquals(result.ok, true);
 });
+
+Deno.test(
+  "Paddle signature (PK3.6 KAT) - accepts independent openssl dgst -sha256 -hmac vector",
+  async () => {
+    const ts = 1730800000;
+    const rawBody = '{"event_id":"evt_01kat","event_type":"customer.created"}';
+    const fakeSecret = "pdl_ntfset_01kat_fake_secret_value";
+    // Computed independently via:
+    // printf '1730800000:{"event_id":"evt_01kat","event_type":"customer.created"}' | openssl dgst -sha256 -hmac 'pdl_ntfset_01kat_fake_secret_value'
+    const opensslH1 = "5dfa15851dfde305eb4d433495b427a8d6bf7b9e7aff0993ef1ad792678cf190";
+    const header = `ts=${ts};h1=${opensslH1}`;
+
+    const result = await verifyPaddleWebhookSignature(rawBody, header, fakeSecret, {
+      nowSeconds: ts,
+    });
+
+    assertEquals(result.ok, true);
+    assertEquals(result.timestamp, ts);
+  }
+);
