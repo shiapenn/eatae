@@ -118,7 +118,17 @@ describe("PaddleCheckout (P3-WP03)", () => {
 
     expect(setEnv).toHaveBeenCalledWith("sandbox");
     expect(initMock).toHaveBeenCalledTimes(1);
-    expect(initMock).toHaveBeenCalledWith(expect.objectContaining({ token: FAKE_CLIENT_TOKEN }));
+    expect(initMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: FAKE_CLIENT_TOKEN,
+        checkout: {
+          settings: {
+            allowQuantity: false,
+            allowLogout: false,
+          },
+        },
+      })
+    );
     expect(openMock).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -178,7 +188,13 @@ describe("PaddleCheckout (P3-WP03)", () => {
       vi.advanceTimersByTime(1);
     });
     expect(openMock).toHaveBeenCalledTimes(1);
-    expect(openMock).toHaveBeenCalledWith({ transactionId: "txn_01fallback123" });
+    expect(openMock).toHaveBeenCalledWith({
+      transactionId: "txn_01fallback123",
+      settings: {
+        allowQuantity: false,
+        allowLogout: false,
+      },
+    });
 
     await act(async () => {
       vi.advanceTimersByTime(5000);

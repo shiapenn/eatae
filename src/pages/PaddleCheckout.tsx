@@ -7,6 +7,7 @@ import { Notification } from "@/components/ui/alert";
 import { PADDLE_CLIENT_ENV, PADDLE_CLIENT_TOKEN } from "@/config/paddle";
 import {
   PADDLE_AUTO_OPEN_FALLBACK_MS,
+  PADDLE_OVERLAY_CHECKOUT_SETTINGS,
   buildPaddleReturnUrl,
   ensurePaddleInitialized,
   isValidPaddleTransactionId,
@@ -52,7 +53,11 @@ export default function PaddleCheckout() {
         if (cancelled) return;
         detachListener = ensurePaddleInitialized(
           paddle,
-          { environment: PADDLE_CLIENT_ENV, token: PADDLE_CLIENT_TOKEN },
+          {
+            environment: PADDLE_CLIENT_ENV,
+            token: PADDLE_CLIENT_TOKEN,
+            checkoutSettings: PADDLE_OVERLAY_CHECKOUT_SETTINGS,
+          },
           (event) => {
             if (cancelled) return;
             if (event?.name === "checkout.loaded") {
@@ -80,7 +85,10 @@ export default function PaddleCheckout() {
           fallbackTimer = null;
           if (!cancelled && !checkoutLoaded && !fallbackOpened) {
             fallbackOpened = true;
-            paddle.Checkout.open({ transactionId: validTxnId });
+            paddle.Checkout.open({
+              transactionId: validTxnId,
+              settings: { ...PADDLE_OVERLAY_CHECKOUT_SETTINGS },
+            });
           }
         }, PADDLE_AUTO_OPEN_FALLBACK_MS);
       })
