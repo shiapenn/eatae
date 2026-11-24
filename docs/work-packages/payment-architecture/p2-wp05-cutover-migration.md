@@ -22,7 +22,7 @@ Switch the database readers to the neutral tables in one migration, with a one-a
 
 - [ ] Replace `get_effective_limits`, `consume_usage_quota_for`, `refund_eligibility_for` and the new payment expiry function (`expire_stale_pending_payments`) to read neutral tables.
 - [ ] **Legacy expiry cron neutralization (Spike D / P0-WP06 Q2 rule):** Because `cron.unschedule` inside a migration is `unverified`, the cutover migration replaces `public.expire_stale_pending_purchases()` with a safe no-op function body (`RETURN 0;`) so the legacy `pg_cron` job (`expire-stale-pending-purchases`) is harmless immediately upon migration apply. Unscheduling the legacy job via `SELECT cron.unschedule('expire-stale-pending-purchases')` is then performed as an optional post-cutover cleanup via Lovable's `run_sql` tool and verified afterwards.
-- [ ] Schedule retry (`retry_failed_payment_events`) and purge (`purge_payment_event_payloads`) cron jobs via the verified cron mechanism (or `run_sql` if required by platform rules).
+- [ ] Schedule retry (`retry_failed_payment_events`) and purge (`purge_payment_event_payloads`) cron jobs via the verified cron mechanism (or `run_sql` if required by platform rules). _(Note: hosted cron is being verified by the owner via a read-only query.)_
 - [ ] Ship `rollback.sql` in the pull request with the exact previous bodies of every replaced function (copied from the deployed definitions, including `expire_stale_pending_purchases()`) and the re-schedule statement.
 - [ ] Post-window smoke checklist in Stripe test mode: one Menu Pass purchase, one subscription purchase, one refund — each verified in `payments` and `entitlements`.
 
