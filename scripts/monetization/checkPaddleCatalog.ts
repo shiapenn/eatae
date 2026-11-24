@@ -26,6 +26,7 @@ interface RemotePrice {
   status: string;
   unit_price: { amount: string; currency_code: string };
   billing_cycle: { interval: string; frequency: number } | null;
+  quantity?: { minimum?: number; maximum?: number } | null;
   tax_mode?: string | null;
 }
 
@@ -133,11 +134,20 @@ async function main() {
     if (entry.provider_product_id && price.product_id !== entry.provider_product_id) {
       issues.push(`product_id=${price.product_id}!=${entry.provider_product_id}`);
     }
+    const qtyLabel =
+      price.quantity &&
+      typeof price.quantity.minimum === "number" &&
+      typeof price.quantity.maximum === "number"
+        ? `${price.quantity.minimum}..${price.quantity.maximum}`
+        : "null";
+    if (price.quantity?.minimum !== 1 || price.quantity?.maximum !== 1) {
+      issues.push(`quantity=${qtyLabel}!=1..1`);
+    }
 
     const verdict = issues.length === 0 ? "PASS" : `MISMATCH(${issues.join(",")})`;
     if (issues.length > 0) failures++;
     console.log(
-      `${price.id} | ${price.status} | ${price.unit_price.amount} | ${price.unit_price.currency_code} | ${mappedCycle} | ${price.product_id} | ${price.tax_mode ?? "null"} | ${verdict}`
+      `${price.id} | ${price.status} | ${price.unit_price.amount} | ${price.unit_price.currency_code} | ${mappedCycle} | ${price.product_id} | qty=${qtyLabel} | ${price.tax_mode ?? "null"} | ${verdict}`
     );
   }
 

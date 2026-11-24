@@ -180,7 +180,13 @@ export interface CatalogPriceListItem {
 export interface PaddlePriceMismatch {
   provider_price_id: string;
   field:
-    "provider_price_id" | "status" | "currency" | "amount_cents" | "cycle" | "provider_product_id";
+    | "provider_price_id"
+    | "status"
+    | "currency"
+    | "amount_cents"
+    | "cycle"
+    | "provider_product_id"
+    | "quantity_maximum";
   expected: string;
   actual: string;
 }
@@ -238,6 +244,16 @@ export function validatePaddleCatalogEntry(
       field: "provider_product_id",
       expected: entry.providerProductId,
       actual: remote.product_id,
+    });
+  }
+  if (!remote.quantity || remote.quantity.minimum !== 1 || remote.quantity.maximum !== 1) {
+    mismatches.push({
+      provider_price_id: entry.providerPriceId,
+      field: "quantity_maximum",
+      expected: "1..1",
+      actual: remote.quantity
+        ? `${remote.quantity.minimum}..${remote.quantity.maximum}`
+        : "missing",
     });
   }
   return mismatches;
