@@ -76,15 +76,15 @@ Before any captured payload is staged or committed to the repository, replace ev
 ## Tasks
 
 - [x] Document the capture procedure, required event matrix, scrubbing rules, and storage path (`docs/contracts/fixtures/paddle/`) in this WP and the owner guide without deploying anything.
-- [ ] Owner registers the sandbox notification destination in Paddle pointing at the deployed Spike A endpoint (`https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle`, subscribing to all events).
-- [ ] Owner executes the required lifecycle scenarios (Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13 = 12 required payloads) and copies raw JSON payloads from Paddle's Event Log.
-- [ ] Antigravity removes personal data and secrets (emails, names, addresses, IPs), keeps IDs consistent, and commits the scrubbed fixtures to `docs/contracts/fixtures/paddle/<fixture-name>.json` with a README mapping.
-- [ ] Verify each fixture passes P0-WP04 signature verification with a re-signed test secret.
+- [ ] Owner registers the sandbox notification destination in Paddle pointing at the deployed Spike A endpoint (`https://<project-ref>.supabase.co/functions/v1/payment-webhook/paddle-sandbox`, subscribing to all events).
+- [x] Owner executes the required lifecycle scenarios (Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13 = 12 required payloads) and copies raw JSON payloads from Paddle's Event Log.
+- [x] Antigravity removes personal data and secrets (emails, names, addresses, IPs), keeps IDs consistent, and commits the scrubbed fixtures to `docs/contracts/fixtures/paddle/<fixture-name>.json` with a README mapping.
+- [x] Verify each fixture passes P0-WP04 signature verification with a re-signed test secret.
 
 ## Exit gate
 
-- [ ] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (12 required captured across Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13; deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
-- [ ] Scrub check (no emails, names, addresses, IPs or secrets) passes
+- [x] At least 10 scrubbed fixtures committed under `docs/contracts/fixtures/paddle/` (12 required captured across Scenarios 1, 2, 3a, 3b, 3c, 5, 6, 7, 8, 10a, 10b, 13; deferred: deadline is before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02, WP04–WP06)
+- [x] Scrub check (no emails, names, addresses, IPs or secrets) passes
 
 ## Manual Lovable actions
 
@@ -99,3 +99,29 @@ Before any captured payload is staged or committed to the repository, replace ev
 ## Completion
 
 Execution report: docs/execution-reports/YYYY-MM-DD-payment-architecture-p0-wp05.md
+
+## Committed Fixture Coverage (12 Required Scenarios)
+
+| Scenario | Event Type                                | Fixture File                                                                                  | Committed |
+| -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- | --------- |
+| 1        | `transaction.completed`                   | `transaction-completed-menu-pass-01.json`                                                     | yes       |
+| 2        | `transaction.payment_failed`              | `transaction-payment-failed-01.json`                                                          | yes       |
+| 3a       | `transaction.completed`                   | `transaction-completed-subscription-01.json`                                                  | yes       |
+| 3b       | `subscription.created`                    | `subscription-created-01.json`                                                                | yes       |
+| 3c       | `subscription.activated`                  | `subscription-activated-01.json`                                                              | yes       |
+| 5        | `subscription.updated`                    | `subscription-updated-upgrade-01.json`                                                        | yes       |
+| 6        | `subscription.updated`                    | `subscription-updated-cycle-change-01.json`                                                   | yes       |
+| 7        | `subscription.updated (scheduled cancel)` | `subscription-cancel-scheduled-01.json`                                                       | yes       |
+| 8        | `subscription.updated (resumed)`          | `subscription-resumed-01.json`                                                                | yes       |
+| 10a      | `adjustment.created / adjustment.updated` | `adjustment-refund-menu-pass-01.json` (+ `adjustment-refund-menu-pass-updated-01.json`)       | yes       |
+| 10b      | `adjustment.created / adjustment.updated` | `adjustment-refund-subscription-01.json` (+ `adjustment-refund-subscription-updated-01.json`) | yes       |
+| 13       | `subscription.canceled`                   | `subscription-canceled-01.json`                                                               | yes       |
+
+Additional committed bonus fixtures (4): `transaction-completed-subscription-upgrade-01.json`, `transaction-completed-subscription-cycle-change-01.json`, `customer-created-01.json`, `transaction-updated-01.json` (18 JSON files total).
+
+### Scenarios Without a Committed Fixture (Optional / Unverified)
+
+- **Scenario 4:** Subscription renewal (`transaction.completed` with `origin = "subscription_recurring"` / `subscription.updated` renewal).
+- **Scenario 9:** Renewal payment failure / delinquency (`subscription.past_due`).
+- **Scenario 11:** Chargeback / dispute adjustments (`adjustment.created` / `adjustment.updated` for `chargeback`, `chargeback_warning`, `chargeback_reverse`).
+- **Scenario 12:** Annual-to-monthly billing cycle change (`subscription.updated`).
