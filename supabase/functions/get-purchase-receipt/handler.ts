@@ -1,9 +1,9 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
-import type { PaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { PaddleHttpError, type PaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import type { StripeApiClient } from "../_shared/payments/stripe/client.ts";
 
-export const GET_PURCHASE_RECEIPT_VERSION = "p3-wp02g-v1";
+export const GET_PURCHASE_RECEIPT_VERSION = "p3-wp02g-v2";
 
 export async function resolvePaddleReceiptUrl(
   client: Pick<PaddleApiClient, "getTransactionInvoiceUrl">,
@@ -199,13 +199,28 @@ export async function handleGetPurchaseReceipt(
     try {
       resolvedUrl = await deps.fetchProviderReceiptUrl(payment);
     } catch (err) {
+      const code =
+        err instanceof Error && err.message === "paddle_secret_unavailable"
+          ? "paddle_not_configured"
+          : err instanceof PaddleHttpError && (err.httpStatus === 401 || err.httpStatus === 403)
+            ? "receipt_forbidden"
+            : payment.provider === "paddle"
+              ? "paddle_api_unavailable"
+              : "receipt_lookup_unavailable";
       const reference = failureReference("get-purchase-receipt", err, {
         stage: "provider_lookup",
+        provider: payment.provider,
+        code,
       });
-      deps.logger?.error("receipt_provider_lookup_failed", { reference, paymentId });
+      deps.logger?.error("receipt_provider_lookup_failed", {
+        reference,
+        paymentId,
+        provider: payment.provider,
+        code,
+      });
       return jsonResponse(
         503,
-        { code: "receipt_lookup_unavailable", reference, version: GET_PURCHASE_RECEIPT_VERSION },
+        { code, reference, version: GET_PURCHASE_RECEIPT_VERSION },
         corsHeaders
       );
     }
@@ -217,9 +232,14 @@ export async function handleGetPurchaseReceipt(
   }
 
   if (!receiptUrl) {
+    const code = payment.provider === "paddle" ? "paddle_invoice_not_found" : "receipt_unavailable";
+    const reference = failureReference("get-purchase-receipt", code, {
+      paymentId,
+      provider: payment.provider,
+    });
     return jsonResponse(
       404,
-      { code: "receipt_unavailable", version: GET_PURCHASE_RECEIPT_VERSION },
+      { code, reference, version: GET_PURCHASE_RECEIPT_VERSION },
       corsHeaders
     );
   }

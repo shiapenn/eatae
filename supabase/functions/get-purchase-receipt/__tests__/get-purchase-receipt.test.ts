@@ -503,13 +503,15 @@ Deno.test(
 );
 
 Deno.test(
-  "get-purchase-receipt (P3-WP02g): Paddle 404 returns 404 receipt_unavailable and 500 returns 503 receipt_lookup_unavailable",
+  "get-purchase-receipt (PW3): distinct sanitized Paddle error codes (paddle_not_configured, paddle_invoice_not_found, receipt_forbidden, paddle_api_unavailable) with reference",
   async () => {
     const notFoundClient = createPaddleApiClient({
       apiKey: "pdl_sdbx_apikey_test",
       livemode: false,
       fetchFn: async () =>
-        new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }),
+        new Response(JSON.stringify({ error: { code: "not_found", detail: "internal detail" } }), {
+          status: 404,
+        }),
     });
     const res404 = await handleGetPurchaseReceipt(
       postJson({ paymentId: PAYMENT_ID }),
@@ -531,7 +533,40 @@ Deno.test(
       })
     );
     assertEquals(res404.status, 404);
-    assertEquals((await res404.json()).code, "receipt_unavailable");
+    const body404 = await res404.json();
+    assertEquals(body404.code, "paddle_invoice_not_found");
+    assertEquals(typeof body404.reference, "string");
+    assertEquals(JSON.stringify(body404).includes("internal detail"), false);
+
+    const forbiddenClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_apikey_test",
+      livemode: false,
+      fetchFn: async () => new Response("forbidden paddle secret detail", { status: 403 }),
+    });
+    const res403 = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "txn_01forbid",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolvePaddleReceiptUrl(forbiddenClient, {
+            sessionId: p.providerSessionId,
+            paymentRef: p.providerPaymentRef,
+          }),
+      })
+    );
+    assertEquals(res403.status, 503);
+    const body403 = await res403.json();
+    assertEquals(body403.code, "receipt_forbidden");
+    assertEquals(typeof body403.reference, "string");
+    assertEquals(JSON.stringify(body403).includes("pdl_sdbx"), false);
 
     const errorClient = createPaddleApiClient({
       apiKey: "pdl_sdbx_apikey_test",
@@ -558,6 +593,30 @@ Deno.test(
       })
     );
     assertEquals(res503.status, 503);
-    assertEquals((await res503.json()).code, "receipt_lookup_unavailable");
+    const body503 = await res503.json();
+    assertEquals(body503.code, "paddle_api_unavailable");
+    assertEquals(typeof body503.reference, "string");
+
+    const resNoKey = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "txn_01nokey",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: async () => {
+          throw new Error("paddle_secret_unavailable");
+        },
+      })
+    );
+    assertEquals(resNoKey.status, 503);
+    const bodyNoKey = await resNoKey.json();
+    assertEquals(bodyNoKey.code, "paddle_not_configured");
+    assertEquals(typeof bodyNoKey.reference, "string");
   }
 );

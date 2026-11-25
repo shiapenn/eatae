@@ -78,6 +78,15 @@ export class PaddleNotFoundError extends ProviderLookupError {
   }
 }
 
+export class PaddleHttpError extends ProviderLookupError {
+  readonly httpStatus: number;
+  constructor(httpStatus: number) {
+    super(`Paddle API returned HTTP ${httpStatus}`);
+    this.name = "PaddleHttpError";
+    this.httpStatus = httpStatus;
+  }
+}
+
 export class PaddlePriceNotFoundError extends Error {
   readonly priceId: string;
   constructor(priceId: string) {
@@ -520,7 +529,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         return null;
       }
       if (!res.ok) {
-        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+        throw new PaddleHttpError(res.status);
       }
       const payload = await parseJsonObject(res);
       const d =

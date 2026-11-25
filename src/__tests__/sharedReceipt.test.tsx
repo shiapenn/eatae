@@ -7,6 +7,7 @@ import zh from "@/i18n/locales/zh.json";
 import { ReceiptButton } from "@/components/ReceiptButton";
 import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
 import { createReceiptCache, RECEIPT_CACHE_TTL_MS } from "@/lib/purchaseReceiptCache";
+import { toast } from "sonner";
 const state = vi.hoisted(() => ({ language: "en", invoke: vi.fn() }));
 vi.mock("@/i18n/LanguageContext", () => ({
   useLanguage: () => ({ t: state.language === "zh" ? zh : en }),
@@ -74,5 +75,24 @@ describe("one shared receipt control", () => {
     expect(cache.get("purchase-1")).toBe("https://paddle-invoice.example/pdf/1");
     now += 1;
     expect(cache.get("purchase-1")).toBeUndefined();
+  });
+  it("PW3: receipt failure toast includes Ref: reference from service error", async () => {
+    state.language = "en";
+    vi.mocked(toast.error).mockClear();
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    state.invoke.mockResolvedValue({
+      data: { code: "paddle_invoice_not_found", reference: "ABCD1234EF" },
+      error: { message: "non-2xx" },
+    });
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(createElement(PurchaseReceiptLink, { purchaseId: "purchase-err" }))
+    );
+    await act(async () => host.querySelector("button")?.click());
+    expect(tab.close).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(`${en.purchasedMenus.receiptFailed} Ref: ABCD1234EF`);
+    await act(async () => root.unmount());
   });
 });
