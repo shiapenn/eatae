@@ -31,6 +31,63 @@ Run the 23-scenario matrix in Paddle sandbox.
   - **Root cause (display-only):** `useSubscriptionRefunds.ts` (`src/hooks/useSubscriptionRefunds.ts:44-90`) joins `payments` by `provider_subscription_id` to the mutable `billing_subscriptions.tier` and `billing_cycle` columns because `payments` does not snapshot plan tier/cycle at payment time. Amounts (`amount_cents`), refund totals, and entitlements are unaffected.
   - **Proposed P5 fix (medium):** Add nullable snapshot columns (`plan_tier`, `plan_billing_cycle` or `provider_price_id`) to `public.payments` stamped at checkout/webhook ingestion, and read them in `useSubscriptionRefunds.ts` with fallback to `billing_subscriptions` for legacy rows.
 
+### Owner Sandbox Test Program — Stages E–H
+
+- [ ] **Stage E — Apply Migration `0049` & Deploy Functions + Frontend:**
+  - Apply `drizzle/migrations/0049_payment_refunds_accounting.sql` via Lovable (see PT3 runbook prompt below).
+  - Deploy `manage-subscription`, `get-purchase-receipt` (after PR `#119` merges), and publish frontend via Lovable.
+- [ ] **Stage F — In-App Manage & Receipts Verification:**
+  - On the active Home Chef monthly subscription (second subscription bought after cancel), test in-app upgrade (Home Chef -> Pro Host), blocked downgrade (`409 paddle_downgrade_unsupported` with gentle `en`/`zh` copy), scheduled cancel (`period_end`), resume, payment-method update link (`management_urls.update_payment_method`), and Receipt button (opens short-lived Paddle PDF, 5-min client cache, `payments.receipt_url` remains `NULL`).
+- [ ] **Stage G — Partial Refund Tests (v1 Revoke Warning):**
+  - Issue two partial refunds on a sandbox Menu Pass.
+  - **v1 revoke warning:** any `payment.refunded` (including the first partial refund) immediately sets `payments.status = 'refunded'` and revokes the linked `entitlements` row (`revoked_reason = 'refund'`). Verify `public.payment_refunds` records 2 distinct `adj_...` rows and `payments.refunded_amount_cents` equals their exact sum with no double-counting on redelivery.
+- [ ] **Stage H — Declined Card & Renewal / `past_due` Tests:**
+  - **Declined card at checkout:** use Paddle sandbox test card `4000 0000 0000 0002` -> verify inline decline in overlay, no `transaction.completed`, zero entitlements granted.
+  - **Renewal / `past_due`:** use Paddle sandbox test card `4000 0027 6000 3184` (initial charge succeeds, subsequent renewal declines) and advance the billing date via Paddle Sandbox **Edit billing date** -> observe `transaction.payment_failed`, `subscription.past_due`, and `subscription.updated` (`status: "past_due"`).
+
+### Runbook Prompts (Lovable — Never Inside Migrations)
+
+#### 1. PT3 — Apply Migration `0049` (and Rollback)
+
+> Apply `drizzle/migrations/0049_payment_refunds_accounting.sql` to our Supabase database (creates service-only `public.payment_refunds` with RLS and explicit `service_role` privileges, and replaces `public.apply_payment_event`). After applying, run two read-only checks: `SELECT to_regclass('public.payment_refunds');` and `SELECT pg_get_functiondef('public.apply_payment_event(uuid)'::regprocedure) ILIKE '%payment_refunds%';`.
+
+Rollback:
+
+> Re-apply `public.apply_payment_event(uuid)` from `drizzle/migrations/0047_apply_payment_cancel_at.sql`. Optionally run `DROP TABLE IF EXISTS public.payment_refunds;` only if no Paddle refund rows need retention.
+
+#### 2. PU2(d) — Schedule `payment-reconcile` via `pg_cron` (Lovable `run_sql`, Never in a Migration)
+
+1. Store a random 32+ byte secret as Supabase Edge Function secret `PAYMENT_RECONCILE_SECRET` (and deploy `payment-reconcile` after PR `#120` merges).
+2. Run via Lovable `run_sql` (replacing `<PROJECT_REF>` and `<PAYMENT_RECONCILE_SECRET>` directly in the owner prompt, or reading from Vault if stored there; never commit the secret):
+
+```sql
+SELECT cron.unschedule('payment-reconcile-hourly')
+WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'payment-reconcile-hourly');
+
+SELECT cron.schedule(
+  'payment-reconcile-hourly',
+  '17 * * * *',
+  $$
+  SELECT net.http_post(
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer <PAYMENT_RECONCILE_SECRET>'
+    ),
+    body := '{"limit": 50}'::jsonb
+  );
+  $$
+);
+```
+
+Lovable prompt:
+
+> Set Supabase Edge Function secret `PAYMENT_RECONCILE_SECRET` to `<PAYMENT_RECONCILE_SECRET>`, deploy `payment-reconcile`, then run the `cron.schedule('payment-reconcile-hourly', ...)` SQL above via `run_sql` and return the matching `cron.job` row (redacting the Authorization header).
+
+### Known Gap / Backlog (`P3-WP02h` — Do Not Start Yet)
+
+- [ ] **`P3-WP02h` — Lost Renewal Payment Rows Are Not Repaired:** `payment-reconcile` (`P3-WP02f`) repairs stale `pending` payments and drifted `billing_subscriptions` rows, but a completely missed recurring renewal `transaction.completed` webhook has no pre-existing `pending` row in `public.payments` to trigger `getPayment`. Planned approach: list recent completed transactions per active subscription via Paddle `GET /transactions?subscription_id={id}&status=completed` (and Stripe `GET /v1/invoices?subscription={id}&status=paid`) and ingest any missing settled renewal transactions through `ingest_payment_event` + `apply_payment_event`.
+
 ### Read-Only Verification SQL (verified columns from `0036`–`0048`)
 
 ```sql
