@@ -38,7 +38,10 @@ export function PurchaseReceiptLink({ purchaseId }: { purchaseId: string }) {
         });
         if (error || !validReceiptUrl(data?.receipt_url)) {
           const failure = await readServiceFailure(error, data);
-          reference = /^[A-Z0-9-]{8,24}$/.test(failure.reference) ? failure.reference : null;
+          reference =
+            !failure.reference.startsWith("L-") && /^[A-Z0-9-]{8,24}$/.test(failure.reference)
+              ? failure.reference
+              : null;
           throw new Error("receipt_unavailable");
         }
         url = data.receipt_url as string;
