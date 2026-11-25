@@ -74,6 +74,7 @@ export default function AccountBilling() {
   const {
     openCustomerPortal,
     resumeSubscription,
+    cancelSubscription,
     createCheckout,
     checkSubscription,
     stripeStatus,
@@ -132,15 +133,28 @@ export default function AccountBilling() {
   checkRef.current = checkSubscription;
   refreshRef.current = refreshUsage;
   const runPortalPollRef = useRef<(intent: PortalIntent) => void>(() => {});
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     let active = true;
+    const clearPollTimer = () => {
+      if (pollTimerRef.current !== null) {
+        clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
 
     const runPortalPoll = (intent: PortalIntent) => {
+      clearPollTimer();
       const started = Date.now();
       setSyncing(true);
       const poll = async () => {
         if (!active) return;
-        const status = await checkRef.current({ background: true });
+        let status = null;
+        try {
+          status = await checkRef.current({ background: true });
+        } catch {
+          // Swallow transient poll errors; safety timeout ensures spinner always clears.
+        }
         if (!active) return;
         const settled =
           status !== null &&
@@ -152,7 +166,7 @@ export default function AccountBilling() {
           setSyncing(false);
           return;
         }
-        setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
+        pollTimerRef.current = setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
       };
       void poll();
     };
@@ -169,8 +183,20 @@ export default function AccountBilling() {
 
     return () => {
       active = false;
+      clearPollTimer();
     };
   }, [navigate]);
+
+  // Safety timeout: "Updating your subscription..." spinner must never stay stuck indefinitely.
+  useEffect(() => {
+    if (!syncing) return;
+    const timer = setTimeout(() => {
+      void Promise.all([checkRef.current({ background: true }), refreshRef.current()]).finally(() =>
+        setSyncing(false)
+      );
+    }, PORTAL_SYNC_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [syncing]);
 
   useFocusVisibilityRefetch(() => {
     const pendingIntent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
@@ -185,8 +211,36 @@ export default function AccountBilling() {
   const handleCancelSubscription = async () => {
     const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
     setShowCancelModal(false);
-    // Never open a cancel portal for a subscription whose cancellation is already scheduled.
+    // Never cancel a subscription whose cancellation is already scheduled.
     if (display.state !== "renewing" && display.state !== "past_due") return;
+
+    // Paddle: cancel directly server-side (period_end) after in-app confirmation — never redirect to hosted portal.
+    if (stripeStatus?.provider === "paddle") {
+      setSyncing(true);
+      try {
+        const result = await cancelSubscription();
+        if (!result.ok) {
+          await Promise.all([checkSubscription({ background: true }), refreshUsage()]);
+          return;
+        }
+        const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
+        while (Date.now() < deadline) {
+          const status = await checkSubscription({ background: true });
+          if (
+            status &&
+            (status.state === "cancel_scheduled" || status.state === "ended" || !status.subscribed)
+          ) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+        }
+        await refreshUsage();
+      } finally {
+        setSyncing(false);
+      }
+      return;
+    }
+
     markPortal("cancel");
     const result = await openCustomerPortal(window.location.origin + "/account/billing", {
       flowType: "subscription_cancel",
@@ -238,6 +292,10 @@ export default function AccountBilling() {
 
     if (display.state === "cancel_scheduled") return;
     if (tier === "free") {
+      if (stripeStatus?.provider === "paddle") {
+        setShowCancelModal(true);
+        return;
+      }
       markPortal("cancel");
       await openCustomerPortal(window.location.origin + "/account/billing", {
         flowType: "subscription_cancel",
@@ -253,29 +311,38 @@ export default function AccountBilling() {
 
     if (subscriptionId) {
       setSyncing(true);
-      const result = await openCustomerPortal(window.location.origin + "/account/billing", {
-        flowType: "subscription_update",
-        subscriptionId,
-        tier,
-        billingCycle,
-        isIntervalDowngrade,
-      });
-      if (!result.ok) {
+      try {
+        const result = await openCustomerPortal(window.location.origin + "/account/billing", {
+          flowType: "subscription_update",
+          subscriptionId,
+          tier,
+          billingCycle,
+          isIntervalDowngrade,
+        });
+        if (!result.ok) {
+          return;
+        }
+        if (result.scheduled) {
+          await Promise.all([
+            checkSubscription({ background: true }),
+            refreshUsage(),
+            reloadRefunds(),
+          ]);
+          return;
+        }
+        const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
+        while (Date.now() < deadline) {
+          const [status] = await Promise.all([
+            checkSubscription({ background: true }),
+            refreshUsage(),
+            reloadRefunds(),
+          ]);
+          if (status?.tier === tier && status?.billingCycle === billingCycle) break;
+          await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+        }
+      } finally {
         setSyncing(false);
-        return;
       }
-      if (result.scheduled) {
-        await Promise.all([checkSubscription(), refreshUsage(), reloadRefunds()]);
-        setSyncing(false);
-        return;
-      }
-      const deadline = Date.now() + 30_000;
-      while (Date.now() < deadline) {
-        const [status] = await Promise.all([checkSubscription(), refreshUsage(), reloadRefunds()]);
-        if (status?.tier === tier && status?.billingCycle === billingCycle) break;
-        await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
-      }
-      setSyncing(false);
     } else {
       await createCheckout(tier as Exclude<SubscriptionTier, "free">, billingCycle);
     }
