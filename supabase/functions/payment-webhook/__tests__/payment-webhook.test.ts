@@ -98,6 +98,8 @@ function createMockDeps(overrides?: Partial<WebhookHandlerDeps>): {
     executeFollowup: overrides?.executeFollowup,
     getPendingFollowups: overrides?.getPendingFollowups,
     markFollowupsDone: overrides?.markFollowupsDone,
+    markEventFailed: overrides?.markEventFailed,
+    refreshNormalized: overrides?.refreshNormalized,
     logger: {
       info: (msg, meta) => logs.push({ level: "info", msg, meta }),
       warn: (msg, meta) => logs.push({ level: "warn", msg, meta }),
@@ -1613,5 +1615,281 @@ Deno.test(
     const json = await res.json();
     assertEquals(json.error, "config_error");
     assertEquals(json.reason, "adapter_unregistered");
+  }
+);
+
+// ----------------------------------------------------------------------------
+// PY3 (Option A, Paddle only): Park signed valid-JSON validation failures as status=failed, HTTP 200
+// ----------------------------------------------------------------------------
+Deno.test(
+  "PY3 Paddle validation parking (1): signed valid-JSON payload failing adapter validation parks as status=failed with PII-free last_error and returns 200",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const secret = "pdl_ntfset_py3_park_1";
+    const now = 1732540000;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: secret,
+      livemode: false,
+      nowSeconds: now,
+    });
+    const rawPayload = {
+      event_id: "evt_01py3_invalid_currency",
+      event_type: "transaction.completed",
+      occurred_at: "2026-11-25T12:00:00.000Z",
+      data: {
+        id: "txn_01py3_invalid_currency",
+        origin: "web",
+        currency_code: "usd_bad_secret_val",
+        customer_id: "ctm_01py3_secret_cust",
+        customer: {
+          email: "buyer-secret@example.com",
+          name: "Jane Secret Buyer",
+        },
+        custom_data: {
+          user_id: "99999999-8888-4777-8666-555555555555",
+        },
+        details: {
+          totals: {
+            total: "1088",
+            tax: "89",
+            grand_total: "1088",
+          },
+        },
+        items: [{ quantity: 1, price: { id: "pri_01m6jn1q648sj4h0r3shh82ywz" } }],
+      },
+    };
+    const body = JSON.stringify(rawPayload);
+    const sig = await computePaddleSignatureHex(body, now, secret);
+    const failedCalls: Array<{ eventId: string; lastError: string }> = [];
+
+    const { deps, ingested, applied, logs } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt-row-py3-parked-1",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      markEventFailed: async (eventId, lastError) => {
+        failedCalls.push({ eventId, lastError });
+      },
+    });
+
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${now};h1=${sig}`,
+      },
+      body,
+    });
+
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.ok, true);
+    assertEquals(json.results, [
+      {
+        status: "failed",
+        reason: "validation_error",
+        eventId: "evt-row-py3-parked-1",
+      },
+    ]);
+
+    assertEquals(ingested.length, 1);
+    assertEquals(ingested[0].p_provider, "paddle");
+    assertEquals(ingested[0].p_provider_event_id, "evt_01py3_invalid_currency");
+    assertEquals(ingested[0].p_livemode, false);
+    assertEquals(ingested[0].p_raw, rawPayload);
+    assertEquals(ingested[0].p_normalized, {} as unknown as NormalizedPaymentEvent);
+    assertEquals(applied.length, 0);
+    assertEquals(failedCalls, [
+      {
+        eventId: "evt-row-py3-parked-1",
+        lastError: "currency_code:invalid_currency",
+      },
+    ]);
+
+    const logDump = JSON.stringify(logs);
+    assertEquals(logDump.includes("buyer-secret@example.com"), false);
+    assertEquals(logDump.includes("Jane Secret Buyer"), false);
+    assertEquals(logDump.includes("99999999-8888-4777-8666-555555555555"), false);
+    assertEquals(logDump.includes("ctm_01py3_secret_cust"), false);
+    assertEquals(logDump.includes("usd_bad_secret_val"), false);
+    assertEquals(logDump.includes("evt_01py3_invalid_currency"), false);
+  }
+);
+
+Deno.test(
+  "PY3 Paddle validation parking (2): signed invalid JSON body is NOT parked and still returns 500 validation_error",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const secret = "pdl_ntfset_py3_park_2";
+    const now = 1732540000;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: secret,
+      livemode: false,
+      nowSeconds: now,
+    });
+    const invalidJsonBody = "{not-valid-json";
+    const sig = await computePaddleSignatureHex(invalidJsonBody, now, secret);
+    let markFailedCalled = false;
+
+    const { deps, ingested } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      markEventFailed: async () => {
+        markFailedCalled = true;
+      },
+    });
+
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${now};h1=${sig}`,
+      },
+      body: invalidJsonBody,
+    });
+
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    assertEquals(await res.json(), { error: "validation_error" });
+    assertEquals(ingested.length, 0);
+    assertEquals(markFailedCalled, false);
+  }
+);
+
+Deno.test(
+  "PY3 Paddle validation parking (3): signed cross-environment payload failing validation returns 400 environment_mismatch without parking",
+  async () => {
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+    const { computePaddleSignatureHex } =
+      await import("../../_shared/payments/paddle/signature.ts");
+    const secret = "pdl_ntfset_py3_park_3";
+    const now = 1732540000;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: secret,
+      livemode: false,
+      nowSeconds: now,
+    });
+    const body = JSON.stringify({
+      event_id: "evt_01py3_live_mismatch",
+      event_type: "transaction.completed",
+      livemode: true,
+      data: { currency_code: "bad", details: { totals: { total: "100" } } },
+    });
+    const sig = await computePaddleSignatureHex(body, now, secret);
+
+    const { deps, ingested } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? adapter : null),
+      markEventFailed: async () => {},
+    });
+
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "Paddle-Signature": `ts=${now};h1=${sig}`,
+      },
+      body,
+    });
+
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 400);
+    const json = await res.json();
+    assertEquals(json.error, "environment_mismatch");
+    assertEquals(ingested.length, 0);
+  }
+);
+
+Deno.test(
+  "PY3 Paddle validation parking (4): Stripe ValidationError remains 500 validation_error even when markEventFailed is wired",
+  async () => {
+    let markFailedCalled = false;
+    const stripeValidationErrorAdapter = createFakeAdapter({
+      provider: "stripe",
+      verifyAndNormalize: async () => {
+        throw new ValidationError("amountCents must be a non-negative integer", "amountCents");
+      },
+    });
+    const { deps, ingested } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "stripe" && e === "sandbox",
+      getAdapter: (p, e) =>
+        p === "stripe" && e === "sandbox" ? stripeValidationErrorAdapter : null,
+      markEventFailed: async () => {
+        markFailedCalled = true;
+      },
+    });
+
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/stripe-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "evt_stripe_val_err" }),
+    });
+
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    assertEquals(await res.json(), { error: "validation_error" });
+    assertEquals(ingested.length, 0);
+    assertEquals(markFailedCalled, false);
+  }
+);
+
+Deno.test(
+  "PY3 Paddle validation parking (5): parked failed event replayed after adapter fix refreshes normalized payload and re-applies",
+  async () => {
+    const refreshed: Array<{ eventId: string; normalized: NormalizedPaymentEvent }> = [];
+    const paddleFixedAdapter = createFakeAdapter({
+      provider: "paddle",
+      verifyAndNormalize: async () => [
+        {
+          provider: "paddle",
+          providerEventId: "evt_01py3_replayed",
+          type: "checkout.failed",
+          livemode: false,
+          occurredAt: "2026-11-25T12:00:00.000Z",
+          userId: "a0000000-0000-4000-8000-000000000001",
+          payment: {
+            providerSessionId: "txn_01py3_replayed",
+            providerPaymentRef: "txn_01py3_replayed",
+          },
+        },
+      ],
+    });
+
+    const { deps, applied } = createMockDeps({
+      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+      isSandboxUserAllowlisted: (uid) => uid === "a0000000-0000-4000-8000-000000000001",
+      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? paddleFixedAdapter : null),
+      ingestEvent: async () => ({
+        eventId: "evt-row-py3-parked-1",
+        isNew: false,
+        eventStatus: "failed",
+      }),
+      refreshNormalized: async (eventId, normalized) => {
+        refreshed.push({ eventId, normalized });
+      },
+    });
+
+    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event_id: "evt_01py3_replayed" }),
+    });
+
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 200);
+    const json = await res.json();
+    assertEquals(json.results[0].status, "reapplied");
+    assertEquals(refreshed.length, 1);
+    assertEquals(refreshed[0].eventId, "evt-row-py3-parked-1");
+    assertEquals(refreshed[0].normalized.type, "checkout.failed");
+    assertEquals(applied, ["evt-row-py3-parked-1"]);
   }
 );
