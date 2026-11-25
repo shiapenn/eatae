@@ -547,8 +547,23 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
 
     if (eventType === "transaction.payment_failed") {
       const origin = typeof data.origin === "string" ? data.origin : "";
-      if (origin === "subscription_recurring") {
-        // Renewal payment failures are tracked via subscription.past_due / subscription.updated.
+      const subId =
+        typeof data.subscription_id === "string" && data.subscription_id.trim().length > 0
+          ? data.subscription_id.trim()
+          : null;
+      const isCheckoutOrigin = (origin === "api" || origin === "web") && subId === null;
+      if (!isCheckoutOrigin) {
+        // Non-checkout payment failures (renewals, plan updates, subscription charges) are tracked
+        // via subscription.past_due / subscription.updated rather than checkout.failed.
+        this.logger.info("Paddle non-checkout transaction.payment_failed mapped to unknown", {
+          tag: "PADDLE_EVENT_IGNORED",
+          provider: this.provider,
+          livemode,
+          providerEventId,
+          eventType,
+          origin: origin || null,
+          reason: "non_checkout_payment_failed",
+        });
         return {
           provider: this.provider,
           providerEventId,
@@ -557,6 +572,8 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
           occurredAt,
         };
       }
+      const txnId =
+        typeof data.id === "string" && data.id.trim().length > 0 ? data.id.trim() : null;
       const details = (data.details as Record<string, unknown>) ?? {};
       const totals = (details.totals as Record<string, unknown>) ?? {};
       const signedFailedTotal =
@@ -571,7 +588,6 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
         typeof data.currency_code === "string" && data.currency_code.trim().length > 0
           ? validateIsoCurrency(data.currency_code, "currency_code")
           : null;
-      const subId = typeof data.subscription_id === "string" ? data.subscription_id : null;
       const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
 
       return {
@@ -583,9 +599,9 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
         userId,
         providerCustomerId,
         payment: {
-          providerSessionId: typeof data.id === "string" ? data.id : null,
-          providerPaymentRef: typeof data.id === "string" ? data.id : null,
-          providerSubscriptionId: subId,
+          providerSessionId: txnId,
+          providerPaymentRef: txnId,
+          providerSubscriptionId: null,
           amountCents,
           currency,
           menuId,

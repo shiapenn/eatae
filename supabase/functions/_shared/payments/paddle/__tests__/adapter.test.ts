@@ -754,52 +754,103 @@ Deno.test(
 );
 
 Deno.test(
-  "SYNTHETIC PV5 Paddle transaction.payment_failed: origin=api -> checkout.failed, origin=subscription_recurring -> unknown",
+  "SYNTHETIC PY2 Paddle transaction.payment_failed: checkout origins (api, web with subscription_id=null) -> checkout.failed; non-checkout origins/subId -> unknown",
   async () => {
+    const logged: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
     const adapter = new PaddlePaymentAdapter({
       webhookSecret: TEST_WEBHOOK_SECRET,
       livemode: false,
+      logger: {
+        info: (msg, meta) => logged.push({ msg, meta }),
+      },
     });
 
-    const checkoutDeclinePayload = {
-      event_id: "evt_01synthetic_txn_fail_checkout",
+    // 1. Checkout decline with origin="api", status="ready", subscription_id=null (matches declined card 4000...0002 shape)
+    const apiCheckoutDecline = {
+      event_id: "evt_01m89hb5psf32q82xhxes5gfyz",
       event_type: "transaction.payment_failed",
-      occurred_at: "2026-11-25T10:00:00.000Z",
+      occurred_at: "2026-11-25T14:00:00.000Z",
       data: {
-        id: "txn_01synthetic_declined",
+        id: "txn_01synthetic_api_declined",
         customer_id: "ctm_01synthetic",
         origin: "api",
         status: "ready",
+        subscription_id: null,
         currency_code: "USD",
-        details: { totals: { total: "499", tax: "0" } },
+        items: [{ price: { id: "pri_01m6jn6rfrr23dv49zhf8nhvb0" }, quantity: 1 }],
+        payments: [
+          {
+            status: "error",
+            error_code: "declined",
+            method_details: { type: "card", card: { last4: "0002" } },
+          },
+        ],
+        details: { totals: { total: "1088", tax: "89" } },
         custom_data: {
+          kind: "subscription",
+          payment_id: "33333333-3333-4333-8333-000000000001",
+          user_id: "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    };
+    const rawApi = JSON.stringify(apiCheckoutDecline);
+    const [evtApi] = await adapter.webhook.verifyAndNormalize(rawApi, await signPaddleBody(rawApi));
+    validateNormalizedPaymentEvent(evtApi);
+    assertEquals(evtApi.type, "checkout.failed");
+    assertEquals(evtApi.userId, "11111111-1111-4111-8111-111111111111");
+    assertEquals(evtApi.payment?.providerSessionId, "txn_01synthetic_api_declined");
+    assertEquals(evtApi.payment?.providerPaymentRef, "txn_01synthetic_api_declined");
+    assertEquals(evtApi.payment?.providerSubscriptionId, null);
+
+    // 2. Checkout decline with origin="web", subscription_id=null -> checkout.failed
+    const webCheckoutDecline = {
+      ...apiCheckoutDecline,
+      event_id: "evt_01synthetic_txn_fail_web",
+      data: {
+        ...apiCheckoutDecline.data,
+        id: "txn_01synthetic_web_declined",
+        origin: "web",
+        custom_data: {
+          kind: "menu_pass",
+          payment_id: "33333333-3333-4333-8333-000000000002",
           user_id: "11111111-1111-4111-8111-111111111111",
           menu_id: "22222222-2222-4222-8222-222222222222",
         },
       },
     };
-    const raw1 = JSON.stringify(checkoutDeclinePayload);
-    const [evt1] = await adapter.webhook.verifyAndNormalize(raw1, await signPaddleBody(raw1));
-    validateNormalizedPaymentEvent(evt1);
-    assertEquals(evt1.type, "checkout.failed");
-    assertEquals(evt1.userId, "11111111-1111-4111-8111-111111111111");
-    assertEquals(evt1.payment?.providerSessionId, "txn_01synthetic_declined");
-    assertEquals(evt1.payment?.menuId, "22222222-2222-4222-8222-222222222222");
+    const rawWeb = JSON.stringify(webCheckoutDecline);
+    const [evtWeb] = await adapter.webhook.verifyAndNormalize(rawWeb, await signPaddleBody(rawWeb));
+    validateNormalizedPaymentEvent(evtWeb);
+    assertEquals(evtWeb.type, "checkout.failed");
+    assertEquals(evtWeb.payment?.providerSessionId, "txn_01synthetic_web_declined");
+    assertEquals(evtWeb.payment?.menuId, "22222222-2222-4222-8222-222222222222");
 
-    const renewalDeclinePayload = {
-      ...checkoutDeclinePayload,
-      event_id: "evt_01synthetic_txn_fail_renewal",
-      data: {
-        ...checkoutDeclinePayload.data,
-        id: "txn_01synthetic_renewal_fail",
-        origin: "subscription_recurring",
-        subscription_id: "sub_01synthetic",
-      },
-    };
-    const raw2 = JSON.stringify(renewalDeclinePayload);
-    const [evt2] = await adapter.webhook.verifyAndNormalize(raw2, await signPaddleBody(raw2));
-    validateNormalizedPaymentEvent(evt2);
-    assertEquals(evt2.type, "unknown");
+    // 3. Non-checkout payment_failed (subscription_recurring, subscription_update, subscription_charge, or non-null subscription_id) -> unknown
+    const nonCheckoutCases = [
+      { origin: "subscription_recurring", subscription_id: "sub_01synthetic" },
+      { origin: "subscription_update", subscription_id: "sub_01synthetic" },
+      { origin: "subscription_charge", subscription_id: "sub_01synthetic" },
+      { origin: "api", subscription_id: "sub_01synthetic" },
+    ];
+    for (const nc of nonCheckoutCases) {
+      logged.length = 0;
+      const rawNc = JSON.stringify({
+        ...apiCheckoutDecline,
+        event_id: `evt_01synthetic_nc_${nc.origin}_${nc.subscription_id}`,
+        data: {
+          ...apiCheckoutDecline.data,
+          id: "txn_01synthetic_nc",
+          origin: nc.origin,
+          subscription_id: nc.subscription_id,
+        },
+      });
+      const [evtNc] = await adapter.webhook.verifyAndNormalize(rawNc, await signPaddleBody(rawNc));
+      validateNormalizedPaymentEvent(evtNc);
+      assertEquals(evtNc.type, "unknown");
+      assertEquals(logged.length, 1);
+      assertEquals(logged[0].meta?.reason, "non_checkout_payment_failed");
+      assertEquals(JSON.stringify(logged[0]).includes("ctm_01synthetic"), false);
+    }
   }
 );
 
