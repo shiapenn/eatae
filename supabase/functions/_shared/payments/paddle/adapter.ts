@@ -28,12 +28,17 @@ import {
 import { type PaddleApiClient, PaddleNotFoundError } from "./client.ts";
 import { verifyPaddleWebhookSignature } from "./signature.ts";
 
+export interface PaddleAdapterLogger {
+  info: (msg: string, meta?: Record<string, unknown>) => void;
+}
+
 export interface PaddleAdapterOptions {
   webhookSecret: string;
   livemode?: boolean;
   toleranceSeconds?: number;
   nowSeconds?: number;
   apiClient?: PaddleApiClient;
+  logger?: PaddleAdapterLogger;
   onCustomerResolved?: (params: {
     userId: string;
     providerCustomerId: string;
@@ -41,14 +46,59 @@ export interface PaddleAdapterOptions {
   }) => Promise<void> | void;
 }
 
-function parsePaddleIntegerCents(value: unknown, fieldName: string): number {
-  if (typeof value === "number" && Number.isInteger(value)) {
-    return validateIntegerCents(value, fieldName);
+function parseSignedPaddleIntegerCents(value: unknown, fieldName: string): number {
+  if (typeof value === "number" && Number.isInteger(value) && Number.isFinite(value)) {
+    return value;
   }
   if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
-    return validateIntegerCents(parseInt(value.trim(), 10), fieldName);
+    const parsed = parseInt(value.trim(), 10);
+    if (Number.isSafeInteger(parsed)) {
+      return parsed;
+    }
   }
   throw new ValidationError(`${fieldName} must be an integer cents value`, fieldName);
+}
+
+function parsePaddleIntegerCents(value: unknown, fieldName: string): number {
+  return validateIntegerCents(parseSignedPaddleIntegerCents(value, fieldName), fieldName);
+}
+
+function parseItemQuantity(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
+    const parsed = parseInt(value.trim(), 10);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function classifyNonPositiveLineItems(
+  data: Record<string, unknown>,
+  details: Record<string, unknown>
+): "zero_quantity_line_item" | "no_positive_line_item" | null {
+  const rawItems = Array.isArray(data.items)
+    ? data.items
+    : Array.isArray(details.line_items)
+      ? details.line_items
+      : null;
+  if (!rawItems || rawItems.length === 0) {
+    return null;
+  }
+  let hasPositive = false;
+  for (const rawItem of rawItems) {
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) continue;
+    const qty = parseItemQuantity((rawItem as Record<string, unknown>).quantity);
+    if (qty === null) continue;
+    if (qty === 0) {
+      return "zero_quantity_line_item";
+    }
+    if (qty > 0) {
+      hasPositive = true;
+    }
+  }
+  return hasPositive ? null : "no_positive_line_item";
 }
 
 function optionalUuid(value: unknown): string | null {
@@ -85,6 +135,7 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
   private readonly toleranceSeconds?: number;
   private readonly nowSeconds?: number;
   private readonly apiClient?: PaddleApiClient;
+  private readonly logger: PaddleAdapterLogger;
   private readonly onCustomerResolved?: PaddleAdapterOptions["onCustomerResolved"];
 
   constructor(options: PaddleAdapterOptions) {
@@ -100,6 +151,9 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     this.toleranceSeconds = options.toleranceSeconds;
     this.nowSeconds = options.nowSeconds;
     this.apiClient = options.apiClient;
+    this.logger = options.logger ?? {
+      info: (msg, meta) => console.info(JSON.stringify({ level: "info", msg, ...meta })),
+    };
     this.onCustomerResolved = options.onCustomerResolved;
 
     const caps = new Set<Capability>(["webhook"]);
@@ -181,6 +235,12 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
           `Paddle transaction '${txn.id}' is missing details.totals.total`,
           "details.totals.total"
         );
+      }
+      if (
+        txn.total_cents <= 0 ||
+        (txn.tax_cents !== null && txn.tax_cents !== undefined && txn.tax_cents < 0)
+      ) {
+        return null;
       }
       const amountCents = validateIntegerCents(txn.total_cents, "details.totals.total");
       const taxCents =
@@ -410,17 +470,57 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     if (eventType === "transaction.completed") {
       const details = (data.details as Record<string, unknown>) ?? {};
       const totals = (details.totals as Record<string, unknown>) ?? {};
-      const amountCents = parsePaddleIntegerCents(totals.total, "details.totals.total");
-      const taxCents =
+      const origin = typeof data.origin === "string" ? data.origin : "";
+      const signedTotal = parseSignedPaddleIntegerCents(totals.total, "details.totals.total");
+      const signedGrandTotal =
+        totals.grand_total !== undefined && totals.grand_total !== null
+          ? parseSignedPaddleIntegerCents(totals.grand_total, "details.totals.grand_total")
+          : null;
+      const signedTax =
         totals.tax !== undefined && totals.tax !== null
-          ? parsePaddleIntegerCents(totals.tax, "details.totals.tax")
+          ? parseSignedPaddleIntegerCents(totals.tax, "details.totals.tax")
           : null;
       const currency = validateIsoCurrency(
         typeof data.currency_code === "string" ? data.currency_code : "",
         "currency_code"
       );
+
+      const lineIssue = classifyNonPositiveLineItems(data, details);
+      const nonChargeReason =
+        lineIssue ??
+        (signedTotal < 0 || (signedGrandTotal !== null && signedGrandTotal < 0)
+          ? "negative_total"
+          : signedTotal === 0 || (signedGrandTotal !== null && signedGrandTotal === 0)
+            ? "zero_total"
+            : signedTax !== null && signedTax < 0
+              ? "negative_tax"
+              : null);
+
+      if (nonChargeReason) {
+        // Non-charge Paddle transactions (proration credits, Edit billing date, net-zero changes)
+        // map to unknown with a PII-free reason code so they are stored as ignored rather than HTTP 500.
+        this.logger.info("Paddle non-charge transaction.completed mapped to unknown", {
+          tag: "PADDLE_EVENT_IGNORED",
+          provider: this.provider,
+          livemode,
+          providerEventId,
+          eventType,
+          origin: origin || null,
+          reason: nonChargeReason,
+        });
+        return {
+          provider: this.provider,
+          providerEventId,
+          type: "unknown",
+          livemode,
+          occurredAt,
+        };
+      }
+
+      const amountCents = validateIntegerCents(signedTotal, "details.totals.total");
+      const taxCents =
+        signedTax !== null ? validateIntegerCents(signedTax, "details.totals.tax") : null;
       const subId = typeof data.subscription_id === "string" ? data.subscription_id : null;
-      const origin = typeof data.origin === "string" ? data.origin : "";
       const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
 
       const payment: NormalizedPaymentDetails = {
@@ -459,9 +559,13 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       }
       const details = (data.details as Record<string, unknown>) ?? {};
       const totals = (details.totals as Record<string, unknown>) ?? {};
-      const amountCents =
+      const signedFailedTotal =
         totals.total !== undefined && totals.total !== null
-          ? parsePaddleIntegerCents(totals.total, "details.totals.total")
+          ? parseSignedPaddleIntegerCents(totals.total, "details.totals.total")
+          : null;
+      const amountCents =
+        signedFailedTotal !== null && signedFailedTotal >= 0
+          ? validateIntegerCents(signedFailedTotal, "details.totals.total")
           : null;
       const currency =
         typeof data.currency_code === "string" && data.currency_code.trim().length > 0
