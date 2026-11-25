@@ -95,4 +95,26 @@ describe("one shared receipt control", () => {
     expect(toast.error).toHaveBeenCalledWith(`${en.purchasedMenus.receiptFailed} Ref: ABCD1234EF`);
     await act(async () => root.unmount());
   });
+  it("PX1: Paddle S3 pre-signed attachment URL navigates the opened tab without closing it or toasting an error", async () => {
+    state.language = "en";
+    vi.mocked(toast.error).mockClear();
+    const paddlePdfUrl =
+      "https://s3.us-east-1.amazonaws.com/paddle-sandbox-invoice-service-pdfs/invoices/98765/550e8400-e29b-41d4-a716-446655440000/invoice_1_Eatae.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&response-content-disposition=attachment";
+    const tab = { opener: {}, closed: false, location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    state.invoke.mockResolvedValue({
+      data: { receipt_url: paddlePdfUrl, version: "p3-wp02g-v2" },
+      error: null,
+    });
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(createElement(PurchaseReceiptLink, { purchaseId: "purchase-paddle-pdf" }))
+    );
+    await act(async () => host.querySelector("button")?.click());
+    expect(tab.location.href).toBe(paddlePdfUrl);
+    expect(tab.close).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    await act(async () => root.unmount());
+  });
 });

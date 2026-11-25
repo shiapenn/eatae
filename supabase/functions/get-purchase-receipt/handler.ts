@@ -124,11 +124,55 @@ async function extractPaymentId(req: Request): Promise<string | null> {
   return null;
 }
 
-function validateHttpsUrl(raw: string | null): string | null {
+const PADDLE_SANDBOX_INVOICE_BUCKETS = new Set(["paddle-sandbox-invoice-service-pdfs"]);
+// P3-WP05 go-live gate: capture one real live Paddle invoice URL and verify/extend this bucket allowlist.
+const PADDLE_LIVE_INVOICE_BUCKETS = new Set([
+  "paddle-invoice-service-pdfs",
+  "paddle-production-invoice-service-pdfs",
+  "paddle-live-invoice-service-pdfs",
+]);
+const PADDLE_S3_REGION_HOST_RE = /^s3\.[a-z0-9-]+\.amazonaws\.com$/i;
+const PADDLE_S3_VHOST_RE = /^([a-z0-9-]+)\.s3\.[a-z0-9-]+\.amazonaws\.com$/i;
+const PADDLE_S3_PATH_BUCKET_RE = /^\/([a-z0-9-]+)(\/invoices\/[^/]+\/[^/]+\/[^/]+\.pdf)$/i;
+const PADDLE_S3_VHOST_PATH_RE = /^\/invoices\/[^/]+\/[^/]+\/[^/]+\.pdf$/i;
+
+export function validateProviderReceiptUrl(
+  raw: string | null,
+  provider: string,
+  livemode: boolean
+): string | null {
   if (!raw || typeof raw !== "string") return null;
   try {
     const parsed = new URL(raw);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (provider === "stripe") {
+      return host === "stripe.com" || host.endsWith(".stripe.com") ? parsed.toString() : null;
+    }
+    if (provider === "paddle") {
+      const allowedBuckets = livemode
+        ? PADDLE_LIVE_INVOICE_BUCKETS
+        : PADDLE_SANDBOX_INVOICE_BUCKETS;
+      if (PADDLE_S3_REGION_HOST_RE.test(host)) {
+        const match = PADDLE_S3_PATH_BUCKET_RE.exec(parsed.pathname);
+        if (match && allowedBuckets.has(match[1].toLowerCase())) {
+          return parsed.toString();
+        }
+        return null;
+      }
+      const vhostMatch = PADDLE_S3_VHOST_RE.exec(host);
+      if (
+        vhostMatch &&
+        allowedBuckets.has(vhostMatch[1].toLowerCase()) &&
+        PADDLE_S3_VHOST_PATH_RE.test(parsed.pathname)
+      ) {
+        return parsed.toString();
+      }
+      return null;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -193,7 +237,11 @@ export async function handleGetPurchaseReceipt(
     );
   }
 
-  let receiptUrl = validateHttpsUrl(payment.receiptUrl);
+  let receiptUrl = validateProviderReceiptUrl(
+    payment.receiptUrl,
+    payment.provider,
+    payment.livemode
+  );
   if (!receiptUrl && deps.fetchProviderReceiptUrl) {
     let resolvedUrl: string | null;
     try {
@@ -224,7 +272,14 @@ export async function handleGetPurchaseReceipt(
         corsHeaders
       );
     }
-    receiptUrl = validateHttpsUrl(resolvedUrl);
+    receiptUrl = validateProviderReceiptUrl(resolvedUrl, payment.provider, payment.livemode);
+    if (resolvedUrl && !receiptUrl) {
+      deps.logger?.error("receipt_url_host_rejected", {
+        paymentId,
+        provider: payment.provider,
+        livemode: payment.livemode,
+      });
+    }
     // Never persist short-lived Paddle invoice PDF URLs in payments.receipt_url.
     if (receiptUrl && payment.provider !== "paddle") {
       await deps.cacheReceiptUrl?.(payment.id, receiptUrl).catch(() => {});

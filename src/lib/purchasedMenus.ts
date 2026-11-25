@@ -99,12 +99,7 @@ export function validReceiptUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
-      (url.hostname === "stripe.com" || url.hostname.endsWith(".stripe.com"))
-    );
+    return url.protocol === "https:" && !url.username && !url.password && url.hostname.length > 0;
   } catch {
     return false;
   }

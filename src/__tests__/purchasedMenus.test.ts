@@ -80,10 +80,15 @@ describe("purchased-menu lifecycle display", () => {
     expect(purchaseAmount(299, "USD", "en")).toBe("$2.99");
     expect(purchaseAmount(450, "EUR", "en")).toBe("€4.50");
   });
-  it("receipt navigation accepts only HTTPS Stripe URLs without credentials", () => {
+  it("receipt navigation accepts credential-free HTTPS URLs (including Paddle S3 invoice links) and rejects non-HTTPS or credentialed URLs", () => {
     expect(validReceiptUrl("https://pay.stripe.com/receipts/test")).toBe(true);
+    expect(
+      validReceiptUrl(
+        "https://s3.us-east-1.amazonaws.com/paddle-sandbox-invoice-service-pdfs/invoices/12345/550e8400-e29b-41d4-a716-446655440000/invoice_1_Eatae.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&response-content-disposition=attachment"
+      )
+    ).toBe(true);
     expect(validReceiptUrl("javascript:alert(1)")).toBe(false);
-    expect(validReceiptUrl("https://stripe.com.attacker.test")).toBe(false);
+    expect(validReceiptUrl("http://pay.stripe.com/receipts/test")).toBe(false);
     expect(validReceiptUrl("https://user:pass@stripe.com")).toBe(false);
   });
   it("detects a soft-deleted menu even when its purchase still has a menu_id", () => {

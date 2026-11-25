@@ -47,9 +47,15 @@ export function PurchaseReceiptLink({ purchaseId }: { purchaseId: string }) {
         url = data.receipt_url as string;
         cache.current.set(purchaseId, url);
       }
-      tab.location.href = url;
+      // Navigate the synchronously opened tab and let the browser handle inline view or attachment download;
+      // never close the tab on success so a forced PDF download never looks like an error.
+      if (!tab.closed) {
+        tab.location.href = url;
+      }
     } catch {
-      tab.close();
+      if (!tab.closed) {
+        tab.close();
+      }
       const message = reference
         ? `${t.purchasedMenus.receiptFailed} ${fillCopy(t.checkoutReturn.reference, { id: reference })}`
         : t.purchasedMenus.receiptFailed;
