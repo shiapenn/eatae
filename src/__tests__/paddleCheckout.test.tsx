@@ -118,17 +118,9 @@ describe("PaddleCheckout (P3-WP03)", () => {
 
     expect(setEnv).toHaveBeenCalledWith("sandbox");
     expect(initMock).toHaveBeenCalledTimes(1);
-    expect(initMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        token: FAKE_CLIENT_TOKEN,
-        checkout: {
-          settings: {
-            allowQuantity: false,
-            allowLogout: false,
-          },
-        },
-      })
-    );
+    const initArg = initMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(initArg.token).toBe(FAKE_CLIENT_TOKEN);
+    expect(initArg.checkout).toBeUndefined();
     expect(openMock).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -188,13 +180,7 @@ describe("PaddleCheckout (P3-WP03)", () => {
       vi.advanceTimersByTime(1);
     });
     expect(openMock).toHaveBeenCalledTimes(1);
-    expect(openMock).toHaveBeenCalledWith({
-      transactionId: "txn_01fallback123",
-      settings: {
-        allowQuantity: false,
-        allowLogout: false,
-      },
-    });
+    expect(openMock).toHaveBeenCalledWith({ transactionId: "txn_01fallback123" });
 
     await act(async () => {
       vi.advanceTimersByTime(5000);
@@ -285,6 +271,52 @@ describe("PaddleCheckout (P3-WP03)", () => {
     expect(openMock).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Something went wrong");
 
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("handles Paddle checkout.error by showing friendly in-app error and logging sanitized code without PII", async () => {
+    let capturedCallback: ((event: PaddleCheckoutEvent) => void) | undefined;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.Paddle = {
+      Environment: { set: vi.fn() },
+      Initialize: vi.fn((opts) => {
+        capturedCallback = opts.eventCallback;
+      }),
+      Checkout: { open: vi.fn() },
+    };
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/checkout/paddle?_ptxn=txn_01err123"]}>
+          <Routes>
+            <Route path="/checkout/paddle" element={<PaddleCheckout />} />
+            <Route path="/pricing" element={<LocationEcho />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+    await act(async () => {
+      capturedCallback?.({
+        name: "checkout.error",
+        code: "transaction_not_ready",
+        detail: "buyer@secret.example should never be logged",
+      });
+    });
+
+    expect(container.textContent).toContain("Something went wrong");
+    expect(errorSpy).toHaveBeenCalledWith("[paddle-checkout] checkout_error", {
+      code: "transaction_not_ready",
+    });
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("buyer@secret.example");
+
+    errorSpy.mockRestore();
     await act(async () => {
       root.unmount();
     });
