@@ -7,9 +7,9 @@ import { Notification } from "@/components/ui/alert";
 import { PADDLE_CLIENT_ENV, PADDLE_CLIENT_TOKEN } from "@/config/paddle";
 import {
   PADDLE_AUTO_OPEN_FALLBACK_MS,
-  PADDLE_OVERLAY_CHECKOUT_SETTINGS,
   buildPaddleReturnUrl,
   ensurePaddleInitialized,
+  extractSanitizedPaddleErrorCode,
   isValidPaddleTransactionId,
   loadPaddleSdk,
 } from "@/lib/paddleSdk";
@@ -56,13 +56,19 @@ export default function PaddleCheckout() {
           {
             environment: PADDLE_CLIENT_ENV,
             token: PADDLE_CLIENT_TOKEN,
-            checkoutSettings: PADDLE_OVERLAY_CHECKOUT_SETTINGS,
           },
           (event) => {
             if (cancelled) return;
             if (event?.name === "checkout.loaded") {
               checkoutLoaded = true;
               clearFallbackTimer();
+              return;
+            }
+            if (event?.name === "checkout.error" || event?.type === "checkout.error") {
+              clearFallbackTimer();
+              const code = extractSanitizedPaddleErrorCode(event);
+              console.error("[paddle-checkout] checkout_error", { code });
+              setError("checkout_error");
               return;
             }
             if (event?.name === "checkout.completed") {
@@ -85,10 +91,7 @@ export default function PaddleCheckout() {
           fallbackTimer = null;
           if (!cancelled && !checkoutLoaded && !fallbackOpened) {
             fallbackOpened = true;
-            paddle.Checkout.open({
-              transactionId: validTxnId,
-              settings: { ...PADDLE_OVERLAY_CHECKOUT_SETTINGS },
-            });
+            paddle.Checkout.open({ transactionId: validTxnId });
           }
         }, PADDLE_AUTO_OPEN_FALLBACK_MS);
       })
@@ -114,7 +117,7 @@ export default function PaddleCheckout() {
             title={t.messages.somethingWentWrong}
             actions={
               <div className="flex items-center gap-2">
-                {error === "sdk_unavailable" && (
+                {(error === "sdk_unavailable" || error === "checkout_error") && (
                   <Button variant="outline" onClick={() => setRetryCount((c) => c + 1)}>
                     {t.common.retry}
                   </Button>

@@ -3,22 +3,33 @@ import { PADDLE_JS_SCRIPT_URL } from "@/config/paddle";
 
 export interface PaddleCheckoutEvent {
   name?: string;
+  type?: string;
+  code?: string;
+  detail?: string;
+  error?: {
+    code?: string;
+    type?: string;
+  };
   data?: {
     transaction_id?: string;
+    code?: string;
     [key: string]: unknown;
   };
 }
 
-export interface PaddleCheckoutSettings {
-  allowQuantity?: boolean;
-  allowLogout?: boolean;
-  [key: string]: unknown;
+/** Extract a sanitized alphanumeric/underscore/dot error code from a Paddle.js event (never logs PII). */
+export function extractSanitizedPaddleErrorCode(
+  event: PaddleCheckoutEvent | null | undefined
+): string {
+  const raw =
+    (typeof event?.code === "string" && event.code) ||
+    (typeof event?.error?.code === "string" && event.error.code) ||
+    (typeof event?.data?.code === "string" && event.data.code) ||
+    (typeof event?.name === "string" && event.name) ||
+    "checkout_error";
+  const cleaned = raw.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 64);
+  return cleaned || "checkout_error";
 }
-
-export const PADDLE_OVERLAY_CHECKOUT_SETTINGS: Readonly<PaddleCheckoutSettings> = Object.freeze({
-  allowQuantity: false,
-  allowLogout: false,
-});
 
 export interface PaddleGlobal {
   Environment?: {
@@ -26,13 +37,10 @@ export interface PaddleGlobal {
   };
   Initialize: (options: {
     token: string;
-    checkout?: {
-      settings?: PaddleCheckoutSettings;
-    };
     eventCallback?: (event: PaddleCheckoutEvent) => void;
   }) => void;
   Checkout: {
-    open: (options: { transactionId: string; settings?: PaddleCheckoutSettings }) => void;
+    open: (options: { transactionId: string }) => void;
   };
 }
 
@@ -53,7 +61,6 @@ export function ensurePaddleInitialized(
   options: {
     environment: "sandbox" | "production";
     token: string;
-    checkoutSettings?: PaddleCheckoutSettings;
   },
   onEvent: (event: PaddleCheckoutEvent) => void
 ): () => void {
@@ -64,12 +71,6 @@ export function ensurePaddleInitialized(
     }
     paddle.Initialize({
       token: options.token,
-      checkout: {
-        settings: {
-          ...PADDLE_OVERLAY_CHECKOUT_SETTINGS,
-          ...options.checkoutSettings,
-        },
-      },
       eventCallback: (event) => {
         activeEventListener?.(event);
       },
