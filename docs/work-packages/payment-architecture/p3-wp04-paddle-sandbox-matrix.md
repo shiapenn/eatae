@@ -14,28 +14,22 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 - [x] **First End-to-End Paddle Sandbox Menu Pass & Home Chef Monthly Purchases (2026-11-24):** `create-checkout` deployed (source SHA-256 `f2d90275...`) and frontend published. Real sandbox Menu Pass purchase succeeded (`txn_01m86hw093jrr2x32qta5esf58`, `payments.status = 'paid'` `543` cents / `44` tax, `payment_customers` `ctm_01m86hvzz1wk7j68fjvcc20ba8`, `entitlements.status = 'active'`, `customer.created` -> `200 ignored_unknown`, `transaction.completed` -> `200 processed`). Real sandbox Home Chef monthly purchase succeeded (`subscription.created`, `subscription.activated`, `transaction.completed` all `200 processed`, `/account/billing` accurate). Owner set quantity `1..1` on all five sandbox prices. Owner decision: the Paddle overlay stays for v1.
 - [ ] **Receipts & Neutral-Wording Items:**
-  - [ ] **Neutral wording (`PS4`, Draft PR `#117`):** replace remaining user-facing `"Stripe"` strings on checkout-return and pending-payment copy (`en.json`/`zh.json`); leave legal pages for Phase 4.
-  - [ ] **Paddle receipts (`P3-WP02g`, planned):** fetch short-lived transaction invoice PDF link on demand via Paddle `GET /transactions/{id}/invoice` (never store/cache in `payments.receipt_url`; requires transactions read permission already granted).
-- [ ] **Owner Dashboard-Driven Lifecycle Run (strict order):**
-  1. **Pro Host upgrade** (in Paddle sandbox dashboard, change active Home Chef monthly subscription to Pro Host monthly):
-     - Expected Paddle events: `subscription.updated`, `transaction.completed`
-     - Expected normalized types: `subscription.updated`, `checkout.completed` (or `payment.succeeded`)
-     - Expected DB state: `billing_subscriptions.tier = 'pro_host'`, `billing_subscriptions.status = 'active'`, `entitlements.tier = 'pro_host'`, `entitlements.status = 'active'`
-  2. **Scheduled cancel** (schedule cancel at end of billing period):
-     - Expected Paddle event: `subscription.updated` (`scheduled_change.action = 'cancel'`)
-     - Expected normalized type: `subscription.updated` (`cancelAtPeriodEnd = true`)
-     - Expected DB state: `billing_subscriptions.status = 'active'`, `billing_subscriptions.cancel_at_period_end = true`, `entitlements.status = 'active'`
-  3. **Resume (remove scheduled cancel)**:
-     - Expected Paddle event: `subscription.updated` (`scheduled_change = null`)
-     - Expected normalized type: `subscription.updated` (`cancelAtPeriodEnd = false`)
-     - Expected DB state: `billing_subscriptions.status = 'active'`, `billing_subscriptions.cancel_at_period_end = false`, `entitlements.status = 'active'`
-  4. **Immediate cancel**:
-     - Expected Paddle event: `subscription.canceled`
-     - Expected normalized type: `subscription.canceled`
-     - Expected DB state: `billing_subscriptions.status = 'canceled'`, `billing_subscriptions.canceled_at IS NOT NULL`, `entitlements.status = 'ended'`
-  5. **Full refund of the Menu Pass**:
-     - Expected Paddle events: `adjustment.created` (`status = 'pending_approval'` -> normalized `unknown`, `payment_events.status = 'ignored'`), then `adjustment.updated` (`action = 'refund'`, `status = 'approved'` -> normalized `payment.refunded`, `payment_events.status = 'processed'`)
-     - Expected DB state: `payments.status = 'refunded'`, `payments.refunded_amount_cents = payments.amount_cents`, `payments.refund_id LIKE 'adj_%'`, `entitlements.status = 'revoked'`, `entitlements.revoked_reason = 'refund'`
+  - [x] **Neutral wording (`PS4`, PR `#117` merged `79b46701`):** replaced remaining user-facing `"Stripe"` strings on checkout-return, pending-payment (`en.json`/`zh.json`), and `MenuView.tsx` purchase dialogs; legal pages left for Phase 4.
+  - [ ] **Paddle receipts (`P3-WP02g`, Draft PR `#119`):** fetch short-lived transaction invoice PDF link on demand via Paddle `GET /transactions/{id}/invoice` (never store/cache in `payments.receipt_url`; requires transactions read permission already granted); client-side receipt URL memory cache expires after 5 minutes for every provider.
+- [x] **Owner Dashboard-Driven Lifecycle & Refund Run (2026-11-25, all webhook events HTTP `200`):**
+  1. **Pro Host upgrade:** `subscription.updated` + `transaction.completed` (prorated `$10.87`) both `processed`.
+  2. **Scheduled cancel:** `subscription.updated` (`scheduled_change.action = 'cancel'`) `processed`.
+  3. **Resume (remove scheduled cancel):** `subscription.updated` (`scheduled_change = null`) `processed`.
+  4. **Immediate cancel:** `subscription.canceled` + `subscription.updated` both `processed`; final `billing_subscriptions.status = 'canceled'`, `/account/billing` shows Free plan.
+  5. **Full refund of the Menu Pass:** `adjustment.created` -> `200 ignored_unknown`, `adjustment.updated` -> `200 processed` (later redelivery -> `200 duplicate_processed`); `payments` status `refunded` (`543`/`543`), `menu_pass` entitlement `revoked` (`revoked_reason = 'refund'`).
+- [x] **Paddle Downgrade Policy (`P3-WP02d`, PR `#115` merged `8568dcad`):**
+  - Derived strictly on the **server** from the current `billing_subscriptions` `(tier, billing_cycle)` and the target price resolved from `catalog_prices` (client `is_interval_downgrade` is accepted for backwards compatibility but ignored).
+  - Any tier decrease (`pro_host -> home_chef`) **or** cycle decrease (`annual -> monthly`, including `home_chef annual -> pro_host monthly`) is blocked with HTTP `409` `{ code: "paddle_downgrade_unsupported" }` and gentle localized copy (`en.json` / `zh.json`).
+  - Upgrades (`home_chef monthly -> pro_host monthly`, `home_chef monthly -> pro_host annual`, `home_chef monthly -> home_chef annual`, `pro_host monthly -> pro_host annual`) are allowed via `prorated_immediately`.
+- [ ] **P5 Display-Only Follow-Up Item (Historical Subscription Payment Plan Label, traced in PT7):**
+  - **Observation:** After upgrading a Home Chef monthly subscription to Pro Host monthly, the earlier Home Chef payment record on `/account/billing` displays `"Pro Host · Monthly"`.
+  - **Root cause (display-only):** `useSubscriptionRefunds.ts` (`src/hooks/useSubscriptionRefunds.ts:44-90`) joins `payments` by `provider_subscription_id` to the mutable `billing_subscriptions.tier` and `billing_cycle` columns because `payments` does not snapshot plan tier/cycle at payment time. Amounts (`amount_cents`), refund totals, and entitlements are unaffected.
+  - **Proposed P5 fix (medium):** Add nullable snapshot columns (`plan_tier`, `plan_billing_cycle` or `provider_price_id`) to `public.payments` stamped at checkout/webhook ingestion, and read them in `useSubscriptionRefunds.ts` with fallback to `billing_subscriptions` for legacy rows.
 
 ### Read-Only Verification SQL (verified columns from `0036`–`0048`)
 
