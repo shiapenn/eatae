@@ -145,4 +145,13 @@ SELECT t.ok(
   'Stripe cumulative refund regression preserves 499c under stale 200c replay and revokes access'
 );
 
+-- 6. Explicit privileges on public.payment_refunds (service-only, matching other neutral tables)
+SELECT t.ok(
+  NOT has_table_privilege('anon', 'public.payment_refunds', 'SELECT')
+  AND NOT has_table_privilege('authenticated', 'public.payment_refunds', 'SELECT')
+  AND has_table_privilege('service_role', 'public.payment_refunds', 'SELECT')
+  AND has_table_privilege('service_role', 'public.payment_refunds', 'INSERT'),
+  'public.payment_refunds privileges are revoked from anon/authenticated and granted to service_role'
+);
+
 ROLLBACK;

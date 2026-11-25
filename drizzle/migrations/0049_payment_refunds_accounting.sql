@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS public.payment_refunds (
 CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment_id
   ON public.payment_refunds (payment_id);
 
+REVOKE ALL ON public.payment_refunds FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.payment_refunds TO service_role;
 ALTER TABLE public.payment_refunds ENABLE ROW LEVEL SECURITY;
 
 COMMENT ON TABLE public.payment_refunds IS 'Service-only per-adjustment refund ledger; deduplicates incremental provider refunds (e.g. Paddle adj_...) without double-counting.';
@@ -58,6 +60,7 @@ DECLARE
   v_lock_key bigint;
   v_followups jsonb := '[]'::jsonb;
   v_ent_id uuid;
+  v_tombstone_payment_id uuid;
   v_sub_user_id uuid;
   v_sub_tier text;
   v_sub_cycle text;
@@ -406,13 +409,13 @@ BEGIN
             v_provider_session_id, v_provider_payment_ref, v_provider_sub_id, v_menu_id,
             'refunded', COALESCE(v_amount_cents, 0), v_currency, COALESCE(NULLIF(v_refund_delta, 0), COALESCE(v_amount_cents, 0)),
             v_refund_id, v_reason, now()
-          ) RETURNING id INTO v_ent_id;
+          ) RETURNING id INTO v_tombstone_payment_id;
 
           IF v_provider = 'paddle' AND v_refund_id IS NOT NULL AND btrim(v_refund_id) <> '' AND v_refund_delta > 0 THEN
             INSERT INTO public.payment_refunds (
               payment_id, provider, livemode, refund_id, amount_cents, currency, reason, occurred_at
             ) VALUES (
-              v_ent_id, v_provider, v_livemode, v_refund_id, v_refund_delta,
+              v_tombstone_payment_id, v_provider, v_livemode, v_refund_id, v_refund_delta,
               v_currency, v_reason, COALESCE(NULLIF(v_norm->>'occurredAt', '')::timestamptz, now())
             )
             ON CONFLICT (provider, livemode, refund_id) DO NOTHING;
