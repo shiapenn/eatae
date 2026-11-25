@@ -836,3 +836,164 @@ Deno.test(
     assertEquals(evt.userId, "11111111-1111-4111-8111-111111111111");
   }
 );
+
+Deno.test(
+  "SYNTHETIC PX2 Paddle transaction.completed: negative-quantity line, zero-quantity line, zero total, and credit-only map to unknown with PII-free reason code",
+  async () => {
+    const logged: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      logger: {
+        info: (msg, meta) => logged.push({ msg, meta }),
+      },
+    });
+
+    const cases: Array<{
+      label: string;
+      eventId: string;
+      origin: string;
+      items: Array<Record<string, unknown>>;
+      totals: Record<string, unknown>;
+      expectedReason: string;
+    }> = [
+      {
+        label: "SYNTHETIC negative-quantity line (Edit billing date to now proration credit)",
+        eventId: "evt_01synthetic_px2_neg_qty",
+        origin: "subscription_update",
+        items: [{ price: { id: "pri_01synthetic_hc" }, quantity: -1 }],
+        totals: { total: "-999", tax: "-88", grand_total: "0" },
+        expectedReason: "no_positive_line_item",
+      },
+      {
+        label: "SYNTHETIC zero-quantity line",
+        eventId: "evt_01synthetic_px2_zero_qty",
+        origin: "subscription_update",
+        items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 0 }],
+        totals: { total: "0", tax: "0", grand_total: "0" },
+        expectedReason: "zero_quantity_line_item",
+      },
+      {
+        label: "SYNTHETIC zero total (net-zero plan adjustment)",
+        eventId: "evt_01synthetic_px2_zero_total",
+        origin: "subscription_update",
+        items: [
+          { price: { id: "pri_01synthetic_ph" }, quantity: 1 },
+          { price: { id: "pri_01synthetic_hc" }, quantity: -1 },
+        ],
+        totals: { total: "0", tax: "0", grand_total: "0" },
+        expectedReason: "zero_total",
+      },
+      {
+        label: "SYNTHETIC credit-only (negative net total with positive and negative lines)",
+        eventId: "evt_01synthetic_px2_credit_only",
+        origin: "subscription_update",
+        items: [
+          { price: { id: "pri_01synthetic_hc" }, quantity: 1 },
+          { price: { id: "pri_01synthetic_ph" }, quantity: -1 },
+        ],
+        totals: { total: "-1000", tax: "-88", grand_total: "0" },
+        expectedReason: "negative_total",
+      },
+    ];
+
+    for (const c of cases) {
+      logged.length = 0;
+      const payload = {
+        event_id: c.eventId,
+        event_type: "transaction.completed",
+        occurred_at: "2026-11-25T12:00:00.000Z",
+        data: {
+          id: `txn_${c.eventId}`,
+          customer_id: "ctm_01secret_pii_test",
+          subscription_id: "sub_01synthetic",
+          origin: c.origin,
+          status: "completed",
+          currency_code: "USD",
+          items: c.items,
+          details: { totals: c.totals },
+          custom_data: {
+            user_id: "11111111-1111-4111-8111-111111111111",
+          },
+        },
+      };
+      const raw = JSON.stringify(payload);
+      const [evt] = await adapter.webhook.verifyAndNormalize(raw, await signPaddleBody(raw));
+      validateNormalizedPaymentEvent(evt);
+      assertEquals(evt.type, "unknown", c.label);
+      assertEquals(logged.length, 1, c.label);
+      assertEquals(logged[0].meta?.reason, c.expectedReason, c.label);
+      assertEquals(logged[0].meta?.providerEventId, c.eventId, c.label);
+      const serializedLog = JSON.stringify(logged[0]);
+      assertEquals(serializedLog.includes("ctm_01secret_pii_test"), false, c.label);
+      assertEquals(serializedLog.includes("11111111-1111-4111-8111-111111111111"), false, c.label);
+    }
+
+    // Structurally invalid totals.total still throws ValidationError
+    const invalidPayload = JSON.stringify({
+      event_id: "evt_01synthetic_px2_invalid_total",
+      event_type: "transaction.completed",
+      occurred_at: "2026-11-25T12:00:00.000Z",
+      data: {
+        id: "txn_01invalid",
+        customer_id: "ctm_01synthetic",
+        subscription_id: "sub_01synthetic",
+        origin: "subscription_recurring",
+        status: "completed",
+        currency_code: "USD",
+        items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 1 }],
+        details: { totals: { total: "not_an_integer", tax: "0" } },
+      },
+    });
+    await assertRejects(
+      () =>
+        adapter.webhook.verifyAndNormalize(invalidPayload, await signPaddleBody(invalidPayload)),
+      ValidationError,
+      "details.totals.total must be an integer cents value"
+    );
+  }
+);
+
+Deno.test(
+  "SYNTHETIC PX2 Paddle transaction.completed origins: subscription_recurring -> payment.succeeded; subscription_update, subscription_charge, web -> checkout.completed",
+  async () => {
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+
+    const origins: Array<{ origin: string; expectedType: string; isMenuPass?: boolean }> = [
+      { origin: "subscription_recurring", expectedType: "payment.succeeded" },
+      { origin: "subscription_update", expectedType: "checkout.completed" },
+      { origin: "subscription_charge", expectedType: "checkout.completed" },
+      { origin: "web", expectedType: "checkout.completed", isMenuPass: true },
+    ];
+
+    for (const o of origins) {
+      const payload = {
+        event_id: `evt_01synthetic_origin_${o.origin}`,
+        event_type: "transaction.completed",
+        occurred_at: "2026-11-25T12:10:00.000Z",
+        data: {
+          id: `txn_01origin_${o.origin}`,
+          customer_id: "ctm_01synthetic",
+          subscription_id: o.isMenuPass ? null : "sub_01synthetic",
+          origin: o.origin,
+          status: "completed",
+          currency_code: "USD",
+          items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 1 }],
+          details: { totals: { total: "999", tax: "88", grand_total: "999" } },
+          custom_data: {
+            user_id: "11111111-1111-4111-8111-111111111111",
+            ...(o.isMenuPass ? { menu_id: "22222222-2222-4222-8222-222222222222" } : {}),
+          },
+        },
+      };
+      const raw = JSON.stringify(payload);
+      const [evt] = await adapter.webhook.verifyAndNormalize(raw, await signPaddleBody(raw));
+      validateNormalizedPaymentEvent(evt);
+      assertEquals(evt.type, o.expectedType, `origin=${o.origin}`);
+      assertEquals(evt.payment?.amountCents, 999);
+    }
+  }
+);
