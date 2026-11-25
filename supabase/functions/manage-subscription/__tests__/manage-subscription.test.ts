@@ -747,7 +747,7 @@ Deno.test(
     assertEquals((await downTierRes.json()).code, "paddle_downgrade_unsupported");
     assertEquals(patchCalls, 2);
 
-    // 4. Downgrade: home_chef annual -> home_chef monthly -> 409 paddle_downgrade_unsupported (0 Paddle calls)
+    // 4. Downgrade: home_chef annual -> home_chef monthly (flag omitted) -> 409 paddle_downgrade_unsupported
     const downCycleRes = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -763,6 +763,58 @@ Deno.test(
     assertEquals(downCycleRes.status, 409);
     assertEquals((await downCycleRes.json()).code, "paddle_downgrade_unsupported");
     assertEquals(patchCalls, 2);
+
+    // 4b. Downgrade: home_chef annual -> pro_host monthly (cycle annual->monthly blocks even with flag=false)
+    const crossCycleDownRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "monthly",
+          is_interval_downgrade: false,
+        }),
+      }),
+      makePaddleDeps("home_chef", "annual")
+    );
+    assertEquals(crossCycleDownRes.status, 409);
+    assertEquals((await crossCycleDownRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(patchCalls, 2);
+
+    // 4c. Allowed upgrade: home_chef monthly -> pro_host annual (even if client passes is_interval_downgrade: true, ignored)
+    const upBothRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "annual",
+          is_interval_downgrade: true,
+        }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(upBothRes.status, 200);
+    assertEquals((await upBothRes.json()).scheduled, false);
+    assertEquals(patchCalls, 3);
+
+    // 4d. Allowed upgrade: pro_host monthly -> pro_host annual succeeds (200)
+    const proUpCycleRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "annual",
+        }),
+      }),
+      makePaddleDeps("pro_host", "monthly")
+    );
+    assertEquals(proUpCycleRes.status, 200);
+    assertEquals(patchCalls, 4);
 
     // 5. Missing management_urls -> 502 portal_url_unavailable
     const portalRes = await handleManageSubscription(

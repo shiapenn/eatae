@@ -175,17 +175,6 @@ export async function handleManageSubscription(
       if (!isValidTier(body.tier) || !isValidCycle(body.billing_cycle)) {
         return errorJson(400, "invalid_plan_selection", corsHeaders, { action });
       }
-      const isTierDowngrade = sub.tier === "pro_host" && body.tier === "home_chef";
-      const isIntervalDowngrade =
-        body.is_interval_downgrade === true ||
-        (sub.billingCycle === "annual" && body.billing_cycle === "monthly");
-      if (sub.provider === "paddle" && (isTierDowngrade || isIntervalDowngrade)) {
-        return jsonResponse(
-          409,
-          { code: "paddle_downgrade_unsupported", version: MANAGE_SUBSCRIPTION_VERSION },
-          corsHeaders
-        );
-      }
       const providerPriceId = await deps.resolveCatalogPriceId({
         provider: sub.provider,
         livemode: deps.livemode,
@@ -198,6 +187,17 @@ export async function handleManageSubscription(
           tier: body.tier,
           billing_cycle: body.billing_cycle,
         });
+      }
+      // Server-derived downgrade decision from current subscription and target catalog_prices selection;
+      // client-supplied body.is_interval_downgrade is accepted for backwards compatibility but ignored.
+      const isTierDowngrade = sub.tier === "pro_host" && body.tier === "home_chef";
+      const isIntervalDowngrade = sub.billingCycle === "annual" && body.billing_cycle === "monthly";
+      if (sub.provider === "paddle" && (isTierDowngrade || isIntervalDowngrade)) {
+        return jsonResponse(
+          409,
+          { code: "paddle_downgrade_unsupported", version: MANAGE_SUBSCRIPTION_VERSION },
+          corsHeaders
+        );
       }
       const timing = isIntervalDowngrade ? "next_renewal" : "now_prorated";
       await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, timing);
