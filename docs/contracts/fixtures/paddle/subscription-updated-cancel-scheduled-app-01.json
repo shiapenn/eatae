@@ -1,0 +1,96 @@
+{
+  "data": {
+    "address_id": "add_01m86rjfes55cg6q29zb4kycdv",
+    "billing_cycle": {
+      "frequency": 1,
+      "interval": "month"
+    },
+    "billing_details": null,
+    "business_id": null,
+    "canceled_at": null,
+    "collection_mode": "automatic",
+    "consent_requirements": [],
+    "created_at": "2026-11-24T12:30:40.753Z",
+    "currency_code": "USD",
+    "current_billing_period": {
+      "ends_at": "2026-12-24T12:30:40.270412Z",
+      "starts_at": "2026-11-24T12:30:40.270412Z"
+    },
+    "custom_data": {
+      "kind": "subscription",
+      "payment_id": "33333333-3333-4333-8333-000000000002",
+      "user_id": "11111111-1111-4111-8111-111111111111"
+    },
+    "customer_id": "ctm_01m86hvzz1wk7j68fjvcc20ba8",
+    "discount": null,
+    "first_billed_at": "2026-11-24T12:30:40.270412Z",
+    "id": "sub_01m86rjw3hvpj3516yx8h0yjqj",
+    "import_meta": null,
+    "items": [
+      {
+        "created_at": "2026-11-24T13:43:17.261Z",
+        "next_billed_at": null,
+        "previously_billed_at": "2026-11-24T13:43:17.261Z",
+        "price": {
+          "billing_cycle": {
+            "frequency": 1,
+            "interval": "month"
+          },
+          "created_at": "2026-11-04T06:51:07.64Z",
+          "custom_data": null,
+          "description": "Default",
+          "id": "pri_01m6jn6rfrr23dv49zhf8nhvb0",
+          "import_meta": null,
+          "name": "Monthly subscription",
+          "product_id": "pro_01m6jmwrzqca9ex0qdwz5b1wx6",
+          "quantity": {
+            "maximum": 1,
+            "minimum": 1
+          },
+          "status": "active",
+          "tax_mode": "location",
+          "trial_period": null,
+          "type": "standard",
+          "unit_price": {
+            "amount": "1999",
+            "currency_code": "USD"
+          },
+          "unit_price_overrides": [],
+          "updated_at": "2026-11-24T12:23:45.335702Z"
+        },
+        "product": {
+          "created_at": "2026-11-04T06:45:40.471Z",
+          "custom_data": null,
+          "description": null,
+          "id": "pro_01m6jmwrzqca9ex0qdwz5b1wx6",
+          "image_url": null,
+          "name": "Pro Host",
+          "status": "active",
+          "tax_category": "saas",
+          "type": "standard",
+          "updated_at": "2026-11-04T06:45:40.471Z"
+        },
+        "quantity": 1,
+        "recurring": true,
+        "status": "active",
+        "trial_dates": null,
+        "updated_at": "2026-11-24T13:43:17.261Z"
+      }
+    ],
+    "next_billed_at": null,
+    "paused_at": null,
+    "scheduled_change": {
+      "action": "cancel",
+      "effective_at": "2026-12-24T12:30:40.270412Z",
+      "items": null,
+      "resume_at": null
+    },
+    "started_at": "2026-11-24T12:30:40.270412Z",
+    "status": "active",
+    "updated_at": "2026-11-24T13:44:28.782Z"
+  },
+  "event_id": "evt_01m86wt0e6h7tsx22fbw1zsqfw",
+  "event_type": "subscription.updated",
+  "notification_id": "ntf_01m86wt0t4qf2de282hwa0fa83",
+  "occurred_at": "2026-11-24T13:44:28.870125Z"
+}
