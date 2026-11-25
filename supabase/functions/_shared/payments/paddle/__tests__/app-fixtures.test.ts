@@ -1,4 +1,4 @@
-/** ## Modification Guide: PT6 adapter tests for all 12 real app-originated scrubbed Paddle sandbox fixtures (*-app-01.json), asserting custom_data.user_id, menu_id (Menu Pass), and normalized event types. */
+/** ## Modification Guide: PT6 + PX2 adapter tests for all 13 real app-originated scrubbed Paddle sandbox fixtures (*-app-01.json), asserting custom_data.user_id, menu_id (Menu Pass), and normalized event types. */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { validateNormalizedPaymentEvent } from "../../core/contract.ts";
 import { PaddlePaymentAdapter } from "../adapter.ts";
@@ -15,6 +15,7 @@ import subCancelSchedApp from "../../../../../../docs/contracts/fixtures/paddle/
 import subResumeApp from "../../../../../../docs/contracts/fixtures/paddle/subscription-updated-resume-app-01.json" with { type: "json" };
 import subCanceledApp from "../../../../../../docs/contracts/fixtures/paddle/subscription-canceled-app-01.json" with { type: "json" };
 import subAfterCancelApp from "../../../../../../docs/contracts/fixtures/paddle/subscription-updated-after-cancel-app-01.json" with { type: "json" };
+import txnProrationCreditApp from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-proration-credit-app-01.json" with { type: "json" };
 
 const TEST_WEBHOOK_SECRET = "pdl_ntfset_test_app_fixtures_secret";
 const EXPECTED_USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -54,6 +55,7 @@ interface AppFixtureCase {
   expectedAmountCents?: number;
   expectedTaxCents?: number;
   expectedRefundedAmountCents?: number;
+  expectedIgnoredReason?: string;
 }
 
 const APP_FIXTURE_CASES: AppFixtureCase[] = [
@@ -147,6 +149,13 @@ const APP_FIXTURE_CASES: AppFixtureCase[] = [
     expectedSubStatus: "canceled",
     expectedCancelAtPeriodEnd: false,
   },
+  {
+    name: "transaction-completed-proration-credit-app-01.json",
+    fixture: txnProrationCreditApp as unknown as Record<string, unknown>,
+    expectedType: "unknown",
+    expectUserId: true,
+    expectedIgnoredReason: "no_positive_line_item",
+  },
 ];
 
 for (const tc of APP_FIXTURE_CASES) {
@@ -162,9 +171,13 @@ for (const tc of APP_FIXTURE_CASES) {
         assertEquals(customData?.menu_id, EXPECTED_MENU_ID);
       }
 
+      const logged: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
       const adapter = new PaddlePaymentAdapter({
         webhookSecret: TEST_WEBHOOK_SECRET,
         livemode: false,
+        logger: {
+          info: (msg, meta) => logged.push({ msg, meta }),
+        },
       });
       const rawBody = JSON.stringify(tc.fixture);
       const headers = await signPaddleBody(rawBody);
@@ -176,8 +189,14 @@ for (const tc of APP_FIXTURE_CASES) {
       assertEquals(evt.provider, "paddle");
       assertEquals(evt.type, tc.expectedType);
       assertEquals(evt.providerEventId, tc.fixture.event_id);
-      if (tc.expectUserId) {
+      if (tc.expectUserId && tc.expectedType !== "unknown") {
         assertEquals(evt.userId, EXPECTED_USER_ID);
+      }
+      if (tc.expectedIgnoredReason !== undefined) {
+        assertEquals(logged.length, 1);
+        assertEquals(logged[0].meta?.reason, tc.expectedIgnoredReason);
+        assertEquals(logged[0].meta?.providerEventId, tc.fixture.event_id);
+        assertEquals(JSON.stringify(logged[0]).includes(EXPECTED_USER_ID), false);
       }
       if (tc.expectMenuId) {
         assertEquals(evt.payment?.menuId, EXPECTED_MENU_ID);
