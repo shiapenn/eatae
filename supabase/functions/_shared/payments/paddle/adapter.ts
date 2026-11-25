@@ -445,12 +445,60 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       };
     }
 
+    if (eventType === "transaction.payment_failed") {
+      const origin = typeof data.origin === "string" ? data.origin : "";
+      if (origin === "subscription_recurring") {
+        // Renewal payment failures are tracked via subscription.past_due / subscription.updated.
+        return {
+          provider: this.provider,
+          providerEventId,
+          type: "unknown",
+          livemode,
+          occurredAt,
+        };
+      }
+      const details = (data.details as Record<string, unknown>) ?? {};
+      const totals = (details.totals as Record<string, unknown>) ?? {};
+      const amountCents =
+        totals.total !== undefined && totals.total !== null
+          ? parsePaddleIntegerCents(totals.total, "details.totals.total")
+          : null;
+      const currency =
+        typeof data.currency_code === "string" && data.currency_code.trim().length > 0
+          ? validateIsoCurrency(data.currency_code, "currency_code")
+          : null;
+      const subId = typeof data.subscription_id === "string" ? data.subscription_id : null;
+      const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
+
+      return {
+        provider: this.provider,
+        providerEventId,
+        type: "checkout.failed",
+        livemode,
+        occurredAt,
+        userId,
+        providerCustomerId,
+        payment: {
+          providerSessionId: typeof data.id === "string" ? data.id : null,
+          providerPaymentRef: typeof data.id === "string" ? data.id : null,
+          providerSubscriptionId: subId,
+          amountCents,
+          currency,
+          menuId,
+        },
+      };
+    }
+
     if (
       eventType === "subscription.created" ||
       eventType === "subscription.activated" ||
-      eventType === "subscription.updated"
+      eventType === "subscription.updated" ||
+      eventType === "subscription.past_due"
     ) {
-      const normStatus = mapPaddleSubscriptionStatus(data.status);
+      const normStatus =
+        eventType === "subscription.past_due"
+          ? (mapPaddleSubscriptionStatus(data.status) ?? "past_due")
+          : mapPaddleSubscriptionStatus(data.status);
       if (!normStatus) {
         return {
           provider: this.provider,

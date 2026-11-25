@@ -125,7 +125,11 @@ const FIXTURE_CASES: Array<{
     fixture: txnCompletedCycle,
     expectedType: "checkout.completed",
   },
-  { name: "transaction-payment-failed-01", fixture: txnPaymentFailed, expectedType: "unknown" },
+  {
+    name: "transaction-payment-failed-01",
+    fixture: txnPaymentFailed,
+    expectedType: "checkout.failed",
+  },
   { name: "transaction-updated-01", fixture: txnUpdated, expectedType: "unknown" },
   { name: "customer-created-01", fixture: customerCreated, expectedType: "unknown" },
   {
@@ -746,5 +750,89 @@ Deno.test(
     assertEquals(links.updatePaymentUrl, "https://sandbox-customer-portal.paddle.com/update/1");
     assertEquals(links.cancelUrl, "https://sandbox-customer-portal.paddle.com/cancel/1");
     assertEquals(links.portalUrl, "https://sandbox-customer-portal.paddle.com/update/1");
+  }
+);
+
+Deno.test(
+  "SYNTHETIC PV5 Paddle transaction.payment_failed: origin=api -> checkout.failed, origin=subscription_recurring -> unknown",
+  async () => {
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+
+    const checkoutDeclinePayload = {
+      event_id: "evt_01synthetic_txn_fail_checkout",
+      event_type: "transaction.payment_failed",
+      occurred_at: "2026-11-25T10:00:00.000Z",
+      data: {
+        id: "txn_01synthetic_declined",
+        customer_id: "ctm_01synthetic",
+        origin: "api",
+        status: "ready",
+        currency_code: "USD",
+        details: { totals: { total: "499", tax: "0" } },
+        custom_data: {
+          user_id: "11111111-1111-4111-8111-111111111111",
+          menu_id: "22222222-2222-4222-8222-222222222222",
+        },
+      },
+    };
+    const raw1 = JSON.stringify(checkoutDeclinePayload);
+    const [evt1] = await adapter.webhook.verifyAndNormalize(raw1, await signPaddleBody(raw1));
+    validateNormalizedPaymentEvent(evt1);
+    assertEquals(evt1.type, "checkout.failed");
+    assertEquals(evt1.userId, "11111111-1111-4111-8111-111111111111");
+    assertEquals(evt1.payment?.providerSessionId, "txn_01synthetic_declined");
+    assertEquals(evt1.payment?.menuId, "22222222-2222-4222-8222-222222222222");
+
+    const renewalDeclinePayload = {
+      ...checkoutDeclinePayload,
+      event_id: "evt_01synthetic_txn_fail_renewal",
+      data: {
+        ...checkoutDeclinePayload.data,
+        id: "txn_01synthetic_renewal_fail",
+        origin: "subscription_recurring",
+        subscription_id: "sub_01synthetic",
+      },
+    };
+    const raw2 = JSON.stringify(renewalDeclinePayload);
+    const [evt2] = await adapter.webhook.verifyAndNormalize(raw2, await signPaddleBody(raw2));
+    validateNormalizedPaymentEvent(evt2);
+    assertEquals(evt2.type, "unknown");
+  }
+);
+
+Deno.test(
+  "SYNTHETIC PV5 Paddle subscription.past_due -> subscription.updated with status=past_due",
+  async () => {
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+    const payload = {
+      event_id: "evt_01synthetic_sub_past_due",
+      event_type: "subscription.past_due",
+      occurred_at: "2026-11-25T10:05:00.000Z",
+      data: {
+        id: "sub_01synthetic_pd",
+        customer_id: "ctm_01synthetic",
+        status: "past_due",
+        items: [{ price: { id: "pri_01synthetic_hc" } }],
+        current_billing_period: {
+          starts_at: "2026-11-01T00:00:00.000Z",
+          ends_at: "2026-12-01T00:00:00.000Z",
+        },
+        scheduled_change: null,
+        custom_data: { user_id: "11111111-1111-4111-8111-111111111111" },
+      },
+    };
+    const raw = JSON.stringify(payload);
+    const [evt] = await adapter.webhook.verifyAndNormalize(raw, await signPaddleBody(raw));
+    validateNormalizedPaymentEvent(evt);
+    assertEquals(evt.type, "subscription.updated");
+    assertEquals(evt.subscription?.status, "past_due");
+    assertEquals(evt.subscription?.providerSubscriptionId, "sub_01synthetic_pd");
+    assertEquals(evt.userId, "11111111-1111-4111-8111-111111111111");
   }
 );
