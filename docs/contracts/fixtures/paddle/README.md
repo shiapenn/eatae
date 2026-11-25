@@ -68,3 +68,25 @@ The following scenarios were not captured during the initial sandbox run and rem
 | `transaction-completed-subscription-cycle-change-01.json` | `transaction.completed`      | `txn_01m6zhrdfe4s3zp2ttft865xvg` | `completed`        | `-`      | 19491 USD         | sub: sub_01m6zg08h5yg3vbvgmctrkvsgx                                      | -                                             | origin: subscription_update; prorations: rate: 0.99975 (2026-11-09..2026-12-09)                                         |
 | `customer-created-01.json`                                | `customer.created`           | `ctm_01m6zg02v2ame1jkanxnv3mhdm` | `active`           | `-`      | -                 | -                                                                        | -                                             | origin: -                                                                                                               |
 | `transaction-updated-01.json`                             | `transaction.updated`        | `txn_01m6zfyp44mk5r75kw9wxa8mzz` | `draft`            | `-`      | 999 USD           | -                                                                        | -                                             | origin: web                                                                                                             |
+
+## App-Originated Sandbox Fixtures (`*-app-01.json`, PT6 — 12 Fixtures)
+
+Captured from real end-to-end app checkout and sandbox lifecycle runs on 2026-11-24 / 2026-11-25 (`public.payment_events.raw`) and scrubbed by script before commit:
+
+- **Scrubbing applied:** buyer emails -> `buyer@example.test`; cardholder names -> `Test Buyer`; card `last4` -> `4242`, expiry -> `12/2030`; hosted checkout URLs -> `<HOSTED_CHECKOUT_URL>`; real UUIDs in `custom_data` -> deterministic synthetic UUIDs (`user_id = 11111111-1111-4111-8111-111111111111`, `menu_id = 22222222-2222-4222-8222-222222222222`, `payment_id = 33333333-3333-4333-8333-00000000000x`).
+- **Verified in Deno tests:** `supabase/functions/_shared/payments/paddle/__tests__/app-fixtures.test.ts` asserts `custom_data.user_id` on all 10 checkout/subscription fixtures, `custom_data.menu_id` on the Menu Pass fixture, and the exact normalized event type/fields for all 12 fixtures.
+
+| Fixture File                                        | Event Type               | Event ID                         | Normalized Type         | `custom_data` Verified              |
+| :-------------------------------------------------- | :----------------------- | :------------------------------- | :---------------------- | :---------------------------------- |
+| `transaction-completed-menu-pass-app-01.json`       | `transaction.completed`  | `evt_01m86hyh72h21v7b03w21n73a8` | `checkout.completed`    | `user_id`, `menu_id`, `payment_id`  |
+| `subscription-created-app-01.json`                  | `subscription.created`   | `evt_01m86rjwdp4h3z6a0h9hzcknzn` | `subscription.created`  | `user_id`, `payment_id`             |
+| `subscription-activated-app-01.json`                | `subscription.activated` | `evt_01m86rjwdprzknms95hmcyac1x` | `subscription.updated`  | `user_id`, `payment_id`             |
+| `transaction-completed-subscription-app-01.json`    | `transaction.completed`  | `evt_01m86rjx18v42p9c6e9r8n2tx5` | `checkout.completed`    | `user_id`, `payment_id`             |
+| `adjustment-created-menu-pass-app-01.json`          | `adjustment.created`     | `evt_01m86vqpeyyeeeprts6mynvdva` | `unknown`               | `null` (customer lookup via `ctm_`) |
+| `adjustment-updated-refund-menu-pass-app-01.json`   | `adjustment.updated`     | `evt_01m86vzpcy03kzetp52vb4yqke` | `payment.refunded`      | `null` (customer lookup via `ctm_`) |
+| `subscription-updated-upgrade-app-01.json`          | `subscription.updated`   | `evt_01m86wqx7txt9zdqyt72h67dhe` | `subscription.updated`  | `user_id`, `payment_id`             |
+| `transaction-completed-upgrade-app-01.json`         | `transaction.completed`  | `evt_01m86wqz4a29yttm29fgkcdaqz` | `checkout.completed`    | `user_id`, `payment_id`             |
+| `subscription-updated-cancel-scheduled-app-01.json` | `subscription.updated`   | `evt_01m86wt0e6h7tsx22fbw1zsqfw` | `subscription.updated`  | `user_id`, `payment_id`             |
+| `subscription-updated-resume-app-01.json`           | `subscription.updated`   | `evt_01m86wvnt50feqd18zsjy97wps` | `subscription.updated`  | `user_id`, `payment_id`             |
+| `subscription-canceled-app-01.json`                 | `subscription.canceled`  | `evt_01m86wwt1n7b6074585ekarp43` | `subscription.canceled` | `user_id`, `payment_id`             |
+| `subscription-updated-after-cancel-app-01.json`     | `subscription.updated`   | `evt_01m86wwt1nebj9p3agf92mkb57` | `subscription.updated`  | `user_id`, `payment_id`             |
