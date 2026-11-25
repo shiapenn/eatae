@@ -152,7 +152,8 @@
       "billing_unavailable": "账单服务暂时不可用，请稍后重试。",
       "rate_limit_exceeded": "账单请求过于频繁，请稍等几分钟后重试。",
       "generic": "出现问题，请稍后重试。",
-      "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。"
+      "subscription_refunded": "该订阅已退款并终止。您可以随时开始新的订阅。",
+      "paddle_downgrade_unsupported": "暂不支持直接降级方案。请先取消订阅（在当前计费周期结束前仍保留完整权益），到期后再重新订阅新方案。"
     },
     "refundRecordTitle": "订阅记录",
     "refundPlan": "{tier} · {cycle}",

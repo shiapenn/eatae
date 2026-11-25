@@ -316,7 +316,8 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
               t.checkoutReturn.reference
             );
             setError(message);
-            toast.error(message);
+            if (failure.code === "paddle_downgrade_unsupported") toast.info(message);
+            else toast.error(message);
             return { ok: false, code: failure.code };
           }
           await refreshSubscription();

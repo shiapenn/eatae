@@ -651,3 +651,194 @@ Deno.test(
     assertEquals((await res2.json()).code, "cancellation_already_scheduled");
   }
 );
+
+Deno.test(
+  "P3-WP02d: Paddle manage supports upgrade (prorated_immediately), blocks downgrades with 409 paddle_downgrade_unsupported, handles canceled resume (409), and fails closed on missing management_urls (502)",
+  async () => {
+    const { createPaddleApiClient } = await import("../../_shared/payments/paddle/client.ts");
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+
+    let patchCalls = 0;
+    let mockSub: Record<string, unknown> = {
+      id: "sub_01p_handler",
+      status: "active",
+      customer_id: "ctm_01p",
+      scheduled_change: null,
+      management_urls: { update_payment_method: null, cancel: null },
+    };
+    const paddleClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (_input, init) => {
+        if (init?.method === "PATCH") patchCalls += 1;
+        return new Response(JSON.stringify({ data: mockSub }), { status: 200 });
+      },
+    });
+    const paddleAdapter = new PaddlePaymentAdapter({
+      webhookSecret: "pdl_ntfset_unused",
+      livemode: false,
+      apiClient: paddleClient,
+    });
+
+    const makePaddleDeps = (tier: "home_chef" | "pro_host", billingCycle: "monthly" | "annual") =>
+      makeDeps({
+        findSubscriptionForUser: async () => ({
+          id: "sub-row-p1",
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          providerSubscriptionId: "sub_01p_handler",
+          providerCustomerId: "ctm_01p",
+          tier,
+          billingCycle,
+          status: "active",
+          cancelAtPeriodEnd: false,
+        }),
+        resolveCatalogPriceId: async () => "pri_01target",
+        getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : null),
+      });
+
+    // 1. Upgrade: home_chef monthly -> pro_host monthly succeeds (200)
+    const upTierRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(upTierRes.status, 200);
+    assertEquals(patchCalls, 1);
+
+    // 2. Upgrade: home_chef monthly -> home_chef annual succeeds (200)
+    const upCycleRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "annual",
+        }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(upCycleRes.status, 200);
+    assertEquals(patchCalls, 2);
+
+    // 3. Downgrade: pro_host monthly -> home_chef monthly -> 409 paddle_downgrade_unsupported (0 Paddle calls)
+    const downTierRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makePaddleDeps("pro_host", "monthly")
+    );
+    assertEquals(downTierRes.status, 409);
+    assertEquals((await downTierRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(patchCalls, 2);
+
+    // 4. Downgrade: home_chef annual -> home_chef monthly (flag omitted) -> 409 paddle_downgrade_unsupported
+    const downCycleRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makePaddleDeps("home_chef", "annual")
+    );
+    assertEquals(downCycleRes.status, 409);
+    assertEquals((await downCycleRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(patchCalls, 2);
+
+    // 4b. Downgrade: home_chef annual -> pro_host monthly (cycle annual->monthly blocks even with flag=false)
+    const crossCycleDownRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "monthly",
+          is_interval_downgrade: false,
+        }),
+      }),
+      makePaddleDeps("home_chef", "annual")
+    );
+    assertEquals(crossCycleDownRes.status, 409);
+    assertEquals((await crossCycleDownRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(patchCalls, 2);
+
+    // 4c. Allowed upgrade: home_chef monthly -> pro_host annual (even if client passes is_interval_downgrade: true, ignored)
+    const upBothRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "annual",
+          is_interval_downgrade: true,
+        }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(upBothRes.status, 200);
+    assertEquals((await upBothRes.json()).scheduled, false);
+    assertEquals(patchCalls, 3);
+
+    // 4d. Allowed upgrade: pro_host monthly -> pro_host annual succeeds (200)
+    const proUpCycleRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "annual",
+        }),
+      }),
+      makePaddleDeps("pro_host", "monthly")
+    );
+    assertEquals(proUpCycleRes.status, 200);
+    assertEquals(patchCalls, 4);
+
+    // 5. Missing management_urls -> 502 portal_url_unavailable
+    const portalRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "portal" }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(portalRes.status, 502);
+    assertEquals((await portalRes.json()).code, "portal_url_unavailable");
+
+    // 6. Resume on already-canceled Paddle subscription -> 409 subscription_canceled
+    mockSub = { ...mockSub, status: "canceled" };
+    const canceledResumeRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resume" }),
+      }),
+      makePaddleDeps("home_chef", "monthly")
+    );
+    assertEquals(canceledResumeRes.status, 409);
+    assertEquals((await canceledResumeRes.json()).code, "subscription_canceled");
+  }
+);
