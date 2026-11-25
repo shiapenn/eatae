@@ -31,8 +31,6 @@ export function UpgradeModal({
   const { t } = useLanguage();
   const handleSelectTier = (tierId: SubscriptionTier, isAnnual: boolean) => {
     onSelectTier(tierId, isAnnual);
-    // Note: In a real implementation, this would trigger Stripe checkout
-    // For now, we'll show a toast in the parent component
   };
 
   return (

@@ -222,8 +222,8 @@ export function PricingCard({
         {getTierName()}
       </h3>
 
-      {/* Price - fixed height container for alignment */}
-      <div className="text-center mb-6 h-[88px] flex flex-col justify-start">
+      {/* Price - min-height container for alignment */}
+      <div className="text-center mb-6 min-h-[88px] flex flex-col justify-start">
         {isFree ? (
           <>
             <div className="text-4xl font-serif text-charcoal">{money(0)}</div>
@@ -239,6 +239,7 @@ export function PricingCard({
                 /{isAnnual ? t.pricing.year : t.pricing.month}
               </span>
             </div>
+            <p className="text-xs text-stone mt-1">{t.pricing.plusTaxShort}</p>
             {isAnnual && tier.monthlyPrice > 0 && (
               <p className="text-sm text-stone mt-1">
                 ({money(monthlyEquivalent)}
