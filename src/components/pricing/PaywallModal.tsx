@@ -378,6 +378,9 @@ export function PaywallModal({
                 </Button>
               </div>
             </div>
+            <p className="md:col-span-2 text-xs text-center text-muted-foreground pt-1">
+              {t.pricing.taxNotice} {t.pricing.merchantOfRecord}
+            </p>
           </div>
         )}
 
@@ -409,7 +412,7 @@ export function PaywallModal({
               </li>
             </ul>
 
-            <div className="pt-2">
+            <div className="pt-2 space-y-2">
               <Button
                 variant="hero"
                 size="lg"
@@ -419,6 +422,9 @@ export function PaywallModal({
                 <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                {t.pricing.taxNotice} {t.pricing.merchantOfRecord}
+              </p>
             </div>
           </div>
         )}
@@ -497,6 +503,7 @@ export function PaywallModal({
                   </span>
                   <span className="text-stone">/{isAnnual ? copy.perYear : copy.perMonth}</span>
                 </div>
+                <p className="text-xs text-stone mt-1">{t.pricing.plusTaxShort}</p>
                 {isAnnual && (
                   <p className="text-xs text-stone mt-1">
                     {fillCopy(copy.perMonthEquivalent, { price: money(monthlyEquivalent) })} •{" "}
@@ -521,6 +528,7 @@ export function PaywallModal({
               <p className="text-xs text-center text-caption">
                 {fillCopy(copy.guarantee, { days: REFUND_WINDOW_DAYS })}
               </p>
+              <p className="text-xs text-center text-caption">{t.pricing.merchantOfRecord}</p>
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 // Pricing Page
-// Dedicated pricing page with Stripe checkout integration
+// Dedicated pricing page with subscription and checkout integration
 // Updated: 2026-01-16 - Fixed button behavior and auth modal per spec
 
 import { useEffect, useState } from "react";
@@ -89,7 +89,7 @@ export default function Pricing() {
   useEffect(() => {
     const canceled = searchParams.get("canceled");
     if (canceled === "true") {
-      toast.info(t.pricing.subscriptionCanceled || "Checkout canceled");
+      toast.info(t.pricing.subscriptionCanceled);
       navigate("/pricing", { replace: true });
     }
   }, [searchParams, navigate, t]);
