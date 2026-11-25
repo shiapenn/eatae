@@ -12,9 +12,9 @@ interface TierAvatarRingProps {
 }
 
 const tierRingClass: Record<SubscriptionTier, string> = {
-  free: "ring-tier-free",
-  home_chef: "ring-tier-home-chef",
-  pro_host: "ring-tier-pro-host",
+  free: "ring-1 ring-border",
+  home_chef: "ring-2 ring-offset-1 ring-offset-background ring-tier-home-chef",
+  pro_host: "ring-2 ring-offset-1 ring-offset-background ring-tier-pro-host",
 };
 
 const sizeClass: Record<32 | 48, string> = {
@@ -32,14 +32,7 @@ export function TierAvatarRing({
   const initials = displayName ? displayName.charAt(0).toUpperCase() : "";
 
   return (
-    <Avatar
-      className={cn(
-        sizeClass[size],
-        "ring-2 ring-offset-1 ring-offset-background",
-        tierRingClass[tier],
-        className
-      )}
-    >
+    <Avatar className={cn(sizeClass[size], tierRingClass[tier], className)}>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName || "Profile"} /> : null}
       <AvatarFallback className="bg-muted text-muted-foreground">
         {initials || <UserIcon className="w-4 h-4" />}
