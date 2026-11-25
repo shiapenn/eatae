@@ -1,8 +1,18 @@
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
+import type { PaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import type { StripeApiClient } from "../_shared/payments/stripe/client.ts";
 
-export const GET_PURCHASE_RECEIPT_VERSION = "p2-wp04a-v1";
+export const GET_PURCHASE_RECEIPT_VERSION = "p3-wp02g-v1";
+
+export async function resolvePaddleReceiptUrl(
+  client: Pick<PaddleApiClient, "getTransactionInvoiceUrl">,
+  refs: { sessionId?: string | null; paymentRef?: string | null }
+): Promise<string | null> {
+  const txnId = refs.sessionId?.trim() || refs.paymentRef?.trim() || "";
+  if (!txnId) return null;
+  return await client.getTransactionInvoiceUrl(txnId);
+}
 
 export async function resolveStripeSessionReceiptUrl(
   client: Pick<StripeApiClient, "retrieveCheckoutSession">,
@@ -200,7 +210,8 @@ export async function handleGetPurchaseReceipt(
       );
     }
     receiptUrl = validateHttpsUrl(resolvedUrl);
-    if (receiptUrl) {
+    // Never persist short-lived Paddle invoice PDF URLs in payments.receipt_url.
+    if (receiptUrl && payment.provider !== "paddle") {
       await deps.cacheReceiptUrl?.(payment.id, receiptUrl).catch(() => {});
     }
   }

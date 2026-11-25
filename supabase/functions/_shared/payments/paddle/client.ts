@@ -72,6 +72,7 @@ export interface PaddleApiClient {
     customData: Record<string, string>;
   }) => Promise<PaddleTransaction>;
   getTransaction: (transactionId: string) => Promise<PaddleTransaction>;
+  getTransactionInvoiceUrl: (transactionId: string) => Promise<string | null>;
 }
 
 function parseQuantity(raw: unknown): PaddleQuantity | null {
@@ -367,6 +368,26 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         );
       }
       return txn;
+    },
+    getTransactionInvoiceUrl: async (transactionId: string): Promise<string | null> => {
+      const trimmedId = transactionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("transactionId is required", "transactionId");
+      }
+      const res = await rawRequest("GET", `/transactions/${encodeURIComponent(trimmedId)}/invoice`);
+      if (res.status === 404) {
+        return null;
+      }
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      const d =
+        payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+          ? (payload.data as Record<string, unknown>)
+          : null;
+      const url = typeof d?.url === "string" && d.url.trim().length > 0 ? d.url.trim() : null;
+      return url;
     },
   };
 }
