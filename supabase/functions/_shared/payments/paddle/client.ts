@@ -42,12 +42,23 @@ export interface PaddleTransaction {
   checkout: {
     url: string | null;
   };
+  subscription_id?: string | null;
+  currency_code?: string | null;
+  total_cents?: number | null;
+  tax_cents?: number | null;
+  custom_data?: Record<string, unknown> | null;
 }
 
 export interface PaddleSubscription {
   id: string;
   status: string;
   customer_id: string | null;
+  priceId?: string | null;
+  current_billing_period?: {
+    starts_at: string | null;
+    ends_at: string | null;
+  } | null;
+  canceled_at?: string | null;
   scheduled_change: {
     action: string;
     effective_at: string | null;
@@ -56,6 +67,15 @@ export interface PaddleSubscription {
     update_payment_method: string | null;
     cancel: string | null;
   };
+}
+
+export class PaddleNotFoundError extends ProviderLookupError {
+  readonly resourceId: string;
+  constructor(resource: string, resourceId: string) {
+    super(`Paddle ${resource} not found: ${resourceId}`);
+    this.name = "PaddleNotFoundError";
+    this.resourceId = resourceId;
+  }
 }
 
 export class PaddlePriceNotFoundError extends Error {
@@ -187,12 +207,34 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
       if (pid) priceIds.push(pid);
     }
   }
+  const detailsObj =
+    d.details && typeof d.details === "object" && !Array.isArray(d.details)
+      ? (d.details as Record<string, unknown>)
+      : null;
+  const totalsObj =
+    detailsObj?.totals && typeof detailsObj.totals === "object" && !Array.isArray(detailsObj.totals)
+      ? (detailsObj.totals as Record<string, unknown>)
+      : null;
+  const parseOptionalInt = (val: unknown): number | null => {
+    if (typeof val === "number" && Number.isInteger(val)) return val;
+    if (typeof val === "string" && /^-?\d+$/.test(val.trim())) return parseInt(val.trim(), 10);
+    return null;
+  };
+  const customDataObj =
+    d.custom_data && typeof d.custom_data === "object" && !Array.isArray(d.custom_data)
+      ? (d.custom_data as Record<string, unknown>)
+      : null;
   return {
     id: d.id,
     status: d.status,
     customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
     priceIds,
     checkout: { url: checkoutUrl },
+    subscription_id: typeof d.subscription_id === "string" ? d.subscription_id : null,
+    currency_code: typeof d.currency_code === "string" ? d.currency_code : null,
+    total_cents: parseOptionalInt(totalsObj?.total),
+    tax_cents: parseOptionalInt(totalsObj?.tax),
+    custom_data: customDataObj,
   };
 }
 
@@ -222,12 +264,40 @@ function parsePaddleSubscription(raw: unknown): PaddleSubscription {
     d.management_urls && typeof d.management_urls === "object" && !Array.isArray(d.management_urls)
       ? (d.management_urls as Record<string, unknown>)
       : null;
+  const periodRaw =
+    d.current_billing_period &&
+    typeof d.current_billing_period === "object" &&
+    !Array.isArray(d.current_billing_period)
+      ? (d.current_billing_period as Record<string, unknown>)
+      : null;
+  let firstPriceId: string | null = null;
+  if (Array.isArray(d.items) && d.items.length > 0) {
+    const firstItem = d.items[0];
+    if (firstItem && typeof firstItem === "object" && !Array.isArray(firstItem)) {
+      const itemObj = firstItem as Record<string, unknown>;
+      const priceObj =
+        itemObj.price && typeof itemObj.price === "object" && !Array.isArray(itemObj.price)
+          ? (itemObj.price as Record<string, unknown>)
+          : null;
+      if (typeof priceObj?.id === "string" && priceObj.id.trim().length > 0) {
+        firstPriceId = priceObj.id.trim();
+      }
+    }
+  }
   const trimOrNull = (val: unknown) =>
     typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
   return {
     id: d.id,
     status: d.status,
     customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
+    priceId: firstPriceId,
+    current_billing_period: periodRaw
+      ? {
+          starts_at: trimOrNull(periodRaw.starts_at),
+          ends_at: trimOrNull(periodRaw.ends_at),
+        }
+      : null,
+    canceled_at: trimOrNull(d.canceled_at),
     scheduled_change,
     management_urls: {
       update_payment_method: trimOrNull(mgmtRaw?.update_payment_method),
@@ -424,6 +494,9 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         throw new ValidationError("transactionId is required", "transactionId");
       }
       const res = await rawRequest("GET", `/transactions/${encodeURIComponent(trimmedId)}`);
+      if (res.status === 404) {
+        throw new PaddleNotFoundError("transaction", trimmedId);
+      }
       if (!res.ok) {
         throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
       }
@@ -442,6 +515,9 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         throw new ValidationError("subscriptionId is required", "subscriptionId");
       }
       const res = await rawRequest("GET", `/subscriptions/${encodeURIComponent(trimmedId)}`);
+      if (res.status === 404) {
+        throw new PaddleNotFoundError("subscription", trimmedId);
+      }
       if (!res.ok) {
         throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
       }

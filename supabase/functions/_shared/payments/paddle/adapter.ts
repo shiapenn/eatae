@@ -9,6 +9,7 @@ import type {
   NormalizedSubscriptionDetails,
   PaymentAdapter,
   Presentation,
+  ReconcileCapability,
   SubscriptionStatus,
   WebhookCapability,
 } from "../core/types.ts";
@@ -24,7 +25,7 @@ import {
   validateNormalizedPaymentEvent,
   validateUuid,
 } from "../core/contract.ts";
-import type { PaddleApiClient } from "./client.ts";
+import { type PaddleApiClient, PaddleNotFoundError } from "./client.ts";
 import { verifyPaddleWebhookSignature } from "./signature.ts";
 
 export interface PaddleAdapterOptions {
@@ -78,6 +79,7 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
   readonly webhook: WebhookCapability;
   readonly checkout?: CheckoutCapability;
   readonly manage?: ManageCapability;
+  readonly reconcile?: ReconcileCapability;
   private readonly webhookSecret: string;
   private readonly livemode: boolean;
   private readonly toleranceSeconds?: number;
@@ -122,8 +124,85 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
           options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
         ) => this.managementLinksInternal(subId, options),
       } as ManageCapability;
+      caps.add("reconcile");
+      this.reconcile = {
+        getSubscription: (subId) => this.getSubscriptionInternal(subId),
+        getPayment: (paymentRef) => this.getPaymentInternal(paymentRef),
+      };
     }
     this.capabilities = caps;
+  }
+
+  private async getSubscriptionInternal(
+    subId: string
+  ): Promise<NormalizedSubscriptionDetails | null> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    try {
+      const sub = await this.apiClient.getSubscription(subId);
+      const normStatus = mapPaddleSubscriptionStatus(sub.status);
+      if (!normStatus) {
+        throw new ValidationError(
+          `Unsupported Paddle subscription status '${sub.status}'`,
+          "status"
+        );
+      }
+      return {
+        providerSubscriptionId: sub.id,
+        providerCustomerId: sub.customer_id,
+        providerPriceId: sub.priceId ?? null,
+        status: normStatus,
+        currentPeriodStart: sub.current_billing_period?.starts_at ?? null,
+        currentPeriodEnd: sub.current_billing_period?.ends_at ?? null,
+        cancelAtPeriodEnd: sub.scheduled_change?.action === "cancel",
+        canceledAt: sub.canceled_at ?? null,
+      };
+    } catch (err) {
+      if (err instanceof PaddleNotFoundError) return null;
+      throw err;
+    }
+  }
+
+  private async getPaymentInternal(paymentRef: string): Promise<NormalizedPaymentDetails | null> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    try {
+      const txn = await this.apiClient.getTransaction(paymentRef);
+      // Only settled Paddle transactions ("completed" or "paid") represent completed payments.
+      // Unsettled statuses ("draft", "ready", "billed", "canceled", "past_due") return null so
+      // reconcile never prematurely marks an unpaid/abandoned transaction as paid.
+      if (txn.status !== "completed" && txn.status !== "paid") {
+        return null;
+      }
+      if (txn.total_cents === null || txn.total_cents === undefined) {
+        throw new ValidationError(
+          `Paddle transaction '${txn.id}' is missing details.totals.total`,
+          "details.totals.total"
+        );
+      }
+      const amountCents = validateIntegerCents(txn.total_cents, "details.totals.total");
+      const taxCents =
+        txn.tax_cents !== null && txn.tax_cents !== undefined
+          ? validateIntegerCents(txn.tax_cents, "details.totals.tax")
+          : null;
+      const currency = validateIsoCurrency(txn.currency_code ?? "", "currency_code");
+      const customData = txn.custom_data ?? {};
+      const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
+      return {
+        providerSessionId: txn.id,
+        providerPaymentRef: txn.id,
+        providerSubscriptionId: txn.subscription_id ?? null,
+        amountCents,
+        taxCents,
+        currency,
+        menuId,
+      };
+    } catch (err) {
+      if (err instanceof PaddleNotFoundError) return null;
+      throw err;
+    }
   }
 
   private async cancelInternal(subId: string, mode: "period_end" | "immediately"): Promise<void> {
