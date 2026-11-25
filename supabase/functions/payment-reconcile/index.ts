@@ -110,7 +110,7 @@ const deps: PaymentReconcileDeps = {
     const { data, error } = await serviceClient
       .from("billing_subscriptions")
       .select(
-        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, status, cancel_at_period_end, current_period_end"
+        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, provider_price_id, status, cancel_at_period_end, current_period_end"
       )
       .eq("livemode", isLive)
       .in("status", ["active", "trialing", "past_due"])
@@ -124,6 +124,7 @@ const deps: PaymentReconcileDeps = {
       livemode: Boolean(row.livemode),
       providerSubscriptionId: row.provider_subscription_id,
       providerCustomerId: row.provider_customer_id ?? null,
+      providerPriceId: row.provider_price_id ?? null,
       status: row.status,
       cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
       currentPeriodEnd: row.current_period_end ?? null,

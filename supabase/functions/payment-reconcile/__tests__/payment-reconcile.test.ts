@@ -241,6 +241,7 @@ Deno.test(
         livemode: false,
         providerSubscriptionId: "sub_01drifted",
         providerCustomerId: "ctm_01p",
+        providerPriceId: "pri_01hc_mo",
         status: "active",
         cancelAtPeriodEnd: false,
         currentPeriodEnd: "2026-12-01T00:00:00.000Z",
@@ -252,6 +253,7 @@ Deno.test(
         livemode: false,
         providerSubscriptionId: "sub_01same",
         providerCustomerId: "ctm_01p",
+        providerPriceId: null,
         status: "active",
         cancelAtPeriodEnd: false,
         currentPeriodEnd: "2026-12-01T00:00:00.000Z",
@@ -324,6 +326,7 @@ Deno.test(
           livemode: false,
           providerSubscriptionId: "sub_1",
           providerCustomerId: "ctm_1",
+          providerPriceId: "pri_01hc_mo",
           status: "active",
           cancelAtPeriodEnd: false,
           currentPeriodEnd: "2026-12-01T00:00:00Z",
@@ -337,5 +340,172 @@ Deno.test(
       ),
       true
     );
+  }
+);
+
+Deno.test(
+  "PU2a hourly UTC bucket: same-hour flip dedupes while next-hour state flip-back (scheduled cancel -> resume) is not suppressed",
+  async () => {
+    let remoteCancelScheduled = true;
+    const adapter = makePaddleAdapterWithMockFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "sub_01flip",
+              status: "active",
+              customer_id: "ctm_01p",
+              items: [{ price: { id: "pri_01hc_mo" } }],
+              current_billing_period: {
+                starts_at: "2026-11-01T00:00:00.000Z",
+                ends_at: "2026-12-01T00:00:00.000Z",
+              },
+              scheduled_change: remoteCancelScheduled
+                ? { action: "cancel", effective_at: "2026-12-01T00:00:00.000Z" }
+                : null,
+            },
+          }),
+          { status: 200 }
+        )
+    );
+
+    const seenEventIds = new Set<string>();
+    const appliedEventIds: string[] = [];
+    let currentTime = new Date("2026-11-25T10:15:00.000Z");
+    let localCancelAtPeriodEnd = false;
+
+    const runOnce = async () =>
+      await handlePaymentReconcile(
+        new Request("https://edge.example/payment-reconcile", {
+          method: "POST",
+          headers: { Authorization: "Bearer secret" },
+        }),
+        {
+          livemode: false,
+          authorize: () => true,
+          findStalePendingPayments: async () => [],
+          findActiveSubscriptions: async () => [
+            {
+              id: "sub-row-flip",
+              userId: USER_ID,
+              provider: "paddle",
+              livemode: false,
+              providerSubscriptionId: "sub_01flip",
+              providerCustomerId: "ctm_01p",
+              providerPriceId: "pri_01hc_mo",
+              status: "active",
+              cancelAtPeriodEnd: localCancelAtPeriodEnd,
+              currentPeriodEnd: "2026-12-01T00:00:00.000Z",
+            },
+          ],
+          getAdapter: (p) => (p === "paddle" ? adapter : null),
+          ingestPaymentEvent: async (params) => {
+            const id = params.p_provider_event_id;
+            const duplicate = seenEventIds.has(id);
+            seenEventIds.add(id);
+            return { eventId: id, duplicate };
+          },
+          applyPaymentEvent: async (eventId) => {
+            appliedEventIds.push(eventId);
+          },
+          now: () => currentTime,
+        }
+      );
+
+    // 1. Hour 10: remote scheduled cancel (local=false, remote=true) -> emits & applies
+    const r1 = await (await runOnce()).json();
+    assertEquals(r1.repairedSubscriptions, 1);
+    assertEquals(appliedEventIds[0].endsWith(":2026-11-25T10"), true);
+
+    // 2. Same hour 10 repeat before DB reflects -> suppressed as duplicate
+    const r2 = await (await runOnce()).json();
+    assertEquals(r2.repairedSubscriptions, 0);
+
+    // 3. Hour 11: state flips back (resume), then flips to cancel again in hour 12 -> NOT suppressed
+    localCancelAtPeriodEnd = true;
+    remoteCancelScheduled = false;
+    currentTime = new Date("2026-11-25T11:05:00.000Z");
+    const r3 = await (await runOnce()).json();
+    assertEquals(r3.repairedSubscriptions, 1);
+    assertEquals(appliedEventIds[1].endsWith(":2026-11-25T11"), true);
+
+    localCancelAtPeriodEnd = false;
+    remoteCancelScheduled = true;
+    currentTime = new Date("2026-11-25T12:05:00.000Z");
+    const r4 = await (await runOnce()).json();
+    assertEquals(r4.repairedSubscriptions, 1);
+    assertEquals(appliedEventIds[2].endsWith(":2026-11-25T12"), true);
+  }
+);
+
+Deno.test(
+  "PU2b provider_price_id drift check: lost upgrade event (home_chef -> pro_host price) is detected and repaired",
+  async () => {
+    const adapter = makePaddleAdapterWithMockFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "sub_01upgraded",
+              status: "active",
+              customer_id: "ctm_01p",
+              items: [{ price: { id: "pri_01pro_host_mo" } }],
+              current_billing_period: {
+                starts_at: "2026-11-01T00:00:00.000Z",
+                ends_at: "2026-12-01T00:00:00.000Z",
+              },
+              scheduled_change: null,
+            },
+          }),
+          { status: 200 }
+        )
+    );
+
+    const ingested: IngestPaymentEventParams[] = [];
+    const applied: string[] = [];
+
+    const res = await handlePaymentReconcile(
+      new Request("https://edge.example/payment-reconcile", {
+        method: "POST",
+        headers: { Authorization: "Bearer secret" },
+      }),
+      {
+        livemode: false,
+        authorize: () => true,
+        findStalePendingPayments: async () => [],
+        findActiveSubscriptions: async () => [
+          {
+            id: "sub-row-up",
+            userId: USER_ID,
+            provider: "paddle",
+            livemode: false,
+            providerSubscriptionId: "sub_01upgraded",
+            providerCustomerId: "ctm_01p",
+            providerPriceId: "pri_01home_chef_mo",
+            status: "active",
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: "2026-12-01T00:00:00.000Z",
+          },
+        ],
+        getAdapter: (p) => (p === "paddle" ? adapter : null),
+        ingestPaymentEvent: async (params) => {
+          ingested.push(params);
+          return { eventId: "evt-up-1", duplicate: false };
+        },
+        applyPaymentEvent: async (eventId) => {
+          applied.push(eventId);
+        },
+        now: () => new Date("2026-11-25T10:30:00.000Z"),
+      }
+    );
+
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.driftedSubscriptions, 1);
+    assertEquals(body.repairedSubscriptions, 1);
+    assertEquals(ingested.length, 1);
+    assertEquals(ingested[0].p_normalized.type, "subscription.updated");
+    assertEquals(ingested[0].p_normalized.subscription?.providerPriceId, "pri_01pro_host_mo");
+    assertEquals(applied, ["evt-up-1"]);
   }
 );

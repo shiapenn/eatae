@@ -29,6 +29,7 @@ export interface ReconcileSubscriptionRow {
   livemode: boolean;
   providerSubscriptionId: string;
   providerCustomerId: string | null;
+  providerPriceId: string | null;
   status: string;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
@@ -77,6 +78,7 @@ export function hasSubscriptionDrift(
 ): boolean {
   if (local.status !== remote.status) return true;
   if (Boolean(local.cancelAtPeriodEnd) !== Boolean(remote.cancelAtPeriodEnd)) return true;
+  if (remote.providerPriceId && local.providerPriceId !== remote.providerPriceId) return true;
   const localEnd = normalizeIsoTimestamp(local.currentPeriodEnd);
   const remoteEnd = normalizeIsoTimestamp(remote.currentPeriodEnd);
   if (remoteEnd && localEnd !== remoteEnd) return true;
@@ -194,11 +196,13 @@ export async function handlePaymentReconcile(
       if (!hasSubscriptionDrift(sub, remote)) continue;
       driftedSubscriptions += 1;
       const periodKey = normalizeIsoTimestamp(remote.currentPeriodEnd) ?? "none";
+      const priceKey = remote.providerPriceId ?? "none";
+      const hourBucket = nowIso.slice(0, 13);
       const eventType =
         remote.status === "canceled" ? "subscription.canceled" : "subscription.updated";
       const event: NormalizedPaymentEvent = {
         provider: sub.provider,
-        providerEventId: `reconcile:subscription:${sub.provider}:${sub.providerSubscriptionId}:${remote.status}:${periodKey}:${remote.cancelAtPeriodEnd ? "1" : "0"}`,
+        providerEventId: `reconcile:subscription:${sub.provider}:${sub.providerSubscriptionId}:${remote.status}:${periodKey}:${remote.cancelAtPeriodEnd ? "1" : "0"}:${priceKey}:${hourBucket}`,
         type: eventType,
         livemode: sub.livemode,
         occurredAt: nowIso,
