@@ -39,6 +39,8 @@ interface StripeSubscriptionStatus {
   /** Shared display state computed by check-subscription. */
   state?: SubscriptionDisplayState;
   status?: string;
+  /** Payment provider for the current subscription ("stripe" | "paddle"). */
+  provider?: string | null;
   subscriptionId?: string; // Stripe subscription ID for portal flows
   /** A refund record exists; with `subscribed: false` the plan shows as Free. */
   refunded?: boolean;
@@ -70,6 +72,7 @@ interface UseStripeSubscriptionReturn {
     }
   ) => Promise<SubscriptionActionResult>;
   resumeSubscription: () => Promise<SubscriptionActionResult>;
+  cancelSubscription: () => Promise<SubscriptionActionResult>;
   savePaymentContext: (
     intendedAction: string,
     menuId?: string,
@@ -173,6 +176,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             : null,
           state: displayState?.state ?? data.state,
           status: data.status,
+          provider: typeof data.provider === "string" ? data.provider : null,
           subscriptionId: data.subscriptionId || undefined,
           refunded: data.refunded === true || data.status === "refunded",
         };
@@ -400,6 +404,40 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     }
   }, [user, errors, t.billing.resumed, t.checkoutReturn.reference, checkSubscription]);
 
+  // Cancel at end of billing period server-side (used directly for Paddle without hosted portal).
+  const cancelSubscription = useCallback(async (): Promise<SubscriptionActionResult> => {
+    if (!user) return { ok: false, code: "authentication_required" };
+    setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
+        body: { action: "cancel", mode: "period_end" },
+      });
+      if (fnError || !data?.ok) {
+        const failure = await readServiceFailure(fnError, data);
+        const message = await billingErrorMessage(
+          fnError,
+          data,
+          errors,
+          t.checkoutReturn.reference
+        );
+        setError(message);
+        if (failure.code === "cancellation_already_scheduled") toast.info(message);
+        else toast.error(message);
+        return { ok: false, code: failure.code };
+      }
+      await refreshSubscription({ background: true });
+      return { ok: true };
+    } catch {
+      const message = await billingErrorMessage(null, null, errors, t.checkoutReturn.reference);
+      setError(message);
+      toast.error(message);
+      return { ok: false };
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, errors, t.checkoutReturn.reference, refreshSubscription]);
+
   // Save payment context for post-payment restoration
   const savePaymentContext = useCallback(
     async (
@@ -492,6 +530,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     checkSubscription: refreshSubscription,
     openCustomerPortal,
     resumeSubscription,
+    cancelSubscription,
     savePaymentContext,
     restorePaymentContext,
   };
