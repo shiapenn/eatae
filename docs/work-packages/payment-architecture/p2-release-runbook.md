@@ -9,6 +9,8 @@
 
 ## 1. Preconditions (Must Be True Before Window Starts)
 
+> **Operational Rule (PV7 lesson, 2026-11-25):** **Deploy only after Antigravity confirms every needed merge on `main`.** Deploying from an intermediate commit (such as `4eb713eb` before PR `#119` merged) ships stale Edge Functions or frontend code and forces a second deploy cycle.
+
 1. **Merged PRs on `main`:**
    - Phase 1 foundation (`0035`–`0040`, `supabase/seeds/01_payment_foundation.sql`)
    - P2-WP01 & P2-WP02 (`_shared/payments/core/**`, `_shared/payments/stripe/**` including PR #51)
