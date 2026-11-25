@@ -37,13 +37,18 @@ Run the 23-scenario matrix in Paddle sandbox.
   - Applied `drizzle/migrations/0050_payment_refunds_accounting.sql` via Lovable Option B migration tool (commit `4eb713eb`, generating `0050_payment_refunds_accounting.sql`, `0050_snapshot.json`, journal entry `idx: 50`, and regenerated `src/integrations/supabase/types.ts`).
   - **Lovable Option B Artifacts Decision (PV2, PR `#124` merged `98ef8775`):** When Lovable's migration tool creates a new numbered migration (`0050`) byte-identical to an unapplied repo migration (`0049`), keep the actually-applied migration (`0050`) as the single canonical file and remove the duplicate (`0049`) so the repo journal and hosted DB stay 1:1.
   - Deployed `manage-subscription` (`40774b16...`), `get-purchase-receipt` (`cc78b4dd...`), and published frontend from `4eb713eb` (before `#119` merged; see deploy-runbook rule: **deploy only after Antigravity confirms every needed merge**).
-- [ ] **Stage F — In-App Manage & Receipts Verification (Partial 2026-11-25; re-verify after PV1/PV3/PV4 redeploy):**
-  - **Passed:** in-app Pro Host upgrade succeeded; downgrade blocked with gentle localized message (`409 paddle_downgrade_unsupported`).
-  - **Issues found & fixed:**
-    - In-app Cancel redirected to Paddle hosted customer portal login (no email arrives in sandbox) -> fixed in **PV4** (Draft PR `#126`: Paddle Cancel calls `manage-subscription` `action: "cancel"` `mode: "period_end"` after in-app end-date confirmation; spinner safety timeout added).
-    - Overlay `"Something went wrong"` on `Choose a plan` -> reverted `allowQuantity`/`allowLogout` in **PV3** (PR `#125` merged `2be629b7`; price quantity cap `1..1` already hides quantity control) and added `checkout.error` handling.
-    - **Staged P3 Item:** Re-test Paddle.js `allowQuantity` / `allowLogout` lock settings in isolation in sandbox before re-enabling them.
-    - **P5 / Trivial Display Item (PV6a):** Avatar ring (`TierAvatarRing` via `useAvatar` -> `useSubscription`) did not return to free after plan ended because `useSubscription.ts:78` reads `billing_subscriptions.tier` without checking `status` / `get_effective_limits`.
+- [ ] **Stage F — In-App Manage & Receipts Verification (Partial 2026-11-25; re-verify after round redeploy):**
+  - **Passed:** in-app Pro Host upgrade succeeded; downgrade blocked with gentle localized message (`409 paddle_downgrade_unsupported`); after PV3 (`#125`), Paddle overlay works and Home Chef monthly purchase succeeded.
+  - **Issues found & status:**
+    - **Overlay `allowQuantity` finding (confirmed via browser console):** Paddle returned HTTP `400` `"settings.allowQuantity (/data/settings/allow_quantity): validation.no_validation_set"`. Paddle rejects `allowQuantity` in checkout settings; the Paddle price quantity cap (`1..1`, enforced by `sync-catalog` and `checkPaddleCatalog.ts`) is the control that hides the quantity selector. Removed in PV3 (`#125` merged `2be629b7`).
+    - **Staged P3 Item:** Re-test Paddle.js `allowLogout` in isolation in sandbox (never re-add `allowQuantity`).
+    - **In-app Cancel & spinner:** Fixed in PV4 (`#126` merged `d8031ab9`: Paddle Cancel calls `manage-subscription` `action: "cancel"` `mode: "period_end"` after in-app end-date confirmation; spinner safety timeout added).
+    - **Avatar ring:** Fixed in PW2 (PR `#129`: `resolveActiveSubscriptionTier` returns `"free"` unless `status` is `active`, `trialing`, or `past_due`).
+    - **Receipt diagnosis status (PW3, Draft PR `#130`):** After deploying `get-purchase-receipt` (`31f8e0f4...`), Receipt still fails with generic toast on `/account/billing` and Purchased Menus. Draft PR `#130` adds distinct sanitized codes (`paddle_not_configured`, `paddle_invoice_not_found`, `receipt_forbidden`, `paddle_api_unavailable`) and includes `Ref:` in the toast while awaiting the owner's real failing response body.
+  - **Redeploy list for this round (after PW2 merges; do not deploy `payment-reconcile` yet):**
+    - Edge Function `payment-webhook` (ships `#127` PV5 `transaction.payment_failed` & `subscription.past_due`).
+    - Frontend publish (ships `#126` PV4 in-app cancel/resume & spinner timeout + PW2 `#129` avatar ring fix).
+    - `payment-reconcile` deploy and `pg_cron` schedule follow after the sandbox matrix.
 - [x] **Stage G — Partial Refund Tests (2026-11-25, v1 Revoke Rule Confirmed):**
   - Two partial refunds (`100` + `150` cents) recorded 2 distinct rows in `public.payment_refunds` (`100`, `150`), `payments.refunded_amount_cents = 250`, `payments.status = 'refunded'`, and canceled the subscription per v1 rule.
 - [ ] **Stage H — Declined Card & Renewal / `past_due` Tests:**
