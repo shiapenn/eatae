@@ -945,9 +945,9 @@ Deno.test(
         details: { totals: { total: "not_an_integer", tax: "0" } },
       },
     });
+    const invalidHeaders = await signPaddleBody(invalidPayload);
     await assertRejects(
-      () =>
-        adapter.webhook.verifyAndNormalize(invalidPayload, await signPaddleBody(invalidPayload)),
+      () => adapter.webhook.verifyAndNormalize(invalidPayload, invalidHeaders),
       ValidationError,
       "details.totals.total must be an integer cents value"
     );
