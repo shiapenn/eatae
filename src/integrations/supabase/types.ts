@@ -876,6 +876,60 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_refunds: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          livemode: boolean
+          occurred_at: string
+          payment_id: string
+          provider: string
+          reason: string | null
+          refund_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          id?: string
+          livemode?: boolean
+          occurred_at?: string
+          payment_id: string
+          provider: string
+          reason?: string | null
+          refund_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          livemode?: boolean
+          occurred_at?: string
+          payment_id?: string
+          provider?: string
+          reason?: string | null
+          refund_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_refunds_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_refunds_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
       payment_routes: {
         Row: {
           created_at: string

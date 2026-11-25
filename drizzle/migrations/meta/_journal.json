@@ -351,6 +351,13 @@
       "when": 1795100000000,
       "tag": "0049_payment_refunds_accounting",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795573798554,
+      "tag": "0050_payment_refunds_accounting",
+      "breakpoints": true
     }
   ]
 }
