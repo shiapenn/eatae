@@ -3,6 +3,7 @@ import type {
   Capability,
   CheckoutCapability,
   CheckoutRequest,
+  ManageCapability,
   NormalizedPaymentDetails,
   NormalizedPaymentEvent,
   NormalizedSubscriptionDetails,
@@ -76,6 +77,7 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
   readonly capabilities: ReadonlySet<Capability>;
   readonly webhook: WebhookCapability;
   readonly checkout?: CheckoutCapability;
+  readonly manage?: ManageCapability;
   private readonly webhookSecret: string;
   private readonly livemode: boolean;
   private readonly toleranceSeconds?: number;
@@ -108,8 +110,78 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       this.checkout = {
         createCheckout: (req: CheckoutRequest) => this.createCheckoutInternal(req),
       };
+      caps.add("manage");
+      this.manage = {
+        cancel: (subId, mode) => this.cancelInternal(subId, mode),
+        resume: (subId) => this.resumeInternal(subId),
+        changePlan: (subId, newProviderPriceId, timing) =>
+          this.changePlanInternal(subId, newProviderPriceId, timing),
+        managementLinks: (
+          subId: string,
+          _customerId: string,
+          options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
+        ) => this.managementLinksInternal(subId, options),
+      } as ManageCapability;
     }
     this.capabilities = caps;
+  }
+
+  private async cancelInternal(subId: string, mode: "period_end" | "immediately"): Promise<void> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    const effectiveFrom = mode === "immediately" ? "immediately" : "next_billing_period";
+    await this.apiClient.cancelSubscription(subId, effectiveFrom);
+  }
+
+  private async resumeInternal(subId: string): Promise<void> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    const sub = await this.apiClient.getSubscription(subId);
+    if (sub.status === "canceled") {
+      throw new ValidationError(
+        `Paddle subscription '${subId}' is already canceled`,
+        "subscription_canceled"
+      );
+    }
+    if (sub.scheduled_change?.action === "cancel") {
+      await this.apiClient.updateSubscription(subId, { scheduled_change: null });
+    }
+  }
+
+  private async changePlanInternal(
+    subId: string,
+    newProviderPriceId: string,
+    timing: "now_prorated" | "next_renewal"
+  ): Promise<void> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    if (timing === "next_renewal") {
+      throw new ValidationError(
+        "Paddle subscription downgrade is not supported directly",
+        "paddle_downgrade_unsupported"
+      );
+    }
+    await this.apiClient.changeSubscriptionPrice(subId, newProviderPriceId, "prorated_immediately");
+  }
+
+  private async managementLinksInternal(
+    subId: string,
+    options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
+  ): Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }> {
+    if (!this.apiClient) {
+      throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    const sub = await this.apiClient.getSubscription(subId);
+    const updatePaymentUrl = sub.management_urls.update_payment_method ?? undefined;
+    const cancelUrl = sub.management_urls.cancel ?? undefined;
+    const portalUrl =
+      options?.flowType === "subscription_cancel"
+        ? (cancelUrl ?? updatePaymentUrl)
+        : (updatePaymentUrl ?? cancelUrl);
+    return { updatePaymentUrl, cancelUrl, portalUrl };
   }
 
   private async createCheckoutInternal(

@@ -44,6 +44,20 @@ export interface PaddleTransaction {
   };
 }
 
+export interface PaddleSubscription {
+  id: string;
+  status: string;
+  customer_id: string | null;
+  scheduled_change: {
+    action: string;
+    effective_at: string | null;
+  } | null;
+  management_urls: {
+    update_payment_method: string | null;
+    cancel: string | null;
+  };
+}
+
 export class PaddlePriceNotFoundError extends Error {
   readonly priceId: string;
   constructor(priceId: string) {
@@ -73,6 +87,20 @@ export interface PaddleApiClient {
   }) => Promise<PaddleTransaction>;
   getTransaction: (transactionId: string) => Promise<PaddleTransaction>;
   getTransactionInvoiceUrl: (transactionId: string) => Promise<string | null>;
+  getSubscription: (subscriptionId: string) => Promise<PaddleSubscription>;
+  cancelSubscription: (
+    subscriptionId: string,
+    effectiveFrom: "next_billing_period" | "immediately"
+  ) => Promise<void>;
+  updateSubscription: (
+    subscriptionId: string,
+    body: Record<string, unknown>
+  ) => Promise<PaddleSubscription>;
+  changeSubscriptionPrice: (
+    subscriptionId: string,
+    priceId: string,
+    prorationBillingMode: "prorated_immediately"
+  ) => Promise<PaddleSubscription>;
 }
 
 function parseQuantity(raw: unknown): PaddleQuantity | null {
@@ -169,6 +197,46 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
   };
 }
 
+function parsePaddleSubscription(raw: unknown): PaddleSubscription {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ProviderLookupError("Paddle API subscription response missing data object");
+  }
+  const d = raw as Record<string, unknown>;
+  if (typeof d.id !== "string" || typeof d.status !== "string") {
+    throw new ProviderLookupError("Paddle API subscription response missing required fields");
+  }
+  const scheduledRaw =
+    d.scheduled_change &&
+    typeof d.scheduled_change === "object" &&
+    !Array.isArray(d.scheduled_change)
+      ? (d.scheduled_change as Record<string, unknown>)
+      : null;
+  const scheduled_change =
+    scheduledRaw && typeof scheduledRaw.action === "string"
+      ? {
+          action: scheduledRaw.action,
+          effective_at:
+            typeof scheduledRaw.effective_at === "string" ? scheduledRaw.effective_at : null,
+        }
+      : null;
+  const mgmtRaw =
+    d.management_urls && typeof d.management_urls === "object" && !Array.isArray(d.management_urls)
+      ? (d.management_urls as Record<string, unknown>)
+      : null;
+  const trimOrNull = (val: unknown) =>
+    typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
+  return {
+    id: d.id,
+    status: d.status,
+    customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
+    scheduled_change,
+    management_urls: {
+      update_payment_method: trimOrNull(mgmtRaw?.update_payment_method),
+      cancel: trimOrNull(mgmtRaw?.cancel),
+    },
+  };
+}
+
 export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleApiClient {
   const apiKey = typeof options.apiKey === "string" ? options.apiKey.trim() : "";
   if (!apiKey) {
@@ -182,7 +250,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       : DEFAULT_PADDLE_API_TIMEOUT_MS;
 
   async function rawRequest(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PATCH",
     path: string,
     body?: Record<string, unknown>
   ): Promise<Response> {
@@ -388,6 +456,83 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
           : null;
       const url = typeof d?.url === "string" && d.url.trim().length > 0 ? d.url.trim() : null;
       return url;
+    },
+    getSubscription: async (subscriptionId: string): Promise<PaddleSubscription> => {
+      const trimmedId = subscriptionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("subscriptionId is required", "subscriptionId");
+      }
+      const res = await rawRequest("GET", `/subscriptions/${encodeURIComponent(trimmedId)}`);
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      const sub = parsePaddleSubscription(payload.data);
+      if (sub.id !== trimmedId) {
+        throw new ProviderLookupError(
+          `Paddle API subscription response id mismatch: expected ${trimmedId}, got ${sub.id}`
+        );
+      }
+      return sub;
+    },
+    cancelSubscription: async (
+      subscriptionId: string,
+      effectiveFrom: "next_billing_period" | "immediately"
+    ): Promise<void> => {
+      const trimmedId = subscriptionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("subscriptionId is required", "subscriptionId");
+      }
+      const res = await rawRequest(
+        "POST",
+        `/subscriptions/${encodeURIComponent(trimmedId)}/cancel`,
+        { effective_from: effectiveFrom }
+      );
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+    },
+    updateSubscription: async (
+      subscriptionId: string,
+      body: Record<string, unknown>
+    ): Promise<PaddleSubscription> => {
+      const trimmedId = subscriptionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("subscriptionId is required", "subscriptionId");
+      }
+      const res = await rawRequest(
+        "PATCH",
+        `/subscriptions/${encodeURIComponent(trimmedId)}`,
+        body
+      );
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      return parsePaddleSubscription(payload.data);
+    },
+    changeSubscriptionPrice: async (
+      subscriptionId: string,
+      priceId: string,
+      prorationBillingMode: "prorated_immediately"
+    ): Promise<PaddleSubscription> => {
+      const trimmedId = subscriptionId.trim();
+      const trimmedPriceId = priceId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("subscriptionId is required", "subscriptionId");
+      }
+      if (!trimmedPriceId) {
+        throw new ValidationError("priceId is required", "priceId");
+      }
+      const res = await rawRequest("PATCH", `/subscriptions/${encodeURIComponent(trimmedId)}`, {
+        items: [{ price_id: trimmedPriceId, quantity: 1 }],
+        proration_billing_mode: prorationBillingMode,
+      });
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      return parsePaddleSubscription(payload.data);
     },
   };
 }
