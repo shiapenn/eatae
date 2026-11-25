@@ -1,9 +1,11 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { failureReference } from "../../_shared/failure.ts";
 import { ProviderLookupError } from "../../_shared/payments/core/errors.ts";
+import { createPaddleApiClient } from "../../_shared/payments/paddle/client.ts";
 import type { StripeApiClient } from "../../_shared/payments/stripe/client.ts";
 import {
   handleGetPurchaseReceipt,
+  resolvePaddleReceiptUrl,
   resolveStripeReceiptUrl,
   resolveStripeSessionReceiptUrl,
   type GetPurchaseReceiptDeps,
@@ -443,5 +445,119 @@ Deno.test(
         receiptUrl: "https://invoice.stripe.com/i/acct_test/in_account_c_first",
       },
     ]);
+  }
+);
+
+Deno.test(
+  "get-purchase-receipt (P3-WP02g): resolves Paddle invoice PDF URL on-demand and NEVER persists it to payments.receipt_url",
+  async () => {
+    const cached: Array<{ paymentId: string; receiptUrl: string }> = [];
+    const seenUrls: string[] = [];
+    const paddleClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_apikey_test",
+      livemode: false,
+      fetchFn: async (input) => {
+        seenUrls.push(String(input));
+        return new Response(
+          JSON.stringify({
+            data: { url: "https://paddle-invoice-service.example/pdf/txn_01paddle.pdf?sig=abc" },
+          }),
+          { status: 200 }
+        );
+      },
+    });
+
+    const res = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "txn_01paddle",
+          providerPaymentRef: "txn_01paddle",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolvePaddleReceiptUrl(paddleClient, {
+            sessionId: p.providerSessionId,
+            paymentRef: p.providerPaymentRef,
+          }),
+        cacheReceiptUrl: async (paymentId, receiptUrl) => {
+          cached.push({ paymentId, receiptUrl });
+        },
+      })
+    );
+
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(
+      body.receipt_url,
+      "https://paddle-invoice-service.example/pdf/txn_01paddle.pdf?sig=abc"
+    );
+    assertEquals(seenUrls, ["https://sandbox-api.paddle.com/transactions/txn_01paddle/invoice"]);
+    assertEquals(cached.length, 0);
+  }
+);
+
+Deno.test(
+  "get-purchase-receipt (P3-WP02g): Paddle 404 returns 404 receipt_unavailable and 500 returns 503 receipt_lookup_unavailable",
+  async () => {
+    const notFoundClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_apikey_test",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }),
+    });
+    const res404 = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "txn_01missing",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolvePaddleReceiptUrl(notFoundClient, {
+            sessionId: p.providerSessionId,
+            paymentRef: p.providerPaymentRef,
+          }),
+      })
+    );
+    assertEquals(res404.status, 404);
+    assertEquals((await res404.json()).code, "receipt_unavailable");
+
+    const errorClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_apikey_test",
+      livemode: false,
+      fetchFn: async () => new Response("upstream error", { status: 500 }),
+    });
+    const res503 = await handleGetPurchaseReceipt(
+      postJson({ paymentId: PAYMENT_ID }),
+      makeDeps({
+        findPaymentForReceipt: async () => ({
+          id: PAYMENT_ID,
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          status: "paid",
+          providerSessionId: "txn_01err",
+          receiptUrl: null,
+        }),
+        fetchProviderReceiptUrl: (p) =>
+          resolvePaddleReceiptUrl(errorClient, {
+            sessionId: p.providerSessionId,
+            paymentRef: p.providerPaymentRef,
+          }),
+      })
+    );
+    assertEquals(res503.status, 503);
+    assertEquals((await res503.json()).code, "receipt_lookup_unavailable");
   }
 );

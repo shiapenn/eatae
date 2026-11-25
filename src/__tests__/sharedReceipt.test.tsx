@@ -6,6 +6,7 @@ import en from "@/i18n/locales/en.json";
 import zh from "@/i18n/locales/zh.json";
 import { ReceiptButton } from "@/components/ReceiptButton";
 import { PurchaseReceiptLink } from "@/components/menu/PurchaseReceiptLink";
+import { createReceiptCache, RECEIPT_CACHE_TTL_MS } from "@/lib/purchaseReceiptCache";
 const state = vi.hoisted(() => ({ language: "en", invoke: vi.fn() }));
 vi.mock("@/i18n/LanguageContext", () => ({
   useLanguage: () => ({ t: state.language === "zh" ? zh : en }),
@@ -62,5 +63,16 @@ describe("one shared receipt control", () => {
     await act(async () => host.querySelector("button")?.click());
     expect(events).toEqual(["open", "fetch", "open"]);
     await act(async () => root.unmount());
+  });
+  it("client receipt memory cache expires after 5 minutes for every provider", () => {
+    let now = 1_000_000;
+    const cache = createReceiptCache(RECEIPT_CACHE_TTL_MS, () => now);
+    expect(RECEIPT_CACHE_TTL_MS).toBe(5 * 60 * 1000);
+    cache.set("purchase-1", "https://paddle-invoice.example/pdf/1");
+    expect(cache.get("purchase-1")).toBe("https://paddle-invoice.example/pdf/1");
+    now += RECEIPT_CACHE_TTL_MS - 1;
+    expect(cache.get("purchase-1")).toBe("https://paddle-invoice.example/pdf/1");
+    now += 1;
+    expect(cache.get("purchase-1")).toBeUndefined();
   });
 });
