@@ -8,11 +8,13 @@
 
 ## Goal
 
-A qualified lawyer reviews the published legal content and the result is recorded in the decision log. May follow the Paddle live submission but gates P3-WP05.
+A qualified lawyer reviews the Phase 4 legal and Merchant of Record copy, ensures consistency with the public site already approved by Paddle Live on `2026-11-12` (`P0-WP02`), and checks whether any material update to Terms, Refund Policy, or seller entity requires notifying Paddle (_unverified — confirm against Paddle Seller Terms_). Results are recorded in the decision log and gate `P3-WP05`.
 
 ## Tasks
 
 - [ ] Owner engages the reviewer; records date, scope and outcome in the plan's decision log.
+- [ ] Verify consistency between the Phase 4 legal updates and the site reviewed/approved by Paddle on `2026-11-12` (`https://eatae.xyz`), so updates clarify Merchant of Record / tax / cookie facts without changing approved product scope or pricing model.
+- [ ] Confirm with counsel / Paddle Seller Terms whether a material change to Terms of Service, Refund Policy, or legal entity status (`individual` -> `company`) requires notifying Paddle Support / Account Compliance (_unverified_).
 - [ ] Required changes become a new dated legal version via the P4-WP00 templates.
 
 ## Exit gate
