@@ -33,14 +33,19 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 ### Owner Sandbox Test Program — Stages E–H
 
-- [x] **Stage E — Apply Migration `0050` (byte-identical to `0049`) & Deploy Functions + Frontend:**
-  - Applied `drizzle/migrations/0050_payment_refunds_accounting.sql` via Lovable Option B migration tool (commit `4eb713eb`); `0049` removed in PV2 reconciliation so `0050` is the single canonical migration.
-  - Deploy `manage-subscription`, `get-purchase-receipt`, and publish frontend via Lovable.
-- [ ] **Stage F — In-App Manage & Receipts Verification:**
-  - On the active Home Chef monthly subscription (second subscription bought after cancel), test in-app upgrade (Home Chef -> Pro Host), blocked downgrade (`409 paddle_downgrade_unsupported` with gentle `en`/`zh` copy), scheduled cancel (`period_end`), resume, payment-method update link (`management_urls.update_payment_method`), and Receipt button (opens short-lived Paddle PDF, 5-min client cache, `payments.receipt_url` remains `NULL`).
-- [ ] **Stage G — Partial Refund Tests (v1 Revoke Warning):**
-  - Issue two partial refunds on a sandbox Menu Pass.
-  - **v1 revoke warning:** any `payment.refunded` (including the first partial refund) immediately sets `payments.status = 'refunded'` and revokes the linked `entitlements` row (`revoked_reason = 'refund'`). Verify `public.payment_refunds` records 2 distinct `adj_...` rows and `payments.refunded_amount_cents` equals their exact sum with no double-counting on redelivery.
+- [x] **Stage E — Apply Migration `0050` (byte-identical to `0049`) & Deploy Functions + Frontend (2026-11-25):**
+  - Applied `drizzle/migrations/0050_payment_refunds_accounting.sql` via Lovable Option B migration tool (commit `4eb713eb`, generating `0050_payment_refunds_accounting.sql`, `0050_snapshot.json`, journal entry `idx: 50`, and regenerated `src/integrations/supabase/types.ts`).
+  - **Lovable Option B Artifacts Decision (PV2, PR `#124` merged `98ef8775`):** When Lovable's migration tool creates a new numbered migration (`0050`) byte-identical to an unapplied repo migration (`0049`), keep the actually-applied migration (`0050`) as the single canonical file and remove the duplicate (`0049`) so the repo journal and hosted DB stay 1:1.
+  - Deployed `manage-subscription` (`40774b16...`), `get-purchase-receipt` (`cc78b4dd...`), and published frontend from `4eb713eb` (before `#119` merged; see deploy-runbook rule: **deploy only after Antigravity confirms every needed merge**).
+- [ ] **Stage F — In-App Manage & Receipts Verification (Partial 2026-11-25; re-verify after PV1/PV3/PV4 redeploy):**
+  - **Passed:** in-app Pro Host upgrade succeeded; downgrade blocked with gentle localized message (`409 paddle_downgrade_unsupported`).
+  - **Issues found & fixed:**
+    - In-app Cancel redirected to Paddle hosted customer portal login (no email arrives in sandbox) -> fixed in **PV4** (Draft PR `#126`: Paddle Cancel calls `manage-subscription` `action: "cancel"` `mode: "period_end"` after in-app end-date confirmation; spinner safety timeout added).
+    - Overlay `"Something went wrong"` on `Choose a plan` -> reverted `allowQuantity`/`allowLogout` in **PV3** (PR `#125` merged `2be629b7`; price quantity cap `1..1` already hides quantity control) and added `checkout.error` handling.
+    - **Staged P3 Item:** Re-test Paddle.js `allowQuantity` / `allowLogout` lock settings in isolation in sandbox before re-enabling them.
+    - **P5 / Trivial Display Item (PV6a):** Avatar ring (`TierAvatarRing` via `useAvatar` -> `useSubscription`) did not return to free after plan ended because `useSubscription.ts:78` reads `billing_subscriptions.tier` without checking `status` / `get_effective_limits`.
+- [x] **Stage G — Partial Refund Tests (2026-11-25, v1 Revoke Rule Confirmed):**
+  - Two partial refunds (`100` + `150` cents) recorded 2 distinct rows in `public.payment_refunds` (`100`, `150`), `payments.refunded_amount_cents = 250`, `payments.status = 'refunded'`, and canceled the subscription per v1 rule.
 - [ ] **Stage H — Declined Card & Renewal / `past_due` Tests:**
   - **Declined card at checkout:** use Paddle sandbox test card `4000 0000 0000 0002` -> verify inline decline in overlay, no `transaction.completed`, zero entitlements granted.
   - **Renewal / `past_due`:** use Paddle sandbox test card `4000 0027 6000 3184` (initial charge succeeds, subsequent renewal declines) and advance the billing date via Paddle Sandbox **Edit billing date** -> observe `transaction.payment_failed`, `subscription.past_due`, and `subscription.updated` (`status: "past_due"`).
