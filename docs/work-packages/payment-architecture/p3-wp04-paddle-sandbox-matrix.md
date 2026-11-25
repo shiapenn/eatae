@@ -33,9 +33,9 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 ### Owner Sandbox Test Program — Stages E–H
 
-- [ ] **Stage E — Apply Migration `0049` & Deploy Functions + Frontend:**
-  - Apply `drizzle/migrations/0049_payment_refunds_accounting.sql` via Lovable (see PT3 runbook prompt below).
-  - Deploy `manage-subscription`, `get-purchase-receipt` (after PR `#119` merges), and publish frontend via Lovable.
+- [x] **Stage E — Apply Migration `0050` (byte-identical to `0049`) & Deploy Functions + Frontend:**
+  - Applied `drizzle/migrations/0050_payment_refunds_accounting.sql` via Lovable Option B migration tool (commit `4eb713eb`); `0049` removed in PV2 reconciliation so `0050` is the single canonical migration.
+  - Deploy `manage-subscription`, `get-purchase-receipt`, and publish frontend via Lovable.
 - [ ] **Stage F — In-App Manage & Receipts Verification:**
   - On the active Home Chef monthly subscription (second subscription bought after cancel), test in-app upgrade (Home Chef -> Pro Host), blocked downgrade (`409 paddle_downgrade_unsupported` with gentle `en`/`zh` copy), scheduled cancel (`period_end`), resume, payment-method update link (`management_urls.update_payment_method`), and Receipt button (opens short-lived Paddle PDF, 5-min client cache, `payments.receipt_url` remains `NULL`).
 - [ ] **Stage G — Partial Refund Tests (v1 Revoke Warning):**
@@ -47,9 +47,9 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 ### Runbook Prompts (Lovable — Never Inside Migrations)
 
-#### 1. PT3 — Apply Migration `0049` (and Rollback)
+#### 1. PT3 — Apply Migration `0050` (Applied via Lovable Option B; Rollback)
 
-> Apply `drizzle/migrations/0049_payment_refunds_accounting.sql` to our Supabase database (creates service-only `public.payment_refunds` with RLS and explicit `service_role` privileges, and replaces `public.apply_payment_event`). After applying, run two read-only checks: `SELECT to_regclass('public.payment_refunds');` and `SELECT pg_get_functiondef('public.apply_payment_event(uuid)'::regprocedure) ILIKE '%payment_refunds%';`.
+> Apply `drizzle/migrations/0050_payment_refunds_accounting.sql` to our Supabase database (creates service-only `public.payment_refunds` with RLS and explicit `service_role` privileges, and replaces `public.apply_payment_event`). After applying, run two read-only checks: `SELECT to_regclass('public.payment_refunds');` and `SELECT pg_get_functiondef('public.apply_payment_event(uuid)'::regprocedure) ILIKE '%payment_refunds%';`.
 
 Rollback:
 
