@@ -32,6 +32,18 @@ interface UseSubscriptionReturn {
 export const subscriptionKey = (userId: string | undefined) =>
   ["account-subscription", userId] as const;
 
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+/** Display tier for avatar ring & tier-based UI: "free" unless status is active, trialing, or past_due. */
+export function resolveActiveSubscriptionTier(
+  tier: string | null | undefined,
+  status: string | null | undefined
+): SubscriptionTier {
+  if (!status || !ACTIVE_SUBSCRIPTION_STATUSES.has(status)) return "free";
+  if (tier === "home_chef" || tier === "pro_host") return tier;
+  return "free";
+}
+
 function getWeekStart(): string {
   const now = new Date();
   const day = now.getUTCDay();
@@ -75,7 +87,7 @@ export function subscriptionOptions(user: User) {
       nextSubscription = {
         id: subData.id,
         userId: user.id,
-        tier: subData.tier as SubscriptionTier,
+        tier: resolveActiveSubscriptionTier(subData.tier, subData.status),
         billingCycle: subData.billing_cycle as Subscription["billingCycle"],
         status: subData.status as Subscription["status"],
         stripeSubscriptionId: subData.provider_subscription_id,
