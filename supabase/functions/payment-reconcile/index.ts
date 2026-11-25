@@ -1,0 +1,158 @@
+/** ## Modification Guide: Service-authorized payment reconciliation entrypoint (P3-WP02f). Wires Stripe and Paddle reconcile adapters using PAYMENT_LIVEMODE. */
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { unhandledErrorResponse } from "../_shared/failure.ts";
+import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
+import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
+import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
+import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import {
+  handlePaymentReconcile,
+  type PaymentReconcileDeps,
+  type PendingPaymentRow,
+  type ReconcileSubscriptionRow,
+} from "./handler.ts";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const supabaseServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+const reconcileSecret = (Deno.env.get("PAYMENT_RECONCILE_SECRET") ?? "").trim();
+const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+
+const stripeSecretKey = livemode
+  ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "").trim();
+
+const stripeWebhookSecret = livemode
+  ? (Deno.env.get("STRIPE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-reconcile")
+  : (Deno.env.get("STRIPE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-reconcile");
+
+const paddleApiKey = livemode
+  ? (Deno.env.get("PADDLE_API_KEY_LIVE") ?? "").trim()
+  : (Deno.env.get("PADDLE_API_KEY_SANDBOX") ?? "").trim();
+
+const paddleWebhookSecret = livemode
+  ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-reconcile")
+  : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-reconcile");
+
+const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const adapters = new Map<string, PaymentAdapter>();
+if (stripeSecretKey) {
+  const stripeClient = createStripeRestClient({ apiKey: stripeSecretKey });
+  adapters.set(
+    "stripe",
+    new StripePaymentAdapter({
+      webhookSecret: stripeWebhookSecret,
+      apiClient: stripeClient,
+    })
+  );
+}
+if (paddleApiKey) {
+  const paddleClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
+  adapters.set(
+    "paddle",
+    new PaddlePaymentAdapter({
+      webhookSecret: paddleWebhookSecret,
+      livemode,
+      apiClient: paddleClient,
+    })
+  );
+}
+
+function constantTimeEquals(a: string, b: string): boolean {
+  if (a.length === 0 || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+const deps: PaymentReconcileDeps = {
+  livemode,
+  authorize: (req) => {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) return false;
+    const token = authHeader.slice("Bearer ".length).trim();
+    if (!token) return false;
+    if (reconcileSecret && constantTimeEquals(token, reconcileSecret)) return true;
+    if (supabaseServiceKey && constantTimeEquals(token, supabaseServiceKey)) return true;
+    return false;
+  },
+  findStalePendingPayments: async (isLive, limit): Promise<PendingPaymentRow[]> => {
+    const cutoffIso = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data, error } = await serviceClient
+      .from("payments")
+      .select(
+        "id, user_id, provider, livemode, kind, provider_session_id, provider_payment_ref, menu_id"
+      )
+      .eq("livemode", isLive)
+      .eq("status", "pending")
+      .lte("created_at", cutoffIso)
+      .order("created_at", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      provider: row.provider as PaymentProvider,
+      livemode: Boolean(row.livemode),
+      kind: row.kind as "menu_pass" | "subscription",
+      providerSessionId: row.provider_session_id ?? null,
+      providerPaymentRef: row.provider_payment_ref ?? null,
+      menuId: row.menu_id ?? null,
+    }));
+  },
+  findActiveSubscriptions: async (isLive, limit): Promise<ReconcileSubscriptionRow[]> => {
+    const { data, error } = await serviceClient
+      .from("billing_subscriptions")
+      .select(
+        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, status, cancel_at_period_end, current_period_end"
+      )
+      .eq("livemode", isLive)
+      .in("status", ["active", "trialing", "past_due"])
+      .order("updated_at", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      provider: row.provider as PaymentProvider,
+      livemode: Boolean(row.livemode),
+      providerSubscriptionId: row.provider_subscription_id,
+      providerCustomerId: row.provider_customer_id ?? null,
+      status: row.status,
+      cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+      currentPeriodEnd: row.current_period_end ?? null,
+    }));
+  },
+  getAdapter: (provider) => adapters.get(provider) ?? null,
+  ingestPaymentEvent: async (params) => {
+    const { data, error } = await serviceClient.rpc("ingest_payment_event", params);
+    if (error) throw new Error(error.message);
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      eventId: String(row?.event_id ?? ""),
+      duplicate: Boolean(row?.duplicate),
+    };
+  },
+  applyPaymentEvent: async (eventId) => {
+    const { error } = await serviceClient.rpc("apply_payment_event", { p_event_id: eventId });
+    if (error) throw new Error(error.message);
+  },
+  logger: {
+    info: (msg, meta) => console.log(JSON.stringify({ level: "info", msg, ...meta })),
+    error: (msg, meta) => console.error(JSON.stringify({ level: "error", msg, ...meta })),
+  },
+};
+
+Deno.serve(async (req: Request) => {
+  try {
+    return await handlePaymentReconcile(req, deps);
+  } catch (err) {
+    return unhandledErrorResponse("payment-reconcile", err, buildCorsHeaders(req));
+  }
+});

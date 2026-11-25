@@ -1,0 +1,242 @@
+/** ## Modification Guide: Runtime-independent payment reconciliation handler (P3-WP02f). Reconciles stale pending payments via adapter.reconcile.getPayment and active/past_due subscriptions via adapter.reconcile.getSubscription, applying drift through ingest_payment_event + apply_payment_event. */
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { toIngestParams } from "../_shared/payments/core/contract.ts";
+import type {
+  IngestPaymentEventParams,
+  NormalizedPaymentEvent,
+  NormalizedSubscriptionDetails,
+  PaymentAdapter,
+  PaymentProvider,
+} from "../_shared/payments/core/types.ts";
+
+export const PAYMENT_RECONCILE_VERSION = "p3-wp02f-v1";
+
+export interface PendingPaymentRow {
+  id: string;
+  userId: string;
+  provider: PaymentProvider;
+  livemode: boolean;
+  kind: "menu_pass" | "subscription";
+  providerSessionId: string | null;
+  providerPaymentRef: string | null;
+  menuId: string | null;
+}
+
+export interface ReconcileSubscriptionRow {
+  id: string;
+  userId: string;
+  provider: PaymentProvider;
+  livemode: boolean;
+  providerSubscriptionId: string;
+  providerCustomerId: string | null;
+  status: string;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: string | null;
+}
+
+export interface PaymentReconcileDeps {
+  livemode: boolean;
+  authorize: (req: Request) => Promise<boolean> | boolean;
+  findStalePendingPayments: (livemode: boolean, limit: number) => Promise<PendingPaymentRow[]>;
+  findActiveSubscriptions: (
+    livemode: boolean,
+    limit: number
+  ) => Promise<ReconcileSubscriptionRow[]>;
+  getAdapter: (provider: string) => PaymentAdapter | null;
+  ingestPaymentEvent: (
+    params: IngestPaymentEventParams
+  ) => Promise<{ eventId: string; duplicate: boolean }>;
+  applyPaymentEvent: (eventId: string) => Promise<unknown>;
+  now?: () => Date;
+  logger?: {
+    info?: (msg: string, meta?: Record<string, unknown>) => void;
+    error?: (msg: string, meta?: Record<string, unknown>) => void;
+  };
+}
+
+function jsonResponse(
+  status: number,
+  body: Record<string, unknown>,
+  corsHeaders: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function normalizeIsoTimestamp(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : value;
+}
+
+export function hasSubscriptionDrift(
+  local: ReconcileSubscriptionRow,
+  remote: NormalizedSubscriptionDetails
+): boolean {
+  if (local.status !== remote.status) return true;
+  if (Boolean(local.cancelAtPeriodEnd) !== Boolean(remote.cancelAtPeriodEnd)) return true;
+  const localEnd = normalizeIsoTimestamp(local.currentPeriodEnd);
+  const remoteEnd = normalizeIsoTimestamp(remote.currentPeriodEnd);
+  if (remoteEnd && localEnd !== remoteEnd) return true;
+  return false;
+}
+
+export async function handlePaymentReconcile(
+  req: Request,
+  deps: PaymentReconcileDeps
+): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(req);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse(
+      405,
+      { code: "method_not_allowed", version: PAYMENT_RECONCILE_VERSION },
+      corsHeaders
+    );
+  }
+
+  const authorized = await deps.authorize(req);
+  if (!authorized) {
+    return jsonResponse(
+      401,
+      { code: "unauthorized", version: PAYMENT_RECONCILE_VERSION },
+      corsHeaders
+    );
+  }
+
+  let limit = 50;
+  try {
+    const raw = await req.text();
+    if (raw.trim().length > 0) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (
+        typeof parsed.limit === "number" &&
+        Number.isInteger(parsed.limit) &&
+        parsed.limit > 0 &&
+        parsed.limit <= 200
+      ) {
+        limit = parsed.limit;
+      }
+    }
+  } catch {
+    return jsonResponse(
+      400,
+      { code: "invalid_json", version: PAYMENT_RECONCILE_VERSION },
+      corsHeaders
+    );
+  }
+
+  const nowIso = (deps.now?.() ?? new Date()).toISOString();
+  let checkedPayments = 0;
+  let repairedPayments = 0;
+  let checkedSubscriptions = 0;
+  let driftedSubscriptions = 0;
+  let repairedSubscriptions = 0;
+  let errors = 0;
+
+  // 1. Reconcile stale pending payments
+  const pendingPayments = await deps.findStalePendingPayments(deps.livemode, limit);
+  for (const row of pendingPayments) {
+    const adapter = deps.getAdapter(row.provider);
+    if (!adapter?.capabilities.has("reconcile") || !adapter.reconcile) continue;
+    const ref = row.providerPaymentRef?.trim() || row.providerSessionId?.trim() || "";
+    if (!ref) continue;
+    checkedPayments += 1;
+    try {
+      const settled = await adapter.reconcile.getPayment(ref);
+      if (!settled) continue;
+      const event: NormalizedPaymentEvent = {
+        provider: row.provider,
+        providerEventId: `reconcile:payment:${row.provider}:${ref}`,
+        type: "checkout.completed",
+        livemode: row.livemode,
+        occurredAt: nowIso,
+        userId: row.userId,
+        payment: {
+          ...settled,
+          providerSessionId: settled.providerSessionId ?? row.providerSessionId ?? ref,
+          providerPaymentRef: settled.providerPaymentRef ?? row.providerPaymentRef ?? ref,
+          menuId: settled.menuId ?? row.menuId,
+        },
+      };
+      const ingestParams = toIngestParams(event, {
+        source: "payment-reconcile",
+        paymentId: row.id,
+      });
+      const ingested = await deps.ingestPaymentEvent(ingestParams);
+      if (!ingested.duplicate) {
+        await deps.applyPaymentEvent(ingested.eventId);
+        repairedPayments += 1;
+      }
+    } catch (err) {
+      errors += 1;
+      deps.logger?.error?.("reconcile_payment_failed", {
+        provider: row.provider,
+        paymentId: row.id,
+        error: err instanceof Error ? err.message : "unknown",
+      });
+    }
+  }
+
+  // 2. Reconcile subscription drift
+  const subscriptions = await deps.findActiveSubscriptions(deps.livemode, limit);
+  for (const sub of subscriptions) {
+    const adapter = deps.getAdapter(sub.provider);
+    if (!adapter?.capabilities.has("reconcile") || !adapter.reconcile) continue;
+    checkedSubscriptions += 1;
+    try {
+      const remote = await adapter.reconcile.getSubscription(sub.providerSubscriptionId);
+      if (!remote) continue;
+      if (!hasSubscriptionDrift(sub, remote)) continue;
+      driftedSubscriptions += 1;
+      const periodKey = normalizeIsoTimestamp(remote.currentPeriodEnd) ?? "none";
+      const eventType =
+        remote.status === "canceled" ? "subscription.canceled" : "subscription.updated";
+      const event: NormalizedPaymentEvent = {
+        provider: sub.provider,
+        providerEventId: `reconcile:subscription:${sub.provider}:${sub.providerSubscriptionId}:${remote.status}:${periodKey}:${remote.cancelAtPeriodEnd ? "1" : "0"}`,
+        type: eventType,
+        livemode: sub.livemode,
+        occurredAt: nowIso,
+        userId: sub.userId,
+        providerCustomerId: remote.providerCustomerId ?? sub.providerCustomerId,
+        subscription: remote,
+      };
+      const ingestParams = toIngestParams(event, {
+        source: "payment-reconcile",
+        subscriptionId: sub.id,
+      });
+      const ingested = await deps.ingestPaymentEvent(ingestParams);
+      if (!ingested.duplicate) {
+        await deps.applyPaymentEvent(ingested.eventId);
+        repairedSubscriptions += 1;
+      }
+    } catch (err) {
+      errors += 1;
+      deps.logger?.error?.("reconcile_subscription_failed", {
+        provider: sub.provider,
+        subscriptionId: sub.id,
+        error: err instanceof Error ? err.message : "unknown",
+      });
+    }
+  }
+
+  return jsonResponse(
+    200,
+    {
+      ok: true,
+      checkedPayments,
+      repairedPayments,
+      checkedSubscriptions,
+      driftedSubscriptions,
+      repairedSubscriptions,
+      errors,
+      version: PAYMENT_RECONCILE_VERSION,
+    },
+    corsHeaders
+  );
+}
