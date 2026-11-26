@@ -1,18 +1,22 @@
 /**
  * ## Modification Guide: Owner-run Paddle SANDBOX-ONLY helper to advance a subscription's
- * next_billed_at to now + 2 minutes without creating a proration credit line (PX5).
+ * next_billed_at (default now + 31 minutes / 1860s; Paddle requires at least 30 minutes / 1800s)
+ * without creating a proration credit line (PX5 / R1).
  *
  * Reads ONLY PADDLE_API_KEY_SANDBOX from process.env; refuses live keys and non-sandbox URLs;
- * prints the exact request (redacting the key) and requires --yes before sending PATCH.
+ * runs preflight GET /subscriptions/{id} before PATCH; prints the exact request (redacting the key)
+ * and requires --yes before sending any HTTP request.
  *
  * UNVERIFIED Paddle API note (owner to confirm in Paddle Billing PATCH /subscriptions/{id} docs):
- *   proration_billing_mode defaults to "do_not_bill" so shortening the billing period to now + 2m
+ *   proration_billing_mode defaults to "do_not_bill" so shortening the billing period to now + 31m
  *   does not issue a negative-quantity proration credit transaction before the recurring charge runs.
  */
 import { resolve } from "node:path";
 
 export const PADDLE_SANDBOX_API_BASE_URL = "https://sandbox-api.paddle.com";
-export const DEFAULT_OFFSET_SECONDS = 120;
+export const DEFAULT_OFFSET_SECONDS = 1860;
+export const MIN_OFFSET_SECONDS = 1800;
+export const MAX_OFFSET_SECONDS = 86400;
 // UNVERIFIED: verify in Paddle Billing API docs that "do_not_bill" is accepted with next_billed_at.
 export const DEFAULT_PRORATION_MODE = "do_not_bill";
 
@@ -20,20 +24,20 @@ const SUB_ID_RE = /^sub_[a-z0-9]{10,40}$/i;
 const FORBIDDEN_CREDIT_MODES = new Set(["prorated_immediately", "prorated_next_billing_period"]);
 
 export const USAGE_TEXT = `Usage:
-  PADDLE_API_KEY_SANDBOX=pdl_sdbx_apikey_... bun run scripts/monetization/paddleSandboxRenewal.ts --sub sub_01... [--offset-seconds 120] [--proration-mode do_not_bill] [--yes]
+  PADDLE_API_KEY_SANDBOX=pdl_sdbx_apikey_... bun run scripts/monetization/paddleSandboxRenewal.ts --sub sub_01... [--offset-seconds 1860] [--proration-mode do_not_bill] [--yes]
 
 Options:
   --sub <sub_id>             Required. Paddle sandbox subscription ID (sub_...).
-  --offset-seconds <seconds> Seconds from now for next_billed_at (default: 120, min: 30, max: 3600).
+  --offset-seconds <seconds> Seconds from now for next_billed_at (default: 1860, min: 1800 [Paddle requires >= 30 min], max: 86400).
   --proration-mode <mode>    Paddle proration_billing_mode (default: do_not_bill [UNVERIFIED — check Paddle docs];
                              refuses prorated_immediately / prorated_next_billing_period to avoid credit lines).
   --base-url <url>           Must be https://sandbox-api.paddle.com (any other host is refused).
-  --yes                      Actually send the PATCH request. Without --yes, prints the exact request and exits.
+  --yes                      Actually run preflight GET and send PATCH. Without --yes, prints the exact request and exits.
   --help, -h                 Print this usage help and exit.
 
 Expected Paddle sandbox webhook events:
   1. Immediately on PATCH: subscription.updated (billing date updated).
-  2. ~2 minutes later at next_billed_at:
+  2. ~31 minutes later at next_billed_at (or your --offset-seconds value):
      - Succeeding card: transaction.completed (origin="subscription_recurring") + subscription.updated.
      - Renewal-decline test card (4000 0027 6000 3184): transaction.payment_failed (origin="subscription_recurring"),
        subscription.past_due, and subscription.updated (status="past_due").`;
@@ -106,8 +110,10 @@ export function parseRenewalArgs(argv: readonly string[]): SandboxRenewalArgs {
       subscriptionId = argv[++i].trim();
     } else if (arg === "--offset-seconds" && argv[i + 1]) {
       const parsed = Number(argv[++i]);
-      if (!Number.isInteger(parsed) || parsed < 30 || parsed > 3600) {
-        throw new Error("--offset-seconds must be an integer between 30 and 3600.");
+      if (!Number.isInteger(parsed) || parsed < MIN_OFFSET_SECONDS || parsed > MAX_OFFSET_SECONDS) {
+        throw new Error(
+          `--offset-seconds must be an integer between ${MIN_OFFSET_SECONDS} and ${MAX_OFFSET_SECONDS} (Paddle requires next_billed_at at least 30 minutes from now).`
+        );
       }
       offsetSeconds = parsed;
     } else if (arg === "--proration-mode" && argv[i + 1]) {
