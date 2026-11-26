@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_OFFSET_SECONDS,
   DEFAULT_PRORATION_MODE,
+  MAX_OFFSET_SECONDS,
+  MIN_OFFSET_SECONDS,
   PADDLE_SANDBOX_API_BASE_URL,
+  USAGE_TEXT,
   buildRenewalPatchRequest,
   parseRenewalArgs,
   runSandboxRenewalCli,
@@ -44,6 +47,34 @@ describe("paddleSandboxRenewal CLI safety rails (PX5)", () => {
     ).toThrow(/sandbox-api\.paddle\.com/);
   });
 
+  it("enforces 30-minute minimum offset (1800s), default 1860s, and max 86400s", () => {
+    expect(DEFAULT_OFFSET_SECONDS).toBe(1860);
+    expect(MIN_OFFSET_SECONDS).toBe(1800);
+    expect(MAX_OFFSET_SECONDS).toBe(86400);
+    expect(USAGE_TEXT).toContain("default: 1860");
+    expect(USAGE_TEXT).toContain("min: 1800");
+
+    expect(parseRenewalArgs(["--sub", "sub_01m896testsubscription"]).offsetSeconds).toBe(1860);
+    expect(
+      parseRenewalArgs(["--sub", "sub_01m896testsubscription", "--offset-seconds", "1800"])
+        .offsetSeconds
+    ).toBe(1800);
+    expect(
+      parseRenewalArgs(["--sub", "sub_01m896testsubscription", "--offset-seconds", "86400"])
+        .offsetSeconds
+    ).toBe(86400);
+
+    expect(() =>
+      parseRenewalArgs(["--sub", "sub_01m896testsubscription", "--offset-seconds", "120"])
+    ).toThrow(/1800.*30 minutes/);
+    expect(() =>
+      parseRenewalArgs(["--sub", "sub_01m896testsubscription", "--offset-seconds", "1799"])
+    ).toThrow(/1800.*30 minutes/);
+    expect(() =>
+      parseRenewalArgs(["--sub", "sub_01m896testsubscription", "--offset-seconds", "86401"])
+    ).toThrow(/86400/);
+  });
+
   it("refuses credit-creating proration modes and invalid subscription IDs", () => {
     expect(() => parseRenewalArgs(["--sub", "cus_123"])).toThrow(/sub_/);
     expect(() =>
@@ -73,7 +104,7 @@ describe("paddleSandboxRenewal CLI safety rails (PX5)", () => {
     expect(joined).toContain(
       "PATCH https://sandbox-api.paddle.com/subscriptions/sub_01m896testsubscription"
     );
-    expect(joined).toContain('"next_billed_at": "2026-11-25T13:02:00.000Z"');
+    expect(joined).toContain('"next_billed_at": "2026-11-25T13:31:00.000Z"');
     expect(joined).toContain(`"proration_billing_mode": "${DEFAULT_PRORATION_MODE}"`);
     expect(joined).not.toContain("pdl_sdbx_apikey_secretvalue");
   });
@@ -88,7 +119,7 @@ describe("paddleSandboxRenewal CLI safety rails (PX5)", () => {
       nowMs: fixedNow,
     });
     expect(reqSpec.body).toEqual({
-      next_billed_at: "2026-11-25T13:02:00.000Z",
+      next_billed_at: "2026-11-25T13:31:00.000Z",
       proration_billing_mode: "do_not_bill",
     });
 
@@ -113,7 +144,7 @@ describe("paddleSandboxRenewal CLI safety rails (PX5)", () => {
           data: {
             id: "sub_01m896testsubscription",
             status: "active",
-            next_billed_at: "2026-11-25T13:02:00.000Z",
+            next_billed_at: "2026-11-25T13:31:00.000Z",
           },
         }),
         { status: 200 }
