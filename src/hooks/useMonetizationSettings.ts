@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PADDLE_LIVEMODE } from "@/config/paddle";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface TriggerCopy {
@@ -100,7 +101,7 @@ export function useMonetizationSettings(): MonetizationSettingsState {
       try {
         const [settingsRes, catalogRes] = await Promise.all([
           supabase.from("app_settings").select("key, value").eq("is_public", true),
-          supabase.rpc("get_public_catalog", { p_currency: "USD", p_livemode: false }),
+          supabase.rpc("get_public_catalog", { p_currency: "USD", p_livemode: PADDLE_LIVEMODE }),
         ]);
 
         if (!settingsRes.error && settingsRes.data && active) {

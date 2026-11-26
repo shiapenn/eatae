@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PADDLE_LIVEMODE } from "@/config/paddle";
 import {
   useMonetizationSettings,
   type MonetizationSettingsState,
@@ -62,8 +63,9 @@ describe("useMonetizationSettings (P3-WP02a3 get_public_catalog primary + app_se
 
     expect(rpcMock).toHaveBeenCalledWith("get_public_catalog", {
       p_currency: "USD",
-      p_livemode: false,
+      p_livemode: PADDLE_LIVEMODE,
     });
+    expect(PADDLE_LIVEMODE).toBe(false);
     expect(latest!.menuPassPriceCents).toBe(699);
     expect(latest!.menuPassCurrency).toBe("USD");
 

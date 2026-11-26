@@ -1,8 +1,43 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { OffersAndPricesTab } from "@/pages/admin/toolkits/components/OffersAndPricesTab";
+
+vi.mock("@/components/ui/select", () => {
+  const Select = ({
+    value,
+    onValueChange,
+    children,
+  }: {
+    value?: string;
+    onValueChange?: (v: string) => void;
+    children: ReactNode;
+  }) => {
+    const triggerMatch = Array.isArray(children)
+      ? children.find((c) => c && typeof c === "object" && "props" in c && c.props?.id)
+      : null;
+    const triggerId = triggerMatch?.props?.id as string | undefined;
+    const triggerLabel = triggerMatch?.props?.["aria-label"] as string | undefined;
+    return (
+      <select
+        id={triggerId}
+        aria-label={triggerLabel}
+        value={value}
+        onChange={(e) => onValueChange?.(e.target.value)}
+      >
+        {children}
+      </select>
+    );
+  };
+  const SelectTrigger = () => null;
+  const SelectValue = () => null;
+  const SelectContent = ({ children }: { children: ReactNode }) => <>{children}</>;
+  const SelectItem = ({ value, children }: { value: string; children: ReactNode }) => (
+    <option value={value}>{children}</option>
+  );
+  return { Select, SelectTrigger, SelectValue, SelectContent, SelectItem };
+});
 
 const invokeMock = vi.fn();
 
@@ -161,7 +196,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     });
 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
-      body: { action: "list", provider: "stripe", livemode: false },
+      body: { action: "list", provider: "paddle", livemode: false },
     });
     expect(container.textContent).toContain("price_catalog_initial_999");
     expect(container.textContent).toContain("price_catalog_mp_599");
@@ -207,7 +242,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
       body: {
-        provider: "stripe",
+        provider: "paddle",
         livemode: false,
         entries: [
           {
@@ -274,7 +309,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
       body: {
-        provider: "stripe",
+        provider: "paddle",
         livemode: false,
         entries: [
           {
@@ -291,6 +326,69 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     });
     expect(container.textContent).toContain("price_test_new_1199");
     expect(container.textContent).toContain("$11.99 USD");
+
+    // 3. Switch Environment to Live and register a Paddle Live price (livemode: true)
+    const envSelect = container.querySelector(
+      'select[aria-label="Catalog environment"]'
+    ) as HTMLSelectElement | null;
+    expect(envSelect).toBeTruthy();
+
+    await act(async () => {
+      envSelect!.value = "live";
+      envSelect!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
+      body: { action: "list", provider: "paddle", livemode: true },
+    });
+
+    const guidedBtnLive = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Register catalog price")
+    );
+    await act(async () => {
+      guidedBtnLive!.click();
+    });
+
+    const livePriceInput = document.querySelector(
+      'input[placeholder="e.g. 9.99"]'
+    ) as HTMLInputElement | null;
+    const livePriceIdInput = document.querySelector(
+      'input[placeholder="e.g. price_1UXuf9..."]'
+    ) as HTMLInputElement | null;
+    const liveReasonInput = document.querySelector(
+      'input[placeholder="Reason for price update (min 3 chars)"]'
+    ) as HTMLInputElement | null;
+
+    await act(async () => {
+      setNativeInputValue(livePriceInput!, "9.99");
+      setNativeInputValue(livePriceIdInput!, "pri_live_hc_monthly_test");
+      setNativeInputValue(liveReasonInput!, "Register live Paddle Home Chef monthly");
+    });
+
+    const liveConfirmBtn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Confirm"
+    ) as HTMLButtonElement | undefined;
+    await act(async () => {
+      liveConfirmBtn!.click();
+    });
+
+    expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
+      body: {
+        provider: "paddle",
+        livemode: true,
+        entries: [
+          {
+            product_key: "subscription.home_chef",
+            cycle: "monthly",
+            currency: "USD",
+            amount_cents: 999,
+            provider_price_id: "pri_live_hc_monthly_test",
+            active: true,
+          },
+        ],
+        reason: "Register live Paddle Home Chef monthly",
+      },
+    });
 
     await act(async () => {
       root.unmount();
