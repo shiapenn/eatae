@@ -26,6 +26,10 @@ vi.mock("@/i18n/LanguageContext", () => ({
     t: {
       common: { loading: "Loading...", retry: "Retry", close: "Close" },
       messages: { somethingWentWrong: "Something went wrong" },
+      pricing: {
+        merchantOfRecord:
+          "Orders and tax invoices are processed by our Merchant of Record, Paddle.com.",
+      },
     },
   }),
 }));

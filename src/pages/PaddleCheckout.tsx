@@ -143,7 +143,7 @@ export default function PaddleCheckout() {
               </div>
             }
           />
-          <p className="text-xs text-center text-muted-foreground">{t.pricing.merchantOfRecord}</p>
+          <p className="text-xs text-center text-muted-foreground">{t.pricing?.merchantOfRecord}</p>
         </div>
       </div>
     );
@@ -154,7 +154,7 @@ export default function PaddleCheckout() {
       <div className="flex flex-col items-center gap-3 text-muted-foreground max-w-sm text-center">
         <Loader2 className="w-6 h-6 animate-spin" />
         <p className="text-sm">{t.common.loading}</p>
-        <p className="text-xs">{t.pricing.merchantOfRecord}</p>
+        <p className="text-xs">{t.pricing?.merchantOfRecord}</p>
       </div>
     </div>
   );
