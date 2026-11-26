@@ -14,7 +14,11 @@ import {
   type PaymentEventFollowup,
   type WebhookHandlerDeps,
 } from "./handler.ts";
-import type { PaymentAdapter, IngestPaymentEventParams } from "../_shared/payments/core/types.ts";
+import type {
+  PaymentAdapter,
+  IngestPaymentEventParams,
+  NormalizedPaymentEvent,
+} from "../_shared/payments/core/types.ts";
 
 const config = loadConfigFromEnv();
 
@@ -191,6 +195,34 @@ const deps: WebhookHandlerDeps = {
       .from("payment_events")
       .update({ followups: [], updated_at: new Date().toISOString() })
       .eq("id", eventId);
+  },
+
+  markEventFailed: async (eventId: string, lastError: string) => {
+    const { error } = await supabase
+      .from("payment_events")
+      .update({
+        status: "failed",
+        attempts: 10,
+        last_error: lastError,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", eventId);
+    if (error) {
+      throw new Error(`Database markEventFailed failed: ${error.message}`);
+    }
+  },
+
+  refreshNormalized: async (eventId: string, normalized: NormalizedPaymentEvent) => {
+    const { error } = await supabase
+      .from("payment_events")
+      .update({
+        normalized,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", eventId);
+    if (error) {
+      throw new Error(`Database refreshNormalized failed: ${error.message}`);
+    }
   },
 
   logger: {

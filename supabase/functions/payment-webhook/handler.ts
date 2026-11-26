@@ -4,7 +4,11 @@ import {
   toIngestParams,
   projectNormalizedPaymentEvent,
 } from "../_shared/payments/core/contract.ts";
-import type { PaymentAdapter, IngestPaymentEventParams } from "../_shared/payments/core/types.ts";
+import type {
+  PaymentAdapter,
+  IngestPaymentEventParams,
+  NormalizedPaymentEvent,
+} from "../_shared/payments/core/types.ts";
 import {
   SignatureVerificationError,
   ValidationError,
@@ -107,6 +111,8 @@ export interface WebhookHandlerDeps {
   ) => Promise<void>;
   getPendingFollowups?: (eventId: string) => Promise<PaymentEventFollowup[]>;
   markFollowupsDone?: (eventId: string) => Promise<void>;
+  markEventFailed?: (eventId: string, lastError: string) => Promise<void>;
+  refreshNormalized?: (eventId: string, normalized: NormalizedPaymentEvent) => Promise<void>;
   logger?: {
     info: (msg: string, meta?: Record<string, unknown>) => void;
     warn: (msg: string, meta?: Record<string, unknown>) => void;
@@ -203,6 +209,43 @@ function jsonResponse(
       ...(extraHeaders ?? {}),
     },
   });
+}
+
+const SAFE_FIELD_REGEX = /^[a-zA-Z0-9_.-]{1,64}$/;
+
+/**
+ * Maps a ValidationError to a strictly allowlisted field identifier and a static PII-free reason code.
+ * Never interpolates raw payload values or free-form error messages.
+ */
+export function classifyValidationFailure(err: ValidationError): {
+  field: string;
+  reason: string;
+  lastError: string;
+} {
+  const field =
+    typeof err.field === "string" && SAFE_FIELD_REGEX.test(err.field) ? err.field : "payload";
+  const msg = err.message ?? "";
+  let reason = "adapter_validation_failed";
+  if (msg.includes("non-negative integer") || msg.includes("integer cents")) {
+    reason = "invalid_integer_cents";
+  } else if (msg.includes("ISO 4217")) {
+    reason = "invalid_currency";
+  } else if (msg.includes("ISO 8601")) {
+    reason = "invalid_timestamp";
+  } else if (msg.includes("UUID")) {
+    reason = "invalid_uuid";
+  } else if (msg.includes("customer association")) {
+    reason = "missing_customer_linkage";
+  } else if (msg.includes("subscription status") || msg.includes("Unsupported Paddle")) {
+    reason = "invalid_status";
+  } else if (
+    msg.includes("must include") ||
+    msg.includes("requires ") ||
+    msg.includes("non-empty string")
+  ) {
+    reason = "missing_required_field";
+  }
+  return { field, reason, lastError: `${field}:${reason}` };
 }
 
 /**
@@ -386,13 +429,19 @@ export async function handleWebhookRequest(
             providerEventId: event.providerEventId,
           });
         } else {
-          // Status is 'received' or 'failed' -> re-apply immediately
+          // Status is 'received', 'failed', or 'dead' -> refresh normalized payload if needed and re-apply immediately
           deps.logger?.info("Duplicate event in non-terminal state, re-applying", {
             correlationId,
             eventId: ingestResult.eventId,
             eventStatus: ingestResult.eventStatus,
             providerEventId: event.providerEventId,
           });
+          if (
+            (ingestResult.eventStatus === "failed" || ingestResult.eventStatus === "dead") &&
+            deps.refreshNormalized
+          ) {
+            await deps.refreshNormalized(ingestResult.eventId, projected);
+          }
           const followups = await deps.applyEvent(ingestResult.eventId);
           await runFollowups(followups);
           results.push({ status: "reapplied", eventId: ingestResult.eventId });
@@ -442,12 +491,101 @@ export async function handleWebhookRequest(
       });
     }
     if (err instanceof ValidationError) {
+      // Option A (Paddle only): if HMAC signature verification succeeded and the body is a valid
+      // JSON object, park the event in public.payment_events as status='failed' with a PII-free
+      // last_error (<field>:<reason>) and return HTTP 200 so Paddle does not retry deterministically
+      // invalid payloads. Stripe behaviour remains unchanged (HTTP 500).
+      if (provider === "paddle" && err.field !== "webhookSecret" && deps.markEventFailed) {
+        let parsedObject: Record<string, unknown> | null = null;
+        try {
+          const candidate = JSON.parse(rawBodyString);
+          if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+            parsedObject = candidate as Record<string, unknown>;
+          }
+        } catch {
+          parsedObject = null;
+        }
+
+        if (parsedObject) {
+          const expectedLivemode = environment === "live";
+          if (
+            typeof parsedObject.livemode === "boolean" &&
+            parsedObject.livemode !== expectedLivemode
+          ) {
+            return jsonResponse(400, {
+              error: "environment_mismatch",
+              expectedLivemode,
+              actualLivemode: parsedObject.livemode,
+            });
+          }
+
+          const providerEventId =
+            typeof parsedObject.event_id === "string" && parsedObject.event_id.trim().length > 0
+              ? parsedObject.event_id.trim()
+              : typeof parsedObject.id === "string" && parsedObject.id.trim().length > 0
+                ? parsedObject.id.trim()
+                : `sha256:${bodySha256}`;
+
+          const { field, reason, lastError } = classifyValidationFailure(err);
+
+          try {
+            const ingestResult = await deps.ingestEvent({
+              p_provider: "paddle",
+              p_provider_event_id: providerEventId,
+              p_livemode: expectedLivemode,
+              p_raw: parsedObject,
+              p_normalized: {} as NormalizedPaymentEvent,
+            });
+
+            if (
+              ingestResult.eventStatus !== "processed" &&
+              ingestResult.eventStatus !== "ignored"
+            ) {
+              await deps.markEventFailed(ingestResult.eventId, lastError);
+            }
+
+            deps.logger?.error("Paddle webhook payload parked after validation error", {
+              tag: "PADDLE_VALIDATION_PARKED",
+              correlationId,
+              provider,
+              environment,
+              eventId: ingestResult.eventId,
+              field,
+              reason,
+            });
+
+            return jsonResponse(200, {
+              ok: true,
+              correlationId,
+              results: [
+                {
+                  status: "failed",
+                  reason: "validation_error",
+                  eventId: ingestResult.eventId,
+                },
+              ],
+            });
+          } catch (parkErr) {
+            deps.logger?.error("Failed to park Paddle validation error in payment_events", {
+              correlationId,
+              provider,
+              environment,
+              field,
+              reason,
+              parkError: parkErr instanceof Error ? parkErr.name : "unknown_error",
+            });
+            return jsonResponse(500, { error: "service_unavailable" });
+          }
+        }
+      }
+
+      const { field, reason } = classifyValidationFailure(err);
       deps.logger?.error("Webhook payload validation error", {
         correlationId,
         provider,
         environment,
-        field: err.field,
-        message: err.message,
+        field,
+        reason,
       });
       return jsonResponse(500, { error: "validation_error" });
     }

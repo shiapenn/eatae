@@ -483,4 +483,128 @@ SELECT t.raises(
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
+-- Test 10 (PZ2): Paddle validation parking (empty normalized, retry_failed_payment_events safeguard, and post-fix replay)
+SET ROLE service_role;
+
+-- (a) ingest_payment_event accepts p_normalized = '{}' for Paddle and returns a row
+SELECT t.ok(
+  (SELECT event_id IS NOT NULL AND is_new = true AND event_status = 'received'
+     FROM public.ingest_payment_event(
+       'paddle',
+       'evt_pz2_park_01',
+       false,
+       '{"event_id":"evt_pz2_park_01","event_type":"transaction.payment_failed","data":{"id":"txn_pz2_replay_01"}}'::jsonb,
+       '{}'::jsonb
+     )),
+  'PZ2(a) ingest_payment_event accepts p_normalized = {} for Paddle and returns event_id'
+);
+
+SELECT t.ok(
+  (SELECT normalized = '{}'::jsonb AND raw->>'event_id' = 'evt_pz2_park_01'
+     FROM public.payment_events
+    WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01'),
+  'PZ2(a) parked row stores empty normalized jsonb and intact raw payload'
+);
+
+-- (b1) Baseline check: a failed row with attempts=0 IS re-queued to received by retry_failed_payment_events()
+SELECT public.ingest_payment_event(
+  'paddle',
+  'evt_pz2_park_zero_attempts',
+  false,
+  '{"event_id":"evt_pz2_park_zero_attempts"}'::jsonb,
+  '{}'::jsonb
+);
+UPDATE public.payment_events
+   SET status = 'failed', attempts = 0, last_error = 'currency_code:invalid_currency'
+ WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_zero_attempts';
+
+SELECT t.ok(
+  (SELECT public.retry_failed_payment_events() = 1),
+  'PZ2(b) baseline: failed row with attempts=0 is re-queued (count=1) by retry_failed_payment_events()'
+);
+
+SELECT t.ok(
+  (SELECT status = 'received' AND last_error = 'currency_code:invalid_currency'
+     FROM public.payment_events
+    WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_zero_attempts'),
+  'PZ2(b) baseline: attempts=0 row moved from failed to received'
+);
+
+-- (b2) Safeguard check: parking with status='failed', attempts=10 prevents retry_failed_payment_events() from re-queuing or looping
+UPDATE public.payment_events
+   SET status = 'failed', attempts = 10, last_error = 'currency_code:invalid_currency'
+ WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01';
+
+SELECT t.ok(
+  (SELECT public.retry_failed_payment_events() = 0),
+  'PZ2(b) safeguard: retry_failed_payment_events() re-queues 0 rows when parked with attempts=10'
+);
+
+SELECT t.ok(
+  (SELECT status = 'dead' AND attempts = 10 AND last_error = 'currency_code:invalid_currency' AND raw IS NOT NULL
+     FROM public.payment_events
+    WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01'),
+  'PZ2(b) safeguard: parked row moves to dead (never received) with last_error and raw preserved'
+);
+
+SELECT t.ok(
+  (SELECT public.retry_failed_payment_events() = 0),
+  'PZ2(b) safeguard: second retry_failed_payment_events() call leaves dead parked row untouched (no loop)'
+);
+
+-- (c) Replay path after adapter fix: duplicate ingest sees event_status='dead', refreshNormalized updates normalized, apply_payment_event ends processed
+INSERT INTO public.payments (
+  user_id, provider, livemode, kind, provider_session_id, status, amount_cents, currency
+) VALUES (
+  :u_user, 'paddle', false, 'subscription', 'txn_pz2_replay_01', 'pending', 2176, 'USD'
+);
+
+SELECT t.ok(
+  (SELECT is_new = false AND event_status = 'dead'
+     FROM public.ingest_payment_event(
+       'paddle',
+       'evt_pz2_park_01',
+       false,
+       '{"event_id":"evt_pz2_park_01","event_type":"transaction.payment_failed","data":{"id":"txn_pz2_replay_01"}}'::jsonb,
+       '{}'::jsonb
+     )),
+  'PZ2(c) duplicate ingest of parked event returns is_new=false and event_status=dead'
+);
+
+UPDATE public.payment_events
+   SET normalized = jsonb_build_object(
+         'provider', 'paddle',
+         'providerEventId', 'evt_pz2_park_01',
+         'type', 'checkout.failed',
+         'livemode', false,
+         'occurredAt', '2026-11-26T00:00:00.000Z',
+         'userId', :u_user::text,
+         'payment', jsonb_build_object(
+           'providerSessionId', 'txn_pz2_replay_01',
+           'providerPaymentRef', 'txn_pz2_replay_01'
+         )
+       ),
+       updated_at = now()
+ WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01';
+
+SELECT public.apply_payment_event(
+  (SELECT id FROM public.payment_events WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01')
+);
+
+SELECT t.ok(
+  (SELECT status = 'processed' AND processed_at IS NOT NULL
+     FROM public.payment_events
+    WHERE provider = 'paddle' AND provider_event_id = 'evt_pz2_park_01'),
+  'PZ2(c) replay after adapter fix transitions parked event to status=processed'
+);
+
+SELECT t.ok(
+  (SELECT status = 'failed'
+     FROM public.payments
+    WHERE provider = 'paddle' AND provider_session_id = 'txn_pz2_replay_01'),
+  'PZ2(c) replay apply_payment_event marks matching pending payment as failed'
+);
+
+RESET ROLE;
+
 ROLLBACK;
