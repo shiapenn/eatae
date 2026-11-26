@@ -58,15 +58,9 @@ export function validateSandboxEnvironment(
   if (!trimmedKey) {
     throw new Error("Refusing to run: PADDLE_API_KEY_SANDBOX is missing or empty.");
   }
-  const lowerKey = trimmedKey.toLowerCase();
-  if (
-    lowerKey.startsWith("pdl_live_") ||
-    lowerKey.startsWith("live_") ||
-    lowerKey.includes("_live_") ||
-    (lowerKey.startsWith("pdl_") && !lowerKey.startsWith("pdl_sdbx_"))
-  ) {
+  if (!trimmedKey.startsWith("pdl_sdbx_") || /\s/.test(trimmedKey)) {
     throw new Error(
-      "Refusing to run: API key does not look like a Paddle sandbox key (expected pdl_sdbx_..., never live)."
+      "Refusing to run: PADDLE_API_KEY_SANDBOX must be a Paddle sandbox key starting with 'pdl_sdbx_' with no whitespace (never pass a live or malformed key)."
     );
   }
 
@@ -171,6 +165,19 @@ export function buildRenewalPatchRequest(params: {
   };
 }
 
+function formatPaddleHttpError(
+  method: "GET" | "PATCH",
+  status: number,
+  errorBody: { type?: string; code?: string; detail?: string } | undefined
+): string {
+  const code = errorBody?.code ?? errorBody?.type ?? "unknown_error";
+  if (status === 401 || status === 403) {
+    const perm = method === "GET" ? "Subscriptions read" : "Subscriptions write";
+    return `Paddle sandbox ${method} failed with HTTP ${status} (${code}): PADDLE_API_KEY_SANDBOX is invalid, malformed, or missing ${perm} permission. Verify the key in Paddle Sandbox -> Developer Tools -> Authentication.`;
+  }
+  return `Paddle sandbox ${method} failed with HTTP ${status}: ${JSON.stringify(errorBody ?? {})}`;
+}
+
 export async function runSandboxRenewalCli(
   argv: readonly string[],
   env: Record<string, string | undefined>,
@@ -202,7 +209,8 @@ export async function runSandboxRenewalCli(
   log(
     [
       "=== Paddle Sandbox Renewal Request ===",
-      `${reqSpec.method} ${reqSpec.url}`,
+      `Preflight: GET ${reqSpec.url}`,
+      `Mutation:  ${reqSpec.method} ${reqSpec.url}`,
       "Headers:",
       "  Authorization: Bearer <REDACTED:PADDLE_API_KEY_SANDBOX>",
       "  Content-Type: application/json",
@@ -214,11 +222,57 @@ export async function runSandboxRenewalCli(
   );
 
   if (!args.confirmYes) {
-    log("Dry run complete: pass --yes to execute this PATCH request against Paddle sandbox.");
+    log(
+      "Dry run complete: pass --yes to run preflight GET and execute this PATCH request against Paddle sandbox."
+    );
     return { executed: false };
   }
 
   const fetchImpl = deps?.fetchFn ?? fetch;
+
+  // 1. Preflight GET /subscriptions/{id}
+  const preflightRes = await fetchImpl(reqSpec.url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  const preflightPayload = (await preflightRes.json().catch(() => null)) as {
+    data?: {
+      id?: string;
+      status?: string;
+      next_billed_at?: string | null;
+      items?: unknown[];
+    };
+    error?: { type?: string; code?: string; detail?: string };
+  } | null;
+
+  if (!preflightRes.ok) {
+    throw new Error(formatPaddleHttpError("GET", preflightRes.status, preflightPayload?.error));
+  }
+
+  log(
+    [
+      "=== Preflight GET /subscriptions/{id} ===",
+      JSON.stringify(
+        {
+          httpStatus: preflightRes.status,
+          id: preflightPayload?.data?.id ?? args.subscriptionId,
+          status: preflightPayload?.data?.status ?? null,
+          next_billed_at: preflightPayload?.data?.next_billed_at ?? null,
+          items_count: Array.isArray(preflightPayload?.data?.items)
+            ? preflightPayload.data.items.length
+            : 0,
+        },
+        null,
+        2
+      ),
+    ].join("\n")
+  );
+
+  // 2. PATCH /subscriptions/{id}
   const res = await fetchImpl(reqSpec.url, {
     method: reqSpec.method,
     headers: {
@@ -242,9 +296,7 @@ export async function runSandboxRenewalCli(
   } | null;
 
   if (!res.ok) {
-    throw new Error(
-      `Paddle sandbox PATCH failed with HTTP ${res.status}: ${JSON.stringify(payload?.error ?? {})}`
-    );
+    throw new Error(formatPaddleHttpError("PATCH", res.status, payload?.error));
   }
 
   log(
