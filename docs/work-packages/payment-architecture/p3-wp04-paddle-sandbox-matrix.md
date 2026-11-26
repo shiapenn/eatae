@@ -61,17 +61,18 @@ Run the 23-scenario matrix in Paddle sandbox.
   - [ ] **Remaining Sandbox Items (after `payment-webhook` redeploy):**
     - [ ] **Real failed recurring renewal:** Trigger via `scripts/monetization/paddleSandboxRenewal.ts --sub <sub_id> --yes` (`PX5` `#134` merged `ae400e9c`) or a natural renewal on a `4000 0027 6000 3184` subscription -> observe `transaction.payment_failed` (`origin: "subscription_recurring"` -> `200 ignored_unknown`), `subscription.past_due`, and `subscription.updated` (`status: "past_due"`).
     - [ ] **`past_due` billing banner:** Verify `/account/billing` renders the localized `past_due` warning banner and Update Payment Method link once `billing_subscriptions.status = 'past_due'`.
-    - [ ] **Pro Host avatar ring:** Visual verification of the Pro Host orange/amber avatar ring on an active Pro Host sandbox subscription.
+    - [x] **Pro Host avatar ring:** Verified by owner (`2026-11-26`).
+  - **Deploy Verification Rule:** Every Lovable deploy must begin by syncing with latest `main` and reporting the exact commit SHA; deploys are verified by that commit SHA (stop immediately if it is older than `<expected SHA>`).
   - **Pending Redeploy List (after owner sign-off):**
-    - `payment-webhook` (ships `#127` + `#132` PX2 + `#138` PY2, plus `#137` PY3 once owner approves and merges).
+    - `payment-webhook` (ships `#127` + `#132` PX2 + `#138` PY2 + `#137` PY3/PZ2).
     - `get-purchase-receipt` (if not already deployed from `f30683ca`).
     - `payment-reconcile` (deployed in Stage I below).
-    - Frontend publish (ships `PY4` `#139` and `PY5` `#140` after owner review & merge).
+    - Frontend publish (ships `PY4` `#139` and `PY5` `#140` together at go-live after owner review & merge).
 
 - [ ] **Stage I — `payment-reconcile` Deploy, Manual Dry-Run Probe & `pg_cron` Schedule:**
-  - **Owner secret rule:** The owner sets `PAYMENT_RECONCILE_SECRET` directly in Supabase Edge Function secrets (never ask Lovable to invent or read secret values; never commit the secret). Verify `PAYMENT_LIVEMODE` is `false` for sandbox testing and `PADDLE_API_KEY_SANDBOX` is already set.
-  - **Step I.1 — Deploy `payment-reconcile` (Lovable prompt):**
-    > Deploy the `payment-reconcile` Edge Function from the latest `main` branch. Do NOT modify or print any secret values (the owner has already set `PAYMENT_RECONCILE_SECRET`). Report the deployed function version / source SHA-256 and confirm `PAYMENT_RECONCILE_SECRET` and `PADDLE_API_KEY_SANDBOX` are present in the function environment (names only, never values).
+  - **Owner secret setup (`PAYMENT_RECONCILE_SECRET` is NOT set yet):** Before Step I.1, the owner generates a random 32+ byte secret locally (e.g., `openssl rand -hex 32`) and sets `PAYMENT_RECONCILE_SECRET` himself in the Lovable Secrets UI (never ask Lovable to generate, set, or print secret values; never commit the secret). Confirm `PAYMENT_LIVEMODE` is `false` for sandbox testing and `PADDLE_API_KEY_SANDBOX` is present.
+  - **Step I.1 — Deploy `payment-reconcile` (Lovable prompt — run only AFTER the owner sets `PAYMENT_RECONCILE_SECRET` in Lovable Secrets):**
+    > Sync with the latest `main` first and report the exact commit SHA; stop if it is older than `<expected SHA>`. Deploy the `payment-reconcile` Edge Function from `main`. Do NOT modify or print any secret values (the owner sets `PAYMENT_RECONCILE_SECRET` himself in Lovable Secrets). Report the deployed commit SHA, function version / source SHA-256, and confirm `PAYMENT_RECONCILE_SECRET` and `PADDLE_API_KEY_SANDBOX` are present in the function environment (names only, never values).
     - **Verification check (unauthenticated probe must return HTTP `401` `{ code: "unauthorized", version: "p3-wp02f-v1" }`):**
       ```bash
       curl -i -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile" \
@@ -114,6 +115,7 @@ Run the 23-scenario matrix in Paddle sandbox.
       LIMIT 20;
       ```
   - **Step I.3 — Schedule Hourly `pg_cron` Job (Lovable prompt, after Step I.2 returns `errors: 0`):**
+    - **Where the cron header secret lives:** In the SQL below, the `Authorization: Bearer <PAYMENT_RECONCILE_SECRET>` header is stored inside the `pg_cron` job definition (`cron.job.command`), which is readable by database admins / superusers only (never committed to git and never readable by `anon` or `authenticated` roles). **Supabase Vault note (`UNVERIFIED`):** Storing the token in Supabase Vault and reading `vault.decrypted_secrets` inside the `pg_cron` command would avoid keeping the plaintext token in `cron.job.command`, but agent Vault reads are blocked on this platform and whether `pg_cron` jobs in this hosted project can read `vault.decrypted_secrets` is **unverified**.
     - Owner supplies `<PROJECT_REF>` and `<PAYMENT_RECONCILE_SECRET>` directly in the Lovable `run_sql` session (never commit the secret in git or migrations):
     > Run the following SQL via `run_sql` to schedule `payment-reconcile-hourly` at minute 17 of every hour, then run the read-only `cron.job` verification query (redacting the Authorization header in the response):
     ```sql
@@ -158,34 +160,9 @@ Rollback:
 
 > Re-apply `public.apply_payment_event(uuid)` from `drizzle/migrations/0047_apply_payment_cancel_at.sql`. Optionally run `DROP TABLE IF EXISTS public.payment_refunds;` only if no Paddle refund rows need retention.
 
-#### 2. PU2(d) — Schedule `payment-reconcile` via `pg_cron` (Lovable `run_sql`, Never in a Migration)
+#### 2. PU2(d) — Schedule `payment-reconcile` via `pg_cron` (Superseded by Stage I Above)
 
-1. Store a random 32+ byte secret as Supabase Edge Function secret `PAYMENT_RECONCILE_SECRET` (and deploy `payment-reconcile` after PR `#120` merges).
-2. Run via Lovable `run_sql` (replacing `<PROJECT_REF>` and `<PAYMENT_RECONCILE_SECRET>` directly in the owner prompt, or reading from Vault if stored there; never commit the secret):
-
-```sql
-SELECT cron.unschedule('payment-reconcile-hourly')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'payment-reconcile-hourly');
-
-SELECT cron.schedule(
-  'payment-reconcile-hourly',
-  '17 * * * *',
-  $$
-  SELECT net.http_post(
-    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer <PAYMENT_RECONCILE_SECRET>'
-    ),
-    body := '{"limit": 50}'::jsonb
-  );
-  $$
-);
-```
-
-Lovable prompt:
-
-> Set Supabase Edge Function secret `PAYMENT_RECONCILE_SECRET` to `<PAYMENT_RECONCILE_SECRET>`, deploy `payment-reconcile`, then run the `cron.schedule('payment-reconcile-hourly', ...)` SQL above via `run_sql` and return the matching `cron.job` row (redacting the Authorization header).
+See **Stage I** above for the canonical runbook: the owner generates and sets `PAYMENT_RECONCILE_SECRET` himself in Lovable Secrets (never via a Lovable prompt), deploys `payment-reconcile` with the commit-SHA sync check, runs the Step I.2 pre-flight SQL + manual probe, and then schedules `payment-reconcile-hourly` via `run_sql` (the header secret lives in `cron.job.command`, readable by database admins only; Supabase Vault lookup from `pg_cron` is `UNVERIFIED`).
 
 ### Known Gap / Backlog (`P3-WP02h` — Do Not Start Yet)
 
