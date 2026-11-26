@@ -1,0 +1,163 @@
+{
+  "data": {
+    "id": "txn_01m89h871n37xy913ndzxyyxa9",
+    "items": [
+      {
+        "price": {
+          "id": "pri_01m6jn6rfrr23dv49zhf8nhvb0",
+          "name": "Monthly subscription",
+          "type": "standard",
+          "status": "active",
+          "quantity": {
+            "maximum": 1,
+            "minimum": 1
+          },
+          "tax_mode": "location",
+          "created_at": "2026-11-04T06:51:07.64Z",
+          "product_id": "pro_01m6jmwrzqca9ex0qdwz5b1wx6",
+          "unit_price": {
+            "amount": "1999",
+            "currency_code": "USD"
+          },
+          "updated_at": "2026-11-24T12:23:45.335702Z",
+          "custom_data": null,
+          "description": "Default",
+          "trial_period": null,
+          "billing_cycle": {
+            "interval": "month",
+            "frequency": 1
+          },
+          "unit_price_overrides": []
+        },
+        "quantity": 1,
+        "proration": null
+      }
+    ],
+    "origin": "api",
+    "status": "ready",
+    "details": {
+      "totals": {
+        "fee": null,
+        "tax": "177",
+        "total": "2176",
+        "credit": "0",
+        "balance": "2176",
+        "discount": "0",
+        "earnings": null,
+        "subtotal": "1999",
+        "grand_total": "2176",
+        "currency_code": "USD",
+        "grand_total_tax": "177",
+        "credit_to_balance": "0"
+      },
+      "line_items": [
+        {
+          "id": "txnitm_01m89hadfvq0zxajyhftgwng5k",
+          "totals": {
+            "tax": "177",
+            "total": "2176",
+            "discount": "0",
+            "subtotal": "1999"
+          },
+          "product": {
+            "id": "pro_01m6jmwrzqca9ex0qdwz5b1wx6",
+            "name": "Pro Host",
+            "type": "standard",
+            "status": "active",
+            "image_url": null,
+            "created_at": "2026-11-04T06:45:40.471Z",
+            "updated_at": "2026-11-04T06:45:40.471Z",
+            "custom_data": null,
+            "description": null,
+            "tax_category": "saas"
+          },
+          "price_id": "pri_01m6jn6rfrr23dv49zhf8nhvb0",
+          "quantity": 1,
+          "tax_rate": "0.08875",
+          "unit_totals": {
+            "tax": "177",
+            "total": "2176",
+            "discount": "0",
+            "subtotal": "1999"
+          }
+        }
+      ],
+      "payout_totals": null,
+      "tax_rates_used": [
+        {
+          "totals": {
+            "tax": "177",
+            "total": "2176",
+            "discount": "0",
+            "subtotal": "1999"
+          },
+          "tax_rate": "0.08875"
+        }
+      ],
+      "adjusted_totals": {
+        "fee": null,
+        "tax": "177",
+        "total": "2176",
+        "earnings": null,
+        "subtotal": "1999",
+        "grand_total": "2176",
+        "retained_fee": "0",
+        "currency_code": "USD",
+        "grand_total_tax": "177"
+      },
+      "adjusted_payout_totals": null
+    },
+    "checkout": {
+      "url": "<HOSTED_CHECKOUT_URL>"
+    },
+    "payments": [
+      {
+        "amount": "2176",
+        "status": "error",
+        "created_at": "2026-11-25T14:21:49.679915Z",
+        "error_code": "declined",
+        "captured_at": null,
+        "method_details": {
+          "card": {
+            "type": "visa",
+            "last4": "4242",
+            "expiry_year": 2030,
+            "expiry_month": 12,
+            "cardholder_name": "Test Buyer"
+          },
+          "type": "card",
+          "paypal": null,
+          "south_korea_local_card": null
+        },
+        "payment_method_id": "paymtd_01m89hb3ra6f029v338atv1384",
+        "payment_attempt_id": "be91d92c-d5cf-4956-b070-224fd9f9a25b",
+        "stored_payment_method_id": "a7819848-e493-44dd-bd8d-71c64440dc43"
+      }
+    ],
+    "billed_at": null,
+    "address_id": "add_01m89had4n6nrwbd17awtrtxk0",
+    "created_at": "2026-11-25T14:20:14.80602Z",
+    "invoice_id": null,
+    "revised_at": null,
+    "updated_at": "2026-11-25T14:21:26.910114Z",
+    "business_id": null,
+    "custom_data": {
+      "kind": "subscription",
+      "user_id": "11111111-1111-4111-8111-111111111111",
+      "payment_id": "33333333-3333-4333-8333-000000000014"
+    },
+    "customer_id": "ctm_01m86hvzz1wk7j68fjvcc20ba8",
+    "discount_id": null,
+    "receipt_data": null,
+    "currency_code": "USD",
+    "billing_period": null,
+    "invoice_number": null,
+    "billing_details": null,
+    "collection_mode": "automatic",
+    "subscription_id": null
+  },
+  "event_id": "evt_01m89hb5psf32q82xhxes5gfyz",
+  "event_type": "transaction.payment_failed",
+  "occurred_at": "2026-11-25T14:21:51.705759Z",
+  "notification_id": "ntf_01m89hb62xjqfb6j50j8khec9v"
+}

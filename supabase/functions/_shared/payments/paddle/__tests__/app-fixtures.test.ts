@@ -1,4 +1,4 @@
-/** ## Modification Guide: PT6 + PX2 adapter tests for all 13 real app-originated scrubbed Paddle sandbox fixtures (*-app-01.json), asserting custom_data.user_id, menu_id (Menu Pass), and normalized event types. */
+/** ## Modification Guide: PT6 + PX2 + PY2 adapter tests for all 14 real app-originated scrubbed Paddle sandbox fixtures (*-app-01.json), asserting custom_data.user_id, menu_id (Menu Pass), and normalized event types. */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { validateNormalizedPaymentEvent } from "../../core/contract.ts";
 import { PaddlePaymentAdapter } from "../adapter.ts";
@@ -16,6 +16,7 @@ import subResumeApp from "../../../../../../docs/contracts/fixtures/paddle/subsc
 import subCanceledApp from "../../../../../../docs/contracts/fixtures/paddle/subscription-canceled-app-01.json" with { type: "json" };
 import subAfterCancelApp from "../../../../../../docs/contracts/fixtures/paddle/subscription-updated-after-cancel-app-01.json" with { type: "json" };
 import txnProrationCreditApp from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-proration-credit-app-01.json" with { type: "json" };
+import txnPaymentFailedDeclinedApp from "../../../../../../docs/contracts/fixtures/paddle/transaction-payment-failed-declined-app-01.json" with { type: "json" };
 
 const TEST_WEBHOOK_SECRET = "pdl_ntfset_test_app_fixtures_secret";
 const EXPECTED_USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -56,6 +57,7 @@ interface AppFixtureCase {
   expectedTaxCents?: number;
   expectedRefundedAmountCents?: number;
   expectedIgnoredReason?: string;
+  expectedSessionId?: string;
 }
 
 const APP_FIXTURE_CASES: AppFixtureCase[] = [
@@ -156,6 +158,14 @@ const APP_FIXTURE_CASES: AppFixtureCase[] = [
     expectUserId: true,
     expectedIgnoredReason: "no_positive_line_item",
   },
+  {
+    name: "transaction-payment-failed-declined-app-01.json",
+    fixture: txnPaymentFailedDeclinedApp as unknown as Record<string, unknown>,
+    expectedType: "checkout.failed",
+    expectUserId: true,
+    expectedAmountCents: 2176,
+    expectedSessionId: "txn_01m89h871n37xy913ndzxyyxa9",
+  },
 ];
 
 for (const tc of APP_FIXTURE_CASES) {
@@ -216,6 +226,10 @@ for (const tc of APP_FIXTURE_CASES) {
       if (tc.expectedRefundedAmountCents !== undefined) {
         assertEquals(evt.payment?.refundedAmountCents, tc.expectedRefundedAmountCents);
         assertEquals(evt.payment?.refundId?.startsWith("adj_"), true);
+      }
+      if (tc.expectedSessionId !== undefined) {
+        assertEquals(evt.payment?.providerSessionId, tc.expectedSessionId);
+        assertEquals(evt.payment?.providerPaymentRef, tc.expectedSessionId);
       }
     }
   );
