@@ -13,9 +13,9 @@ Run the 23-scenario matrix in Paddle sandbox.
 ## Tasks
 
 - [x] **First End-to-End Paddle Sandbox Menu Pass & Home Chef Monthly Purchases (2026-11-24):** `create-checkout` deployed (source SHA-256 `f2d90275...`) and frontend published. Real sandbox Menu Pass purchase succeeded (`txn_01m86hw093jrr2x32qta5esf58`, `payments.status = 'paid'` `543` cents / `44` tax, `payment_customers` `ctm_01m86hvzz1wk7j68fjvcc20ba8`, `entitlements.status = 'active'`, `customer.created` -> `200 ignored_unknown`, `transaction.completed` -> `200 processed`). Real sandbox Home Chef monthly purchase succeeded (`subscription.created`, `subscription.activated`, `transaction.completed` all `200 processed`, `/account/billing` accurate). Owner set quantity `1..1` on all five sandbox prices. Owner decision: the Paddle overlay stays for v1.
-- [ ] **Receipts & Neutral-Wording Items:**
-  - [x] **Neutral wording (`PS4`, PR `#117` merged `79b46701`):** replaced remaining user-facing `"Stripe"` strings on checkout-return, pending-payment (`en.json`/`zh.json`), and `MenuView.tsx` purchase dialogs; legal pages left for Phase 4.
-  - [ ] **Paddle receipts (`P3-WP02g`, Draft PR `#119`):** fetch short-lived transaction invoice PDF link on demand via Paddle `GET /transactions/{id}/invoice` (never store/cache in `payments.receipt_url`; requires transactions read permission already granted); client-side receipt URL memory cache expires after 5 minutes for every provider.
+- [x] **Receipts & Neutral-Wording Items:**
+  - [x] **Neutral wording (`PS4`, PR `#117` merged `79b46701`):** replaced remaining user-facing `"Stripe"` strings on checkout-return, pending-payment (`en.json`/`zh.json`), and `MenuView.tsx` purchase dialogs; legal pages and pricing/billing MoR disclosures staged in Phase 4 (`PY4` Draft PR `#139`, `PY5` Draft PR `#140`).
+  - [x] **Paddle receipts (`P3-WP02g`, PR `#119` merged `bc97af37`, `PX1` PR `#130` merged `f30683ca`):** fetch short-lived transaction invoice PDF link on demand via Paddle `GET /transactions/{id}/invoice` (never store/cache in `payments.receipt_url`); client-side receipt URL memory cache expires after 5 minutes; **owner verified receipts now download a PDF on `/account/billing` and `/account/purchased-menus` (2026-11-25)**.
 - [x] **Owner Dashboard-Driven Lifecycle & Refund Run (2026-11-25, all webhook events HTTP `200`):**
   1. **Pro Host upgrade:** `subscription.updated` + `transaction.completed` (prorated `$10.87`) both `processed`.
   2. **Scheduled cancel:** `subscription.updated` (`scheduled_change.action = 'cancel'`) `processed`.
@@ -47,21 +47,106 @@ Run the 23-scenario matrix in Paddle sandbox.
     - **Staged P3 Item:** Re-test Paddle.js `allowLogout` in isolation in sandbox (never re-add `allowQuantity`).
     - **Receipt root cause & fix (`PX1`, PR `#130` merged `f30683ca`):** `get-purchase-receipt` (`p3-wp02g-v1`) worked end-to-end and returned HTTP `200` with a valid Paddle S3 pre-signed PDF URL (`https://s3.us-east-1.amazonaws.com/paddle-sandbox-invoice-service-pdfs/invoices/<id>/<uuid>/invoice_<n>_Eatae.pdf?X-Amz-...&response-content-disposition=attachment`, 1h TTL), but client `validReceiptUrl` (`src/lib/purchasedMenus.ts`) only allowed `stripe.com` / `*.stripe.com`, rejecting the S3 link, closing the tab, and showing `"Could not open your receipt"`. Fixed in `#130` (`f30683ca`): client accepts any credential-free `https:` URL from our authenticated function and navigates the opened tab without closing it on attachment downloads; provider host/bucket validation moved to the server (`stripe.com` / `*.stripe.com` for Stripe; `s3.<region>.amazonaws.com` + `paddle-sandbox-invoice-service-pdfs` in sandbox and `PADDLE_LIVE_INVOICE_BUCKETS` in live, plus sanitized error codes `paddle_not_configured`, `paddle_invoice_not_found`, `receipt_forbidden`, `paddle_api_unavailable` and `Ref:` toast).
     - **Go-Live Gate Added (`P3-WP05`):** Capture one real **live** Paddle invoice URL via `GET /transactions/{id}/invoice` and confirm/extend `PADDLE_LIVE_INVOICE_BUCKETS` in `supabase/functions/get-purchase-receipt/handler.ts`.
-    - **Avatar ring on Free plan (`PW2` `#129` + `PX4` Draft PR `#133`):** `#129` (`94eeea69`) resolves `tier` to `"free"` when `status` is `canceled`/`ended`, but `TierAvatarRing` rendered `free` with `ring-2 ring-offset-1 ring-tier-free` (`--brand-stone-400: 38 14% 68%`), visually close to the paid gold ring at 32px. Draft PR `#133` (`PX4`) switches `free` to a neutral 1px border (`ring-1 ring-border`).
+    - **Avatar ring on Free plan (`PW2` `#129` merged `94eeea69` — verified fixed by owner 2026-11-25):** Owner confirmed free plan displays stone-grey ring and Home Chef displays gold ring; Draft PR `#133` (`PX4`) closed without merging (`"not needed: ring verified by the owner"`).
 - [x] **Stage G — Partial Refund Tests (2026-11-25, v1 Revoke Rule Confirmed):**
   - Two partial refunds (`100` + `150` cents) recorded 2 distinct rows in `public.payment_refunds` (`100`, `150`), `payments.refunded_amount_cents = 250`, `payments.status = 'refunded'`, and canceled the subscription per v1 rule.
-- [ ] **Stage H — Declined Card & Renewal / `past_due` Tests (Initial Decline + 3DS Retry Verified; Real Renewal Charge Next via `PX5`):**
+- [ ] **Stage H — Declined Card, Receipts/Ring Verification & Renewal / `past_due` Tests (2026-11-25):**
+  - [x] **Receipts & avatar ring verified fixed (2026-11-25):** Receipts download a PDF end-to-end; avatar ring shows stone-grey on Free and gold on Home Chef (`#133` closed without merge).
   - [x] **Declined card at checkout + retry on same checkout (2026-11-25):**
-    - Test card `4000 0000 0000 0002`: Paddle overlay showed the bank decline message; Paddle delivered `transaction.payment_failed`, which pre-`#127` `payment-webhook` answered `200 ignored_unknown` (stored as `unknown`/`ignored`; `#127` `0a87c012` maps non-recurring `transaction.payment_failed` to `checkout.failed` once `payment-webhook` is redeployed).
+    - Test card `4000 0000 0000 0002`: Paddle overlay showed the bank decline message; Paddle delivered `transaction.payment_failed` (`evt_01m89hb5psf32q82xhxes5gfyz`, `origin: "api"`, `status: "ready"`, `subscription_id: null`, `payments[0].error_code: "declined"`, card `last4: "0002"`), which pre-`#127` deployed `payment-webhook` (`d762a9b4...`) answered `200 ignored_unknown`. `#127` (`0a87c012`) + `PY2` (`#138` merged `7d33281a`) normalize checkout-origin (`origin in {"api", "web"}` with `subscription_id === null`) `transaction.payment_failed` to `checkout.failed` (marking the matching `pending` `payments` row `failed`) once `payment-webhook` is redeployed.
     - Retry on the **same** checkout with `4000 0027 6000 3184` + 3DS paid the transaction: `payments` row `paid`, `billing_subscriptions` `active`, `subscription.created`, `subscription.activated`, and `transaction.completed` all `processed`. Earlier abandoned checkout became `expired` via cron.
-  - [x] **Edit billing date to `"now"` finding & adapter hardening (`PX2`, PR `#132` merged `dc7b21d4`):**
-    - Setting billing date to `"now"` in Paddle dashboard produced `txn_01m896vz2pnpzxnqh476jtqfjb` with item `"Quantity: -1"` (a proration credit, net zero, no card charge and no decline): `subscription.updated` `processed` (in-app renewal date moved to Nov 26), while `transaction.completed` returned HTTP `500 {"error":"validation_error"}` and was not stored.
-    - Fixed in `PX2` (`#132` merged `dc7b21d4`): `PaddlePaymentAdapter` maps `transaction.completed` with negative/zero line quantities, zero/negative totals, or negative tax to `type: "unknown"` with a PII-free logged reason code (`no_positive_line_item`, `zero_quantity_line_item`, `zero_total`, `negative_total`, `negative_tax`); real fixture to be added when `failed-renewal.json` arrives.
-  - [ ] **Real recurring renewal / `past_due` test (`PX5` Draft PR `#134`):** After redeploying `payment-webhook` (ships `#127` + `#132`), run `scripts/monetization/paddleSandboxRenewal.ts --sub <sub_id> --yes` (advances `next_billed_at` to `now + 2m` with `proration_billing_mode: "do_not_bill"` [_unverified — check Paddle docs_]) on the `4000 0027 6000 3184` subscription to trigger a real recurring charge decline -> observe `transaction.payment_failed` (`origin: "subscription_recurring"` -> `200 ignored_unknown`), `subscription.past_due`, and `subscription.updated` (`status: "past_due"`).
-  - **Pending Redeploy List (after owner sign-off, do NOT deploy `payment-reconcile` yet):**
-    - `payment-webhook` (ships `#127` `transaction.payment_failed`/`subscription.past_due` + `#132` PX2 non-positive `transaction.completed` handling).
-    - `get-purchase-receipt` (ships `#130` PW3/PX1 sanitized error codes + server-side S3/Stripe host allowlist).
-    - Frontend publish (ships `#130` PX1 client HTTPS receipt check + `#133` PX4 neutral free avatar ring once `#133` is merged).
+  - [x] **Edit billing date modal behavior & proration credit hardening (`PX2` `#132` merged `dc7b21d4`, fixture `#136` merged `e291d684`):**
+    - Confirmed in Paddle sandbox Edit billing date modal: when **"Charge for what's remaining of the current billing period?"** is **ON**, Paddle creates a prorated credit transaction (`txn_01m896vz2pnpzxnqh476jtqfjb`, `"Quantity: -1"`, net zero, no card charge and no decline); with the **default** date change (toggle OFF), the modal shows `"Next payment"` and `"Recurring payment $10.88"`.
+    - Fixed in `PX2` (`#132` `dc7b21d4`) and covered by real scrubbed fixture `transaction-completed-proration-credit-app-01.json` (`#136` `e291d684`): `PaddlePaymentAdapter` maps non-positive `transaction.completed` events (negative/zero line quantities, zero/negative totals, negative tax) to `type: "unknown"` with a PII-free `PADDLE_EVENT_IGNORED` reason code (`no_positive_line_item`, `zero_quantity_line_item`, `zero_total`, `negative_total`, `negative_tax`).
+  - [ ] **Remaining Sandbox Items (after `payment-webhook` redeploy):**
+    - [ ] **Real failed recurring renewal:** Trigger via `scripts/monetization/paddleSandboxRenewal.ts --sub <sub_id> --yes` (`PX5` `#134` merged `ae400e9c`) or a natural renewal on a `4000 0027 6000 3184` subscription -> observe `transaction.payment_failed` (`origin: "subscription_recurring"` -> `200 ignored_unknown`), `subscription.past_due`, and `subscription.updated` (`status: "past_due"`).
+    - [ ] **`past_due` billing banner:** Verify `/account/billing` renders the localized `past_due` warning banner and Update Payment Method link once `billing_subscriptions.status = 'past_due'`.
+    - [ ] **Pro Host avatar ring:** Visual verification of the Pro Host orange/amber avatar ring on an active Pro Host sandbox subscription.
+  - **Pending Redeploy List (after owner sign-off):**
+    - `payment-webhook` (ships `#127` + `#132` PX2 + `#138` PY2, plus `#137` PY3 once owner approves and merges).
+    - `get-purchase-receipt` (if not already deployed from `f30683ca`).
+    - `payment-reconcile` (deployed in Stage I below).
+    - Frontend publish (ships `PY4` `#139` and `PY5` `#140` after owner review & merge).
+
+- [ ] **Stage I — `payment-reconcile` Deploy, Manual Dry-Run Probe & `pg_cron` Schedule:**
+  - **Owner secret rule:** The owner sets `PAYMENT_RECONCILE_SECRET` directly in Supabase Edge Function secrets (never ask Lovable to invent or read secret values; never commit the secret). Verify `PAYMENT_LIVEMODE` is `false` for sandbox testing and `PADDLE_API_KEY_SANDBOX` is already set.
+  - **Step I.1 — Deploy `payment-reconcile` (Lovable prompt):**
+    > Deploy the `payment-reconcile` Edge Function from the latest `main` branch. Do NOT modify or print any secret values (the owner has already set `PAYMENT_RECONCILE_SECRET`). Report the deployed function version / source SHA-256 and confirm `PAYMENT_RECONCILE_SECRET` and `PADDLE_API_KEY_SANDBOX` are present in the function environment (names only, never values).
+    - **Verification check (unauthenticated probe must return HTTP `401` `{ code: "unauthorized", version: "p3-wp02f-v1" }`):**
+      ```bash
+      curl -i -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile" \
+        -H "Content-Type: application/json" \
+        -d '{"limit": 10}'
+      ```
+  - **Step I.2 — Pre-flight Read-Only Inspection & First Manual Run (Dry-Run Check):**
+    - Note: `payment-reconcile/handler.ts` (`p3-wp02f-v1`) only mutates rows that are actually settled (for `pending` payments older than 5 minutes) or drifted (for `active`/`trialing`/`past_due` subscriptions). Run the read-only inspection SQL first via Lovable `run_sql` to see the exact candidate set before invoking:
+      ```sql
+      -- Candidate stale pending payments (> 5 minutes old)
+      SELECT id, provider, livemode, kind, provider_session_id, provider_payment_ref, status, created_at
+      FROM public.payments
+      WHERE livemode = false
+        AND status = 'pending'
+        AND created_at <= now() - interval '5 minutes'
+      ORDER BY created_at ASC
+      LIMIT 10;
+
+      -- Candidate active / trialing / past_due subscriptions
+      SELECT id, provider, livemode, provider_subscription_id, tier, billing_cycle, status, cancel_at_period_end, current_period_end, updated_at
+      FROM public.billing_subscriptions
+      WHERE livemode = false
+        AND status IN ('active', 'trialing', 'past_due')
+      ORDER BY updated_at ASC
+      LIMIT 10;
+      ```
+    - **First manual invocation (owner runs with their `PAYMENT_RECONCILE_SECRET`; expects HTTP `200` with `{ ok: true, checkedPayments, repairedPayments, checkedSubscriptions, driftedSubscriptions, repairedSubscriptions, errors: 0, version: "p3-wp02f-v1" }`):**
+      ```bash
+      curl -sS -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile" \
+        -H "Content-Type: application/json" \
+        -H "Authorization: Bearer <PAYMENT_RECONCILE_SECRET>" \
+        -d '{"limit": 10}'
+      ```
+    - **Verification SQL (run via Lovable `run_sql` after manual invocation):**
+      ```sql
+      SELECT id, provider, provider_event_id, livemode, status, last_error, received_at, processed_at, normalized->>'type' AS normalized_type
+      FROM public.payment_events
+      WHERE provider_event_id LIKE 'reconcile:%'
+      ORDER BY received_at DESC
+      LIMIT 20;
+      ```
+  - **Step I.3 — Schedule Hourly `pg_cron` Job (Lovable prompt, after Step I.2 returns `errors: 0`):**
+    - Owner supplies `<PROJECT_REF>` and `<PAYMENT_RECONCILE_SECRET>` directly in the Lovable `run_sql` session (never commit the secret in git or migrations):
+    > Run the following SQL via `run_sql` to schedule `payment-reconcile-hourly` at minute 17 of every hour, then run the read-only `cron.job` verification query (redacting the Authorization header in the response):
+    ```sql
+    SELECT cron.unschedule('payment-reconcile-hourly')
+    WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'payment-reconcile-hourly');
+
+    SELECT cron.schedule(
+      'payment-reconcile-hourly',
+      '17 * * * *',
+      $$
+      SELECT net.http_post(
+        url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'Authorization', 'Bearer <PAYMENT_RECONCILE_SECRET>'
+        ),
+        body := '{"limit": 50}'::jsonb
+      );
+      $$
+    );
+    ```
+    - **Verification SQL (read-only — checks job registration and latest run status without exposing the secret):**
+      ```sql
+      SELECT jobid, jobname, schedule, active
+      FROM cron.job
+      WHERE jobname = 'payment-reconcile-hourly';
+
+      SELECT jobid, runid, status, return_message, start_time, end_time
+      FROM cron.job_run_details
+      WHERE jobid = (SELECT jobid FROM cron.job WHERE jobname = 'payment-reconcile-hourly')
+      ORDER BY start_time DESC
+      LIMIT 5;
+      ```
 
 ### Runbook Prompts (Lovable — Never Inside Migrations)
 
