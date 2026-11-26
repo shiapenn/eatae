@@ -1842,54 +1842,61 @@ Deno.test(
 );
 
 Deno.test(
-  "PY3 Paddle validation parking (5): parked failed event replayed after adapter fix refreshes normalized payload and re-applies",
+  "PY3/PZ2 Paddle validation parking (5): parked failed or dead event replayed after adapter fix refreshes normalized payload and re-applies",
   async () => {
-    const refreshed: Array<{ eventId: string; normalized: NormalizedPaymentEvent }> = [];
-    const paddleFixedAdapter = createFakeAdapter({
-      provider: "paddle",
-      verifyAndNormalize: async () => [
-        {
-          provider: "paddle",
-          providerEventId: "evt_01py3_replayed",
-          type: "checkout.failed",
-          livemode: false,
-          occurredAt: "2026-11-25T12:00:00.000Z",
-          userId: "a0000000-0000-4000-8000-000000000001",
-          payment: {
-            providerSessionId: "txn_01py3_replayed",
-            providerPaymentRef: "txn_01py3_replayed",
+    for (const parkedStatus of ["failed", "dead"] as const) {
+      const refreshed: Array<{ eventId: string; normalized: NormalizedPaymentEvent }> = [];
+      const paddleFixedAdapter = createFakeAdapter({
+        provider: "paddle",
+        verifyAndNormalize: async () => [
+          {
+            provider: "paddle",
+            providerEventId: `evt_01py3_replayed_${parkedStatus}`,
+            type: "checkout.failed",
+            livemode: false,
+            occurredAt: "2026-11-25T12:00:00.000Z",
+            userId: "a0000000-0000-4000-8000-000000000001",
+            payment: {
+              providerSessionId: "txn_01py3_replayed",
+              providerPaymentRef: "txn_01py3_replayed",
+            },
           },
+        ],
+      });
+
+      const { deps, applied } = createMockDeps({
+        isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
+        isSandboxUserAllowlisted: (uid) => uid === "a0000000-0000-4000-8000-000000000001",
+        getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? paddleFixedAdapter : null),
+        ingestEvent: async () => ({
+          eventId: `evt-row-py3-parked-${parkedStatus}`,
+          isNew: false,
+          eventStatus: parkedStatus,
+        }),
+        refreshNormalized: async (eventId, normalized) => {
+          refreshed.push({ eventId, normalized });
         },
-      ],
-    });
+      });
 
-    const { deps, applied } = createMockDeps({
-      isRouteEnabled: (p, e) => p === "paddle" && e === "sandbox",
-      isSandboxUserAllowlisted: (uid) => uid === "a0000000-0000-4000-8000-000000000001",
-      getAdapter: (p, e) => (p === "paddle" && e === "sandbox" ? paddleFixedAdapter : null),
-      ingestEvent: async () => ({
-        eventId: "evt-row-py3-parked-1",
-        isNew: false,
-        eventStatus: "failed",
-      }),
-      refreshNormalized: async (eventId, normalized) => {
-        refreshed.push({ eventId, normalized });
-      },
-    });
+      const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event_id: `evt_01py3_replayed_${parkedStatus}` }),
+      });
 
-    const req = new Request("https://eatae.test/functions/v1/payment-webhook/paddle-sandbox", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ event_id: "evt_01py3_replayed" }),
-    });
-
-    const res = await handleWebhookRequest(req, deps);
-    assertEquals(res.status, 200);
-    const json = await res.json();
-    assertEquals(json.results[0].status, "reapplied");
-    assertEquals(refreshed.length, 1);
-    assertEquals(refreshed[0].eventId, "evt-row-py3-parked-1");
-    assertEquals(refreshed[0].normalized.type, "checkout.failed");
-    assertEquals(applied, ["evt-row-py3-parked-1"]);
+      const res = await handleWebhookRequest(req, deps);
+      assertEquals(res.status, 200);
+      const json = await res.json();
+      assertEquals(json.results[0].status, "reapplied");
+      assertEquals(refreshed.length, 1);
+      assertEquals(refreshed[0].eventId, `evt-row-py3-parked-${parkedStatus}`);
+      assertEquals(refreshed[0].normalized.type, "checkout.failed");
+      assertEquals(applied, [`evt-row-py3-parked-${parkedStatus}`]);
+    }
+    assertEquals(
+      indexTs.includes("attempts: 10,"),
+      true,
+      "index.ts markEventFailed must set attempts: 10 so retry_failed_payment_events never re-queues parked rows"
+    );
   }
 );

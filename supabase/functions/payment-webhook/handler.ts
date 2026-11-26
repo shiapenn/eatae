@@ -429,14 +429,17 @@ export async function handleWebhookRequest(
             providerEventId: event.providerEventId,
           });
         } else {
-          // Status is 'received' or 'failed' -> refresh normalized payload if needed and re-apply immediately
+          // Status is 'received', 'failed', or 'dead' -> refresh normalized payload if needed and re-apply immediately
           deps.logger?.info("Duplicate event in non-terminal state, re-applying", {
             correlationId,
             eventId: ingestResult.eventId,
             eventStatus: ingestResult.eventStatus,
             providerEventId: event.providerEventId,
           });
-          if (ingestResult.eventStatus === "failed" && deps.refreshNormalized) {
+          if (
+            (ingestResult.eventStatus === "failed" || ingestResult.eventStatus === "dead") &&
+            deps.refreshNormalized
+          ) {
             await deps.refreshNormalized(ingestResult.eventId, projected);
           }
           const followups = await deps.applyEvent(ingestResult.eventId);

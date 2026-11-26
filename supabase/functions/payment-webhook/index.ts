@@ -202,6 +202,7 @@ const deps: WebhookHandlerDeps = {
       .from("payment_events")
       .update({
         status: "failed",
+        attempts: 10,
         last_error: lastError,
         updated_at: new Date().toISOString(),
       })
