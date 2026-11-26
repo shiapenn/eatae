@@ -9,7 +9,7 @@
 
 ## 1. Preconditions (Must Be True Before Window Starts)
 
-> **Operational Rule (PV7 lesson, 2026-11-25):** **Deploy only after Antigravity confirms every needed merge on `main`.** Deploying from an intermediate commit (such as `4eb713eb` before PR `#119` merged) ships stale Edge Functions or frontend code and forces a second deploy cycle.
+> **Operational Rule (PV7 + PZ4 lessons, 2026-11-26):** **Deploy only after Antigravity confirms every needed merge on `main`, and verify every deploy by the exact `main` commit SHA reported by Lovable after syncing.** Deploying from an intermediate commit (such as `4eb713eb` before PR `#119` merged, or `18978ee4` before `#127`/`#132`/`#138`) ships stale Edge Functions or frontend code and forces a second deploy cycle. Every Lovable deploy prompt must begin with: `"Sync with the latest main first and report the exact commit SHA; stop if it is older than <expected SHA>."`
 
 1. **Merged PRs on `main`:**
    - Phase 1 foundation (`0035`–`0040`, `supabase/seeds/01_payment_foundation.sql`)
@@ -109,7 +109,7 @@ Deploy **only** the 8 cutover functions listed below. Keep all legacy function n
 
 **Exact Lovable Prompt (`UNVERIFIED`):**
 
-> Deploy the following 8 Supabase Edge Functions from `main` using `supabase/config.toml` (and no others): `create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account`, and `payment-webhook`. Confirm each deployed function's `verify_jwt` setting matches `supabase/config.toml`.
+> Sync with the latest `main` first and report the exact commit SHA; stop if it is older than `<expected SHA>`. Deploy the following 8 Supabase Edge Functions from `main` using `supabase/config.toml` (and no others): `create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `delete-account`, and `payment-webhook`. Confirm the deployed commit SHA and that each deployed function's `verify_jwt` setting matches `supabase/config.toml`.
 
 **Per-Step Verification:** Confirm `payment-webhook/stripe-sandbox` responds `400`/`401` (signature error, not `404`) on an unsigned `POST`, and `get-payment-status` / `get-billing-status` / `manage-subscription` return `401` without a JWT (not `404`).
 
@@ -119,7 +119,7 @@ Deploy **only** the 8 cutover functions listed below. Keep all legacy function n
 
 **Exact Lovable Prompt (`UNVERIFIED`):**
 
-> Publish the latest synced `main` frontend build to production, verify the build meta tag matches the `main` commit SHA, and confirm no console or runtime errors on `/pricing` and `/checkout-return`.
+> Sync with the latest `main` first and report the exact commit SHA; stop if it is older than `<expected SHA>`. Publish the synced `main` frontend build to production, verify the build meta tag matches that exact `main` commit SHA, and confirm no console or runtime errors on `/pricing` and `/checkout-return`.
 
 ---
 
