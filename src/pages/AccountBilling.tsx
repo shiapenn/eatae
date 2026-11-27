@@ -87,6 +87,20 @@ export default function AccountBilling() {
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment_method_updated") === "1") {
+      toast.success(t.billing.paymentMethodUpdated);
+      params.delete("payment_method_updated");
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
+      );
+      void checkSubscription();
+    }
+  }, [checkSubscription, t.billing.paymentMethodUpdated]);
   const {
     refunds,
     loading: refundsLoading,

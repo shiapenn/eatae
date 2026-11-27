@@ -138,6 +138,7 @@
     "pastDueTitle": "Payment past due",
     "pastDueBody": "Your subscription payment could not be processed. Please update your payment method to keep your plan.",
     "updatePaymentMethod": "Update payment method",
+    "paymentMethodUpdated": "Payment method updated. Your subscription will retry automatically.",
     "canceledTitle": "Subscription ended",
     "canceledBody": "Your subscription has ended and your account is on the Free plan. You can subscribe again at any time.",
     "reactivate": "Choose a plan",

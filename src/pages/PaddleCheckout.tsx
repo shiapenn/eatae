@@ -25,6 +25,8 @@ export default function PaddleCheckout() {
 
   const rawTxn = searchParams.get("_ptxn")?.trim() ?? null;
   const paymentId = searchParams.get("payment_id")?.trim() ?? null;
+  const purpose = searchParams.get("purpose")?.trim() ?? null;
+  const isUpdatePaymentMethod = purpose === "update_payment_method";
   const validTxnId = isValidPaddleTransactionId(rawTxn) ? rawTxn : null;
 
   useEffect(() => {
@@ -74,6 +76,10 @@ export default function PaddleCheckout() {
             if (event?.name === "checkout.completed") {
               completedRef.current = true;
               clearFallbackTimer();
+              if (isUpdatePaymentMethod) {
+                navigate("/account/billing?payment_method_updated=1", { replace: true });
+                return;
+              }
               const resolvedTxn =
                 typeof event.data?.transaction_id === "string" &&
                 isValidPaddleTransactionId(event.data.transaction_id)
@@ -82,7 +88,7 @@ export default function PaddleCheckout() {
               navigate(buildPaddleReturnUrl(resolvedTxn, paymentId), { replace: true });
             } else if (event?.name === "checkout.closed" && !completedRef.current) {
               clearFallbackTimer();
-              navigate("/pricing", { replace: true });
+              navigate(isUpdatePaymentMethod ? "/account/billing" : "/pricing", { replace: true });
             }
           }
         );
@@ -106,7 +112,7 @@ export default function PaddleCheckout() {
       clearFallbackTimer();
       detachListener?.();
     };
-  }, [validTxnId, paymentId, navigate, retryCount]);
+  }, [validTxnId, paymentId, isUpdatePaymentMethod, navigate, retryCount]);
 
   if (error) {
     return (

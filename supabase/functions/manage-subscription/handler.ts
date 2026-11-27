@@ -329,11 +329,33 @@ export async function handleManageSubscription(
         subId: string,
         customerId: string,
         options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
-      ) => Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }>
+      ) => Promise<{
+        updatePaymentUrl?: string;
+        portalUrl?: string;
+        cancelUrl?: string;
+        updatePaymentTransactionId?: string;
+        presentation?: "overlay" | "redirect";
+        source?: "update_transaction" | "portal_session" | "management_urls";
+      }>
     )(sub.providerSubscriptionId, sub.providerCustomerId, {
       returnUrl: safeReturnUrl,
       flowType,
     });
+    if (links.updatePaymentTransactionId) {
+      return jsonResponse(
+        200,
+        {
+          ok: true,
+          action: "portal",
+          presentation: "overlay",
+          source: links.source ?? "update_transaction",
+          transactionId: links.updatePaymentTransactionId,
+          url: links.portalUrl ?? null,
+          version: MANAGE_SUBSCRIPTION_VERSION,
+        },
+        corsHeaders
+      );
+    }
     if (!links.portalUrl) {
       return errorJson(502, "portal_url_unavailable", corsHeaders, { action });
     }
@@ -342,6 +364,8 @@ export async function handleManageSubscription(
       {
         ok: true,
         action: "portal",
+        presentation: links.presentation ?? "redirect",
+        source: links.source ?? "management_urls",
         url: links.portalUrl,
         version: MANAGE_SUBSCRIPTION_VERSION,
       },

@@ -28,6 +28,15 @@ import {
 import { type PaddleApiClient, PaddleNotFoundError } from "./client.ts";
 import { verifyPaddleWebhookSignature } from "./signature.ts";
 
+function extractPaddleHttpStatus(err: unknown): number | null {
+  if (err instanceof PaddleNotFoundError) return 404;
+  if (err instanceof Error) {
+    const match = /\bHTTP\s+(\d{3})\b/.exec(err.message);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
 export interface PaddleAdapterLogger {
   info: (msg: string, meta?: Record<string, unknown>) => void;
 }
@@ -174,9 +183,9 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
           this.changePlanInternal(subId, newProviderPriceId, timing),
         managementLinks: (
           subId: string,
-          _customerId: string,
+          customerId: string,
           options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
-        ) => this.managementLinksInternal(subId, options),
+        ) => this.managementLinksInternal(subId, customerId, options),
       } as ManageCapability;
       caps.add("reconcile");
       this.reconcile = {
@@ -308,10 +317,70 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
 
   private async managementLinksInternal(
     subId: string,
+    customerId: string,
     options?: { returnUrl?: string; flowType?: "subscription_cancel" | "subscription_update" }
-  ): Promise<{ updatePaymentUrl?: string; portalUrl?: string; cancelUrl?: string }> {
+  ): Promise<{
+    updatePaymentUrl?: string;
+    portalUrl?: string;
+    cancelUrl?: string;
+    updatePaymentTransactionId?: string;
+    presentation?: "overlay" | "redirect";
+    source: "update_transaction" | "portal_session" | "management_urls";
+  }> {
     if (!this.apiClient) {
       throw new ProviderLookupError("Paddle API client is not configured");
+    }
+    if (options?.flowType !== "subscription_cancel") {
+      // Primary (P3-WP07): $0 update-payment-method transaction -> opens our /checkout/paddle overlay.
+      if (this.apiClient.getUpdatePaymentMethodTransaction) {
+        try {
+          const txn = await this.apiClient.getUpdatePaymentMethodTransaction(subId);
+          if (txn?.transactionId) {
+            return {
+              updatePaymentTransactionId: txn.transactionId,
+              updatePaymentUrl: txn.checkoutUrl ?? undefined,
+              portalUrl: txn.checkoutUrl ?? undefined,
+              presentation: "overlay",
+              source: "update_transaction",
+            };
+          }
+          this.logger.info("paddle_update_payment_method_tx_failed", {
+            tag: "paddle_update_payment_method_tx_failed",
+            httpStatus: 404,
+          });
+        } catch (err) {
+          this.logger.info("paddle_update_payment_method_tx_failed", {
+            tag: "paddle_update_payment_method_tx_failed",
+            httpStatus: extractPaddleHttpStatus(err),
+          });
+          // Fall through to pre-authenticated portal session fallback.
+        }
+      }
+      // Fallback (P3-WP07): pre-authenticated customer portal session (no email magic link).
+      if (customerId && this.apiClient.createCustomerPortalSession) {
+        try {
+          const session = await this.apiClient.createCustomerPortalSession(customerId, [subId]);
+          const sessionUrl = session?.updatePaymentMethodUrl ?? session?.overviewUrl ?? undefined;
+          if (sessionUrl) {
+            return {
+              updatePaymentUrl: sessionUrl,
+              portalUrl: sessionUrl,
+              presentation: "redirect",
+              source: "portal_session",
+            };
+          }
+          this.logger.info("paddle_portal_session_failed", {
+            tag: "paddle_portal_session_failed",
+            httpStatus: 404,
+          });
+        } catch (err) {
+          this.logger.info("paddle_portal_session_failed", {
+            tag: "paddle_portal_session_failed",
+            httpStatus: extractPaddleHttpStatus(err),
+          });
+          // Fall through to subscription management_urls.
+        }
+      }
     }
     const sub = await this.apiClient.getSubscription(subId);
     const updatePaymentUrl = sub.management_urls.update_payment_method ?? undefined;
@@ -320,7 +389,13 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       options?.flowType === "subscription_cancel"
         ? (cancelUrl ?? updatePaymentUrl)
         : (updatePaymentUrl ?? cancelUrl);
-    return { updatePaymentUrl, cancelUrl, portalUrl };
+    return {
+      updatePaymentUrl,
+      cancelUrl,
+      portalUrl,
+      presentation: "redirect",
+      source: "management_urls",
+    };
   }
 
   private async createCheckoutInternal(
