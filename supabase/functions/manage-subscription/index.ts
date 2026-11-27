@@ -79,7 +79,7 @@ const deps: ManageSubscriptionDeps = {
     const { data, error } = await serviceClient
       .from("billing_subscriptions")
       .select(
-        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, tier, billing_cycle, status, cancel_at_period_end, cancel_at"
+        "id, user_id, provider, livemode, provider_subscription_id, provider_customer_id, provider_price_id, tier, billing_cycle, status, cancel_at_period_end, cancel_at, current_period_end"
       )
       .eq("user_id", userId)
       .eq("livemode", isLive)
@@ -96,12 +96,56 @@ const deps: ManageSubscriptionDeps = {
       livemode: Boolean(data.livemode),
       providerSubscriptionId: data.provider_subscription_id,
       providerCustomerId: data.provider_customer_id,
+      providerPriceId: data.provider_price_id ?? null,
       tier: data.tier,
       billingCycle: data.billing_cycle,
       status: data.status,
       cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
       cancelAt: data.cancel_at ?? null,
+      currentPeriodEnd: data.current_period_end ?? null,
     };
+  },
+  schedulePendingChange: async (params) => {
+    // Cancel any existing pending scheduled change for this subscription before inserting the replacement.
+    const { error: cancelErr } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "canceled" })
+      .eq("provider", params.provider)
+      .eq("livemode", params.livemode)
+      .eq("provider_subscription_id", params.providerSubscriptionId)
+      .eq("status", "pending");
+    if (cancelErr) throw new Error(cancelErr.message);
+
+    const { data, error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .insert({
+        user_id: params.userId,
+        provider: params.provider,
+        livemode: params.livemode,
+        provider_subscription_id: params.providerSubscriptionId,
+        from_price_id: params.fromPriceId,
+        to_price_id: params.toPriceId,
+        to_tier: params.toTier,
+        to_cycle: params.toCycle,
+        effective_at: params.effectiveAt,
+        status: "pending",
+      })
+      .select("id, effective_at")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: String(data.id), effectiveAt: String(data.effective_at) };
+  },
+  cancelPendingChange: async ({ provider, livemode: isLive, providerSubscriptionId }) => {
+    const { data, error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "canceled" })
+      .eq("provider", provider)
+      .eq("livemode", isLive)
+      .eq("provider_subscription_id", providerSubscriptionId)
+      .eq("status", "pending")
+      .select("id");
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) && data.length > 0;
   },
   resolveCatalogPriceId: async ({ provider, livemode: isLive, tier, billingCycle }) => {
     const { data, error } = await serviceClient

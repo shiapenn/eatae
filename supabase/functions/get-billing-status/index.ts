@@ -83,11 +83,25 @@ const deps: GetBillingStatusDeps = {
     };
   },
   findScheduledChange: async (sub) => {
-    if (
-      sub.provider !== "stripe" ||
-      !sub.providerSubscriptionId ||
-      !stripeClient?.retrieveSubscriptionWithSchedule
-    ) {
+    if (!sub.providerSubscriptionId) return null;
+    if (sub.provider === "paddle") {
+      const { data, error } = await serviceClient
+        .from("subscription_scheduled_changes")
+        .select("to_tier, to_cycle, effective_at")
+        .eq("provider", "paddle")
+        .eq("livemode", livemode)
+        .eq("provider_subscription_id", sub.providerSubscriptionId)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data?.to_tier || !data?.to_cycle || !data?.effective_at) return null;
+      return {
+        tier: String(data.to_tier),
+        billingCycle: String(data.to_cycle),
+        effectiveAt: String(data.effective_at),
+      };
+    }
+    if (sub.provider !== "stripe" || !stripeClient?.retrieveSubscriptionWithSchedule) {
       return null;
     }
     const stripeSub = await stripeClient.retrieveSubscriptionWithSchedule(

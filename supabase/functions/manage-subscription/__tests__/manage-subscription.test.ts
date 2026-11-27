@@ -680,6 +680,16 @@ Deno.test(
       apiClient: paddleClient,
     });
 
+    const schedState: {
+      pending: {
+        toTier: string;
+        toCycle: string;
+        toPriceId: string;
+        effectiveAt: string;
+      } | null;
+      cancelCalls: number;
+    } = { pending: null, cancelCalls: 0 };
+
     const makePaddleDeps = (tier: "home_chef" | "pro_host", billingCycle: "monthly" | "annual") =>
       makeDeps({
         findSubscriptionForUser: async () => ({
@@ -689,12 +699,29 @@ Deno.test(
           livemode: false,
           providerSubscriptionId: "sub_01p_handler",
           providerCustomerId: "ctm_01p",
+          providerPriceId: "pri_01current",
           tier,
           billingCycle,
           status: "active",
           cancelAtPeriodEnd: false,
+          currentPeriodEnd: "2027-01-01T00:00:00Z",
         }),
         resolveCatalogPriceId: async () => "pri_01target",
+        schedulePendingChange: async (params) => {
+          schedState.pending = {
+            toTier: params.toTier,
+            toCycle: params.toCycle,
+            toPriceId: params.toPriceId,
+            effectiveAt: params.effectiveAt,
+          };
+          return { id: "sched-1", effectiveAt: params.effectiveAt };
+        },
+        cancelPendingChange: async () => {
+          schedState.cancelCalls += 1;
+          const had = schedState.pending !== null;
+          schedState.pending = null;
+          return had;
+        },
         getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : null),
       });
 
@@ -730,7 +757,7 @@ Deno.test(
     assertEquals(upCycleRes.status, 200);
     assertEquals(patchCalls, 2);
 
-    // 3. Downgrade: pro_host monthly -> home_chef monthly -> 409 paddle_downgrade_unsupported (0 Paddle calls)
+    // 3. Downgrade: pro_host monthly -> home_chef monthly -> 200 scheduled=true (0 Paddle PATCH calls)
     const downTierRes = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -743,11 +770,27 @@ Deno.test(
       }),
       makePaddleDeps("pro_host", "monthly")
     );
-    assertEquals(downTierRes.status, 409);
-    assertEquals((await downTierRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(downTierRes.status, 200);
+    const downTierBody = await downTierRes.json();
+    assertEquals(downTierBody.scheduled, true);
+    assertEquals(downTierBody.effective_at, "2027-01-01T00:00:00Z");
+    assertEquals(schedState.pending?.toTier, "home_chef");
     assertEquals(patchCalls, 2);
 
-    // 4. Downgrade: home_chef annual -> home_chef monthly (flag omitted) -> 409 paddle_downgrade_unsupported
+    // 3b. cancel_scheduled_change cancels pending change
+    const cancelSchedRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_scheduled_change" }),
+      }),
+      makePaddleDeps("pro_host", "monthly")
+    );
+    assertEquals(cancelSchedRes.status, 200);
+    assertEquals((await cancelSchedRes.json()).canceled, true);
+    assertEquals(schedState.pending, null);
+
+    // 4. Downgrade: home_chef annual -> home_chef monthly (flag omitted) -> 200 scheduled=true (0 Paddle PATCH calls)
     const downCycleRes = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -760,11 +803,11 @@ Deno.test(
       }),
       makePaddleDeps("home_chef", "annual")
     );
-    assertEquals(downCycleRes.status, 409);
-    assertEquals((await downCycleRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(downCycleRes.status, 200);
+    assertEquals((await downCycleRes.json()).scheduled, true);
     assertEquals(patchCalls, 2);
 
-    // 4b. Downgrade: home_chef annual -> pro_host monthly (cycle annual->monthly blocks even with flag=false)
+    // 4b. Downgrade: home_chef annual -> pro_host monthly (cycle annual->monthly schedules even with flag=false)
     const crossCycleDownRes = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -778,11 +821,13 @@ Deno.test(
       }),
       makePaddleDeps("home_chef", "annual")
     );
-    assertEquals(crossCycleDownRes.status, 409);
-    assertEquals((await crossCycleDownRes.json()).code, "paddle_downgrade_unsupported");
+    assertEquals(crossCycleDownRes.status, 200);
+    assertEquals((await crossCycleDownRes.json()).scheduled, true);
+    assertEquals(schedState.pending?.toTier, "pro_host");
     assertEquals(patchCalls, 2);
 
-    // 4c. Allowed upgrade: home_chef monthly -> pro_host annual (even if client passes is_interval_downgrade: true, ignored)
+    // 4c. Allowed upgrade: home_chef monthly -> pro_host annual cancels pending change and PATCHes Paddle
+    const prevCancelCalls = schedState.cancelCalls;
     const upBothRes = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -799,6 +844,8 @@ Deno.test(
     assertEquals(upBothRes.status, 200);
     assertEquals((await upBothRes.json()).scheduled, false);
     assertEquals(patchCalls, 3);
+    assertEquals(schedState.cancelCalls, prevCancelCalls + 1);
+    assertEquals(schedState.pending, null);
 
     // 4d. Allowed upgrade: pro_host monthly -> pro_host annual succeeds (200)
     const proUpCycleRes = await handleManageSubscription(
@@ -840,5 +887,176 @@ Deno.test(
     );
     assertEquals(canceledResumeRes.status, 409);
     assertEquals((await canceledResumeRes.json()).code, "subscription_canceled");
+  }
+);
+
+Deno.test(
+  "U3(c)-(e): Paddle scheduled downgrade covers inside-executor-window queueing, cancel (period_end & immediate) clearing pending change, annual->monthly, and tier+cycle combined downgrade",
+  async () => {
+    const { createPaddleApiClient } = await import("../../_shared/payments/paddle/client.ts");
+    const { PaddlePaymentAdapter } = await import("../../_shared/payments/paddle/adapter.ts");
+
+    let patchCalls = 0;
+    let cancelApiCalls = 0;
+    const paddleClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_fake",
+      livemode: false,
+      fetchFn: async (input, init) => {
+        const url = String(input);
+        if (init?.method === "PATCH") patchCalls += 1;
+        if (init?.method === "POST" && url.includes("/cancel")) cancelApiCalls += 1;
+        return new Response(
+          JSON.stringify({
+            data: {
+              id: "sub_01u3_test",
+              status: "active",
+              customer_id: "ctm_01u3",
+              scheduled_change: null,
+            },
+          }),
+          { status: 200 }
+        );
+      },
+    });
+    const paddleAdapter = new PaddlePaymentAdapter({
+      webhookSecret: "pdl_ntfset_unused",
+      livemode: false,
+      apiClient: paddleClient,
+    });
+
+    const state: {
+      pending: { toTier: string; toCycle: string; effectiveAt: string } | null;
+      cancelCalls: number;
+    } = { pending: null, cancelCalls: 0 };
+
+    const makeU3Deps = (
+      tier: "home_chef" | "pro_host",
+      billingCycle: "monthly" | "annual",
+      currentPeriodEnd = "2027-01-01T00:00:00Z"
+    ) =>
+      makeDeps({
+        findSubscriptionForUser: async () => ({
+          id: "sub-row-u3",
+          userId: USER_ID,
+          provider: "paddle",
+          livemode: false,
+          providerSubscriptionId: "sub_01u3_test",
+          providerCustomerId: "ctm_01u3",
+          providerPriceId: "pri_01u3_curr",
+          tier,
+          billingCycle,
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd,
+        }),
+        resolveCatalogPriceId: async ({ tier: t, billingCycle: c }) => `pri_01_${t}_${c}`,
+        schedulePendingChange: async (params) => {
+          state.pending = {
+            toTier: params.toTier,
+            toCycle: params.toCycle,
+            effectiveAt: params.effectiveAt,
+          };
+          return { id: "sched-u3", effectiveAt: params.effectiveAt };
+        },
+        cancelPendingChange: async () => {
+          state.cancelCalls += 1;
+          const had = state.pending !== null;
+          state.pending = null;
+          return had;
+        },
+        getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : null),
+      });
+
+    // U3(e): annual -> monthly (pro_host annual -> pro_host monthly) schedules with 0 PATCH calls
+    const resAnnualToMonthly = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "pro_host",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makeU3Deps("pro_host", "annual")
+    );
+    assertEquals(resAnnualToMonthly.status, 200);
+    assertEquals((await resAnnualToMonthly.json()).scheduled, true);
+    assertEquals(state.pending, {
+      toTier: "pro_host",
+      toCycle: "monthly",
+      effectiveAt: "2027-01-01T00:00:00Z",
+    });
+    assertEquals(patchCalls, 0);
+
+    // U3(e): tier + cycle combined downgrade (pro_host annual -> home_chef monthly) schedules with 0 PATCH calls
+    const resTierAndCycle = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makeU3Deps("pro_host", "annual")
+    );
+    assertEquals(resTierAndCycle.status, 200);
+    assertEquals((await resTierAndCycle.json()).scheduled, true);
+    assertEquals(state.pending, {
+      toTier: "home_chef",
+      toCycle: "monthly",
+      effectiveAt: "2027-01-01T00:00:00Z",
+    });
+    assertEquals(patchCalls, 0);
+
+    // U3(d): cancel (period_end) cancels the pending scheduled downgrade
+    const cancelPeriodEndRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", mode: "period_end" }),
+      }),
+      makeU3Deps("pro_host", "annual")
+    );
+    assertEquals(cancelPeriodEndRes.status, 200);
+    assertEquals(cancelApiCalls, 1);
+    assertEquals(state.pending, null);
+
+    // U3(c): downgrade requested while renewal is ALREADY inside the 2-hour executor window
+    // (45 min away) still queues pending row (0 immediate PATCH calls) so the next reconcile run applies it
+    const nearRenewalIso = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+    const resInsideWindow = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makeU3Deps("pro_host", "monthly", nearRenewalIso)
+    );
+    assertEquals(resInsideWindow.status, 200);
+    const bodyInsideWindow = await resInsideWindow.json();
+    assertEquals(bodyInsideWindow.scheduled, true);
+    assertEquals(bodyInsideWindow.effective_at, nearRenewalIso);
+    assertEquals(patchCalls, 0);
+    assertEquals(state.pending?.effectiveAt, nearRenewalIso);
+
+    // U3(d): cancel (immediate) also cancels the pending scheduled downgrade
+    const cancelImmediateRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", mode: "immediately" }),
+      }),
+      makeU3Deps("pro_host", "monthly", nearRenewalIso)
+    );
+    assertEquals(cancelImmediateRes.status, 200);
+    assertEquals(cancelApiCalls, 2);
+    assertEquals(state.pending, null);
   }
 );

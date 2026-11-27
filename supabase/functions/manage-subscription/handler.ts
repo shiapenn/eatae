@@ -3,9 +3,10 @@ import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 
-export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-24-p3-wp02d-v1";
+export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-27-p3-wp06-v1";
 
-export type ManageAction = "cancel" | "resume" | "change_plan" | "portal";
+export type ManageAction =
+  "cancel" | "resume" | "change_plan" | "cancel_scheduled_change" | "portal";
 
 export interface AuthenticatedUser {
   id: string;
@@ -19,11 +20,25 @@ export interface BillingSubscriptionRow {
   livemode: boolean;
   providerSubscriptionId: string;
   providerCustomerId: string | null;
+  providerPriceId?: string | null;
   tier: string;
   billingCycle: string;
   status: string;
   cancelAtPeriodEnd: boolean;
   cancelAt?: string | null;
+  currentPeriodEnd?: string | null;
+}
+
+export interface SchedulePendingChangeParams {
+  userId: string;
+  provider: string;
+  livemode: boolean;
+  providerSubscriptionId: string;
+  fromPriceId: string;
+  toPriceId: string;
+  toTier: "home_chef" | "pro_host";
+  toCycle: "monthly" | "annual";
+  effectiveAt: string;
 }
 
 export interface ManageSubscriptionDeps {
@@ -39,6 +54,14 @@ export interface ManageSubscriptionDeps {
     tier: "home_chef" | "pro_host";
     billingCycle: "monthly" | "annual";
   }) => Promise<string | null>;
+  schedulePendingChange?: (
+    params: SchedulePendingChangeParams
+  ) => Promise<{ id: string; effectiveAt: string }>;
+  cancelPendingChange?: (params: {
+    provider: string;
+    livemode: boolean;
+    providerSubscriptionId: string;
+  }) => Promise<boolean>;
   getAdapter: (provider: string, livemode: boolean) => PaymentAdapter | null;
   logger?: {
     info?: (msg: string, meta?: Record<string, unknown>) => void;
@@ -118,6 +141,7 @@ export async function handleManageSubscription(
     action !== "cancel" &&
     action !== "resume" &&
     action !== "change_plan" &&
+    action !== "cancel_scheduled_change" &&
     action !== "portal"
   ) {
     return errorJson(400, "invalid_action", corsHeaders);
@@ -155,9 +179,35 @@ export async function handleManageSubscription(
         return errorJson(400, "invalid_cancel_mode", corsHeaders, { action });
       }
       await adapter.manage.cancel(sub.providerSubscriptionId, mode);
+      await deps.cancelPendingChange?.({
+        provider: sub.provider,
+        livemode: deps.livemode,
+        providerSubscriptionId: sub.providerSubscriptionId,
+      });
       return jsonResponse(
         200,
         { ok: true, action: "cancel", mode, version: MANAGE_SUBSCRIPTION_VERSION },
+        corsHeaders
+      );
+    }
+
+    if (action === "cancel_scheduled_change") {
+      if (!deps.cancelPendingChange) {
+        return errorJson(503, "scheduled_change_unavailable", corsHeaders, { action });
+      }
+      const canceled = await deps.cancelPendingChange({
+        provider: sub.provider,
+        livemode: deps.livemode,
+        providerSubscriptionId: sub.providerSubscriptionId,
+      });
+      return jsonResponse(
+        200,
+        {
+          ok: true,
+          action: "cancel_scheduled_change",
+          canceled,
+          version: MANAGE_SUBSCRIPTION_VERSION,
+        },
         corsHeaders
       );
     }
@@ -193,14 +243,56 @@ export async function handleManageSubscription(
       const isTierDowngrade = sub.tier === "pro_host" && body.tier === "home_chef";
       const isIntervalDowngrade = sub.billingCycle === "annual" && body.billing_cycle === "monthly";
       if (sub.provider === "paddle" && (isTierDowngrade || isIntervalDowngrade)) {
+        if (!sub.currentPeriodEnd) {
+          return errorJson(409, "billing_period_unavailable", corsHeaders, { action });
+        }
+        if (!deps.schedulePendingChange) {
+          return errorJson(503, "scheduled_change_unavailable", corsHeaders, { action });
+        }
+        let fromPriceId = sub.providerPriceId?.trim() || "";
+        if (!fromPriceId && isValidTier(sub.tier) && isValidCycle(sub.billingCycle)) {
+          fromPriceId =
+            (await deps.resolveCatalogPriceId({
+              provider: sub.provider,
+              livemode: deps.livemode,
+              tier: sub.tier,
+              billingCycle: sub.billingCycle,
+            })) ?? "";
+        }
+        const scheduled = await deps.schedulePendingChange({
+          userId: user.id,
+          provider: sub.provider,
+          livemode: deps.livemode,
+          providerSubscriptionId: sub.providerSubscriptionId,
+          fromPriceId: fromPriceId || "unknown",
+          toPriceId: providerPriceId,
+          toTier: body.tier,
+          toCycle: body.billing_cycle,
+          effectiveAt: sub.currentPeriodEnd,
+        });
         return jsonResponse(
-          409,
-          { code: "paddle_downgrade_unsupported", version: MANAGE_SUBSCRIPTION_VERSION },
+          200,
+          {
+            ok: true,
+            action: "change_plan",
+            scheduled: true,
+            effective_at: scheduled.effectiveAt,
+            tier: body.tier,
+            billing_cycle: body.billing_cycle,
+            version: MANAGE_SUBSCRIPTION_VERSION,
+          },
           corsHeaders
         );
       }
       const timing = isIntervalDowngrade ? "next_renewal" : "now_prorated";
       await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, timing);
+      if (sub.provider === "paddle") {
+        await deps.cancelPendingChange?.({
+          provider: sub.provider,
+          livemode: deps.livemode,
+          providerSubscriptionId: sub.providerSubscriptionId,
+        });
+      }
       return jsonResponse(
         200,
         {
