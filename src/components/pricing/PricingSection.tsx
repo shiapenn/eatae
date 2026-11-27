@@ -27,6 +27,12 @@ import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
 interface PricingSectionProps {
   currentTier?: SubscriptionTier;
   currentSubscription?: Subscription | null;
+  scheduledChange?: {
+    tier: string;
+    billingCycle: "monthly" | "annual";
+    effectiveAt: string;
+  } | null;
+  onCancelScheduledChange?: () => void | Promise<void>;
   onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void;
   compact?: boolean;
   dense?: boolean;
@@ -39,6 +45,8 @@ interface PricingSectionProps {
 export function PricingSection({
   currentTier,
   currentSubscription,
+  scheduledChange = null,
+  onCancelScheduledChange,
   onSelectTier,
   compact = false,
   dense = false,
@@ -177,6 +185,43 @@ export function PricingSection({
         {!settings.subscriptionEnabled && (
           <div className="max-w-2xl mx-auto mb-6">
             <Notification variant="info">{t.menuPassOffer.subscriptionsClosed}</Notification>
+          </div>
+        )}
+
+        {/* Scheduled Plan Change Banner (P3-WP06) */}
+        {scheduledChange && (
+          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
+            <Notification
+              variant="info"
+              actions={
+                onCancelScheduledChange ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isLoading}
+                    onClick={() => void onCancelScheduledChange()}
+                  >
+                    {t.billing.keepCurrentPlan}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {fillCopy(t.billing.scheduledPlanChange, {
+                plan: `${
+                  scheduledChange.tier === "pro_host"
+                    ? t.pricing.tiers.proHost
+                    : t.pricing.tiers.homeChef
+                } (${
+                  scheduledChange.billingCycle === "annual"
+                    ? t.billing.cycleAnnual
+                    : t.billing.cycleMonthly
+                })`,
+                date: new Date(scheduledChange.effectiveAt).toLocaleDateString(
+                  language === "zh" ? "zh-CN" : "en-US",
+                  { year: "numeric", month: "long", day: "numeric" }
+                ),
+              })}
+            </Notification>
           </div>
         )}
 

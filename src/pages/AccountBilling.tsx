@@ -11,6 +11,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard, TrendingUp, ChartNoAxesCombined, ReceiptText } from "lucide-react";
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
@@ -73,6 +74,7 @@ export default function AccountBilling() {
   } = useSubscription(user);
   const {
     openCustomerPortal,
+    cancelScheduledChange,
     resumeSubscription,
     cancelSubscription,
     createCheckout,
@@ -559,18 +561,38 @@ export default function AccountBilling() {
                       {!syncing &&
                         display.state === "renewing" &&
                         stripeStatus?.scheduledChange && (
-                          <p
+                          <div
                             data-testid="scheduled-change"
-                            className="text-sm text-muted-foreground"
+                            className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
                           >
-                            {fillCopy(t.billing.scheduledCycleChange, {
-                              cycle:
-                                stripeStatus.scheduledChange.billingCycle === "annual"
-                                  ? t.billing.cycleAnnual
-                                  : t.billing.cycleMonthly,
-                              date: formatDate(stripeStatus.scheduledChange.effectiveAt) ?? "",
-                            })}
-                          </p>
+                            <span>
+                              {fillCopy(t.billing.scheduledPlanChange, {
+                                plan: `${
+                                  stripeStatus.scheduledChange.tier === "pro_host"
+                                    ? t.pricing.tiers.proHost
+                                    : t.pricing.tiers.homeChef
+                                } (${
+                                  stripeStatus.scheduledChange.billingCycle === "annual"
+                                    ? t.billing.cycleAnnual
+                                    : t.billing.cycleMonthly
+                                })`,
+                                date: formatDate(stripeStatus.scheduledChange.effectiveAt) ?? "",
+                              })}
+                            </span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={stripeLoading}
+                              onClick={async () => {
+                                const res = await cancelScheduledChange();
+                                if (res.ok) {
+                                  toast.success(t.billing.scheduledChangeCanceled);
+                                }
+                              }}
+                            >
+                              {t.billing.keepCurrentPlan}
+                            </Button>
+                          </div>
                         )}
                       <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
                     </div>
