@@ -28,6 +28,8 @@ Go live on Paddle. External dependency: Paddle live application approved (DL1).
 - [ ] Replace hard-coded `p_livemode: false` in `src/hooks/useMonetizationSettings.ts` (`get_public_catalog` call) so production reads live catalog prices
 - [ ] Configure live Paddle default payment link (`https://eatae.xyz/checkout/paddle`) and approved domains in Paddle live dashboard
 - [ ] Every live Paddle price has `quantity.minimum = 1` and `quantity.maximum = 1` (enforced by `sync-catalog` `409 paddle_price_mismatch` and `checkPaddleCatalog.ts`)
+- [ ] Verify the five live prices with `checkPaddleCatalog.ts --live` (owner-run) before the go-live window
+- [ ] Paddle Live checkout settings verified: Cards, PayPal, Apple Pay, Google Pay ON; regional methods OFF; discount codes OFF (discount codes stay OFF until zero-total orders are supported)
 - [ ] Capture one real **live** Paddle invoice PDF URL via `GET /transactions/{id}/invoice` and confirm/extend `PADDLE_LIVE_INVOICE_BUCKETS` in `supabase/functions/get-purchase-receipt/handler.ts` (sandbox uses `s3.<region>.amazonaws.com/paddle-sandbox-invoice-service-pdfs/invoices/...`; exact live bucket name must be verified before opening live receipts to users)
 - [ ] P4 pricing copy states `"plus tax where applicable"` (Paddle overlay adds tax; verified `$4.99 + $0.44 = $5.43`)
 - [ ] Fresh Lovable security scan completed and reviewed before go-live

@@ -1,7 +1,7 @@
-# P3-WP05 — Paddle Go-Live Plan v2
+# P3-WP05 — Paddle Go-Live Plan v2.1
 
 - **Plan:** `docs/plans/payment-architecture.md` (Phase 3 / Phase 4 launch cutover)
-- **Version:** v2 (2026-11-26; supersedes PZ5 v1 with R2 corrections)
+- **Version:** v2.1 (2026-11-27; updates v2 with Phase A live public IDs, Paddle checkout settings decisions, discount-off rule, and `checkPaddleCatalog.ts --live` pre-window gate)
 - **Processor at launch:** Paddle Billing only (Stripe stays disabled / sandbox-only per DL13)
 - **Actors:** **Owner** (Paddle Live dashboard, Lovable Secrets, real card smoke test, legal sign-off), **Lovable** (Edge Function deploys, `run_sql`, frontend publish, security scan), **Antigravity** (GitHub PRs, tests, code review).
 - **Convention:** Every unverified Paddle Live dashboard/API assumption is marked **`[UNVERIFIED]`**.
@@ -149,24 +149,38 @@ UI strings in `src/i18n/locales/en.json` use placeholders filled from `TIER_CONF
 
 ---
 
-## 2. Phase A — Pre-Window Preparation (All Live Flags Stay Untouched)
+## 2. Phase A — Pre-Window Preparation (Done in Paddle Live Dashboard; All Live Flags Stay Untouched)
 
-1. **[Owner — Paddle Live Dashboard] Create 3 live products and 5 live prices:**
-   - Products: **Menu Pass** (one-time, tax category `saas`), **Home Chef** (subscription, tax category `saas`), **Pro Host** (subscription, tax category `saas`).
-   - 5 Prices (all USD, `tax_mode: location` / exclusive of tax, **`quantity.minimum = 1` and `quantity.maximum = 1`**):
-     1. `menu_pass` / `one_time` — `$4.99` (`499` cents)
-     2. `subscription.home_chef` / `monthly` — `$9.99` (`999` cents)
-     3. `subscription.home_chef` / `annual` — `$99.00` (`9900` cents)
-     4. `subscription.pro_host` / `monthly` — `$19.99` (`1999` cents)
-     5. `subscription.pro_host` / `annual` — `$199.00` (`19900` cents)
+1. **[Owner — Paddle Live Dashboard — DONE] Create 3 live products and 5 live prices (public identifiers only):**
+   - **Live Products (3):**
+     - **Menu Pass** (`menu_pass`, one-time, tax category `saas`): `pro_01m8bpknhf4gywttzw6j0sbxem`
+     - **Home Chef** (`subscription.home_chef`, subscription, tax category `saas`): `pro_01m8bpmp33r3e0k856ppafy6q0`
+     - **Pro Host** (`subscription.pro_host`, subscription, tax category `saas`): `pro_01m8bpn5e1w2mf43b0vqapetjr`
+   - **Live Prices (5 — all USD, `tax_mode: location` / exclusive of tax, `quantity.minimum = 1` and `quantity.maximum = 1`):**
+     1. `menu_pass` / `one_time` — `$4.99` (`499` cents) -> `pri_01m8bpqadg2y72j29y7zde6pfs` (product `pro_01m8bpknhf4gywttzw6j0sbxem`)
+     2. `subscription.home_chef` / `monthly` — `$9.99` (`999` cents) -> `pri_01m8bps3w61ca6q1f2mvcg5rzs` (product `pro_01m8bpmp33r3e0k856ppafy6q0`)
+     3. `subscription.home_chef` / `annual` — `$99.00` (`9900` cents) -> `pri_01m8bptf94qepje6mb3gpgrtta` (product `pro_01m8bpmp33r3e0k856ppafy6q0`)
+     4. `subscription.pro_host` / `monthly` — `$19.99` (`1999` cents) -> `pri_01m8bpvppgqyt2gdbc086x77z0` (product `pro_01m8bpn5e1w2mf43b0vqapetjr`)
+     5. `subscription.pro_host` / `annual` — `$199.00` (`19900` cents) -> `pri_01m8bpwmydwg6s0f09sz28gtv1` (product `pro_01m8bpn5e1w2mf43b0vqapetjr`)
    - Confirm customer-facing names & descriptions contain no `"Stripe"` and no `"Sandbox"`.
-2. **[Owner — Paddle Live Dashboard] Configure live checkout & domain settings:**
+   - **Pre-Window Go-Live Gate (Owner-Run, Required Before Step 7):** Verify the five live prices with `checkPaddleCatalog.ts --live` before opening the go-live window:
+     ```bash
+     PADDLE_API_KEY_LIVE="<owner-live-api-key>" bun run scripts/monetization/checkPaddleCatalog.ts --live \
+       --ids pri_01m8bpqadg2y72j29y7zde6pfs,pri_01m8bps3w61ca6q1f2mvcg5rzs,pri_01m8bptf94qepje6mb3gpgrtta,pri_01m8bpvppgqyt2gdbc086x77z0,pri_01m8bpwmydwg6s0f09sz28gtv1
+     ```
+     Expect 5/5 lines ending in `PASS` with `active`, `USD`, amounts `499`/`999`/`9900`/`1999`/`19900`, `qty=1..1`, `location`, and matching `pro_...` IDs.
+2. **[Owner — Paddle Live Dashboard — DONE] Configure live checkout, domain & payment-method settings:**
    - Approved domain: `eatae.xyz` (verify approval status in Paddle Live).
    - Default payment link: `https://eatae.xyz/checkout/paddle`.
-3. **[Owner — Paddle Live Dashboard] Create live API key & live client-side token:**
-   - Live API key (`pdl_live_apikey_...` `[UNVERIFIED prefix — confirm in Paddle Live Developer Tools -> Authentication]`): grant permissions **Customers (read/write)**, **Transactions (read/write)**, **Subscriptions (read/write)**, **Prices (read)**, **Products (read)**, **Adjustments (read)** `[UNVERIFIED exact permission toggle labels in Paddle Live UI]`.
-   - Live client-side token (`live_...` `[UNVERIFIED prefix — confirm in Paddle Live Developer Tools -> Authentication -> Client-side tokens]`): public token safe to commit in `src/config/paddle.ts`.
-4. **[Owner — Paddle Live Dashboard] Create live webhook notification destination:**
+   - **Paddle Checkout Settings Decisions (Recorded 2026-11-27):**
+     - **Payment methods ON:** Cards, PayPal, Apple Pay, Google Pay.
+     - **Regional payment methods:** OFF.
+     - **Discount codes:** **OFF.**
+     - **Operational Rule — Discount Codes Stay OFF Until Zero-Total Orders Are Supported:** A 100% discount code produces a zero-total Paddle transaction (`details.totals.total = "0"`), which `PaddlePaymentAdapter` intentionally maps to `type: "unknown"` (`reason: "zero_total"` in `supabase/functions/_shared/payments/paddle/adapter.ts`) so non-charge transactions never trigger HTTP 500 or false payments — meaning a 100%-discounted buyer would receive **no access**. Discount codes MUST remain disabled in Paddle Live until zero-total order handling is explicitly implemented and tested.
+3. **[Owner — Paddle Live Dashboard — DONE] Create live API key & live client-side token:**
+   - Live API key: created and stored in Lovable Secrets as `PADDLE_API_KEY_LIVE` (value never committed or shared in chat).
+   - Live client-side token (public, safe to commit in `src/config/paddle.ts`): `live_9d0e3faef99297d6f398ff330b5`.
+4. **[Owner — Paddle Live Dashboard — DONE] Create live webhook notification destination:**
    - URL: `https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/payment-webhook/paddle` (NO `-sandbox` suffix).
    - Subscribed events (exact 9 events):
      1. `transaction.completed`
@@ -178,20 +192,19 @@ UI strings in `src/i18n/locales/en.json` use placeholders filled from `TIER_CONF
      7. `subscription.canceled`
      8. `adjustment.created`
      9. `adjustment.updated`
-   - Copy the live webhook signing secret (`pdl_ntfset_...`).
-5. **[Owner — Lovable Secrets UI] Set live secret VALUES himself (never via chat or git):**
-   - `PADDLE_API_KEY_LIVE` = live API key from Step 3 (trimmed, no trailing newline).
-   - `PADDLE_WEBHOOK_SECRET_LIVE` = live webhook signing secret from Step 4 (trimmed).
-   - `PAYMENT_RECONCILE_SECRET` = already set by owner in Lovable Secrets.
+   - Signing secret stored in Lovable Secrets as `PADDLE_WEBHOOK_SECRET_LIVE` (value never committed or shared in chat).
+5. **[Owner — Lovable Secrets UI — DONE] Set live secret VALUES himself (never via chat or git):**
+   - `PADDLE_API_KEY_LIVE` = set in Lovable Secrets.
+   - `PADDLE_WEBHOOK_SECRET_LIVE` = set in Lovable Secrets.
+   - `PAYMENT_RECONCILE_SECRET` = set by owner in Lovable Secrets.
    - **Leave ALL live flags untouched** (`PAYMENT_LIVEMODE=false`, `ENABLED_PAYMENT_ROUTES` without `paddle:live`) until Step 11.
-6. **[Owner + Antigravity — Pre-Go-Live Code & Legal PRs (Kept DRAFT Until Window Opens)]**
-   - **Step 6 live-switch PR (`R3`, DRAFT until go-live):**
-     - `src/config/paddle.ts`: single `PADDLE_CLIENT_ENV` switch (`"sandbox" | "production"`) + `PADDLE_LIVEMODE = PADDLE_CLIENT_ENV === "production"`, with clearly marked placeholder for the owner's public live client token (`PADDLE_LIVE_CLIENT_TOKEN`).
-     - `src/hooks/useMonetizationSettings.ts`: reads `p_livemode: PADDLE_LIVEMODE` from `src/config/paddle.ts` so client constants and `get_public_catalog` cannot disagree.
-     - `src/pages/admin/toolkits/components/OffersAndPricesTab.tsx`: adds a **Provider** (`paddle` / `stripe`) and **Environment** (`sandbox` / `live`) selector so the owner can register the 5 live Paddle prices via `sync-catalog` (which validates each `pri_...` against the Paddle Live API using `PADDLE_API_KEY_LIVE`).
+6. **[Owner + Antigravity — Pre-Go-Live Code, Config & Legal PRs]**
+   - **Step 6a single-switch scaffolding (`#149` — MERGED `d972e5c1`):** `src/config/paddle.ts` single `PADDLE_CLIENT_ENV` switch (still `"sandbox"` on `main`), `useMonetizationSettings.ts` reading `PADDLE_LIVEMODE`, and `OffersAndPricesTab.tsx` Provider/Environment selector.
+   - **Step 6b go-live client flip PR (`#150` — DRAFT until window Step 8):** Flips `PADDLE_CLIENT_ENV = "production"` and sets `PADDLE_LIVE_CLIENT_TOKEN = "live_9d0e3faef99297d6f398ff330b5"` in `src/config/paddle.ts` with token/environment mismatch rejection tests.
+   - **Step 6c `supabase/config.toml` HOT PR (`#151` — DRAFT awaiting owner approval):** Adds `verify_jwt = false` for `payment-reconcile` (and `reset-weekly-counters`) so `pg_cron` / manual curl bearer-secret calls pass the Edge Gateway and Lovable deploys `payment-reconcile`.
    - **Phase 4 copy & legal PRs (`#139` + `#140`, DRAFT until go-live):**
-     - Owner completes `P4-WP04` lawyer review and signs off the 7 decisions in `docs/work-packages/payment-architecture/p4-review-sheet.md` (updating the `2026-11-25` effective date in `#140` to the actual launch date if different).
-     - Before Step 9, update the Step 6 PR with the owner's real public live client token and flip `PADDLE_CLIENT_ENV = "production"`, then merge `#139`, `#140`, and the Step 6 PR together into `main` (green 8/8 CI) right before entering the freeze window.
+     - Owner reviewed and accepted `docs/work-packages/payment-architecture/p4-review-sheet.md` (recorded 2026-11-27: `"downgrade"` stays removed from legal text because v1 blocks downgrades).
+     - Before Step 9, merge `#151` (after owner approval), `#139`, `#140`, and `#150` into `main` (green 8/8 CI) right before entering the freeze window.
 
 ---
 
