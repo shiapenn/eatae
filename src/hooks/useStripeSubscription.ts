@@ -72,6 +72,7 @@ interface UseStripeSubscriptionReturn {
     }
   ) => Promise<SubscriptionActionResult>;
   resumeSubscription: () => Promise<SubscriptionActionResult>;
+  cancelScheduledChange: () => Promise<SubscriptionActionResult>;
   cancelSubscription: () => Promise<SubscriptionActionResult>;
   savePaymentContext: (
     intendedAction: string,

@@ -11,6 +11,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard, TrendingUp, ChartNoAxesCombined, ReceiptText } from "lucide-react";
 import { PageDataBoundary, PageCardError } from "@/components/PageDataBoundary";
@@ -581,7 +582,7 @@ export default function AccountBilling() {
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={isLoading}
+                              disabled={stripeLoading}
                               onClick={async () => {
                                 const res = await cancelScheduledChange();
                                 if (res.ok) {

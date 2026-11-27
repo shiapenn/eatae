@@ -123,7 +123,7 @@ export default function Pricing() {
         if (subscriptionId || stripeStatus?.subscribed) {
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
-            subscriptionId,
+            subscriptionId: subscriptionId || undefined,
             tier: "pro_host",
             billingCycle,
           });
@@ -146,7 +146,7 @@ export default function Pricing() {
         if (subscriptionId || stripeStatus?.subscribed) {
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
-            subscriptionId,
+            subscriptionId: subscriptionId || undefined,
             tier: "home_chef",
             billingCycle,
           });
@@ -167,7 +167,7 @@ export default function Pricing() {
       if (subscriptionId || stripeStatus?.subscribed) {
         await openCustomerPortal(window.location.origin + "/pricing", {
           flowType: "subscription_update",
-          subscriptionId,
+          subscriptionId: subscriptionId || undefined,
           tier: tierId as Exclude<SubscriptionTier, "free">,
           billingCycle,
         });
