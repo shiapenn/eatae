@@ -1,10 +1,28 @@
-# P3-WP05 — Paddle Go-Live Plan v2.1
+# P3-WP05 — Paddle Go-Live Plan v2.2 (Go-Live Date: TBD)
 
 - **Plan:** `docs/plans/payment-architecture.md` (Phase 3 / Phase 4 launch cutover)
-- **Version:** v2.1 (2026-11-27; updates v2 with Phase A live public IDs, Paddle checkout settings decisions, discount-off rule, and `checkPaddleCatalog.ts --live` pre-window gate)
+- **Version:** v2.2 (2026-11-27; go-live postponed to **TBD** pending `P3-WP06` scheduled downgrades, `P3-WP07` payment-method update & recovery, `checkPaddleCatalog.ts --live` HTTP 403 resolution, `payment-reconcile-hourly` cron verification, and aligned legal text)
+- **Go-Live Date:** **TBD** (blocked until all pre-window gates below pass the sandbox matrix)
 - **Processor at launch:** Paddle Billing only (Stripe stays disabled / sandbox-only per DL13)
 - **Actors:** **Owner** (Paddle Live dashboard, Lovable Secrets, real card smoke test, legal sign-off), **Lovable** (Edge Function deploys, `run_sql`, frontend publish, security scan), **Antigravity** (GitHub PRs, tests, code review).
 - **Convention:** Every unverified Paddle Live dashboard/API assumption is marked **`[UNVERIFIED]`**.
+
+### Pre-Go-Live Gates & Execution Order (Updated 2026-11-27)
+
+Go-live is **postponed (date TBD)** until all 5 gates below pass in order:
+
+1. **Gate 1 — Live Price Check (`checkPaddleCatalog.ts --live`) Working Live Key (Under Investigation):**
+   - `checkPaddleCatalog.ts --live` returned `HTTP_403` for all 5 live prices (`pri_01m8bpqadg2y72j29y7zde6pfs`, `pri_01m8bps3w61ca6q1f2mvcg5rzs`, `pri_01m8bptf94qepje6mb3gpgrtta`, `pri_01m8bpvppgqyt2gdbc086x77z0`, `pri_01m8bpwmydwg6s0f09sz28gtv1`). Diagnostics PR (`#153`, preflight `GET /prices?per_page=1` + sanitized Paddle error code/detail) is merged; owner re-runs `--live` and fixes key/permissions until 5/5 `PASS`.
+2. **Gate 2 — Reconcile Cron Scheduled & Verified:**
+   - `payment-reconcile` is deployed (`1efa4c67`) and `supabase/config.toml` `verify_jwt = false` is merged (`#151`). Owner schedules `payment-reconcile-hourly` in `pg_cron` and verifies manual run `errors: 0` + first cron execution `succeeded`.
+3. **Gate 3 — `P3-WP06` Paddle Scheduled Downgrades (Sandbox Matrix Pass):**
+   - Approve & merge in order: Migration `#155` (`0051_subscription_scheduled_changes.sql`) -> `manage-subscription` / `get-billing-status` `#156` -> `payment-reconcile` executor `#157` -> UI `#158`. Deploy to sandbox and pass the `paddleSandboxRenewal.ts` (31-min renewal) downgrade test.
+4. **Gate 4 — `P3-WP07` Update Payment Method Without Email Sign-In & `past_due` Recovery Test:**
+   - Approve & merge `#160`, deploy to sandbox, update payment method via overlay (`GET /subscriptions/{id}/update-payment-method-transaction`) or pre-authenticated portal session fallback (`POST /customers/{id}/portal-sessions`), verify failed renewal retries cleanly (`transaction.completed` `subscription_recurring` + `subscription.updated` `active`), and confirm the **"Payment past due"** banner disappears.
+5. **Gate 5 — Legal Text Consistent With Downgrades:**
+   - Review & merge `#159` into `#140` (restoring downgrade wording in Terms §5.2, §5.3 and Refund §2) and merge `#139` + `#140` + `#150` together at go-live window Step 8.
+
+- **Checkout Recovery Decision (Recorded 2026-11-27):** Paddle Checkout recovery (abandoned-checkout emails) stays **OFF**. If ever switched ON in the future, the Privacy Policy MUST be updated first to disclose Paddle abandoned-checkout emails (recorded as Decision #8 in `p4-review-sheet.md`).
 
 ---
 
