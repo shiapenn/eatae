@@ -50,3 +50,11 @@ verify_jwt = true
 
 [functions.sync-catalog]
 verify_jwt = true
+
+# Service-authorized payment reconciliation cron; authenticates with PAYMENT_RECONCILE_SECRET in code.
+[functions.payment-reconcile]
+verify_jwt = false
+
+# Weekly usage reset cron; authenticates with CRON_SECRET in code.
+[functions.reset-weekly-counters]
+verify_jwt = false
