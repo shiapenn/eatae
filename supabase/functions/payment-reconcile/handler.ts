@@ -9,7 +9,22 @@ import type {
   PaymentProvider,
 } from "../_shared/payments/core/types.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp02f-v1";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v1";
+export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
+
+export interface ScheduledChangeRow {
+  id: string;
+  userId: string;
+  provider: PaymentProvider;
+  livemode: boolean;
+  providerSubscriptionId: string;
+  fromPriceId: string;
+  toPriceId: string;
+  toTier: string;
+  toCycle: string;
+  effectiveAt: string;
+  status: "pending" | "failed";
+}
 
 export interface PendingPaymentRow {
   id: string;
@@ -48,6 +63,19 @@ export interface PaymentReconcileDeps {
     params: IngestPaymentEventParams
   ) => Promise<{ eventId: string; duplicate: boolean }>;
   applyPaymentEvent: (eventId: string) => Promise<unknown>;
+  defaultScheduledChangeWindowMinutes?: number;
+  findDueScheduledChanges?: (
+    livemode: boolean,
+    cutoffIso: string,
+    limit: number
+  ) => Promise<ScheduledChangeRow[]>;
+  applyScheduledPaddleDowngrade?: (
+    providerSubscriptionId: string,
+    toPriceId: string
+  ) => Promise<{ priceId: string | null }>;
+  markScheduledChangeApplied?: (id: string, appliedAtIso: string) => Promise<void>;
+  markScheduledChangeFailed?: (id: string, errorSummary: string) => Promise<void>;
+  recomputeScheduledChangeEffectiveAt?: (id: string, newEffectiveAtIso: string) => Promise<void>;
   now?: () => Date;
   logger?: {
     info?: (msg: string, meta?: Record<string, unknown>) => void;
@@ -111,6 +139,8 @@ export async function handlePaymentReconcile(
   }
 
   let limit = 50;
+  let windowMinutes =
+    deps.defaultScheduledChangeWindowMinutes ?? DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES;
   try {
     const raw = await req.text();
     if (raw.trim().length > 0) {
@@ -123,6 +153,14 @@ export async function handlePaymentReconcile(
       ) {
         limit = parsed.limit;
       }
+      if (
+        typeof parsed.scheduledChangeWindowMinutes === "number" &&
+        Number.isInteger(parsed.scheduledChangeWindowMinutes) &&
+        parsed.scheduledChangeWindowMinutes > 0 &&
+        parsed.scheduledChangeWindowMinutes <= 10080
+      ) {
+        windowMinutes = parsed.scheduledChangeWindowMinutes;
+      }
     }
   } catch {
     return jsonResponse(
@@ -132,12 +170,19 @@ export async function handlePaymentReconcile(
     );
   }
 
-  const nowIso = (deps.now?.() ?? new Date()).toISOString();
+  const nowDate = deps.now?.() ?? new Date();
+  const nowMs = nowDate.getTime();
+  const nowIso = nowDate.toISOString();
   let checkedPayments = 0;
   let repairedPayments = 0;
   let checkedSubscriptions = 0;
   let driftedSubscriptions = 0;
   let repairedSubscriptions = 0;
+  let checkedScheduledChanges = 0;
+  let appliedScheduledChanges = 0;
+  let heldScheduledChanges = 0;
+  let deferredScheduledChanges = 0;
+  let failedScheduledChanges = 0;
   let errors = 0;
 
   // 1. Reconcile stale pending payments
@@ -229,6 +274,76 @@ export async function handlePaymentReconcile(
     }
   }
 
+  // 3. Execute due scheduled Paddle downgrades (P3-WP06)
+  if (deps.findDueScheduledChanges && deps.applyScheduledPaddleDowngrade) {
+    const cutoffIso = new Date(nowMs + windowMinutes * 60 * 1000).toISOString();
+    const dueChanges = await deps.findDueScheduledChanges(deps.livemode, cutoffIso, limit);
+    for (const change of dueChanges) {
+      if (change.provider !== "paddle") continue;
+      const effectiveMs = Date.parse(change.effectiveAt);
+      if (change.status === "failed" && Number.isFinite(effectiveMs) && nowMs >= effectiveMs) {
+        // Past effective_at: stop auto-retrying; operator inspects failed rows query.
+        continue;
+      }
+      checkedScheduledChanges += 1;
+      try {
+        const adapter = deps.getAdapter("paddle");
+        if (!adapter?.reconcile) {
+          throw new Error("paddle_reconcile_adapter_unavailable");
+        }
+        const remote = await adapter.reconcile.getSubscription(change.providerSubscriptionId);
+        if (
+          !remote ||
+          remote.status === "past_due" ||
+          remote.status === "paused" ||
+          remote.status === "canceled"
+        ) {
+          heldScheduledChanges += 1;
+          deps.logger?.info?.("scheduled_change_held", {
+            changeId: change.id,
+            remoteStatus: remote?.status ?? "missing",
+          });
+          continue;
+        }
+        const remoteEndIso = normalizeIsoTimestamp(remote.currentPeriodEnd);
+        const remoteEndMs = remoteEndIso ? Date.parse(remoteEndIso) : NaN;
+        if (
+          remoteEndIso &&
+          Number.isFinite(remoteEndMs) &&
+          Number.isFinite(effectiveMs) &&
+          remoteEndMs > effectiveMs + 60_000
+        ) {
+          await deps.recomputeScheduledChangeEffectiveAt?.(change.id, remoteEndIso);
+          if (remoteEndMs > nowMs + windowMinutes * 60 * 1000) {
+            deferredScheduledChanges += 1;
+            continue;
+          }
+        }
+        const updated = await deps.applyScheduledPaddleDowngrade(
+          change.providerSubscriptionId,
+          change.toPriceId
+        );
+        if (updated.priceId && updated.priceId !== change.toPriceId) {
+          throw new Error(`paddle_price_mismatch:${updated.priceId}`);
+        }
+        await deps.markScheduledChangeApplied?.(change.id, nowIso);
+        appliedScheduledChanges += 1;
+      } catch (err) {
+        errors += 1;
+        failedScheduledChanges += 1;
+        const safeErr = (err instanceof Error ? err.message : "scheduled_change_failed")
+          .replace(/[^\x20-\x7E]/g, " ")
+          .replace(/\S+@\S+/g, "[redacted]")
+          .slice(0, 180);
+        await deps.markScheduledChangeFailed?.(change.id, safeErr).catch(() => undefined);
+        deps.logger?.error?.("scheduled_change_apply_failed", {
+          changeId: change.id,
+          error: safeErr,
+        });
+      }
+    }
+  }
+
   return jsonResponse(
     200,
     {
@@ -238,6 +353,11 @@ export async function handlePaymentReconcile(
       checkedSubscriptions,
       driftedSubscriptions,
       repairedSubscriptions,
+      checkedScheduledChanges,
+      appliedScheduledChanges,
+      heldScheduledChanges,
+      deferredScheduledChanges,
+      failedScheduledChanges,
       errors,
       version: PAYMENT_RECONCILE_VERSION,
     },

@@ -128,7 +128,7 @@ export interface PaddleApiClient {
   changeSubscriptionPrice: (
     subscriptionId: string,
     priceId: string,
-    prorationBillingMode: "prorated_immediately"
+    prorationBillingMode: "prorated_immediately" | "do_not_bill"
   ) => Promise<PaddleSubscription>;
   /** [UNVERIFIED Paddle API endpoint] GET /subscriptions/{id}/update-payment-method-transaction */
   getUpdatePaymentMethodTransaction?: (
@@ -608,7 +608,7 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
     changeSubscriptionPrice: async (
       subscriptionId: string,
       priceId: string,
-      prorationBillingMode: "prorated_immediately"
+      prorationBillingMode: "prorated_immediately" | "do_not_bill"
     ): Promise<PaddleSubscription> => {
       const trimmedId = subscriptionId.trim();
       const trimmedPriceId = priceId.trim();
