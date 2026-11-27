@@ -41,6 +41,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { PADDLE_LIVEMODE } from "@/config/paddle";
 import { useAdminLanguage } from "@/hooks/useAdminLanguage";
 import { supabase } from "@/integrations/supabase/client";
 import { isEditConflict } from "@/lib/monetization/conflicts";
@@ -84,6 +85,13 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
   const [syncReason, setSyncReason] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
 
+  // Catalog Provider + Environment selector (defaults to Paddle + active client environment: sandbox)
+  const [catalogProvider, setCatalogProvider] = useState<"paddle" | "stripe">("paddle");
+  const [catalogEnvironment, setCatalogEnvironment] = useState<"sandbox" | "live">(
+    PADDLE_LIVEMODE ? "live" : "sandbox"
+  );
+  const catalogLivemode = catalogEnvironment === "live";
+
   // Neutral catalog_prices rows read via sync-catalog list action
   const [catalogRows, setCatalogRows] = useState<CatalogPriceListRow[]>([]);
 
@@ -92,8 +100,8 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       const { data, error } = await supabase.functions.invoke("sync-catalog", {
         body: {
           action: "list",
-          provider: "stripe",
-          livemode: false,
+          provider: catalogProvider,
+          livemode: catalogLivemode,
         },
       });
       if (!error && Array.isArray(data?.rows)) {
@@ -102,7 +110,7 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
     } catch {
       // Keep existing catalog rows on transient read failure
     }
-  }, []);
+  }, [catalogProvider, catalogLivemode]);
 
   useEffect(() => {
     void loadCatalogPrices();
@@ -188,8 +196,8 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
     try {
       const { data, error } = await supabase.functions.invoke("sync-catalog", {
         body: {
-          provider: "stripe",
-          livemode: false,
+          provider: catalogProvider,
+          livemode: catalogLivemode,
           entries: [
             {
               product_key: syncProduct,
@@ -205,7 +213,11 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
       });
 
       if (error || data?.error) {
-        toast.error(t.unavailable);
+        toast.error(
+          (typeof data?.message === "string" && data.message) ||
+            (typeof data?.error === "string" && data.error) ||
+            t.unavailable
+        );
         return;
       }
 
@@ -285,7 +297,53 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
         </CardContent>
       </Card>
 
-      {/* 2. Menu Pass Price (from catalog_prices; edited via sync-catalog) */}
+      {/* 2. Catalog Provider & Environment Scope */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-1.5 min-w-[160px]">
+                <Label htmlFor="catalog-provider-select">{t.provider || "Provider"}</Label>
+                <Select
+                  value={catalogProvider}
+                  onValueChange={(v) => setCatalogProvider(v as "paddle" | "stripe")}
+                >
+                  <SelectTrigger id="catalog-provider-select" aria-label="Catalog provider">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="paddle">Paddle</SelectItem>
+                    <SelectItem value="stripe">Stripe</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 min-w-[160px]">
+                <Label htmlFor="catalog-environment-select">
+                  {t.catalogEnvironment || "Environment"}
+                </Label>
+                <Select
+                  value={catalogEnvironment}
+                  onValueChange={(v) => setCatalogEnvironment(v as "sandbox" | "live")}
+                >
+                  <SelectTrigger id="catalog-environment-select" aria-label="Catalog environment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sandbox">{t.sandbox || "Sandbox"}</SelectItem>
+                    <SelectItem value="live">{t.live || "Live"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <Badge variant={catalogLivemode ? "default" : "secondary"}>
+              {catalogProvider === "paddle" ? "Paddle" : "Stripe"} ·{" "}
+              {catalogLivemode ? t.live || "Live" : t.sandbox || "Sandbox"}
+            </Badge>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 3. Menu Pass Price (from catalog_prices; edited via sync-catalog) */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -514,6 +572,15 @@ export function OffersAndPricesTab({ index, onRefresh }: OffersAndPricesTabProps
           </DialogHeader>
 
           <div className="space-y-4 py-2">
+            <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+              <span className="text-sm font-medium">
+                {t.provider || "Provider"} / {t.catalogEnvironment || "Environment"}
+              </span>
+              <Badge variant={catalogLivemode ? "default" : "secondary"}>
+                {catalogProvider === "paddle" ? "Paddle" : "Stripe"} ·{" "}
+                {catalogLivemode ? t.live || "Live" : t.sandbox || "Sandbox"}
+              </Badge>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>{t.tier}</Label>
