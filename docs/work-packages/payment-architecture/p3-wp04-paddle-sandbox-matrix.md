@@ -73,11 +73,12 @@ Run the 23-scenario matrix in Paddle sandbox.
 
 - [ ] **Stage I — `payment-reconcile` Deploy, Manual Dry-Run Probe & `pg_cron` Schedule:**
   - **Owner secret setup (`PAYMENT_RECONCILE_SECRET` is NOT set yet):** Before Step I.1, the owner generates a random 32+ byte secret locally (e.g., `openssl rand -hex 32`) and sets `PAYMENT_RECONCILE_SECRET` himself in the Lovable Secrets UI (never ask Lovable to generate, set, or print secret values; never commit the secret). Confirm `PAYMENT_LIVEMODE` is `false` for sandbox testing and `PADDLE_API_KEY_SANDBOX` is present.
-  - **Step I.1 — Deploy `payment-reconcile` (Lovable prompt — run only AFTER the owner sets `PAYMENT_RECONCILE_SECRET` in Lovable Secrets):**
-    > Sync with the latest `main` first and report the exact commit SHA; stop if it is older than `<expected SHA>`. Deploy the `payment-reconcile` Edge Function from `main`. Do NOT modify or print any secret values (the owner sets `PAYMENT_RECONCILE_SECRET` himself in Lovable Secrets). Report the deployed commit SHA, function version / source SHA-256, and confirm `PAYMENT_RECONCILE_SECRET` and `PADDLE_API_KEY_SANDBOX` are present in the function environment (names only, never values).
-    - **Verification check (unauthenticated probe must return HTTP `401` `{ code: "unauthorized", version: "p3-wp02f-v1" }`):**
+  - **Prerequisite (`supabase/config.toml`):** `payment-reconcile` MUST have `[functions.payment-reconcile]` with `verify_jwt = false` in `supabase/config.toml` (tracked in HOT DRAFT PR `#151`). Without `verify_jwt = false`, the Supabase Edge Gateway rejects `Authorization: Bearer <PAYMENT_RECONCILE_SECRET>` (not a Supabase JWT) with HTTP `401 Invalid JWT` before the function runs, and Lovable's deploy scanner can skip a newly added function folder that lacks a `config.toml` entry or explicit file path in the prompt.
+  - **Step I.1 — Deploy `payment-reconcile` (Lovable prompt — run only AFTER `#151` is merged to `main` and the owner sets `PAYMENT_RECONCILE_SECRET` in Lovable Secrets):**
+    > Sync with the latest `main` first and report the exact commit SHA; stop if it is older than `<expected SHA>`. Deploy the new Edge Function `payment-reconcile` from `supabase/functions/payment-reconcile/index.ts` (handler at `supabase/functions/payment-reconcile/handler.ts`) using its `[functions.payment-reconcile]` `verify_jwt = false` setting in `supabase/config.toml`. Do NOT modify or print any secret values (the owner sets `PAYMENT_RECONCILE_SECRET` himself in Lovable Secrets). Confirm the function is listed as deployed (not 404), report the deployed commit SHA and `verify_jwt` setting, and confirm `PAYMENT_RECONCILE_SECRET` and `PADDLE_API_KEY_SANDBOX` are present in the function environment (names only, never values).
+    - **Verification check (unauthenticated probe must return HTTP `401` `{ code: "unauthorized", version: "p3-wp02f-v1" }` — NOT `404 NOT_FOUND`):**
       ```bash
-      curl -i -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile" \
+      curl -i -X POST "https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/payment-reconcile" \
         -H "Content-Type: application/json" \
         -d '{"limit": 10}'
       ```
