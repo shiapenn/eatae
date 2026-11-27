@@ -74,6 +74,7 @@ export interface PaymentReconcileDeps {
     toPriceId: string
   ) => Promise<{ priceId: string | null }>;
   markScheduledChangeApplied?: (id: string, appliedAtIso: string) => Promise<void>;
+  markScheduledChangeCanceled?: (id: string) => Promise<void>;
   markScheduledChangeFailed?: (id: string, errorSummary: string) => Promise<void>;
   recomputeScheduledChangeEffectiveAt?: (id: string, newEffectiveAtIso: string) => Promise<void>;
   now?: () => Date;
@@ -180,6 +181,7 @@ export async function handlePaymentReconcile(
   let repairedSubscriptions = 0;
   let checkedScheduledChanges = 0;
   let appliedScheduledChanges = 0;
+  let canceledScheduledChanges = 0;
   let heldScheduledChanges = 0;
   let deferredScheduledChanges = 0;
   let failedScheduledChanges = 0;
@@ -292,12 +294,16 @@ export async function handlePaymentReconcile(
           throw new Error("paddle_reconcile_adapter_unavailable");
         }
         const remote = await adapter.reconcile.getSubscription(change.providerSubscriptionId);
-        if (
-          !remote ||
-          remote.status === "past_due" ||
-          remote.status === "paused" ||
-          remote.status === "canceled"
-        ) {
+        if (remote?.status === "canceled") {
+          await deps.markScheduledChangeCanceled?.(change.id);
+          canceledScheduledChanges += 1;
+          deps.logger?.info?.("scheduled_change_canceled", {
+            changeId: change.id,
+            remoteStatus: "canceled",
+          });
+          continue;
+        }
+        if (!remote || remote.status === "past_due" || remote.status === "paused") {
           heldScheduledChanges += 1;
           deps.logger?.info?.("scheduled_change_held", {
             changeId: change.id,
@@ -313,6 +319,18 @@ export async function handlePaymentReconcile(
           Number.isFinite(effectiveMs) &&
           remoteEndMs > effectiveMs + 60_000
         ) {
+          if (effectiveMs <= nowMs) {
+            // W2(a): effective_at already passed and renewal already happened -> fail loudly, never silently defer.
+            errors += 1;
+            failedScheduledChanges += 1;
+            await deps.markScheduledChangeFailed?.(change.id, "missed_window");
+            deps.logger?.error?.("scheduled_change_missed_window", {
+              changeId: change.id,
+              lastError: "missed_window",
+            });
+            continue;
+          }
+          // Billing date was moved ahead while effective_at is still in the future -> recompute and defer.
           await deps.recomputeScheduledChangeEffectiveAt?.(change.id, remoteEndIso);
           if (remoteEndMs > nowMs + windowMinutes * 60 * 1000) {
             deferredScheduledChanges += 1;
@@ -355,6 +373,7 @@ export async function handlePaymentReconcile(
       repairedSubscriptions,
       checkedScheduledChanges,
       appliedScheduledChanges,
+      canceledScheduledChanges,
       heldScheduledChanges,
       deferredScheduledChanges,
       failedScheduledChanges,

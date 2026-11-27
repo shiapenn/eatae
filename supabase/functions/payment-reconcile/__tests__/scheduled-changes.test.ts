@@ -96,9 +96,10 @@ Deno.test(
     assertEquals(applied, ["sc_apply"]);
     assertEquals(patchCalls, [{ subId: "sub_01", priceId: "pri_hc_monthly" }]);
 
-    // 2. Held while past_due, paused, or canceled (pending row remains pending: neither applied nor failed)
-    for (const heldStatus of ["past_due", "paused", "canceled"] as const) {
+    // 2. W2(b): Held while past_due or paused (pending row remains pending: neither applied, canceled, nor failed)
+    for (const heldStatus of ["past_due", "paused"] as const) {
       let heldApplied = false;
+      let heldCanceled = false;
       let heldFailed = false;
       const resHeld = await handlePaymentReconcile(
         new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
@@ -112,6 +113,9 @@ Deno.test(
           markScheduledChangeApplied: async () => {
             heldApplied = true;
           },
+          markScheduledChangeCanceled: async () => {
+            heldCanceled = true;
+          },
           markScheduledChangeFailed: async () => {
             heldFailed = true;
           },
@@ -119,12 +123,36 @@ Deno.test(
       );
       const bodyHeld = await resHeld.json();
       assertEquals(bodyHeld.heldScheduledChanges, 1);
+      assertEquals(bodyHeld.canceledScheduledChanges, 0);
       assertEquals(bodyHeld.appliedScheduledChanges, 0);
       assertEquals(heldApplied, false);
+      assertEquals(heldCanceled, false);
       assertEquals(heldFailed, false);
     }
 
-    // 3. Billing date moved further out -> recomputes effective_at and defers
+    // 2b. W2(b): Remote subscription canceled -> mark change canceled instead of holding forever
+    const canceledIds: string[] = [];
+    const resCanceled = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        getAdapter: () =>
+          makePaddleAdapter({ status: "canceled", currentPeriodEnd: "2026-11-27T11:30:00Z" }),
+        findDueScheduledChanges: async () => [row({ id: "sc_remote_canceled" })],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_patch_when_canceled");
+        },
+        markScheduledChangeCanceled: async (id) => {
+          canceledIds.push(id);
+        },
+      })
+    );
+    const bodyCanceled = await resCanceled.json();
+    assertEquals(bodyCanceled.canceledScheduledChanges, 1);
+    assertEquals(bodyCanceled.heldScheduledChanges, 0);
+    assertEquals(bodyCanceled.appliedScheduledChanges, 0);
+    assertEquals(canceledIds, ["sc_remote_canceled"]);
+
+    // 3. W2(a): Billing date moved further out while effective_at is STILL IN THE FUTURE -> recomputes effective_at and defers
     const resMoved = await handlePaymentReconcile(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
@@ -141,7 +169,50 @@ Deno.test(
     );
     const bodyMoved = await resMoved.json();
     assertEquals(bodyMoved.deferredScheduledChanges, 1);
+    assertEquals(bodyMoved.failedScheduledChanges, 0);
     assertEquals(recomputed, [{ id: "sc_moved", effectiveAt: "2026-12-05T11:30:00.000Z" }]);
+
+    // 3b. W2(a): Pending change whose effective_at is ALREADY IN THE PAST while Paddle's current_period_end > effective_at + 60s
+    //     (renewal already happened) -> mark failed with last_error="missed_window", logged, NEVER silently recomputed/deferred
+    const missedWindowFailed: Array<{ id: string; err: string }> = [];
+    const missedWindowLogs: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    let recomputedOnMissed = false;
+    const resMissed = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => new Date("2026-11-27T10:00:00Z"),
+        getAdapter: () =>
+          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-12-27T09:50:00Z" }),
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_missed_window", status: "pending", effectiveAt: "2026-11-27T09:50:00Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_patch_on_missed_window");
+        },
+        recomputeScheduledChangeEffectiveAt: async () => {
+          recomputedOnMissed = true;
+        },
+        markScheduledChangeFailed: async (id, err) => {
+          missedWindowFailed.push({ id, err });
+        },
+        logger: {
+          error: (msg, meta) => missedWindowLogs.push({ msg, meta }),
+        },
+      })
+    );
+    const bodyMissed = await resMissed.json();
+    assertEquals(bodyMissed.failedScheduledChanges, 1);
+    assertEquals(bodyMissed.deferredScheduledChanges, 0);
+    assertEquals(bodyMissed.appliedScheduledChanges, 0);
+    assertEquals(bodyMissed.errors, 1);
+    assertEquals(recomputedOnMissed, false);
+    assertEquals(missedWindowFailed, [{ id: "sc_missed_window", err: "missed_window" }]);
+    assertEquals(
+      missedWindowLogs.some(
+        (l) => l.msg === "scheduled_change_missed_window" && l.meta?.lastError === "missed_window"
+      ),
+      true
+    );
 
     // 4. Failure marks failed with PII-free last_error; failed rows past effective_at stop retrying
     const resFail = await handlePaymentReconcile(

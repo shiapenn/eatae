@@ -197,6 +197,13 @@ const deps: PaymentReconcileDeps = {
       .eq("id", id);
     if (error) throw new Error(error.message);
   },
+  markScheduledChangeCanceled: async (id) => {
+    const { error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "canceled" })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+  },
   markScheduledChangeFailed: async (id, errorSummary) => {
     const { error } = await serviceClient
       .from("subscription_scheduled_changes")
