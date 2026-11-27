@@ -28,6 +28,15 @@ import {
 import { type PaddleApiClient, PaddleNotFoundError } from "./client.ts";
 import { verifyPaddleWebhookSignature } from "./signature.ts";
 
+function extractPaddleHttpStatus(err: unknown): number | null {
+  if (err instanceof PaddleNotFoundError) return 404;
+  if (err instanceof Error) {
+    const match = /\bHTTP\s+(\d{3})\b/.exec(err.message);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
 export interface PaddleAdapterLogger {
   info: (msg: string, meta?: Record<string, unknown>) => void;
 }
@@ -316,6 +325,7 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
     cancelUrl?: string;
     updatePaymentTransactionId?: string;
     presentation?: "overlay" | "redirect";
+    source: "update_transaction" | "portal_session" | "management_urls";
   }> {
     if (!this.apiClient) {
       throw new ProviderLookupError("Paddle API client is not configured");
@@ -331,9 +341,18 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
               updatePaymentUrl: txn.checkoutUrl ?? undefined,
               portalUrl: txn.checkoutUrl ?? undefined,
               presentation: "overlay",
+              source: "update_transaction",
             };
           }
-        } catch {
+          this.logger.info("paddle_update_payment_method_tx_failed", {
+            tag: "paddle_update_payment_method_tx_failed",
+            httpStatus: 404,
+          });
+        } catch (err) {
+          this.logger.info("paddle_update_payment_method_tx_failed", {
+            tag: "paddle_update_payment_method_tx_failed",
+            httpStatus: extractPaddleHttpStatus(err),
+          });
           // Fall through to pre-authenticated portal session fallback.
         }
       }
@@ -347,9 +366,18 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
               updatePaymentUrl: sessionUrl,
               portalUrl: sessionUrl,
               presentation: "redirect",
+              source: "portal_session",
             };
           }
-        } catch {
+          this.logger.info("paddle_portal_session_failed", {
+            tag: "paddle_portal_session_failed",
+            httpStatus: 404,
+          });
+        } catch (err) {
+          this.logger.info("paddle_portal_session_failed", {
+            tag: "paddle_portal_session_failed",
+            httpStatus: extractPaddleHttpStatus(err),
+          });
           // Fall through to subscription management_urls.
         }
       }
@@ -361,7 +389,13 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       options?.flowType === "subscription_cancel"
         ? (cancelUrl ?? updatePaymentUrl)
         : (updatePaymentUrl ?? cancelUrl);
-    return { updatePaymentUrl, cancelUrl, portalUrl, presentation: "redirect" };
+    return {
+      updatePaymentUrl,
+      cancelUrl,
+      portalUrl,
+      presentation: "redirect",
+      source: "management_urls",
+    };
   }
 
   private async createCheckoutInternal(

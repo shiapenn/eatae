@@ -335,6 +335,7 @@ export async function handleManageSubscription(
         cancelUrl?: string;
         updatePaymentTransactionId?: string;
         presentation?: "overlay" | "redirect";
+        source?: "update_transaction" | "portal_session" | "management_urls";
       }>
     )(sub.providerSubscriptionId, sub.providerCustomerId, {
       returnUrl: safeReturnUrl,
@@ -347,6 +348,7 @@ export async function handleManageSubscription(
           ok: true,
           action: "portal",
           presentation: "overlay",
+          source: links.source ?? "update_transaction",
           transactionId: links.updatePaymentTransactionId,
           url: links.portalUrl ?? null,
           version: MANAGE_SUBSCRIPTION_VERSION,
@@ -363,6 +365,7 @@ export async function handleManageSubscription(
         ok: true,
         action: "portal",
         presentation: links.presentation ?? "redirect",
+        source: links.source ?? "management_urls",
         url: links.portalUrl,
         version: MANAGE_SUBSCRIPTION_VERSION,
       },
