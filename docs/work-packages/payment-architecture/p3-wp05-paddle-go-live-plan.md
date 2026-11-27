@@ -238,16 +238,43 @@ UI strings in `src/i18n/locales/en.json` use placeholders filled from `TIER_CONF
    - Prompt begins with: `"Sync with the latest main first and report the exact commit SHA; stop if it is older than <RELEASE_SHA>."`
    - Deploy: `payment-webhook`, `create-checkout`, `get-payment-status`, `get-purchase-receipt`, `manage-subscription`, `get-billing-status`, `sync-catalog`, `payment-reconcile`, `delete-account`.
    - Confirm each deployed function's commit SHA and `verify_jwt` against `supabase/config.toml`.
-10. **[Owner — Admin UI (`OffersAndPricesTab`) -> `sync-catalog`] Register the 5 live Paddle prices (`provider='paddle', livemode=true`):**
-    - Select **Provider: Paddle** and **Environment: Live** in Admin Monetization -> Offers & Prices, and register all 5 live `pri_...` IDs (`499`, `999`, `9900`, `1999`, `19900` cents). `sync-catalog` validates every price against Paddle Live API (`currency === 'USD'`, `amount_cents`, `quantity 1..1`).
-    - Verify via read-only `run_sql`:
-      ```sql
-      SELECT product_key, cycle, currency, amount_cents, provider_price_id, active
-      FROM public.catalog_prices
-      WHERE provider = 'paddle' AND livemode = true AND active = true
-      ORDER BY product_key, cycle;
-      ```
-      Expect **exactly 5 active rows** (`499`, `999`, `9900`, `1999`, `19900`).
+10. **[Owner — Admin UI (`OffersAndPricesTab`, PR `#149`) -> `sync-catalog`] Register the 5 live Paddle prices (`provider='paddle', livemode=true`):**
+    - **Verified Public Live Catalog Entries (5/5 passed `checkPaddleCatalog.ts --live`, `quantity 1..1`):**
+
+      | `product_key`            | `cycle`    | `currency` | `amount_cents` | `provider_price_id`              | `provider_product_id`            |
+      | :----------------------- | :--------- | :--------- | -------------: | :------------------------------- | :------------------------------- |
+      | `menu_pass`              | `one_time` | `USD`      |          `499` | `pri_01m8bpqadg2y72j29y7zde6pfs` | `pro_01m8bpknhf4gywttzw6j0sbxem` |
+      | `subscription.home_chef` | `monthly`  | `USD`      |          `999` | `pri_01m8bps3w61ca6q1f2mvcg5rzs` | `pro_01m8bpmp33r3e0k856ppafy6q0` |
+      | `subscription.home_chef` | `annual`   | `USD`      |         `9900` | `pri_01m8bptf94qepje6mb3gpgrtta` | `pro_01m8bpmp33r3e0k856ppafy6q0` |
+      | `subscription.pro_host`  | `monthly`  | `USD`      |         `1999` | `pri_01m8bpvppgqyt2gdbc086x77z0` | `pro_01m8bpn5e1w2mf43b0vqapetjr` |
+      | `subscription.pro_host`  | `annual`   | `USD`      |        `19900` | `pri_01m8bpwmydwg6s0f09sz28gtv1` | `pro_01m8bpn5e1w2mf43b0vqapetjr` |
+
+    - **Registration Procedure (Admin UI `#149` -> `sync-catalog` Paddle Live Validation):**
+      1. Sign in as an admin and open **Admin -> Monetization -> Offers & Prices** (`OffersAndPricesTab`).
+      2. In the **Catalog Provider & Environment** selector card (`#149`), select **Provider = `Paddle`** and **Environment = `Live`** (confirm the badge displays **`Paddle · Live`**; the tab calls `sync-catalog` with `{ action: "list", provider: "paddle", livemode: true }`).
+      3. For each of the 5 rows in the table above (Menu Pass card -> **Change Price**; then each of the 4 subscription rows -> **Change Price** or **Register catalog price**):
+         - Confirm the modal badge displays **`Paddle · Live`**.
+         - Enter the exact USD price (`4.99`, `9.99`, `99.00`, `19.99`, `199.00`), paste the exact `provider_price_id` from the table above, enter reason `"P3-WP05 register Paddle live catalog price"`, and click **Confirm**.
+         - `sync-catalog` calls Paddle Live `GET /prices/{provider_price_id}` using `PADDLE_API_KEY_LIVE` and refuses the write unless the live price exists, is active, has `currency_code === "USD"`, matches `amount_cents`, matches the billing cycle (`one_time` / `monthly` / `annual`), and enforces `quantity.minimum === 1` and `quantity.maximum === 1`.
+    - **Expected Result:**
+      - Each submission shows toast `"Catalog price registered successfully"` and populates the `Paddle · Live` table with the registered `pri_...` ID.
+      - Verify via read-only `run_sql`:
+        ```sql
+        SELECT product_key, cycle, currency, amount_cents, provider_price_id, provider_product_id, active
+        FROM public.catalog_prices
+        WHERE provider = 'paddle' AND livemode = true AND active = true
+        ORDER BY product_key, cycle;
+        ```
+        Expect **exactly 5 active rows** matching the table above (`499`, `999`, `9900`, `1999`, `19900`).
+    - **Rollback (Zero Impact While `PAYMENT_LIVEMODE=false` / Offers Disabled):**
+      - To replace a mistyped or rotated live price ID: simply re-register the corrected `pri_...` for that `(product_key, cycle)` in `OffersAndPricesTab` (`Paddle · Live`) — `sync-catalog` atomically deactivates the old row and activates the new row.
+      - To clear all live rows before flipping `PAYMENT_LIVEMODE=true` (if aborting go-live):
+        ```sql
+        UPDATE public.catalog_prices
+        SET active = false, updated_at = now()
+        WHERE provider = 'paddle' AND livemode = true AND active = true;
+        ```
+        Sandbox rows (`livemode = false`) remain completely untouched.
 11. **[Owner — Lovable Secrets UI] Flip server live environment flags:**
     - Set `PAYMENT_LIVEMODE=true`.
     - Set `ENABLED_PAYMENT_ROUTES=paddle:live` (disables `paddle:sandbox` and `stripe:sandbox`; no live Stripe endpoint enabled per DL13).
