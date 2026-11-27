@@ -1307,6 +1307,57 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_scheduled_changes: {
+        Row: {
+          applied_at: string | null
+          created_at: string
+          effective_at: string
+          from_price_id: string
+          id: string
+          last_error: string | null
+          livemode: boolean
+          provider: string
+          provider_subscription_id: string
+          status: string
+          to_cycle: string
+          to_price_id: string
+          to_tier: string
+          user_id: string
+        }
+        Insert: {
+          applied_at?: string | null
+          created_at?: string
+          effective_at: string
+          from_price_id: string
+          id?: string
+          last_error?: string | null
+          livemode: boolean
+          provider: string
+          provider_subscription_id: string
+          status?: string
+          to_cycle: string
+          to_price_id: string
+          to_tier: string
+          user_id: string
+        }
+        Update: {
+          applied_at?: string | null
+          created_at?: string
+          effective_at?: string
+          from_price_id?: string
+          id?: string
+          last_error?: string | null
+          livemode?: boolean
+          provider?: string
+          provider_subscription_id?: string
+          status?: string
+          to_cycle?: string
+          to_price_id?: string
+          to_tier?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscription_starts: {
         Row: {
           created_at: string
