@@ -366,6 +366,39 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     [user, errors, t.checkoutReturn.reference, checkSubscription]
   );
 
+  // Cancel a pending scheduled plan change (P3-WP06 Paddle downgrades).
+  const cancelScheduledChange = useCallback(async (): Promise<SubscriptionActionResult> => {
+    if (!user) return { ok: false, code: "authentication_required" };
+    setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("manage-subscription", {
+        body: { action: "cancel_scheduled_change" },
+      });
+      if (fnError || !data?.ok) {
+        const failure = await readServiceFailure(fnError, data);
+        const message = await billingErrorMessage(
+          fnError,
+          data,
+          errors,
+          t.checkoutReturn.reference
+        );
+        setError(message);
+        toast.error(message);
+        return { ok: false, code: failure.code };
+      }
+      await refreshSubscription();
+      return { ok: true };
+    } catch {
+      const message = await billingErrorMessage(null, null, errors, t.checkoutReturn.reference);
+      setError(message);
+      toast.error(message);
+      return { ok: false };
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, errors, t.checkoutReturn.reference, refreshSubscription]);
+
   // Resume a scheduled cancellation (owner's own subscription only, server-side).
   const resumeSubscription = useCallback(async (): Promise<SubscriptionActionResult> => {
     if (!user) return { ok: false, code: "authentication_required" };
@@ -529,6 +562,7 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
     createCheckout,
     checkSubscription: refreshSubscription,
     openCustomerPortal,
+    cancelScheduledChange,
     resumeSubscription,
     cancelSubscription,
     savePaymentContext,

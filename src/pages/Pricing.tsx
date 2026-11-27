@@ -25,8 +25,16 @@ export default function Pricing() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { subscription, loading: subLoading } = useSubscription(user);
-  const { createCheckout, openCustomerPortal, checkSubscription, stripeStatus, statusLoading } =
-    useStripeSubscription(user);
+  const {
+    createCheckout,
+    openCustomerPortal,
+    cancelSubscription,
+    cancelScheduledChange,
+    checkSubscription,
+    stripeStatus,
+    statusLoading,
+    isLoading: stripeActionLoading,
+  } = useStripeSubscription(user);
   const { refunds } = useSubscriptionRefunds(user?.id);
   const { t } = useLanguage();
 
@@ -111,8 +119,8 @@ export default function Pricing() {
     // 5.3 Home Chef Plan User
     if (currentTier === "home_chef") {
       if (tierId === "pro_host") {
-        // 5.3.1 Upgrade to Pro Host - subscription_update_confirm + Pro Host Price ID
-        if (subscriptionId) {
+        // 5.3.1 Upgrade to Pro Host
+        if (subscriptionId || stripeStatus?.subscribed) {
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId,
@@ -125,11 +133,8 @@ export default function Pricing() {
         return;
       }
       if (tierId === "free") {
-        // 5.3.2 Downgrade to Free - subscription_cancel (Customer Portal)
-        await openCustomerPortal(window.location.origin + "/pricing", {
-          flowType: "subscription_cancel",
-          subscriptionId: subscriptionId || undefined,
-        });
+        // 5.3.2 Downgrade to Free -> cancel at period end
+        await cancelSubscription();
         return;
       }
     }
@@ -137,8 +142,8 @@ export default function Pricing() {
     // 5.4 Pro Host Plan User
     if (currentTier === "pro_host") {
       if (tierId === "home_chef") {
-        // 5.4.1 Downgrade to Home Chef - subscription_update_confirm + Home Chef Price ID
-        if (subscriptionId) {
+        // 5.4.1 Downgrade to Home Chef -> scheduled downgrade at next billing date
+        if (subscriptionId || stripeStatus?.subscribed) {
           await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId,
@@ -151,13 +156,23 @@ export default function Pricing() {
         return;
       }
       if (tierId === "free") {
-        // 5.4.2 Downgrade to Free - subscription_cancel (Customer Portal)
-        await openCustomerPortal(window.location.origin + "/pricing", {
-          flowType: "subscription_cancel",
-          subscriptionId: subscriptionId || undefined,
-        });
+        // 5.4.2 Downgrade to Free -> cancel at period end
+        await cancelSubscription();
         return;
       }
+    }
+
+    // Same-tier cycle change (e.g. annual -> monthly or monthly -> annual)
+    if (tierId === currentTier && billingCycle !== effectiveBillingCycle) {
+      if (subscriptionId || stripeStatus?.subscribed) {
+        await openCustomerPortal(window.location.origin + "/pricing", {
+          flowType: "subscription_update",
+          subscriptionId,
+          tier: tierId as Exclude<SubscriptionTier, "free">,
+          billingCycle,
+        });
+      }
+      return;
     }
   };
 
@@ -189,9 +204,16 @@ export default function Pricing() {
           <PricingSection
             currentTier={effectiveTier}
             currentSubscription={subscription}
+            scheduledChange={stripeStatus?.scheduledChange ?? null}
+            onCancelScheduledChange={async () => {
+              const res = await cancelScheduledChange();
+              if (res.ok) {
+                toast.success(t.billing.scheduledChangeCanceled);
+              }
+            }}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
-            isLoading={subLoading || statusLoading}
+            isLoading={subLoading || statusLoading || stripeActionLoading}
             headingLevel="h1"
             dense
           />
