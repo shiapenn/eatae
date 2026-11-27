@@ -72,6 +72,16 @@ export function PricingSection({
     ? TIER_CONFIGS
     : TIER_CONFIGS.filter((tier) => tier.id === "free");
 
+  // Compute max annual savings % directly from paid tier prices so toggle copy never drifts from cards.
+  const maxAnnualSavingsPercent = visibleTiers.reduce((max, tier) => {
+    if (tier.monthlyPrice <= 0 || tier.annualPrice <= 0) return max;
+    const yearlyMonthlyTotal = tier.monthlyPrice * 12;
+    const computed = Math.round(
+      ((yearlyMonthlyTotal - tier.annualPrice) / yearlyMonthlyTotal) * 100
+    );
+    return Math.max(max, computed);
+  }, 0);
+
   return (
     <div className={cn("w-full", compact ? "py-4" : dense ? "py-4" : "py-10")}>
       {/* ─────────────────────────────────────────────────────────────
@@ -211,7 +221,11 @@ export function PricingSection({
               )}
             >
               {t.pricing.annual}
-              <span className="ml-1 text-xs text-gold">({t.pricing.saveUpTo} 20%)</span>
+              {maxAnnualSavingsPercent > 0 && (
+                <span className="ml-1 text-xs text-gold">
+                  ({t.pricing.saveUpTo} {maxAnnualSavingsPercent}%)
+                </span>
+              )}
             </Label>
           </div>
         )}
