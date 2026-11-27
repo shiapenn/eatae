@@ -130,6 +130,15 @@ export interface PaddleApiClient {
     priceId: string,
     prorationBillingMode: "prorated_immediately"
   ) => Promise<PaddleSubscription>;
+  /** [UNVERIFIED Paddle API endpoint] GET /subscriptions/{id}/update-payment-method-transaction */
+  getUpdatePaymentMethodTransaction?: (
+    subscriptionId: string
+  ) => Promise<{ transactionId: string; checkoutUrl: string | null } | null>;
+  /** [UNVERIFIED Paddle API endpoint] POST /customers/{id}/portal-sessions */
+  createCustomerPortalSession?: (
+    customerId: string,
+    subscriptionIds?: string[]
+  ) => Promise<{ overviewUrl: string | null; updatePaymentMethodUrl: string | null } | null>;
 }
 
 function parseQuantity(raw: unknown): PaddleQuantity | null {
@@ -618,6 +627,84 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       }
       const payload = await parseJsonObject(res);
       return parsePaddleSubscription(payload.data);
+    },
+    getUpdatePaymentMethodTransaction: async (
+      subscriptionId: string
+    ): Promise<{ transactionId: string; checkoutUrl: string | null } | null> => {
+      const trimmedId = subscriptionId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("subscriptionId is required", "subscriptionId");
+      }
+      // [UNVERIFIED] Paddle Billing endpoint for generating a $0 update-payment-method transaction.
+      const res = await rawRequest(
+        "GET",
+        `/subscriptions/${encodeURIComponent(trimmedId)}/update-payment-method-transaction`
+      );
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      const txn = parsePaddleTransaction(payload.data);
+      if (!txn.id.startsWith("txn_")) {
+        return null;
+      }
+      return {
+        transactionId: txn.id,
+        checkoutUrl: txn.checkout?.url ?? null,
+      };
+    },
+    createCustomerPortalSession: async (
+      customerId: string,
+      subscriptionIds?: string[]
+    ): Promise<{ overviewUrl: string | null; updatePaymentMethodUrl: string | null } | null> => {
+      const trimmedId = customerId.trim();
+      if (!trimmedId) {
+        throw new ValidationError("customerId is required", "customerId");
+      }
+      // [UNVERIFIED] Paddle Billing endpoint for generating a pre-authenticated customer portal session.
+      const res = await rawRequest(
+        "POST",
+        `/customers/${encodeURIComponent(trimmedId)}/portal-sessions`,
+        subscriptionIds && subscriptionIds.length > 0 ? { subscription_ids: subscriptionIds } : {}
+      );
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+      }
+      const payload = await parseJsonObject(res);
+      const data =
+        payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+          ? (payload.data as Record<string, unknown>)
+          : null;
+      const urls =
+        data?.urls && typeof data.urls === "object" && !Array.isArray(data.urls)
+          ? (data.urls as Record<string, unknown>)
+          : null;
+      const general =
+        urls?.general && typeof urls.general === "object" && !Array.isArray(urls.general)
+          ? (urls.general as Record<string, unknown>)
+          : null;
+      const overviewUrl =
+        typeof general?.overview === "string" && general.overview.trim().length > 0
+          ? general.overview.trim()
+          : null;
+      let updatePaymentMethodUrl: string | null = null;
+      if (Array.isArray(urls?.subscriptions)) {
+        for (const item of urls.subscriptions) {
+          if (item && typeof item === "object" && !Array.isArray(item)) {
+            const rec = item as Record<string, unknown>;
+            if (
+              typeof rec.update_subscription_payment_method === "string" &&
+              rec.update_subscription_payment_method.trim().length > 0
+            ) {
+              updatePaymentMethodUrl = rec.update_subscription_payment_method.trim();
+              break;
+            }
+          }
+        }
+      }
+      return { overviewUrl, updatePaymentMethodUrl };
     },
   };
 }

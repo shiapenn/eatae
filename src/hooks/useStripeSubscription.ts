@@ -340,6 +340,14 @@ export function useStripeSubscription(user: User | null): UseStripeSubscriptionR
             flowType: options?.flowType,
           },
         });
+        if (
+          !fnError &&
+          data?.presentation === "overlay" &&
+          typeof data?.transactionId === "string"
+        ) {
+          window.location.href = `/checkout/paddle?_ptxn=${encodeURIComponent(data.transactionId)}&purpose=update_payment_method`;
+          return { ok: true };
+        }
         if (fnError || !data?.url) {
           const failure = await readServiceFailure(fnError, data);
           const message = await billingErrorMessage(
