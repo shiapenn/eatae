@@ -8,16 +8,23 @@ import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
+  DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES,
   handlePaymentReconcile,
   type PaymentReconcileDeps,
   type PendingPaymentRow,
   type ReconcileSubscriptionRow,
+  type ScheduledChangeRow,
 } from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
 const reconcileSecret = (Deno.env.get("PAYMENT_RECONCILE_SECRET") ?? "").trim();
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+const rawWindowMins = Number(Deno.env.get("SCHEDULED_CHANGE_WINDOW_MINUTES") ?? "");
+const defaultScheduledChangeWindowMinutes =
+  Number.isInteger(rawWindowMins) && rawWindowMins > 0 && rawWindowMins <= 10080
+    ? rawWindowMins
+    : DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES;
 
 const stripeSecretKey = livemode
   ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "").trim()
@@ -40,6 +47,7 @@ const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 const adapters = new Map<string, PaymentAdapter>();
+let paddleApiClient: ReturnType<typeof createPaddleApiClient> | null = null;
 if (stripeSecretKey) {
   const stripeClient = createStripeRestClient({ apiKey: stripeSecretKey });
   adapters.set(
@@ -51,13 +59,13 @@ if (stripeSecretKey) {
   );
 }
 if (paddleApiKey) {
-  const paddleClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
+  paddleApiClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
   adapters.set(
     "paddle",
     new PaddlePaymentAdapter({
       webhookSecret: paddleWebhookSecret,
       livemode,
-      apiClient: paddleClient,
+      apiClient: paddleApiClient,
     })
   );
 }
@@ -142,6 +150,72 @@ const deps: PaymentReconcileDeps = {
   },
   applyPaymentEvent: async (eventId) => {
     const { error } = await serviceClient.rpc("apply_payment_event", { p_event_id: eventId });
+    if (error) throw new Error(error.message);
+  },
+  defaultScheduledChangeWindowMinutes,
+  findDueScheduledChanges: async (isLive, cutoffIso, limit): Promise<ScheduledChangeRow[]> => {
+    const { data, error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .select(
+        "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status"
+      )
+      .eq("livemode", isLive)
+      .in("status", ["pending", "failed"])
+      .lte("effective_at", cutoffIso)
+      .order("effective_at", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: String(row.id),
+      userId: String(row.user_id),
+      provider: row.provider as PaymentProvider,
+      livemode: Boolean(row.livemode),
+      providerSubscriptionId: String(row.provider_subscription_id),
+      fromPriceId: String(row.from_price_id),
+      toPriceId: String(row.to_price_id),
+      toTier: String(row.to_tier),
+      toCycle: String(row.to_cycle),
+      effectiveAt: String(row.effective_at),
+      status: row.status as "pending" | "failed",
+    }));
+  },
+  applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
+    if (!paddleApiClient) {
+      throw new Error("paddle_api_client_unconfigured");
+    }
+    const updated = await paddleApiClient.changeSubscriptionPrice(
+      providerSubscriptionId,
+      toPriceId,
+      "do_not_bill"
+    );
+    return { priceId: updated.priceId ?? null };
+  },
+  markScheduledChangeApplied: async (id, appliedAtIso) => {
+    const { error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "applied", applied_at: appliedAtIso, last_error: null })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+  },
+  markScheduledChangeCanceled: async (id) => {
+    const { error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "canceled" })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+  },
+  markScheduledChangeFailed: async (id, errorSummary) => {
+    const { error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ status: "failed", last_error: errorSummary })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+  },
+  recomputeScheduledChangeEffectiveAt: async (id, newEffectiveAtIso) => {
+    const { error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ effective_at: newEffectiveAtIso })
+      .eq("id", id);
     if (error) throw new Error(error.message);
   },
   logger: {
