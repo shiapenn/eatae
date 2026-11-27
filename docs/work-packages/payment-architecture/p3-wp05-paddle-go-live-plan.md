@@ -322,7 +322,23 @@ UI strings in `src/i18n/locales/en.json` use placeholders filled from `TIER_CONF
     - **Re-enable both offers** in Admin Monetization -> Offers & Prices: `offers.menu_pass.enabled = true` and `offers.subscription.enabled = true` (reason `"P3-WP05 live smoke test passed"`).
 17. **[Owner] Public Launch Announcement (ONLY AFTER Steps 14–16 Pass):**
     - Lift the code freeze and publish the launch announcement **only after** live purchase, live receipt PDF download, live refund, reconcile check, security scan, and offer re-enable have all passed.
-    - Daily ops check (first 7 days): run the R4 failed/dead Paddle events SQL and `cron.job_run_details` check via Lovable `run_sql`.
+    - Daily ops check (first 7 days): run the R4 failed/dead Paddle events SQL, `cron.job_run_details`, and the two scheduled-change monitoring queries below via Lovable `run_sql`:
+      ```sql
+      -- 1. Failed scheduled plan changes (P3-WP06)
+      SELECT id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, last_error, created_at
+      FROM public.subscription_scheduled_changes
+      WHERE status = 'failed'
+      ORDER BY effective_at ASC
+      LIMIT 50;
+
+      -- 2. Overdue pending scheduled plan changes (effective_at already past)
+      SELECT id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, created_at
+      FROM public.subscription_scheduled_changes
+      WHERE status = 'pending'
+        AND effective_at <= now()
+      ORDER BY effective_at ASC
+      LIMIT 50;
+      ```
 
 ---
 
