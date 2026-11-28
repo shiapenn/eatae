@@ -236,6 +236,66 @@ function createRuntimeDeps(): PaymentReconcileDeps {
       if (error) throw new Error(error.message);
     },
     defaultScheduledChangeWindowMinutes,
+    findActiveScheduledChangesPage: async (
+      isLive,
+      nowIso,
+      offset,
+      pageSize
+    ): Promise<ScheduledChangeRow[]> => {
+      const { data, error } = await serviceClient
+        .from("subscription_scheduled_changes")
+        .select(
+          "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status, last_error"
+        )
+        .eq("livemode", isLive)
+        .or(buildActiveScheduledChangesOrFilter(nowIso))
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => ({
+        id: String(row.id),
+        userId: String(row.user_id),
+        provider: row.provider as PaymentProvider,
+        livemode: Boolean(row.livemode),
+        providerSubscriptionId: String(row.provider_subscription_id),
+        fromPriceId: String(row.from_price_id),
+        toPriceId: String(row.to_price_id),
+        toTier: String(row.to_tier),
+        toCycle: String(row.to_cycle),
+        effectiveAt: String(row.effective_at),
+        status: row.status as "pending" | "failed",
+        lastError: typeof row.last_error === "string" ? row.last_error : null,
+      }));
+    },
+    findSubscriptionPeriodEnds: async (isLive, providerSubscriptionIds) => {
+      const out = new Map<string, string | null>();
+      if (providerSubscriptionIds.length === 0) return out;
+      const { data, error } = await serviceClient
+        .from("billing_subscriptions")
+        .select("provider_subscription_id, current_period_end")
+        .eq("livemode", isLive)
+        .in("provider_subscription_id", providerSubscriptionIds);
+      if (error) throw new Error(error.message);
+      for (const row of data ?? []) {
+        if (row.provider_subscription_id) {
+          out.set(
+            String(row.provider_subscription_id),
+            typeof row.current_period_end === "string" ? row.current_period_end : null
+          );
+        }
+      }
+      return out;
+    },
+    updateScheduledChangeEffectiveAtIfStatus: async (id, expectedStatus, newEffectiveAtIso) => {
+      const { data, error } = await serviceClient
+        .from("subscription_scheduled_changes")
+        .update({ effective_at: newEffectiveAtIso })
+        .eq("id", id)
+        .eq("status", expectedStatus)
+        .select("id");
+      if (error) throw new Error(error.message);
+      return Array.isArray(data) && data.length > 0;
+    },
     findDueScheduledChanges: (isLive, cutoffIso, limit, nowIso) =>
       executeFindDueScheduledChanges(
         serviceClient as unknown as DueQueryClientLike,

@@ -394,7 +394,7 @@ Deno.test(
     assertEquals(bodyExact30m.billingDateMovedChanges, 0);
     assertEquals(bodyExact30m.unverifiedBillingDateChanges, 0);
     assertEquals(bodyExact30m.errors, 0);
-    assertEquals(bodyExact30m.version, "p3-wp06-v2");
+    assertEquals(bodyExact30m.version, "p3-wp06-v3");
     assertEquals(getSubCount2, 2);
     assertEquals(appliedExact, [{ id: "sc_exact_30m", lastError: null }]);
 
@@ -442,7 +442,7 @@ Deno.test(
     assertEquals(bodyDateMoved.appliedScheduledChanges, 1);
     assertEquals(bodyDateMoved.billingDateMovedChanges, 1);
     assertEquals(bodyDateMoved.errors, 1);
-    assertEquals(bodyDateMoved.version, "p3-wp06-v2");
+    assertEquals(bodyDateMoved.version, "p3-wp06-v3");
     assertEquals(appliedMoved, [{ id: "sc_moved_61s", lastError: "billing_date_moved" }]);
     assertEquals(
       movedLogs.some((l) => l.msg === "scheduled_change_billing_date_moved"),
@@ -493,7 +493,7 @@ Deno.test(
     assertEquals(bodyRereadErr.appliedScheduledChanges, 1);
     assertEquals(bodyRereadErr.unverifiedBillingDateChanges, 1);
     assertEquals(bodyRereadErr.errors, 1);
-    assertEquals(bodyRereadErr.version, "p3-wp06-v2");
+    assertEquals(bodyRereadErr.version, "p3-wp06-v3");
     assertEquals(appliedUnverified, [
       { id: "sc_reread_err", lastError: "next_billed_at_unverified" },
     ]);
@@ -541,7 +541,7 @@ Deno.test(
     assertEquals(bodyMissingDate.appliedScheduledChanges, 1);
     assertEquals(bodyMissingDate.unverifiedBillingDateChanges, 1);
     assertEquals(bodyMissingDate.errors, 1);
-    assertEquals(bodyMissingDate.version, "p3-wp06-v2");
+    assertEquals(bodyMissingDate.version, "p3-wp06-v3");
     assertEquals(appliedMissingDate, [
       { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
     ]);
@@ -955,5 +955,198 @@ Deno.test(
     assertEquals(recomputed, [
       { id: "sc_recompute_next", effectiveAt: "2026-12-20T10:00:00.000Z" },
     ]);
+  }
+);
+
+Deno.test(
+  "F1e(A): pre-due sweep pulls moved-earlier dates (status-guarded, null-safe, paginated max 10x100 with errors+=1 if truncated) and A/E never fight in either direction (applies exactly once)",
+  async () => {
+    const fixedNow = new Date("2026-12-10T10:00:00Z");
+
+    const runStatefulScenario = async (opts: {
+      initialEffectiveAt: string;
+      dbCurrentPeriodEnd: string | null;
+      remoteNextBilledAt: string | null;
+      remoteEndsAt: string | null;
+      mutateStatusBeforeUpdate?: boolean;
+    }) => {
+      const store: Array<ScheduledChangeRow & { applied?: boolean }> = [
+        {
+          id: "sc_stateful",
+          userId: "u1",
+          provider: "paddle",
+          livemode: false,
+          providerSubscriptionId: "sub_stateful",
+          fromPriceId: "pri_pro",
+          toPriceId: "pri_home",
+          toTier: "home_chef",
+          toCycle: "monthly",
+          effectiveAt: opts.initialEffectiveAt,
+          status: "pending",
+          lastError: null,
+        },
+      ];
+      let patchCount = 0;
+      let statusGuardUpdates = 0;
+      let deferredCount = 0;
+
+      const deps = baseDeps({
+        now: () => fixedNow,
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          nextBilledAt: opts.remoteNextBilledAt,
+          currentPeriodEnd: opts.remoteEndsAt,
+        }),
+        findActiveScheduledChangesPage: async (_live, _nowIso, offset, pageSize) =>
+          store
+            .filter((r) => !r.applied && r.status === "pending")
+            .slice(offset, offset + pageSize),
+        findSubscriptionPeriodEnds: async () =>
+          new Map([["sub_stateful", opts.dbCurrentPeriodEnd]]),
+        updateScheduledChangeEffectiveAtIfStatus: async (id, expectedStatus, newEff) => {
+          const r = store.find((x) => x.id === id);
+          if (!r) return false;
+          if (opts.mutateStatusBeforeUpdate) {
+            r.status = "canceled" as unknown as "pending";
+          }
+          if (r.status !== expectedStatus) return false;
+          r.effectiveAt = newEff;
+          statusGuardUpdates += 1;
+          return true;
+        },
+        findDueScheduledChanges: async (_live, cutoffIso, lim) =>
+          store
+            .filter(
+              (r) =>
+                !r.applied &&
+                r.status === "pending" &&
+                Date.parse(r.effectiveAt) <= Date.parse(cutoffIso)
+            )
+            .slice(0, lim),
+        applyScheduledPaddleDowngrade: async (_subId, toPriceId) => {
+          patchCount += 1;
+          return { priceId: toPriceId };
+        },
+        markScheduledChangeApplied: async (id) => {
+          const r = store.find((x) => x.id === id);
+          if (r) r.applied = true;
+        },
+        recomputeScheduledChangeEffectiveAt: async (id, eff) => {
+          const r = store.find((x) => x.id === id);
+          if (r) r.effectiveAt = eff;
+        },
+      });
+
+      const res1 = await handlePaymentReconcile(
+        new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+        deps
+      );
+      const b1 = await res1.json();
+      deferredCount += b1.deferredScheduledChanges;
+
+      // Second run immediately after: must NOT patch again or ping-pong
+      const res2 = await handlePaymentReconcile(
+        new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+        deps
+      );
+      const b2 = await res2.json();
+      deferredCount += b2.deferredScheduledChanges;
+
+      return { b1, b2, patchCount, statusGuardUpdates, deferredCount, finalRow: store[0] };
+    };
+
+    // 1. Date moved earlier after scheduling (originally 10 days out, moved to now+90m):
+    //    sweep pulls effective_at earlier, same run evaluates and applies ONCE.
+    const movedEarlier = await runStatefulScenario({
+      initialEffectiveAt: "2026-12-20T10:00:00Z",
+      dbCurrentPeriodEnd: "2026-12-10T11:30:00Z",
+      remoteNextBilledAt: "2026-12-10T11:30:00Z",
+      remoteEndsAt: "2026-12-10T11:30:00Z",
+    });
+    assertEquals(movedEarlier.statusGuardUpdates, 1);
+    assertEquals(movedEarlier.patchCount, 1);
+    assertEquals(movedEarlier.b1.appliedScheduledChanges, 1);
+    assertEquals(movedEarlier.b2.appliedScheduledChanges, 0);
+    assertEquals(movedEarlier.b1.errors, 0);
+    assertEquals(movedEarlier.b1.version, "p3-wp06-v3");
+
+    // 2. Direction 1 (ends_at < next_billed_at): ends_at = now+90m, next_billed_at = now+150m
+    //    A pulls effective_at to ends_at; E must NOT push back to next_billed_at & defer — applies ONCE in run 1.
+    const dir1 = await runStatefulScenario({
+      initialEffectiveAt: "2026-12-20T10:00:00Z",
+      dbCurrentPeriodEnd: "2026-12-10T11:30:00Z",
+      remoteEndsAt: "2026-12-10T11:30:00Z",
+      remoteNextBilledAt: "2026-12-10T12:30:00Z",
+    });
+    assertEquals(dir1.patchCount, 1);
+    assertEquals(dir1.deferredCount, 0);
+    assertEquals(dir1.b1.appliedScheduledChanges, 1);
+    assertEquals(dir1.b2.appliedScheduledChanges, 0);
+
+    // 3. Direction 2 (next_billed_at < ends_at): next_billed_at = now+90m, ends_at = now+110m
+    //    Evaluates and applies ONCE in run 1, never ping-pongs.
+    const dir2 = await runStatefulScenario({
+      initialEffectiveAt: "2026-12-10T11:50:00Z",
+      dbCurrentPeriodEnd: "2026-12-10T11:50:00Z",
+      remoteNextBilledAt: "2026-12-10T11:30:00Z",
+      remoteEndsAt: "2026-12-10T11:50:00Z",
+    });
+    assertEquals(dir2.patchCount, 1);
+    assertEquals(dir2.deferredCount, 0);
+    assertEquals(dir2.b1.appliedScheduledChanges, 1);
+    assertEquals(dir2.b2.appliedScheduledChanges, 0);
+
+    // 4. Null db current_period_end changes nothing
+    const nullDate = await runStatefulScenario({
+      initialEffectiveAt: "2026-12-20T10:00:00Z",
+      dbCurrentPeriodEnd: null,
+      remoteNextBilledAt: "2026-12-20T10:00:00Z",
+      remoteEndsAt: "2026-12-20T10:00:00Z",
+    });
+    assertEquals(nullDate.statusGuardUpdates, 0);
+    assertEquals(nullDate.patchCount, 0);
+    assertEquals(nullDate.finalRow.effectiveAt, "2026-12-20T10:00:00Z");
+
+    // 5. Concurrent status change skips effective_at update
+    const concurrentStatus = await runStatefulScenario({
+      initialEffectiveAt: "2026-12-20T10:00:00Z",
+      dbCurrentPeriodEnd: "2026-12-10T11:30:00Z",
+      remoteNextBilledAt: "2026-12-10T11:30:00Z",
+      remoteEndsAt: "2026-12-10T11:30:00Z",
+      mutateStatusBeforeUpdate: true,
+    });
+    assertEquals(concurrentStatus.statusGuardUpdates, 0);
+    assertEquals(concurrentStatus.patchCount, 0);
+
+    // 6. Sweep pagination cap: > 10 pages of 100 rows -> stops at 10 pages and increments errors += 1
+    let pagesFetched = 0;
+    const resTruncated = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        findActiveScheduledChangesPage: async (_live, _nowIso, _offset, pageSize) => {
+          pagesFetched += 1;
+          return Array.from({ length: pageSize }, (_, idx) => ({
+            id: `sc_p${pagesFetched}_${idx}`,
+            userId: "u1",
+            provider: "paddle" as const,
+            livemode: false,
+            providerSubscriptionId: `sub_p${pagesFetched}_${idx}`,
+            fromPriceId: "pri_pro",
+            toPriceId: "pri_home",
+            toTier: "home_chef",
+            toCycle: "monthly",
+            effectiveAt: "2026-12-20T10:00:00Z",
+            status: "pending" as const,
+            lastError: null,
+          }));
+        },
+        findSubscriptionPeriodEnds: async () => new Map(),
+        updateScheduledChangeEffectiveAtIfStatus: async () => false,
+      })
+    );
+    const bodyTrunc = await resTruncated.json();
+    assertEquals(pagesFetched, 10);
+    assertEquals(bodyTrunc.errors, 1);
   }
 );

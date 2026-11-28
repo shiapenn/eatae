@@ -9,9 +9,11 @@ import type {
   PaymentProvider,
 } from "../_shared/payments/core/types.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v2";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v3";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
 export const PADDLE_LOCK_WINDOW_MINUTES = 30;
+export const SCHEDULED_CHANGE_SWEEP_PAGE_SIZE = 100;
+export const SCHEDULED_CHANGE_SWEEP_MAX_PAGES = 10;
 
 export interface ScheduledChangeRow {
   id: string;
@@ -75,6 +77,21 @@ export interface PaymentReconcileDeps {
   ) => Promise<{ eventId: string; duplicate: boolean }>;
   applyPaymentEvent: (eventId: string) => Promise<unknown>;
   defaultScheduledChangeWindowMinutes?: number;
+  findActiveScheduledChangesPage?: (
+    livemode: boolean,
+    nowIso: string,
+    offset: number,
+    pageSize: number
+  ) => Promise<ScheduledChangeRow[]>;
+  findSubscriptionPeriodEnds?: (
+    livemode: boolean,
+    providerSubscriptionIds: string[]
+  ) => Promise<Map<string, string | null>>;
+  updateScheduledChangeEffectiveAtIfStatus?: (
+    id: string,
+    expectedStatus: "pending" | "failed",
+    newEffectiveAtIso: string
+  ) => Promise<boolean>;
   findDueScheduledChanges?: (
     livemode: boolean,
     cutoffIso: string,
@@ -291,6 +308,60 @@ export async function handlePaymentReconcile(
         provider: sub.provider,
         subscriptionId: sub.id,
         error: err instanceof Error ? err.message : "unknown",
+      });
+    }
+  }
+
+  // 2b. Pre-due sweep (F1e-A): check ALL pending & retryable failed rows for moved-earlier billing dates
+  if (
+    deps.findActiveScheduledChangesPage &&
+    deps.findSubscriptionPeriodEnds &&
+    deps.updateScheduledChangeEffectiveAtIfStatus
+  ) {
+    let offset = 0;
+    let moreRemain = false;
+    for (let page = 0; page < SCHEDULED_CHANGE_SWEEP_MAX_PAGES; page++) {
+      const batch = await deps.findActiveScheduledChangesPage(
+        deps.livemode,
+        nowIso,
+        offset,
+        SCHEDULED_CHANGE_SWEEP_PAGE_SIZE + 1
+      );
+      const hasNext = batch.length > SCHEDULED_CHANGE_SWEEP_PAGE_SIZE;
+      const pageRows = hasNext ? batch.slice(0, SCHEDULED_CHANGE_SWEEP_PAGE_SIZE) : batch;
+      if (pageRows.length > 0) {
+        const subIds = Array.from(new Set(pageRows.map((r) => r.providerSubscriptionId)));
+        const periodEnds = await deps.findSubscriptionPeriodEnds(deps.livemode, subIds);
+        for (const row of pageRows) {
+          const subPeriodEnd = periodEnds.get(row.providerSubscriptionId) ?? null;
+          if (!subPeriodEnd) continue;
+          const subEndIso = normalizeIsoTimestamp(subPeriodEnd);
+          const subEndMs = subEndIso ? Date.parse(subEndIso) : NaN;
+          const effMs = Date.parse(row.effectiveAt);
+          if (Number.isFinite(subEndMs) && Number.isFinite(effMs) && subEndMs < effMs - 60_000) {
+            try {
+              await deps.updateScheduledChangeEffectiveAtIfStatus(row.id, row.status, subEndIso!);
+            } catch (err) {
+              errors += 1;
+              deps.logger?.error?.("scheduled_change_pull_earlier_failed", {
+                changeId: row.id,
+                error: err instanceof Error ? err.message : "unknown",
+              });
+            }
+          }
+        }
+      }
+      if (!hasNext) break;
+      offset += SCHEDULED_CHANGE_SWEEP_PAGE_SIZE;
+      if (page === SCHEDULED_CHANGE_SWEEP_MAX_PAGES - 1) {
+        moreRemain = true;
+      }
+    }
+    if (moreRemain) {
+      errors += 1;
+      deps.logger?.error?.("scheduled_change_sweep_truncated", {
+        maxPages: SCHEDULED_CHANGE_SWEEP_MAX_PAGES,
+        pageSize: SCHEDULED_CHANGE_SWEEP_PAGE_SIZE,
       });
     }
   }
