@@ -58,6 +58,7 @@ export interface PaddleSubscription {
     starts_at: string | null;
     ends_at: string | null;
   } | null;
+  next_billed_at?: string | null;
   canceled_at?: string | null;
   scheduled_change: {
     action: string;
@@ -316,6 +317,7 @@ function parsePaddleSubscription(raw: unknown): PaddleSubscription {
           ends_at: trimOrNull(periodRaw.ends_at),
         }
       : null,
+    next_billed_at: trimOrNull(d.next_billed_at),
     canceled_at: trimOrNull(d.canceled_at),
     scheduled_change,
     management_urls: {

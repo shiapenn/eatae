@@ -4,7 +4,12 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
-import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
+import {
+  buildActiveScheduledChangesOrFilter,
+  executeFindDueScheduledChanges,
+  type DueQueryClientLike,
+} from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
@@ -139,6 +144,22 @@ const deps: PaymentReconcileDeps = {
     }));
   },
   getAdapter: (provider) => adapters.get(provider) ?? null,
+  getPaddleSubscriptionDates: async (providerSubscriptionId) => {
+    if (!paddleApiClient) {
+      throw new Error("paddle_api_client_unconfigured");
+    }
+    try {
+      const sub = await paddleApiClient.getSubscription(providerSubscriptionId);
+      return {
+        status: sub.status,
+        currentPeriodEnd: sub.current_billing_period?.ends_at ?? null,
+        nextBilledAt: sub.next_billed_at ?? null,
+      };
+    } catch (err) {
+      if (err instanceof PaddleNotFoundError) return null;
+      throw err;
+    }
+  },
   ingestPaymentEvent: async (params) => {
     const { data, error } = await serviceClient.rpc("ingest_payment_event", params);
     if (error) throw new Error(error.message);
@@ -153,17 +174,21 @@ const deps: PaymentReconcileDeps = {
     if (error) throw new Error(error.message);
   },
   defaultScheduledChangeWindowMinutes,
-  findDueScheduledChanges: async (isLive, cutoffIso, limit): Promise<ScheduledChangeRow[]> => {
+  findActiveScheduledChangesPage: async (
+    isLive,
+    nowIso,
+    offset,
+    pageSize
+  ): Promise<ScheduledChangeRow[]> => {
     const { data, error } = await serviceClient
       .from("subscription_scheduled_changes")
       .select(
         "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status, last_error"
       )
       .eq("livemode", isLive)
-      .in("status", ["pending", "failed"])
-      .lte("effective_at", cutoffIso)
-      .order("effective_at", { ascending: true })
-      .limit(limit);
+      .or(buildActiveScheduledChangesOrFilter(nowIso))
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => ({
       id: String(row.id),
@@ -180,6 +205,43 @@ const deps: PaymentReconcileDeps = {
       lastError: typeof row.last_error === "string" ? row.last_error : null,
     }));
   },
+  findSubscriptionPeriodEnds: async (isLive, providerSubscriptionIds) => {
+    const out = new Map<string, string | null>();
+    if (providerSubscriptionIds.length === 0) return out;
+    const { data, error } = await serviceClient
+      .from("billing_subscriptions")
+      .select("provider_subscription_id, current_period_end")
+      .eq("livemode", isLive)
+      .in("provider_subscription_id", providerSubscriptionIds);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      if (row.provider_subscription_id) {
+        out.set(
+          String(row.provider_subscription_id),
+          typeof row.current_period_end === "string" ? row.current_period_end : null
+        );
+      }
+    }
+    return out;
+  },
+  updateScheduledChangeEffectiveAtIfStatus: async (id, expectedStatus, newEffectiveAtIso) => {
+    const { data, error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .update({ effective_at: newEffectiveAtIso })
+      .eq("id", id)
+      .eq("status", expectedStatus)
+      .select("id");
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) && data.length > 0;
+  },
+  findDueScheduledChanges: (isLive, cutoffIso, limit, nowIso) =>
+    executeFindDueScheduledChanges(
+      serviceClient as unknown as DueQueryClientLike,
+      isLive,
+      cutoffIso,
+      limit,
+      nowIso ?? new Date().toISOString()
+    ),
   applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
     if (!paddleApiClient) {
       throw new Error("paddle_api_client_unconfigured");
