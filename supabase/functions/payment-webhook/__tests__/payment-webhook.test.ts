@@ -1655,6 +1655,7 @@ Deno.test(
             total: "1088",
             tax: "89",
             grand_total: "1088",
+            grand_total_tax: "89",
           },
         },
         items: [{ quantity: 1, price: { id: "pri_01m6jn1q648sj4h0r3shh82ywz" } }],

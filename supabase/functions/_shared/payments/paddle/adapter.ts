@@ -239,23 +239,26 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       if (txn.status !== "completed" && txn.status !== "paid") {
         return null;
       }
-      if (txn.total_cents === null || txn.total_cents === undefined) {
+      if (txn.grand_total_cents === null || txn.grand_total_cents === undefined) {
         throw new ValidationError(
-          `Paddle transaction '${txn.id}' is missing details.totals.total`,
-          "details.totals.total"
+          `Paddle transaction '${txn.id}' is missing or invalid details.totals.grand_total`,
+          "details.totals.grand_total"
         );
       }
-      if (
-        txn.total_cents <= 0 ||
-        (txn.tax_cents !== null && txn.tax_cents !== undefined && txn.tax_cents < 0)
-      ) {
+      if (txn.grand_total_tax_cents === null || txn.grand_total_tax_cents === undefined) {
+        throw new ValidationError(
+          `Paddle transaction '${txn.id}' is missing or invalid details.totals.grand_total_tax`,
+          "details.totals.grand_total_tax"
+        );
+      }
+      if (txn.grand_total_cents <= 0 || txn.grand_total_tax_cents < 0) {
         return null;
       }
-      const amountCents = validateIntegerCents(txn.total_cents, "details.totals.total");
-      const taxCents =
-        txn.tax_cents !== null && txn.tax_cents !== undefined
-          ? validateIntegerCents(txn.tax_cents, "details.totals.tax")
-          : null;
+      const amountCents = validateIntegerCents(txn.grand_total_cents, "details.totals.grand_total");
+      const taxCents = validateIntegerCents(
+        txn.grand_total_tax_cents,
+        "details.totals.grand_total_tax"
+      );
       const currency = validateIsoCurrency(txn.currency_code ?? "", "currency_code");
       const customData = txn.custom_data ?? {};
       const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
@@ -546,14 +549,17 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       const details = (data.details as Record<string, unknown>) ?? {};
       const totals = (details.totals as Record<string, unknown>) ?? {};
       const origin = typeof data.origin === "string" ? data.origin : "";
-      const signedTotal = parseSignedPaddleIntegerCents(totals.total, "details.totals.total");
-      const signedGrandTotal =
-        totals.grand_total !== undefined && totals.grand_total !== null
-          ? parseSignedPaddleIntegerCents(totals.grand_total, "details.totals.grand_total")
-          : null;
-      const signedTax =
-        totals.tax !== undefined && totals.tax !== null
-          ? parseSignedPaddleIntegerCents(totals.tax, "details.totals.tax")
+      const signedGrandTotal = parseSignedPaddleIntegerCents(
+        totals.grand_total,
+        "details.totals.grand_total"
+      );
+      const signedGrandTotalTax = parseSignedPaddleIntegerCents(
+        totals.grand_total_tax,
+        "details.totals.grand_total_tax"
+      );
+      const signedTotal =
+        totals.total !== undefined && totals.total !== null
+          ? parseSignedPaddleIntegerCents(totals.total, "details.totals.total")
           : null;
       const currency = validateIsoCurrency(
         typeof data.currency_code === "string" ? data.currency_code : "",
@@ -563,11 +569,11 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
       const lineIssue = classifyNonPositiveLineItems(data, details);
       const nonChargeReason =
         lineIssue ??
-        (signedTotal < 0 || (signedGrandTotal !== null && signedGrandTotal < 0)
+        (signedGrandTotal < 0 || (signedTotal !== null && signedTotal < 0)
           ? "negative_total"
-          : signedTotal === 0 || (signedGrandTotal !== null && signedGrandTotal === 0)
+          : signedGrandTotal === 0 || (signedTotal !== null && signedTotal === 0)
             ? "zero_total"
-            : signedTax !== null && signedTax < 0
+            : signedGrandTotalTax < 0
               ? "negative_tax"
               : null);
 
@@ -592,9 +598,8 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
         };
       }
 
-      const amountCents = validateIntegerCents(signedTotal, "details.totals.total");
-      const taxCents =
-        signedTax !== null ? validateIntegerCents(signedTax, "details.totals.tax") : null;
+      const amountCents = validateIntegerCents(signedGrandTotal, "details.totals.grand_total");
+      const taxCents = validateIntegerCents(signedGrandTotalTax, "details.totals.grand_total_tax");
       const subId = typeof data.subscription_id === "string" ? data.subscription_id : null;
       const menuId = optionalUuid(customData.menu_id) ?? optionalUuid(customData.menuId);
 

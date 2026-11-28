@@ -4,6 +4,7 @@ import {
   assertRejects,
   assertThrows,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import txnCompletedPartialCreditApp from "../../../../../../docs/contracts/fixtures/paddle/transaction-completed-partial-credit-app-01.json" with { type: "json" };
 import { PaddlePaymentAdapter } from "../adapter.ts";
 import { computePaddleSignatureHex } from "../signature.ts";
 import { runAdapterContractSuite } from "../../core/__tests__/adapter-contract.ts";
@@ -913,7 +914,7 @@ Deno.test(
         eventId: "evt_01synthetic_px2_neg_qty",
         origin: "subscription_update",
         items: [{ price: { id: "pri_01synthetic_hc" }, quantity: -1 }],
-        totals: { total: "-999", tax: "-88", grand_total: "0" },
+        totals: { total: "-999", tax: "-88", grand_total: "0", grand_total_tax: "0" },
         expectedReason: "no_positive_line_item",
       },
       {
@@ -921,7 +922,7 @@ Deno.test(
         eventId: "evt_01synthetic_px2_zero_qty",
         origin: "subscription_update",
         items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 0 }],
-        totals: { total: "0", tax: "0", grand_total: "0" },
+        totals: { total: "0", tax: "0", grand_total: "0", grand_total_tax: "0" },
         expectedReason: "zero_quantity_line_item",
       },
       {
@@ -932,7 +933,7 @@ Deno.test(
           { price: { id: "pri_01synthetic_ph" }, quantity: 1 },
           { price: { id: "pri_01synthetic_hc" }, quantity: -1 },
         ],
-        totals: { total: "0", tax: "0", grand_total: "0" },
+        totals: { total: "0", tax: "0", grand_total: "0", grand_total_tax: "0" },
         expectedReason: "zero_total",
       },
       {
@@ -940,7 +941,7 @@ Deno.test(
         eventId: "evt_01synthetic_f1b_pm_change_zero_total",
         origin: "subscription_payment_method_change",
         items: [{ price: { id: "pri_01synthetic_ph" }, quantity: 1 }],
-        totals: { total: "0", tax: "0", grand_total: "0" },
+        totals: { total: "0", tax: "0", grand_total: "0", grand_total_tax: "0" },
         expectedReason: "zero_total",
       },
       {
@@ -951,7 +952,7 @@ Deno.test(
           { price: { id: "pri_01synthetic_hc" }, quantity: 1 },
           { price: { id: "pri_01synthetic_ph" }, quantity: -1 },
         ],
-        totals: { total: "-1000", tax: "-88", grand_total: "0" },
+        totals: { total: "-1000", tax: "-88", grand_total: "0", grand_total_tax: "0" },
         expectedReason: "negative_total",
       },
     ];
@@ -1001,14 +1002,21 @@ Deno.test(
         status: "completed",
         currency_code: "USD",
         items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 1 }],
-        details: { totals: { total: "not_an_integer", tax: "0" } },
+        details: {
+          totals: {
+            total: "not_an_integer",
+            tax: "0",
+            grand_total: "not_an_integer",
+            grand_total_tax: "0",
+          },
+        },
       },
     });
     const invalidHeaders = await signPaddleBody(invalidPayload);
     await assertRejects(
       () => adapter.webhook.verifyAndNormalize(invalidPayload, invalidHeaders),
       ValidationError,
-      "details.totals.total must be an integer cents value"
+      "details.totals.grand_total must be an integer cents value"
     );
   }
 );
@@ -1041,7 +1049,9 @@ Deno.test(
           status: "completed",
           currency_code: "USD",
           items: [{ price: { id: "pri_01synthetic_hc" }, quantity: 1 }],
-          details: { totals: { total: "999", tax: "88", grand_total: "999" } },
+          details: {
+            totals: { total: "999", tax: "88", grand_total: "999", grand_total_tax: "88" },
+          },
           custom_data: {
             user_id: "11111111-1111-4111-8111-111111111111",
             ...(o.isMenuPass ? { menu_id: "22222222-2222-4222-8222-222222222222" } : {}),
@@ -1053,6 +1063,165 @@ Deno.test(
       validateNormalizedPaymentEvent(evt);
       assertEquals(evt.type, o.expectedType, `origin=${o.origin}`);
       assertEquals(evt.payment?.amountCents, 999);
+      assertEquals(evt.payment?.taxCents, 88);
     }
+  }
+);
+
+Deno.test(
+  "F2 Paddle credit amounts: real partial-credit fixture yields 1101/90 on both webhook and reconcile paths; missing grand_total or grand_total_tax fails closed with ValidationError (no fallback)",
+  async () => {
+    // 1. Webhook path with real allowlisted partial-credit fixture (total 2176, credit 1075, grand_total 1101, grand_total_tax 90, 2 payments[] entries)
+    const webhookAdapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+    });
+    const rawFixture = JSON.stringify(txnCompletedPartialCreditApp);
+    const [evt] = await webhookAdapter.webhook.verifyAndNormalize(
+      rawFixture,
+      await signPaddleBody(rawFixture)
+    );
+    validateNormalizedPaymentEvent(evt);
+    assertEquals(evt.type, "payment.succeeded");
+    assertEquals(evt.payment?.amountCents, 1101);
+    assertEquals(evt.payment?.taxCents, 90);
+    assertEquals(evt.payment?.currency, "USD");
+
+    // 2. Reconcile path with the exact same real partial-credit fixture data
+    const apiClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_test",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(JSON.stringify({ data: txnCompletedPartialCreditApp.data }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    });
+    const reconcileAdapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient,
+    });
+    const payment = await reconcileAdapter.reconcile!.getPayment(
+      txnCompletedPartialCreditApp.data.id
+    );
+    assertEquals(payment?.amountCents, 1101);
+    assertEquals(payment?.taxCents, 90);
+    assertEquals(payment?.currency, "USD");
+
+    // 3. Missing grand_total or grand_total_tax NEVER falls back to total/tax (throws ValidationError on both paths)
+    for (const missingCase of [
+      {
+        label: "missing grand_total",
+        totals: { total: "2176", tax: "177", grand_total_tax: "90" },
+        field: "details.totals.grand_total",
+      },
+      {
+        label: "missing grand_total_tax",
+        totals: { total: "2176", tax: "177", grand_total: "1101" },
+        field: "details.totals.grand_total_tax",
+      },
+    ]) {
+      const badWebhookRaw = JSON.stringify({
+        ...txnCompletedPartialCreditApp,
+        event_id: `evt_bad_${missingCase.label.replace(/\s+/g, "_")}`,
+        data: {
+          ...txnCompletedPartialCreditApp.data,
+          details: {
+            ...txnCompletedPartialCreditApp.data.details,
+            totals: missingCase.totals,
+          },
+        },
+      });
+      const badHeaders = await signPaddleBody(badWebhookRaw);
+      await assertRejects(
+        () => webhookAdapter.webhook.verifyAndNormalize(badWebhookRaw, badHeaders),
+        ValidationError,
+        missingCase.field
+      );
+
+      const badApiClient = createPaddleApiClient({
+        apiKey: "pdl_sdbx_test",
+        livemode: false,
+        fetchFn: async () =>
+          new Response(
+            JSON.stringify({
+              data: {
+                ...txnCompletedPartialCreditApp.data,
+                details: {
+                  ...txnCompletedPartialCreditApp.data.details,
+                  totals: missingCase.totals,
+                },
+              },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          ),
+      });
+      const badReconcileAdapter = new PaddlePaymentAdapter({
+        webhookSecret: TEST_WEBHOOK_SECRET,
+        livemode: false,
+        apiClient: badApiClient,
+      });
+      await assertRejects(
+        () => badReconcileAdapter.reconcile!.getPayment(txnCompletedPartialCreditApp.data.id),
+        ValidationError,
+        missingCase.field
+      );
+    }
+
+    // 4. Full-credit renewal (grand_total=0) keeps current behaviour: unknown in webhook, null in reconcile
+    const fullCreditRaw = JSON.stringify({
+      ...txnCompletedPartialCreditApp,
+      event_id: "evt_full_credit_unverified",
+      data: {
+        ...txnCompletedPartialCreditApp.data,
+        details: {
+          ...txnCompletedPartialCreditApp.data.details,
+          totals: {
+            ...txnCompletedPartialCreditApp.data.details.totals,
+            credit: "2176",
+            grand_total: "0",
+            grand_total_tax: "0",
+          },
+        },
+      },
+    });
+    const [fullCreditEvt] = await webhookAdapter.webhook.verifyAndNormalize(
+      fullCreditRaw,
+      await signPaddleBody(fullCreditRaw)
+    );
+    assertEquals(fullCreditEvt.type, "unknown");
+
+    const fullCreditClient = createPaddleApiClient({
+      apiKey: "pdl_sdbx_test",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              ...txnCompletedPartialCreditApp.data,
+              details: {
+                ...txnCompletedPartialCreditApp.data.details,
+                totals: {
+                  ...txnCompletedPartialCreditApp.data.details.totals,
+                  credit: "2176",
+                  grand_total: "0",
+                  grand_total_tax: "0",
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        ),
+    });
+    const fullCreditReconcileAdapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_WEBHOOK_SECRET,
+      livemode: false,
+      apiClient: fullCreditClient,
+    });
+    assertEquals(
+      await fullCreditReconcileAdapter.reconcile!.getPayment(txnCompletedPartialCreditApp.data.id),
+      null
+    );
   }
 );
