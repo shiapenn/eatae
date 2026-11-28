@@ -496,7 +496,9 @@ export default function AccountBilling() {
                 </Button>
               }
             >
-              {t.billing.pastDueBody}
+              {stripeStatus?.provider === "paddle"
+                ? t.billing.pastDueBodyPaddle
+                : t.billing.pastDueBody}
             </Notification>
           )}
 

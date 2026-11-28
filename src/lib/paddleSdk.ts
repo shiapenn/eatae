@@ -41,6 +41,7 @@ export interface PaddleGlobal {
   }) => void;
   Checkout: {
     open: (options: { transactionId: string }) => void;
+    close?: () => void;
   };
 }
 

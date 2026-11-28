@@ -42,6 +42,8 @@ interface AuthModalProps {
   onAuthenticated?: (user: User) => void;
   /** Enhanced context from silent triggers for better messaging */
   enhancedContext?: EnhancedAuthContext;
+  /** Optional OAuth redirect URI override (e.g., to preserve /checkout/return query params). */
+  redirectUri?: string;
 }
 
 export function AuthModal({
@@ -50,12 +52,14 @@ export function AuthModal({
   defaultMode = "signup",
   onAuthenticated: _onAuthenticated,
   enhancedContext,
+  redirectUri,
 }: AuthModalProps) {
   const { t } = useLanguage();
   const form = useAuthForm({
     open,
     defaultMode,
     onClose: () => onOpenChange(false),
+    redirectUri,
   });
   const {
     mode,
