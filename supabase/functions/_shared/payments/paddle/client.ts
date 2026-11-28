@@ -690,10 +690,20 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
           ? general.overview.trim()
           : null;
       let updatePaymentMethodUrl: string | null = null;
+      const requestedIds =
+        subscriptionIds && subscriptionIds.length > 0
+          ? new Set(subscriptionIds.map((id) => id.trim()).filter(Boolean))
+          : null;
       if (Array.isArray(urls?.subscriptions)) {
         for (const item of urls.subscriptions) {
           if (item && typeof item === "object" && !Array.isArray(item)) {
             const rec = item as Record<string, unknown>;
+            if (requestedIds) {
+              const recId = typeof rec.id === "string" ? rec.id.trim() : "";
+              if (!recId || !requestedIds.has(recId)) {
+                continue;
+              }
+            }
             if (
               typeof rec.update_subscription_payment_method === "string" &&
               rec.update_subscription_payment_method.trim().length > 0

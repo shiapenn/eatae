@@ -936,6 +936,14 @@ Deno.test(
         expectedReason: "zero_total",
       },
       {
+        label: "SYNTHETIC zero total (F1b(2): active subscription_payment_method_change)",
+        eventId: "evt_01synthetic_f1b_pm_change_zero_total",
+        origin: "subscription_payment_method_change",
+        items: [{ price: { id: "pri_01synthetic_ph" }, quantity: 1 }],
+        totals: { total: "0", tax: "0", grand_total: "0" },
+        expectedReason: "zero_total",
+      },
+      {
         label: "SYNTHETIC credit-only (negative net total with positive and negative lines)",
         eventId: "evt_01synthetic_px2_credit_only",
         origin: "subscription_update",
