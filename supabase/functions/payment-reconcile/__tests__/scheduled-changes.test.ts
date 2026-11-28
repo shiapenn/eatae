@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import type { PaymentAdapter } from "../../_shared/payments/core/types.ts";
+import { createPaddleApiClient } from "../../_shared/payments/paddle/client.ts";
 import {
   handlePaymentReconcile,
   type PaymentReconcileDeps,
@@ -828,5 +829,131 @@ Deno.test(
         { id: `sc_past_${caseSpec.status ?? "missing"}`, err: caseSpec.expectedErr },
       ]);
     }
+  }
+);
+
+Deno.test(
+  "F1e(E): Paddle client parses next_billed_at; lock guard uses earliest date; before/after detects next_billed_at-only and ends_at-only moves; moved-later uses next_billed_at fallback ends_at",
+  async () => {
+    // 1. Paddle client parses next_billed_at from GET /subscriptions/{id}
+    const client = createPaddleApiClient({
+      apiKey: "pdl_sdbx_test_key",
+      livemode: false,
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "sub_01e",
+              status: "active",
+              customer_id: "ctm_01",
+              next_billed_at: "2026-12-10T11:10:00Z",
+              current_billing_period: {
+                starts_at: "2026-11-10T11:30:00Z",
+                ends_at: "2026-12-10T11:30:00Z",
+              },
+              items: [{ price: { id: "pri_pro" } }],
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        ),
+    });
+    const parsedSub = await client.getSubscription("sub_01e");
+    assertEquals(parsedSub.next_billed_at, "2026-12-10T11:10:00Z");
+    assertEquals(parsedSub.current_billing_period?.ends_at, "2026-12-10T11:30:00Z");
+
+    const fixedNow = new Date("2026-12-10T10:00:00Z");
+    const makeRow = (id: string, effectiveAt: string): ScheduledChangeRow => ({
+      id,
+      userId: "u1",
+      provider: "paddle",
+      livemode: false,
+      providerSubscriptionId: "sub_01e",
+      fromPriceId: "pri_pro",
+      toPriceId: "pri_home",
+      toTier: "home_chef",
+      toCycle: "monthly",
+      effectiveAt,
+      status: "pending",
+      lastError: null,
+    });
+
+    // 2. Lock-window guard uses EARLIEST non-null: next_billed_at is 25m away, ends_at is 90m away -> lock window!
+    const lockFailed: Array<{ id: string; err: string }> = [];
+    const resLockNext = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          nextBilledAt: "2026-12-10T10:25:00Z",
+          currentPeriodEnd: "2026-12-10T11:30:00Z",
+        }),
+        findDueScheduledChanges: async () => [makeRow("sc_lock_next", "2026-12-10T11:30:00Z")],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_patch_inside_lock");
+        },
+        markScheduledChangeFailed: async (id, err) => {
+          lockFailed.push({ id, err });
+        },
+      })
+    );
+    const bodyLockNext = await resLockNext.json();
+    assertEquals(bodyLockNext.lockWindowFailedChanges, 1);
+    assertEquals(bodyLockNext.errors, 1);
+    assertEquals(lockFailed, [{ id: "sc_lock_next", err: "inside_paddle_lock_window" }]);
+
+    // 3. next_billed_at-only move (> 60s) while current_billing_period.ends_at stays identical -> billing_date_moved + errors=1
+    let callIdx = 0;
+    const appliedNextMoved: Array<{ id: string; lastError?: string | null }> = [];
+    const resNextOnlyMove = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getPaddleSubscriptionDates: async () => {
+          callIdx += 1;
+          return {
+            status: "active",
+            nextBilledAt: callIdx === 1 ? "2026-12-10T11:00:00Z" : "2026-12-10T11:02:00Z", // +120s
+            currentPeriodEnd: "2026-12-10T11:00:00Z", // unchanged
+          };
+        },
+        findDueScheduledChanges: async () => [makeRow("sc_next_only_move", "2026-12-10T11:00:00Z")],
+        applyScheduledPaddleDowngrade: async (_subId, toPriceId) => ({ priceId: toPriceId }),
+        markScheduledChangeApplied: async (id, _at, lastError) => {
+          appliedNextMoved.push({ id, lastError });
+        },
+      })
+    );
+    const bodyNextOnly = await resNextOnlyMove.json();
+    assertEquals(bodyNextOnly.appliedScheduledChanges, 1);
+    assertEquals(bodyNextOnly.billingDateMovedChanges, 1);
+    assertEquals(bodyNextOnly.errors, 1);
+    assertEquals(appliedNextMoved, [{ id: "sc_next_only_move", lastError: "billing_date_moved" }]);
+
+    // 4. "Moved later" recompute uses next_billed_at (not ends_at) when both moved later
+    const recomputed: Array<{ id: string; effectiveAt: string }> = [];
+    const resMovedLater = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          nextBilledAt: "2026-12-20T10:00:00Z",
+          currentPeriodEnd: "2026-12-21T10:00:00Z",
+        }),
+        findDueScheduledChanges: async () => [makeRow("sc_recompute_next", "2026-12-10T11:00:00Z")],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_patch_when_deferred");
+        },
+        recomputeScheduledChangeEffectiveAt: async (id, eff) => {
+          recomputed.push({ id, effectiveAt: eff });
+        },
+      })
+    );
+    const bodyMovedLater = await resMovedLater.json();
+    assertEquals(bodyMovedLater.deferredScheduledChanges, 1);
+    assertEquals(recomputed, [
+      { id: "sc_recompute_next", effectiveAt: "2026-12-20T10:00:00.000Z" },
+    ]);
   }
 );

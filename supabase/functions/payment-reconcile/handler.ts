@@ -52,6 +52,12 @@ export interface ReconcileSubscriptionRow {
   currentPeriodEnd: string | null;
 }
 
+export interface PaddleSubscriptionBillingDates {
+  status: string;
+  currentPeriodEnd: string | null;
+  nextBilledAt: string | null;
+}
+
 export interface PaymentReconcileDeps {
   livemode: boolean;
   authorize: (req: Request) => Promise<boolean> | boolean;
@@ -61,6 +67,9 @@ export interface PaymentReconcileDeps {
     limit: number
   ) => Promise<ReconcileSubscriptionRow[]>;
   getAdapter: (provider: string) => PaymentAdapter | null;
+  getPaddleSubscriptionDates?: (
+    providerSubscriptionId: string
+  ) => Promise<PaddleSubscriptionBillingDates | null>;
   ingestPaymentEvent: (
     params: IngestPaymentEventParams
   ) => Promise<{ eventId: string; duplicate: boolean }>;
@@ -314,11 +323,31 @@ export async function handlePaymentReconcile(
       }
       checkedScheduledChanges += 1;
       try {
-        const adapter = deps.getAdapter("paddle");
-        if (!adapter?.reconcile) {
-          throw new Error("paddle_reconcile_adapter_unavailable");
-        }
-        const remote = await adapter.reconcile.getSubscription(change.providerSubscriptionId);
+        const fetchPaddleDates = async (): Promise<PaddleSubscriptionBillingDates | null> => {
+          if (deps.getPaddleSubscriptionDates) {
+            return await deps.getPaddleSubscriptionDates(change.providerSubscriptionId);
+          }
+          const adapter = deps.getAdapter("paddle");
+          if (!adapter?.reconcile) {
+            throw new Error("paddle_reconcile_adapter_unavailable");
+          }
+          const sub = await adapter.reconcile.getSubscription(change.providerSubscriptionId);
+          if (!sub) return null;
+          return {
+            status: sub.status ?? "active",
+            currentPeriodEnd: sub.currentPeriodEnd ?? null,
+            nextBilledAt: null,
+          };
+        };
+
+        const earliestFiniteMs = (a: number, b: number): number => {
+          if (Number.isFinite(a) && Number.isFinite(b)) return Math.min(a, b);
+          if (Number.isFinite(a)) return a;
+          if (Number.isFinite(b)) return b;
+          return NaN;
+        };
+
+        const remote = await fetchPaddleDates();
         if (remote?.status === "canceled") {
           await deps.markScheduledChangeCanceled?.(change.id);
           canceledScheduledChanges += 1;
@@ -349,13 +378,19 @@ export async function handlePaymentReconcile(
           });
           continue;
         }
-        const remoteEndIso = normalizeIsoTimestamp(remote.currentPeriodEnd);
-        const remoteEndMs = remoteEndIso ? Date.parse(remoteEndIso) : NaN;
+        const remotePeriodEndIso = normalizeIsoTimestamp(remote.currentPeriodEnd);
+        const remoteNextBilledIso = normalizeIsoTimestamp(remote.nextBilledAt);
+        const remotePeriodEndMs = remotePeriodEndIso ? Date.parse(remotePeriodEndIso) : NaN;
+        const remoteNextBilledMs = remoteNextBilledIso ? Date.parse(remoteNextBilledIso) : NaN;
+        const earliestRemoteMs = earliestFiniteMs(remoteNextBilledMs, remotePeriodEndMs);
+
+        // F1e(E)/(A): Only treat as moved later when the earliest non-null remote date moved > 60s
+        // past effective_at; recompute using next_billed_at falling back to current_billing_period.ends_at.
+        // If the recomputed date is still inside the execution window, evaluate in this same run.
         if (
-          remoteEndIso &&
-          Number.isFinite(remoteEndMs) &&
+          Number.isFinite(earliestRemoteMs) &&
           Number.isFinite(effectiveMs) &&
-          remoteEndMs > effectiveMs + 60_000
+          earliestRemoteMs > effectiveMs + 60_000
         ) {
           if (effectiveMs <= nowMs) {
             // W2(a): effective_at already passed and renewal already happened -> fail loudly, never silently defer.
@@ -368,14 +403,19 @@ export async function handlePaymentReconcile(
             });
             continue;
           }
-          // Billing date was moved ahead while effective_at is still in the future -> recompute and defer.
-          await deps.recomputeScheduledChangeEffectiveAt?.(change.id, remoteEndIso);
-          if (remoteEndMs > nowMs + windowMinutes * 60 * 1000) {
+          const recomputeIso = remoteNextBilledIso ?? remotePeriodEndIso;
+          const recomputeMs = recomputeIso ? Date.parse(recomputeIso) : NaN;
+          if (recomputeIso) {
+            await deps.recomputeScheduledChangeEffectiveAt?.(change.id, recomputeIso);
+          }
+          if (Number.isFinite(recomputeMs) && recomputeMs > nowMs + windowMinutes * 60 * 1000) {
             deferredScheduledChanges += 1;
             continue;
           }
         }
-        const renewalMs = Number.isFinite(remoteEndMs) ? remoteEndMs : effectiveMs;
+
+        // F1e(E): Lock-window guard uses the EARLIEST non-null of next_billed_at and current_billing_period.ends_at.
+        const renewalMs = Number.isFinite(earliestRemoteMs) ? earliestRemoteMs : effectiveMs;
         if (
           Number.isFinite(renewalMs) &&
           renewalMs - nowMs < PADDLE_LOCK_WINDOW_MINUTES * 60 * 1000
@@ -391,7 +431,9 @@ export async function handlePaymentReconcile(
           });
           continue;
         }
-        const beforeDateIso = remoteEndIso;
+
+        const beforeNextBilledIso = remoteNextBilledIso;
+        const beforePeriodEndIso = remotePeriodEndIso;
         const updated = await deps.applyScheduledPaddleDowngrade(
           change.providerSubscriptionId,
           change.toPriceId
@@ -399,20 +441,39 @@ export async function handlePaymentReconcile(
         if (updated.priceId && updated.priceId !== change.toPriceId) {
           throw new Error(`paddle_price_mismatch:${updated.priceId}`);
         }
-        // F1a(3): re-read subscription after PATCH to verify next_billed_at did not move > 60s.
-        let afterDateIso: string | null = null;
+
+        // F1a(3) / F1e(E): re-read subscription after PATCH and compare BOTH next_billed_at and
+        // current_billing_period.ends_at; a move > 60s in either marks billing_date_moved with errors += 1.
+        let afterNextBilledIso: string | null = null;
+        let afterPeriodEndIso: string | null = null;
         let rereadFailed = false;
         try {
-          const afterRemote = await adapter.reconcile.getSubscription(
-            change.providerSubscriptionId
-          );
-          afterDateIso = afterRemote ? normalizeIsoTimestamp(afterRemote.currentPeriodEnd) : null;
+          const afterRemote = await fetchPaddleDates();
+          afterNextBilledIso = afterRemote ? normalizeIsoTimestamp(afterRemote.nextBilledAt) : null;
+          afterPeriodEndIso = afterRemote
+            ? normalizeIsoTimestamp(afterRemote.currentPeriodEnd)
+            : null;
         } catch {
           rereadFailed = true;
         }
-        const beforeMs = beforeDateIso ? Date.parse(beforeDateIso) : NaN;
-        const afterMs = afterDateIso ? Date.parse(afterDateIso) : NaN;
-        if (rereadFailed || !Number.isFinite(beforeMs) || !Number.isFinite(afterMs)) {
+
+        const beforeNextMs = beforeNextBilledIso ? Date.parse(beforeNextBilledIso) : NaN;
+        const afterNextMs = afterNextBilledIso ? Date.parse(afterNextBilledIso) : NaN;
+        const beforeEndMs = beforePeriodEndIso ? Date.parse(beforePeriodEndIso) : NaN;
+        const afterEndMs = afterPeriodEndIso ? Date.parse(afterPeriodEndIso) : NaN;
+
+        const hasBeforeAny = Number.isFinite(beforeNextMs) || Number.isFinite(beforeEndMs);
+        const hasAfterAny = Number.isFinite(afterNextMs) || Number.isFinite(afterEndMs);
+        const missingExpectedNext = Number.isFinite(beforeNextMs) && !Number.isFinite(afterNextMs);
+        const missingExpectedEnd = Number.isFinite(beforeEndMs) && !Number.isFinite(afterEndMs);
+
+        if (
+          rereadFailed ||
+          !hasBeforeAny ||
+          !hasAfterAny ||
+          missingExpectedNext ||
+          missingExpectedEnd
+        ) {
           await deps.markScheduledChangeApplied?.(change.id, nowIso, "next_billed_at_unverified");
           appliedScheduledChanges += 1;
           unverifiedBillingDateChanges += 1;
@@ -421,18 +482,30 @@ export async function handlePaymentReconcile(
             changeId: change.id,
             lastError: "next_billed_at_unverified",
           });
-        } else if (Math.abs(afterMs - beforeMs) > 60_000) {
-          await deps.markScheduledChangeApplied?.(change.id, nowIso, "billing_date_moved");
-          appliedScheduledChanges += 1;
-          billingDateMovedChanges += 1;
-          errors += 1;
-          deps.logger?.error?.("scheduled_change_billing_date_moved", {
-            changeId: change.id,
-            lastError: "billing_date_moved",
-          });
         } else {
-          await deps.markScheduledChangeApplied?.(change.id, nowIso, null);
-          appliedScheduledChanges += 1;
+          const nextMoved =
+            Number.isFinite(beforeNextMs) &&
+            Number.isFinite(afterNextMs) &&
+            Math.abs(afterNextMs - beforeNextMs) > 60_000;
+          const endMoved =
+            Number.isFinite(beforeEndMs) &&
+            Number.isFinite(afterEndMs) &&
+            Math.abs(afterEndMs - beforeEndMs) > 60_000;
+          if (nextMoved || endMoved) {
+            await deps.markScheduledChangeApplied?.(change.id, nowIso, "billing_date_moved");
+            appliedScheduledChanges += 1;
+            billingDateMovedChanges += 1;
+            errors += 1;
+            deps.logger?.error?.("scheduled_change_billing_date_moved", {
+              changeId: change.id,
+              lastError: "billing_date_moved",
+              nextMoved,
+              endMoved,
+            });
+          } else {
+            await deps.markScheduledChangeApplied?.(change.id, nowIso, null);
+            appliedScheduledChanges += 1;
+          }
         }
       } catch (err) {
         errors += 1;

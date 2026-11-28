@@ -4,7 +4,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
-import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
@@ -206,6 +206,22 @@ function createRuntimeDeps(): PaymentReconcileDeps {
       }));
     },
     getAdapter: (provider) => adapters.get(provider) ?? null,
+    getPaddleSubscriptionDates: async (providerSubscriptionId) => {
+      if (!paddleApiClient) {
+        throw new Error("paddle_api_client_unconfigured");
+      }
+      try {
+        const sub = await paddleApiClient.getSubscription(providerSubscriptionId);
+        return {
+          status: sub.status,
+          currentPeriodEnd: sub.current_billing_period?.ends_at ?? null,
+          nextBilledAt: sub.next_billed_at ?? null,
+        };
+      } catch (err) {
+        if (err instanceof PaddleNotFoundError) return null;
+        throw err;
+      }
+    },
     ingestPaymentEvent: async (params) => {
       const { data, error } = await serviceClient.rpc("ingest_payment_event", params);
       if (error) throw new Error(error.message);
