@@ -5,6 +5,11 @@ import {
   type PaymentReconcileDeps,
   type ScheduledChangeRow,
 } from "../handler.ts";
+import {
+  buildActiveScheduledChangesOrFilter,
+  executeFindDueScheduledChanges,
+  type DueQueryClientLike,
+} from "../index.ts";
 
 function makePaddleAdapter(remote: {
   status: "active" | "past_due" | "paused" | "canceled";
@@ -539,5 +544,289 @@ Deno.test(
     assertEquals(appliedMissingDate, [
       { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
     ]);
+  }
+);
+
+/**
+ * Evaluates a PostgREST `.or(...)` filter string with real SQL NULL semantics
+ * (`neq` on NULL evaluates to UNKNOWN/false, so `is.null` must be explicit).
+ */
+function evalPostgrestOrFilter(row: Record<string, unknown>, filter: string): boolean {
+  const topTerms: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of filter) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      topTerms.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) topTerms.push(cur.trim());
+
+  const evalAtom = (atom: string): boolean => {
+    const firstDot = atom.indexOf(".");
+    const secondDot = atom.indexOf(".", firstDot + 1);
+    const col = atom.slice(0, firstDot);
+    const op = atom.slice(firstDot + 1, secondDot);
+    const val = atom.slice(secondDot + 1);
+    const cell = row[col];
+    if (op === "is" && val === "null") return cell === null || cell === undefined;
+    if (cell === null || cell === undefined) return false; // SQL NULL semantics
+    if (op === "eq") return String(cell) === val;
+    if (op === "neq") return String(cell) !== val;
+    if (op === "gt") return Date.parse(String(cell)) > Date.parse(val);
+    throw new Error(`Unsupported test PostgREST op: ${atom}`);
+  };
+
+  return topTerms.some((term) => {
+    if (term.startsWith("and(") && term.endsWith(")")) {
+      const inner = term.slice(4, -1).split(",");
+      return inner.every((a) => evalAtom(a.trim()));
+    }
+    return evalAtom(term);
+  });
+}
+
+function makeInMemoryDueClient(rows: Array<Record<string, unknown>>): {
+  client: DueQueryClientLike;
+  capturedOrFilters: string[];
+} {
+  const capturedOrFilters: string[] = [];
+  const client: DueQueryClientLike = {
+    from: (table: string) => {
+      assertEquals(table, "subscription_scheduled_changes");
+      return {
+        select: () => ({
+          eq: (col, val) => ({
+            or: (filter) => {
+              capturedOrFilters.push(filter);
+              return {
+                lte: (lteCol, lteVal) => ({
+                  order: (ordCol, opts) => ({
+                    limit: async (lim) => {
+                      const filtered = rows
+                        .filter((r) => r[col] === val)
+                        .filter((r) => evalPostgrestOrFilter(r, filter))
+                        .filter((r) => Date.parse(String(r[lteCol])) <= Date.parse(lteVal))
+                        .sort((a, b) => {
+                          const d = Date.parse(String(a[ordCol])) - Date.parse(String(b[ordCol]));
+                          return opts.ascending ? d : -d;
+                        })
+                        .slice(0, lim);
+                      return { data: filtered, error: null };
+                    },
+                  }),
+                }),
+              };
+            },
+          }),
+        }),
+      };
+    },
+  };
+  return { client, capturedOrFilters };
+}
+
+Deno.test(
+  "F1e(D): real index.ts due query prevents starvation (limit=2, 2 old failed + 1 due pending), handles NULL last_error explicitly, and past-effective held rows become terminal",
+  async () => {
+    const fixedNow = new Date("2026-12-10T10:00:00Z");
+    const nowIso = fixedNow.toISOString();
+
+    const dbRows: Array<Record<string, unknown>> = [
+      {
+        id: "old-lock-window-1",
+        user_id: "u1",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_old_1",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-10T10:15:00Z", // future, but inside_paddle_lock_window -> excluded
+        status: "failed",
+        last_error: "inside_paddle_lock_window",
+      },
+      {
+        id: "old-past-failed-2",
+        user_id: "u2",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_old_2",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-01T10:00:00Z", // past effective_at -> excluded
+        status: "failed",
+        last_error: "missed_window",
+      },
+      {
+        id: "due-pending-3",
+        user_id: "u3",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_due_3",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-10T11:30:00Z", // due within 120m -> MUST be processed
+        status: "pending",
+        last_error: null,
+      },
+    ];
+
+    const { client, capturedOrFilters } = makeInMemoryDueClient(dbRows);
+    const appliedIds: string[] = [];
+
+    const res = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", {
+        method: "POST",
+        body: JSON.stringify({ limit: 2 }),
+      }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-12-10T11:30:00Z" }),
+        findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
+          executeFindDueScheduledChanges(client, isLive, cutoffIso, lim, nowArg ?? nowIso),
+        applyScheduledPaddleDowngrade: async (_subId, toPriceId) => ({ priceId: toPriceId }),
+        markScheduledChangeApplied: async (id) => {
+          appliedIds.push(id);
+        },
+      })
+    );
+
+    const body = await res.json();
+    assertEquals(res.status, 200);
+    assertEquals(body.appliedScheduledChanges, 1);
+    assertEquals(appliedIds, ["due-pending-3"]);
+    assertEquals(capturedOrFilters, [buildActiveScheduledChangesOrFilter(nowIso)]);
+
+    // NULL last_error on retryable future failed row MUST be returned by the real index.ts query
+    const { client: nullClient } = makeInMemoryDueClient([
+      {
+        id: "failed-null-err-future",
+        user_id: "u4",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_null_4",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-10T11:15:00Z",
+        status: "failed",
+        last_error: null,
+      },
+      {
+        id: "failed-transient-future",
+        user_id: "u5",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_trans_5",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-10T11:20:00Z",
+        status: "failed",
+        last_error: "paddle_503",
+      },
+      {
+        id: "failed-lock-window-future",
+        user_id: "u6",
+        provider: "paddle",
+        livemode: false,
+        provider_subscription_id: "sub_lock_6",
+        from_price_id: "pri_pro",
+        to_price_id: "pri_home",
+        to_tier: "home_chef",
+        to_cycle: "monthly",
+        effective_at: "2026-12-10T11:25:00Z",
+        status: "failed",
+        last_error: "inside_paddle_lock_window",
+      },
+    ]);
+    const retryable = await executeFindDueScheduledChanges(
+      nullClient,
+      false,
+      "2026-12-10T12:00:00Z",
+      10,
+      nowIso
+    );
+    assertEquals(
+      retryable.map((r) => r.id),
+      ["failed-null-err-future", "failed-transient-future"]
+    );
+
+    // Pending row past effective_at while past_due / paused / missing becomes terminal failed
+    for (const caseSpec of [
+      { status: "past_due" as const, expectedErr: "subscription_past_due_past_effective" },
+      { status: "paused" as const, expectedErr: "subscription_paused_past_effective" },
+      { status: null, expectedErr: "subscription_not_found_past_effective" },
+    ]) {
+      const terminalFailed: Array<{ id: string; err: string }> = [];
+      const resTerm = await handlePaymentReconcile(
+        new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+        baseDeps({
+          now: () => fixedNow,
+          getAdapter: () =>
+            ({
+              provider: "paddle",
+              capabilities: new Set(["reconcile"]),
+              reconcile: {
+                getPayment: async () => null,
+                getSubscription: async () =>
+                  caseSpec.status
+                    ? {
+                        providerSubscriptionId: "sub_past_due_old",
+                        providerCustomerId: "ctm_1",
+                        providerPriceId: "pri_pro",
+                        status: caseSpec.status,
+                        currentPeriodEnd: "2026-12-10T09:00:00Z",
+                        cancelAtPeriodEnd: false,
+                      }
+                    : null,
+              },
+            }) as PaymentAdapter,
+          findDueScheduledChanges: async () => [
+            {
+              id: `sc_past_${caseSpec.status ?? "missing"}`,
+              userId: "u7",
+              provider: "paddle",
+              livemode: false,
+              providerSubscriptionId: "sub_past_due_old",
+              fromPriceId: "pri_pro",
+              toPriceId: "pri_home",
+              toTier: "home_chef",
+              toCycle: "monthly",
+              effectiveAt: "2026-12-10T09:00:00Z", // 1 hour in the past
+              status: "pending",
+              lastError: null,
+            },
+          ],
+          applyScheduledPaddleDowngrade: async () => {
+            throw new Error("must_not_patch");
+          },
+          markScheduledChangeFailed: async (id, err) => {
+            terminalFailed.push({ id, err });
+          },
+        })
+      );
+      const bodyTerm = await resTerm.json();
+      assertEquals(bodyTerm.failedScheduledChanges, 1);
+      assertEquals(bodyTerm.heldScheduledChanges, 0);
+      assertEquals(bodyTerm.errors, 1);
+      assertEquals(terminalFailed, [
+        { id: `sc_past_${caseSpec.status ?? "missing"}`, err: caseSpec.expectedErr },
+      ]);
+    }
   }
 );

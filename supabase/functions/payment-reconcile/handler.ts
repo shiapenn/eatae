@@ -69,7 +69,8 @@ export interface PaymentReconcileDeps {
   findDueScheduledChanges?: (
     livemode: boolean,
     cutoffIso: string,
-    limit: number
+    limit: number,
+    nowIso?: string
   ) => Promise<ScheduledChangeRow[]>;
   applyScheduledPaddleDowngrade?: (
     providerSubscriptionId: string,
@@ -288,16 +289,27 @@ export async function handlePaymentReconcile(
   // 3. Execute due scheduled Paddle downgrades (P3-WP06)
   if (deps.findDueScheduledChanges && deps.applyScheduledPaddleDowngrade) {
     const cutoffIso = new Date(nowMs + windowMinutes * 60 * 1000).toISOString();
-    const dueChanges = await deps.findDueScheduledChanges(deps.livemode, cutoffIso, limit);
+    const dueChanges = await deps.findDueScheduledChanges(deps.livemode, cutoffIso, limit, nowIso);
     for (const change of dueChanges) {
-      if (change.provider !== "paddle") continue;
+      const effectiveMs = Date.parse(change.effectiveAt);
       if (change.status === "failed" && change.lastError === "inside_paddle_lock_window") {
         // F1a(2): never retry a row that hit Paddle's 30-minute lock window.
         continue;
       }
-      const effectiveMs = Date.parse(change.effectiveAt);
       if (change.status === "failed" && Number.isFinite(effectiveMs) && nowMs >= effectiveMs) {
         // Past effective_at: stop auto-retrying; operator inspects failed rows query.
+        continue;
+      }
+      if (change.provider !== "paddle") {
+        if (Number.isFinite(effectiveMs) && nowMs >= effectiveMs) {
+          errors += 1;
+          failedScheduledChanges += 1;
+          await deps.markScheduledChangeFailed?.(change.id, "unsupported_provider");
+          deps.logger?.error?.("scheduled_change_unsupported_provider", {
+            changeId: change.id,
+            provider: change.provider,
+          });
+        }
         continue;
       }
       checkedScheduledChanges += 1;
@@ -317,6 +329,19 @@ export async function handlePaymentReconcile(
           continue;
         }
         if (!remote || remote.status === "past_due" || remote.status === "paused") {
+          if (Number.isFinite(effectiveMs) && nowMs >= effectiveMs) {
+            const reason = !remote
+              ? "subscription_not_found_past_effective"
+              : `subscription_${remote.status}_past_effective`;
+            errors += 1;
+            failedScheduledChanges += 1;
+            await deps.markScheduledChangeFailed?.(change.id, reason);
+            deps.logger?.error?.("scheduled_change_held_past_effective", {
+              changeId: change.id,
+              lastError: reason,
+            });
+            continue;
+          }
           heldScheduledChanges += 1;
           deps.logger?.info?.("scheduled_change_held", {
             changeId: change.id,
