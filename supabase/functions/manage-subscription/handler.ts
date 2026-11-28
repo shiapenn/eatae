@@ -3,7 +3,7 @@ import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 
-export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-27-p3-wp06-v1";
+export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-28-p3-wp06-v2";
 export const PADDLE_DOWNGRADE_MIN_LEAD_MINUTES = 100;
 
 export type ManageAction =

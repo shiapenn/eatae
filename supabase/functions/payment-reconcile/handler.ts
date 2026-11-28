@@ -9,7 +9,7 @@ import type {
   PaymentProvider,
 } from "../_shared/payments/core/types.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v1";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v2";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
 export const PADDLE_LOCK_WINDOW_MINUTES = 30;
 
@@ -391,6 +391,7 @@ export async function handlePaymentReconcile(
           await deps.markScheduledChangeApplied?.(change.id, nowIso, "next_billed_at_unverified");
           appliedScheduledChanges += 1;
           unverifiedBillingDateChanges += 1;
+          errors += 1;
           deps.logger?.error?.("scheduled_change_next_billed_at_unverified", {
             changeId: change.id,
             lastError: "next_billed_at_unverified",
@@ -399,6 +400,7 @@ export async function handlePaymentReconcile(
           await deps.markScheduledChangeApplied?.(change.id, nowIso, "billing_date_moved");
           appliedScheduledChanges += 1;
           billingDateMovedChanges += 1;
+          errors += 1;
           deps.logger?.error?.("scheduled_change_billing_date_moved", {
             changeId: change.id,
             lastError: "billing_date_moved",

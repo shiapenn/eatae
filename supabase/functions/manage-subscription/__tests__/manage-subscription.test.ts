@@ -1051,7 +1051,9 @@ Deno.test(
       makeTimedU3Deps("pro_host", "monthly", tooCloseIso)
     );
     assertEquals(resTooClose.status, 409);
-    assertEquals((await resTooClose.json()).code, "downgrade_too_close_to_renewal");
+    const bodyTooClose = await resTooClose.json();
+    assertEquals(bodyTooClose.code, "downgrade_too_close_to_renewal");
+    assertEquals(bodyTooClose.version, "2026-11-28-p3-wp06-v2");
     assertEquals(patchCalls, 0);
     assertEquals(state.pending, null);
 

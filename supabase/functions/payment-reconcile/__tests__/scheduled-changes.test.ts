@@ -387,6 +387,8 @@ Deno.test(
     assertEquals(bodyExact30m.appliedScheduledChanges, 1);
     assertEquals(bodyExact30m.billingDateMovedChanges, 0);
     assertEquals(bodyExact30m.unverifiedBillingDateChanges, 0);
+    assertEquals(bodyExact30m.errors, 0);
+    assertEquals(bodyExact30m.version, "p3-wp06-v2");
     assertEquals(getSubCount2, 2);
     assertEquals(appliedExact, [{ id: "sc_exact_30m", lastError: null }]);
 
@@ -433,6 +435,8 @@ Deno.test(
     const bodyDateMoved = await resDateMoved.json();
     assertEquals(bodyDateMoved.appliedScheduledChanges, 1);
     assertEquals(bodyDateMoved.billingDateMovedChanges, 1);
+    assertEquals(bodyDateMoved.errors, 1);
+    assertEquals(bodyDateMoved.version, "p3-wp06-v2");
     assertEquals(appliedMoved, [{ id: "sc_moved_61s", lastError: "billing_date_moved" }]);
     assertEquals(
       movedLogs.some((l) => l.msg === "scheduled_change_billing_date_moved"),
@@ -482,6 +486,8 @@ Deno.test(
     const bodyRereadErr = await resRereadErr.json();
     assertEquals(bodyRereadErr.appliedScheduledChanges, 1);
     assertEquals(bodyRereadErr.unverifiedBillingDateChanges, 1);
+    assertEquals(bodyRereadErr.errors, 1);
+    assertEquals(bodyRereadErr.version, "p3-wp06-v2");
     assertEquals(appliedUnverified, [
       { id: "sc_reread_err", lastError: "next_billed_at_unverified" },
     ]);
@@ -528,6 +534,8 @@ Deno.test(
     const bodyMissingDate = await resMissingDate.json();
     assertEquals(bodyMissingDate.appliedScheduledChanges, 1);
     assertEquals(bodyMissingDate.unverifiedBillingDateChanges, 1);
+    assertEquals(bodyMissingDate.errors, 1);
+    assertEquals(bodyMissingDate.version, "p3-wp06-v2");
     assertEquals(appliedMissingDate, [
       { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
     ]);
