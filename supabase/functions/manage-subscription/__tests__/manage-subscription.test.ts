@@ -1053,7 +1053,7 @@ Deno.test(
     assertEquals(resTooClose.status, 409);
     const bodyTooClose = await resTooClose.json();
     assertEquals(bodyTooClose.code, "downgrade_too_close_to_renewal");
-    assertEquals(bodyTooClose.version, "2026-11-28-p3-wp06-v2");
+    assertEquals(bodyTooClose.version, "2026-11-28-p3-wp06-v3");
     assertEquals(patchCalls, 0);
     assertEquals(state.pending, null);
 

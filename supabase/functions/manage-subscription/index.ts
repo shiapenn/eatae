@@ -4,6 +4,10 @@ import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import {
+  executeCancelActiveScheduledChanges,
+  type CancelActiveScheduledChangesClientLike,
+} from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
@@ -106,15 +110,16 @@ const deps: ManageSubscriptionDeps = {
     };
   },
   schedulePendingChange: async (params) => {
-    // Cancel any existing pending scheduled change for this subscription before inserting the replacement.
-    const { error: cancelErr } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({ status: "canceled" })
-      .eq("provider", params.provider)
-      .eq("livemode", params.livemode)
-      .eq("provider_subscription_id", params.providerSubscriptionId)
-      .eq("status", "pending");
-    if (cancelErr) throw new Error(cancelErr.message);
+    // Cancel any existing pending or retryable failed scheduled change for this subscription
+    // before inserting the replacement, leaving terminal failed rows for monitoring.
+    await executeCancelActiveScheduledChanges(
+      serviceClient as unknown as CancelActiveScheduledChangesClientLike,
+      {
+        provider: params.provider,
+        livemode: params.livemode,
+        providerSubscriptionId: params.providerSubscriptionId,
+      }
+    );
 
     const { data, error } = await serviceClient
       .from("subscription_scheduled_changes")
@@ -135,18 +140,15 @@ const deps: ManageSubscriptionDeps = {
     if (error) throw new Error(error.message);
     return { id: String(data.id), effectiveAt: String(data.effective_at) };
   },
-  cancelPendingChange: async ({ provider, livemode: isLive, providerSubscriptionId }) => {
-    const { data, error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({ status: "canceled" })
-      .eq("provider", provider)
-      .eq("livemode", isLive)
-      .eq("provider_subscription_id", providerSubscriptionId)
-      .eq("status", "pending")
-      .select("id");
-    if (error) throw new Error(error.message);
-    return Array.isArray(data) && data.length > 0;
-  },
+  cancelPendingChange: async ({ provider, livemode: isLive, providerSubscriptionId }) =>
+    executeCancelActiveScheduledChanges(
+      serviceClient as unknown as CancelActiveScheduledChangesClientLike,
+      {
+        provider,
+        livemode: isLive,
+        providerSubscriptionId,
+      }
+    ),
   resolveCatalogPriceId: async ({ provider, livemode: isLive, tier, billingCycle }) => {
     const { data, error } = await serviceClient
       .from("catalog_prices")
