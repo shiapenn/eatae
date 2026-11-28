@@ -10,7 +10,7 @@ import {
   buildActiveScheduledChangesOrFilter,
   executeFindDueScheduledChanges,
   type DueQueryClientLike,
-} from "../index.ts";
+} from "../scheduled-changes-query.ts";
 
 function makePaddleAdapter(remote: {
   status: "active" | "past_due" | "paused" | "canceled";
