@@ -157,7 +157,7 @@ const deps: PaymentReconcileDeps = {
     const { data, error } = await serviceClient
       .from("subscription_scheduled_changes")
       .select(
-        "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status"
+        "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status, last_error"
       )
       .eq("livemode", isLive)
       .in("status", ["pending", "failed"])
@@ -177,6 +177,7 @@ const deps: PaymentReconcileDeps = {
       toCycle: String(row.to_cycle),
       effectiveAt: String(row.effective_at),
       status: row.status as "pending" | "failed",
+      lastError: typeof row.last_error === "string" ? row.last_error : null,
     }));
   },
   applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
@@ -190,10 +191,10 @@ const deps: PaymentReconcileDeps = {
     );
     return { priceId: updated.priceId ?? null };
   },
-  markScheduledChangeApplied: async (id, appliedAtIso) => {
+  markScheduledChangeApplied: async (id, appliedAtIso, lastError = null) => {
     const { error } = await serviceClient
       .from("subscription_scheduled_changes")
-      .update({ status: "applied", applied_at: appliedAtIso, last_error: null })
+      .update({ status: "applied", applied_at: appliedAtIso, last_error: lastError })
       .eq("id", id);
     if (error) throw new Error(error.message);
   },

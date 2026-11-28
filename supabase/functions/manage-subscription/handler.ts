@@ -4,6 +4,7 @@ import { PaymentError, ValidationError } from "../_shared/payments/core/errors.t
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 
 export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-27-p3-wp06-v1";
+export const PADDLE_DOWNGRADE_MIN_LEAD_MINUTES = 100;
 
 export type ManageAction =
   "cancel" | "resume" | "change_plan" | "cancel_scheduled_change" | "portal";
@@ -63,6 +64,7 @@ export interface ManageSubscriptionDeps {
     providerSubscriptionId: string;
   }) => Promise<boolean>;
   getAdapter: (provider: string, livemode: boolean) => PaymentAdapter | null;
+  now?: () => Date;
   logger?: {
     info?: (msg: string, meta?: Record<string, unknown>) => void;
     warn?: (msg: string, meta?: Record<string, unknown>) => void;
@@ -245,6 +247,14 @@ export async function handleManageSubscription(
       if (sub.provider === "paddle" && (isTierDowngrade || isIntervalDowngrade)) {
         if (!sub.currentPeriodEnd) {
           return errorJson(409, "billing_period_unavailable", corsHeaders, { action });
+        }
+        const effectiveMs = Date.parse(sub.currentPeriodEnd);
+        if (!Number.isFinite(effectiveMs)) {
+          return errorJson(409, "billing_period_unavailable", corsHeaders, { action });
+        }
+        const nowMs = (deps.now?.() ?? new Date()).getTime();
+        if (effectiveMs - nowMs < PADDLE_DOWNGRADE_MIN_LEAD_MINUTES * 60 * 1000) {
+          return errorJson(409, "downgrade_too_close_to_renewal", corsHeaders, { action });
         }
         if (!deps.schedulePendingChange) {
           return errorJson(503, "scheduled_change_unavailable", corsHeaders, { action });
