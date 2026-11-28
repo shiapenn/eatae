@@ -1024,9 +1024,97 @@ Deno.test(
     assertEquals(cancelApiCalls, 1);
     assertEquals(state.pending, null);
 
-    // U3(c): downgrade requested while renewal is ALREADY inside the 2-hour executor window
-    // (45 min away) still queues pending row (0 immediate PATCH calls) so the next reconcile run applies it
-    const nearRenewalIso = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+    // U3(c) + F1a(1): downgrade requested while renewal is inside the 120-min executor window
+    // (>= 100m lead time, e.g. 110m away) queues pending row (0 immediate PATCH calls)
+    const fixedNowMs = Date.parse("2027-01-01T10:00:00Z");
+    const makeTimedU3Deps = (
+      tier: "home_chef" | "pro_host",
+      billingCycle: "monthly" | "annual",
+      currentPeriodEnd: string
+    ) => ({
+      ...makeU3Deps(tier, billingCycle, currentPeriodEnd),
+      now: () => new Date(fixedNowMs),
+    });
+
+    // F1a(1) boundary: 99m59s (< 100m) -> 409 downgrade_too_close_to_renewal with 0 DB or Paddle writes
+    const tooCloseIso = new Date(fixedNowMs + (100 * 60 - 1) * 1000).toISOString();
+    const resTooClose = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makeTimedU3Deps("pro_host", "monthly", tooCloseIso)
+    );
+    assertEquals(resTooClose.status, 409);
+    const bodyTooClose = await resTooClose.json();
+    assertEquals(bodyTooClose.code, "downgrade_too_close_to_renewal");
+    assertEquals(bodyTooClose.version, "2026-11-28-p3-wp06-v2");
+    assertEquals(patchCalls, 0);
+    assertEquals(state.pending, null);
+
+    // F1a(1): cancel is NOT affected when < 100m remain before renewal
+    const cancelNearRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", mode: "period_end" }),
+      }),
+      makeTimedU3Deps("pro_host", "monthly", tooCloseIso)
+    );
+    assertEquals(cancelNearRes.status, 200);
+    assertEquals(cancelApiCalls, 2);
+
+    // F1a(1): Stripe downgrade is NOT affected when < 100m remain before renewal
+    let stripeChangeCalled = false;
+    const stripeNearRes = await handleManageSubscription(
+      new Request("https://edge.example/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "change_plan",
+          tier: "home_chef",
+          billing_cycle: "monthly",
+        }),
+      }),
+      makeDeps({
+        now: () => new Date(fixedNowMs),
+        findSubscriptionForUser: async () => ({
+          id: "sub-row-stripe-near",
+          userId: USER_ID,
+          provider: "stripe",
+          livemode: false,
+          providerSubscriptionId: "sub_stripe_near",
+          providerCustomerId: "cus_stripe_near",
+          tier: "home_chef",
+          billingCycle: "annual",
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: tooCloseIso,
+        }),
+        getAdapter: () => ({
+          provider: "stripe",
+          capabilities: new Set(["manage"]),
+          manage: {
+            cancel: async () => {},
+            resume: async () => {},
+            changePlan: async () => {
+              stripeChangeCalled = true;
+            },
+            managementLinks: async () => ({}),
+          },
+        }),
+      })
+    );
+    assertEquals(stripeNearRes.status, 200);
+    assertEquals(stripeChangeCalled, true);
+
+    // F1a(1) boundary: exact 100m00s (>= 100m, inside 120m executor window) -> 200 scheduled=true
+    const exactBoundaryIso = new Date(fixedNowMs + 100 * 60 * 1000).toISOString();
     const resInsideWindow = await handleManageSubscription(
       new Request("https://edge.example/manage-subscription", {
         method: "POST",
@@ -1037,14 +1125,14 @@ Deno.test(
           billing_cycle: "monthly",
         }),
       }),
-      makeU3Deps("pro_host", "monthly", nearRenewalIso)
+      makeTimedU3Deps("pro_host", "monthly", exactBoundaryIso)
     );
     assertEquals(resInsideWindow.status, 200);
     const bodyInsideWindow = await resInsideWindow.json();
     assertEquals(bodyInsideWindow.scheduled, true);
-    assertEquals(bodyInsideWindow.effective_at, nearRenewalIso);
+    assertEquals(bodyInsideWindow.effective_at, exactBoundaryIso);
     assertEquals(patchCalls, 0);
-    assertEquals(state.pending?.effectiveAt, nearRenewalIso);
+    assertEquals(state.pending?.effectiveAt, exactBoundaryIso);
 
     // U3(d): cancel (immediate) also cancels the pending scheduled downgrade
     const cancelImmediateRes = await handleManageSubscription(
@@ -1053,10 +1141,10 @@ Deno.test(
         headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
         body: JSON.stringify({ action: "cancel", mode: "immediately" }),
       }),
-      makeU3Deps("pro_host", "monthly", nearRenewalIso)
+      makeTimedU3Deps("pro_host", "monthly", exactBoundaryIso)
     );
     assertEquals(cancelImmediateRes.status, 200);
-    assertEquals(cancelApiCalls, 2);
+    assertEquals(cancelApiCalls, 3);
     assertEquals(state.pending, null);
   }
 );

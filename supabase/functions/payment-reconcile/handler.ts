@@ -9,8 +9,9 @@ import type {
   PaymentProvider,
 } from "../_shared/payments/core/types.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v1";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v2";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
+export const PADDLE_LOCK_WINDOW_MINUTES = 30;
 
 export interface ScheduledChangeRow {
   id: string;
@@ -24,6 +25,7 @@ export interface ScheduledChangeRow {
   toCycle: string;
   effectiveAt: string;
   status: "pending" | "failed";
+  lastError?: string | null;
 }
 
 export interface PendingPaymentRow {
@@ -73,7 +75,11 @@ export interface PaymentReconcileDeps {
     providerSubscriptionId: string,
     toPriceId: string
   ) => Promise<{ priceId: string | null }>;
-  markScheduledChangeApplied?: (id: string, appliedAtIso: string) => Promise<void>;
+  markScheduledChangeApplied?: (
+    id: string,
+    appliedAtIso: string,
+    lastError?: string | null
+  ) => Promise<void>;
   markScheduledChangeCanceled?: (id: string) => Promise<void>;
   markScheduledChangeFailed?: (id: string, errorSummary: string) => Promise<void>;
   recomputeScheduledChangeEffectiveAt?: (id: string, newEffectiveAtIso: string) => Promise<void>;
@@ -185,6 +191,9 @@ export async function handlePaymentReconcile(
   let heldScheduledChanges = 0;
   let deferredScheduledChanges = 0;
   let failedScheduledChanges = 0;
+  let lockWindowFailedChanges = 0;
+  let billingDateMovedChanges = 0;
+  let unverifiedBillingDateChanges = 0;
   let errors = 0;
 
   // 1. Reconcile stale pending payments
@@ -282,6 +291,10 @@ export async function handlePaymentReconcile(
     const dueChanges = await deps.findDueScheduledChanges(deps.livemode, cutoffIso, limit);
     for (const change of dueChanges) {
       if (change.provider !== "paddle") continue;
+      if (change.status === "failed" && change.lastError === "inside_paddle_lock_window") {
+        // F1a(2): never retry a row that hit Paddle's 30-minute lock window.
+        continue;
+      }
       const effectiveMs = Date.parse(change.effectiveAt);
       if (change.status === "failed" && Number.isFinite(effectiveMs) && nowMs >= effectiveMs) {
         // Past effective_at: stop auto-retrying; operator inspects failed rows query.
@@ -337,6 +350,23 @@ export async function handlePaymentReconcile(
             continue;
           }
         }
+        const renewalMs = Number.isFinite(remoteEndMs) ? remoteEndMs : effectiveMs;
+        if (
+          Number.isFinite(renewalMs) &&
+          renewalMs - nowMs < PADDLE_LOCK_WINDOW_MINUTES * 60 * 1000
+        ) {
+          // F1a(2): < 30 minutes remain before renewal -> do not PATCH; mark failed and do not retry.
+          errors += 1;
+          failedScheduledChanges += 1;
+          lockWindowFailedChanges += 1;
+          await deps.markScheduledChangeFailed?.(change.id, "inside_paddle_lock_window");
+          deps.logger?.error?.("scheduled_change_inside_paddle_lock_window", {
+            changeId: change.id,
+            lastError: "inside_paddle_lock_window",
+          });
+          continue;
+        }
+        const beforeDateIso = remoteEndIso;
         const updated = await deps.applyScheduledPaddleDowngrade(
           change.providerSubscriptionId,
           change.toPriceId
@@ -344,8 +374,41 @@ export async function handlePaymentReconcile(
         if (updated.priceId && updated.priceId !== change.toPriceId) {
           throw new Error(`paddle_price_mismatch:${updated.priceId}`);
         }
-        await deps.markScheduledChangeApplied?.(change.id, nowIso);
-        appliedScheduledChanges += 1;
+        // F1a(3): re-read subscription after PATCH to verify next_billed_at did not move > 60s.
+        let afterDateIso: string | null = null;
+        let rereadFailed = false;
+        try {
+          const afterRemote = await adapter.reconcile.getSubscription(
+            change.providerSubscriptionId
+          );
+          afterDateIso = afterRemote ? normalizeIsoTimestamp(afterRemote.currentPeriodEnd) : null;
+        } catch {
+          rereadFailed = true;
+        }
+        const beforeMs = beforeDateIso ? Date.parse(beforeDateIso) : NaN;
+        const afterMs = afterDateIso ? Date.parse(afterDateIso) : NaN;
+        if (rereadFailed || !Number.isFinite(beforeMs) || !Number.isFinite(afterMs)) {
+          await deps.markScheduledChangeApplied?.(change.id, nowIso, "next_billed_at_unverified");
+          appliedScheduledChanges += 1;
+          unverifiedBillingDateChanges += 1;
+          errors += 1;
+          deps.logger?.error?.("scheduled_change_next_billed_at_unverified", {
+            changeId: change.id,
+            lastError: "next_billed_at_unverified",
+          });
+        } else if (Math.abs(afterMs - beforeMs) > 60_000) {
+          await deps.markScheduledChangeApplied?.(change.id, nowIso, "billing_date_moved");
+          appliedScheduledChanges += 1;
+          billingDateMovedChanges += 1;
+          errors += 1;
+          deps.logger?.error?.("scheduled_change_billing_date_moved", {
+            changeId: change.id,
+            lastError: "billing_date_moved",
+          });
+        } else {
+          await deps.markScheduledChangeApplied?.(change.id, nowIso, null);
+          appliedScheduledChanges += 1;
+        }
       } catch (err) {
         errors += 1;
         failedScheduledChanges += 1;
@@ -377,6 +440,9 @@ export async function handlePaymentReconcile(
       heldScheduledChanges,
       deferredScheduledChanges,
       failedScheduledChanges,
+      lockWindowFailedChanges,
+      billingDateMovedChanges,
+      unverifiedBillingDateChanges,
       errors,
       version: PAYMENT_RECONCILE_VERSION,
     },

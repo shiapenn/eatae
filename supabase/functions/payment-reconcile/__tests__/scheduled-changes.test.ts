@@ -268,3 +268,276 @@ Deno.test(
     assertEquals(insideWindowApplied, ["sc_inside_45m"]);
   }
 );
+
+Deno.test(
+  "F1a(2)-(3): executor enforces 30-minute lock window (no retry) and verifies post-PATCH next_billed_at (unchanged, moved > 60s, unverified)",
+  async () => {
+    const fixedNow = new Date("2026-11-27T10:00:00Z");
+    const row = (overrides: Partial<ScheduledChangeRow>): ScheduledChangeRow => ({
+      id: "sc_f1a",
+      userId: "user_1",
+      provider: "paddle",
+      livemode: false,
+      providerSubscriptionId: "sub_01f1a",
+      fromPriceId: "pri_pro_monthly",
+      toPriceId: "pri_hc_monthly",
+      toTier: "home_chef",
+      toCycle: "monthly",
+      effectiveAt: "2026-11-27T10:30:00Z",
+      status: "pending",
+      ...overrides,
+    });
+
+    // 1. Boundary: 29m59s remaining -> inside_paddle_lock_window, 0 PATCH calls, logged & counted
+    const lockFailed: Array<{ id: string; err: string }> = [];
+    const lockLogs: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    const resLock = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T10:29:59Z" }),
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_lock_29m59s", effectiveAt: "2026-11-27T10:29:59Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_patch_inside_lock_window");
+        },
+        markScheduledChangeFailed: async (id, err) => {
+          lockFailed.push({ id, err });
+        },
+        logger: {
+          error: (msg, meta) => lockLogs.push({ msg, meta }),
+        },
+      })
+    );
+    const bodyLock = await resLock.json();
+    assertEquals(bodyLock.failedScheduledChanges, 1);
+    assertEquals(bodyLock.lockWindowFailedChanges, 1);
+    assertEquals(bodyLock.appliedScheduledChanges, 0);
+    assertEquals(bodyLock.errors, 1);
+    assertEquals(lockFailed, [{ id: "sc_lock_29m59s", err: "inside_paddle_lock_window" }]);
+    assertEquals(
+      lockLogs.some((l) => l.msg === "scheduled_change_inside_paddle_lock_window"),
+      true
+    );
+
+    // 1b. Failed row with lastError="inside_paddle_lock_window" is NEVER retried on subsequent runs
+    const resNoRetry = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T10:29:59Z" }),
+        findDueScheduledChanges: async () => [
+          row({
+            id: "sc_lock_29m59s",
+            status: "failed",
+            lastError: "inside_paddle_lock_window",
+            effectiveAt: "2026-11-27T10:29:59Z",
+          }),
+        ],
+        applyScheduledPaddleDowngrade: async () => {
+          throw new Error("must_not_retry_lock_window");
+        },
+      })
+    );
+    const bodyNoRetry = await resNoRetry.json();
+    assertEquals(bodyNoRetry.checkedScheduledChanges, 0);
+    assertEquals(bodyNoRetry.failedScheduledChanges, 0);
+    assertEquals(bodyNoRetry.errors, 0);
+
+    // 2. Boundary: exact 30m00s remaining + post-PATCH date within 60s -> applied with last_error=null
+    const appliedExact: Array<{ id: string; lastError?: string | null }> = [];
+    let getSubCount2 = 0;
+    const resExact30m = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          ({
+            provider: "paddle",
+            capabilities: new Set(["reconcile"]),
+            reconcile: {
+              getPayment: async () => null,
+              getSubscription: async () => {
+                getSubCount2 += 1;
+                return {
+                  providerSubscriptionId: "sub_01f1a",
+                  providerCustomerId: "ctm_01",
+                  providerPriceId: getSubCount2 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
+                  status: "active",
+                  currentPeriodEnd:
+                    getSubCount2 === 1 ? "2026-11-27T10:30:00Z" : "2026-11-27T10:31:00Z", // +60s exactly -> allowed
+                  cancelAtPeriodEnd: false,
+                };
+              },
+            },
+          }) as PaymentAdapter,
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_exact_30m", effectiveAt: "2026-11-27T10:30:00Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async (_subId, priceId) => ({ priceId }),
+        markScheduledChangeApplied: async (id, _at, lastError) => {
+          appliedExact.push({ id, lastError });
+        },
+      })
+    );
+    const bodyExact30m = await resExact30m.json();
+    assertEquals(bodyExact30m.appliedScheduledChanges, 1);
+    assertEquals(bodyExact30m.billingDateMovedChanges, 0);
+    assertEquals(bodyExact30m.unverifiedBillingDateChanges, 0);
+    assertEquals(bodyExact30m.errors, 0);
+    assertEquals(bodyExact30m.version, "p3-wp06-v2");
+    assertEquals(getSubCount2, 2);
+    assertEquals(appliedExact, [{ id: "sc_exact_30m", lastError: null }]);
+
+    // 3. Post-PATCH next_billed_at moved by 61s (> 60s) -> mark applied with last_error="billing_date_moved", log & count
+    const appliedMoved: Array<{ id: string; lastError?: string | null }> = [];
+    const movedLogs: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    let getSubCount3 = 0;
+    const resDateMoved = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          ({
+            provider: "paddle",
+            capabilities: new Set(["reconcile"]),
+            reconcile: {
+              getPayment: async () => null,
+              getSubscription: async () => {
+                getSubCount3 += 1;
+                return {
+                  providerSubscriptionId: "sub_01f1a",
+                  providerCustomerId: "ctm_01",
+                  providerPriceId: getSubCount3 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
+                  status: "active",
+                  currentPeriodEnd:
+                    getSubCount3 === 1 ? "2026-11-27T11:00:00Z" : "2026-11-27T11:01:01Z", // +61s
+                  cancelAtPeriodEnd: false,
+                };
+              },
+            },
+          }) as PaymentAdapter,
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_moved_61s", effectiveAt: "2026-11-27T11:00:00Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async (_subId, priceId) => ({ priceId }),
+        markScheduledChangeApplied: async (id, _at, lastError) => {
+          appliedMoved.push({ id, lastError });
+        },
+        logger: {
+          error: (msg, meta) => movedLogs.push({ msg, meta }),
+        },
+      })
+    );
+    const bodyDateMoved = await resDateMoved.json();
+    assertEquals(bodyDateMoved.appliedScheduledChanges, 1);
+    assertEquals(bodyDateMoved.billingDateMovedChanges, 1);
+    assertEquals(bodyDateMoved.errors, 1);
+    assertEquals(bodyDateMoved.version, "p3-wp06-v2");
+    assertEquals(appliedMoved, [{ id: "sc_moved_61s", lastError: "billing_date_moved" }]);
+    assertEquals(
+      movedLogs.some((l) => l.msg === "scheduled_change_billing_date_moved"),
+      true
+    );
+
+    // 4. Post-PATCH re-read throws -> mark applied with last_error="next_billed_at_unverified", log & count
+    const appliedUnverified: Array<{ id: string; lastError?: string | null }> = [];
+    const unverifiedLogs: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    let getSubCount4 = 0;
+    const resRereadErr = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          ({
+            provider: "paddle",
+            capabilities: new Set(["reconcile"]),
+            reconcile: {
+              getPayment: async () => null,
+              getSubscription: async () => {
+                getSubCount4 += 1;
+                if (getSubCount4 === 2) throw new Error("Paddle 503 on reread");
+                return {
+                  providerSubscriptionId: "sub_01f1a",
+                  providerCustomerId: "ctm_01",
+                  providerPriceId: "pri_pro_monthly",
+                  status: "active",
+                  currentPeriodEnd: "2026-11-27T11:00:00Z",
+                  cancelAtPeriodEnd: false,
+                };
+              },
+            },
+          }) as PaymentAdapter,
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_reread_err", effectiveAt: "2026-11-27T11:00:00Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async (_subId, priceId) => ({ priceId }),
+        markScheduledChangeApplied: async (id, _at, lastError) => {
+          appliedUnverified.push({ id, lastError });
+        },
+        logger: {
+          error: (msg, meta) => unverifiedLogs.push({ msg, meta }),
+        },
+      })
+    );
+    const bodyRereadErr = await resRereadErr.json();
+    assertEquals(bodyRereadErr.appliedScheduledChanges, 1);
+    assertEquals(bodyRereadErr.unverifiedBillingDateChanges, 1);
+    assertEquals(bodyRereadErr.errors, 1);
+    assertEquals(bodyRereadErr.version, "p3-wp06-v2");
+    assertEquals(appliedUnverified, [
+      { id: "sc_reread_err", lastError: "next_billed_at_unverified" },
+    ]);
+    assertEquals(
+      unverifiedLogs.some((l) => l.msg === "scheduled_change_next_billed_at_unverified"),
+      true
+    );
+
+    // 5. Missing post-PATCH date -> also mark applied with last_error="next_billed_at_unverified"
+    const appliedMissingDate: Array<{ id: string; lastError?: string | null }> = [];
+    let getSubCount5 = 0;
+    const resMissingDate = await handlePaymentReconcile(
+      new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
+      baseDeps({
+        now: () => fixedNow,
+        getAdapter: () =>
+          ({
+            provider: "paddle",
+            capabilities: new Set(["reconcile"]),
+            reconcile: {
+              getPayment: async () => null,
+              getSubscription: async () => {
+                getSubCount5 += 1;
+                return {
+                  providerSubscriptionId: "sub_01f1a",
+                  providerCustomerId: "ctm_01",
+                  providerPriceId: "pri_pro_monthly",
+                  status: "active",
+                  currentPeriodEnd: getSubCount5 === 1 ? "2026-11-27T11:00:00Z" : null,
+                  cancelAtPeriodEnd: false,
+                };
+              },
+            },
+          }) as PaymentAdapter,
+        findDueScheduledChanges: async () => [
+          row({ id: "sc_missing_after_date", effectiveAt: "2026-11-27T11:00:00Z" }),
+        ],
+        applyScheduledPaddleDowngrade: async (_subId, priceId) => ({ priceId }),
+        markScheduledChangeApplied: async (id, _at, lastError) => {
+          appliedMissingDate.push({ id, lastError });
+        },
+      })
+    );
+    const bodyMissingDate = await resMissingDate.json();
+    assertEquals(bodyMissingDate.appliedScheduledChanges, 1);
+    assertEquals(bodyMissingDate.unverifiedBillingDateChanges, 1);
+    assertEquals(bodyMissingDate.errors, 1);
+    assertEquals(bodyMissingDate.version, "p3-wp06-v2");
+    assertEquals(appliedMissingDate, [
+      { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
+    ]);
+  }
+);
