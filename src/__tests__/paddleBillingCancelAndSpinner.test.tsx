@@ -6,8 +6,10 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en.json";
+import zh from "@/i18n/locales/zh.json";
 
 const mocks = vi.hoisted(() => ({
+  language: "en" as "en" | "zh",
   subscription: {
     id: "sub-1",
     userId: "owner",
@@ -43,7 +45,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/i18n/LanguageContext", () => ({
-  useLanguage: () => ({ t: en, language: "en" }),
+  useLanguage: () => ({ t: mocks.language === "zh" ? zh : en, language: mocks.language }),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
 vi.mock("@/hooks/useSubscription", () => ({
@@ -219,4 +221,37 @@ describe("PV4: Paddle in-app cancel/resume and spinner timeout", () => {
     );
     expect(mocks.refreshUsage).toHaveBeenCalled();
   });
+
+  for (const [language, bundle] of [
+    ["en", en],
+    ["zh", zh],
+  ] as const) {
+    it(`F1d (${language}): Paddle past_due notice states updating payment method charges overdue amount; Stripe notice unchanged`, async () => {
+      mocks.language = language;
+      mocks.subscription = { ...mocks.subscription, status: "past_due" };
+      mocks.stripeStatus = {
+        ...mocks.stripeStatus,
+        provider: "paddle",
+        state: "past_due",
+        status: "past_due",
+      };
+
+      await renderPage();
+      expect(host.textContent).toContain(bundle.billing.pastDueBodyPaddle);
+
+      await act(async () => root.unmount());
+      root = createRoot(host);
+      mocks.stripeStatus = {
+        ...mocks.stripeStatus,
+        provider: "stripe",
+        state: "past_due",
+        status: "past_due",
+      };
+
+      await renderPage();
+      expect(host.textContent).toContain(bundle.billing.pastDueBody);
+      expect(host.textContent).not.toContain(bundle.billing.pastDueBodyPaddle);
+      mocks.language = "en";
+    });
+  }
 });

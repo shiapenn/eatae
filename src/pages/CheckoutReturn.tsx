@@ -4,6 +4,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
+import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  LogIn,
   ArrowRight,
   RefreshCw,
   HelpCircle,
@@ -25,7 +27,14 @@ import {
 } from "lucide-react";
 
 type ReturnStatus =
-  "confirming" | "unlocked" | "processing" | "disputed" | "refunded" | "not_found" | "failed";
+  | "sign_in_required"
+  | "confirming"
+  | "unlocked"
+  | "processing"
+  | "disputed"
+  | "refunded"
+  | "not_found"
+  | "failed";
 /** Stripe confirmation polling: every 2 s for up to 30 s. */
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_ATTEMPTS = 15;
@@ -46,8 +55,17 @@ export default function CheckoutReturn() {
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [pollAttempt, setPollAttempt] = useState(0);
   const [purchaseType, setPurchaseType] = useState<PurchaseType | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const activeRef = useRef(true);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPollTimer = () => {
+    if (pollTimerRef.current !== null) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
 
   const verifyPayment = useCallback(
     async (isManualRetry = false) => {
@@ -91,6 +109,15 @@ export default function CheckoutReturn() {
           // Network or server error (404, 5xx, gateway error)
           if (error) {
             const failure = await readServiceFailure(error, data);
+            if (failure.code === "payment_not_found" && sessionId?.startsWith("txn_")) {
+              if (attempt < maxAttempts) {
+                clearPollTimer();
+                pollTimerRef.current = setTimeout(runPoll, POLL_INTERVAL_MS);
+              } else {
+                setStatus("processing");
+              }
+              return;
+            }
             if (
               failure.kind === "not_found" ||
               failure.code === "payment_not_found" ||
@@ -141,11 +168,12 @@ export default function CheckoutReturn() {
             return;
           }
 
-          // Payment still pending according to Stripe
+          // Payment still pending according to provider
           if (attempt < maxAttempts) {
-            setTimeout(runPoll, POLL_INTERVAL_MS);
+            clearPollTimer();
+            pollTimerRef.current = setTimeout(runPoll, POLL_INTERVAL_MS);
           } else {
-            // Reached 30s timeout without Stripe confirming payment
+            // Reached 30s timeout without provider confirming payment
             setStatus("processing");
           }
         } catch (err) {
@@ -174,15 +202,16 @@ export default function CheckoutReturn() {
     if (authLoading) return;
 
     if (!user) {
-      // If user is not signed in, they will need to sign in to access their purchased menu
-      setStatus("confirming");
+      setStatus("sign_in_required");
       return;
     }
 
+    setStatus("confirming");
     void verifyPayment();
 
     return () => {
       activeRef.current = false;
+      clearPollTimer();
     };
   }, [authLoading, user, verifyPayment]);
 
@@ -193,6 +222,24 @@ export default function CheckoutReturn() {
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
         <Card className="w-full max-w-lg border-stone/20 bg-card/90 backdrop-blur-sm shadow-md">
           <CardContent className="pt-8 pb-8 px-6 text-center">
+            {/* 0. SIGN-IN REQUIRED STATE */}
+            {status === "sign_in_required" && (
+              <div className="flex flex-col items-center gap-4 py-4">
+                <div className="w-14 h-14 rounded-full bg-gold/10 flex items-center justify-center text-gold">
+                  <LogIn className="w-7 h-7" />
+                </div>
+                <h1 className="text-2xl font-serif text-charcoal font-medium">
+                  {copy.signInRequiredTitle}
+                </h1>
+                <p className="text-sm text-stone max-w-sm">{copy.signInRequiredBody}</p>
+                <div className="w-full mt-2">
+                  <Button variant="hero" className="w-full" onClick={() => setAuthModalOpen(true)}>
+                    {copy.signInButton}
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* 1. CONFIRMING STATE */}
             {status === "confirming" && (
               <div className="flex flex-col items-center gap-4 py-4">
@@ -295,6 +342,9 @@ export default function CheckoutReturn() {
                   >
                     <RefreshCw className="w-4 h-4" />
                     {copy.checkAgain}
+                  </Button>
+                  <Button variant="outline" className="w-full" asChild>
+                    <Link to="/account/billing">{copy.billingPurchases}</Link>
                   </Button>
                   {menuId && (
                     <Button
@@ -433,6 +483,12 @@ export default function CheckoutReturn() {
       </main>
 
       <LegalFooter />
+      <AuthModal
+        open={authModalOpen}
+        onOpenChange={setAuthModalOpen}
+        defaultMode="signin"
+        redirectUri={typeof window !== "undefined" ? window.location.href : undefined}
+      />
     </div>
   );
 }

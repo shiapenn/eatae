@@ -77,6 +77,8 @@ export default function PaddleCheckout() {
               completedRef.current = true;
               clearFallbackTimer();
               if (isUpdatePaymentMethod) {
+                // [UNVERIFIED] Pending sandbox verification: close the Paddle overlay explicitly on update_payment_method completion.
+                paddle.Checkout.close?.();
                 navigate("/account/billing?payment_method_updated=1", { replace: true });
                 return;
               }

@@ -19,6 +19,7 @@ interface UseAuthFormOptions {
   open: boolean;
   defaultMode: AuthMode;
   onClose: () => void;
+  redirectUri?: string;
 }
 
 /**
@@ -30,7 +31,7 @@ interface UseAuthFormOptions {
  *   follows `decideEmailStep`; sign-up/sign-in themselves always go through the auth service.
  * - Notices are keys of `t.auth.notices`, rendered by AuthEmailNotice.
  */
-export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) {
+export function useAuthForm({ open, defaultMode, onClose, redirectUri }: UseAuthFormOptions) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [step, setStep] = useState<AuthStep>("email");
@@ -76,7 +77,7 @@ export function useAuthForm({ open, defaultMode, onClose }: UseAuthFormOptions) 
     setLoading(true);
     try {
       const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: redirectUri ?? window.location.origin,
       });
       if (error) toast.error(error.message);
     } catch {
