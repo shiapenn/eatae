@@ -128,7 +128,14 @@ export default function PaddleCheckout() {
                     {t.common.retry}
                   </Button>
                 )}
-                <Button variant="hero" onClick={() => navigate("/pricing", { replace: true })}>
+                <Button
+                  variant="hero"
+                  onClick={() =>
+                    navigate(isUpdatePaymentMethod ? "/account/billing" : "/pricing", {
+                      replace: true,
+                    })
+                  }
+                >
                   {t.common.close}
                 </Button>
               </div>

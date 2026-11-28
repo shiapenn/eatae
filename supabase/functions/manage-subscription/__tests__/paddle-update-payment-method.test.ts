@@ -211,3 +211,95 @@ Deno.test(
     assertEquals(serializedLogs.includes("a@b.c"), false);
   }
 );
+
+Deno.test(
+  "F1b(3): portal fallback selects urls.subscriptions[] entry matching subId and falls back to overview URL when none matches",
+  async () => {
+    const makePortalAdapter = (
+      subscriptions: Array<{ id: string; update_subscription_payment_method?: string }>
+    ) => {
+      const client = createPaddleApiClient({
+        apiKey: "pdl_sdbx_apikey_test",
+        livemode: false,
+        fetchFn: async (input) => {
+          const url = new URL(String(input));
+          if (url.pathname === "/subscriptions/sub_01pastdue/update-payment-method-transaction") {
+            return new Response("unavailable", { status: 503 });
+          }
+          if (url.pathname === "/customers/ctm_01pastdue/portal-sessions") {
+            return new Response(
+              JSON.stringify({
+                data: {
+                  id: "cpls_01multi",
+                  urls: {
+                    general: { overview: "https://customer-portal.paddle.com/cpl_overview_fb" },
+                    subscriptions,
+                  },
+                },
+              }),
+              { status: 201 }
+            );
+          }
+          return new Response("not found", { status: 404 });
+        },
+      });
+      return new PaddlePaymentAdapter({
+        webhookSecret: "pdl_ntfset_unused",
+        livemode: false,
+        apiClient: client,
+      });
+    };
+
+    // 1. Multiple entries: selects the entry whose id === "sub_01pastdue" (NOT the first entry)
+    const adapterMatched = makePortalAdapter([
+      {
+        id: "sub_01other_first",
+        update_subscription_payment_method: "https://customer-portal.paddle.com/wrong_sub",
+      },
+      {
+        id: "sub_01pastdue",
+        update_subscription_payment_method: "https://customer-portal.paddle.com/right_sub_pm",
+      },
+      {
+        id: "sub_01other_last",
+        update_subscription_payment_method: "https://customer-portal.paddle.com/wrong_last",
+      },
+    ]);
+    const resMatched = await handleManageSubscription(
+      new Request("https://edge.test/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "portal" }),
+      }),
+      makeDeps(adapterMatched)
+    );
+    assertEquals(resMatched.status, 200);
+    const bodyMatched = await resMatched.json();
+    assertEquals(bodyMatched.source, "portal_session");
+    assertEquals(bodyMatched.url, "https://customer-portal.paddle.com/right_sub_pm");
+
+    // 2. Multiple entries, NONE matches sub_01pastdue -> falls back to general.overview URL
+    const adapterNoMatch = makePortalAdapter([
+      {
+        id: "sub_01other_a",
+        update_subscription_payment_method: "https://customer-portal.paddle.com/wrong_a",
+      },
+      {
+        id: "sub_01other_b",
+        update_subscription_payment_method: "https://customer-portal.paddle.com/wrong_b",
+      },
+    ]);
+    const resNoMatch = await handleManageSubscription(
+      new Request("https://edge.test/manage-subscription", {
+        method: "POST",
+        headers: { Authorization: "Bearer jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "portal" }),
+      }),
+      makeDeps(adapterNoMatch)
+    );
+    assertEquals(resNoMatch.status, 200);
+    const bodyNoMatch = await resNoMatch.json();
+    assertEquals(bodyNoMatch.source, "portal_session");
+    assertEquals(bodyNoMatch.url, "https://customer-portal.paddle.com/cpl_overview_fb");
+  }
+);

@@ -321,4 +321,72 @@ describe("PaddleCheckout (P3-WP03)", () => {
       root.unmount();
     });
   });
+
+  it("F1b(1): error Close button returns to /account/billing for purpose=update_payment_method and /pricing otherwise", async () => {
+    window.Paddle = {
+      Environment: { set: vi.fn() },
+      Initialize: vi.fn(),
+      Checkout: { open: vi.fn() },
+    };
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    // 1. Update payment method flow -> Close navigates to /account/billing
+    await act(async () => {
+      root.render(
+        <MemoryRouter
+          initialEntries={["/checkout/paddle?_ptxn=invalid_id&purpose=update_payment_method"]}
+        >
+          <Routes>
+            <Route path="/checkout/paddle" element={<PaddleCheckout />} />
+            <Route path="/account/billing" element={<LocationEcho />} />
+            <Route path="/pricing" element={<LocationEcho />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+    const closeBtnUpdate = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Close"
+    );
+    expect(closeBtnUpdate).toBeTruthy();
+    await act(async () => {
+      closeBtnUpdate!.click();
+    });
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe(
+      "/account/billing"
+    );
+
+    // 2. Normal checkout flow -> Close navigates to /pricing
+    await act(async () => {
+      root.unmount();
+    });
+    const root2 = createRoot(container);
+    await act(async () => {
+      root2.render(
+        <MemoryRouter initialEntries={["/checkout/paddle?_ptxn=invalid_id"]}>
+          <Routes>
+            <Route path="/checkout/paddle" element={<PaddleCheckout />} />
+            <Route path="/account/billing" element={<LocationEcho />} />
+            <Route path="/pricing" element={<LocationEcho />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+    const closeBtnNormal = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Close"
+    );
+    expect(closeBtnNormal).toBeTruthy();
+    await act(async () => {
+      closeBtnNormal!.click();
+    });
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe("/pricing");
+
+    await act(async () => {
+      root2.unmount();
+    });
+  });
 });
