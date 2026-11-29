@@ -2,8 +2,12 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
+import {
+  isUniqueViolationError,
+  ScheduledChangeConflictError,
+} from "../_shared/payments/scheduled-changes-query.ts";
 
-export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-28-p3-wp06-v3";
+export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-29-f1f-v1";
 export const PADDLE_DOWNGRADE_MIN_LEAD_MINUTES = 100;
 
 export type ManageAction =
@@ -42,6 +46,20 @@ export interface SchedulePendingChangeParams {
   effectiveAt: string;
 }
 
+export interface UserActionClaim {
+  id: string;
+  claimToken: string;
+  previousStatus: "pending" | "failed" | null;
+  claimSentinel: boolean;
+  fromPriceId: string;
+}
+
+export interface RemotePaddleSubscriptionState {
+  status: string;
+  priceId: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
 export interface ManageSubscriptionDeps {
   livemode: boolean;
   authenticateUser: (req: Request) => Promise<AuthenticatedUser | null>;
@@ -63,6 +81,26 @@ export interface ManageSubscriptionDeps {
     livemode: boolean;
     providerSubscriptionId: string;
   }) => Promise<boolean>;
+  claimForUserAction?: (params: {
+    userId: string;
+    provider: string;
+    livemode: boolean;
+    providerSubscriptionId: string;
+    fromPriceId: string;
+    tier: "home_chef" | "pro_host";
+    billingCycle: "monthly" | "annual";
+    effectiveAt: string;
+    nowIso: string;
+  }) => Promise<UserActionClaim>;
+  finalizeUserActionClaim?: (params: {
+    id: string;
+    claimToken: string;
+    status: "canceled" | "pending" | "failed";
+    lastError?: string | null;
+  }) => Promise<void>;
+  rereadPaddleSubscription?: (
+    providerSubscriptionId: string
+  ) => Promise<RemotePaddleSubscriptionState | null>;
   getAdapter: (provider: string, livemode: boolean) => PaymentAdapter | null;
   now?: () => Date;
   logger?: {
@@ -153,6 +191,11 @@ export async function handleManageSubscription(
   try {
     sub = await deps.findSubscriptionForUser(user.id, deps.livemode);
   } catch (err) {
+    if (err instanceof ScheduledChangeConflictError || isUniqueViolationError(err)) {
+      return errorJson(409, "scheduled_change_in_progress", corsHeaders, {
+        action: String(action),
+      });
+    }
     const reference = failureReference("manage-subscription", err, { action: String(action) });
     deps.logger?.error?.("subscription_lookup_failed", { reference });
     return jsonResponse(
@@ -174,18 +217,100 @@ export async function handleManageSubscription(
     });
   }
 
+  const runWithUserActionClaim = async (fn: () => Promise<void>): Promise<void> => {
+    if (sub.provider !== "paddle" || !deps.claimForUserAction || !deps.finalizeUserActionClaim) {
+      await fn();
+      if (sub.provider === "paddle") {
+        await deps.cancelPendingChange?.({
+          provider: sub.provider,
+          livemode: deps.livemode,
+          providerSubscriptionId: sub.providerSubscriptionId,
+        });
+      }
+      return;
+    }
+    const nowIso = (deps.now?.() ?? new Date()).toISOString();
+    const claim = await deps.claimForUserAction({
+      userId: user.id,
+      provider: sub.provider,
+      livemode: deps.livemode,
+      providerSubscriptionId: sub.providerSubscriptionId,
+      fromPriceId: sub.providerPriceId?.trim() || "unknown",
+      tier: isValidTier(sub.tier) ? sub.tier : "home_chef",
+      billingCycle: isValidCycle(sub.billingCycle) ? sub.billingCycle : "monthly",
+      effectiveAt: sub.currentPeriodEnd || nowIso,
+      nowIso,
+    });
+    try {
+      await fn();
+    } catch (providerErr) {
+      // Amendment (2): a failed/timed-out provider call does NOT prove failure.
+      // Release the claim ONLY after a re-read proves the price is still fromPriceId and no cancel is scheduled.
+      let released = false;
+      if (deps.rereadPaddleSubscription) {
+        try {
+          const remote = await deps.rereadPaddleSubscription(sub.providerSubscriptionId);
+          const priceUnchanged =
+            remote !== null &&
+            remote.status !== "canceled" &&
+            !remote.cancelAtPeriodEnd &&
+            (claim.fromPriceId === "unknown" || remote.priceId === claim.fromPriceId);
+          if (priceUnchanged) {
+            const releaseStatus = claim.claimSentinel
+              ? "canceled"
+              : (claim.previousStatus ?? "pending");
+            await deps.finalizeUserActionClaim({
+              id: claim.id,
+              claimToken: claim.claimToken,
+              status: releaseStatus,
+              lastError: null,
+            });
+            released = true;
+          } else if (remote !== null) {
+            await deps.finalizeUserActionClaim({
+              id: claim.id,
+              claimToken: claim.claimToken,
+              status: "canceled",
+              lastError: "provider_state_changed_after_error",
+            });
+            released = true;
+          }
+        } catch (rereadErr) {
+          deps.logger?.error?.("user_action_claim_reread_failed", {
+            claimId: claim.id,
+            action: String(action),
+            error: rereadErr instanceof Error ? rereadErr.message : "unknown",
+          });
+        }
+      }
+      if (!released) {
+        deps.logger?.error?.("user_action_claim_kept_blocked", {
+          claimId: claim.id,
+          action: String(action),
+        });
+      }
+      throw providerErr;
+    }
+    await deps.finalizeUserActionClaim({
+      id: claim.id,
+      claimToken: claim.claimToken,
+      status: "canceled",
+      lastError: null,
+    });
+    await deps.cancelPendingChange?.({
+      provider: sub.provider,
+      livemode: deps.livemode,
+      providerSubscriptionId: sub.providerSubscriptionId,
+    });
+  };
+
   try {
     if (action === "cancel") {
       const mode = body.mode ?? "period_end";
       if (mode !== "period_end" && mode !== "immediately") {
         return errorJson(400, "invalid_cancel_mode", corsHeaders, { action });
       }
-      await adapter.manage.cancel(sub.providerSubscriptionId, mode);
-      await deps.cancelPendingChange?.({
-        provider: sub.provider,
-        livemode: deps.livemode,
-        providerSubscriptionId: sub.providerSubscriptionId,
-      });
+      await runWithUserActionClaim(() => adapter.manage!.cancel(sub.providerSubscriptionId, mode));
       return jsonResponse(
         200,
         { ok: true, action: "cancel", mode, version: MANAGE_SUBSCRIPTION_VERSION },
@@ -295,14 +420,9 @@ export async function handleManageSubscription(
         );
       }
       const timing = isIntervalDowngrade ? "next_renewal" : "now_prorated";
-      await adapter.manage.changePlan(sub.providerSubscriptionId, providerPriceId, timing);
-      if (sub.provider === "paddle") {
-        await deps.cancelPendingChange?.({
-          provider: sub.provider,
-          livemode: deps.livemode,
-          providerSubscriptionId: sub.providerSubscriptionId,
-        });
-      }
+      await runWithUserActionClaim(() =>
+        adapter.manage!.changePlan(sub.providerSubscriptionId, providerPriceId, timing)
+      );
       return jsonResponse(
         200,
         {
@@ -382,6 +502,11 @@ export async function handleManageSubscription(
       corsHeaders
     );
   } catch (err) {
+    if (err instanceof ScheduledChangeConflictError || isUniqueViolationError(err)) {
+      return errorJson(409, "scheduled_change_in_progress", corsHeaders, {
+        action: String(action),
+      });
+    }
     const reference = failureReference("manage-subscription", err, { action: String(action) });
     const isCanceled = err instanceof ValidationError && err.field === "subscription_canceled";
     const errMsg = err instanceof Error ? err.message : "";

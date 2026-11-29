@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import { buildVisibleScheduledChangesOrFilter } from "../_shared/payments/scheduled-changes-query.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
 import {
   handleGetBillingStatus,
@@ -85,13 +86,16 @@ const deps: GetBillingStatusDeps = {
   findScheduledChange: async (sub) => {
     if (!sub.providerSubscriptionId) return null;
     if (sub.provider === "paddle") {
+      const nowIso = new Date().toISOString();
       const { data, error } = await serviceClient
         .from("subscription_scheduled_changes")
         .select("to_tier, to_cycle, effective_at")
         .eq("provider", "paddle")
         .eq("livemode", livemode)
         .eq("provider_subscription_id", sub.providerSubscriptionId)
-        .eq("status", "pending")
+        .or(buildVisibleScheduledChangesOrFilter(nowIso))
+        .order("effective_at", { ascending: true })
+        .limit(1)
         .maybeSingle();
       if (error) throw new Error(error.message);
       if (!data?.to_tier || !data?.to_cycle || !data?.effective_at) return null;

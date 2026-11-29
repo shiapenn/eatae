@@ -2,7 +2,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 import { resolveSubscriptionState } from "../_shared/payments/subscription-state.ts";
 
-export const GET_BILLING_STATUS_VERSION = "2026-11-15-p2-wp04b-v1";
+export const GET_BILLING_STATUS_VERSION = "2026-11-29-f1f-v1";
 
 export interface BillingSubscriptionSnapshot {
   provider: string;

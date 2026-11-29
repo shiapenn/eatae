@@ -1,6 +1,36 @@
 /** ## Modification Guide: Runtime-independent PostgREST query helpers for subscription_scheduled_changes shared by payment-reconcile and manage-subscription (testable without esm.sh/@supabase/supabase-js). */
 import type { PaymentProvider } from "./core/types.ts";
 
+export type ScheduledChangeClaimOwner = "executor" | "user_action";
+
+/**
+ * 10-minute claim lease (600s): exceeds Supabase Edge Functions wall-clock timeout
+ * (150s Free / 400s Pro; exact Lovable Cloud tier limit [UNVERIFIED]).
+ */
+export const SCHEDULED_CHANGE_CLAIM_LEASE_MS = 10 * 60 * 1000;
+
+export class ScheduledChangeConflictError extends Error {
+  readonly code = "scheduled_change_in_progress";
+  constructor(message = "scheduled_change_in_progress") {
+    super(message);
+    this.name = "ScheduledChangeConflictError";
+  }
+}
+
+export function isUniqueViolationError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const rec = err as { code?: unknown; message?: unknown };
+  if (rec.code === "23505") return true;
+  if (typeof rec.message === "string") {
+    return (
+      rec.message.includes("23505") ||
+      rec.message.includes("duplicate key value violates unique constraint") ||
+      rec.message.includes("idx_subscription_scheduled_changes_one_active")
+    );
+  }
+  return false;
+}
+
 export interface ScheduledChangeQueryRow {
   id: string;
   userId: string;
@@ -12,8 +42,13 @@ export interface ScheduledChangeQueryRow {
   toTier: string;
   toCycle: string;
   effectiveAt: string;
-  status: "pending" | "failed";
+  status: "pending" | "failed" | "processing";
   lastError?: string | null;
+  claimToken?: string | null;
+  claimOwner?: ScheduledChangeClaimOwner | null;
+  claimExpiresAt?: string | null;
+  claimPreviousStatus?: "pending" | "failed" | null;
+  claimSentinel?: boolean;
 }
 
 /**
@@ -24,6 +59,14 @@ export interface ScheduledChangeQueryRow {
  */
 export function buildActiveScheduledChangesOrFilter(nowIso: string): string {
   return `status.eq.pending,and(status.eq.failed,effective_at.gt.${nowIso},last_error.is.null),and(status.eq.failed,effective_at.gt.${nowIso},last_error.neq.inside_paddle_lock_window)`;
+}
+
+/**
+ * PostgREST `.or(...)` filter for get-billing-status:
+ * shows pending, non-sentinel processing, and retryable failed rows to the user.
+ */
+export function buildVisibleScheduledChangesOrFilter(nowIso: string): string {
+  return `status.eq.pending,and(status.eq.processing,claim_sentinel.eq.false),and(status.eq.failed,effective_at.gt.${nowIso},last_error.is.null),and(status.eq.failed,effective_at.gt.${nowIso},last_error.neq.inside_paddle_lock_window)`;
 }
 
 export interface DueQueryClientLike {
