@@ -24,6 +24,9 @@ interface PricingCardProps {
   isAuthenticated?: boolean;
   isLoading?: boolean;
   onSelect: (tierId: string, isAnnual: boolean) => void;
+  isScheduledKeepCurrent?: boolean;
+  scheduledTargetLabel?: string | null;
+  onKeepCurrentPlan?: () => void;
   disabled?: boolean;
 }
 
@@ -35,6 +38,9 @@ export function PricingCard({
   isAuthenticated = false,
   isLoading = false,
   onSelect,
+  isScheduledKeepCurrent = false,
+  scheduledTargetLabel = null,
+  onKeepCurrentPlan,
   disabled = false,
 }: PricingCardProps) {
   const { t, language } = useLanguage();
@@ -89,6 +95,14 @@ export function PricingCard({
     // 1.1.0 Loading state for authenticated user (avoids flashing "Upgrade to Home Chef")
     if (isLoading && isAuthenticated) {
       return t.common?.loading;
+    }
+
+    if (isScheduledKeepCurrent) {
+      return t.billing.keepCurrentPlan;
+    }
+
+    if (scheduledTargetLabel) {
+      return scheduledTargetLabel;
     }
 
     // 1.1.1 Unauthenticated user
@@ -268,12 +282,28 @@ export function PricingCard({
         size="lg"
         className={cn(
           "w-full font-serif",
-          isCurrentTier && "border-gold/50 bg-gold/5 text-gold cursor-default",
+          isCurrentTier &&
+            !isScheduledKeepCurrent &&
+            "border-gold/50 bg-gold/5 text-gold cursor-default",
           isLoading && isAuthenticated && "opacity-75 cursor-wait"
         )}
-        onClick={() => !isCurrentTier && !isLoading && onSelect(tier.id, isAnnual)}
-        disabled={disabled || isCurrentTier || (isLoading && isAuthenticated)}
-        title={isCurrentTier ? t.pricing.currentPlanTooltip : undefined}
+        onClick={() => {
+          if (isLoading) return;
+          if (isScheduledKeepCurrent) {
+            onKeepCurrentPlan?.();
+            return;
+          }
+          if (!isCurrentTier && !scheduledTargetLabel) {
+            onSelect(tier.id, isAnnual);
+          }
+        }}
+        disabled={
+          disabled ||
+          Boolean(scheduledTargetLabel) ||
+          (isCurrentTier && !isScheduledKeepCurrent) ||
+          (isLoading && isAuthenticated)
+        }
+        title={isCurrentTier && !isScheduledKeepCurrent ? t.pricing.currentPlanTooltip : undefined}
       >
         {isLoading && isAuthenticated && (
           <Loader2 className="w-4 h-4 mr-2 animate-spin inline-block" />

@@ -15,6 +15,7 @@ import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
 import { useFocusVisibilityRefetch } from "@/hooks/useFocusVisibilityRefetch";
 import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
+import { fillCopy, formatDate as formatLocaleDate } from "@/lib/localeFormat";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
 import { Seo } from "@/components/Seo";
@@ -36,7 +37,30 @@ export default function Pricing() {
     isLoading: stripeActionLoading,
   } = useStripeSubscription(user);
   const { refunds } = useSubscriptionRefunds(user?.id);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const tierLabel = (tier: string | null | undefined) =>
+    tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
+  const cycleLabel = (cycle: string | null | undefined) =>
+    cycle === "annual" ? t.billing.cycleAnnual : t.billing.cycleMonthly;
+  const notifyScheduled = (
+    tier: Exclude<SubscriptionTier, "free">,
+    billingCycle: BillingCycle,
+    effectiveAt: string | null | undefined
+  ) => {
+    const date =
+      formatLocaleDate(
+        effectiveAt ?? stripeStatus?.subscriptionEnd ?? subscription?.currentPeriodEnd ?? null,
+        language
+      ) ?? "";
+    toast.success(
+      fillCopy(t.billing.scheduledChangeSuccess, {
+        plan: tierLabel(tier),
+        cycle: cycleLabel(billingCycle),
+        date,
+      })
+    );
+  };
 
   useFocusVisibilityRefetch(() => {
     void checkSubscription({ background: true });
@@ -144,12 +168,15 @@ export default function Pricing() {
       if (tierId === "home_chef") {
         // 5.4.1 Downgrade to Home Chef -> scheduled downgrade at next billing date
         if (subscriptionId || stripeStatus?.subscribed) {
-          await openCustomerPortal(window.location.origin + "/pricing", {
+          const res = await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId: subscriptionId || undefined,
             tier: "home_chef",
             billingCycle,
           });
+          if (res.ok && res.scheduled) {
+            notifyScheduled("home_chef", billingCycle, res.effectiveAt);
+          }
         } else {
           await createCheckout("home_chef", billingCycle);
         }
@@ -165,12 +192,19 @@ export default function Pricing() {
     // Same-tier cycle change (e.g. annual -> monthly or monthly -> annual)
     if (tierId === currentTier && billingCycle !== effectiveBillingCycle) {
       if (subscriptionId || stripeStatus?.subscribed) {
-        await openCustomerPortal(window.location.origin + "/pricing", {
+        const res = await openCustomerPortal(window.location.origin + "/pricing", {
           flowType: "subscription_update",
           subscriptionId: subscriptionId || undefined,
           tier: tierId as Exclude<SubscriptionTier, "free">,
           billingCycle,
         });
+        if (res.ok && res.scheduled) {
+          notifyScheduled(
+            tierId as Exclude<SubscriptionTier, "free">,
+            billingCycle,
+            res.effectiveAt
+          );
+        }
       }
       return;
     }
@@ -203,12 +237,18 @@ export default function Pricing() {
         <div className="max-w-6xl mx-auto">
           <PricingSection
             currentTier={effectiveTier}
+            currentBillingCycle={effectiveBillingCycle}
             currentSubscription={subscription}
             scheduledChange={stripeStatus?.scheduledChange ?? null}
             onCancelScheduledChange={async () => {
               const res = await cancelScheduledChange();
               if (res.ok) {
-                toast.success(t.billing.scheduledChangeCanceled);
+                toast.success(
+                  fillCopy(t.billing.scheduledChangeCanceled, {
+                    plan: tierLabel(effectiveTier),
+                    cycle: cycleLabel(effectiveBillingCycle),
+                  })
+                );
               }
             }}
             onSelectTier={handleSelectTier}

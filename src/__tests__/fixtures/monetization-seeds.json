@@ -3605,8 +3605,8 @@
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "Scheduled plan change canceled.",
-        "zh": "已取消预定的方案变更。"
+        "en": "Scheduled change canceled. You'll stay on {plan} ({cycle}).",
+        "zh": "已取消预约变更，您将继续使用 {plan}（{cycle}）。"
       },
       "constraints": {
         "max_length": 4000,
@@ -3659,6 +3659,70 @@
       "description": {
         "en": "copy.billing.scheduledChangeCanceled",
         "zh": "copy.billing.scheduledChangeCanceled"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
+      "key": "copy.billing.scheduledChangeSuccess",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Scheduled: you'll switch to {plan} ({cycle}) on {date}.",
+        "zh": "已预约：将于 {date} 切换到 {plan}（{cycle}）。"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.scheduledChangeSuccess",
+        "zh": "copy.billing.scheduledChangeSuccess"
       },
       "affects": ["pricing", "billing", "paywall"],
       "is_public": true,
@@ -3729,12 +3793,76 @@
       "audit_only": false
     },
     {
+      "key": "copy.billing.scheduledForDate",
+      "group_name": "copy",
+      "value_type": "text_i18n",
+      "value": {
+        "en": "Scheduled for {date}",
+        "zh": "预约于 {date} 生效"
+      },
+      "constraints": {
+        "max_length": 4000,
+        "placeholders": [
+          "price",
+          "limit",
+          "tier",
+          "count",
+          "date",
+          "endDate",
+          "startDate",
+          "used",
+          "total",
+          "days",
+          "email",
+          "amount",
+          "plan",
+          "percentage",
+          "savings",
+          "refunded",
+          "paid",
+          "cycle",
+          "menus",
+          "pdfs",
+          "saved",
+          "percent",
+          "name",
+          "billingCycle",
+          "remaining",
+          "resetDate",
+          "freeMenus",
+          "homeChefMenus",
+          "homeChefPdfs",
+          "homeChefMonthly",
+          "homeChefAnnual",
+          "homeChefAnnualMonthly",
+          "homeChefMonthlyYearly",
+          "homeChefAnnualSavings",
+          "homeChefSavingsPercent",
+          "proHostMenus",
+          "proHostPdfs",
+          "proHostMonthly",
+          "proHostAnnual",
+          "proHostAnnualMonthly",
+          "proHostMonthlyYearly",
+          "proHostAnnualSavings",
+          "proHostSavingsPercent"
+        ]
+      },
+      "description": {
+        "en": "copy.billing.scheduledForDate",
+        "zh": "copy.billing.scheduledForDate"
+      },
+      "affects": ["pricing", "billing", "paywall"],
+      "is_public": true,
+      "audit_only": false
+    },
+    {
       "key": "copy.billing.scheduledPlanChange",
       "group_name": "copy",
       "value_type": "text_i18n",
       "value": {
-        "en": "Switching to {plan} on {date}",
-        "zh": "将于 {date} 切换至 {plan}"
+        "en": "Scheduled: Switching to {plan} ({cycle}) on {date}",
+        "zh": "已预约：将于 {date} 切换到 {plan}（{cycle}）"
       },
       "constraints": {
         "max_length": 4000,

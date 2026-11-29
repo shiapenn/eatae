@@ -19,13 +19,14 @@ import {
   getTierConfig,
   PLAN_PRICE_CURRENCY,
 } from "@/types/subscription";
-import { fillCopy, formatMoney } from "@/lib/localeFormat";
+import { fillCopy, formatDate as formatLocaleDate, formatMoney } from "@/lib/localeFormat";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
 
 interface PricingSectionProps {
   currentTier?: SubscriptionTier;
+  currentBillingCycle?: "monthly" | "annual" | null;
   currentSubscription?: Subscription | null;
   scheduledChange?: {
     tier: string;
@@ -44,6 +45,7 @@ interface PricingSectionProps {
 
 export function PricingSection({
   currentTier,
+  currentBillingCycle = null,
   currentSubscription,
   scheduledChange = null,
   onCancelScheduledChange,
@@ -188,43 +190,6 @@ export function PricingSection({
           </div>
         )}
 
-        {/* Scheduled Plan Change Banner (P3-WP06) */}
-        {scheduledChange && (
-          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
-            <Notification
-              variant="info"
-              actions={
-                onCancelScheduledChange ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isLoading}
-                    onClick={() => void onCancelScheduledChange()}
-                  >
-                    {t.billing.keepCurrentPlan}
-                  </Button>
-                ) : undefined
-              }
-            >
-              {fillCopy(t.billing.scheduledPlanChange, {
-                plan: `${
-                  scheduledChange.tier === "pro_host"
-                    ? t.pricing.tiers.proHost
-                    : t.pricing.tiers.homeChef
-                } (${
-                  scheduledChange.billingCycle === "annual"
-                    ? t.billing.cycleAnnual
-                    : t.billing.cycleMonthly
-                })`,
-                date: new Date(scheduledChange.effectiveAt).toLocaleDateString(
-                  language === "zh" ? "zh-CN" : "en-US",
-                  { year: "numeric", month: "long", day: "numeric" }
-                ),
-              })}
-            </Notification>
-          </div>
-        )}
-
         {/* Annual Billing Optimization Banner - Trigger #18 */}
         {showAnnualOptimization && (
           <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
@@ -286,18 +251,44 @@ export function PricingSection({
                 : "grid-cols-1 max-w-md"
           )}
         >
-          {visibleTiers.map((tier) => (
-            <PricingCard
-              key={tier.id}
-              tier={tier}
-              isAnnual={isAnnual}
-              isCurrentTier={currentTier === tier.id}
-              currentUserTier={currentTier}
-              isAuthenticated={isAuthenticated}
-              isLoading={isLoading}
-              onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
-            />
-          ))}
+          {visibleTiers.map((tier) => {
+            const displayedCycle: "monthly" | "annual" = isAnnual ? "annual" : "monthly";
+            const effectiveCycle = currentBillingCycle ?? currentSubscription?.billingCycle ?? null;
+            const isScheduledKeepCurrent = Boolean(
+              scheduledChange &&
+              currentTier === tier.id &&
+              effectiveCycle === displayedCycle &&
+              onCancelScheduledChange
+            );
+            const isScheduledTarget = Boolean(
+              scheduledChange &&
+              scheduledChange.tier === tier.id &&
+              scheduledChange.billingCycle === displayedCycle
+            );
+            const scheduledTargetLabel =
+              isScheduledTarget && scheduledChange
+                ? fillCopy(t.billing.scheduledForDate, {
+                    date: formatLocaleDate(scheduledChange.effectiveAt, language) ?? "",
+                  })
+                : null;
+            return (
+              <PricingCard
+                key={tier.id}
+                tier={tier}
+                isAnnual={isAnnual}
+                isCurrentTier={currentTier === tier.id}
+                currentUserTier={currentTier}
+                isAuthenticated={isAuthenticated}
+                isLoading={isLoading}
+                isScheduledKeepCurrent={isScheduledKeepCurrent}
+                scheduledTargetLabel={scheduledTargetLabel}
+                onKeepCurrentPlan={
+                  onCancelScheduledChange ? () => void onCancelScheduledChange() : undefined
+                }
+                onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
+              />
+            );
+          })}
         </div>
 
         {/* Upgrade/Downgrade Note */}
