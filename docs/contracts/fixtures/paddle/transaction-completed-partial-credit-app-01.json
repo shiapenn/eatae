@@ -1,0 +1,85 @@
+{
+  "event_id": "evt_01fixture_partial_credit_app_01",
+  "event_type": "transaction.completed",
+  "occurred_at": "2026-11-26T09:07:04.776697Z",
+  "data": {
+    "id": "txn_01fixture_partial_credit_app_01",
+    "status": "completed",
+    "origin": "subscription_recurring",
+    "currency_code": "USD",
+    "collection_mode": "automatic",
+    "subscription_id": "sub_01fixture_partial_credit_app_01",
+    "customer_id": "ctm_01fixture_partial_credit_app_01",
+    "created_at": "2026-11-26T09:07:05.044891Z",
+    "updated_at": "2026-11-28T03:41:36.734465Z",
+    "billed_at": "2026-11-26T09:07:04.776697Z",
+    "billing_period": {
+      "starts_at": "2026-11-26T09:06:14.895Z",
+      "ends_at": "2026-12-26T09:06:14.895Z"
+    },
+    "custom_data": {
+      "user_id": "00000000-0000-4000-8000-000000000001"
+    },
+    "items": [
+      {
+        "quantity": 1,
+        "price": {
+          "id": "pri_01fixture_item_01",
+          "product_id": "pro_01fixture_prod_01",
+          "billing_cycle": {
+            "interval": "month",
+            "frequency": 1
+          },
+          "unit_price": {
+            "amount": "1999",
+            "currency_code": "USD"
+          }
+        }
+      }
+    ],
+    "details": {
+      "totals": {
+        "subtotal": "1999",
+        "tax": "177",
+        "discount": "0",
+        "total": "2176",
+        "grand_total": "1101",
+        "grand_total_tax": "90",
+        "fee": "105",
+        "credit": "1075",
+        "credit_to_balance": "0",
+        "balance": "0",
+        "earnings": "906",
+        "currency_code": "USD",
+        "exchange_rate": "1"
+      },
+      "line_items": [
+        {
+          "quantity": 1,
+          "totals": {
+            "subtotal": "1999",
+            "tax": "177",
+            "discount": "0",
+            "total": "2176"
+          }
+        }
+      ]
+    },
+    "payments": [
+      {
+        "amount": "1101",
+        "status": "captured",
+        "method_details": {
+          "type": "card"
+        }
+      },
+      {
+        "amount": "1101",
+        "status": "error",
+        "method_details": {
+          "type": "card"
+        }
+      }
+    ]
+  }
+}

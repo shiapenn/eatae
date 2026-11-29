@@ -46,6 +46,8 @@ export interface PaddleTransaction {
   currency_code?: string | null;
   total_cents?: number | null;
   tax_cents?: number | null;
+  grand_total_cents?: number | null;
+  grand_total_tax_cents?: number | null;
   custom_data?: Record<string, unknown> | null;
 }
 
@@ -254,6 +256,8 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
     currency_code: typeof d.currency_code === "string" ? d.currency_code : null,
     total_cents: parseOptionalInt(totalsObj?.total),
     tax_cents: parseOptionalInt(totalsObj?.tax),
+    grand_total_cents: parseOptionalInt(totalsObj?.grand_total),
+    grand_total_tax_cents: parseOptionalInt(totalsObj?.grand_total_tax),
     custom_data: customDataObj,
   };
 }

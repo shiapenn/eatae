@@ -37,7 +37,7 @@ Deno.test(
         status: "completed",
         customer_id: "ctm_01p",
         currency_code: "USD",
-        details: { totals: { total: "543", tax: "44" } },
+        details: { totals: { total: "543", tax: "44", grand_total: "543", grand_total_tax: "44" } },
         custom_data: { menu_id: MENU_ID },
         items: [{ price: { id: "pri_01mp" } }],
       },
@@ -46,14 +46,14 @@ Deno.test(
         status: "ready",
         customer_id: "ctm_01p",
         currency_code: "USD",
-        details: { totals: { total: "543", tax: "44" } },
+        details: { totals: { total: "543", tax: "44", grand_total: "543", grand_total_tax: "44" } },
       },
       txn_01canceled: {
         id: "txn_01canceled",
         status: "canceled",
         customer_id: "ctm_01p",
         currency_code: "USD",
-        details: { totals: { total: "543", tax: "44" } },
+        details: { totals: { total: "543", tax: "44", grand_total: "543", grand_total_tax: "44" } },
       },
     };
 
@@ -156,7 +156,9 @@ Deno.test(
               status: "completed",
               customer_id: "ctm_01p",
               currency_code: "USD",
-              details: { totals: { total: "499", tax: "0" } },
+              details: {
+                totals: { total: "499", tax: "0", grand_total: "499", grand_total_tax: "0" },
+              },
               custom_data: { menu_id: MENU_ID },
             },
           }),
