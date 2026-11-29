@@ -40,5 +40,6 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f scripts/db-tests/payment-cut
 else
   grep -oE "(PASS|FAIL): .*|ERROR: .*" "/tmp/eatae-payment-cutover.out"; echo "payment-cutover database suite FAILED"; exit 1
 fi
+bash scripts/db-tests/concurrent-subscription-events.sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/unapplied/p2_wp05_rollback.sql >/dev/null
 echo "Verified drizzle/unapplied/p2_wp05_rollback.sql replays cleanly"

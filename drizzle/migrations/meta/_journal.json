@@ -358,6 +358,13 @@
       "when": 1795783652824,
       "tag": "0052_subscription_scheduled_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795800000000,
+      "tag": "0053_apply_payment_provider_price_id",
+      "breakpoints": true
     }
   ]
 }
