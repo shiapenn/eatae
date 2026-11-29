@@ -711,6 +711,380 @@ SELECT t.ok(
   'subscription.canceled for unknown subscription preserves v_user_id in menu_events'
 );
 
+-- 6n. Task 1 (0053): provider_price_id update on conflict + late-event guard
+RESET ROLE;
+INSERT INTO auth.users(id, email) VALUES
+  ('e1000000-0000-4000-8000-000000005301'::uuid, 't0053_plan@example.test'),
+  ('e1000000-0000-4000-8000-000000005302'::uuid, 't0053_stale@example.test'),
+  ('e1000000-0000-4000-8000-000000005303'::uuid, 't0053_norow@example.test'),
+  ('e1000000-0000-4000-8000-000000005304'::uuid, 't0053_created_late@example.test'),
+  ('e1000000-0000-4000-8000-000000005305'::uuid, 't0053_canc@example.test'),
+  ('e1000000-0000-4000-8000-000000005306'::uuid, 't0053_retry@example.test'),
+  ('e1000000-0000-4000-8000-000000005307'::uuid, 't0053_equal@example.test');
+SET ROLE service_role;
+
+-- 0053-1: Plan change updates provider_price_id, tier, and billing_cycle together (webhook + reconcile + blank/unknown price invariants)
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000001'::uuid, 'paddle', 'evt_0053_1_create', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T10:00:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005301',
+      'providerCustomerId', 'ctm_0053_1',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_plan',
+        'providerPriceId', 'pri_paddle_ph_y',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T10:00:00Z',
+        'currentPeriodEnd', '2027-11-29T10:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000002'::uuid, 'paddle', 'evt_0053_1_webhook_downgrade', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T10:17:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005301',
+      'providerCustomerId', 'ctm_0053_1',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_plan',
+        'providerPriceId', 'pri_paddle_hc_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T10:17:00Z',
+        'currentPeriodEnd', '2026-12-29T10:17:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000003'::uuid, 'paddle', 'reconcile:subscription:paddle:sub_0053_plan:active:2026-12-29T10:17:00.000Z:0:pri_paddle_ph_m:2026-11-29T11', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T11:17:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005301',
+      'providerCustomerId', 'ctm_0053_1',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_plan',
+        'providerPriceId', 'pri_paddle_ph_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T10:17:00Z',
+        'currentPeriodEnd', '2026-12-29T10:17:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000004'::uuid, 'paddle', 'evt_0053_1_blank_price', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T11:20:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005301',
+      'providerCustomerId', 'ctm_0053_1',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_plan',
+        'providerPriceId', '   ',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T10:17:00Z',
+        'currentPeriodEnd', '2026-12-29T10:17:00Z',
+        'cancelAtPeriodEnd', true
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000005'::uuid, 'paddle', 'evt_0053_1_uncatalogued', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T11:25:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005301',
+      'providerCustomerId', 'ctm_0053_1',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_plan',
+        'providerPriceId', 'pri_paddle_unmapped_01',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T10:17:00Z',
+        'currentPeriodEnd', '2026-12-29T10:17:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000001'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000002'::uuid);
+SELECT t.ok(
+  (SELECT provider_price_id = 'pri_paddle_hc_m' AND tier = 'home_chef' AND billing_cycle = 'monthly'
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
+  AND (SELECT tier = 'home_chef' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
+  '0053-1a: webhook plan change updates provider_price_id, tier, and billing_cycle together'
+);
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000003'::uuid);
+SELECT t.ok(
+  (SELECT provider_price_id = 'pri_paddle_ph_m' AND tier = 'pro_host' AND billing_cycle = 'monthly'
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
+  AND (SELECT tier = 'pro_host' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
+  '0053-1b: reconcile plan change updates provider_price_id, tier, and billing_cycle together'
+);
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000004'::uuid);
+SELECT t.ok(
+  (SELECT provider_price_id = 'pri_paddle_ph_m' AND tier = 'pro_host' AND billing_cycle = 'monthly' AND cancel_at_period_end = true
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
+  AND (SELECT tier = 'pro_host' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
+  '0053-1c: blank incoming providerPriceId preserves existing (provider_price_id, tier, billing_cycle) atomically'
+);
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000005'::uuid);
+SELECT t.ok(
+  (SELECT provider_price_id = 'pri_paddle_unmapped_01' AND tier = 'home_chef' AND billing_cycle = 'monthly'
+     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
+  AND (SELECT tier = 'home_chef' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
+  '0053-1d: uncatalogued non-blank providerPriceId updates (provider_price_id, tier, billing_cycle) from the same event'
+);
+
+-- 0053-2: Older subscription.updated after newer is ignored without mutating billing_subscriptions or entitlements
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000011'::uuid, 'paddle', 'evt_0053_2_newer', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T12:10:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005302',
+      'providerCustomerId', 'ctm_0053_2',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_stale',
+        'providerPriceId', 'pri_paddle_ph_y',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T12:10:00Z',
+        'currentPeriodEnd', '2027-11-29T12:10:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000012'::uuid, 'paddle', 'evt_0053_2_older', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T12:05:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005302',
+      'providerCustomerId', 'ctm_0053_2',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_stale',
+        'providerPriceId', 'pri_paddle_hc_m',
+        'status', 'past_due',
+        'currentPeriodStart', '2026-11-29T12:00:00Z',
+        'currentPeriodEnd', '2026-12-29T12:00:00Z',
+        'cancelAtPeriodEnd', true
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000011'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000012'::uuid);
+SELECT t.ok(
+  (SELECT status = 'ignored' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000012'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_ph_y' AND tier = 'pro_host' AND billing_cycle = 'annual' AND status = 'active' AND cancel_at_period_end = false
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_stale')
+  AND (SELECT tier = 'pro_host' AND status = 'active' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005302'::uuid),
+  '0053-2: older subscription.updated after newer processed event is marked ignored and leaves newer state intact'
+);
+
+-- 0053-3: With no billing_subscriptions row, an older event still creates the row
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000021'::uuid, 'paddle', 'evt_0053_3_canc_first', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.canceled',
+      'occurredAt', '2026-11-29T13:10:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005303',
+      'subscription', jsonb_build_object('providerSubscriptionId', 'sub_0053_norow')
+    )),
+  ('53000000-0000-4000-8000-000000000022'::uuid, 'paddle', 'evt_0053_3_older_create', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T13:00:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005303',
+      'providerCustomerId', 'ctm_0053_3',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_norow',
+        'providerPriceId', 'pri_paddle_hc_y',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T13:00:00Z',
+        'currentPeriodEnd', '2027-11-29T13:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000021'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000022'::uuid);
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000022'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_hc_y' AND tier = 'home_chef' AND billing_cycle = 'annual'
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_norow'),
+  '0053-3: with no existing billing_subscriptions row, an older event still creates the row'
+);
+
+-- 0053-4: subscription.created arriving after activated/updated emits purchase_completed exactly once (even on replay) without overwriting newer state
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000031'::uuid, 'paddle', 'evt_0053_4_activated_first', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T14:05:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005304',
+      'providerCustomerId', 'ctm_0053_4',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_act_first',
+        'providerPriceId', 'pri_paddle_ph_y',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T14:05:00Z',
+        'currentPeriodEnd', '2027-11-29T14:05:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000032'::uuid, 'paddle', 'evt_0053_4_created_late', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T14:00:00Z',
+      'providerCustomerId', 'ctm_0053_4',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_act_first',
+        'providerPriceId', 'pri_paddle_hc_m',
+        'status', 'trialing',
+        'currentPeriodStart', '2026-11-29T14:00:00Z',
+        'currentPeriodEnd', '2026-12-29T14:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000031'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000032'::uuid);
+SELECT t.ok(
+  (public.apply_payment_event('53000000-0000-4000-8000-000000000032'::uuid)->>'status' = 'already_ignored')
+  AND (SELECT status = 'ignored' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000032'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_ph_y' AND tier = 'pro_host' AND billing_cycle = 'annual' AND status = 'active'
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_act_first')
+  AND (SELECT tier = 'pro_host' AND status = 'active' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005304'::uuid)
+  AND (SELECT count(*) = 1 FROM public.menu_events
+        WHERE event_type = 'purchase_completed' AND source = 'server'
+          AND user_id = 'e1000000-0000-4000-8000-000000005304'::uuid
+          AND props->>'purchase_id' = 'evt_0053_4_created_late'),
+  '0053-4: late subscription.created after activated/updated leaves newer state untouched and emits purchase_completed exactly once'
+);
+
+-- 0053-5: Older-timestamped subscription.canceled is never suppressed and still cancels
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000041'::uuid, 'paddle', 'evt_0053_5_create', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T15:10:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005305',
+      'providerCustomerId', 'ctm_0053_5',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_canc',
+        'providerPriceId', 'pri_paddle_ph_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T15:10:00Z',
+        'currentPeriodEnd', '2026-12-29T15:10:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000042'::uuid, 'paddle', 'evt_0053_5_older_cancel', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.canceled',
+      'occurredAt', '2026-11-29T15:05:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005305',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_canc',
+        'status', 'canceled',
+        'canceledAt', '2026-11-29T15:05:00Z'
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000041'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000042'::uuid);
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000042'::uuid)
+  AND (SELECT status = 'canceled' FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_canc')
+  AND (SELECT count(*) = 0 FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005305'::uuid AND status = 'active'),
+  '0053-5: older-timestamped subscription.canceled is never suppressed and cancels subscription + ends entitlement'
+);
+
+-- 0053-6: Retry of an old failed event does not overwrite newer processed state
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000051'::uuid, 'paddle', 'evt_0053_6_old_fail', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T16:00:00Z',
+      'providerCustomerId', 'ctm_0053_6',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_retry',
+        'providerPriceId', 'pri_paddle_hc_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T16:00:00Z',
+        'currentPeriodEnd', '2026-12-29T16:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000052'::uuid, 'paddle', 'evt_0053_6_newer_ok', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T16:05:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005306',
+      'providerCustomerId', 'ctm_0053_6',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_retry',
+        'providerPriceId', 'pri_paddle_ph_y',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T16:05:00Z',
+        'currentPeriodEnd', '2027-11-29T16:05:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000051'::uuid);
+SELECT t.ok(
+  (SELECT status = 'failed' AND last_error = 'unknown_customer' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000051'::uuid),
+  '0053-6a: old event initially fails with unknown_customer before customer mapping exists'
+);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000052'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000051'::uuid);
+SELECT t.ok(
+  (SELECT status = 'ignored' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000051'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_ph_y' AND tier = 'pro_host' AND billing_cycle = 'annual'
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_retry')
+  AND (SELECT tier = 'pro_host' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005306'::uuid AND status = 'active'),
+  '0053-6b: retry of old failed event after newer processed event is marked ignored and does not overwrite newer state'
+);
+
+-- 0053-7: Equal occurredAt timestamps apply (only strictly newer suppresses)
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('53000000-0000-4000-8000-000000000061'::uuid, 'paddle', 'evt_0053_7_eq1', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.created',
+      'occurredAt', '2026-11-29T17:00:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005307',
+      'providerCustomerId', 'ctm_0053_7',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_equal',
+        'providerPriceId', 'pri_paddle_hc_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T17:00:00Z',
+        'currentPeriodEnd', '2026-12-29T17:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    )),
+  ('53000000-0000-4000-8000-000000000062'::uuid, 'paddle', 'evt_0053_7_eq2', false, 'received',
+    jsonb_build_object(
+      'type', 'subscription.updated',
+      'occurredAt', '2026-11-29T17:00:00Z',
+      'userId', 'e1000000-0000-4000-8000-000000005307',
+      'providerCustomerId', 'ctm_0053_7',
+      'subscription', jsonb_build_object(
+        'providerSubscriptionId', 'sub_0053_equal',
+        'providerPriceId', 'pri_paddle_ph_m',
+        'status', 'active',
+        'currentPeriodStart', '2026-11-29T17:00:00Z',
+        'currentPeriodEnd', '2026-12-29T17:00:00Z',
+        'cancelAtPeriodEnd', false
+      )
+    ));
+
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000061'::uuid);
+SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000062'::uuid);
+SELECT t.ok(
+  (SELECT status = 'processed' FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000062'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_ph_m' AND tier = 'pro_host' AND billing_cycle = 'monthly'
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_equal'),
+  '0053-7: equal occurredAt timestamp is not suppressed and applies cleanly'
+);
+
 -- 7. Security: Functions are not callable by anon or authenticated
 RESET ROLE;
 SELECT t.ok(

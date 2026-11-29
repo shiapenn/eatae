@@ -511,3 +511,84 @@ Deno.test(
     assertEquals(applied, ["evt-up-1"]);
   }
 );
+
+Deno.test(
+  "Task 1 (0053): stale stored provider_price_id is repaired on first hourly reconcile and reports 0 drift on the following hour",
+  async () => {
+    const adapter = makePaddleAdapterWithMockFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "sub_01m8ar48gd80087hmjvzktsh62",
+              status: "active",
+              customer_id: "ctm_01p",
+              items: [{ price: { id: "pri_01m6jn1q648sj4h0r3shh82ywz" } }],
+              current_billing_period: {
+                starts_at: "2026-11-29T11:30:57.000Z",
+                ends_at: "2026-12-29T11:30:57.000Z",
+              },
+              scheduled_change: null,
+            },
+          }),
+          { status: 200 }
+        )
+    );
+
+    const storedSub = {
+      id: "sub-row-sandbox",
+      userId: USER_ID,
+      provider: "paddle" as const,
+      livemode: false,
+      providerSubscriptionId: "sub_01m8ar48gd80087hmjvzktsh62",
+      providerCustomerId: "ctm_01p",
+      providerPriceId: "pri_01m6jn6rfrr23dv49zhf8nhvb0",
+      status: "active",
+      cancelAtPeriodEnd: false,
+      currentPeriodEnd: "2026-12-29T11:30:57.000Z",
+    };
+
+    const events = new Map<string, IngestPaymentEventParams>();
+    let currentTime = new Date("2026-11-29T12:17:00.000Z");
+
+    const runHour = async () =>
+      await handlePaymentReconcile(
+        new Request("https://edge.example/payment-reconcile", {
+          method: "POST",
+          headers: { Authorization: "Bearer secret" },
+        }),
+        {
+          livemode: false,
+          authorize: () => true,
+          findStalePendingPayments: async () => [],
+          findActiveSubscriptions: async () => [{ ...storedSub }],
+          getAdapter: (p) => (p === "paddle" ? adapter : null),
+          ingestPaymentEvent: async (params) => {
+            const duplicate = events.has(params.p_provider_event_id);
+            events.set(params.p_provider_event_id, params);
+            return { eventId: params.p_provider_event_id, duplicate };
+          },
+          applyPaymentEvent: async (eventId) => {
+            const evt = events.get(eventId);
+            const nextPrice = evt?.p_normalized.subscription?.providerPriceId?.trim();
+            if (nextPrice) {
+              storedSub.providerPriceId = nextPrice;
+            }
+          },
+          now: () => currentTime,
+        }
+      );
+
+    // Hour 12:17 -> repairs stale provider_price_id
+    const body1 = await (await runHour()).json();
+    assertEquals(body1.driftedSubscriptions, 1);
+    assertEquals(body1.repairedSubscriptions, 1);
+    assertEquals(storedSub.providerPriceId, "pri_01m6jn1q648sj4h0r3shh82ywz");
+
+    // Hour 13:17 (new hourBucket) -> no drift
+    currentTime = new Date("2026-11-29T13:17:00.000Z");
+    const body2 = await (await runHour()).json();
+    assertEquals(body2.driftedSubscriptions, 0);
+    assertEquals(body2.repairedSubscriptions, 0);
+  }
+);
