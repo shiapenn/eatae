@@ -903,6 +903,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T10:25:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [makeRow("sc_lock_next", "2026-12-10T11:30:00Z")],
         applyScheduledPaddleDowngrade: async () => {
@@ -931,6 +932,7 @@ Deno.test(
             status: "active",
             nextBilledAt: callIdx === 1 ? "2026-12-10T11:00:00Z" : "2026-12-10T11:02:00Z", // +120s
             currentPeriodEnd: "2026-12-10T11:00:00Z", // unchanged
+            priceId: callIdx === 1 ? "pri_pro" : "pri_home",
           };
         },
         findDueScheduledChanges: async () => [makeRow("sc_next_only_move", "2026-12-10T11:00:00Z")],
@@ -956,6 +958,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-20T10:00:00Z",
           currentPeriodEnd: "2026-12-21T10:00:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [makeRow("sc_recompute_next", "2026-12-10T11:00:00Z")],
         applyScheduledPaddleDowngrade: async () => {
@@ -1012,6 +1015,7 @@ Deno.test(
           status: "active",
           nextBilledAt: opts.remoteNextBilledAt,
           currentPeriodEnd: opts.remoteEndsAt,
+          priceId: "pri_pro",
         }),
         findActiveScheduledChangesPage: async (_live, _nowIso, offset, pageSize) =>
           store
@@ -1176,6 +1180,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findActiveScheduledChangesPage: async () => {
           throw new Error("db_timeout_during_sweep");
@@ -1302,6 +1307,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [
           {
@@ -1567,6 +1573,7 @@ Deno.test(
             status: "active",
             nextBilledAt: "2026-12-10T11:50:00Z",
             currentPeriodEnd: "2026-12-10T11:50:00Z",
+            priceId: "pri_pro_annual",
           }),
           findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
             executeFindDueScheduledChanges(dueClient, isLive, cutoffIso, lim, nowArg ?? nowIso),

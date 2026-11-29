@@ -525,7 +525,17 @@ export async function handlePaymentReconcile(
             continue;
           }
 
-          if (remote.priceId && remote.priceId === row.toPriceId) {
+          // F3: Missing price on a non-sentinel row cannot prove state -> stay processing and log.
+          if (!remote.priceId) {
+            errors += 1;
+            deps.logger?.error?.("scheduled_change_expired_claim_price_missing", {
+              changeId: row.id,
+              claimOwner: row.claimOwner ?? "unknown",
+            });
+            continue;
+          }
+
+          if (remote.priceId === row.toPriceId) {
             errors += 1;
             appliedScheduledChanges += 1;
             await deps.markScheduledChangeApplied?.(
@@ -540,12 +550,18 @@ export async function handlePaymentReconcile(
             continue;
           }
 
-          const priceChangedAway =
-            Boolean(remote.priceId) &&
-            Boolean(row.fromPriceId) &&
-            row.fromPriceId !== "unknown" &&
-            remote.priceId !== row.fromPriceId;
-          if (priceChangedAway) {
+          // F3: Do not let from_price_id = "unknown" count as proof for a non-sentinel row.
+          const hasKnownFromPrice = Boolean(row.fromPriceId) && row.fromPriceId !== "unknown";
+          if (!hasKnownFromPrice) {
+            errors += 1;
+            deps.logger?.error?.("scheduled_change_expired_claim_from_price_unknown", {
+              changeId: row.id,
+              claimOwner: row.claimOwner ?? "unknown",
+            });
+            continue;
+          }
+
+          if (remote.priceId !== row.fromPriceId) {
             errors += 1;
             canceledScheduledChanges += 1;
             await deps.markScheduledChangeCanceled?.(
@@ -559,7 +575,7 @@ export async function handlePaymentReconcile(
             continue;
           }
 
-          // Re-read proved remote price is still fromPriceId and no cancel is scheduled -> release to failed.
+          // Re-read positively proved remote price is still fromPriceId and no cancel is scheduled -> release to failed.
           errors += 1;
           failedScheduledChanges += 1;
           await deps.markScheduledChangeFailed?.(row.id, "claim_expired", freshToken);
@@ -644,6 +660,84 @@ export async function handlePaymentReconcile(
       }
 
       checkedScheduledChanges += 1;
+      let patchAttempted = false;
+      let beforeNextBilledIso: string | null = null;
+      let beforePeriodEndIso: string | null = null;
+
+      const verifyBillingDatesAndMarkApplied = async (
+        afterRemote: PaddleSubscriptionBillingDates | null,
+        rereadFailed: boolean,
+        errorAlreadyCounted: boolean
+      ): Promise<void> => {
+        const afterNextBilledIso = afterRemote
+          ? normalizeIsoTimestamp(afterRemote.nextBilledAt)
+          : null;
+        const afterPeriodEndIso = afterRemote
+          ? normalizeIsoTimestamp(afterRemote.currentPeriodEnd)
+          : null;
+
+        const beforeNextMs = beforeNextBilledIso ? Date.parse(beforeNextBilledIso) : NaN;
+        const afterNextMs = afterNextBilledIso ? Date.parse(afterNextBilledIso) : NaN;
+        const beforeEndMs = beforePeriodEndIso ? Date.parse(beforePeriodEndIso) : NaN;
+        const afterEndMs = afterPeriodEndIso ? Date.parse(afterPeriodEndIso) : NaN;
+
+        const hasBeforeAny = Number.isFinite(beforeNextMs) || Number.isFinite(beforeEndMs);
+        const hasAfterAny = Number.isFinite(afterNextMs) || Number.isFinite(afterEndMs);
+        const missingExpectedNext = Number.isFinite(beforeNextMs) && !Number.isFinite(afterNextMs);
+        const missingExpectedEnd = Number.isFinite(beforeEndMs) && !Number.isFinite(afterEndMs);
+
+        if (
+          rereadFailed ||
+          !hasBeforeAny ||
+          !hasAfterAny ||
+          missingExpectedNext ||
+          missingExpectedEnd
+        ) {
+          await deps.markScheduledChangeApplied?.(
+            change.id,
+            nowIso,
+            "next_billed_at_unverified",
+            claimToken
+          );
+          appliedScheduledChanges += 1;
+          unverifiedBillingDateChanges += 1;
+          if (!errorAlreadyCounted) errors += 1;
+          deps.logger?.error?.("scheduled_change_next_billed_at_unverified", {
+            changeId: change.id,
+            lastError: "next_billed_at_unverified",
+          });
+        } else {
+          const nextMoved =
+            Number.isFinite(beforeNextMs) &&
+            Number.isFinite(afterNextMs) &&
+            Math.abs(afterNextMs - beforeNextMs) > 60_000;
+          const endMoved =
+            Number.isFinite(beforeEndMs) &&
+            Number.isFinite(afterEndMs) &&
+            Math.abs(afterEndMs - beforeEndMs) > 60_000;
+          if (nextMoved || endMoved) {
+            await deps.markScheduledChangeApplied?.(
+              change.id,
+              nowIso,
+              "billing_date_moved",
+              claimToken
+            );
+            appliedScheduledChanges += 1;
+            billingDateMovedChanges += 1;
+            if (!errorAlreadyCounted) errors += 1;
+            deps.logger?.error?.("scheduled_change_billing_date_moved", {
+              changeId: change.id,
+              lastError: "billing_date_moved",
+              nextMoved,
+              endMoved,
+            });
+          } else {
+            await deps.markScheduledChangeApplied?.(change.id, nowIso, null, claimToken);
+            appliedScheduledChanges += 1;
+          }
+        }
+      };
+
       try {
         const earliestFiniteMs = (a: number, b: number): number => {
           if (Number.isFinite(a) && Number.isFinite(b)) return Math.min(a, b);
@@ -692,7 +786,8 @@ export async function handlePaymentReconcile(
           continue;
         }
 
-        // F1f Amendment (1): Before any PATCH, verify remote price and scheduled cancel.
+        // F1f Amendment (1) + F3: Before any PATCH, verify remote price and scheduled cancel.
+        // Fail closed: PATCH ONLY if remote.priceId === from_price_id (never if price missing or from_price_id unknown).
         if (remote.priceId && remote.priceId === change.toPriceId) {
           await deps.markScheduledChangeApplied?.(change.id, nowIso, null, claimToken);
           appliedScheduledChanges += 1;
@@ -715,12 +810,18 @@ export async function handlePaymentReconcile(
           });
           continue;
         }
-        if (
-          remote.priceId &&
-          change.fromPriceId &&
-          change.fromPriceId !== "unknown" &&
-          remote.priceId !== change.fromPriceId
-        ) {
+        const hasKnownFromPrice = Boolean(change.fromPriceId) && change.fromPriceId !== "unknown";
+        if (!remote.priceId || !hasKnownFromPrice) {
+          errors += 1;
+          failedScheduledChanges += 1;
+          await deps.markScheduledChangeFailed?.(change.id, "remote_price_unverified", claimToken);
+          deps.logger?.error?.("scheduled_change_remote_price_unverified", {
+            changeId: change.id,
+            lastError: "remote_price_unverified",
+          });
+          continue;
+        }
+        if (remote.priceId !== change.fromPriceId) {
           errors += 1;
           canceledScheduledChanges += 1;
           await deps.markScheduledChangeCanceled?.(change.id, "remote_price_changed", claimToken);
@@ -796,8 +897,9 @@ export async function handlePaymentReconcile(
           continue;
         }
 
-        const beforeNextBilledIso = remoteNextBilledIso;
-        const beforePeriodEndIso = remotePeriodEndIso;
+        beforeNextBilledIso = remoteNextBilledIso;
+        beforePeriodEndIso = remotePeriodEndIso;
+        patchAttempted = true;
         const updated = await deps.applyScheduledPaddleDowngrade(
           change.providerSubscriptionId,
           change.toPriceId
@@ -808,90 +910,109 @@ export async function handlePaymentReconcile(
 
         // F1a(3) / F1e(E): re-read subscription after PATCH and compare BOTH next_billed_at and
         // current_billing_period.ends_at; a move > 60s in either marks billing_date_moved with errors += 1.
-        let afterNextBilledIso: string | null = null;
-        let afterPeriodEndIso: string | null = null;
+        let afterRemote: PaddleSubscriptionBillingDates | null = null;
         let rereadFailed = false;
         try {
-          const afterRemote = await fetchPaddleDatesForSub(change.providerSubscriptionId);
-          afterNextBilledIso = afterRemote ? normalizeIsoTimestamp(afterRemote.nextBilledAt) : null;
-          afterPeriodEndIso = afterRemote
-            ? normalizeIsoTimestamp(afterRemote.currentPeriodEnd)
-            : null;
+          afterRemote = await fetchPaddleDatesForSub(change.providerSubscriptionId);
         } catch {
           rereadFailed = true;
         }
 
-        const beforeNextMs = beforeNextBilledIso ? Date.parse(beforeNextBilledIso) : NaN;
-        const afterNextMs = afterNextBilledIso ? Date.parse(afterNextBilledIso) : NaN;
-        const beforeEndMs = beforePeriodEndIso ? Date.parse(beforePeriodEndIso) : NaN;
-        const afterEndMs = afterPeriodEndIso ? Date.parse(afterPeriodEndIso) : NaN;
-
-        const hasBeforeAny = Number.isFinite(beforeNextMs) || Number.isFinite(beforeEndMs);
-        const hasAfterAny = Number.isFinite(afterNextMs) || Number.isFinite(afterEndMs);
-        const missingExpectedNext = Number.isFinite(beforeNextMs) && !Number.isFinite(afterNextMs);
-        const missingExpectedEnd = Number.isFinite(beforeEndMs) && !Number.isFinite(afterEndMs);
-
-        if (
-          rereadFailed ||
-          !hasBeforeAny ||
-          !hasAfterAny ||
-          missingExpectedNext ||
-          missingExpectedEnd
-        ) {
-          await deps.markScheduledChangeApplied?.(
-            change.id,
-            nowIso,
-            "next_billed_at_unverified",
-            claimToken
-          );
-          appliedScheduledChanges += 1;
-          unverifiedBillingDateChanges += 1;
-          errors += 1;
-          deps.logger?.error?.("scheduled_change_next_billed_at_unverified", {
-            changeId: change.id,
-            lastError: "next_billed_at_unverified",
-          });
-        } else {
-          const nextMoved =
-            Number.isFinite(beforeNextMs) &&
-            Number.isFinite(afterNextMs) &&
-            Math.abs(afterNextMs - beforeNextMs) > 60_000;
-          const endMoved =
-            Number.isFinite(beforeEndMs) &&
-            Number.isFinite(afterEndMs) &&
-            Math.abs(afterEndMs - beforeEndMs) > 60_000;
-          if (nextMoved || endMoved) {
-            await deps.markScheduledChangeApplied?.(
-              change.id,
-              nowIso,
-              "billing_date_moved",
-              claimToken
-            );
-            appliedScheduledChanges += 1;
-            billingDateMovedChanges += 1;
-            errors += 1;
-            deps.logger?.error?.("scheduled_change_billing_date_moved", {
-              changeId: change.id,
-              lastError: "billing_date_moved",
-              nextMoved,
-              endMoved,
-            });
-          } else {
-            await deps.markScheduledChangeApplied?.(change.id, nowIso, null, claimToken);
-            appliedScheduledChanges += 1;
-          }
-        }
+        await verifyBillingDatesAndMarkApplied(afterRemote, rereadFailed, false);
       } catch (err) {
         errors += 1;
-        failedScheduledChanges += 1;
         const safeErr = (err instanceof Error ? err.message : "scheduled_change_failed")
           .replace(/[^\x20-\x7E]/g, " ")
           .replace(/\S+@\S+/g, "[redacted]")
           .slice(0, 180);
+
+        if (!patchAttempted) {
+          failedScheduledChanges += 1;
+          await deps
+            .markScheduledChangeFailed?.(change.id, safeErr, claimToken)
+            .catch(() => undefined);
+          deps.logger?.error?.("scheduled_change_apply_failed", {
+            changeId: change.id,
+            error: safeErr,
+          });
+          continue;
+        }
+
+        // F2: PATCH was attempted (threw/timed out, or a post-PATCH step threw).
+        // Must re-read remote state before transitioning; never mark failed without positive proof.
+        let reread: PaddleSubscriptionBillingDates | null;
+        try {
+          reread = await fetchPaddleDatesForSub(change.providerSubscriptionId);
+        } catch (rereadErr) {
+          // Re-read failed -> stay processing for expiry recovery.
+          deps.logger?.error?.("scheduled_change_post_patch_reread_failed", {
+            changeId: change.id,
+            error: safeErr,
+            rereadError: rereadErr instanceof Error ? rereadErr.message : "unknown",
+          });
+          continue;
+        }
+
+        if (!reread || reread.status === "canceled" || reread.cancelAtPeriodEnd) {
+          const reason =
+            !reread || reread.status === "canceled"
+              ? "subscription_canceled_after_patch_error"
+              : "subscription_cancel_scheduled_after_patch_error";
+          canceledScheduledChanges += 1;
+          await deps
+            .markScheduledChangeCanceled?.(change.id, reason, claimToken)
+            .catch(() => undefined);
+          deps.logger?.error?.("scheduled_change_post_patch_canceled", {
+            changeId: change.id,
+            reason,
+            error: safeErr,
+          });
+          continue;
+        }
+
+        if (!reread.priceId) {
+          // Missing price -> stay processing.
+          deps.logger?.error?.("scheduled_change_post_patch_price_missing", {
+            changeId: change.id,
+            error: safeErr,
+          });
+          continue;
+        }
+
+        if (reread.priceId === change.toPriceId) {
+          try {
+            await verifyBillingDatesAndMarkApplied(reread, false, true);
+          } catch (markErr) {
+            deps.logger?.error?.("scheduled_change_post_patch_mark_applied_failed", {
+              changeId: change.id,
+              error: markErr instanceof Error ? markErr.message : "unknown",
+            });
+          }
+          continue;
+        }
+
+        const hasKnownFromPrice = Boolean(change.fromPriceId) && change.fromPriceId !== "unknown";
+        if (hasKnownFromPrice && reread.priceId === change.fromPriceId) {
+          failedScheduledChanges += 1;
+          await deps
+            .markScheduledChangeFailed?.(change.id, safeErr, claimToken)
+            .catch(() => undefined);
+          deps.logger?.error?.("scheduled_change_apply_failed", {
+            changeId: change.id,
+            error: safeErr,
+          });
+          continue;
+        }
+
+        canceledScheduledChanges += 1;
         await deps
-          .markScheduledChangeFailed?.(change.id, safeErr, claimToken)
+          .markScheduledChangeCanceled?.(
+            change.id,
+            "remote_price_changed_after_patch_error",
+            claimToken
+          )
           .catch(() => undefined);
-        deps.logger?.error?.("scheduled_change_apply_failed", {
+        deps.logger?.error?.("scheduled_change_post_patch_price_changed", {
           changeId: change.id,
           error: safeErr,
         });

@@ -99,6 +99,101 @@ BEGIN
     RAISE EXCEPTION 'FAIL: service_role missing privileges on subscription_scheduled_changes';
   END IF;
   RAISE NOTICE 'PASS: service_role has full CRUD on subscription_scheduled_changes';
+
+  -- 7. F1f (migration 0054): 'processing' status accepted and idx_subscription_scheduled_changes_one_active
+  --    rejects a second pending or processing row for the same subscription.
+  DECLARE
+    v_constraint text;
+    v_failed_id uuid;
+    v_rejected boolean := false;
+  BEGIN
+    -- Transition v_second_id from pending -> processing with claim metadata
+    UPDATE public.subscription_scheduled_changes
+    SET status = 'processing',
+        claimed_at = now(),
+        claim_token = '00000000-0000-4000-8000-000000005199'::uuid,
+        claim_owner = 'executor',
+        claim_expires_at = now() + interval '10 minutes',
+        claim_previous_status = 'pending',
+        claim_sentinel = false
+    WHERE id = v_second_id;
+    RAISE NOTICE 'PASS: processing status accepted on subscription_scheduled_changes';
+
+    -- 7a. Second pending row for same subscription while processing -> rejected by idx_subscription_scheduled_changes_one_active
+    v_rejected := false;
+    v_constraint := NULL;
+    BEGIN
+      INSERT INTO public.subscription_scheduled_changes (
+        user_id, provider, livemode, provider_subscription_id,
+        from_price_id, to_price_id, to_tier, to_cycle, effective_at, status
+      )
+      VALUES (
+        v_user_id, 'paddle', false, 'sub_01test_sched_01',
+        'pri_pro_annual', 'pri_hc_monthly', 'home_chef', 'monthly', now() + interval '10 days', 'pending'
+      );
+    EXCEPTION WHEN unique_violation THEN
+      GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+      v_rejected := true;
+    END;
+    IF NOT v_rejected OR v_constraint IS DISTINCT FROM 'idx_subscription_scheduled_changes_one_active' THEN
+      RAISE EXCEPTION 'FAIL: expected 23505 on idx_subscription_scheduled_changes_one_active for pending during processing (rejected=%, constraint=%)', v_rejected, v_constraint;
+    END IF;
+    RAISE NOTICE 'PASS: second pending row blocked while processing (%)', v_constraint;
+
+    -- 7b. Second processing row (sentinel) for same subscription while processing -> rejected
+    v_rejected := false;
+    v_constraint := NULL;
+    BEGIN
+      INSERT INTO public.subscription_scheduled_changes (
+        user_id, provider, livemode, provider_subscription_id,
+        from_price_id, to_price_id, to_tier, to_cycle, effective_at,
+        status, claimed_at, claim_token, claim_owner, claim_expires_at, claim_sentinel
+      )
+      VALUES (
+        v_user_id, 'paddle', false, 'sub_01test_sched_01',
+        'pri_pro_annual', 'user_action_lock', 'pro_host', 'annual', now() + interval '10 days',
+        'processing', now(), '00000000-0000-4000-8000-000000005198'::uuid, 'user_action', now() + interval '10 minutes', true
+      );
+    EXCEPTION WHEN unique_violation THEN
+      GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+      v_rejected := true;
+    END;
+    IF NOT v_rejected OR v_constraint IS DISTINCT FROM 'idx_subscription_scheduled_changes_one_active' THEN
+      RAISE EXCEPTION 'FAIL: expected 23505 on idx_subscription_scheduled_changes_one_active for second processing row (rejected=%, constraint=%)', v_rejected, v_constraint;
+    END IF;
+    RAISE NOTICE 'PASS: second processing row blocked while processing (%)', v_constraint;
+
+    -- 7c. Promoting a failed row to processing while another row is processing -> rejected
+    INSERT INTO public.subscription_scheduled_changes (
+      user_id, provider, livemode, provider_subscription_id,
+      from_price_id, to_price_id, to_tier, to_cycle, effective_at, status, last_error
+    )
+    VALUES (
+      v_user_id, 'paddle', false, 'sub_01test_sched_01',
+      'pri_pro_annual', 'pri_hc_monthly', 'home_chef', 'monthly', now() + interval '10 days', 'failed', 'transient'
+    )
+    RETURNING id INTO v_failed_id;
+
+    v_rejected := false;
+    v_constraint := NULL;
+    BEGIN
+      UPDATE public.subscription_scheduled_changes
+      SET status = 'processing',
+          claimed_at = now(),
+          claim_token = '00000000-0000-4000-8000-000000005197'::uuid,
+          claim_owner = 'user_action',
+          claim_expires_at = now() + interval '10 minutes',
+          claim_previous_status = 'failed'
+      WHERE id = v_failed_id;
+    EXCEPTION WHEN unique_violation THEN
+      GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+      v_rejected := true;
+    END;
+    IF NOT v_rejected OR v_constraint IS DISTINCT FROM 'idx_subscription_scheduled_changes_one_active' THEN
+      RAISE EXCEPTION 'FAIL: expected 23505 on idx_subscription_scheduled_changes_one_active when promoting failed while processing (rejected=%, constraint=%)', v_rejected, v_constraint;
+    END IF;
+    RAISE NOTICE 'PASS: promoting failed row to processing blocked while another row is processing (%)', v_constraint;
+  END;
 END $$;
 
 ROLLBACK;

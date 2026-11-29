@@ -7,8 +7,12 @@ import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
 import {
   buildActiveScheduledChangesOrFilter,
+  executeClaimScheduledChangeForExecutor,
   executeFindDueScheduledChanges,
+  executeReclaimExpiredScheduledChange,
+  executeReleaseExecutorClaim,
   type DueQueryClientLike,
+  type ScheduledChangesClientLike,
 } from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
@@ -280,61 +284,21 @@ const deps: PaymentReconcileDeps = {
           : null,
     }));
   },
-  claimScheduledChangeForExecutor: async ({ id, expectedStatus, nowIso, expiresAtIso }) => {
-    const claimToken = crypto.randomUUID();
-    const { data, error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({
-        status: "processing",
-        claimed_at: nowIso,
-        claim_token: claimToken,
-        claim_owner: "executor",
-        claim_expires_at: expiresAtIso,
-        claim_previous_status: expectedStatus,
-      })
-      .eq("id", id)
-      .eq("status", expectedStatus)
-      .select("id")
-      .maybeSingle();
-    if (error) {
-      if (error.code === "23505") return null;
-      throw new Error(error.message);
-    }
-    return data ? claimToken : null;
-  },
-  reclaimExpiredScheduledChange: async ({ id, nowIso, expiresAtIso }) => {
-    const claimToken = crypto.randomUUID();
-    const { data, error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({
-        claimed_at: nowIso,
-        claim_token: claimToken,
-        claim_expires_at: expiresAtIso,
-      })
-      .eq("id", id)
-      .eq("status", "processing")
-      .lte("claim_expires_at", nowIso)
-      .select("id")
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return data ? claimToken : null;
-  },
-  releaseExecutorClaim: async ({ id, claimToken, restoreStatus, lastError = null }) => {
-    const { error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({
-        status: restoreStatus,
-        last_error: lastError,
-        claimed_at: null,
-        claim_token: null,
-        claim_owner: null,
-        claim_expires_at: null,
-        claim_previous_status: null,
-      })
-      .eq("id", id)
-      .eq("status", "processing")
-      .eq("claim_token", claimToken);
-    if (error) throw new Error(error.message);
+  claimScheduledChangeForExecutor: (params) =>
+    executeClaimScheduledChangeForExecutor(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    ),
+  reclaimExpiredScheduledChange: (params) =>
+    executeReclaimExpiredScheduledChange(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    ),
+  releaseExecutorClaim: async (params) => {
+    await executeReleaseExecutorClaim(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    );
   },
   applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
     if (!paddleApiClient) {

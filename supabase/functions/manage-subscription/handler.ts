@@ -81,6 +81,12 @@ export interface ManageSubscriptionDeps {
     livemode: boolean;
     providerSubscriptionId: string;
   }) => Promise<boolean>;
+  cancelRetryableFailedChanges?: (params: {
+    provider: string;
+    livemode: boolean;
+    providerSubscriptionId: string;
+    nowIso?: string;
+  }) => Promise<boolean>;
   claimForUserAction?: (params: {
     userId: string;
     provider: string;
@@ -97,7 +103,7 @@ export interface ManageSubscriptionDeps {
     claimToken: string;
     status: "canceled" | "pending" | "failed";
     lastError?: string | null;
-  }) => Promise<void>;
+  }) => Promise<boolean | void>;
   rereadPaddleSubscription?: (
     providerSubscriptionId: string
   ) => Promise<RemotePaddleSubscriptionState | null>;
@@ -191,11 +197,6 @@ export async function handleManageSubscription(
   try {
     sub = await deps.findSubscriptionForUser(user.id, deps.livemode);
   } catch (err) {
-    if (err instanceof ScheduledChangeConflictError || isUniqueViolationError(err)) {
-      return errorJson(409, "scheduled_change_in_progress", corsHeaders, {
-        action: String(action),
-      });
-    }
     const reference = failureReference("manage-subscription", err, { action: String(action) });
     deps.logger?.error?.("subscription_lookup_failed", { reference });
     return jsonResponse(
@@ -217,63 +218,128 @@ export async function handleManageSubscription(
     });
   }
 
+  const buildClaimParams = (nowIso: string) => ({
+    userId: user.id,
+    provider: sub.provider,
+    livemode: deps.livemode,
+    providerSubscriptionId: sub.providerSubscriptionId,
+    fromPriceId: sub.providerPriceId?.trim() || "unknown",
+    tier: isValidTier(sub.tier) ? sub.tier : ("home_chef" as const),
+    billingCycle: isValidCycle(sub.billingCycle) ? sub.billingCycle : ("monthly" as const),
+    effectiveAt: sub.currentPeriodEnd || nowIso,
+    nowIso,
+  });
+
   const runWithUserActionClaim = async (fn: () => Promise<void>): Promise<void> => {
     if (sub.provider !== "paddle" || !deps.claimForUserAction || !deps.finalizeUserActionClaim) {
       await fn();
       if (sub.provider === "paddle") {
-        await deps.cancelPendingChange?.({
-          provider: sub.provider,
-          livemode: deps.livemode,
-          providerSubscriptionId: sub.providerSubscriptionId,
-        });
+        try {
+          await deps.cancelPendingChange?.({
+            provider: sub.provider,
+            livemode: deps.livemode,
+            providerSubscriptionId: sub.providerSubscriptionId,
+          });
+        } catch (cleanupErr) {
+          deps.logger?.error?.("user_action_post_provider_cleanup_failed", {
+            action: String(action),
+            error: cleanupErr instanceof Error ? cleanupErr.message : "unknown",
+          });
+        }
       }
       return;
     }
     const nowIso = (deps.now?.() ?? new Date()).toISOString();
-    const claim = await deps.claimForUserAction({
-      userId: user.id,
-      provider: sub.provider,
-      livemode: deps.livemode,
-      providerSubscriptionId: sub.providerSubscriptionId,
-      fromPriceId: sub.providerPriceId?.trim() || "unknown",
-      tier: isValidTier(sub.tier) ? sub.tier : "home_chef",
-      billingCycle: isValidCycle(sub.billingCycle) ? sub.billingCycle : "monthly",
-      effectiveAt: sub.currentPeriodEnd || nowIso,
-      nowIso,
-    });
+    const claim = await deps.claimForUserAction(buildClaimParams(nowIso));
     try {
       await fn();
     } catch (providerErr) {
-      // Amendment (2): a failed/timed-out provider call does NOT prove failure.
-      // Release the claim ONLY after a re-read proves the price is still fromPriceId and no cancel is scheduled.
+      // Amendment (2) + F3: a failed/timed-out provider call does NOT prove failure.
+      // Release the claim ONLY after a re-read positively proves price === fromPriceId and no cancel is scheduled.
+      // Missing remote.priceId or unknown fromPriceId on a non-sentinel row stays processing.
       let released = false;
       if (deps.rereadPaddleSubscription) {
         try {
           const remote = await deps.rereadPaddleSubscription(sub.providerSubscriptionId);
-          const priceUnchanged =
-            remote !== null &&
-            remote.status !== "canceled" &&
-            !remote.cancelAtPeriodEnd &&
-            (claim.fromPriceId === "unknown" || remote.priceId === claim.fromPriceId);
-          if (priceUnchanged) {
-            const releaseStatus = claim.claimSentinel
-              ? "canceled"
-              : (claim.previousStatus ?? "pending");
-            await deps.finalizeUserActionClaim({
-              id: claim.id,
-              claimToken: claim.claimToken,
-              status: releaseStatus,
-              lastError: null,
-            });
-            released = true;
-          } else if (remote !== null) {
-            await deps.finalizeUserActionClaim({
-              id: claim.id,
-              claimToken: claim.claimToken,
-              status: "canceled",
-              lastError: "provider_state_changed_after_error",
-            });
-            released = true;
+          if (remote !== null) {
+            if (remote.status === "canceled" || remote.cancelAtPeriodEnd) {
+              const updated = await deps.finalizeUserActionClaim({
+                id: claim.id,
+                claimToken: claim.claimToken,
+                status: "canceled",
+                lastError: "provider_state_changed_after_error",
+              });
+              if (updated === false) {
+                deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+                  claimId: claim.id,
+                  action: String(action),
+                  phase: "provider_error_canceled",
+                });
+              }
+              released = true;
+            } else if (!remote.priceId) {
+              deps.logger?.error?.("user_action_claim_reread_price_missing", {
+                claimId: claim.id,
+                action: String(action),
+                claimSentinel: claim.claimSentinel,
+              });
+            } else if (!claim.claimSentinel) {
+              const hasKnownFromPrice =
+                Boolean(claim.fromPriceId) && claim.fromPriceId !== "unknown";
+              if (!hasKnownFromPrice) {
+                deps.logger?.error?.("user_action_claim_reread_from_price_unknown", {
+                  claimId: claim.id,
+                  action: String(action),
+                });
+              } else if (remote.priceId === claim.fromPriceId) {
+                const updated = await deps.finalizeUserActionClaim({
+                  id: claim.id,
+                  claimToken: claim.claimToken,
+                  status: claim.previousStatus ?? "pending",
+                  lastError: null,
+                });
+                if (updated === false) {
+                  deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+                    claimId: claim.id,
+                    action: String(action),
+                    phase: "provider_error_release",
+                  });
+                }
+                released = true;
+              } else {
+                const updated = await deps.finalizeUserActionClaim({
+                  id: claim.id,
+                  claimToken: claim.claimToken,
+                  status: "canceled",
+                  lastError: "provider_state_changed_after_error",
+                });
+                if (updated === false) {
+                  deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+                    claimId: claim.id,
+                    action: String(action),
+                    phase: "provider_error_price_changed",
+                  });
+                }
+                released = true;
+              }
+            } else {
+              const unchanged =
+                claim.fromPriceId === "unknown" || remote.priceId === claim.fromPriceId;
+              const updated = await deps.finalizeUserActionClaim({
+                id: claim.id,
+                claimToken: claim.claimToken,
+                status: "canceled",
+                lastError: unchanged ? null : "provider_state_changed_after_error",
+              });
+              if (updated === false) {
+                deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+                  claimId: claim.id,
+                  action: String(action),
+                  phase: "provider_error_sentinel_release",
+                });
+              }
+              released = true;
+            }
           }
         } catch (rereadErr) {
           deps.logger?.error?.("user_action_claim_reread_failed", {
@@ -291,17 +357,47 @@ export async function handleManageSubscription(
       }
       throw providerErr;
     }
-    await deps.finalizeUserActionClaim({
-      id: claim.id,
-      claimToken: claim.claimToken,
-      status: "canceled",
-      lastError: null,
-    });
-    await deps.cancelPendingChange?.({
-      provider: sub.provider,
-      livemode: deps.livemode,
-      providerSubscriptionId: sub.providerSubscriptionId,
-    });
+
+    // F1: Provider call already succeeded. Never return 409 or 5xx due to our own DB writes:
+    // 1) While still holding the claim, cancel any other retryable failed rows (no processing-row 409 check).
+    if (deps.cancelRetryableFailedChanges) {
+      try {
+        await deps.cancelRetryableFailedChanges({
+          provider: sub.provider,
+          livemode: deps.livemode,
+          providerSubscriptionId: sub.providerSubscriptionId,
+          nowIso,
+        });
+      } catch (cancelFailedErr) {
+        deps.logger?.error?.("user_action_cancel_retryable_failed_error", {
+          claimId: claim.id,
+          action: String(action),
+          error: cancelFailedErr instanceof Error ? cancelFailedErr.message : "unknown",
+        });
+      }
+    }
+    // 2) Finalize the claim LAST; log if 0 rows updated or if DB write fails, and leave for expiry recovery.
+    try {
+      const updated = await deps.finalizeUserActionClaim({
+        id: claim.id,
+        claimToken: claim.claimToken,
+        status: "canceled",
+        lastError: null,
+      });
+      if (updated === false) {
+        deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+          claimId: claim.id,
+          action: String(action),
+          phase: "post_provider_success",
+        });
+      }
+    } catch (finalizeErr) {
+      deps.logger?.error?.("user_action_claim_finalize_failed", {
+        claimId: claim.id,
+        action: String(action),
+        error: finalizeErr instanceof Error ? finalizeErr.message : "unknown",
+      });
+    }
   };
 
   try {
@@ -319,6 +415,46 @@ export async function handleManageSubscription(
     }
 
     if (action === "cancel_scheduled_change") {
+      if (sub.provider === "paddle" && deps.claimForUserAction && deps.finalizeUserActionClaim) {
+        // F4: Run cancel_scheduled_change under the same claim (no provider call) so success
+        // is impossible while another worker or action holds the row. DB write failures return an error.
+        const nowIso = (deps.now?.() ?? new Date()).toISOString();
+        const claim = await deps.claimForUserAction(buildClaimParams(nowIso));
+        let canceledOtherFailed = false;
+        if (deps.cancelRetryableFailedChanges) {
+          canceledOtherFailed = await deps.cancelRetryableFailedChanges({
+            provider: sub.provider,
+            livemode: deps.livemode,
+            providerSubscriptionId: sub.providerSubscriptionId,
+            nowIso,
+          });
+        }
+        const finalized = await deps.finalizeUserActionClaim({
+          id: claim.id,
+          claimToken: claim.claimToken,
+          status: "canceled",
+          lastError: null,
+        });
+        if (finalized === false) {
+          deps.logger?.error?.("user_action_claim_finalize_zero_rows", {
+            claimId: claim.id,
+            action,
+            phase: "cancel_scheduled_change",
+          });
+          throw new Error("cancel_scheduled_change_finalize_zero_rows");
+        }
+        const canceled = !claim.claimSentinel || canceledOtherFailed;
+        return jsonResponse(
+          200,
+          {
+            ok: true,
+            action: "cancel_scheduled_change",
+            canceled,
+            version: MANAGE_SUBSCRIPTION_VERSION,
+          },
+          corsHeaders
+        );
+      }
       if (!deps.cancelPendingChange) {
         return errorJson(503, "scheduled_change_unavailable", corsHeaders, { action });
       }
