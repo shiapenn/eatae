@@ -852,6 +852,8 @@
     "subscriptionCanceled": "订阅已取消",
     "manageSubscription": "管理订阅",
     "switchToAnnual": "切换到年付",
+    "switchPlanToAnnual": "{plan}改为年付",
+    "savePercentPill": "节省 {percent}%",
     "andSave18": "并节省{percent}%的",
     "subscription": "订阅",
     "orUpgradeToProHost": "或升级到专业大厨年付享受每周 {proHostMenus} 次菜单生成和 {proHostPdfs} 次 PDF 导出。",

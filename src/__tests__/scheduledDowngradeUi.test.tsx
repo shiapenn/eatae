@@ -469,3 +469,73 @@ describe("PricingSection billing-cycle toggle default (Task 4)", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false");
   });
 });
+
+describe("AccountBilling Change Plan window Keep my current plan integration", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.language = "en";
+    mocks.provider = "paddle";
+    mocks.tier = "pro_host";
+    mocks.billingCycle = "annual";
+    mocks.scheduledChange = {
+      tier: "home_chef",
+      billingCycle: "annual",
+      effectiveAt: "2027-01-15T00:00:00Z",
+    };
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("opens Change Plan modal with secondary Keep button, invokes cancelScheduledChange, toasts, and refreshes billing status", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(MemoryRouter, null, createElement(AccountBilling))
+        )
+      );
+    });
+
+    const changePlanBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(en.accountActions.changePlan)
+    );
+    expect(changePlanBtn).toBeDefined();
+
+    await act(async () => {
+      changePlanBtn!.click();
+    });
+
+    const keepBtn = Array.from(document.body.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(en.billing.keepCurrentPlan)
+    );
+    expect(keepBtn).toBeDefined();
+
+    await act(async () => {
+      keepBtn!.click();
+    });
+
+    expect(mocks.cancelScheduledChange).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).toHaveBeenCalledWith(
+      fillCopy(en.billing.scheduledChangeCanceled, {
+        plan: en.pricing.tiers.proHost,
+        cycle: en.billing.cycleAnnual,
+      })
+    );
+    expect(mocks.checkSubscription).toHaveBeenCalledWith({ background: true });
+    expect(mocks.refreshUsage).toHaveBeenCalledTimes(1);
+    expect(mocks.reloadRefunds).toHaveBeenCalledTimes(1);
+  });
+});

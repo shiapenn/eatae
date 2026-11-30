@@ -852,6 +852,8 @@
     "subscriptionCanceled": "Subscription canceled",
     "manageSubscription": "Manage Subscription",
     "switchToAnnual": "Switch to annual billing",
+    "switchPlanToAnnual": "Switch {plan} to annual billing",
+    "savePercentPill": "Save {percent}%",
     "andSave18": "and save {percent}% on your",
     "subscription": "subscription",
     "orUpgradeToProHost": "Or upgrade to Pro Host annual for {proHostMenus} menu generations and {proHostPdfs} PDF exports per week.",

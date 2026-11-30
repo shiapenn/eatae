@@ -76,6 +76,7 @@ export default function AccountBilling() {
     openCustomerPortal,
     resumeSubscription,
     cancelSubscription,
+    cancelScheduledChange,
     createCheckout,
     checkSubscription,
     stripeStatus,
@@ -485,6 +486,21 @@ export default function AccountBilling() {
     endNotice.loaded &&
     showEndNotice(endNoticeKey, endNotice.dismissedKey);
 
+  const handleCancelScheduledChange = async (): Promise<boolean> => {
+    const res = await cancelScheduledChange();
+    if (res.ok) {
+      toast.success(
+        fillCopy(t.billing.scheduledChangeCanceled, {
+          plan: tierName(planTier),
+          cycle: billingCycle === "annual" ? t.billing.cycleAnnual : t.billing.cycleMonthly,
+        })
+      );
+      await Promise.all([checkSubscription({ background: true }), refreshUsage(), reloadRefunds()]);
+      return true;
+    }
+    return false;
+  };
+
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
       <Seo meta={ROUTE_SEO.accountBilling} />
@@ -705,6 +721,8 @@ export default function AccountBilling() {
               : subscription
           }
           onConfirmChange={handleChangePlan}
+          scheduledChange={stripeStatus?.scheduledChange ?? null}
+          onCancelScheduledChange={handleCancelScheduledChange}
           periodEndDate={
             stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined
           }

@@ -253,7 +253,8 @@ export default function Pricing() {
             }}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
-            isLoading={subLoading || statusLoading || stripeActionLoading}
+            isLoading={subLoading || statusLoading}
+            isActionPending={stripeActionLoading}
             headingLevel="h1"
             dense
           />

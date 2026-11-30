@@ -6,7 +6,7 @@
 // - This component is presentational: it materializes config rows into PlanOption
 //   objects via i18n at render time and renders the dropdown + target-plan card.
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { formatDate } from "@/lib/localeFormat";
 import {
   Dialog,
@@ -59,6 +59,12 @@ interface ChangePlanModalProps {
     billingCycle: BillingCycle,
     isIntervalDowngrade?: boolean
   ) => Promise<void>;
+  scheduledChange?: {
+    tier: string;
+    billingCycle: BillingCycle;
+    effectiveAt: string;
+  } | null;
+  onCancelScheduledChange?: () => Promise<boolean | void>;
   periodEndDate?: string;
 }
 
@@ -67,11 +73,16 @@ export function ChangePlanModal({
   onOpenChange,
   subscription,
   onConfirmChange,
+  scheduledChange = null,
+  onCancelScheduledChange,
   periodEndDate,
 }: ChangePlanModalProps) {
   const { t, language } = useLanguage();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isCancelingScheduled, setIsCancelingScheduled] = useState(false);
+  const cancelInFlightRef = useRef(false);
+  const isBusy = isProcessing || isCancelingScheduled;
 
   const currentTier = subscription?.tier || "free";
   const currentBillingCycle: BillingCycle = subscription?.billingCycle || "annual";
@@ -138,7 +149,7 @@ export function ChangePlanModal({
   const selectedOption = planOptions.find((o) => o.id === selectedPlanId) || planOptions[0];
 
   const handleConfirm = async () => {
-    if (!selectedOption) return;
+    if (!selectedOption || isBusy) return;
     setIsProcessing(true);
     try {
       await onConfirmChange(
@@ -149,6 +160,21 @@ export function ChangePlanModal({
       onOpenChange(false);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleKeepCurrentPlan = async () => {
+    if (!onCancelScheduledChange || cancelInFlightRef.current || isBusy) return;
+    cancelInFlightRef.current = true;
+    setIsCancelingScheduled(true);
+    try {
+      const ok = await onCancelScheduledChange();
+      if (ok !== false) {
+        onOpenChange(false);
+      }
+    } finally {
+      cancelInFlightRef.current = false;
+      setIsCancelingScheduled(false);
     }
   };
 
@@ -185,7 +211,27 @@ export function ChangePlanModal({
             price={currentTier !== "free" ? currentPriceInfo.price : undefined}
             priceLabel={currentTier !== "free" ? currentPriceInfo.label : undefined}
             tone="muted"
-          />
+          >
+            {scheduledChange && onCancelScheduledChange && (
+              <div className="mt-3 pt-3 border-t border-border/40">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  className="w-full sm:w-auto min-h-11 h-auto py-2 px-4 font-serif whitespace-normal text-center"
+                  data-loading={isCancelingScheduled ? "true" : undefined}
+                  aria-busy={isCancelingScheduled ? true : undefined}
+                  onClick={() => void handleKeepCurrentPlan()}
+                  disabled={isBusy}
+                >
+                  {isCancelingScheduled && (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                  )}
+                  <span>{t.billing.keepCurrentPlan}</span>
+                </Button>
+              </div>
+            )}
+          </PlanCard>
 
           {/* Select Target Plan */}
           <div className="space-y-2">
@@ -259,7 +305,7 @@ export function ChangePlanModal({
             size="default"
             className="text-stone hover:text-charcoal px-4 sm:px-6 font-serif text-sm sm:text-base"
             onClick={() => onOpenChange(false)}
-            disabled={isProcessing}
+            disabled={isBusy}
           >
             {t.common?.cancel}
           </Button>
@@ -267,8 +313,10 @@ export function ChangePlanModal({
             variant="hero"
             size="default"
             className="px-4 sm:px-6 font-serif text-sm sm:text-base"
+            data-loading={isProcessing ? "true" : undefined}
+            aria-busy={isProcessing ? true : undefined}
             onClick={handleConfirm}
-            disabled={isProcessing || !selectedOption}
+            disabled={isBusy || !selectedOption}
           >
             {isProcessing ? (
               <>
