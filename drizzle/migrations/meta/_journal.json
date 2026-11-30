@@ -372,6 +372,13 @@
       "when": 1795916400000,
       "tag": "0054_scheduled_changes_atomic_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796023455063,
+      "tag": "0055_apply_pending_0053_0054",
+      "breakpoints": true
     }
   ]
 }
