@@ -18,6 +18,7 @@ import { handleManageSubscription } from "../../manage-subscription/handler.ts";
 function makePaddleAdapter(remote: {
   status: "active" | "past_due" | "paused" | "canceled";
   currentPeriodEnd: string;
+  providerPriceId?: string;
 }): PaymentAdapter {
   return {
     provider: "paddle",
@@ -32,7 +33,7 @@ function makePaddleAdapter(remote: {
       getSubscription: async (subId) => ({
         providerSubscriptionId: subId,
         providerCustomerId: "ctm_01",
-        providerPriceId: "pri_pro_annual",
+        providerPriceId: remote.providerPriceId ?? "pri_pro_annual",
         status: remote.status,
         currentPeriodStart: "2026-11-01T00:00:00Z",
         currentPeriodEnd: remote.currentPeriodEnd,
@@ -305,7 +306,11 @@ Deno.test(
       baseDeps({
         now: () => fixedNow,
         getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T10:29:59Z" }),
+          makePaddleAdapter({
+            status: "active",
+            currentPeriodEnd: "2026-11-27T10:29:59Z",
+            providerPriceId: "pri_pro_monthly",
+          }),
         findDueScheduledChanges: async () => [
           row({ id: "sc_lock_29m59s", effectiveAt: "2026-11-27T10:29:59Z" }),
         ],
@@ -337,7 +342,11 @@ Deno.test(
       baseDeps({
         now: () => fixedNow,
         getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T10:29:59Z" }),
+          makePaddleAdapter({
+            status: "active",
+            currentPeriodEnd: "2026-11-27T10:29:59Z",
+            providerPriceId: "pri_pro_monthly",
+          }),
         findDueScheduledChanges: async () => [
           row({
             id: "sc_lock_29m59s",
@@ -397,7 +406,7 @@ Deno.test(
     assertEquals(bodyExact30m.billingDateMovedChanges, 0);
     assertEquals(bodyExact30m.unverifiedBillingDateChanges, 0);
     assertEquals(bodyExact30m.errors, 0);
-    assertEquals(bodyExact30m.version, "p3-wp06-v3");
+    assertEquals(bodyExact30m.version, "p3-wp06-v4");
     assertEquals(getSubCount2, 2);
     assertEquals(appliedExact, [{ id: "sc_exact_30m", lastError: null }]);
 
@@ -445,7 +454,7 @@ Deno.test(
     assertEquals(bodyDateMoved.appliedScheduledChanges, 1);
     assertEquals(bodyDateMoved.billingDateMovedChanges, 1);
     assertEquals(bodyDateMoved.errors, 1);
-    assertEquals(bodyDateMoved.version, "p3-wp06-v3");
+    assertEquals(bodyDateMoved.version, "p3-wp06-v4");
     assertEquals(appliedMoved, [{ id: "sc_moved_61s", lastError: "billing_date_moved" }]);
     assertEquals(
       movedLogs.some((l) => l.msg === "scheduled_change_billing_date_moved"),
@@ -496,7 +505,7 @@ Deno.test(
     assertEquals(bodyRereadErr.appliedScheduledChanges, 1);
     assertEquals(bodyRereadErr.unverifiedBillingDateChanges, 1);
     assertEquals(bodyRereadErr.errors, 1);
-    assertEquals(bodyRereadErr.version, "p3-wp06-v3");
+    assertEquals(bodyRereadErr.version, "p3-wp06-v4");
     assertEquals(appliedUnverified, [
       { id: "sc_reread_err", lastError: "next_billed_at_unverified" },
     ]);
@@ -544,7 +553,7 @@ Deno.test(
     assertEquals(bodyMissingDate.appliedScheduledChanges, 1);
     assertEquals(bodyMissingDate.unverifiedBillingDateChanges, 1);
     assertEquals(bodyMissingDate.errors, 1);
-    assertEquals(bodyMissingDate.version, "p3-wp06-v3");
+    assertEquals(bodyMissingDate.version, "p3-wp06-v4");
     assertEquals(appliedMissingDate, [
       { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
     ]);
@@ -697,7 +706,11 @@ Deno.test(
       baseDeps({
         now: () => fixedNow,
         getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-12-10T11:30:00Z" }),
+          makePaddleAdapter({
+            status: "active",
+            currentPeriodEnd: "2026-12-10T11:30:00Z",
+            providerPriceId: "pri_pro",
+          }),
         findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
           executeFindDueScheduledChanges(client, isLive, cutoffIso, lim, nowArg ?? nowIso),
         applyScheduledPaddleDowngrade: async (_subId, toPriceId) => ({ priceId: toPriceId }),
@@ -890,6 +903,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T10:25:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [makeRow("sc_lock_next", "2026-12-10T11:30:00Z")],
         applyScheduledPaddleDowngrade: async () => {
@@ -918,6 +932,7 @@ Deno.test(
             status: "active",
             nextBilledAt: callIdx === 1 ? "2026-12-10T11:00:00Z" : "2026-12-10T11:02:00Z", // +120s
             currentPeriodEnd: "2026-12-10T11:00:00Z", // unchanged
+            priceId: callIdx === 1 ? "pri_pro" : "pri_home",
           };
         },
         findDueScheduledChanges: async () => [makeRow("sc_next_only_move", "2026-12-10T11:00:00Z")],
@@ -943,6 +958,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-20T10:00:00Z",
           currentPeriodEnd: "2026-12-21T10:00:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [makeRow("sc_recompute_next", "2026-12-10T11:00:00Z")],
         applyScheduledPaddleDowngrade: async () => {
@@ -999,6 +1015,7 @@ Deno.test(
           status: "active",
           nextBilledAt: opts.remoteNextBilledAt,
           currentPeriodEnd: opts.remoteEndsAt,
+          priceId: "pri_pro",
         }),
         findActiveScheduledChangesPage: async (_live, _nowIso, offset, pageSize) =>
           store
@@ -1071,7 +1088,7 @@ Deno.test(
     assertEquals(movedEarlier.b1.appliedScheduledChanges, 1);
     assertEquals(movedEarlier.b2.appliedScheduledChanges, 0);
     assertEquals(movedEarlier.b1.errors, 0);
-    assertEquals(movedEarlier.b1.version, "p3-wp06-v3");
+    assertEquals(movedEarlier.b1.version, "p3-wp06-v4");
 
     // 2. Direction 1 (ends_at < next_billed_at): ends_at = now+90m, next_billed_at = now+150m
     //    A pulls effective_at to ends_at; E must NOT push back to next_billed_at & defer — applies ONCE in run 1.
@@ -1163,6 +1180,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findActiveScheduledChangesPage: async () => {
           throw new Error("db_timeout_during_sweep");
@@ -1289,6 +1307,7 @@ Deno.test(
           status: "active",
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
         }),
         findDueScheduledChanges: async () => [
           {
@@ -1536,7 +1555,7 @@ Deno.test(
       );
       assertEquals(res.status, 200, `action=${act.name}`);
       const mgmtBody = await res.json();
-      assertEquals(mgmtBody.version, "2026-11-28-p3-wp06-v3");
+      assertEquals(mgmtBody.version, "2026-11-29-f1f-v1");
 
       // Both retryable failed rows MUST now be canceled; terminal failed rows MUST remain failed
       assertEquals(rows.find((r) => r.id === "retryable-failed-err")?.status, "canceled");
@@ -1554,6 +1573,7 @@ Deno.test(
             status: "active",
             nextBilledAt: "2026-12-10T11:50:00Z",
             currentPeriodEnd: "2026-12-10T11:50:00Z",
+            priceId: "pri_pro_annual",
           }),
           findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
             executeFindDueScheduledChanges(dueClient, isLive, cutoffIso, lim, nowArg ?? nowIso),

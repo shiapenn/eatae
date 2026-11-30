@@ -3,10 +3,15 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
-import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
 import {
   executeCancelActiveScheduledChanges,
+  executeCancelRetryableFailedScheduledChanges,
+  executeClaimForUserAction,
+  executeFinalizeUserActionClaim,
+  executeSchedulePendingChange,
   type CancelActiveScheduledChangesClientLike,
+  type ScheduledChangesClientLike,
 } from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
@@ -46,6 +51,7 @@ const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 const adapters = new Map<string, PaymentAdapter>();
+let paddleApiClient: ReturnType<typeof createPaddleApiClient> | null = null;
 if (stripeSecretKey) {
   const stripeClient = createStripeRestClient({ apiKey: stripeSecretKey });
   adapters.set(
@@ -57,13 +63,13 @@ if (stripeSecretKey) {
   );
 }
 if (paddleApiKey) {
-  const paddleClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
+  paddleApiClient = createPaddleApiClient({ apiKey: paddleApiKey, livemode });
   adapters.set(
     "paddle",
     new PaddlePaymentAdapter({
       webhookSecret: paddleWebhookSecret,
       livemode,
-      apiClient: paddleClient,
+      apiClient: paddleApiClient,
     })
   );
 }
@@ -109,38 +115,9 @@ const deps: ManageSubscriptionDeps = {
       currentPeriodEnd: data.current_period_end ?? null,
     };
   },
-  schedulePendingChange: async (params) => {
-    // Cancel any existing pending or retryable failed scheduled change for this subscription
-    // before inserting the replacement, leaving terminal failed rows for monitoring.
-    await executeCancelActiveScheduledChanges(
-      serviceClient as unknown as CancelActiveScheduledChangesClientLike,
-      {
-        provider: params.provider,
-        livemode: params.livemode,
-        providerSubscriptionId: params.providerSubscriptionId,
-      }
-    );
-
-    const { data, error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .insert({
-        user_id: params.userId,
-        provider: params.provider,
-        livemode: params.livemode,
-        provider_subscription_id: params.providerSubscriptionId,
-        from_price_id: params.fromPriceId,
-        to_price_id: params.toPriceId,
-        to_tier: params.toTier,
-        to_cycle: params.toCycle,
-        effective_at: params.effectiveAt,
-        status: "pending",
-      })
-      .select("id, effective_at")
-      .single();
-    if (error) throw new Error(error.message);
-    return { id: String(data.id), effectiveAt: String(data.effective_at) };
-  },
-  cancelPendingChange: async ({ provider, livemode: isLive, providerSubscriptionId }) =>
+  schedulePendingChange: (params) =>
+    executeSchedulePendingChange(serviceClient as unknown as ScheduledChangesClientLike, params),
+  cancelPendingChange: ({ provider, livemode: isLive, providerSubscriptionId }) =>
     executeCancelActiveScheduledChanges(
       serviceClient as unknown as CancelActiveScheduledChangesClientLike,
       {
@@ -149,6 +126,31 @@ const deps: ManageSubscriptionDeps = {
         providerSubscriptionId,
       }
     ),
+  cancelRetryableFailedChanges: (params) =>
+    executeCancelRetryableFailedScheduledChanges(
+      serviceClient as unknown as CancelActiveScheduledChangesClientLike,
+      params
+    ),
+  claimForUserAction: (params) =>
+    executeClaimForUserAction(serviceClient as unknown as ScheduledChangesClientLike, params),
+  finalizeUserActionClaim: (params) =>
+    executeFinalizeUserActionClaim(serviceClient as unknown as ScheduledChangesClientLike, params),
+  rereadPaddleSubscription: async (providerSubscriptionId) => {
+    if (!paddleApiClient) {
+      throw new Error("paddle_api_client_unconfigured");
+    }
+    try {
+      const sub = await paddleApiClient.getSubscription(providerSubscriptionId);
+      return {
+        status: sub.status,
+        priceId: sub.priceId ?? null,
+        cancelAtPeriodEnd: sub.scheduled_change?.action === "cancel",
+      };
+    } catch (err) {
+      if (err instanceof PaddleNotFoundError) return null;
+      throw err;
+    }
+  },
   resolveCatalogPriceId: async ({ provider, livemode: isLive, tier, billingCycle }) => {
     const { data, error } = await serviceClient
       .from("catalog_prices")

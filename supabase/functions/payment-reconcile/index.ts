@@ -7,8 +7,12 @@ import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
 import {
   buildActiveScheduledChangesOrFilter,
+  executeClaimScheduledChangeForExecutor,
   executeFindDueScheduledChanges,
+  executeReclaimExpiredScheduledChange,
+  executeReleaseExecutorClaim,
   type DueQueryClientLike,
+  type ScheduledChangesClientLike,
 } from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
@@ -154,6 +158,8 @@ const deps: PaymentReconcileDeps = {
         status: sub.status,
         currentPeriodEnd: sub.current_billing_period?.ends_at ?? null,
         nextBilledAt: sub.next_billed_at ?? null,
+        priceId: sub.priceId ?? null,
+        cancelAtPeriodEnd: sub.scheduled_change?.action === "cancel",
       };
     } catch (err) {
       if (err instanceof PaddleNotFoundError) return null;
@@ -242,6 +248,58 @@ const deps: PaymentReconcileDeps = {
       limit,
       nowIso ?? new Date().toISOString()
     ),
+  findExpiredClaimedChanges: async (isLive, nowIso, limit): Promise<ScheduledChangeRow[]> => {
+    const { data, error } = await serviceClient
+      .from("subscription_scheduled_changes")
+      .select(
+        "id, user_id, provider, livemode, provider_subscription_id, from_price_id, to_price_id, to_tier, to_cycle, effective_at, status, last_error, claim_owner, claim_sentinel, claim_previous_status"
+      )
+      .eq("livemode", isLive)
+      .eq("status", "processing")
+      .lte("claim_expires_at", nowIso)
+      .order("claim_expires_at", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: String(row.id),
+      userId: String(row.user_id),
+      provider: row.provider as PaymentProvider,
+      livemode: Boolean(row.livemode),
+      providerSubscriptionId: String(row.provider_subscription_id),
+      fromPriceId: String(row.from_price_id),
+      toPriceId: String(row.to_price_id),
+      toTier: String(row.to_tier),
+      toCycle: String(row.to_cycle),
+      effectiveAt: String(row.effective_at),
+      status: "processing",
+      lastError: typeof row.last_error === "string" ? row.last_error : null,
+      claimOwner:
+        row.claim_owner === "executor" || row.claim_owner === "user_action"
+          ? row.claim_owner
+          : null,
+      claimSentinel: Boolean(row.claim_sentinel),
+      claimPreviousStatus:
+        row.claim_previous_status === "pending" || row.claim_previous_status === "failed"
+          ? row.claim_previous_status
+          : null,
+    }));
+  },
+  claimScheduledChangeForExecutor: (params) =>
+    executeClaimScheduledChangeForExecutor(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    ),
+  reclaimExpiredScheduledChange: (params) =>
+    executeReclaimExpiredScheduledChange(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    ),
+  releaseExecutorClaim: async (params) => {
+    await executeReleaseExecutorClaim(
+      serviceClient as unknown as ScheduledChangesClientLike,
+      params
+    );
+  },
   applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
     if (!paddleApiClient) {
       throw new Error("paddle_api_client_unconfigured");
@@ -253,32 +311,82 @@ const deps: PaymentReconcileDeps = {
     );
     return { priceId: updated.priceId ?? null };
   },
-  markScheduledChangeApplied: async (id, appliedAtIso, lastError = null) => {
-    const { error } = await serviceClient
+  markScheduledChangeApplied: async (id, appliedAtIso, lastError = null, claimToken = null) => {
+    let q = serviceClient
       .from("subscription_scheduled_changes")
-      .update({ status: "applied", applied_at: appliedAtIso, last_error: lastError })
+      .update({
+        status: "applied",
+        applied_at: appliedAtIso,
+        last_error: lastError,
+        claimed_at: null,
+        claim_token: null,
+        claim_owner: null,
+        claim_expires_at: null,
+        claim_previous_status: null,
+      })
       .eq("id", id);
+    if (claimToken) {
+      q = q.eq("status", "processing").eq("claim_token", claimToken);
+    }
+    const { error } = await q;
     if (error) throw new Error(error.message);
   },
-  markScheduledChangeCanceled: async (id) => {
-    const { error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({ status: "canceled" })
-      .eq("id", id);
+  markScheduledChangeCanceled: async (id, lastError = null, claimToken = null) => {
+    const payload: Record<string, unknown> = {
+      status: "canceled",
+      claimed_at: null,
+      claim_token: null,
+      claim_owner: null,
+      claim_expires_at: null,
+      claim_previous_status: null,
+    };
+    if (lastError !== null) payload.last_error = lastError;
+    let q = serviceClient.from("subscription_scheduled_changes").update(payload).eq("id", id);
+    if (claimToken) {
+      q = q.eq("status", "processing").eq("claim_token", claimToken);
+    }
+    const { error } = await q;
     if (error) throw new Error(error.message);
   },
-  markScheduledChangeFailed: async (id, errorSummary) => {
-    const { error } = await serviceClient
+  markScheduledChangeFailed: async (id, errorSummary, claimToken = null) => {
+    let q = serviceClient
       .from("subscription_scheduled_changes")
-      .update({ status: "failed", last_error: errorSummary })
+      .update({
+        status: "failed",
+        last_error: errorSummary,
+        claimed_at: null,
+        claim_token: null,
+        claim_owner: null,
+        claim_expires_at: null,
+        claim_previous_status: null,
+      })
       .eq("id", id);
+    if (claimToken) {
+      q = q.eq("status", "processing").eq("claim_token", claimToken);
+    }
+    const { error } = await q;
     if (error) throw new Error(error.message);
   },
-  recomputeScheduledChangeEffectiveAt: async (id, newEffectiveAtIso) => {
-    const { error } = await serviceClient
-      .from("subscription_scheduled_changes")
-      .update({ effective_at: newEffectiveAtIso })
-      .eq("id", id);
+  recomputeScheduledChangeEffectiveAt: async (
+    id,
+    newEffectiveAtIso,
+    claimToken = null,
+    restoreStatus
+  ) => {
+    const payload: Record<string, unknown> = { effective_at: newEffectiveAtIso };
+    if (claimToken && restoreStatus) {
+      payload.status = restoreStatus;
+      payload.claimed_at = null;
+      payload.claim_token = null;
+      payload.claim_owner = null;
+      payload.claim_expires_at = null;
+      payload.claim_previous_status = null;
+    }
+    let q = serviceClient.from("subscription_scheduled_changes").update(payload).eq("id", id);
+    if (claimToken) {
+      q = q.eq("status", "processing").eq("claim_token", claimToken);
+    }
+    const { error } = await q;
     if (error) throw new Error(error.message);
   },
   logger: {

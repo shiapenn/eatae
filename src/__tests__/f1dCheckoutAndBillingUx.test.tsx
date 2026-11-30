@@ -349,5 +349,102 @@ describe("F1d downgrade_too_close_to_renewal UI messaging (EN & ZH)", () => {
         bundle.billing.errors.downgrade_too_close_to_renewal
       );
     });
+
+    it(`F1f (${language}): surfaces 409 scheduled_change_in_progress via toast.error and hook error`, async () => {
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue(
+        makeErrorResponse(409, {
+          ok: false,
+          code: "scheduled_change_in_progress",
+          error: "scheduled_change_in_progress",
+        })
+      );
+
+      let api: ReturnType<typeof useStripeSubscription> | null = null;
+      function Harness() {
+        api = useStripeSubscription({ id: "owner" } as never);
+        return createElement("div", { "data-testid": "err" }, api.error ?? "");
+      }
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      await act(async () =>
+        root.render(createElement(QueryClientProvider, { client: qc }, createElement(Harness)))
+      );
+
+      let result: { ok: boolean; code?: string } | null = null;
+      await act(async () => {
+        result = await api!.openCustomerPortal("https://eatae.xyz/account/billing", {
+          flowType: "subscription_update",
+          tier: "home_chef",
+          billingCycle: "monthly",
+        });
+      });
+
+      expect(result).toEqual({ ok: false, code: "scheduled_change_in_progress" });
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        expect.stringContaining(bundle.billing.errors.scheduled_change_in_progress)
+      );
+      expect(container.querySelector('[data-testid="err"]')?.textContent).toContain(
+        bundle.billing.errors.scheduled_change_in_progress
+      );
+    });
+
+    it(`F1f (${language}): clicking "Keep my current plan" surfaces 409 scheduled_change_in_progress via toast.error`, async () => {
+      mocks.language = language;
+      mocks.invoke.mockResolvedValue(
+        makeErrorResponse(409, {
+          ok: false,
+          code: "scheduled_change_in_progress",
+          error: "scheduled_change_in_progress",
+        })
+      );
+
+      let result: { ok: boolean; code?: string } | null = null;
+      function KeepPlanHarness() {
+        const api = useStripeSubscription({ id: "owner" } as never);
+        return createElement(
+          "div",
+          null,
+          createElement(
+            "button",
+            {
+              type: "button",
+              onClick: async () => {
+                result = await api.cancelScheduledChange();
+              },
+            },
+            bundle.billing.keepCurrentPlan
+          ),
+          createElement("div", { "data-testid": "keep-err" }, api.error ?? "")
+        );
+      }
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      await act(async () =>
+        root.render(
+          createElement(QueryClientProvider, { client: qc }, createElement(KeepPlanHarness))
+        )
+      );
+
+      const keepBtn = Array.from(container.querySelectorAll("button")).find(
+        (b) => b.textContent?.trim() === bundle.billing.keepCurrentPlan
+      );
+      expect(keepBtn).toBeTruthy();
+
+      await act(async () => {
+        keepBtn!.click();
+      });
+
+      expect(mocks.invoke).toHaveBeenCalledWith("manage-subscription", {
+        body: { action: "cancel_scheduled_change" },
+      });
+      expect(result).toEqual({ ok: false, code: "scheduled_change_in_progress" });
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        expect.stringContaining(bundle.billing.errors.scheduled_change_in_progress)
+      );
+      expect(container.querySelector('[data-testid="keep-err"]')?.textContent).toContain(
+        bundle.billing.errors.scheduled_change_in_progress
+      );
+    });
   }
 });

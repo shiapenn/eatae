@@ -365,6 +365,13 @@
       "when": 1795800000000,
       "tag": "0053_apply_payment_provider_price_id",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795916400000,
+      "tag": "0054_scheduled_changes_atomic_claim",
+      "breakpoints": true
     }
   ]
 }

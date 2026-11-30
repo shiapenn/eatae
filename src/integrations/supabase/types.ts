@@ -1310,6 +1310,12 @@ export type Database = {
       subscription_scheduled_changes: {
         Row: {
           applied_at: string | null
+          claim_expires_at: string | null
+          claim_owner: string | null
+          claim_previous_status: string | null
+          claim_sentinel: boolean
+          claim_token: string | null
+          claimed_at: string | null
           created_at: string
           effective_at: string
           from_price_id: string
@@ -1326,6 +1332,12 @@ export type Database = {
         }
         Insert: {
           applied_at?: string | null
+          claim_expires_at?: string | null
+          claim_owner?: string | null
+          claim_previous_status?: string | null
+          claim_sentinel?: boolean
+          claim_token?: string | null
+          claimed_at?: string | null
           created_at?: string
           effective_at: string
           from_price_id: string
@@ -1342,6 +1354,12 @@ export type Database = {
         }
         Update: {
           applied_at?: string | null
+          claim_expires_at?: string | null
+          claim_owner?: string | null
+          claim_previous_status?: string | null
+          claim_sentinel?: boolean
+          claim_token?: string | null
+          claimed_at?: string | null
           created_at?: string
           effective_at?: string
           from_price_id?: string

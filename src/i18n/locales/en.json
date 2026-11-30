@@ -156,7 +156,8 @@
       "generic": "Something went wrong. Please try again in a moment.",
       "subscription_refunded": "This subscription was refunded and has ended. You can start a new subscription at any time.",
       "paddle_downgrade_unsupported": "Downgrading plans directly isn't available yet. Cancel your subscription to keep access until the end of your billing period, then subscribe to the new plan.",
-      "downgrade_too_close_to_renewal": "Your subscription renews in less than 2 hours, so a downgrade can't be scheduled right now. Please try again after renewal or cancel before renewal."
+      "downgrade_too_close_to_renewal": "Your subscription renews in less than 2 hours, so a downgrade can't be scheduled right now. Please try again after renewal or cancel before renewal.",
+      "scheduled_change_in_progress": "Your scheduled plan change is currently being processed. Please try again in a moment."
     },
     "refundRecordTitle": "Subscription records",
     "refundPlan": "{tier} · {cycle}",
