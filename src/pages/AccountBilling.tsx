@@ -74,9 +74,9 @@ export default function AccountBilling() {
   } = useSubscription(user);
   const {
     openCustomerPortal,
-    cancelScheduledChange,
     resumeSubscription,
     cancelSubscription,
+    cancelScheduledChange,
     createCheckout,
     checkSubscription,
     stripeStatus,
@@ -339,6 +339,19 @@ export default function AccountBilling() {
           return;
         }
         if (result.scheduled) {
+          toast.success(
+            fillCopy(t.billing.scheduledChangeSuccess, {
+              plan: tierName(tier),
+              cycle: billingCycle === "annual" ? t.billing.cycleAnnual : t.billing.cycleMonthly,
+              date:
+                formatDate(
+                  result.effectiveAt ??
+                    stripeStatus?.subscriptionEnd ??
+                    subscription?.currentPeriodEnd ??
+                    null
+                ) ?? "",
+            })
+          );
           await Promise.all([
             checkSubscription({ background: true }),
             refreshUsage(),
@@ -407,19 +420,28 @@ export default function AccountBilling() {
   // One status line per state; never a stale renewal date while syncing or cancelling.
   const statusLine = syncing
     ? t.billing.updating
-    : display.state === "renewing" && display.renewsAt
-      ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
-      : display.state === "cancel_scheduled"
-        ? fillCopy(t.billing.cancelScheduled, {
-            tier: tierName(display.tier),
-            date: formatDate(display.endsAt) ?? "",
-          })
-        : display.state === "ended" && display.tier && display.endsAt
-          ? fillCopy(t.billing.endedNote, {
+    : display.state === "renewing" && stripeStatus?.scheduledChange
+      ? fillCopy(t.billing.scheduledPlanChange, {
+          plan: tierName(stripeStatus.scheduledChange.tier),
+          cycle:
+            stripeStatus.scheduledChange.billingCycle === "annual"
+              ? t.billing.cycleAnnual
+              : t.billing.cycleMonthly,
+          date: formatDate(stripeStatus.scheduledChange.effectiveAt) ?? "",
+        })
+      : display.state === "renewing" && display.renewsAt
+        ? `${t.billing.nextRenewal}: ${formatDate(display.renewsAt)}`
+        : display.state === "cancel_scheduled"
+          ? fillCopy(t.billing.cancelScheduled, {
               tier: tierName(display.tier),
               date: formatDate(display.endsAt) ?? "",
             })
-          : null;
+          : display.state === "ended" && display.tier && display.endsAt
+            ? fillCopy(t.billing.endedNote, {
+                tier: tierName(display.tier),
+                date: formatDate(display.endsAt) ?? "",
+              })
+            : null;
 
   const planSummary = getPlanSummary();
 
@@ -463,6 +485,21 @@ export default function AccountBilling() {
     !gate.unavailable("refunds") &&
     endNotice.loaded &&
     showEndNotice(endNoticeKey, endNotice.dismissedKey);
+
+  const handleCancelScheduledChange = async (): Promise<boolean> => {
+    const res = await cancelScheduledChange();
+    if (res.ok) {
+      toast.success(
+        fillCopy(t.billing.scheduledChangeCanceled, {
+          plan: tierName(planTier),
+          cycle: billingCycle === "annual" ? t.billing.cycleAnnual : t.billing.cycleMonthly,
+        })
+      );
+      await Promise.all([checkSubscription({ background: true }), refreshUsage(), reloadRefunds()]);
+      return true;
+    }
+    return false;
+  };
 
   return (
     <AccountLayout user={user} title={t.userMenu.billing}>
@@ -574,42 +611,6 @@ export default function AccountBilling() {
                           {statusLine}
                         </p>
                       )}
-                      {!syncing &&
-                        display.state === "renewing" &&
-                        stripeStatus?.scheduledChange && (
-                          <div
-                            data-testid="scheduled-change"
-                            className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-                          >
-                            <span>
-                              {fillCopy(t.billing.scheduledPlanChange, {
-                                plan: `${
-                                  stripeStatus.scheduledChange.tier === "pro_host"
-                                    ? t.pricing.tiers.proHost
-                                    : t.pricing.tiers.homeChef
-                                } (${
-                                  stripeStatus.scheduledChange.billingCycle === "annual"
-                                    ? t.billing.cycleAnnual
-                                    : t.billing.cycleMonthly
-                                })`,
-                                date: formatDate(stripeStatus.scheduledChange.effectiveAt) ?? "",
-                              })}
-                            </span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={stripeLoading}
-                              onClick={async () => {
-                                const res = await cancelScheduledChange();
-                                if (res.ok) {
-                                  toast.success(t.billing.scheduledChangeCanceled);
-                                }
-                              }}
-                            >
-                              {t.billing.keepCurrentPlan}
-                            </Button>
-                          </div>
-                        )}
                       <p className="text-sm text-muted-foreground mt-2">{planSummary.features}</p>
                     </div>
 
@@ -720,6 +721,8 @@ export default function AccountBilling() {
               : subscription
           }
           onConfirmChange={handleChangePlan}
+          scheduledChange={stripeStatus?.scheduledChange ?? null}
+          onCancelScheduledChange={handleCancelScheduledChange}
           periodEndDate={
             stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined
           }

@@ -4,7 +4,7 @@
 // Section 2: "Choose Your Plan" (Free, Home Chef, Pro Host cards)
 // Updated: 2026-10-28 - Per walkthrough design feedback
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -19,13 +19,14 @@ import {
   getTierConfig,
   PLAN_PRICE_CURRENCY,
 } from "@/types/subscription";
-import { fillCopy, formatMoney } from "@/lib/localeFormat";
+import { fillCopy, formatDate as formatLocaleDate, formatMoney } from "@/lib/localeFormat";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
 
 interface PricingSectionProps {
   currentTier?: SubscriptionTier;
+  currentBillingCycle?: "monthly" | "annual" | null;
   currentSubscription?: Subscription | null;
   scheduledChange?: {
     tier: string;
@@ -33,17 +34,19 @@ interface PricingSectionProps {
     effectiveAt: string;
   } | null;
   onCancelScheduledChange?: () => void | Promise<void>;
-  onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void;
+  onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void | Promise<void>;
   compact?: boolean;
   dense?: boolean;
   isAuthenticated?: boolean;
   isLoading?: boolean;
+  isActionPending?: boolean;
   /** Heading tag for the section title — pass "h1" on the dedicated /pricing page. */
   headingLevel?: "h1" | "h2";
 }
 
 export function PricingSection({
   currentTier,
+  currentBillingCycle = null,
   currentSubscription,
   scheduledChange = null,
   onCancelScheduledChange,
@@ -52,14 +55,56 @@ export function PricingSection({
   dense = false,
   isAuthenticated = false,
   isLoading = false,
+  isActionPending = false,
   headingLevel: Heading = "h2",
 }: PricingSectionProps) {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const settings = useMonetizationSettings();
 
-  // Default to annual billing
-  const [isAnnual, setIsAnnual] = useState(true);
+  const effectiveCycle = currentBillingCycle ?? currentSubscription?.billingCycle ?? null;
+  const isPaidSubscriber = Boolean(isAuthenticated && currentTier && currentTier !== "free");
+
+  // Default to annual billing for anonymous/free users; for signed-in paid subscribers,
+  // sync once to their current billing cycle when billing status loads without overriding manual toggles.
+  const [isAnnual, setIsAnnual] = useState<boolean>(() => {
+    if (!isLoading && isPaidSubscriber && effectiveCycle) {
+      return effectiveCycle === "annual";
+    }
+    return true;
+  });
+  const hasSyncedCycleRef = useRef<boolean>(
+    Boolean(!isLoading && isPaidSubscriber && effectiveCycle)
+  );
+  const hasManuallyToggledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (hasSyncedCycleRef.current || hasManuallyToggledRef.current) return;
+    if (isLoading || !isPaidSubscriber || !effectiveCycle) return;
+    hasSyncedCycleRef.current = true;
+    setIsAnnual(effectiveCycle === "annual");
+  }, [isLoading, isPaidSubscriber, effectiveCycle]);
+
+  const handleBillingToggle = (nextAnnual: boolean) => {
+    hasManuallyToggledRef.current = true;
+    setIsAnnual(nextAnnual);
+  };
+
+  // Single-flight guard so rapid double-clicks send one request, disable all plan actions,
+  // and render the spinner only on the clicked button.
+  const inFlightRef = useRef(false);
+  const [pendingActionKey, setPendingActionKey] = useState<string | null>(null);
+  const runSingleFlight = async (actionKey: string, fn: () => void | Promise<void>) => {
+    if (inFlightRef.current || isLoading || isActionPending) return;
+    inFlightRef.current = true;
+    setPendingActionKey(actionKey);
+    try {
+      await fn();
+    } finally {
+      inFlightRef.current = false;
+      setPendingActionKey(null);
+    }
+  };
 
   // Trigger #18: Annual Billing Optimization - Show for monthly subscribers
   const showAnnualOptimization =
@@ -168,17 +213,38 @@ export function PricingSection({
           Subscription tiers (Free, Home Chef, Pro Host) in 3-card grid
           ───────────────────────────────────────────────────────────── */}
       <section aria-labelledby="plans-heading">
-        <div className={cn("text-center", dense ? "mb-4" : "mb-8")}>
+        <div className="text-center mb-6">
           <Heading
             id="plans-heading"
             className={cn(
-              "font-serif text-charcoal mb-3",
+              "font-serif text-charcoal",
               dense ? "text-2xl md:text-3xl" : "text-3xl md:text-4xl"
             )}
           >
             {t.pricing.chooseYourPlan}
           </Heading>
-          {!dense && <p className="text-stone max-w-xl mx-auto">{t.pricing.subtitle}</p>}
+          {!dense && <p className="text-stone max-w-xl mx-auto mt-3">{t.pricing.subtitle}</p>}
+          {/* Annual Billing Optimization - Trigger #18 (styled like À la Carte subtitle row) */}
+          {showAnnualOptimization && (
+            <div
+              className="flex flex-wrap items-center justify-center gap-2 mt-3"
+              data-testid="annual-savings-message"
+            >
+              <span className="text-sm text-stone">
+                {fillCopy(t.pricing.switchPlanToAnnual, {
+                  plan:
+                    currentTier === "home_chef"
+                      ? t.pricing.tiers.homeChef
+                      : t.pricing.tiers.proHost,
+                })}
+              </span>
+              <span className="inline-flex items-center text-xs bg-gold/15 text-gold border border-gold/30 px-2.5 py-0.5 rounded-full font-medium">
+                {fillCopy(t.pricing.savePercentPill, {
+                  percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
+                })}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Subscription paused banner */}
@@ -188,61 +254,14 @@ export function PricingSection({
           </div>
         )}
 
-        {/* Scheduled Plan Change Banner (P3-WP06) */}
-        {scheduledChange && (
-          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
-            <Notification
-              variant="info"
-              actions={
-                onCancelScheduledChange ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isLoading}
-                    onClick={() => void onCancelScheduledChange()}
-                  >
-                    {t.billing.keepCurrentPlan}
-                  </Button>
-                ) : undefined
-              }
-            >
-              {fillCopy(t.billing.scheduledPlanChange, {
-                plan: `${
-                  scheduledChange.tier === "pro_host"
-                    ? t.pricing.tiers.proHost
-                    : t.pricing.tiers.homeChef
-                } (${
-                  scheduledChange.billingCycle === "annual"
-                    ? t.billing.cycleAnnual
-                    : t.billing.cycleMonthly
-                })`,
-                date: new Date(scheduledChange.effectiveAt).toLocaleDateString(
-                  language === "zh" ? "zh-CN" : "en-US",
-                  { year: "numeric", month: "long", day: "numeric" }
-                ),
-              })}
-            </Notification>
-          </div>
-        )}
-
-        {/* Annual Billing Optimization Banner - Trigger #18 */}
-        {showAnnualOptimization && (
-          <div className={cn("max-w-2xl mx-auto", dense ? "mb-4" : "mb-8")}>
-            <Notification variant="info">
-              <span className="font-medium">{t.pricing?.switchToAnnual}</span>{" "}
-              {fillCopy(t.pricing.andSave18, {
-                percent: getTierConfig(currentTier ?? "free").annualSavingsPercent,
-              })}{" "}
-              {currentTier === "home_chef" ? t.pricing?.tiers?.homeChef : t.pricing?.tiers?.proHost}{" "}
-              {t.pricing.subscription}
-              {currentTier === "home_chef" && ` ${t.pricing.orUpgradeToProHost}`}
-            </Notification>
-          </div>
-        )}
-
         {/* Billing Toggle (only visible when subscriptions are enabled) */}
         {settings.subscriptionEnabled && (
-          <div className={cn("flex items-center justify-center gap-3", dense ? "mb-4" : "mb-8")}>
+          <div
+            className={cn(
+              "flex items-center justify-center gap-3",
+              dense ? "mb-9 md:mb-11" : "mb-10 md:mb-12"
+            )}
+          >
             <Label
               htmlFor="billing-toggle"
               className={cn(
@@ -255,7 +274,7 @@ export function PricingSection({
             <Switch
               id="billing-toggle"
               checked={isAnnual}
-              onCheckedChange={setIsAnnual}
+              onCheckedChange={handleBillingToggle}
               className="data-[state=checked]:bg-gold"
             />
             <Label
@@ -278,7 +297,8 @@ export function PricingSection({
         {/* 3 Pricing Cards: Free, Home Chef, Pro Host */}
         <div
           className={cn(
-            "grid gap-6 mx-auto",
+            "grid mx-auto",
+            dense ? "gap-y-9 md:gap-6" : "gap-y-10 md:gap-6",
             compact
               ? "grid-cols-1 max-w-md"
               : visibleTiers.length >= 3
@@ -286,18 +306,67 @@ export function PricingSection({
                 : "grid-cols-1 max-w-md"
           )}
         >
-          {visibleTiers.map((tier) => (
-            <PricingCard
-              key={tier.id}
-              tier={tier}
-              isAnnual={isAnnual}
-              isCurrentTier={currentTier === tier.id}
-              currentUserTier={currentTier}
-              isAuthenticated={isAuthenticated}
-              isLoading={isLoading}
-              onSelect={(tierId) => onSelectTier(tierId as SubscriptionTier, isAnnual)}
-            />
-          ))}
+          {visibleTiers.map((tier) => {
+            const displayedCycle: "monthly" | "annual" = isAnnual ? "annual" : "monthly";
+            const isCurrentPlan =
+              tier.id === "free"
+                ? currentTier === "free"
+                : currentTier === tier.id &&
+                  (effectiveCycle === null || effectiveCycle === displayedCycle);
+            const isSameTierCycleSwitch = Boolean(
+              isAuthenticated &&
+              tier.id !== "free" &&
+              currentTier === tier.id &&
+              effectiveCycle !== null &&
+              effectiveCycle !== displayedCycle
+            );
+            const isScheduledKeepCurrent = Boolean(
+              scheduledChange &&
+              currentTier === tier.id &&
+              effectiveCycle === displayedCycle &&
+              onCancelScheduledChange
+            );
+            const isScheduledTarget = Boolean(
+              scheduledChange &&
+              scheduledChange.tier === tier.id &&
+              scheduledChange.billingCycle === displayedCycle
+            );
+            const scheduledTargetLabel =
+              isScheduledTarget && scheduledChange
+                ? fillCopy(t.billing.scheduledForDate, {
+                    date: formatLocaleDate(scheduledChange.effectiveAt, language) ?? "",
+                  })
+                : null;
+            const actionKey = isScheduledKeepCurrent ? `keep:${tier.id}` : `select:${tier.id}`;
+            const anyActionBusy = Boolean(pendingActionKey) || isActionPending;
+            return (
+              <PricingCard
+                key={tier.id}
+                tier={tier}
+                isAnnual={isAnnual}
+                isCurrentTier={isCurrentPlan}
+                isSameTierCycleSwitch={isSameTierCycleSwitch}
+                currentUserTier={currentTier}
+                isAuthenticated={isAuthenticated}
+                isLoading={isLoading}
+                isActionLoading={pendingActionKey === actionKey}
+                hasScheduledChange={Boolean(scheduledChange)}
+                disabled={anyActionBusy}
+                isScheduledKeepCurrent={isScheduledKeepCurrent}
+                scheduledTargetLabel={scheduledTargetLabel}
+                onKeepCurrentPlan={
+                  onCancelScheduledChange
+                    ? () => void runSingleFlight(actionKey, () => onCancelScheduledChange())
+                    : undefined
+                }
+                onSelect={(tierId) =>
+                  void runSingleFlight(actionKey, () =>
+                    onSelectTier(tierId as SubscriptionTier, isAnnual)
+                  )
+                }
+              />
+            );
+          })}
         </div>
 
         {/* Upgrade/Downgrade Note */}

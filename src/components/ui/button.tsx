@@ -12,13 +12,18 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-press",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground active:scale-press",
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground active:scale-press disabled:data-[loading=true]:bg-background disabled:data-[loading=true]:text-foreground disabled:data-[loading=true]:cursor-wait",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-press",
         ghost: "hover:bg-accent hover:text-accent-foreground active:scale-press",
         link: "text-gold-text underline-offset-4 hover:underline",
         // Eatae custom variants
-        hero: "bg-hero text-hero-foreground font-serif text-base tracking-wide hover:bg-hero/90 hover:scale-lift active:scale-[0.98]",
+        hero: "bg-hero text-hero-foreground font-serif text-base tracking-wide hover:bg-hero/90 hover:scale-lift active:scale-[0.98] disabled:data-[loading=true]:bg-hero disabled:data-[loading=true]:text-hero-foreground disabled:data-[loading=true]:cursor-wait",
+        // Non-clickable plan status indicators (clearly distinct from clickable actions and from each other)
+        statusCurrent:
+          "border border-gold/60 bg-gold/15 text-gold-text font-serif text-base tracking-wide cursor-default disabled:bg-gold/15 disabled:text-gold-text disabled:border-gold/60",
+        statusScheduled:
+          "border border-dashed border-stone/40 bg-muted/70 text-caption font-serif text-base tracking-wide cursor-default disabled:bg-muted/70 disabled:text-caption disabled:border-stone/40",
         // Unified icon-button (toolbar / action row icons)
         iconAction:
           "rounded-md text-stone hover:text-charcoal hover:bg-stone/10 active:bg-stone/20 disabled:hover:bg-transparent disabled:hover:text-stone",

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { LegalFooter } from "@/components/legal";
-import { PricingSection } from "@/components/pricing";
+import { PricingSection, ChangePlanModal } from "@/components/pricing";
 import { AuthModal } from "@/components/AuthModal";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -15,6 +15,7 @@ import { useSubscriptionRefunds } from "@/hooks/useSubscriptionRefunds";
 import { useFocusVisibilityRefetch } from "@/hooks/useFocusVisibilityRefetch";
 import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 import { SubscriptionTier, BillingCycle } from "@/types/subscription";
+import { fillCopy, formatDate as formatLocaleDate } from "@/lib/localeFormat";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
 import { Seo } from "@/components/Seo";
@@ -36,7 +37,30 @@ export default function Pricing() {
     isLoading: stripeActionLoading,
   } = useStripeSubscription(user);
   const { refunds } = useSubscriptionRefunds(user?.id);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const tierLabel = (tier: string | null | undefined) =>
+    tier === "pro_host" ? t.pricing.tiers.proHost : t.pricing.tiers.homeChef;
+  const cycleLabel = (cycle: string | null | undefined) =>
+    cycle === "annual" ? t.billing.cycleAnnual : t.billing.cycleMonthly;
+  const notifyScheduled = (
+    tier: Exclude<SubscriptionTier, "free">,
+    billingCycle: BillingCycle,
+    effectiveAt: string | null | undefined
+  ) => {
+    const date =
+      formatLocaleDate(
+        effectiveAt ?? stripeStatus?.subscriptionEnd ?? subscription?.currentPeriodEnd ?? null,
+        language
+      ) ?? "";
+    toast.success(
+      fillCopy(t.billing.scheduledChangeSuccess, {
+        plan: tierLabel(tier),
+        cycle: cycleLabel(billingCycle),
+        date,
+      })
+    );
+  };
 
   useFocusVisibilityRefetch(() => {
     void checkSubscription({ background: true });
@@ -50,6 +74,10 @@ export default function Pricing() {
 
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
+  const [cycleSwitchModal, setCycleSwitchModal] = useState<{
+    open: boolean;
+    initialPlanId?: string;
+  }>({ open: false });
 
   // Handle checkout cancel query param only; payment_id verification belongs on /checkout/return.
   useEffect(() => {
@@ -144,12 +172,15 @@ export default function Pricing() {
       if (tierId === "home_chef") {
         // 5.4.1 Downgrade to Home Chef -> scheduled downgrade at next billing date
         if (subscriptionId || stripeStatus?.subscribed) {
-          await openCustomerPortal(window.location.origin + "/pricing", {
+          const res = await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId: subscriptionId || undefined,
             tier: "home_chef",
             billingCycle,
           });
+          if (res.ok && res.scheduled) {
+            notifyScheduled("home_chef", billingCycle, res.effectiveAt);
+          }
         } else {
           await createCheckout("home_chef", billingCycle);
         }
@@ -162,18 +193,56 @@ export default function Pricing() {
       }
     }
 
-    // Same-tier cycle change (e.g. annual -> monthly or monthly -> annual)
+    // Same-tier cycle change (e.g. monthly -> annual or annual -> monthly):
+    // Option A safety gate: open ChangePlanModal pre-selected to (same tier, other cycle)
+    // so the user always sees the price and confirms before manage-subscription is called.
     if (tierId === currentTier && billingCycle !== effectiveBillingCycle) {
-      if (subscriptionId || stripeStatus?.subscribed) {
-        await openCustomerPortal(window.location.origin + "/pricing", {
-          flowType: "subscription_update",
-          subscriptionId: subscriptionId || undefined,
-          tier: tierId as Exclude<SubscriptionTier, "free">,
-          billingCycle,
-        });
-      }
+      setCycleSwitchModal({
+        open: true,
+        initialPlanId: `${tierId}_${billingCycle}`,
+      });
       return;
     }
+  };
+
+  const handleConfirmCycleSwitch = async (
+    tier: SubscriptionTier,
+    billingCycle: BillingCycle,
+    isIntervalDowngrade?: boolean
+  ) => {
+    if (tier === "free") {
+      await cancelSubscription();
+      return;
+    }
+    const subscriptionId = stripeStatus?.subscriptionId || subscription?.stripeSubscriptionId;
+    if (subscriptionId || stripeStatus?.subscribed) {
+      const res = await openCustomerPortal(window.location.origin + "/pricing", {
+        flowType: "subscription_update",
+        subscriptionId: subscriptionId || undefined,
+        tier,
+        billingCycle,
+        isIntervalDowngrade,
+      });
+      if (res.ok && res.scheduled) {
+        notifyScheduled(tier, billingCycle, res.effectiveAt);
+      }
+    } else {
+      await createCheckout(tier, billingCycle);
+    }
+  };
+
+  const handleCancelScheduledChange = async (): Promise<boolean> => {
+    const res = await cancelScheduledChange();
+    if (res.ok) {
+      toast.success(
+        fillCopy(t.billing.scheduledChangeCanceled, {
+          plan: tierLabel(effectiveTier),
+          cycle: cycleLabel(effectiveBillingCycle),
+        })
+      );
+      return true;
+    }
+    return false;
   };
 
   // Handle auth button clicks - open modal on Pricing page instead of redirect
@@ -203,17 +272,16 @@ export default function Pricing() {
         <div className="max-w-6xl mx-auto">
           <PricingSection
             currentTier={effectiveTier}
+            currentBillingCycle={effectiveBillingCycle}
             currentSubscription={subscription}
             scheduledChange={stripeStatus?.scheduledChange ?? null}
             onCancelScheduledChange={async () => {
-              const res = await cancelScheduledChange();
-              if (res.ok) {
-                toast.success(t.billing.scheduledChangeCanceled);
-              }
+              await handleCancelScheduledChange();
             }}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
-            isLoading={subLoading || statusLoading || stripeActionLoading}
+            isLoading={subLoading || statusLoading}
+            isActionPending={stripeActionLoading}
             headingLevel="h1"
             dense
           />
@@ -224,6 +292,42 @@ export default function Pricing() {
 
       {/* Auth Modal for unauthenticated users - stays on Pricing page after auth */}
       <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} defaultMode={authMode} />
+
+      {/* Change Plan Modal for same-tier cycle switches (shows price + requires Confirm) */}
+      <ChangePlanModal
+        open={cycleSwitchModal.open}
+        onOpenChange={(open) => setCycleSwitchModal((prev) => ({ ...prev, open }))}
+        subscription={
+          subscription
+            ? {
+                ...subscription,
+                tier: effectiveTier,
+                billingCycle: effectiveBillingCycle,
+              }
+            : user
+              ? {
+                  id: "effective",
+                  userId: user.id,
+                  tier: effectiveTier,
+                  billingCycle: effectiveBillingCycle,
+                  status: effectiveTier === "free" ? "canceled" : "active",
+                  stripeSubscriptionId: stripeStatus?.subscriptionId ?? null,
+                  stripeCustomerId: null,
+                  currentPeriodStart: null,
+                  currentPeriodEnd: stripeStatus?.subscriptionEnd ?? null,
+                  cancelAtPeriodEnd: stripeStatus?.cancelAtPeriodEnd ?? false,
+                  cancelAt: stripeStatus?.cancelAt ?? null,
+                  canceledAt: null,
+                  pdfExportsAtCancel: null,
+                }
+              : null
+        }
+        initialPlanId={cycleSwitchModal.initialPlanId}
+        scheduledChange={stripeStatus?.scheduledChange ?? null}
+        onCancelScheduledChange={handleCancelScheduledChange}
+        onConfirmChange={handleConfirmCycleSwitch}
+        periodEndDate={stripeStatus?.subscriptionEnd || subscription?.currentPeriodEnd || undefined}
+      />
     </main>
   );
 }

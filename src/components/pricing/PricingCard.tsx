@@ -15,15 +15,24 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";
 import { formatMoney } from "@/lib/localeFormat";
 import { PLAN_PRICE_CURRENCY } from "@/types/subscription";
+import { resolvePlanButtonRole } from "./planButtonRole";
 
 interface PricingCardProps {
   tier: TierConfig;
   isAnnual: boolean;
   isCurrentTier?: boolean;
+  isSameTierCycleSwitch?: boolean;
   currentUserTier?: SubscriptionTier;
   isAuthenticated?: boolean;
   isLoading?: boolean;
+  /** True only for the single card whose action button is currently in flight. */
+  isActionLoading?: boolean;
+  /** True when the subscriber has any pending scheduled plan/cycle change. */
+  hasScheduledChange?: boolean;
   onSelect: (tierId: string, isAnnual: boolean) => void;
+  isScheduledKeepCurrent?: boolean;
+  scheduledTargetLabel?: string | null;
+  onKeepCurrentPlan?: () => void;
   disabled?: boolean;
 }
 
@@ -31,10 +40,16 @@ export function PricingCard({
   tier,
   isAnnual,
   isCurrentTier = false,
+  isSameTierCycleSwitch = false,
   currentUserTier,
   isAuthenticated = false,
   isLoading = false,
+  isActionLoading = false,
+  hasScheduledChange = false,
   onSelect,
+  isScheduledKeepCurrent = false,
+  scheduledTargetLabel = null,
+  onKeepCurrentPlan,
   disabled = false,
 }: PricingCardProps) {
   const { t, language } = useLanguage();
@@ -91,6 +106,18 @@ export function PricingCard({
       return t.common?.loading;
     }
 
+    if (isScheduledKeepCurrent) {
+      return t.billing.keepCurrentPlan;
+    }
+
+    if (scheduledTargetLabel) {
+      return scheduledTargetLabel;
+    }
+
+    if (isSameTierCycleSwitch) {
+      return isAnnual ? t.pricing.switchToAnnual : t.pricing.switchToMonthly;
+    }
+
     // 1.1.1 Unauthenticated user
     if (!isAuthenticated) {
       if (isFree) {
@@ -134,40 +161,20 @@ export function PricingCard({
     return t.pricing.selectPlan;
   };
 
-  /**
-   * Button Style Logic per Spec:
-   * - Style 1 (hero): Primary action - Home Chef for unauthenticated/free users, Pro Host for Home Chef users
-   * - Style 2 (outline): Secondary action - other plans
-   * - Style 3 (outline, disabled): Current plan indicator
-   */
-  const getButtonVariant = (): "hero" | "outline" | "ghost" => {
-    if (isLoading && isAuthenticated) {
-      return "outline";
-    }
+  const buttonResolution = resolvePlanButtonRole({
+    tierId: tier.id,
+    currentUserTier,
+    isCurrentTier,
+    isSameTierCycleSwitch,
+    isAuthenticated,
+    isStatusLoading: isLoading,
+    isScheduledKeepCurrent,
+    hasScheduledTarget: Boolean(scheduledTargetLabel),
+    hasScheduledChange,
+  });
 
-    // Current plan - Style 3 (disabled outline)
-    if (isCurrentTier) {
-      return "outline";
-    }
-
-    // 1.1.1 Unauthenticated: Home Chef gets hero (Style 1)
-    if (!isAuthenticated) {
-      return tier.id === "home_chef" ? "hero" : "outline";
-    }
-
-    // 1.1.2 Free user: Home Chef upgrade gets hero (Style 1)
-    if (currentUserTier === "free" || !currentUserTier) {
-      return tier.id === "home_chef" ? "hero" : "outline";
-    }
-
-    // 1.1.3 Home Chef user: Pro Host upgrade gets hero (Style 1)
-    if (currentUserTier === "home_chef") {
-      return tier.id === "pro_host" ? "hero" : "outline";
-    }
-
-    // 1.1.4 Pro Host user: All are downgrades, use outline (Style 2)
-    return "outline";
-  };
+  const showSpinner = (isLoading && isAuthenticated) || isActionLoading;
+  const isButtonDisabled = disabled || !buttonResolution.clickable || isActionLoading;
 
   // Card border styling based on selected/unselected state
   const getCardBorderClass = () => {
@@ -264,21 +271,25 @@ export function PricingCard({
 
       {/* CTA Button */}
       <Button
-        variant={getButtonVariant()}
+        variant={buttonResolution.variant}
         size="lg"
-        className={cn(
-          "w-full font-serif",
-          isCurrentTier && "border-gold/50 bg-gold/5 text-gold cursor-default",
-          isLoading && isAuthenticated && "opacity-75 cursor-wait"
-        )}
-        onClick={() => !isCurrentTier && !isLoading && onSelect(tier.id, isAnnual)}
-        disabled={disabled || isCurrentTier || (isLoading && isAuthenticated)}
-        title={isCurrentTier ? t.pricing.currentPlanTooltip : undefined}
+        className="w-full min-h-12 h-auto py-3 px-4 font-serif whitespace-normal text-center leading-snug"
+        data-plan-role={buttonResolution.role}
+        data-plan-tier={tier.id}
+        data-loading={showSpinner ? "true" : undefined}
+        aria-busy={showSpinner ? true : undefined}
+        onClick={() => {
+          if (isButtonDisabled) return;
+          if (isScheduledKeepCurrent) {
+            onKeepCurrentPlan?.();
+            return;
+          }
+          onSelect(tier.id, isAnnual);
+        }}
+        disabled={isButtonDisabled}
       >
-        {isLoading && isAuthenticated && (
-          <Loader2 className="w-4 h-4 mr-2 animate-spin inline-block" />
-        )}
-        {getButtonText()}
+        {showSpinner && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />}
+        <span>{getButtonText()}</span>
       </Button>
     </div>
   );
