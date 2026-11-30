@@ -4,7 +4,7 @@
 // Section 2: "Choose Your Plan" (Free, Home Chef, Pro Host cards)
 // Updated: 2026-10-28 - Per walkthrough design feedback
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -60,8 +60,33 @@ export function PricingSection({
   const { t, language } = useLanguage();
   const settings = useMonetizationSettings();
 
-  // Default to annual billing
-  const [isAnnual, setIsAnnual] = useState(true);
+  const effectiveCycle = currentBillingCycle ?? currentSubscription?.billingCycle ?? null;
+  const isPaidSubscriber = Boolean(isAuthenticated && currentTier && currentTier !== "free");
+
+  // Default to annual billing for anonymous/free users; for signed-in paid subscribers,
+  // sync once to their current billing cycle when billing status loads without overriding manual toggles.
+  const [isAnnual, setIsAnnual] = useState<boolean>(() => {
+    if (!isLoading && isPaidSubscriber && effectiveCycle) {
+      return effectiveCycle === "annual";
+    }
+    return true;
+  });
+  const hasSyncedCycleRef = useRef<boolean>(
+    Boolean(!isLoading && isPaidSubscriber && effectiveCycle)
+  );
+  const hasManuallyToggledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (hasSyncedCycleRef.current || hasManuallyToggledRef.current) return;
+    if (isLoading || !isPaidSubscriber || !effectiveCycle) return;
+    hasSyncedCycleRef.current = true;
+    setIsAnnual(effectiveCycle === "annual");
+  }, [isLoading, isPaidSubscriber, effectiveCycle]);
+
+  const handleBillingToggle = (nextAnnual: boolean) => {
+    hasManuallyToggledRef.current = true;
+    setIsAnnual(nextAnnual);
+  };
 
   // Trigger #18: Annual Billing Optimization - Show for monthly subscribers
   const showAnnualOptimization =
@@ -220,7 +245,7 @@ export function PricingSection({
             <Switch
               id="billing-toggle"
               checked={isAnnual}
-              onCheckedChange={setIsAnnual}
+              onCheckedChange={handleBillingToggle}
               className="data-[state=checked]:bg-gold"
             />
             <Label
@@ -253,7 +278,6 @@ export function PricingSection({
         >
           {visibleTiers.map((tier) => {
             const displayedCycle: "monthly" | "annual" = isAnnual ? "annual" : "monthly";
-            const effectiveCycle = currentBillingCycle ?? currentSubscription?.billingCycle ?? null;
             const isScheduledKeepCurrent = Boolean(
               scheduledChange &&
               currentTier === tier.id &&

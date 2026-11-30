@@ -158,6 +158,7 @@ vi.mock("sonner", () => ({
 
 import Pricing from "@/pages/Pricing";
 import AccountBilling from "@/pages/AccountBilling";
+import { PricingSection } from "@/components/pricing/PricingSection";
 
 describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens (EN & ZH)", () => {
   let container: HTMLDivElement;
@@ -316,4 +317,155 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
       );
     });
   }
+});
+
+describe("PricingSection billing-cycle toggle default (Task 4)", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    mocks.language = "en";
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  const renderSection = async (props: Partial<Parameters<typeof PricingSection>[0]> = {}) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(PricingSection, {
+              onSelectTier: vi.fn(),
+              ...props,
+            })
+          )
+        )
+      );
+    });
+  };
+
+  it("keeps Annual default for anonymous and signed-in free users", async () => {
+    await renderSection({ isAuthenticated: false, isLoading: false });
+    const anonSwitch = container.querySelector("#billing-toggle");
+    expect(anonSwitch?.getAttribute("aria-checked")).toBe("true");
+
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "free",
+      currentBillingCycle: null,
+      isLoading: false,
+    });
+    const freeSwitch = container.querySelector("#billing-toggle");
+    expect(freeSwitch?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("sets toggle once to Monthly when billing status loads for a paid Monthly subscriber and never overrides manual toggle", async () => {
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: null,
+      isLoading: true,
+    });
+    expect(container.querySelector("#billing-toggle")?.getAttribute("aria-checked")).toBe("true");
+
+    // Billing status finishes loading with Monthly cycle
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: "monthly",
+      scheduledChange: {
+        tier: "home_chef",
+        billingCycle: "monthly",
+        effectiveAt: "2027-01-15T00:00:00Z",
+      },
+      onCancelScheduledChange: vi.fn(),
+      isLoading: false,
+    });
+    const toggle = container.querySelector("#billing-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(container.textContent).toContain(en.billing.keepCurrentPlan);
+
+    // User manually switches to Annual
+    await act(async () => {
+      toggle.click();
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    // Subsequent prop update / refetch must NOT override manual choice back to Monthly
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: "monthly",
+      isLoading: false,
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("never overrides a manual toggle made before billing status finishes loading", async () => {
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: null,
+      isLoading: true,
+    });
+    const toggle = container.querySelector("#billing-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    // User manually toggles to Monthly while still loading, then back to Annual (so manual intent = Annual)
+    await act(async () => {
+      toggle.click();
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await act(async () => {
+      toggle.click();
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    // Now billing status loads as Monthly — must NOT override the user's manual Annual selection
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: "monthly",
+      isLoading: false,
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps Annual when billing status loads for a paid Annual subscriber and allows manual switch to Monthly", async () => {
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: "annual",
+      isLoading: false,
+    });
+    const toggle = container.querySelector("#billing-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    await act(async () => {
+      toggle.click();
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    // Re-render with annual status must NOT snap back to Annual
+    await renderSection({
+      isAuthenticated: true,
+      currentTier: "pro_host",
+      currentBillingCycle: "annual",
+      isLoading: false,
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+  });
 });
