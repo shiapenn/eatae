@@ -539,3 +539,146 @@ describe("AccountBilling Change Plan window Keep my current plan integration", (
     expect(mocks.reloadRefunds).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Pricing Option A: same-tier cycle switch opens pre-selected ChangePlanModal (Stripe & Paddle)", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.language = "en";
+    mocks.provider = "paddle";
+    mocks.scheduledChange = null;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  const paidCases: Array<{
+    tier: "home_chef" | "pro_host";
+    fromCycle: "monthly" | "annual";
+    toCycle: "monthly" | "annual";
+    expectedTargetPrice: string;
+    expectedSwitchLabel: string;
+  }> = [
+    {
+      tier: "home_chef",
+      fromCycle: "monthly",
+      toCycle: "annual",
+      expectedTargetPrice: "$99",
+      expectedSwitchLabel: en.pricing.switchToAnnual,
+    },
+    {
+      tier: "home_chef",
+      fromCycle: "annual",
+      toCycle: "monthly",
+      expectedTargetPrice: "$9.99",
+      expectedSwitchLabel: en.pricing.switchToMonthly,
+    },
+    {
+      tier: "pro_host",
+      fromCycle: "monthly",
+      toCycle: "annual",
+      expectedTargetPrice: "$199",
+      expectedSwitchLabel: en.pricing.switchToAnnual,
+    },
+    {
+      tier: "pro_host",
+      fromCycle: "annual",
+      toCycle: "monthly",
+      expectedTargetPrice: "$19.99",
+      expectedSwitchLabel: en.pricing.switchToMonthly,
+    },
+  ];
+
+  for (const provider of ["paddle", "stripe"] as const) {
+    for (const c of paidCases) {
+      it(`${provider} ${c.tier} (${c.fromCycle} -> ${c.toCycle}): no request before Confirm, pre-selects target with price, double-click Confirm sends ONE request`, async () => {
+        mocks.provider = provider;
+        mocks.tier = c.tier;
+        mocks.billingCycle = c.fromCycle;
+        mocks.scheduledChange = null;
+
+        let resolveUpdate!: (val: { ok: boolean; scheduled: boolean; effectiveAt: string }) => void;
+        mocks.openCustomerPortal.mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveUpdate = resolve;
+            })
+        );
+
+        const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        await act(async () => {
+          root.render(
+            createElement(
+              QueryClientProvider,
+              { client: qc },
+              createElement(MemoryRouter, null, createElement(Pricing))
+            )
+          );
+        });
+
+        // Flip toggle to the OTHER cycle
+        const toggle = container.querySelector<HTMLButtonElement>("#billing-toggle")!;
+        await act(async () => {
+          toggle.click();
+        });
+
+        const switchBtn = container.querySelector<HTMLButtonElement>(
+          `[data-plan-tier="${c.tier}"]`
+        )!;
+        expect(switchBtn.getAttribute("data-plan-role")).toBe("cycle_switch");
+        expect(switchBtn.textContent).toContain(c.expectedSwitchLabel);
+
+        // Click Switch button -> opens ChangePlanModal, sends ZERO requests!
+        await act(async () => {
+          switchBtn.click();
+        });
+        expect(mocks.openCustomerPortal).not.toHaveBeenCalled();
+        expect(mocks.createCheckout).not.toHaveBeenCalled();
+        expect(mocks.cancelSubscription).not.toHaveBeenCalled();
+
+        // Modal is open and pre-selected to the target (same tier, other cycle) showing target price
+        const dialog = document.body.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.textContent).toContain(c.expectedTargetPrice);
+
+        // Double-click Confirm change -> sends strictly ONE request!
+        const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((b) =>
+          b.textContent?.includes(en.changePlan.confirmChange)
+        )!;
+        expect(confirmBtn).toBeDefined();
+
+        await act(async () => {
+          confirmBtn.click();
+          confirmBtn.click();
+        });
+
+        expect(mocks.openCustomerPortal).toHaveBeenCalledTimes(1);
+        expect(mocks.openCustomerPortal).toHaveBeenCalledWith(
+          expect.stringContaining("/pricing"),
+          expect.objectContaining({
+            flowType: "subscription_update",
+            tier: c.tier,
+            billingCycle: c.toCycle,
+          })
+        );
+
+        await act(async () => {
+          resolveUpdate({
+            ok: true,
+            scheduled: c.toCycle === "monthly",
+            effectiveAt: "2027-01-15T00:00:00Z",
+          });
+        });
+      });
+    }
+  }
+});

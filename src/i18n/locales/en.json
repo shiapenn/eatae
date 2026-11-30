@@ -852,6 +852,7 @@
     "subscriptionCanceled": "Subscription canceled",
     "manageSubscription": "Manage Subscription",
     "switchToAnnual": "Switch to annual billing",
+    "switchToMonthly": "Switch to monthly billing",
     "switchPlanToAnnual": "Switch {plan} to annual billing",
     "savePercentPill": "Save {percent}%",
     "andSave18": "and save {percent}% on your",

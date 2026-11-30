@@ -308,6 +308,18 @@ export function PricingSection({
         >
           {visibleTiers.map((tier) => {
             const displayedCycle: "monthly" | "annual" = isAnnual ? "annual" : "monthly";
+            const isCurrentPlan =
+              tier.id === "free"
+                ? currentTier === "free"
+                : currentTier === tier.id &&
+                  (effectiveCycle === null || effectiveCycle === displayedCycle);
+            const isSameTierCycleSwitch = Boolean(
+              isAuthenticated &&
+              tier.id !== "free" &&
+              currentTier === tier.id &&
+              effectiveCycle !== null &&
+              effectiveCycle !== displayedCycle
+            );
             const isScheduledKeepCurrent = Boolean(
               scheduledChange &&
               currentTier === tier.id &&
@@ -332,7 +344,8 @@ export function PricingSection({
                 key={tier.id}
                 tier={tier}
                 isAnnual={isAnnual}
-                isCurrentTier={currentTier === tier.id}
+                isCurrentTier={isCurrentPlan}
+                isSameTierCycleSwitch={isSameTierCycleSwitch}
                 currentUserTier={currentTier}
                 isAuthenticated={isAuthenticated}
                 isLoading={isLoading}

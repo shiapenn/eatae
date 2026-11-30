@@ -8,6 +8,7 @@ import zh from "@/i18n/locales/zh.json";
 import { PricingSection } from "@/components/pricing/PricingSection";
 import { ChangePlanModal } from "@/components/pricing/ChangePlanModal";
 import { resolvePlanButtonRole } from "@/components/pricing/planButtonRole";
+import { PLAN_ROUTES } from "@/config/planOptions";
 import { cssTokens, tokenRgb, blend, contrast } from "./helpers/uiTokens";
 import type { Subscription } from "@/types/subscription";
 
@@ -189,42 +190,217 @@ describe("Plan button role/state matrix (Item 1 & Item 2 safety gate)", () => {
     ).toEqual({ role: "upgrade", variant: "outline", clickable: true });
   });
 
-  it("safety gate: keeps same-tier-other-cycle non-clickable Current Plan so one click cannot trigger an unconfirmed immediate charge", async () => {
+  it("cycle-aware Current Plan & Option A: paid same-tier-other-cycle renders secondary Switch button in EN & ZH while Free ignores cycle", async () => {
     const onSelectTier = vi.fn();
+    for (const [lang, expectedToAnnual, expectedToMonthly] of [
+      ["en", "Switch to annual billing", "Switch to monthly billing"],
+      ["zh", "切换为年付", "切换为月付"],
+    ] as const) {
+      mockLanguage = lang;
+      // Paid monthly subscriber -> Monthly = Current Plan, Annual = Switch to annual billing
+      await act(async () => {
+        root.render(
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(PricingSection, {
+              currentTier: "pro_host",
+              currentBillingCycle: "monthly",
+              currentSubscription: baseSub,
+              isAuthenticated: true,
+              onSelectTier,
+              dense: true,
+            })
+          )
+        );
+      });
+
+      const toggle = container.querySelector<HTMLButtonElement>("#billing-toggle")!;
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      let proBtn = container.querySelector<HTMLButtonElement>('[data-plan-tier="pro_host"]')!;
+      expect(proBtn.getAttribute("data-plan-role")).toBe("current_plan");
+      expect(proBtn.disabled).toBe(true);
+
+      // Flip to Annual -> Switch to annual billing (secondary, clickable)
+      await act(async () => {
+        toggle.click();
+      });
+      expect(toggle.getAttribute("aria-checked")).toBe("true");
+      proBtn = container.querySelector<HTMLButtonElement>('[data-plan-tier="pro_host"]')!;
+      expect(proBtn.getAttribute("data-plan-role")).toBe("cycle_switch");
+      expect(proBtn.disabled).toBe(false);
+      expect(proBtn.textContent).toContain(expectedToAnnual);
+      expect(proBtn.className).toContain("border-input");
+
+      await act(async () => {
+        proBtn.click();
+      });
+      expect(onSelectTier).toHaveBeenCalledWith("pro_host", true);
+
+      // Paid annual subscriber -> flip to Monthly -> Switch to monthly billing
+      await act(async () => {
+        root.unmount();
+      });
+      root = createRoot(container);
+      await act(async () => {
+        root.render(
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(PricingSection, {
+              currentTier: "home_chef",
+              currentBillingCycle: "annual",
+              currentSubscription: { ...baseSub, tier: "home_chef", billingCycle: "annual" },
+              isAuthenticated: true,
+              onSelectTier,
+              dense: true,
+            })
+          )
+        );
+      });
+      const toggle2 = container.querySelector<HTMLButtonElement>("#billing-toggle")!;
+      expect(toggle2.getAttribute("aria-checked")).toBe("true");
+      await act(async () => {
+        toggle2.click();
+      });
+      const homeBtn = container.querySelector<HTMLButtonElement>('[data-plan-tier="home_chef"]')!;
+      expect(homeBtn.getAttribute("data-plan-role")).toBe("cycle_switch");
+      expect(homeBtn.textContent).toContain(expectedToMonthly);
+
+      // Free ignores cycle: stays current_plan on both Annual and Monthly
+      await act(async () => {
+        root.unmount();
+      });
+      root = createRoot(container);
+      await act(async () => {
+        root.render(
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(PricingSection, {
+              currentTier: "free",
+              currentBillingCycle: null,
+              currentSubscription: null,
+              isAuthenticated: true,
+              onSelectTier,
+              dense: true,
+            })
+          )
+        );
+      });
+      const freeBtn1 = container.querySelector<HTMLButtonElement>('[data-plan-tier="free"]')!;
+      expect(freeBtn1.getAttribute("data-plan-role")).toBe("current_plan");
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>("#billing-toggle")!.click();
+      });
+      const freeBtn2 = container.querySelector<HTMLButtonElement>('[data-plan-tier="free"]')!;
+      expect(freeBtn2.getAttribute("data-plan-role")).toBe("current_plan");
+
+      await act(async () => {
+        root.unmount();
+      });
+      root = createRoot(container);
+    }
+  });
+
+  it("Case 8 (Home Chef Annual with scheduled change to Home Chef Monthly): both toggle positions resolve exact roles and labels", async () => {
     await act(async () => {
       root.render(
         createElement(
           MemoryRouter,
           null,
           createElement(PricingSection, {
-            currentTier: "pro_host",
-            currentBillingCycle: "monthly",
-            currentSubscription: baseSub,
+            currentTier: "home_chef",
+            currentBillingCycle: "annual",
+            currentSubscription: { ...baseSub, tier: "home_chef", billingCycle: "annual" },
+            scheduledChange: {
+              tier: "home_chef",
+              billingCycle: "monthly",
+              effectiveAt: "2027-01-15T00:00:00Z",
+            },
+            onCancelScheduledChange: vi.fn(),
+            onSelectTier: vi.fn(),
             isAuthenticated: true,
-            onSelectTier,
             dense: true,
           })
         )
       );
     });
 
-    // Toggle from monthly (default for monthly paid user) to annual
+    // Annual toggle (default for annual subscriber)
     const toggle = container.querySelector<HTMLButtonElement>("#billing-toggle")!;
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(container.querySelector('[data-plan-tier="free"]')?.getAttribute("data-plan-role")).toBe(
+      "downgrade"
+    );
+    expect(
+      container.querySelector('[data-plan-tier="home_chef"]')?.getAttribute("data-plan-role")
+    ).toBe("keep_current");
+    expect(
+      container.querySelector('[data-plan-tier="pro_host"]')?.getAttribute("data-plan-role")
+    ).toBe("upgrade");
+    // Pro Host upgrade is demoted to secondary (outline) while scheduled change exists
+    expect(container.querySelector('[data-plan-tier="pro_host"]')?.className).toContain(
+      "border-input"
+    );
+
+    // Monthly toggle: Home Chef Monthly MUST show "Scheduled for {date}" (NOT Current Plan)
     await act(async () => {
       toggle.click();
     });
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    const homeMonthlyBtn = container.querySelector<HTMLButtonElement>(
+      '[data-plan-tier="home_chef"]'
+    )!;
+    expect(homeMonthlyBtn.getAttribute("data-plan-role")).toBe("scheduled_target");
+    expect(homeMonthlyBtn.disabled).toBe(true);
+    expect(homeMonthlyBtn.textContent).toContain("Scheduled for January 15, 2027");
+  });
 
-    // Pro Host card on Annual toggle must remain non-clickable Current Plan (safety gate)
-    const proBtn = container.querySelector<HTMLButtonElement>('[data-plan-tier="pro_host"]')!;
-    expect(proBtn.getAttribute("data-plan-role")).toBe("current_plan");
-    expect(proBtn.disabled).toBe(true);
-    expect(proBtn.textContent).toContain(en.pricing.currentPlan);
-    await act(async () => {
-      proBtn.click();
-    });
-    expect(onSelectTier).not.toHaveBeenCalled();
+  it("Item 2 evidence: PLAN_ROUTES never includes current (tier, cycle) as a target option for any subscriber case", () => {
+    const cases: Array<{
+      fromTier: "free" | "home_chef" | "pro_host";
+      fromCycle: "monthly" | "annual";
+      expectedIds: string[];
+    }> = [
+      {
+        fromTier: "free",
+        fromCycle: "annual",
+        expectedIds: [
+          "home_chef_annual",
+          "home_chef_monthly",
+          "pro_host_annual",
+          "pro_host_monthly",
+        ],
+      },
+      {
+        fromTier: "home_chef",
+        fromCycle: "monthly",
+        expectedIds: ["pro_host_annual", "pro_host_monthly", "home_chef_annual", "free"],
+      },
+      {
+        fromTier: "home_chef",
+        fromCycle: "annual",
+        expectedIds: ["pro_host_annual", "pro_host_monthly", "home_chef_monthly", "free"],
+      },
+      {
+        fromTier: "pro_host",
+        fromCycle: "monthly",
+        expectedIds: ["pro_host_annual", "home_chef_annual", "home_chef_monthly", "free"],
+      },
+      {
+        fromTier: "pro_host",
+        fromCycle: "annual",
+        expectedIds: ["pro_host_monthly", "home_chef_annual", "home_chef_monthly", "free"],
+      },
+    ];
+    for (const c of cases) {
+      const routes = PLAN_ROUTES.filter(
+        (r) => r.fromTier === c.fromTier && r.fromCycle === c.fromCycle
+      );
+      expect(routes.map((r) => r.id)).toEqual(c.expectedIds);
+      expect(routes.some((r) => r.toTier === c.fromTier && r.toCycle === c.fromCycle)).toBe(false);
+    }
   });
 
   it("disables all plan actions during a request, shows spinner ONLY on the clicked button, and sends ONE request on double click (including Keep my current plan)", async () => {

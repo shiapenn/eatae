@@ -21,6 +21,7 @@ interface PricingCardProps {
   tier: TierConfig;
   isAnnual: boolean;
   isCurrentTier?: boolean;
+  isSameTierCycleSwitch?: boolean;
   currentUserTier?: SubscriptionTier;
   isAuthenticated?: boolean;
   isLoading?: boolean;
@@ -39,6 +40,7 @@ export function PricingCard({
   tier,
   isAnnual,
   isCurrentTier = false,
+  isSameTierCycleSwitch = false,
   currentUserTier,
   isAuthenticated = false,
   isLoading = false,
@@ -112,6 +114,10 @@ export function PricingCard({
       return scheduledTargetLabel;
     }
 
+    if (isSameTierCycleSwitch) {
+      return isAnnual ? t.pricing.switchToAnnual : t.pricing.switchToMonthly;
+    }
+
     // 1.1.1 Unauthenticated user
     if (!isAuthenticated) {
       if (isFree) {
@@ -159,6 +165,7 @@ export function PricingCard({
     tierId: tier.id,
     currentUserTier,
     isCurrentTier,
+    isSameTierCycleSwitch,
     isAuthenticated,
     isStatusLoading: isLoading,
     isScheduledKeepCurrent,

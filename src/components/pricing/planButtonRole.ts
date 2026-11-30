@@ -5,6 +5,7 @@ export type PlanButtonRole =
   | "keep_current"
   | "scheduled_target"
   | "current_plan"
+  | "cycle_switch"
   | "upgrade"
   | "downgrade"
   | "select_primary"
@@ -15,7 +16,10 @@ export type PlanButtonVariant = "hero" | "outline" | "statusCurrent" | "statusSc
 export interface ResolvePlanButtonRoleParams {
   tierId: SubscriptionTier;
   currentUserTier?: SubscriptionTier;
+  /** True only when this card matches the user's current tier AND (for paid tiers) current billing cycle. */
   isCurrentTier: boolean;
+  /** True for a paid subscriber viewing their current tier in the OTHER billing cycle. */
+  isSameTierCycleSwitch?: boolean;
   isAuthenticated: boolean;
   isStatusLoading: boolean;
   isScheduledKeepCurrent: boolean;
@@ -42,6 +46,7 @@ export function resolvePlanButtonRole(params: ResolvePlanButtonRoleParams): Plan
     tierId,
     currentUserTier,
     isCurrentTier,
+    isSameTierCycleSwitch = false,
     isAuthenticated,
     isStatusLoading,
     isScheduledKeepCurrent,
@@ -63,6 +68,10 @@ export function resolvePlanButtonRole(params: ResolvePlanButtonRoleParams): Plan
 
   if (isCurrentTier) {
     return { role: "current_plan", variant: "statusCurrent", clickable: false };
+  }
+
+  if (isSameTierCycleSwitch) {
+    return { role: "cycle_switch", variant: "outline", clickable: true };
   }
 
   if (!isAuthenticated) {

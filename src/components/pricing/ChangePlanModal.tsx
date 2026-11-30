@@ -6,7 +6,7 @@
 // - This component is presentational: it materializes config rows into PlanOption
 //   objects via i18n at render time and renders the dropdown + target-plan card.
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDate } from "@/lib/localeFormat";
 import {
   Dialog,
@@ -65,6 +65,8 @@ interface ChangePlanModalProps {
     effectiveAt: string;
   } | null;
   onCancelScheduledChange?: () => Promise<boolean | void>;
+  /** Optional route ID from PLAN_ROUTES to pre-select when opening (e.g. "pro_host_annual"). */
+  initialPlanId?: string;
   periodEndDate?: string;
 }
 
@@ -75,14 +77,22 @@ export function ChangePlanModal({
   onConfirmChange,
   scheduledChange = null,
   onCancelScheduledChange,
+  initialPlanId,
   periodEndDate,
 }: ChangePlanModalProps) {
   const { t, language } = useLanguage();
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId ?? "");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCancelingScheduled, setIsCancelingScheduled] = useState(false);
+  const confirmInFlightRef = useRef(false);
   const cancelInFlightRef = useRef(false);
   const isBusy = isProcessing || isCancelingScheduled;
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPlanId(initialPlanId ?? "");
+    }
+  }, [open, initialPlanId]);
 
   const currentTier = subscription?.tier || "free";
   const currentBillingCycle: BillingCycle = subscription?.billingCycle || "annual";
@@ -149,7 +159,8 @@ export function ChangePlanModal({
   const selectedOption = planOptions.find((o) => o.id === selectedPlanId) || planOptions[0];
 
   const handleConfirm = async () => {
-    if (!selectedOption || isBusy) return;
+    if (!selectedOption || confirmInFlightRef.current || isBusy) return;
+    confirmInFlightRef.current = true;
     setIsProcessing(true);
     try {
       await onConfirmChange(
@@ -159,6 +170,7 @@ export function ChangePlanModal({
       );
       onOpenChange(false);
     } finally {
+      confirmInFlightRef.current = false;
       setIsProcessing(false);
     }
   };
