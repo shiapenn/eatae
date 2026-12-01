@@ -195,6 +195,13 @@ describe("Task A: ChangePlanModal generated policy-message matrix (all PLAN_ROUT
 
         const resolved = rawTip.replace("{date}", formattedDate);
         expect(resolved).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+        // Tips must not contradict the 30-day Refund Policy.
+        expect(resolved.toLowerCase()).not.toContain("no refund");
+        expect(resolved).not.toContain("不予退款");
+        // Every tip stating a charge amount must note plus applicable tax.
+        if (/\$\d/.test(resolved)) {
+          expect(resolved).toContain(lang === "zh" ? "另加适用税费" : "plus applicable tax");
+        }
       }
 
       for (const keys of Object.values(VALUE_PROPS)) {
