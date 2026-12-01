@@ -589,7 +589,18 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
         { effective_from: effectiveFrom }
       );
       if (!res.ok) {
-        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+        let codeSuffix = "";
+        try {
+          const body = (await res.json()) as { error?: { code?: unknown; detail?: unknown } };
+          const code = typeof body?.error?.code === "string" ? body.error.code.trim() : "";
+          const detail = typeof body?.error?.detail === "string" ? body.error.detail.trim() : "";
+          if (code && detail) codeSuffix = `: ${code} (${detail})`;
+          else if (code) codeSuffix = `: ${code}`;
+          else if (detail) codeSuffix = `: ${detail}`;
+        } catch {
+          // ignore non-JSON error body
+        }
+        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}${codeSuffix}`);
       }
     },
     updateSubscription: async (

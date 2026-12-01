@@ -9,6 +9,8 @@ export interface WebhookConfig {
   stripeSecretKeyLive?: string;
   paddleWebhookSecretSandbox?: string;
   paddleWebhookSecretLive?: string;
+  paddleApiKeySandbox?: string;
+  paddleApiKeyLive?: string;
   supabaseUrl?: string;
   supabaseServiceRoleKey?: string;
 }
@@ -70,6 +72,8 @@ export function loadConfigFromEnv(getEnv = (k: string) => Deno.env.get(k)): Webh
     stripeSecretKeyLive: trimSecretEnv(getEnv("STRIPE_SECRET_KEY_LIVE")),
     paddleWebhookSecretSandbox: trimSecretEnv(getEnv("PADDLE_WEBHOOK_SECRET_SANDBOX")),
     paddleWebhookSecretLive: trimSecretEnv(getEnv("PADDLE_WEBHOOK_SECRET_LIVE")),
+    paddleApiKeySandbox: trimSecretEnv(getEnv("PADDLE_API_KEY_SANDBOX")),
+    paddleApiKeyLive: trimSecretEnv(getEnv("PADDLE_API_KEY_LIVE")),
     supabaseUrl: trimSecretEnv(getEnv("SUPABASE_URL")),
     supabaseServiceRoleKey: trimSecretEnv(getEnv("SUPABASE_SERVICE_ROLE_KEY")),
   };
