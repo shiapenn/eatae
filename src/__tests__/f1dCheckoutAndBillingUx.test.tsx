@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
     subscribed: true,
     tier: "pro_host",
     billingCycle: "monthly",
-    subscriptionEnd: "2026-12-26T09:06:14Z",
+    subscriptionEnd: "2099-12-26T09:06:14Z",
     cancelAtPeriodEnd: false,
     cancelAt: null,
     state: "past_due",

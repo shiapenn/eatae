@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
     stripeSubscriptionId: "sub_01paddle",
     stripeCustomerId: "ctm_01paddle",
     currentPeriodStart: "2026-11-01T00:00:00Z",
-    currentPeriodEnd: "2026-12-01T00:00:00Z",
+    currentPeriodEnd: "2099-12-01T00:00:00Z",
     cancelAtPeriodEnd: false,
     cancelAt: null,
     canceledAt: null,
@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
     subscribed: true,
     tier: "pro_host",
     billingCycle: "monthly",
-    subscriptionEnd: "2026-12-01T00:00:00Z",
+    subscriptionEnd: "2099-12-01T00:00:00Z",
     cancelAtPeriodEnd: false,
     cancelAt: null,
     state: "renewing",
@@ -164,7 +164,7 @@ describe("PV4: Paddle in-app cancel/resume and spinner timeout", () => {
     await act(async () => cancelBtn?.click());
 
     const modal = host.querySelector('[data-testid="cancel-modal"]');
-    expect(modal?.getAttribute("data-end")).toBe("2026-12-01T00:00:00Z");
+    expect(modal?.getAttribute("data-end")).toBe("2099-12-01T00:00:00Z");
 
     const confirmBtn = host.querySelector<HTMLButtonElement>('[data-testid="confirm-cancel"]');
     await act(async () => confirmBtn?.click());

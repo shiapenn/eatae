@@ -41,7 +41,7 @@ const baseSub: Subscription = {
   stripeSubscriptionId: "sub_test",
   stripeCustomerId: "cus_test",
   currentPeriodStart: "2026-11-01T00:00:00Z",
-  currentPeriodEnd: "2026-12-01T00:00:00Z",
+  currentPeriodEnd: "2099-12-01T00:00:00Z",
   cancelAtPeriodEnd: false,
   cancelAt: null,
   canceledAt: null,
@@ -316,7 +316,7 @@ describe("Plan button role/state matrix (Item 1 & Item 2 safety gate)", () => {
             scheduledChange: {
               tier: "home_chef",
               billingCycle: "monthly",
-              effectiveAt: "2027-01-15T00:00:00Z",
+              effectiveAt: "2099-01-15T00:00:00Z",
             },
             onCancelScheduledChange: vi.fn(),
             onSelectTier: vi.fn(),
@@ -354,7 +354,7 @@ describe("Plan button role/state matrix (Item 1 & Item 2 safety gate)", () => {
     )!;
     expect(homeMonthlyBtn.getAttribute("data-plan-role")).toBe("scheduled_target");
     expect(homeMonthlyBtn.disabled).toBe(true);
-    expect(homeMonthlyBtn.textContent).toContain("Scheduled for January 15, 2027");
+    expect(homeMonthlyBtn.textContent).toContain("Scheduled for January 15, 2099");
   });
 
   it("Item 2 evidence: PLAN_ROUTES never includes current (tier, cycle) as a target option for any subscriber case", () => {
@@ -425,7 +425,7 @@ describe("Plan button role/state matrix (Item 1 & Item 2 safety gate)", () => {
             scheduledChange: {
               tier: "home_chef",
               billingCycle: "annual",
-              effectiveAt: "2027-01-15T00:00:00Z",
+              effectiveAt: "2099-01-15T00:00:00Z",
             },
             onCancelScheduledChange,
             onSelectTier,
@@ -552,10 +552,10 @@ describe("ChangePlanModal Keep my current plan button (Item 3)", () => {
           scheduledChange: {
             tier: "home_chef",
             billingCycle: "annual",
-            effectiveAt: "2027-01-15T00:00:00Z",
+            effectiveAt: "2099-01-15T00:00:00Z",
           },
           onCancelScheduledChange,
-          periodEndDate: "2027-01-15T00:00:00Z",
+          periodEndDate: "2099-01-15T00:00:00Z",
         })
       );
     });
@@ -598,7 +598,7 @@ describe("ChangePlanModal Keep my current plan button (Item 3)", () => {
           onConfirmChange: vi.fn(async () => undefined),
           scheduledChange: null,
           onCancelScheduledChange: vi.fn(),
-          periodEndDate: "2027-01-15T00:00:00Z",
+          periodEndDate: "2099-01-15T00:00:00Z",
         })
       );
     });

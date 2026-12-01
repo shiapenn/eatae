@@ -18,11 +18,11 @@ function makeDeps(overrides: Partial<GetBillingStatusDeps> = {}): GetBillingStat
       status: "active",
       cancelAtPeriodEnd: false,
       canceledAt: null,
-      currentPeriodEnd: "2027-11-14T00:00:00Z",
+      currentPeriodEnd: "2099-11-14T00:00:00Z",
     }),
     findActiveSubscriptionEntitlement: async () => ({
       tier: "home_chef",
-      endsAt: "2027-11-14T00:00:00Z",
+      endsAt: "2099-11-14T00:00:00Z",
     }),
     ...overrides,
   };
@@ -92,12 +92,12 @@ Deno.test(
           status: "active",
           cancelAtPeriodEnd: false,
           canceledAt: null,
-          currentPeriodEnd: "2027-11-14T00:00:00Z",
+          currentPeriodEnd: "2099-11-14T00:00:00Z",
         }),
         findScheduledChange: async () => ({
           tier: "home_chef",
           billingCycle: "monthly",
-          effectiveAt: "2027-11-14T00:00:00Z",
+          effectiveAt: "2099-11-14T00:00:00Z",
         }),
       })
     );
@@ -106,7 +106,7 @@ Deno.test(
     assertEquals(body.scheduled_change, {
       tier: "home_chef",
       billing_cycle: "monthly",
-      effective_at: "2027-11-14T00:00:00Z",
+      effective_at: "2099-11-14T00:00:00Z",
     });
   }
 );
@@ -125,9 +125,9 @@ Deno.test(
           billingCycle: "annual",
           status: "active",
           cancelAtPeriodEnd: false,
-          cancelAt: "2027-11-17T11:52:45.000Z",
+          cancelAt: "2099-11-17T11:52:45.000Z",
           canceledAt: "2026-11-18T04:38:33.000Z",
-          currentPeriodEnd: "2027-11-17T11:52:45.000Z",
+          currentPeriodEnd: "2099-11-17T11:52:45.000Z",
         }),
       })
     );
@@ -135,8 +135,8 @@ Deno.test(
     const body = await res.json();
     assertEquals(body.subscribed, true);
     assertEquals(body.display_state.state, "cancel_scheduled");
-    assertEquals(body.display_state.endsAt, "2027-11-17T11:52:45.000Z");
-    assertEquals(body.cancel_at, "2027-11-17T11:52:45.000Z");
+    assertEquals(body.display_state.endsAt, "2099-11-17T11:52:45.000Z");
+    assertEquals(body.cancel_at, "2099-11-17T11:52:45.000Z");
     assertEquals(body.scheduled_change, null);
   }
 );
@@ -158,7 +158,7 @@ Deno.test(
           cancelAtPeriodEnd: false,
           cancelAt: null,
           canceledAt: null,
-          currentPeriodEnd: "2027-11-14T00:00:00Z",
+          currentPeriodEnd: "2099-11-14T00:00:00Z",
         }),
         findScheduledChange: async () => {
           throw new Error("stripe_timeout");

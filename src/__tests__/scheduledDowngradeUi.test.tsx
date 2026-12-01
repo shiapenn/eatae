@@ -20,12 +20,12 @@ const mocks = vi.hoisted(() => ({
   scheduledChange: {
     tier: "home_chef",
     billingCycle: "annual" as "monthly" | "annual",
-    effectiveAt: "2027-01-15T00:00:00Z",
+    effectiveAt: "2099-01-15T00:00:00Z",
   } as { tier: string; billingCycle: "monthly" | "annual"; effectiveAt: string } | null,
   openCustomerPortal: vi.fn(async () => ({
     ok: true,
     scheduled: true,
-    effectiveAt: "2027-01-15T00:00:00Z",
+    effectiveAt: "2099-01-15T00:00:00Z",
   })),
   cancelScheduledChange: vi.fn(async () => ({ ok: true })),
   cancelSubscription: vi.fn(async () => ({ ok: true })),
@@ -72,7 +72,7 @@ vi.mock("@/hooks/useSubscription", () => ({
       stripeSubscriptionId: "sub_01test",
       stripeCustomerId: "ctm_01test",
       currentPeriodStart: "2026-01-15T00:00:00Z",
-      currentPeriodEnd: "2027-01-15T00:00:00Z",
+      currentPeriodEnd: "2099-01-15T00:00:00Z",
       cancelAtPeriodEnd: false,
       cancelAt: null,
       canceledAt: null,
@@ -98,7 +98,7 @@ vi.mock("@/hooks/useStripeSubscription", () => ({
       subscribed: mocks.tier !== "free",
       tier: mocks.tier,
       billingCycle: mocks.billingCycle,
-      subscriptionEnd: "2027-01-15T00:00:00Z",
+      subscriptionEnd: "2099-01-15T00:00:00Z",
       cancelAtPeriodEnd: false,
       cancelAt: null,
       state: mocks.tier === "free" ? "free" : "renewing",
@@ -173,7 +173,7 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
     mocks.scheduledChange = {
       tier: "home_chef",
       billingCycle: "annual",
-      effectiveAt: "2027-01-15T00:00:00Z",
+      effectiveAt: "2099-01-15T00:00:00Z",
     };
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -216,7 +216,7 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
           fillCopy(bundle.billing.scheduledPlanChange, {
             plan: bundle.pricing.tiers.homeChef,
             cycle: bundle.billing.cycleAnnual,
-            date: formatLocaleDate("2027-01-15T00:00:00Z", language) ?? "",
+            date: formatLocaleDate("2099-01-15T00:00:00Z", language) ?? "",
           })
         );
 
@@ -228,7 +228,7 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
         expect(keepBtn!.disabled).toBe(false);
 
         const expectedTargetLabel = fillCopy(bundle.billing.scheduledForDate, {
-          date: formatLocaleDate("2027-01-15T00:00:00Z", language) ?? "",
+          date: formatLocaleDate("2099-01-15T00:00:00Z", language) ?? "",
         });
         const targetBtn = buttons.find((b) => b.textContent?.trim() === expectedTargetLabel);
         expect(targetBtn).toBeTruthy();
@@ -269,7 +269,7 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
         const expectedStatus = fillCopy(bundle.billing.scheduledPlanChange, {
           plan: bundle.pricing.tiers.homeChef,
           cycle: bundle.billing.cycleAnnual,
-          date: formatLocaleDate("2027-01-15T00:00:00Z", language) ?? "",
+          date: formatLocaleDate("2099-01-15T00:00:00Z", language) ?? "",
         });
         expect(statusEl?.textContent).toBe(expectedStatus);
         expect(container.textContent).not.toContain(bundle.billing.nextRenewal);
@@ -312,7 +312,7 @@ describe("Task 3 scheduled-change UI on real Pricing and AccountBilling screens 
         fillCopy(bundle.billing.scheduledChangeSuccess, {
           plan: bundle.pricing.tiers.homeChef,
           cycle: bundle.billing.cycleAnnual,
-          date: formatLocaleDate("2027-01-15T00:00:00Z", language) ?? "",
+          date: formatLocaleDate("2099-01-15T00:00:00Z", language) ?? "",
         })
       );
     });
@@ -389,7 +389,7 @@ describe("PricingSection billing-cycle toggle default (Task 4)", () => {
       scheduledChange: {
         tier: "home_chef",
         billingCycle: "monthly",
-        effectiveAt: "2027-01-15T00:00:00Z",
+        effectiveAt: "2099-01-15T00:00:00Z",
       },
       onCancelScheduledChange: vi.fn(),
       isLoading: false,
@@ -483,7 +483,7 @@ describe("AccountBilling Change Plan window Keep my current plan integration", (
     mocks.scheduledChange = {
       tier: "home_chef",
       billingCycle: "annual",
-      effectiveAt: "2027-01-15T00:00:00Z",
+      effectiveAt: "2099-01-15T00:00:00Z",
     };
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -675,7 +675,7 @@ describe("Pricing Option A: same-tier cycle switch opens pre-selected ChangePlan
           resolveUpdate({
             ok: true,
             scheduled: c.toCycle === "monthly",
-            effectiveAt: "2027-01-15T00:00:00Z",
+            effectiveAt: "2099-01-15T00:00:00Z",
           });
         });
       });
