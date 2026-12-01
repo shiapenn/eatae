@@ -99,6 +99,24 @@ export class PaddlePriceNotFoundError extends Error {
   }
 }
 
+/**
+ * Paddle documents `subscription_update_when_canceled` ("Cannot update subscription, as subscription is
+ * canceled.") in its error reference: https://developer.paddle.com/errors/subscriptions/subscription_update_when_canceled
+ * [UNVERIFIED] The reference describes it for subscription updates; that POST /subscriptions/{id}/cancel
+ * returns exactly this code for an already canceled subscription has not been confirmed against the live sandbox.
+ */
+export const PADDLE_SUBSCRIPTION_ALREADY_CANCELED_CODE = "subscription_update_when_canceled";
+
+/** Paddle HTTP error that keeps the machine-readable Paddle error code for exact matching. */
+export class PaddleApiError extends ProviderLookupError {
+  readonly providerErrorCode: string | null;
+
+  constructor(message: string, providerErrorCode: string | null) {
+    super(message);
+    this.providerErrorCode = providerErrorCode;
+  }
+}
+
 export interface PaddleApiClientOptions {
   apiKey: string;
   livemode: boolean;
@@ -214,7 +232,9 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
   const priceIds: string[] = [];
   if (Array.isArray(d.items)) {
     for (const rawItem of d.items) {
-      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) continue;
+      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+        continue;
+      }
       const item = rawItem as Record<string, unknown>;
       const priceObj =
         item.price && typeof item.price === "object" && !Array.isArray(item.price)
@@ -239,7 +259,9 @@ function parsePaddleTransaction(raw: unknown): PaddleTransaction {
       : null;
   const parseOptionalInt = (val: unknown): number | null => {
     if (typeof val === "number" && Number.isInteger(val)) return val;
-    if (typeof val === "string" && /^-?\d+$/.test(val.trim())) return parseInt(val.trim(), 10);
+    if (typeof val === "string" && /^-?\d+$/.test(val.trim())) {
+      return parseInt(val.trim(), 10);
+    }
     return null;
   };
   const customDataObj =
@@ -590,17 +612,24 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       );
       if (!res.ok) {
         let codeSuffix = "";
+        let providerErrorCode: string | null = null;
         try {
-          const body = (await res.json()) as { error?: { code?: unknown; detail?: unknown } };
+          const body = (await res.json()) as {
+            error?: { code?: unknown; detail?: unknown };
+          };
           const code = typeof body?.error?.code === "string" ? body.error.code.trim() : "";
           const detail = typeof body?.error?.detail === "string" ? body.error.detail.trim() : "";
+          providerErrorCode = code || null;
           if (code && detail) codeSuffix = `: ${code} (${detail})`;
           else if (code) codeSuffix = `: ${code}`;
           else if (detail) codeSuffix = `: ${detail}`;
         } catch {
           // ignore non-JSON error body
         }
-        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}${codeSuffix}`);
+        throw new PaddleApiError(
+          `Paddle API returned HTTP ${res.status}${codeSuffix}`,
+          providerErrorCode
+        );
       }
     },
     updateSubscription: async (

@@ -19,7 +19,10 @@ async function makeSignedHeaders(rawBody: string): Promise<Headers> {
 Deno.test(
   "Task C: Paddle refund adapter populates providerSubscriptionId from data.subscription_id (and null for Menu Pass)",
   async () => {
-    const adapter = new PaddlePaymentAdapter({ webhookSecret: TEST_SECRET, livemode: false });
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_SECRET,
+      livemode: false,
+    });
 
     const subRaw = JSON.stringify({
       event_id: "evt_adj_sub_1",
@@ -150,7 +153,10 @@ Deno.test("Task C: Paddle already canceled response is treated as success", asyn
   await exec(
     "paddle",
     "sandbox",
-    { action: "cancel_subscription", provider_subscription_id: "sub_01already" },
+    {
+      action: "cancel_subscription",
+      provider_subscription_id: "sub_01already",
+    },
     "evt-already"
   );
 });
@@ -163,7 +169,9 @@ Deno.test(
       const url = typeof input === "string" ? input : input.toString();
       if (url.endsWith("/cancel")) {
         return new Response(
-          JSON.stringify({ error: { code: "internal_error", detail: "Paddle upstream 502" } }),
+          JSON.stringify({
+            error: { code: "internal_error", detail: "Paddle upstream 502" },
+          }),
           { status: 502, headers: { "Content-Type": "application/json" } }
         );
       }
@@ -186,7 +194,10 @@ Deno.test(
         exec(
           "paddle",
           "sandbox",
-          { action: "cancel_subscription", provider_subscription_id: "sub_01fail" },
+          {
+            action: "cancel_subscription",
+            provider_subscription_id: "sub_01fail",
+          },
           "evt-fail"
         ),
       Error,
@@ -200,7 +211,10 @@ Deno.test(
 
     // End-to-end via handleWebhookRequest: markFollowupsDone must NOT be called when executeFollowup fails
     let markFollowupsDoneCalled = false;
-    const adapter = new PaddlePaymentAdapter({ webhookSecret: TEST_SECRET, livemode: false });
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_SECRET,
+      livemode: false,
+    });
     const rawBody = JSON.stringify({
       event_id: "evt_retry_1",
       event_type: "adjustment.updated",
@@ -222,9 +236,16 @@ Deno.test(
       isRouteEnabled: () => true,
       isSandboxUserAllowlisted: () => true,
       resolveUserIdByCustomer: async () => "user-1",
-      ingestEvent: async () => ({ eventId: "db-evt-1", isNew: true, eventStatus: "received" }),
+      ingestEvent: async () => ({
+        eventId: "db-evt-1",
+        isNew: true,
+        eventStatus: "received",
+      }),
       applyEvent: async () => [
-        { action: "cancel_subscription", provider_subscription_id: "sub_01fail" },
+        {
+          action: "cancel_subscription",
+          provider_subscription_id: "sub_01fail",
+        },
       ],
       executeFollowup: exec,
       markFollowupsDone: async () => {
@@ -292,3 +313,143 @@ Deno.test("Task C: Stripe followup behavior unchanged", async () => {
     idempotencyKey: "cancel_sub:evt-stripe-1:sub_stripe_1",
   });
 });
+
+Deno.test(
+  "Task C: non-matching error mentioning status and canceled with GET active rethrows and leaves followup retryable",
+  async () => {
+    const calls: Array<{ method: string; url: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      calls.push({ method: init?.method ?? "GET", url });
+      if (url.endsWith("/cancel")) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "subscription_locked_pending_change",
+              detail: "status check failed: could not set canceled state right now",
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({ data: { id: "sub_01active", status: "active" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const exec = createFollowupExecutor(
+      { paddleApiKeySandbox: "pdl_sdbx_key" },
+      {
+        createPaddleClient: ({ apiKey, livemode }) =>
+          createPaddleApiClient({ apiKey, livemode, fetchFn: mockFetch }),
+        logger: { error: () => {} },
+      }
+    );
+
+    await assertRejects(
+      () =>
+        exec(
+          "paddle",
+          "sandbox",
+          {
+            action: "cancel_subscription",
+            provider_subscription_id: "sub_01active",
+          },
+          "evt-loose"
+        ),
+      Error,
+      "HTTP 409"
+    );
+    assertEquals(
+      calls.map((c) => c.method),
+      ["POST", "GET"]
+    );
+
+    // Webhook handler: followup stays pending (markFollowupsDone not called) and the request fails for retry.
+    let markFollowupsDoneCalled = false;
+    const adapter = new PaddlePaymentAdapter({
+      webhookSecret: TEST_SECRET,
+      livemode: false,
+    });
+    const rawBody = JSON.stringify({
+      event_id: "evt_loose_1",
+      event_type: "adjustment.updated",
+      occurred_at: "2026-12-01T00:00:00Z",
+      data: {
+        id: "adj_01loose",
+        action: "refund",
+        status: "approved",
+        transaction_id: "txn_01loose",
+        subscription_id: "sub_01active",
+        customer_id: "ctm_01test",
+        currency_code: "USD",
+        reason: "requested_by_customer",
+        totals: { total: "999" },
+      },
+    });
+    const deps: WebhookHandlerDeps = {
+      getAdapter: () => adapter,
+      isRouteEnabled: () => true,
+      isSandboxUserAllowlisted: () => true,
+      resolveUserIdByCustomer: async () => "user-1",
+      ingestEvent: async () => ({
+        eventId: "db-evt-loose",
+        isNew: true,
+        eventStatus: "received",
+      }),
+      applyEvent: async () => [
+        {
+          action: "cancel_subscription",
+          provider_subscription_id: "sub_01active",
+        },
+      ],
+      executeFollowup: exec,
+      markFollowupsDone: async () => {
+        markFollowupsDoneCalled = true;
+      },
+    };
+    const req = new Request("https://api.eatae.test/payment-webhook/paddle-sandbox", {
+      method: "POST",
+      headers: await makeSignedHeaders(rawBody),
+      body: rawBody,
+    });
+    const res = await handleWebhookRequest(req, deps);
+    assertEquals(res.status, 500);
+    assertEquals(markFollowupsDoneCalled, false);
+  }
+);
+
+Deno.test(
+  "Task C: unknown cancel error followed by GET status canceled counts as success",
+  async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/cancel")) {
+        return new Response(
+          JSON.stringify({
+            error: { code: "internal_error", detail: "temporary" },
+          }),
+          { status: 500, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({ data: { id: "sub_01done", status: "canceled" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+    const exec = createFollowupExecutor(
+      { paddleApiKeySandbox: "pdl_sdbx_key" },
+      {
+        createPaddleClient: ({ apiKey, livemode }) =>
+          createPaddleApiClient({ apiKey, livemode, fetchFn: mockFetch }),
+      }
+    );
+    await exec(
+      "paddle",
+      "sandbox",
+      { action: "cancel_subscription", provider_subscription_id: "sub_01done" },
+      "evt-verified"
+    );
+  }
+);

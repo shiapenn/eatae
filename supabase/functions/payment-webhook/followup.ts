@@ -4,7 +4,12 @@
  * Failure throws so payment-webhook/handler.ts does not mark followups done and leaves them retryable.
  */
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
-import { createPaddleApiClient, type PaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import {
+  createPaddleApiClient,
+  PADDLE_SUBSCRIPTION_ALREADY_CANCELED_CODE,
+  type PaddleApiClient,
+  PaddleApiError,
+} from "../_shared/payments/paddle/client.ts";
 import type { WebhookConfig } from "./config.ts";
 import type { PaymentEventFollowup } from "./handler.ts";
 
@@ -19,8 +24,11 @@ export interface FollowupExecutorDeps {
   };
 }
 
-const PADDLE_ALREADY_CANCELED_RE =
-  /already\s*cancel|subscription_update_when_canceled|cannot\s+cancel.*canceled|status.*canceled/i;
+/**
+ * Success only for Paddle's documented already-canceled error code (exact match), or when a verification
+ * GET /subscriptions/{id} returns status "canceled". Every other error is rethrown so the followup stays
+ * recorded and retryable. See PADDLE_SUBSCRIPTION_ALREADY_CANCELED_CODE for the source and [UNVERIFIED] note.
+ */
 
 export function createFollowupExecutor(
   config: Pick<
@@ -86,11 +94,13 @@ export function createFollowupExecutor(
         await client.cancelSubscription(subId, "immediately");
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        if (PADDLE_ALREADY_CANCELED_RE.test(msg)) {
+        if (
+          err instanceof PaddleApiError &&
+          err.providerErrorCode === PADDLE_SUBSCRIPTION_ALREADY_CANCELED_CODE
+        ) {
           return;
         }
-        // Fallback verification: if Paddle rejected cancel because subscription is already canceled,
-        // confirm via GET /subscriptions/{id} and treat canceled status as idempotent success.
+        // Any other error: only a GET that positively returns status "canceled" counts as success.
         try {
           const current = await client.getSubscription(subId);
           if (current.status === "canceled") {
