@@ -51,11 +51,16 @@ export interface PaddleTransaction {
   custom_data?: Record<string, unknown> | null;
 }
 
+export type PaddleProrationBillingMode =
+  "prorated_immediately" | "full_immediately" | "do_not_bill";
+export type PaddleOnPaymentFailure = "prevent_change" | "apply_change";
+
 export interface PaddleSubscription {
   id: string;
   status: string;
   customer_id: string | null;
   priceId?: string | null;
+  billingCycle?: "monthly" | "annual" | null;
   current_billing_period?: {
     starts_at: string | null;
     ends_at: string | null;
@@ -110,10 +115,12 @@ export const PADDLE_SUBSCRIPTION_ALREADY_CANCELED_CODE = "subscription_update_wh
 /** Paddle HTTP error that keeps the machine-readable Paddle error code for exact matching. */
 export class PaddleApiError extends ProviderLookupError {
   readonly providerErrorCode: string | null;
+  readonly httpStatus: number | null;
 
-  constructor(message: string, providerErrorCode: string | null) {
+  constructor(message: string, providerErrorCode: string | null, httpStatus: number | null = null) {
     super(message);
     this.providerErrorCode = providerErrorCode;
+    this.httpStatus = httpStatus;
   }
 }
 
@@ -149,7 +156,8 @@ export interface PaddleApiClient {
   changeSubscriptionPrice: (
     subscriptionId: string,
     priceId: string,
-    prorationBillingMode: "prorated_immediately" | "do_not_bill"
+    prorationBillingMode: PaddleProrationBillingMode,
+    onPaymentFailure?: PaddleOnPaymentFailure
   ) => Promise<PaddleSubscription>;
   /** [UNVERIFIED Paddle API endpoint] GET /subscriptions/{id}/update-payment-method-transaction */
   getUpdatePaymentMethodTransaction?: (
@@ -317,6 +325,7 @@ function parsePaddleSubscription(raw: unknown): PaddleSubscription {
       ? (d.current_billing_period as Record<string, unknown>)
       : null;
   let firstPriceId: string | null = null;
+  let firstPriceBillingCycleRaw: unknown = null;
   if (Array.isArray(d.items) && d.items.length > 0) {
     const firstItem = d.items[0];
     if (firstItem && typeof firstItem === "object" && !Array.isArray(firstItem)) {
@@ -328,8 +337,20 @@ function parsePaddleSubscription(raw: unknown): PaddleSubscription {
       if (typeof priceObj?.id === "string" && priceObj.id.trim().length > 0) {
         firstPriceId = priceObj.id.trim();
       }
+      if (priceObj?.billing_cycle !== undefined) {
+        firstPriceBillingCycleRaw = priceObj.billing_cycle;
+      }
     }
   }
+  const parseSubscriptionCycle = (rawCycle: unknown): "monthly" | "annual" | null => {
+    if (!rawCycle || typeof rawCycle !== "object" || Array.isArray(rawCycle)) return null;
+    const obj = rawCycle as Record<string, unknown>;
+    if (obj.interval === "month" && obj.frequency === 1) return "monthly";
+    if (obj.interval === "year" && obj.frequency === 1) return "annual";
+    return null;
+  };
+  const billingCycle =
+    parseSubscriptionCycle(d.billing_cycle) ?? parseSubscriptionCycle(firstPriceBillingCycleRaw);
   const trimOrNull = (val: unknown) =>
     typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
   return {
@@ -337,6 +358,7 @@ function parsePaddleSubscription(raw: unknown): PaddleSubscription {
     status: d.status,
     customer_id: typeof d.customer_id === "string" ? d.customer_id : null,
     priceId: firstPriceId,
+    billingCycle,
     current_billing_period: periodRaw
       ? {
           starts_at: trimOrNull(periodRaw.starts_at),
@@ -654,7 +676,8 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
     changeSubscriptionPrice: async (
       subscriptionId: string,
       priceId: string,
-      prorationBillingMode: "prorated_immediately" | "do_not_bill"
+      prorationBillingMode: PaddleProrationBillingMode,
+      onPaymentFailure?: PaddleOnPaymentFailure
     ): Promise<PaddleSubscription> => {
       const trimmedId = subscriptionId.trim();
       const trimmedPriceId = priceId.trim();
@@ -664,12 +687,34 @@ export function createPaddleApiClient(options: PaddleApiClientOptions): PaddleAp
       if (!trimmedPriceId) {
         throw new ValidationError("priceId is required", "priceId");
       }
-      const res = await rawRequest("PATCH", `/subscriptions/${encodeURIComponent(trimmedId)}`, {
+      const patchBody: Record<string, unknown> = {
         items: [{ price_id: trimmedPriceId, quantity: 1 }],
         proration_billing_mode: prorationBillingMode,
-      });
+      };
+      if (onPaymentFailure) {
+        patchBody.on_payment_failure = onPaymentFailure;
+      }
+      const res = await rawRequest(
+        "PATCH",
+        `/subscriptions/${encodeURIComponent(trimmedId)}`,
+        patchBody
+      );
       if (!res.ok) {
-        throw new ProviderLookupError(`Paddle API returned HTTP ${res.status}`);
+        let providerErrorCode: string | null = null;
+        try {
+          const body = (await res.json()) as {
+            error?: { code?: unknown };
+          };
+          const code = typeof body?.error?.code === "string" ? body.error.code.trim() : "";
+          providerErrorCode = code || null;
+        } catch {
+          // ignore non-JSON error body
+        }
+        throw new PaddleApiError(
+          `Paddle API returned HTTP ${res.status}${providerErrorCode ? `: ${providerErrorCode}` : ""}`,
+          providerErrorCode,
+          res.status
+        );
       }
       const payload = await parseJsonObject(res);
       return parsePaddleSubscription(payload.data);

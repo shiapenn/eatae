@@ -1209,6 +1209,7 @@ Deno.test(
                 nextBilledAt: "2026-12-10T11:30:00Z",
                 currentPeriodEnd: "2026-12-10T11:30:00Z",
                 priceId: "pri_pro",
+                billingCycle: "monthly",
                 cancelAtPeriodEnd: false,
               };
             }
@@ -1255,6 +1256,7 @@ Deno.test(
             nextBilledAt: "2026-12-10T11:30:00Z",
             currentPeriodEnd: "2026-12-10T11:30:00Z",
             priceId: postCalls === 1 ? "pri_pro" : "pri_hc",
+            billingCycle: "monthly",
           };
         },
         applyScheduledPaddleDowngrade: async () => ({ priceId: "pri_hc" }),

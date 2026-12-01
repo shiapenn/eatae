@@ -72,9 +72,9 @@ Deno.test(
       livemode: false,
       providerSubscriptionId: "sub_01",
       fromPriceId: "pri_pro_annual",
-      toPriceId: "pri_hc_monthly",
+      toPriceId: "pri_hc_annual",
       toTier: "home_chef",
-      toCycle: "monthly",
+      toCycle: "annual",
       effectiveAt: "2026-11-27T11:30:00Z",
       status: "pending",
       ...overrides,
@@ -87,8 +87,14 @@ Deno.test(
         body: JSON.stringify({ limit: 10 }),
       }),
       baseDeps({
-        getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T11:30:00Z" }),
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          currentPeriodEnd: "2026-11-27T11:30:00Z",
+          nextBilledAt: "2026-11-27T11:30:00Z",
+          priceId: "pri_pro_annual",
+          billingCycle: "annual",
+          cancelAtPeriodEnd: false,
+        }),
         findDueScheduledChanges: async () => [row({ id: "sc_apply" })],
         applyScheduledPaddleDowngrade: async (subId, priceId) => {
           patchCalls.push({ subId, priceId });
@@ -104,7 +110,7 @@ Deno.test(
     assertEquals(body1.appliedScheduledChanges, 1);
     assertEquals(body1.errors, 0);
     assertEquals(applied, ["sc_apply"]);
-    assertEquals(patchCalls, [{ subId: "sub_01", priceId: "pri_hc_monthly" }]);
+    assertEquals(patchCalls, [{ subId: "sub_01", priceId: "pri_hc_annual" }]);
 
     // 2. W2(b): Held while past_due or paused (pending row remains pending: neither applied, canceled, nor failed)
     for (const heldStatus of ["past_due", "paused"] as const) {
@@ -228,8 +234,14 @@ Deno.test(
     const resFail = await handlePaymentReconcile(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
-        getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T11:30:00Z" }),
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          currentPeriodEnd: "2026-11-27T11:30:00Z",
+          nextBilledAt: "2026-11-27T11:30:00Z",
+          priceId: "pri_pro_annual",
+          billingCycle: "annual",
+          cancelAtPeriodEnd: false,
+        }),
         findDueScheduledChanges: async () => [
           row({ id: "sc_retry", status: "failed", effectiveAt: "2026-11-27T11:30:00Z" }),
           row({ id: "sc_expired", status: "failed", effectiveAt: "2026-11-27T09:00:00Z" }),
@@ -260,8 +272,14 @@ Deno.test(
       }),
       baseDeps({
         now: () => new Date("2026-11-27T10:00:00Z"),
-        getAdapter: () =>
-          makePaddleAdapter({ status: "active", currentPeriodEnd: "2026-11-27T10:31:00Z" }),
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          currentPeriodEnd: "2026-11-27T10:31:00Z",
+          nextBilledAt: "2026-11-27T10:31:00Z",
+          priceId: "pri_pro_annual",
+          billingCycle: "annual",
+          cancelAtPeriodEnd: false,
+        }),
         findDueScheduledChanges: async (_livemode, cutoffIso) => {
           observedCutoff = cutoffIso;
           return [row({ id: "sc_inside_45m", effectiveAt: "2026-11-27T10:31:00Z" })];
@@ -372,26 +390,17 @@ Deno.test(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
         now: () => fixedNow,
-        getAdapter: () =>
-          ({
-            provider: "paddle",
-            capabilities: new Set(["reconcile"]),
-            reconcile: {
-              getPayment: async () => null,
-              getSubscription: async () => {
-                getSubCount2 += 1;
-                return {
-                  providerSubscriptionId: "sub_01f1a",
-                  providerCustomerId: "ctm_01",
-                  providerPriceId: getSubCount2 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
-                  status: "active",
-                  currentPeriodEnd:
-                    getSubCount2 === 1 ? "2026-11-27T10:30:00Z" : "2026-11-27T10:31:00Z", // +60s exactly -> allowed
-                  cancelAtPeriodEnd: false,
-                };
-              },
-            },
-          }) as PaymentAdapter,
+        getPaddleSubscriptionDates: async () => {
+          getSubCount2 += 1;
+          return {
+            status: "active",
+            nextBilledAt: getSubCount2 === 1 ? "2026-11-27T10:30:00Z" : "2026-11-27T10:31:00Z", // +60s exactly -> allowed
+            currentPeriodEnd: getSubCount2 === 1 ? "2026-11-27T10:30:00Z" : "2026-11-27T10:31:00Z",
+            priceId: getSubCount2 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
+            billingCycle: "monthly",
+            cancelAtPeriodEnd: false,
+          };
+        },
         findDueScheduledChanges: async () => [
           row({ id: "sc_exact_30m", effectiveAt: "2026-11-27T10:30:00Z" }),
         ],
@@ -406,7 +415,7 @@ Deno.test(
     assertEquals(bodyExact30m.billingDateMovedChanges, 0);
     assertEquals(bodyExact30m.unverifiedBillingDateChanges, 0);
     assertEquals(bodyExact30m.errors, 0);
-    assertEquals(bodyExact30m.version, "p3-wp06-v4");
+    assertEquals(bodyExact30m.version, "p3-wp06-v5");
     assertEquals(getSubCount2, 2);
     assertEquals(appliedExact, [{ id: "sc_exact_30m", lastError: null }]);
 
@@ -418,26 +427,17 @@ Deno.test(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
         now: () => fixedNow,
-        getAdapter: () =>
-          ({
-            provider: "paddle",
-            capabilities: new Set(["reconcile"]),
-            reconcile: {
-              getPayment: async () => null,
-              getSubscription: async () => {
-                getSubCount3 += 1;
-                return {
-                  providerSubscriptionId: "sub_01f1a",
-                  providerCustomerId: "ctm_01",
-                  providerPriceId: getSubCount3 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
-                  status: "active",
-                  currentPeriodEnd:
-                    getSubCount3 === 1 ? "2026-11-27T11:00:00Z" : "2026-11-27T11:01:01Z", // +61s
-                  cancelAtPeriodEnd: false,
-                };
-              },
-            },
-          }) as PaymentAdapter,
+        getPaddleSubscriptionDates: async () => {
+          getSubCount3 += 1;
+          return {
+            status: "active",
+            nextBilledAt: getSubCount3 === 1 ? "2026-11-27T11:00:00Z" : "2026-11-27T11:01:01Z", // +61s
+            currentPeriodEnd: getSubCount3 === 1 ? "2026-11-27T11:00:00Z" : "2026-11-27T11:01:01Z",
+            priceId: getSubCount3 === 1 ? "pri_pro_monthly" : "pri_hc_monthly",
+            billingCycle: "monthly",
+            cancelAtPeriodEnd: false,
+          };
+        },
         findDueScheduledChanges: async () => [
           row({ id: "sc_moved_61s", effectiveAt: "2026-11-27T11:00:00Z" }),
         ],
@@ -454,7 +454,7 @@ Deno.test(
     assertEquals(bodyDateMoved.appliedScheduledChanges, 1);
     assertEquals(bodyDateMoved.billingDateMovedChanges, 1);
     assertEquals(bodyDateMoved.errors, 1);
-    assertEquals(bodyDateMoved.version, "p3-wp06-v4");
+    assertEquals(bodyDateMoved.version, "p3-wp06-v5");
     assertEquals(appliedMoved, [{ id: "sc_moved_61s", lastError: "billing_date_moved" }]);
     assertEquals(
       movedLogs.some((l) => l.msg === "scheduled_change_billing_date_moved"),
@@ -469,26 +469,18 @@ Deno.test(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
         now: () => fixedNow,
-        getAdapter: () =>
-          ({
-            provider: "paddle",
-            capabilities: new Set(["reconcile"]),
-            reconcile: {
-              getPayment: async () => null,
-              getSubscription: async () => {
-                getSubCount4 += 1;
-                if (getSubCount4 === 2) throw new Error("Paddle 503 on reread");
-                return {
-                  providerSubscriptionId: "sub_01f1a",
-                  providerCustomerId: "ctm_01",
-                  providerPriceId: "pri_pro_monthly",
-                  status: "active",
-                  currentPeriodEnd: "2026-11-27T11:00:00Z",
-                  cancelAtPeriodEnd: false,
-                };
-              },
-            },
-          }) as PaymentAdapter,
+        getPaddleSubscriptionDates: async () => {
+          getSubCount4 += 1;
+          if (getSubCount4 === 2) throw new Error("Paddle 503 on reread");
+          return {
+            status: "active",
+            nextBilledAt: "2026-11-27T11:00:00Z",
+            currentPeriodEnd: "2026-11-27T11:00:00Z",
+            priceId: "pri_pro_monthly",
+            billingCycle: "monthly",
+            cancelAtPeriodEnd: false,
+          };
+        },
         findDueScheduledChanges: async () => [
           row({ id: "sc_reread_err", effectiveAt: "2026-11-27T11:00:00Z" }),
         ],
@@ -505,7 +497,7 @@ Deno.test(
     assertEquals(bodyRereadErr.appliedScheduledChanges, 1);
     assertEquals(bodyRereadErr.unverifiedBillingDateChanges, 1);
     assertEquals(bodyRereadErr.errors, 1);
-    assertEquals(bodyRereadErr.version, "p3-wp06-v4");
+    assertEquals(bodyRereadErr.version, "p3-wp06-v5");
     assertEquals(appliedUnverified, [
       { id: "sc_reread_err", lastError: "next_billed_at_unverified" },
     ]);
@@ -521,25 +513,17 @@ Deno.test(
       new Request("https://edge.test/payment-reconcile", { method: "POST", body: "{}" }),
       baseDeps({
         now: () => fixedNow,
-        getAdapter: () =>
-          ({
-            provider: "paddle",
-            capabilities: new Set(["reconcile"]),
-            reconcile: {
-              getPayment: async () => null,
-              getSubscription: async () => {
-                getSubCount5 += 1;
-                return {
-                  providerSubscriptionId: "sub_01f1a",
-                  providerCustomerId: "ctm_01",
-                  providerPriceId: "pri_pro_monthly",
-                  status: "active",
-                  currentPeriodEnd: getSubCount5 === 1 ? "2026-11-27T11:00:00Z" : null,
-                  cancelAtPeriodEnd: false,
-                };
-              },
-            },
-          }) as PaymentAdapter,
+        getPaddleSubscriptionDates: async () => {
+          getSubCount5 += 1;
+          return {
+            status: "active",
+            nextBilledAt: getSubCount5 === 1 ? "2026-11-27T11:00:00Z" : null,
+            currentPeriodEnd: getSubCount5 === 1 ? "2026-11-27T11:00:00Z" : null,
+            priceId: "pri_pro_monthly",
+            billingCycle: "monthly",
+            cancelAtPeriodEnd: false,
+          };
+        },
         findDueScheduledChanges: async () => [
           row({ id: "sc_missing_after_date", effectiveAt: "2026-11-27T11:00:00Z" }),
         ],
@@ -553,7 +537,7 @@ Deno.test(
     assertEquals(bodyMissingDate.appliedScheduledChanges, 1);
     assertEquals(bodyMissingDate.unverifiedBillingDateChanges, 1);
     assertEquals(bodyMissingDate.errors, 1);
-    assertEquals(bodyMissingDate.version, "p3-wp06-v4");
+    assertEquals(bodyMissingDate.version, "p3-wp06-v5");
     assertEquals(appliedMissingDate, [
       { id: "sc_missing_after_date", lastError: "next_billed_at_unverified" },
     ]);
@@ -705,12 +689,14 @@ Deno.test(
       }),
       baseDeps({
         now: () => fixedNow,
-        getAdapter: () =>
-          makePaddleAdapter({
-            status: "active",
-            currentPeriodEnd: "2026-12-10T11:30:00Z",
-            providerPriceId: "pri_pro",
-          }),
+        getPaddleSubscriptionDates: async () => ({
+          status: "active",
+          nextBilledAt: "2026-12-10T11:30:00Z",
+          currentPeriodEnd: "2026-12-10T11:30:00Z",
+          priceId: "pri_pro",
+          billingCycle: "monthly",
+          cancelAtPeriodEnd: false,
+        }),
         findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
           executeFindDueScheduledChanges(client, isLive, cutoffIso, lim, nowArg ?? nowIso),
         applyScheduledPaddleDowngrade: async (_subId, toPriceId) => ({ priceId: toPriceId }),
@@ -933,6 +919,7 @@ Deno.test(
             nextBilledAt: callIdx === 1 ? "2026-12-10T11:00:00Z" : "2026-12-10T11:02:00Z", // +120s
             currentPeriodEnd: "2026-12-10T11:00:00Z", // unchanged
             priceId: callIdx === 1 ? "pri_pro" : "pri_home",
+            billingCycle: "monthly",
           };
         },
         findDueScheduledChanges: async () => [makeRow("sc_next_only_move", "2026-12-10T11:00:00Z")],
@@ -1016,6 +1003,7 @@ Deno.test(
           nextBilledAt: opts.remoteNextBilledAt,
           currentPeriodEnd: opts.remoteEndsAt,
           priceId: "pri_pro",
+          billingCycle: "monthly",
         }),
         findActiveScheduledChangesPage: async (_live, _nowIso, offset, pageSize) =>
           store
@@ -1088,7 +1076,7 @@ Deno.test(
     assertEquals(movedEarlier.b1.appliedScheduledChanges, 1);
     assertEquals(movedEarlier.b2.appliedScheduledChanges, 0);
     assertEquals(movedEarlier.b1.errors, 0);
-    assertEquals(movedEarlier.b1.version, "p3-wp06-v4");
+    assertEquals(movedEarlier.b1.version, "p3-wp06-v5");
 
     // 2. Direction 1 (ends_at < next_billed_at): ends_at = now+90m, next_billed_at = now+150m
     //    A pulls effective_at to ends_at; E must NOT push back to next_billed_at & defer — applies ONCE in run 1.
@@ -1181,6 +1169,7 @@ Deno.test(
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
           priceId: "pri_pro",
+          billingCycle: "monthly",
         }),
         findActiveScheduledChangesPage: async () => {
           throw new Error("db_timeout_during_sweep");
@@ -1308,6 +1297,7 @@ Deno.test(
           nextBilledAt: "2026-12-10T11:30:00Z",
           currentPeriodEnd: "2026-12-10T11:30:00Z",
           priceId: "pri_pro",
+          billingCycle: "monthly",
         }),
         findDueScheduledChanges: async () => [
           {
@@ -1574,6 +1564,7 @@ Deno.test(
             nextBilledAt: "2026-12-10T11:50:00Z",
             currentPeriodEnd: "2026-12-10T11:50:00Z",
             priceId: "pri_pro_annual",
+            billingCycle: "annual",
           }),
           findDueScheduledChanges: (isLive, cutoffIso, lim, nowArg) =>
             executeFindDueScheduledChanges(dueClient, isLive, cutoffIso, lim, nowArg ?? nowIso),
