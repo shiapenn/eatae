@@ -33,7 +33,9 @@ interface PricingSectionProps {
     billingCycle: "monthly" | "annual";
     effectiveAt: string;
   } | null;
+  scheduledCancellationEndAt?: string | null;
   onCancelScheduledChange?: () => void | Promise<void>;
+  onResumeSubscription?: () => void | Promise<void>;
   onSelectTier: (tierId: SubscriptionTier, isAnnual: boolean) => void | Promise<void>;
   compact?: boolean;
   dense?: boolean;
@@ -49,7 +51,9 @@ export function PricingSection({
   currentBillingCycle = null,
   currentSubscription,
   scheduledChange = null,
+  scheduledCancellationEndAt = null,
   onCancelScheduledChange,
+  onResumeSubscription,
   onSelectTier,
   compact = false,
   dense = false,
@@ -308,6 +312,8 @@ export function PricingSection({
         >
           {visibleTiers.map((tier) => {
             const displayedCycle: "monthly" | "annual" = isAnnual ? "annual" : "monthly";
+            const hasScheduledCancellation = Boolean(scheduledCancellationEndAt);
+            const hasAnyScheduledTransition = Boolean(scheduledChange) || hasScheduledCancellation;
             const isCurrentPlan =
               tier.id === "free"
                 ? currentTier === "free"
@@ -320,23 +326,44 @@ export function PricingSection({
               effectiveCycle !== null &&
               effectiveCycle !== displayedCycle
             );
-            const isScheduledKeepCurrent = Boolean(
+            const isScheduledChangeKeepCurrent = Boolean(
               scheduledChange &&
               currentTier === tier.id &&
               effectiveCycle === displayedCycle &&
               onCancelScheduledChange
             );
-            const isScheduledTarget = Boolean(
+            const isScheduledCancellationKeepCurrent = Boolean(
+              !isScheduledChangeKeepCurrent &&
+              hasScheduledCancellation &&
+              currentTier === tier.id &&
+              effectiveCycle === displayedCycle &&
+              onResumeSubscription
+            );
+            const isScheduledKeepCurrent =
+              isScheduledChangeKeepCurrent || isScheduledCancellationKeepCurrent;
+            const isScheduledPlanTarget = Boolean(
               scheduledChange &&
               scheduledChange.tier === tier.id &&
               scheduledChange.billingCycle === displayedCycle
             );
+            const isScheduledCancellationTarget = Boolean(
+              hasScheduledCancellation && tier.id === "free"
+            );
             const scheduledTargetLabel =
-              isScheduledTarget && scheduledChange
+              isScheduledPlanTarget && scheduledChange
                 ? fillCopy(t.billing.scheduledForDate, {
                     date: formatLocaleDate(scheduledChange.effectiveAt, language) ?? "",
                   })
-                : null;
+                : isScheduledCancellationTarget && scheduledCancellationEndAt
+                  ? fillCopy(t.billing.scheduledForDate, {
+                      date: formatLocaleDate(scheduledCancellationEndAt, language) ?? "",
+                    })
+                  : null;
+            const keepCurrentHandler = isScheduledChangeKeepCurrent
+              ? onCancelScheduledChange
+              : isScheduledCancellationKeepCurrent
+                ? onResumeSubscription
+                : undefined;
             const actionKey = isScheduledKeepCurrent ? `keep:${tier.id}` : `select:${tier.id}`;
             const anyActionBusy = Boolean(pendingActionKey) || isActionPending;
             return (
@@ -350,13 +377,13 @@ export function PricingSection({
                 isAuthenticated={isAuthenticated}
                 isLoading={isLoading}
                 isActionLoading={pendingActionKey === actionKey}
-                hasScheduledChange={Boolean(scheduledChange)}
+                hasScheduledChange={hasAnyScheduledTransition}
                 disabled={anyActionBusy}
                 isScheduledKeepCurrent={isScheduledKeepCurrent}
                 scheduledTargetLabel={scheduledTargetLabel}
                 onKeepCurrentPlan={
-                  onCancelScheduledChange
-                    ? () => void runSingleFlight(actionKey, () => onCancelScheduledChange())
+                  keepCurrentHandler
+                    ? () => void runSingleFlight(actionKey, () => keepCurrentHandler())
                     : undefined
                 }
                 onSelect={(tierId) =>

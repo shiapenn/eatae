@@ -9,10 +9,12 @@
 // - Tips/copy keys are looked up at render time via `t.changePlan`.
 
 import type { SubscriptionTier, BillingCycle } from "@/types/subscription";
+import type { TranslationSchema } from "@/i18n/types";
 import { formatMoney } from "@/lib/localeFormat";
 import { getTierConfig, PLAN_PRICE_CURRENCY } from "@/types/subscription";
 
 export type PlanDirection = "upgrade" | "downgrade" | "switch";
+export type ChangePlanTextKey = keyof TranslationSchema["changePlan"];
 
 export interface PlanRoute {
   /** Stable id used as the Select value. */
@@ -24,7 +26,7 @@ export interface PlanRoute {
   toCycle: BillingCycle;
   direction: PlanDirection;
   /** i18n key under `t.changePlan` for the contextual tip; supports `{date}` substitution. */
-  tipsKey: string;
+  tipsKey: ChangePlanTextKey;
   isIntervalDowngrade?: boolean;
 }
 
@@ -223,7 +225,7 @@ export const PLAN_ROUTES: PlanRoute[] = [
 ];
 
 /** Value prop translation keys per tier (rendered as bullet list). */
-export const VALUE_PROPS: Record<SubscriptionTier, string[]> = {
+export const VALUE_PROPS: Record<SubscriptionTier, ChangePlanTextKey[]> = {
   free: ["valuePropFreeMenus", "valuePropFreeSaved", "valuePropFreePdfs"],
   home_chef: ["valuePropHomeChefMenus", "valuePropHomeChefSaved", "valuePropHomeChefPdfs"],
   pro_host: ["valuePropProHostMenus", "valuePropProHostSaved", "valuePropProHostPdfs"],
