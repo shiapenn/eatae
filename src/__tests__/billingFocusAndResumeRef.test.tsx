@@ -206,8 +206,8 @@ describe("BA1 & BA2: server reference display & debounced focus without double l
         billing_cycle: "annual",
         status: "active",
         cancel_at_period_end: false,
-        cancel_at: "2027-11-18T08:54:17Z",
-        current_period_end: "2027-11-18T08:54:17Z",
+        cancel_at: "2099-11-18T08:54:17Z",
+        current_period_end: "2099-11-18T08:54:17Z",
       },
       {
         subscribed: true,

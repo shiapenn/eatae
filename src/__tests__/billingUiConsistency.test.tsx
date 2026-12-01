@@ -243,7 +243,7 @@ describe("rendered copy comes from locale + plan data", () => {
     document.body.innerHTML = "";
   });
 
-  const END = "2026-12-01T12:00:00Z";
+  const END = "2099-12-01T12:00:00Z";
   for (const language of ["en", "zh"] as const)
     for (const tier of ["home_chef", "pro_host"] as const)
       it(`cancellation dialog (${language}, ${tier}, annual)`, async () => {
