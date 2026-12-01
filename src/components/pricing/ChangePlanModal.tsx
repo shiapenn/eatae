@@ -32,6 +32,7 @@ import {
   VALUE_PROPS,
   getPriceForPlan,
   getPriceLabelForCycle,
+  type ChangePlanTextKey,
   type PlanDirection,
 } from "@/config/planOptions";
 import { PlanCard } from "./PlanCard";
@@ -106,8 +107,7 @@ export function ChangePlanModal({
     return tier;
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const getChangePlanText = (key: string): string => (t.changePlan as any)?.[key] || key;
+  const getChangePlanText = (key: ChangePlanTextKey): string => t.changePlan[key];
 
   const yearLabel = t.pricing?.year || "year";
   const monthLabel = t.pricing?.month || "month";

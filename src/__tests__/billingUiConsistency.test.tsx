@@ -130,7 +130,7 @@ describe("Pricing UI guard: plan numbers come only from plan data", () => {
     expect(filled.changePlan.tipsFreeToHomeChefMonthly).toContain(
       formatMoney(home.monthlyPrice, PLAN_PRICE_CURRENCY, "en")
     );
-    expect(filled.changePlan.tipsHomeChefAnnualToProAnnual).toContain("{date}");
+    expect(filled.changePlan.tipsProHostToHomeChefMonthly).toContain("{date}");
     const zhFilled = applyPlanCopy(zh, "zh");
     expect(zhFilled.upgradeTriggers.menuLimit.description).toContain(
       String(USAGE_LIMITS.free.weeklyMenuLimit)

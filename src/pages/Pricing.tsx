@@ -30,6 +30,7 @@ export default function Pricing() {
     createCheckout,
     openCustomerPortal,
     cancelSubscription,
+    resumeSubscription,
     cancelScheduledChange,
     checkSubscription,
     stripeStatus,
@@ -66,11 +67,16 @@ export default function Pricing() {
     void checkSubscription({ background: true });
   }, Boolean(user));
 
-  const { effectiveTier, billingCycle: effectiveBillingCycle } = resolveEffectiveSubscription({
+  const {
+    display,
+    effectiveTier,
+    billingCycle: effectiveBillingCycle,
+  } = resolveEffectiveSubscription({
     stripeStatus,
     subscription,
     refunds,
   });
+  const scheduledCancellationEndAt = display.state === "cancel_scheduled" ? display.endsAt : null;
 
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
@@ -275,8 +281,12 @@ export default function Pricing() {
             currentBillingCycle={effectiveBillingCycle}
             currentSubscription={subscription}
             scheduledChange={stripeStatus?.scheduledChange ?? null}
+            scheduledCancellationEndAt={scheduledCancellationEndAt}
             onCancelScheduledChange={async () => {
               await handleCancelScheduledChange();
+            }}
+            onResumeSubscription={async () => {
+              await resumeSubscription();
             }}
             onSelectTier={handleSelectTier}
             isAuthenticated={!!user}
