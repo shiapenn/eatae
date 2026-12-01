@@ -776,6 +776,10 @@ export class PaddlePaymentAdapter implements PaymentAdapter {
           payment: {
             providerPaymentRef:
               typeof data.transaction_id === "string" ? data.transaction_id : null,
+            providerSubscriptionId:
+              typeof data.subscription_id === "string" && data.subscription_id.trim().length > 0
+                ? data.subscription_id.trim()
+                : null,
             amountCents,
             refundedAmountCents: amountCents,
             currency,
