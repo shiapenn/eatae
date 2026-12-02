@@ -379,6 +379,13 @@
       "when": 1796023455063,
       "tag": "0055_apply_pending_0053_0054",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796030000000,
+      "tag": "0056_apply_payment_event_integrity_guards",
+      "breakpoints": true
     }
   ]
 }

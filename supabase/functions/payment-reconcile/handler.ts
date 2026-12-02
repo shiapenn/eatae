@@ -14,7 +14,7 @@ import {
   type ScheduledChangeClaimOwner,
 } from "../_shared/payments/scheduled-changes-query.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v5";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v6";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
 export const PADDLE_LOCK_WINDOW_MINUTES = 30;
 export const FREQUENCY_CHANGE_MONTHLY_MIN_DAYS = 27;
@@ -182,6 +182,19 @@ function jsonResponse(
   });
 }
 
+function assertApplyPaymentEventSucceeded(result: unknown): void {
+  if (result && typeof result === "object" && !Array.isArray(result)) {
+    const obj = result as Record<string, unknown>;
+    if (obj.status === "failed") {
+      const reason =
+        typeof obj.error === "string" && obj.error.trim().length > 0
+          ? obj.error.trim()
+          : "apply_payment_event_failed";
+      throw new Error(reason);
+    }
+  }
+}
+
 function normalizeIsoTimestamp(value: string | null | undefined): string | null {
   if (!value) return null;
   const ms = Date.parse(value);
@@ -308,7 +321,8 @@ export async function handlePaymentReconcile(
       });
       const ingested = await deps.ingestPaymentEvent(ingestParams);
       if (!ingested.duplicate) {
-        await deps.applyPaymentEvent(ingested.eventId);
+        const applyRes = await deps.applyPaymentEvent(ingested.eventId);
+        assertApplyPaymentEventSucceeded(applyRes);
         repairedPayments += 1;
       }
     } catch (err) {
@@ -353,7 +367,8 @@ export async function handlePaymentReconcile(
       });
       const ingested = await deps.ingestPaymentEvent(ingestParams);
       if (!ingested.duplicate) {
-        await deps.applyPaymentEvent(ingested.eventId);
+        const applyRes = await deps.applyPaymentEvent(ingested.eventId);
+        assertApplyPaymentEventSucceeded(applyRes);
         repairedSubscriptions += 1;
       }
     } catch (err) {

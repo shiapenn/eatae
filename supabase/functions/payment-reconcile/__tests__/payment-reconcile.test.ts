@@ -1,5 +1,8 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import type { IngestPaymentEventParams } from "../../_shared/payments/core/types.ts";
+import type {
+  IngestPaymentEventParams,
+  PaymentAdapter,
+} from "../../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient } from "../../_shared/payments/paddle/client.ts";
 import {
@@ -590,5 +593,120 @@ Deno.test(
     const body2 = await (await runHour()).json();
     assertEquals(body2.driftedSubscriptions, 0);
     assertEquals(body2.repairedSubscriptions, 0);
+  }
+);
+
+Deno.test(
+  "Task D: payment-reconcile routes apply_payment_event status='failed' through existing error path with version p3-wp06-v6",
+  async () => {
+    const adapter: PaymentAdapter = {
+      provider: "paddle",
+      capabilities: new Set(["reconcile"]),
+      webhook: {
+        verifyAndNormalize: () => {
+          throw new Error("unused");
+        },
+      },
+      reconcile: {
+        getPayment: async () => ({
+          providerSessionId: "txn_01fail",
+          providerPaymentRef: "txn_01fail",
+          menuId: MENU_ID,
+          amountCents: 499,
+          currency: "USD",
+        }),
+        getSubscription: async () => ({
+          providerSubscriptionId: "sub_01fail",
+          providerCustomerId: "ctm_01p",
+          providerPriceId: "pri_unknown_01",
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodStart: "2026-11-29T11:30:57.000Z",
+          currentPeriodEnd: "2026-12-29T11:30:57.000Z",
+        }),
+      },
+    };
+
+    const loggedErrors: Array<{ msg: string; meta?: Record<string, unknown> }> = [];
+    const res = await handlePaymentReconcile(
+      new Request("https://edge.example/payment-reconcile", {
+        method: "POST",
+        headers: { Authorization: "Bearer secret" },
+      }),
+      {
+        livemode: false,
+        authorize: () => true,
+        findStalePendingPayments: async () => [
+          {
+            id: "pay-row-fail",
+            userId: USER_ID,
+            provider: "paddle",
+            livemode: false,
+            kind: "menu_pass",
+            providerSessionId: "txn_01fail",
+            providerPaymentRef: "txn_01fail",
+            menuId: MENU_ID,
+          },
+        ],
+        findActiveSubscriptions: async () => [
+          {
+            id: "sub-row-fail",
+            userId: USER_ID,
+            provider: "paddle",
+            livemode: false,
+            providerSubscriptionId: "sub_01fail",
+            providerCustomerId: "ctm_01p",
+            providerPriceId: "pri_01hc_mo",
+            status: "active",
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: "2026-12-29T11:30:57.000Z",
+          },
+        ],
+        getAdapter: (p) => (p === "paddle" ? adapter : null),
+        ingestPaymentEvent: async (params) => ({
+          eventId: `evt:${params.p_provider_event_id}`,
+          duplicate: false,
+        }),
+        applyPaymentEvent: async (eventId) => ({
+          status: "failed",
+          error: eventId.includes("subscription")
+            ? "unknown_catalog_price:pri_unknown_01"
+            : "unknown_customer",
+          event_id: eventId,
+        }),
+        now: () => new Date("2026-12-01T12:00:00.000Z"),
+        logger: {
+          error: (msg, meta) => loggedErrors.push({ msg, meta }),
+        },
+      }
+    );
+
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.version, "p3-wp06-v6");
+    assertEquals(body.checkedPayments, 1);
+    assertEquals(body.repairedPayments, 0);
+    assertEquals(body.checkedSubscriptions, 1);
+    assertEquals(body.driftedSubscriptions, 1);
+    assertEquals(body.repairedSubscriptions, 0);
+    assertEquals(body.errors, 2);
+    assertEquals(loggedErrors, [
+      {
+        msg: "reconcile_payment_failed",
+        meta: {
+          provider: "paddle",
+          paymentId: "pay-row-fail",
+          error: "unknown_customer",
+        },
+      },
+      {
+        msg: "reconcile_subscription_failed",
+        meta: {
+          provider: "paddle",
+          subscriptionId: "sub-row-fail",
+          error: "unknown_catalog_price:pri_unknown_01",
+        },
+      },
+    ]);
   }
 );
