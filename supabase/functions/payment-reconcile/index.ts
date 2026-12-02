@@ -159,6 +159,7 @@ const deps: PaymentReconcileDeps = {
         currentPeriodEnd: sub.current_billing_period?.ends_at ?? null,
         nextBilledAt: sub.next_billed_at ?? null,
         priceId: sub.priceId ?? null,
+        billingCycle: sub.billingCycle ?? null,
         cancelAtPeriodEnd: sub.scheduled_change?.action === "cancel",
       };
     } catch (err) {
@@ -300,14 +301,15 @@ const deps: PaymentReconcileDeps = {
       params
     );
   },
-  applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId) => {
+  applyScheduledPaddleDowngrade: async (providerSubscriptionId, toPriceId, options) => {
     if (!paddleApiClient) {
       throw new Error("paddle_api_client_unconfigured");
     }
     const updated = await paddleApiClient.changeSubscriptionPrice(
       providerSubscriptionId,
       toPriceId,
-      "do_not_bill"
+      options?.prorationBillingMode ?? "do_not_bill",
+      options?.onPaymentFailure
     );
     return { priceId: updated.priceId ?? null };
   },

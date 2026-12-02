@@ -8,14 +8,18 @@ import type {
   PaymentAdapter,
   PaymentProvider,
 } from "../_shared/payments/core/types.ts";
+import { PaddleApiError } from "../_shared/payments/paddle/client.ts";
 import {
   SCHEDULED_CHANGE_CLAIM_LEASE_MS,
   type ScheduledChangeClaimOwner,
 } from "../_shared/payments/scheduled-changes-query.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v4";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v5";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
 export const PADDLE_LOCK_WINDOW_MINUTES = 30;
+export const FREQUENCY_CHANGE_MONTHLY_MIN_DAYS = 27;
+export const FREQUENCY_CHANGE_MONTHLY_MAX_DAYS = 33;
+const DAY_MS = 24 * 60 * 60 * 1000;
 export const SCHEDULED_CHANGE_SWEEP_PAGE_SIZE = 100;
 export const SCHEDULED_CHANGE_SWEEP_MAX_PAGES = 10;
 
@@ -66,6 +70,7 @@ export interface PaddleSubscriptionBillingDates {
   currentPeriodEnd: string | null;
   nextBilledAt: string | null;
   priceId?: string | null;
+  billingCycle?: "monthly" | "annual" | null;
   cancelAtPeriodEnd?: boolean;
 }
 
@@ -131,7 +136,11 @@ export interface PaymentReconcileDeps {
   }) => Promise<void>;
   applyScheduledPaddleDowngrade?: (
     providerSubscriptionId: string,
-    toPriceId: string
+    toPriceId: string,
+    options?: {
+      prorationBillingMode: "do_not_bill" | "full_immediately";
+      onPaymentFailure?: "prevent_change";
+    }
   ) => Promise<{ priceId: string | null }>;
   markScheduledChangeApplied?: (
     id: string,
@@ -661,13 +670,15 @@ export async function handlePaymentReconcile(
 
       checkedScheduledChanges += 1;
       let patchAttempted = false;
+      let appliedProrationMode: "do_not_bill" | "full_immediately" = "do_not_bill";
       let beforeNextBilledIso: string | null = null;
       let beforePeriodEndIso: string | null = null;
 
       const verifyBillingDatesAndMarkApplied = async (
         afterRemote: PaddleSubscriptionBillingDates | null,
         rereadFailed: boolean,
-        errorAlreadyCounted: boolean
+        errorAlreadyCounted: boolean,
+        prorationMode: "do_not_bill" | "full_immediately" = appliedProrationMode
       ): Promise<void> => {
         const afterNextBilledIso = afterRemote
           ? normalizeIsoTimestamp(afterRemote.nextBilledAt)
@@ -680,6 +691,49 @@ export async function handlePaymentReconcile(
         const afterNextMs = afterNextBilledIso ? Date.parse(afterNextBilledIso) : NaN;
         const beforeEndMs = beforePeriodEndIso ? Date.parse(beforePeriodEndIso) : NaN;
         const afterEndMs = afterPeriodEndIso ? Date.parse(afterPeriodEndIso) : NaN;
+
+        if (prorationMode === "full_immediately") {
+          if (rereadFailed || !afterRemote || !Number.isFinite(afterNextMs)) {
+            await deps.markScheduledChangeApplied?.(
+              change.id,
+              nowIso,
+              "next_billed_at_unverified",
+              claimToken
+            );
+            appliedScheduledChanges += 1;
+            unverifiedBillingDateChanges += 1;
+            if (!errorAlreadyCounted) errors += 1;
+            deps.logger?.error?.("scheduled_change_next_billed_at_unverified", {
+              changeId: change.id,
+              lastError: "next_billed_at_unverified",
+            });
+            return;
+          }
+          const minMonthlyMs = nowMs + FREQUENCY_CHANGE_MONTHLY_MIN_DAYS * DAY_MS;
+          const maxMonthlyMs = nowMs + FREQUENCY_CHANGE_MONTHLY_MAX_DAYS * DAY_MS;
+          const priceMatches = afterRemote.priceId === change.toPriceId;
+          const dateInMonthlyWindow = afterNextMs >= minMonthlyMs && afterNextMs <= maxMonthlyMs;
+          if (!priceMatches || !dateInMonthlyWindow) {
+            await deps.markScheduledChangeApplied?.(
+              change.id,
+              nowIso,
+              "billing_date_unexpected",
+              claimToken
+            );
+            appliedScheduledChanges += 1;
+            if (!errorAlreadyCounted) errors += 1;
+            deps.logger?.error?.("scheduled_change_billing_date_unexpected", {
+              changeId: change.id,
+              lastError: "billing_date_unexpected",
+              priceMatches,
+              dateInMonthlyWindow,
+            });
+            return;
+          }
+          await deps.markScheduledChangeApplied?.(change.id, nowIso, null, claimToken);
+          appliedScheduledChanges += 1;
+          return;
+        }
 
         const hasBeforeAny = Number.isFinite(beforeNextMs) || Number.isFinite(beforeEndMs);
         const hasAfterAny = Number.isFinite(afterNextMs) || Number.isFinite(afterEndMs);
@@ -897,19 +951,47 @@ export async function handlePaymentReconcile(
           continue;
         }
 
+        // Task F: Decide proration mode from pre-PATCH remote billing cycle vs change.toCycle.
+        // Fail closed when remote billing cycle or target cycle is unreadable — never guess.
+        const remoteCycle =
+          remote.billingCycle === "monthly" || remote.billingCycle === "annual"
+            ? remote.billingCycle
+            : null;
+        const targetCycle =
+          change.toCycle === "monthly" || change.toCycle === "annual" ? change.toCycle : null;
+        if (!remoteCycle || !targetCycle) {
+          errors += 1;
+          failedScheduledChanges += 1;
+          await deps.markScheduledChangeFailed?.(
+            change.id,
+            "remote_billing_cycle_unverified",
+            claimToken
+          );
+          deps.logger?.error?.("scheduled_change_remote_billing_cycle_unverified", {
+            changeId: change.id,
+            lastError: "remote_billing_cycle_unverified",
+          });
+          continue;
+        }
+        const isFrequencyChange = remoteCycle !== targetCycle;
+        appliedProrationMode = isFrequencyChange ? "full_immediately" : "do_not_bill";
+
         beforeNextBilledIso = remoteNextBilledIso;
         beforePeriodEndIso = remotePeriodEndIso;
         patchAttempted = true;
         const updated = await deps.applyScheduledPaddleDowngrade(
           change.providerSubscriptionId,
-          change.toPriceId
+          change.toPriceId,
+          isFrequencyChange
+            ? { prorationBillingMode: "full_immediately", onPaymentFailure: "prevent_change" }
+            : { prorationBillingMode: "do_not_bill" }
         );
         if (updated.priceId && updated.priceId !== change.toPriceId) {
           throw new Error(`paddle_price_mismatch:${updated.priceId}`);
         }
 
-        // F1a(3) / F1e(E): re-read subscription after PATCH and compare BOTH next_billed_at and
-        // current_billing_period.ends_at; a move > 60s in either marks billing_date_moved with errors += 1.
+        // F1a(3) / F1e(E) / Task F: re-read subscription after PATCH and verify billing dates
+        // according to proration mode (do_not_bill strict unchanged; full_immediately 27-33d monthly window).
         let afterRemote: PaddleSubscriptionBillingDates | null = null;
         let rereadFailed = false;
         try {
@@ -918,13 +1000,27 @@ export async function handlePaymentReconcile(
           rereadFailed = true;
         }
 
-        await verifyBillingDatesAndMarkApplied(afterRemote, rereadFailed, false);
+        await verifyBillingDatesAndMarkApplied(
+          afterRemote,
+          rereadFailed,
+          false,
+          appliedProrationMode
+        );
       } catch (err) {
         errors += 1;
-        const safeErr = (err instanceof Error ? err.message : "scheduled_change_failed")
-          .replace(/[^\x20-\x7E]/g, " ")
-          .replace(/\S+@\S+/g, "[redacted]")
-          .slice(0, 180);
+        const safeErr =
+          err instanceof PaddleApiError
+            ? (() => {
+                const cleanCode = (err.providerErrorCode ?? "")
+                  .replace(/[^a-zA-Z0-9_.-]/g, "")
+                  .slice(0, 80);
+                if (cleanCode) return `paddle_error:${cleanCode}`;
+                return err.httpStatus ? `paddle_http_${err.httpStatus}` : "paddle_patch_failed";
+              })()
+            : (err instanceof Error ? err.message : "scheduled_change_failed")
+                .replace(/[^\x20-\x7E]/g, " ")
+                .replace(/\S+@\S+/g, "[redacted]")
+                .slice(0, 180);
 
         if (!patchAttempted) {
           failedScheduledChanges += 1;
