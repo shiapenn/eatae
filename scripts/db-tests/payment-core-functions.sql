@@ -505,6 +505,11 @@ SELECT t.ok(
   'checkout.completed for subscription creates paid subscription payment row'
 );
 
+-- Seed catalog_prices fixture for 6j and 6l2 (pri_01m6jn1q648sj4h0r3shh82ywz)
+INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+VALUES ('subscription.home_chef', 'monthly', 'paddle', false, 'USD', 999, 'pri_01m6jn1q648sj4h0r3shh82ywz', false)
+ON CONFLICT (provider, livemode, provider_price_id) DO NOTHING;
+
 -- 6j. Revenue guard: subscription.updated after a refund leaves billing_subscriptions canceled, no active entitlement, revoked stays revoked
 INSERT INTO public.billing_subscriptions(user_id, provider, livemode, provider_subscription_id, tier, billing_cycle, status)
 VALUES (:u_rg, 'paddle', false, 'sub_paddle_rg_01', 'home_chef', 'monthly', 'canceled');
@@ -828,10 +833,12 @@ SELECT t.ok(
 
 SELECT public.apply_payment_event('53000000-0000-4000-8000-000000000005'::uuid);
 SELECT t.ok(
-  (SELECT provider_price_id = 'pri_paddle_unmapped_01' AND tier = 'home_chef' AND billing_cycle = 'monthly'
-     FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
-  AND (SELECT tier = 'home_chef' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
-  '0053-1d: uncatalogued non-blank providerPriceId updates (provider_price_id, tier, billing_cycle) from the same event'
+  (SELECT status = 'failed' AND last_error = 'unknown_catalog_price:pri_paddle_unmapped_01'
+     FROM public.payment_events WHERE id = '53000000-0000-4000-8000-000000000005'::uuid)
+  AND (SELECT provider_price_id = 'pri_paddle_ph_m' AND tier = 'pro_host' AND billing_cycle = 'monthly'
+         FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_plan')
+  AND (SELECT tier = 'pro_host' FROM public.entitlements WHERE user_id = 'e1000000-0000-4000-8000-000000005301'::uuid AND status = 'active'),
+  '0053-1d (updated by 0056): uncatalogued non-blank providerPriceId fails closed with unknown_catalog_price and leaves subscription/entitlement unchanged'
 );
 
 -- 0053-2: Older subscription.updated after newer is ignored without mutating billing_subscriptions or entitlements
@@ -1083,6 +1090,151 @@ SELECT t.ok(
   AND (SELECT provider_price_id = 'pri_paddle_ph_m' AND tier = 'pro_host' AND billing_cycle = 'monthly'
          FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0053_equal'),
   '0053-7: equal occurredAt timestamp is not suppressed and applies cleanly'
+);
+
+-- 0056-1: Blank/null providerPriceId with NO existing billing_subscriptions row fails closed with unknown_catalog_price:missing
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized)
+VALUES (
+  '56000000-0000-4000-8000-000000000001'::uuid,
+  'paddle', 'evt_0056_missing_price_new_sub', false, 'received',
+  jsonb_build_object(
+    'type', 'subscription.created',
+    'occurredAt', '2026-12-01T10:00:00Z',
+    'userId', 'e1000000-0000-4000-8000-000000005307',
+    'providerCustomerId', 'ctm_0053_7',
+    'subscription', jsonb_build_object(
+      'providerSubscriptionId', 'sub_0056_missing_price',
+      'providerPriceId', '',
+      'status', 'active',
+      'currentPeriodStart', '2026-12-01T10:00:00Z',
+      'currentPeriodEnd', '2027-01-01T10:00:00Z'
+    )
+  )
+);
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000001'::uuid);
+SELECT t.ok(
+  (SELECT status = 'failed' AND last_error = 'unknown_catalog_price:missing'
+     FROM public.payment_events WHERE id = '56000000-0000-4000-8000-000000000001'::uuid)
+  AND NOT EXISTS (SELECT 1 FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0056_missing_price'),
+  '0056-1: blank providerPriceId with no existing subscription row fails closed with unknown_catalog_price:missing'
+);
+
+-- 0056-2: Late payment.succeeded after refund (and partially_refunded / disputed) must not overwrite payment status back to paid
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_payment_ref, provider_subscription_id, status, amount_cents, refunded_amount_cents, currency)
+VALUES
+  (:u1, 'paddle', false, 'subscription', 'txn_0056_late_ref', 'sub_0056_late', 'refunded', 1999, 1999, 'USD'),
+  (:u1, 'paddle', false, 'subscription', 'txn_0056_late_part', 'sub_0056_late', 'partially_refunded', 1999, 500, 'USD'),
+  (:u1, 'paddle', false, 'subscription', 'txn_0056_late_disp', 'sub_0056_late', 'disputed', 1999, 0, 'USD');
+
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized) VALUES
+  ('56000000-0000-4000-8000-000000000002'::uuid, 'paddle', 'evt_0056_late_succ_ref', false, 'received',
+    jsonb_build_object('type', 'payment.succeeded', 'userId', :u1, 'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_0056_late_ref', 'providerSubscriptionId', 'sub_0056_late', 'amountCents', 1999, 'currency', 'USD'
+    ))),
+  ('56000000-0000-4000-8000-000000000003'::uuid, 'paddle', 'evt_0056_late_succ_part', false, 'received',
+    jsonb_build_object('type', 'payment.succeeded', 'userId', :u1, 'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_0056_late_part', 'providerSubscriptionId', 'sub_0056_late', 'amountCents', 1999, 'currency', 'USD'
+    ))),
+  ('56000000-0000-4000-8000-000000000004'::uuid, 'paddle', 'evt_0056_late_succ_disp', false, 'received',
+    jsonb_build_object('type', 'payment.succeeded', 'userId', :u1, 'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_0056_late_disp', 'providerSubscriptionId', 'sub_0056_late', 'amountCents', 1999, 'currency', 'USD'
+    )));
+
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000002'::uuid);
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000003'::uuid);
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000004'::uuid);
+
+SELECT t.ok(
+  (SELECT status = 'refunded' FROM public.payments WHERE provider_payment_ref = 'txn_0056_late_ref')
+  AND (SELECT status = 'partially_refunded' FROM public.payments WHERE provider_payment_ref = 'txn_0056_late_part')
+  AND (SELECT status = 'disputed' FROM public.payments WHERE provider_payment_ref = 'txn_0056_late_disp'),
+  '0056-2: late payment.succeeded does not overwrite refunded, partially_refunded, or disputed payment status'
+);
+
+-- 0056-3: Subscription partial refund records payment_refunds, revokes entitlement, cancels subscription, and emits cancel_subscription followup
+RESET ROLE;
+INSERT INTO auth.users(id, email)
+VALUES
+  ('e1000000-0000-4000-8000-000000005603'::uuid, 'partial_ref_0056@example.com'),
+  ('e1000000-0000-4000-8000-000000005604'::uuid, 'credit_ref_0056@example.com')
+ON CONFLICT (id) DO NOTHING;
+SET ROLE service_role;
+
+INSERT INTO public.billing_subscriptions(id, user_id, provider, livemode, provider_subscription_id, provider_price_id, tier, billing_cycle, status)
+VALUES ('56000000-0000-4000-8000-000000000103'::uuid, 'e1000000-0000-4000-8000-000000005603'::uuid, 'paddle', false, 'sub_0056_partial_ref', 'pri_paddle_ph_m', 'pro_host', 'monthly', 'active');
+
+INSERT INTO public.entitlements(user_id, type, tier, status, source, subscription_id)
+VALUES ('e1000000-0000-4000-8000-000000005603'::uuid, 'subscription', 'pro_host', 'active', 'subscription', '56000000-0000-4000-8000-000000000103'::uuid);
+
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_payment_ref, provider_subscription_id, status, amount_cents, currency)
+VALUES ('e1000000-0000-4000-8000-000000005603'::uuid, 'paddle', false, 'subscription', 'txn_0056_partial_ref', 'sub_0056_partial_ref', 'paid', 1999, 'USD');
+
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized)
+VALUES (
+  '56000000-0000-4000-8000-000000000005'::uuid,
+  'paddle', 'evt_0056_partial_ref_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'occurredAt', '2026-12-01T11:00:00Z',
+    'userId', 'e1000000-0000-4000-8000-000000005603',
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_0056_partial_ref',
+      'providerSubscriptionId', 'sub_0056_partial_ref',
+      'refundedAmountCents', 500,
+      'currency', 'USD',
+      'refundId', 'adj_0056_partial_500',
+      'reason', 'partial_goodwill'
+    )
+  )
+);
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000005'::uuid);
+SELECT t.ok(
+  (SELECT status = 'refunded' AND refunded_amount_cents = 500 FROM public.payments WHERE provider_payment_ref = 'txn_0056_partial_ref')
+  AND (SELECT amount_cents = 500 FROM public.payment_refunds WHERE refund_id = 'adj_0056_partial_500')
+  AND (SELECT status = 'canceled' FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0056_partial_ref')
+  AND (SELECT status = 'revoked' AND revoked_reason = 'refund' FROM public.entitlements WHERE subscription_id = '56000000-0000-4000-8000-000000000103'::uuid)
+  AND (SELECT followups->0->>'action' = 'cancel_subscription' AND followups->0->>'provider_subscription_id' = 'sub_0056_partial_ref'
+         FROM public.payment_events WHERE id = '56000000-0000-4000-8000-000000000005'::uuid),
+  '0056-3: subscription partial refund records payment_refunds, revokes entitlement, cancels subscription, and emits cancel_subscription followup'
+);
+
+-- 0056-4: Refund on a credit-reduced payment caps refunded_amount_cents at the credit-reduced amount_cents
+INSERT INTO public.billing_subscriptions(id, user_id, provider, livemode, provider_subscription_id, provider_price_id, tier, billing_cycle, status)
+VALUES ('56000000-0000-4000-8000-000000000104'::uuid, 'e1000000-0000-4000-8000-000000005604'::uuid, 'paddle', false, 'sub_0056_credit_ref', 'pri_paddle_ph_m', 'pro_host', 'monthly', 'active');
+
+INSERT INTO public.entitlements(user_id, type, tier, status, source, subscription_id)
+VALUES ('e1000000-0000-4000-8000-000000005604'::uuid, 'subscription', 'pro_host', 'active', 'subscription', '56000000-0000-4000-8000-000000000104'::uuid);
+
+-- Original plan $19.99, $5.49 credit applied -> actual charged grand_total amount_cents = 1450
+INSERT INTO public.payments(user_id, provider, livemode, kind, provider_payment_ref, provider_subscription_id, status, amount_cents, currency)
+VALUES ('e1000000-0000-4000-8000-000000005604'::uuid, 'paddle', false, 'subscription', 'txn_0056_credit_ref', 'sub_0056_credit_ref', 'paid', 1450, 'USD');
+
+INSERT INTO public.payment_events(id, provider, provider_event_id, livemode, status, normalized)
+VALUES (
+  '56000000-0000-4000-8000-000000000006'::uuid,
+  'paddle', 'evt_0056_credit_ref_01', false, 'received',
+  jsonb_build_object(
+    'type', 'payment.refunded',
+    'occurredAt', '2026-12-01T11:10:00Z',
+    'userId', 'e1000000-0000-4000-8000-000000005604',
+    'payment', jsonb_build_object(
+      'providerPaymentRef', 'txn_0056_credit_ref',
+      'providerSubscriptionId', 'sub_0056_credit_ref',
+      'refundedAmountCents', 1450,
+      'currency', 'USD',
+      'refundId', 'adj_0056_credit_1450',
+      'reason', 'customer_request'
+    )
+  )
+);
+SELECT public.apply_payment_event('56000000-0000-4000-8000-000000000006'::uuid);
+SELECT t.ok(
+  (SELECT status = 'refunded' AND refunded_amount_cents = 1450 AND amount_cents = 1450 FROM public.payments WHERE provider_payment_ref = 'txn_0056_credit_ref')
+  AND (SELECT amount_cents = 1450 FROM public.payment_refunds WHERE refund_id = 'adj_0056_credit_1450')
+  AND (SELECT status = 'canceled' FROM public.billing_subscriptions WHERE provider_subscription_id = 'sub_0056_credit_ref')
+  AND (SELECT status = 'revoked' AND revoked_reason = 'refund' FROM public.entitlements WHERE subscription_id = '56000000-0000-4000-8000-000000000104'::uuid)
+  AND (SELECT followups->0->>'action' = 'cancel_subscription' FROM public.payment_events WHERE id = '56000000-0000-4000-8000-000000000006'::uuid),
+  '0056-4: refund on credit-reduced payment records credit-reduced refunded_amount_cents, revokes entitlement, cancels subscription, and emits followup'
 );
 
 -- 7. Security: Functions are not callable by anon or authenticated

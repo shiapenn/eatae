@@ -374,6 +374,11 @@ SELECT t.ok(
   'AV5: partial refund with amountCents=499 and refundedAmountCents=200 persists refunded_amount_cents=200 and revokes entitlement'
 );
 
+-- Seed catalog_prices fixture for AX1 and AZ1 (price_hc_annual_test)
+INSERT INTO public.catalog_prices(product_key, cycle, provider, livemode, currency, amount_cents, provider_price_id, active)
+VALUES ('subscription.home_chef', 'annual', 'stripe', false, 'USD', 9900, 'price_hc_annual_test', false)
+ON CONFLICT (provider, livemode, provider_price_id) DO NOTHING;
+
 -- 10. AX1: real Stripe 2025-12-15.clover portal cancel event (cancel_at set, cancel_at_period_end=false, canceled_at set)
 INSERT INTO public.payment_events(
   id, provider, provider_event_id, livemode, status, raw, normalized

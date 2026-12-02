@@ -177,8 +177,9 @@ const deps: PaymentReconcileDeps = {
     };
   },
   applyPaymentEvent: async (eventId) => {
-    const { error } = await serviceClient.rpc("apply_payment_event", { p_event_id: eventId });
+    const { data, error } = await serviceClient.rpc("apply_payment_event", { p_event_id: eventId });
     if (error) throw new Error(error.message);
+    return data;
   },
   defaultScheduledChangeWindowMinutes,
   findActiveScheduledChangesPage: async (
