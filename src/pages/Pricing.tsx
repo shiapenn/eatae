@@ -153,14 +153,26 @@ export default function Pricing() {
     // 5.3 Home Chef Plan User
     if (currentTier === "home_chef") {
       if (tierId === "pro_host") {
+        // Home Chef annual -> Pro Host monthly is an interval downgrade scheduled at period end:
+        // open ChangePlanModal pre-selected so the user sees the effective date, price, and tax.
+        if (effectiveBillingCycle === "annual" && billingCycle === "monthly") {
+          setCycleSwitchModal({
+            open: true,
+            initialPlanId: "pro_host_monthly",
+          });
+          return;
+        }
         // 5.3.1 Upgrade to Pro Host
         if (subscriptionId || stripeStatus?.subscribed) {
-          await openCustomerPortal(window.location.origin + "/pricing", {
+          const res = await openCustomerPortal(window.location.origin + "/pricing", {
             flowType: "subscription_update",
             subscriptionId: subscriptionId || undefined,
             tier: "pro_host",
             billingCycle,
           });
+          if (res.ok && res.scheduled) {
+            notifyScheduled("pro_host", billingCycle, res.effectiveAt);
+          }
         } else {
           await createCheckout("pro_host", billingCycle);
         }

@@ -15,7 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enRaw from "@/i18n/locales/en.json";
 import zhRaw from "@/i18n/locales/zh.json";
-import { applyPlanCopy } from "@/i18n/planCopy";
+import { applyPlanCopy, planCopyValues } from "@/i18n/planCopy";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { billingErrorMessage } from "@/lib/billingError";
 import { PLAN_ROUTES, VALUE_PROPS } from "@/config/planOptions";
@@ -36,9 +36,22 @@ const mocks = vi.hoisted(() => ({
   resumeSubscription: vi.fn(async () => ({ ok: true })),
   cancelSubscription: vi.fn(async () => ({ ok: true })),
   cancelScheduledChange: vi.fn(async () => ({ ok: true })),
-  openCustomerPortal: vi.fn(async () => ({ ok: true })),
+  openCustomerPortal: vi.fn(async () => ({
+    ok: true,
+    scheduled: false,
+    effectiveAt: null as string | null,
+  })),
   createCheckout: vi.fn(async () => undefined),
   checkSubscription: vi.fn(async () => null),
+  toastSuccess: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => mocks.toastSuccess(...args),
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 vi.mock("@/i18n/LanguageContext", () => ({
@@ -345,5 +358,135 @@ describe("Task A: /pricing with cancel_at_period_end (Stripe & Paddle, EN & ZH)"
         expect(mocks.cancelScheduledChange).not.toHaveBeenCalled();
       });
     }
+  }
+});
+
+describe("Task L2: Home Chef annual -> Pro Host monthly scheduled-at-period-end UI (EN & ZH)", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    mocks.tier = "home_chef";
+    mocks.billingCycle = "annual";
+    mocks.provider = "paddle";
+    mocks.cancelAtPeriodEnd = false;
+    mocks.cancelAt = null;
+    mocks.openCustomerPortal.mockResolvedValue({
+      ok: true,
+      scheduled: true,
+      effectiveAt: FUTURE_END,
+    });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    document.body.innerHTML = "";
+  });
+
+  it("classifies Home Chef annual -> Pro Host monthly as switch + isIntervalDowngrade in PLAN_ROUTES", () => {
+    const route = PLAN_ROUTES.find(
+      (r) =>
+        r.fromTier === "home_chef" &&
+        r.fromCycle === "annual" &&
+        r.toTier === "pro_host" &&
+        r.toCycle === "monthly"
+    );
+    expect(route).toBeTruthy();
+    expect(route?.direction).toBe("switch");
+    expect(route?.isIntervalDowngrade).toBe(true);
+    expect(route?.tipsKey).toBe("tipsHomeChefAnnualToProMonthly");
+  });
+
+  for (const lang of ["en", "zh"] as const) {
+    const bundle = lang === "zh" ? zh : en;
+
+    it(`shows scheduled-at-period-end CTA, modal tip, and success toast in ${lang} (no upgrade-now wording)`, async () => {
+      mocks.language = lang;
+      const formattedDate = formatDate(FUTURE_END, lang) ?? "";
+      const proHostMonthly = String(planCopyValues(lang).proHostMonthly);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+      await act(async () => {
+        root.render(
+          createElement(
+            QueryClientProvider,
+            { client: qc },
+            createElement(MemoryRouter, null, createElement(Pricing))
+          )
+        );
+      });
+
+      // Toggle from annual to monthly on /pricing
+      const toggle = container.querySelector<HTMLButtonElement>("#billing-toggle");
+      expect(toggle).toBeTruthy();
+      await act(async () => {
+        toggle!.click();
+      });
+
+      const expectedSwitchLabel = fillCopy(bundle.pricing.switchToPlan, {
+        plan: bundle.pricing.tiers.proHost,
+      });
+      const forbiddenUpgradeLabel = `${bundle.pricing.upgradeTo} ${bundle.pricing.tiers.proHost}`;
+      const buttons = Array.from(container.querySelectorAll("button"));
+      const switchBtn = buttons.find((b) => b.textContent?.trim() === expectedSwitchLabel);
+      const upgradeBtn = buttons.find((b) => b.textContent?.trim() === forbiddenUpgradeLabel);
+      expect(switchBtn).toBeTruthy();
+      expect(upgradeBtn).toBeUndefined();
+      expect(switchBtn?.getAttribute("data-plan-role")).toBe("cycle_switch");
+
+      // Clicking opens ChangePlanModal pre-selected to Pro Host monthly with scheduled-at-period-end tip
+      await act(async () => {
+        switchBtn!.click();
+      });
+
+      const dialogText = document.body.textContent ?? "";
+      expect(dialogText).toContain(formattedDate);
+      expect(dialogText).toContain(
+        lang === "zh" ? `${proHostMonthly}/月` : `${proHostMonthly}/month`
+      );
+      expect(dialogText).toContain(lang === "zh" ? "另加适用税费" : "plus applicable tax");
+      expect(dialogText).toContain(
+        lang === "zh"
+          ? "在此之前保留家庭小厨权益，现在不扣费"
+          : "Keep Home Chef benefits until then, with no charge now"
+      );
+      expect(dialogText.toLowerCase()).not.toContain("upgrade now");
+      expect(dialogText.toLowerCase()).not.toContain("activate immediately");
+      expect(dialogText.toLowerCase()).not.toContain("prorated");
+      expect(dialogText).not.toContain("立即激活");
+      expect(dialogText).not.toContain("立即升级");
+
+      // Confirming passes isIntervalDowngrade: true and triggers scheduled-change toast
+      const confirmBtn = Array.from(document.body.querySelectorAll("button")).find(
+        (b) => b.textContent?.trim() === bundle.changePlan.confirmChange
+      );
+      expect(confirmBtn).toBeTruthy();
+      await act(async () => {
+        confirmBtn!.click();
+      });
+
+      expect(mocks.openCustomerPortal).toHaveBeenCalledWith(
+        expect.stringContaining("/pricing"),
+        expect.objectContaining({
+          flowType: "subscription_update",
+          tier: "pro_host",
+          billingCycle: "monthly",
+          isIntervalDowngrade: true,
+        })
+      );
+      const expectedToast = fillCopy(bundle.billing.scheduledChangeSuccess, {
+        plan: bundle.pricing.tiers.proHost,
+        cycle: bundle.billing.cycleMonthly,
+        date: formattedDate,
+      });
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(expectedToast);
+    });
   }
 });

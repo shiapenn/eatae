@@ -326,6 +326,13 @@ export function PricingSection({
               effectiveCycle !== null &&
               effectiveCycle !== displayedCycle
             );
+            const isScheduledIntervalSwitch = Boolean(
+              isAuthenticated &&
+              currentTier === "home_chef" &&
+              effectiveCycle === "annual" &&
+              tier.id === "pro_host" &&
+              displayedCycle === "monthly"
+            );
             const isScheduledChangeKeepCurrent = Boolean(
               scheduledChange &&
               currentTier === tier.id &&
@@ -373,6 +380,7 @@ export function PricingSection({
                 isAnnual={isAnnual}
                 isCurrentTier={isCurrentPlan}
                 isSameTierCycleSwitch={isSameTierCycleSwitch}
+                isScheduledIntervalSwitch={isScheduledIntervalSwitch}
                 currentUserTier={currentTier}
                 isAuthenticated={isAuthenticated}
                 isLoading={isLoading}
