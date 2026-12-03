@@ -683,7 +683,7 @@ Deno.test(
 
     assertEquals(res.status, 200);
     const body = await res.json();
-    assertEquals(body.version, "p3-wp06-v6");
+    assertEquals(body.version, "p3-wp06-v7");
     assertEquals(body.checkedPayments, 1);
     assertEquals(body.repairedPayments, 0);
     assertEquals(body.checkedSubscriptions, 1);
