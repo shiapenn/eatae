@@ -80,7 +80,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => root.unmount());
+  await act(async () => {
+    root.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   container.remove();
   vi.unstubAllGlobals();
 });
