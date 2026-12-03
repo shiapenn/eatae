@@ -201,7 +201,7 @@ Deno.test(
     );
     const bodyValid = await resValid.json();
     assertEquals(bodyValid.version, PAYMENT_RECONCILE_VERSION);
-    assertEquals(PAYMENT_RECONCILE_VERSION, "p3-wp06-v6");
+    assertEquals(PAYMENT_RECONCILE_VERSION, "p3-wp06-v7");
     assertEquals(bodyValid.appliedScheduledChanges, 1);
     assertEquals(bodyValid.billingDateMovedChanges, 0);
     assertEquals(bodyValid.unverifiedBillingDateChanges, 0);

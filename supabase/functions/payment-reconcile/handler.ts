@@ -14,11 +14,13 @@ import {
   type ScheduledChangeClaimOwner,
 } from "../_shared/payments/scheduled-changes-query.ts";
 
-export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v6";
+export const PAYMENT_RECONCILE_VERSION = "p3-wp06-v7";
 export const DEFAULT_SCHEDULED_CHANGE_WINDOW_MINUTES = 120;
 export const PADDLE_LOCK_WINDOW_MINUTES = 30;
 export const FREQUENCY_CHANGE_MONTHLY_MIN_DAYS = 27;
 export const FREQUENCY_CHANGE_MONTHLY_MAX_DAYS = 33;
+export const FREQUENCY_CHANGE_ANNUAL_MIN_DAYS = 360;
+export const FREQUENCY_CHANGE_ANNUAL_MAX_DAYS = 372;
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const SCHEDULED_CHANGE_SWEEP_PAGE_SIZE = 100;
 export const SCHEDULED_CHANGE_SWEEP_MAX_PAGES = 10;
@@ -724,11 +726,18 @@ export async function handlePaymentReconcile(
             });
             return;
           }
-          const minMonthlyMs = nowMs + FREQUENCY_CHANGE_MONTHLY_MIN_DAYS * DAY_MS;
-          const maxMonthlyMs = nowMs + FREQUENCY_CHANGE_MONTHLY_MAX_DAYS * DAY_MS;
+          const isAnnualTarget = change.toCycle === "annual";
+          const minWindowDays = isAnnualTarget
+            ? FREQUENCY_CHANGE_ANNUAL_MIN_DAYS
+            : FREQUENCY_CHANGE_MONTHLY_MIN_DAYS;
+          const maxWindowDays = isAnnualTarget
+            ? FREQUENCY_CHANGE_ANNUAL_MAX_DAYS
+            : FREQUENCY_CHANGE_MONTHLY_MAX_DAYS;
+          const minExpectedMs = nowMs + minWindowDays * DAY_MS;
+          const maxExpectedMs = nowMs + maxWindowDays * DAY_MS;
           const priceMatches = afterRemote.priceId === change.toPriceId;
-          const dateInMonthlyWindow = afterNextMs >= minMonthlyMs && afterNextMs <= maxMonthlyMs;
-          if (!priceMatches || !dateInMonthlyWindow) {
+          const dateInExpectedWindow = afterNextMs >= minExpectedMs && afterNextMs <= maxExpectedMs;
+          if (!priceMatches || !dateInExpectedWindow) {
             await deps.markScheduledChangeApplied?.(
               change.id,
               nowIso,
@@ -740,8 +749,9 @@ export async function handlePaymentReconcile(
             deps.logger?.error?.("scheduled_change_billing_date_unexpected", {
               changeId: change.id,
               lastError: "billing_date_unexpected",
+              toCycle: change.toCycle,
               priceMatches,
-              dateInMonthlyWindow,
+              dateInExpectedWindow,
             });
             return;
           }
