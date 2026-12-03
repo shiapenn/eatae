@@ -918,7 +918,7 @@
     "tipsHomeChefToFree": "免费计划每周可生成 {freeMenus} 次菜单，无 PDF 导出。保存菜单仍不限量。将在周期结束时（**{date}**）取消——在此之前保留当前权益，现在不扣费。",
     "tipsProHostAnnualToMonthly": "将于当前付费期结束时（**{date}**）生效。在此之前保留年付权益，现在不扣费。之后按 **{proHostMonthly}/月（{proHostMonthlyYearly}/年）**（另加适用税费）计费。",
     "tipsProHostMonthlyToAnnual": "立即生效，今天按比例扣费（另加适用税费），新的按年周期从今天开始（**{proHostAnnualMonthly}/月**——节省 **{proHostSavingsPercent}%**）。",
-    "tipsProHostToHomeChef": "家庭小厨每周可生成 {homeChefMenus} 次菜单和导出 {homeChefPdfs} 个无水印 PDF。保存菜单仍不限量。将于 **{date}** 生效——在此之前保留专业大厨权益，现在不扣费。",
+    "tipsProHostToHomeChef": "家庭小厨每周可生成 {homeChefMenus} 次菜单和导出 {homeChefPdfs} 个无水印 PDF。保存菜单仍不限量。将于 **{date}** 生效，之后 **{homeChefAnnual}/年**（另加适用税费）——在此之前保留专业大厨权益，现在不扣费。",
     "tipsProHostToHomeChefMonthly": "家庭小厨每周可生成 {homeChefMenus} 次菜单和导出 {homeChefPdfs} 个无水印 PDF。保存菜单仍不限量。将于 **{date}** 生效，之后 **{homeChefMonthly}/月**（另加适用税费）——在此之前保留专业大厨权益，现在不扣费。",
     "tipsProHostToFree": "您将失去所有高级功能。将在周期结束时（**{date}**）取消——在此之前保留专业大厨访问权限，现在不扣费。"
   },

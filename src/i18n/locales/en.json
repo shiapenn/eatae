@@ -918,7 +918,7 @@
     "tipsHomeChefToFree": "Free includes {freeMenus} generations/week and no PDF exports. Saved menus remain unlimited. Cancels at period end (**{date}**)—keep current benefits until then, with no charge now.",
     "tipsProHostAnnualToMonthly": "Takes effect **{date}** at the end of your current paid term. Keep annual benefits until then—no charge now. Then **{proHostMonthly}/month ({proHostMonthlyYearly}/year)** plus applicable tax.",
     "tipsProHostMonthlyToAnnual": "Switches immediately with a prorated charge today plus applicable tax, and your new annual term starts today (**{proHostAnnualMonthly}/month**—**save {proHostSavingsPercent}%**).",
-    "tipsProHostToHomeChef": "Home Chef includes {homeChefMenus} generations/week and {homeChefPdfs} clean PDFs/week. Saved menus remain unlimited. Takes effect **{date}**—keep Pro Host benefits until then, with no charge now.",
+    "tipsProHostToHomeChef": "Home Chef includes {homeChefMenus} generations/week and {homeChefPdfs} clean PDFs/week. Saved menus remain unlimited. Takes effect **{date}** at **{homeChefAnnual}/year** plus applicable tax—keep Pro Host benefits until then, with no charge now.",
     "tipsProHostToHomeChefMonthly": "Home Chef includes {homeChefMenus} generations/week and {homeChefPdfs} clean PDFs/week. Saved menus remain unlimited. Takes effect **{date}** at **{homeChefMonthly}/month** plus applicable tax—keep Pro Host benefits until then, with no charge now.",
     "tipsProHostToFree": "You'll lose all premium features. Cancels at period end (**{date}**)—Pro Host access remains active until then, with no charge now."
   },
