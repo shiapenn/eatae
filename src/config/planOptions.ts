@@ -85,8 +85,9 @@ export const PLAN_ROUTES: PlanRoute[] = [
     fromCycle: "annual",
     toTier: "pro_host",
     toCycle: "monthly",
-    direction: "upgrade",
+    direction: "switch",
     tipsKey: "tipsHomeChefAnnualToProMonthly",
+    isIntervalDowngrade: true,
   },
   {
     id: "home_chef_monthly",

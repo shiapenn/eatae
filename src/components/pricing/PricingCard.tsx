@@ -13,7 +13,7 @@ import {
 } from "@/types/subscription";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { RefundPolicyLink } from "./RefundPolicyLink";
-import { formatMoney } from "@/lib/localeFormat";
+import { fillCopy, formatMoney } from "@/lib/localeFormat";
 import { PLAN_PRICE_CURRENCY } from "@/types/subscription";
 import { resolvePlanButtonRole } from "./planButtonRole";
 
@@ -22,6 +22,7 @@ interface PricingCardProps {
   isAnnual: boolean;
   isCurrentTier?: boolean;
   isSameTierCycleSwitch?: boolean;
+  isScheduledIntervalSwitch?: boolean;
   currentUserTier?: SubscriptionTier;
   isAuthenticated?: boolean;
   isLoading?: boolean;
@@ -41,6 +42,7 @@ export function PricingCard({
   isAnnual,
   isCurrentTier = false,
   isSameTierCycleSwitch = false,
+  isScheduledIntervalSwitch = false,
   currentUserTier,
   isAuthenticated = false,
   isLoading = false,
@@ -118,6 +120,10 @@ export function PricingCard({
       return isAnnual ? t.pricing.switchToAnnual : t.pricing.switchToMonthly;
     }
 
+    if (isScheduledIntervalSwitch) {
+      return fillCopy(t.pricing.switchToPlan, { plan: getTierName() });
+    }
+
     // 1.1.1 Unauthenticated user
     if (!isAuthenticated) {
       if (isFree) {
@@ -166,6 +172,7 @@ export function PricingCard({
     currentUserTier,
     isCurrentTier,
     isSameTierCycleSwitch,
+    isScheduledIntervalSwitch,
     isAuthenticated,
     isStatusLoading: isLoading,
     isScheduledKeepCurrent,

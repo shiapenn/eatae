@@ -20,6 +20,8 @@ export interface ResolvePlanButtonRoleParams {
   isCurrentTier: boolean;
   /** True for a paid subscriber viewing their current tier in the OTHER billing cycle. */
   isSameTierCycleSwitch?: boolean;
+  /** True for an annual subscriber switching to a monthly plan on another tier (scheduled at period end). */
+  isScheduledIntervalSwitch?: boolean;
   isAuthenticated: boolean;
   isStatusLoading: boolean;
   isScheduledKeepCurrent: boolean;
@@ -47,6 +49,7 @@ export function resolvePlanButtonRole(params: ResolvePlanButtonRoleParams): Plan
     currentUserTier,
     isCurrentTier,
     isSameTierCycleSwitch = false,
+    isScheduledIntervalSwitch = false,
     isAuthenticated,
     isStatusLoading,
     isScheduledKeepCurrent,
@@ -70,7 +73,7 @@ export function resolvePlanButtonRole(params: ResolvePlanButtonRoleParams): Plan
     return { role: "current_plan", variant: "statusCurrent", clickable: false };
   }
 
-  if (isSameTierCycleSwitch) {
+  if (isSameTierCycleSwitch || isScheduledIntervalSwitch) {
     return { role: "cycle_switch", variant: "outline", clickable: true };
   }
 
