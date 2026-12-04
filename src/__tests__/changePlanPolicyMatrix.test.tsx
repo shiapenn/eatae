@@ -15,7 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enRaw from "@/i18n/locales/en.json";
 import zhRaw from "@/i18n/locales/zh.json";
-import { applyPlanCopy } from "@/i18n/planCopy";
+import { applyPlanCopy, planCopyValues } from "@/i18n/planCopy";
 import { fillCopy, formatDate } from "@/lib/localeFormat";
 import { billingErrorMessage } from "@/lib/billingError";
 import { PLAN_ROUTES, VALUE_PROPS } from "@/config/planOptions";
@@ -200,6 +200,23 @@ describe("Task A: ChangePlanModal generated policy-message matrix (all PLAN_ROUT
         expect(resolved).not.toContain("不予退款");
         // Every tip stating a charge amount must note plus applicable tax.
         if (/\$\d/.test(resolved)) {
+          expect(resolved).toContain(lang === "zh" ? "另加适用税费" : "plus applicable tax");
+        }
+        // Task L(d): every scheduled downgrade to a paid plan must state its new price and applicable tax.
+        if (
+          route.toTier !== "free" &&
+          (route.direction === "downgrade" || route.isIntervalDowngrade)
+        ) {
+          const planValues = planCopyValues(lang);
+          const expectedPrice =
+            route.toTier === "home_chef"
+              ? route.toCycle === "annual"
+                ? `${planValues.homeChefAnnual}/${lang === "zh" ? "年" : "year"}`
+                : `${planValues.homeChefMonthly}/${lang === "zh" ? "月" : "month"}`
+              : route.toCycle === "annual"
+                ? `${planValues.proHostAnnual}/${lang === "zh" ? "年" : "year"}`
+                : `${planValues.proHostMonthly}/${lang === "zh" ? "月" : "month"}`;
+          expect(resolved).toContain(expectedPrice);
           expect(resolved).toContain(lang === "zh" ? "另加适用税费" : "plus applicable tax");
         }
       }
