@@ -341,4 +341,137 @@ describe("Checkout success page second button", () => {
       expect(container.textContent).toContain(c.expectedText);
     }
   });
+
+  it("Task Y: Paddle Menu Pass return without menu_id in URL uses get-payment-status menuId and renders all navigation buttons as real links", async () => {
+    const menuId = "a489c458-114d-4692-950d-aa5c7adfeeb7";
+    for (const [language, bundle] of [
+      ["en", en],
+      ["zh", zh],
+    ] as const) {
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      mocks.language = language;
+      mocks.invoke.mockResolvedValueOnce({
+        data: {
+          status: "paid",
+          kind: "menu_pass",
+          purchaseType: "menu_pass",
+          paymentId: "00000000-0000-4000-8000-000000000001",
+          menuId,
+        },
+        error: null,
+      });
+      await act(async () =>
+        root.render(
+          createElement(
+            MemoryRouter,
+            { initialEntries: ["/checkout/return?session_id=txn_01test123"] },
+            createElement(
+              Routes,
+              {},
+              createElement(Route, {
+                path: "/checkout/return",
+                element: createElement(CheckoutReturn),
+              })
+            )
+          )
+        )
+      );
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      const primaryLink = links().find((a) =>
+        a.textContent?.includes(bundle.checkoutReturn.viewFullMenu)
+      );
+      expect(primaryLink?.tagName).toBe("A");
+      expect(primaryLink?.getAttribute("href")).toBe(`/menu/${menuId}`);
+      expect(container.textContent).not.toContain(bundle.checkoutReturn.viewMyPurchases);
+
+      const secondaryLink = links().find(
+        (a) => a.textContent === bundle.checkoutReturn.purchasedMenus
+      );
+      expect(secondaryLink?.tagName).toBe("A");
+      expect(secondaryLink?.getAttribute("href")).toBe("/account/purchased-menus");
+      expect(container.querySelectorAll("button")).toHaveLength(0);
+    }
+  });
+
+  it("Task Y: Subscription success, refunded, disputed, and failed navigation buttons are real <a href> links", async () => {
+    const menuId = "a489c458-114d-4692-950d-aa5c7adfeeb7";
+    for (const [language, bundle] of [
+      ["en", en],
+      ["zh", zh],
+    ] as const) {
+      // Subscription success
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      mocks.language = language;
+      mocks.invoke.mockResolvedValueOnce({
+        data: { status: "paid", unlocked: true, purchaseType: "subscription" },
+        error: null,
+      });
+      await act(async () =>
+        root.render(
+          createElement(
+            MemoryRouter,
+            { initialEntries: ["/checkout/return?session_id=txn_01sub123"] },
+            createElement(
+              Routes,
+              {},
+              createElement(Route, {
+                path: "/checkout/return",
+                element: createElement(CheckoutReturn),
+              })
+            )
+          )
+        )
+      );
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      const viewMenusLink = links().find((a) =>
+        a.textContent?.includes(bundle.checkoutReturn.viewMenus)
+      );
+      expect(viewMenusLink?.tagName).toBe("A");
+      expect(viewMenusLink?.getAttribute("href")).toBe("/menu");
+      const billingLink = links().find(
+        (a) => a.textContent === bundle.checkoutReturn.billingPurchases
+      );
+      expect(billingLink?.tagName).toBe("A");
+      expect(billingLink?.getAttribute("href")).toBe("/account/billing");
+      expect(container.querySelectorAll("button")).toHaveLength(0);
+
+      // Refunded / disputed / failed with server menuId -> Back to menu is a real link
+      for (const status of ["refunded", "disputed", "failed"] as const) {
+        await act(async () => root.unmount());
+        root = createRoot(container);
+        mocks.invoke.mockResolvedValueOnce({
+          data: { status, kind: "menu_pass", paymentId: "p1", menuId },
+          error: null,
+        });
+        await act(async () =>
+          root.render(
+            createElement(
+              MemoryRouter,
+              { initialEntries: ["/checkout/return?session_id=txn_01state123"] },
+              createElement(
+                Routes,
+                {},
+                createElement(Route, {
+                  path: "/checkout/return",
+                  element: createElement(CheckoutReturn),
+                })
+              )
+            )
+          )
+        );
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        const backLink = links().find((a) => a.textContent === bundle.checkoutReturn.backToMenu);
+        expect(backLink?.tagName).toBe("A");
+        expect(backLink?.getAttribute("href")).toBe(`/menu/${menuId}`);
+      }
+    }
+  });
 });

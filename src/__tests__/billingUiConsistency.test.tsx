@@ -358,7 +358,7 @@ describe("rendered copy comes from locale + plan data", () => {
       });
       await renderReturn();
       await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-      const primary = Array.from(container.querySelectorAll("button")).find((b) =>
+      const primary = Array.from(container.querySelectorAll("a")).find((b) =>
         b.textContent?.includes(t.checkoutReturn.viewFullMenu)
       );
       expect(primary?.className).toContain("bg-hero");
