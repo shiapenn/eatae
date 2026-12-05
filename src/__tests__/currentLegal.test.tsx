@@ -14,13 +14,13 @@ const META_LINE =
 const UPDATED_DOCS = ["terms", "privacy", "cookies", "refund"] as const;
 
 describe("legal version contracts", () => {
-  it("retains 2026-10-31 and resolves 2026-12-08 as latest on updated documents while keeping ai-disclaimer at 2026-10-31", () => {
+  it("retains 2026-10-31 and resolves 2026-12-07 as latest on updated documents while keeping ai-disclaimer at 2026-10-31", () => {
     for (const doc of legalTypes) {
       const isUpdated = (UPDATED_DOCS as readonly string[]).includes(doc);
       const expectedFiles = isUpdated
-        ? ["2026-10-31.en.json", "2026-10-31.zh.json", "2026-12-08.en.json", "2026-12-08.zh.json"]
+        ? ["2026-10-31.en.json", "2026-10-31.zh.json", "2026-12-07.en.json", "2026-12-07.zh.json"]
         : ["2026-10-31.en.json", "2026-10-31.zh.json"];
-      const expectedIds = isUpdated ? ["2026-12-08", "2026-10-31"] : ["2026-10-31"];
+      const expectedIds = isUpdated ? ["2026-12-07", "2026-10-31"] : ["2026-10-31"];
 
       expect(readdirSync(`src/content/legal/versions/${doc}`).sort()).toEqual(expectedFiles);
       for (const lang of ["en", "zh"] as const) {
