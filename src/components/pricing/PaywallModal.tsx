@@ -14,7 +14,7 @@
  *   and Subscription upgrade when both are enabled.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +23,17 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, Sparkles, Crown, Zap, Lock, Clock, FileText, ArrowRight } from "lucide-react";
+import {
+  Check,
+  Sparkles,
+  Crown,
+  Zap,
+  Lock,
+  Clock,
+  FileText,
+  ArrowRight,
+  Loader2,
+} from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useMonetizationSettings } from "@/hooks/useMonetizationSettings";
 import {
@@ -60,8 +70,8 @@ export interface PaywallModalProps {
   menuId?: string;
   currentTier?: SubscriptionTier;
   targetTier?: SubscriptionTier;
-  onUpgradeSubscription?: (tier: SubscriptionTier, isAnnual: boolean) => void;
-  onPurchaseMenuPass?: (menuId?: string) => void;
+  onUpgradeSubscription?: (tier: SubscriptionTier, isAnnual: boolean) => void | Promise<void>;
+  onPurchaseMenuPass?: (menuId?: string) => void | Promise<void>;
   /** Test or admin preview overrides */
   previewOverrides?: {
     menuPassEnabled?: boolean;
@@ -108,6 +118,9 @@ export function PaywallModal({
   const settings = useMonetizationSettings();
 
   const [isAnnual, setIsAnnual] = useState(true);
+  const [pendingAction, setPendingAction] = useState<"menu_pass" | "subscription" | null>(null);
+  const inFlightRef = useRef(false);
+  const isBusy = pendingAction !== null;
 
   const triggerId = normalizeTriggerId(rawTriggerId);
 
@@ -145,16 +158,28 @@ export function PaywallModal({
 
   const cta = previewOverrides?.cta || rawCopy.cta;
 
-  // Handle actions
-  const handleMenuPassClick = () => {
-    if (onPurchaseMenuPass) {
-      onPurchaseMenuPass(menuId);
+  // Handle actions with single-flight guard so rapid/concurrent clicks cannot double-fire checkout
+  const handleMenuPassClick = async () => {
+    if (!onPurchaseMenuPass || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setPendingAction("menu_pass");
+    try {
+      await onPurchaseMenuPass(menuId);
+    } finally {
+      inFlightRef.current = false;
+      setPendingAction(null);
     }
   };
 
-  const handleSubscriptionClick = () => {
-    if (onUpgradeSubscription) {
-      onUpgradeSubscription(targetTier, isAnnual);
+  const handleSubscriptionClick = async () => {
+    if (!onUpgradeSubscription || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setPendingAction("subscription");
+    try {
+      await onUpgradeSubscription(targetTier, isAnnual);
+    } finally {
+      inFlightRef.current = false;
+      setPendingAction(null);
     }
   };
 
@@ -301,9 +326,25 @@ export function PaywallModal({
               </div>
 
               <div className="pt-5">
-                <Button variant="hero" className="w-full gap-1.5" onClick={handleMenuPassClick}>
-                  <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
-                  <ArrowRight className="w-4 h-4" />
+                <Button
+                  variant="hero"
+                  className="w-full gap-1.5"
+                  disabled={isBusy}
+                  data-loading={pendingAction === "menu_pass" ? "true" : undefined}
+                  aria-busy={pendingAction === "menu_pass" ? true : undefined}
+                  onClick={() => void handleMenuPassClick()}
+                >
+                  {pendingAction === "menu_pass" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                      <span>{t.common?.processing}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
@@ -350,6 +391,7 @@ export function PaywallModal({
                 <div className="flex items-center justify-center gap-2 pb-1">
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() => setIsAnnual(false)}
                     className={cn(
                       "px-2.5 py-1 text-xs rounded-full transition-colors",
@@ -362,6 +404,7 @@ export function PaywallModal({
                   </button>
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() => setIsAnnual(true)}
                     className={cn(
                       "px-2.5 py-1 text-xs rounded-full transition-colors",
@@ -373,8 +416,22 @@ export function PaywallModal({
                     {fillCopy(copy.annualSave, { percent: savingsPercent })}
                   </button>
                 </div>
-                <Button variant="outline" className="w-full" onClick={handleSubscriptionClick}>
-                  {fillCopy(copy.upgradeTo, { tier: tierName })}
+                <Button
+                  variant="outline"
+                  className="w-full gap-1.5"
+                  disabled={isBusy}
+                  data-loading={pendingAction === "subscription" ? "true" : undefined}
+                  aria-busy={pendingAction === "subscription" ? true : undefined}
+                  onClick={() => void handleSubscriptionClick()}
+                >
+                  {pendingAction === "subscription" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                      <span>{t.common?.processing}</span>
+                    </>
+                  ) : (
+                    fillCopy(copy.upgradeTo, { tier: tierName })
+                  )}
                 </Button>
               </div>
             </div>
@@ -414,10 +471,22 @@ export function PaywallModal({
                 variant="hero"
                 size="lg"
                 className="w-full gap-2"
-                onClick={handleMenuPassClick}
+                disabled={isBusy}
+                data-loading={pendingAction === "menu_pass" ? "true" : undefined}
+                aria-busy={pendingAction === "menu_pass" ? true : undefined}
+                onClick={() => void handleMenuPassClick()}
               >
-                <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
-                <ArrowRight className="w-4 h-4" />
+                {pendingAction === "menu_pass" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                    <span>{t.common?.processing}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{fillCopy(copy.buyMenuPass, { price: menuPassFormattedPrice })}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -507,13 +576,29 @@ export function PaywallModal({
             </div>
 
             <div className="space-y-3 pt-2">
-              <Button variant="hero" size="lg" className="w-full" onClick={handleSubscriptionClick}>
-                {cta}
+              <Button
+                variant="hero"
+                size="lg"
+                className="w-full gap-2"
+                disabled={isBusy}
+                data-loading={pendingAction === "subscription" ? "true" : undefined}
+                aria-busy={pendingAction === "subscription" ? true : undefined}
+                onClick={() => void handleSubscriptionClick()}
+              >
+                {pendingAction === "subscription" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                    <span>{t.common?.processing}</span>
+                  </>
+                ) : (
+                  cta
+                )}
               </Button>
               <Button
                 variant="ghost"
                 size="lg"
                 className="w-full text-stone hover:text-charcoal"
+                disabled={isBusy}
                 onClick={() => onOpenChange(false)}
               >
                 {copy.maybeLater}
