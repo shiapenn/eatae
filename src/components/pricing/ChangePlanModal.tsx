@@ -299,9 +299,6 @@ export function ChangePlanModal({
                 valueProps={selectedOption.valueProps}
                 tone="subtle"
               />
-              {selectedOption.tier !== "free" && (
-                <p className="text-xs text-muted-foreground">{t.pricing.taxNotice}</p>
-              )}
 
               <Notification variant="info">
                 <p>

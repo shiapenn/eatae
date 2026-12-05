@@ -2,8 +2,8 @@
 // Shows refund eligibility, tier-specific messaging, and retention nudge
 // ## Modification Guide
 // Refund eligibility comes only from the backend result (my_refund_eligibility, shared with
-// support); this dialog never computes it. Refunds are requested by email; cancelling stops
-// future renewals and never issues a refund.
+// support); this dialog never computes it. Refunds are requested by email; cancelling opens
+// the Stripe portal and never issues a refund.
 
 import { useState } from "react";
 import {

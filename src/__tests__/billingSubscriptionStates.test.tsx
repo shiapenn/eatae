@@ -301,7 +301,7 @@ describe("Billing plan card by subscription state", () => {
     );
     expect(mocks.openCustomerPortal).toHaveBeenCalledTimes(1);
     expect(mocks.checkSubscription).toHaveBeenCalled();
-    expect(sessionStorage.getItem("billing_portal_active")).toBeNull();
+    expect(sessionStorage.getItem("stripe_portal_active")).toBeNull();
   });
 
   it("after a portal return shows 'Updating your subscription…' and never a stale renewal", async () => {
@@ -309,7 +309,7 @@ describe("Billing plan card by subscription state", () => {
     mocks.subscription = STATES.renewing.row;
     mocks.stripeStatus = null;
     mocks.checkSubscription.mockImplementation(() => new Promise(() => undefined));
-    sessionStorage.setItem("billing_portal_active", JSON.stringify({ at: 1, intent: "cancel" }));
+    sessionStorage.setItem("stripe_portal_active", JSON.stringify({ at: 1, intent: "cancel" }));
     await render();
     const status = container.querySelector('[data-testid="plan-status"]')?.textContent ?? "";
     expect(status).toContain(en.billing.updating);

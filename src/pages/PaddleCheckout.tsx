@@ -119,7 +119,7 @@ export default function PaddleCheckout() {
   if (error) {
     return (
       <div className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6">
-        <div className="w-full max-w-md space-y-3">
+        <div className="w-full max-w-md">
           <Notification
             variant="error"
             title={t.messages.somethingWentWrong}
@@ -143,7 +143,6 @@ export default function PaddleCheckout() {
               </div>
             }
           />
-          <p className="text-xs text-center text-muted-foreground">{t.pricing?.merchantOfRecord}</p>
         </div>
       </div>
     );
@@ -151,10 +150,9 @@ export default function PaddleCheckout() {
 
   return (
     <div className="min-h-screen min-h-screen-dvh flex items-center justify-center p-6">
-      <div className="flex flex-col items-center gap-3 text-muted-foreground max-w-sm text-center">
+      <div className="flex flex-col items-center gap-3 text-muted-foreground">
         <Loader2 className="w-6 h-6 animate-spin" />
         <p className="text-sm">{t.common.loading}</p>
-        <p className="text-xs">{t.pricing?.merchantOfRecord}</p>
       </div>
     </div>
   );

@@ -180,8 +180,7 @@
     "refundPaidOn": "Paid on {date}",
     "refundedOn": "Refunded on {date}",
     "refundStatus": "Refunded, subscription ended",
-    "refundReceipt": "Receipt",
-    "merchantOfRecord": "Orders and tax invoices are processed by our Merchant of Record, Paddle.com."
+    "refundReceipt": "Receipt"
   },
   "auth": {
     "startCrafting": "Start Crafting.",
@@ -295,8 +294,7 @@
     "refundedStatus": "Refunded, access ended",
     "disputedStatus": "Disputed",
     "refundedAmount": "Refunded {refunded} of {paid}",
-    "refundedDate": "Refunded on {date}",
-    "merchantOfRecord": "Orders and tax invoices are processed by our Merchant of Record, Paddle.com."
+    "refundedDate": "Refunded on {date}"
   },
   "checkoutReturn": {
     "missingIdentifier": "Missing session or menu identifier to verify payment.",
@@ -335,8 +333,7 @@
     "viewFullMenu": "View full menu",
     "purchasedMenus": "Purchased Menus",
     "billingPurchases": "Billing & Purchases",
-    "subscriptionConfirmed": "Payment confirmed. Your subscription is active: full recipes and clean PDF exports are available within your weekly limits.",
-    "merchantOfRecord": "Orders and tax invoices are processed by our Merchant of Record, Paddle.com."
+    "subscriptionConfirmed": "Payment confirmed. Your subscription is active: full recipes and clean PDF exports are available within your weekly limits."
   },
   "retentionPolicy": {
     "heading": "Menu deletion and retention",
@@ -887,10 +884,7 @@
     "upgradeTo": "Upgrade to",
     "downgradeTo": "Downgrade to",
     "currentPlanTooltip": "Your current plan - manage billing in Account settings",
-    "upgradeDowngradeNote": "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then.",
-    "taxNotice": "Prices shown in USD, plus tax where applicable.",
-    "plusTaxShort": "plus tax where applicable",
-    "merchantOfRecord": "Orders and tax invoices are processed by our Merchant of Record, Paddle.com."
+    "upgradeDowngradeNote": "Upgrade anytime for instant access. Downgrades take effect at your next billing date, keep your current benefits until then."
   },
   "changePlan": {
     "title": "Change Plan",

@@ -1,5 +1,5 @@
 // Checkout Return Page
-// Reconciles checkout session completion and guides the user.
+// Reconciles Stripe Checkout session completion and guides the user.
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
@@ -40,7 +40,7 @@ type ReturnStatus =
   | "refunded"
   | "not_found"
   | "failed";
-/** Confirmation polling: every 2 s for up to 30 s. */
+/** Stripe confirmation polling: every 2 s for up to 30 s. */
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_ATTEMPTS = 15;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -180,12 +180,12 @@ export default function CheckoutReturn() {
             return;
           }
 
-          // Payment still pending confirmation
+          // Payment still pending according to provider
           if (attempt < maxAttempts) {
             clearPollTimer();
             pollTimerRef.current = setTimeout(runPoll, POLL_INTERVAL_MS);
           } else {
-            // Reached 30s timeout without final confirmation
+            // Reached 30s timeout without provider confirming payment
             setStatus("processing");
           }
         } catch (err) {
@@ -472,10 +472,6 @@ export default function CheckoutReturn() {
                 </div>
               </div>
             )}
-
-            <p className="text-xs text-muted-foreground mt-6 pt-4 border-t border-stone/10">
-              {copy.merchantOfRecord}
-            </p>
           </CardContent>
         </Card>
       </main>

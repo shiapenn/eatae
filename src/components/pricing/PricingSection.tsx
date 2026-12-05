@@ -162,12 +162,9 @@ export function PricingSection({
             </div>
 
             {/* Price uses the same text-4xl serif styling as the plan cards */}
-            <div className="flex flex-col items-center my-2">
-              <div className="flex items-baseline justify-center gap-1">
-                <span className="text-4xl font-serif text-charcoal">{menuPassPriceFormatted}</span>
-                <span className="text-stone text-sm">/{t.menuPassOffer.perMenu}</span>
-              </div>
-              <p className="text-xs text-stone mt-1">{t.pricing.plusTaxShort}</p>
+            <div className="flex items-baseline justify-center gap-1 my-2">
+              <span className="text-4xl font-serif text-charcoal">{menuPassPriceFormatted}</span>
+              <span className="text-stone text-sm">/{t.menuPassOffer.perMenu}</span>
             </div>
 
             {/* Benefit items in vertical list */}
@@ -411,13 +408,6 @@ export function PricingSection({
         {!compact && settings.subscriptionEnabled && (
           <p className="text-center text-sm text-muted-foreground mt-6 max-w-2xl mx-auto">
             {t.pricing.upgradeDowngradeNote}
-          </p>
-        )}
-
-        {/* Tax & Merchant of Record disclosure */}
-        {!compact && (
-          <p className="text-center text-xs text-muted-foreground mt-4 max-w-2xl mx-auto">
-            {t.pricing.taxNotice} {t.pricing.merchantOfRecord}
           </p>
         )}
 

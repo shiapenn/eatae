@@ -180,8 +180,7 @@
     "refundPaidOn": "付款日期：{date}",
     "refundedOn": "退款日期：{date}",
     "refundStatus": "已退款，订阅已终止",
-    "refundReceipt": "收据",
-    "merchantOfRecord": "订单结算与税务发票由我们的授权转售商及记录商户（Merchant of Record）Paddle.com 处理。"
+    "refundReceipt": "收据"
   },
   "auth": {
     "startCrafting": "开始创作。",
@@ -295,8 +294,7 @@
     "refundedStatus": "已退款，访问权限已终止",
     "disputedStatus": "争议中",
     "refundedAmount": "已退款 {refunded}（共 {paid}）",
-    "refundedDate": "退款日期：{date}",
-    "merchantOfRecord": "订单结算与税务发票由我们的授权转售商及记录商户（Merchant of Record）Paddle.com 处理。"
+    "refundedDate": "退款日期：{date}"
   },
   "checkoutReturn": {
     "missingIdentifier": "缺少支付会话或菜单标识，无法验证支付。",
@@ -335,8 +333,7 @@
     "viewFullMenu": "查看完整菜单与食谱",
     "purchasedMenus": "已购菜单",
     "billingPurchases": "账单与已购菜单",
-    "subscriptionConfirmed": "支付已确认。您的订阅已生效：在每周额度内可查看完整食谱并导出无水印 PDF。",
-    "merchantOfRecord": "订单结算与税务发票由我们的授权转售商及记录商户（Merchant of Record）Paddle.com 处理。"
+    "subscriptionConfirmed": "支付已确认。您的订阅已生效：在每周额度内可查看完整食谱并导出无水印 PDF。"
   },
   "retentionPolicy": {
     "heading": "菜单删除与保留期限",
@@ -887,10 +884,7 @@
     "upgradeTo": "升级到",
     "downgradeTo": "降级到",
     "currentPlanTooltip": "您的当前计划 - 在账户设置中管理账单",
-    "upgradeDowngradeNote": "随时升级即时获得访问权限。降级将在下一个账单日期生效，在此之前保留当前权益。",
-    "taxNotice": "所示价格均以美元计价，另加适用税费。",
-    "plusTaxShort": "另加适用税费",
-    "merchantOfRecord": "订单结算与税务发票由我们的授权转售商及记录商户（Merchant of Record）Paddle.com 处理。"
+    "upgradeDowngradeNote": "随时升级即时获得访问权限。降级将在下一个账单日期生效，在此之前保留当前权益。"
   },
   "changePlan": {
     "title": "更改计划",

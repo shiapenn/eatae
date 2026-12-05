@@ -79,7 +79,6 @@ export function CheckoutCard({
           </span>
           <span className="text-stone text-sm">/{isAnnual ? t.pricing.year : t.pricing.month}</span>
         </div>
-        <p className="text-xs text-stone mt-1">{t.pricing.plusTaxShort}</p>
         {isAnnual && (
           <p className="text-sm text-stone mt-1">
             ({money(monthlyEquivalent)}

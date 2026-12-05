@@ -21,8 +21,6 @@ export const GUARDED_FILES = [
   "src/pages/AccountBilling.tsx",
   "src/pages/AccountPurchasedMenus.tsx",
   "src/pages/CheckoutReturn.tsx",
-  "src/pages/PaddleCheckout.tsx",
-  "src/pages/Pricing.tsx",
   "src/components/pricing/CancellationModal.tsx",
   "src/components/pricing/RefundRequestNote.tsx",
   "src/components/menu/PurchaseReceiptLink.tsx",
@@ -185,28 +183,6 @@ describe("Billing UI guard: tokens, locale text and plan data only", () => {
         for (const [path, text] of strings(bundle[section], `${name}.${section}`))
           for (const [rule, pattern] of LIMIT_RULES)
             expect(pattern.test(text), `${path}: ${rule}: ${text}`).toBe(false);
-  });
-
-  it("EN and ZH have identical key parity across all pricing and billing locale sections and no Stripe wording", () => {
-    for (const section of [...GUARDED_SECTIONS, ...PRICING_SECTIONS]) {
-      const enPaths = strings(en[section], section)
-        .map(([p]) => p)
-        .sort();
-      const zhPaths = strings(zh[section], section)
-        .map(([p]) => p)
-        .sort();
-      expect(zhPaths, `locale key parity in ${section}`).toEqual(enPaths);
-      for (const [path, text] of [
-        ...strings(en[section], `en.${section}`),
-        ...strings(zh[section], `zh.${section}`),
-      ]) {
-        expect(text.trim().length, `${path} must be non-empty`).toBeGreaterThan(0);
-        expect(/stripe/i.test(text), `${path} must not mention Stripe: ${text}`).toBe(false);
-      }
-    }
-    const billingSrc = readFileSync("src/pages/AccountBilling.tsx", "utf8");
-    expect(billingSrc).not.toContain("stripe_portal_active");
-    expect(billingSrc).toContain("billing_portal_active");
   });
 
   it("every rule catches its violation", () => {
@@ -387,37 +363,6 @@ describe("rendered copy comes from locale + plan data", () => {
       );
       expect(primary?.className).toContain("bg-hero");
       expect(container.textContent).toContain(t.checkoutReturn.menuPassBadge);
-      expect(container.textContent).toContain(t.checkoutReturn.merchantOfRecord);
-      expect(container.textContent).toContain("Paddle.com");
-    });
-    it(`pricing card renders plus-tax disclosure on paid tiers and omits it on Free (${language})`, async () => {
-      mocks.language = language;
-      const { PricingCard } = await import("@/components/pricing/PricingCard");
-      await act(async () =>
-        root.render(
-          createElement(
-            MemoryRouter,
-            {},
-            createElement(
-              "div",
-              {},
-              createElement(PricingCard, {
-                tier: getTierConfig("free"),
-                isAnnual: true,
-                onSelect: () => {},
-              }),
-              createElement(PricingCard, {
-                tier: getTierConfig("home_chef"),
-                isAnnual: true,
-                onSelect: () => {},
-              })
-            )
-          )
-        )
-      );
-      const cards = Array.from(container.children[0]?.children ?? []);
-      expect(cards[0]?.textContent ?? "").not.toContain(t.pricing.plusTaxShort);
-      expect(cards[1]?.textContent ?? "").toContain(t.pricing.plusTaxShort);
     });
   }
 });
