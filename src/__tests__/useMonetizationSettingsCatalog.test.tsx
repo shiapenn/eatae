@@ -65,7 +65,7 @@ describe("useMonetizationSettings (P3-WP02a3 get_public_catalog primary + app_se
       p_currency: "USD",
       p_livemode: PADDLE_LIVEMODE,
     });
-    expect(PADDLE_LIVEMODE).toBe(true);
+    expect(PADDLE_LIVEMODE).toBe(false);
     expect(latest!.menuPassPriceCents).toBe(699);
     expect(latest!.menuPassCurrency).toBe("USD");
 

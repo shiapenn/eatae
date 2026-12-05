@@ -12,13 +12,16 @@
 
 export type PaddleClientEnvironment = "sandbox" | "production";
 
-/** Single environment switch for Paddle client config and public catalog livemode. */
-export const PADDLE_CLIENT_ENV: PaddleClientEnvironment = "production";
+/** Single environment switch for Paddle client config and public catalog livemode. Keep "sandbox" until go-live. */
+export const PADDLE_CLIENT_ENV: PaddleClientEnvironment = "sandbox";
 
 export const PADDLE_SANDBOX_CLIENT_TOKEN = "test_d521f0a5f8d0fb520e4eab17465";
 
-/** Public Paddle Live client-side token (safe to commit). */
-export const PADDLE_LIVE_CLIENT_TOKEN = "live_9d0e3faef99297d6f398ff330b5";
+/**
+ * PLACEHOLDER (P3-WP05 Step 6): Replace with the owner's real public Paddle Live client-side token
+ * before flipping `PADDLE_CLIENT_ENV` to `"production"`.
+ */
+export const PADDLE_LIVE_CLIENT_TOKEN = "REPLACE_WITH_PADDLE_LIVE_CLIENT_TOKEN";
 
 export interface PaddleClientConfig {
   environment: PaddleClientEnvironment;
@@ -41,16 +44,6 @@ export function resolvePaddleClientConfig(
   if (livemode && token.includes("REPLACE_WITH_")) {
     throw new Error(
       "PADDLE_LIVE_CLIENT_TOKEN placeholder must be replaced with the real public Paddle Live client token before enabling production."
-    );
-  }
-  if (livemode && !token.startsWith("live_")) {
-    throw new Error(
-      `Paddle client token disagrees with environment 'production': expected 'live_' prefix.`
-    );
-  }
-  if (!livemode && !token.startsWith("test_")) {
-    throw new Error(
-      `Paddle client token disagrees with environment 'sandbox': expected 'test_' prefix.`
     );
   }
   return { environment, livemode, token };
