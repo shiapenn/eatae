@@ -45,9 +45,10 @@ import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 export const PORTAL_RETURN_KEY = "stripe_portal_active";
 export const PORTAL_SYNC_TIMEOUT_MS = 30000;
 const PORTAL_SYNC_INTERVAL_MS = 2500;
+const PAYMENT_METHOD_POLL_INTERVAL_MS = 3000;
 /** Weekly usage share (percent) at which the "approaching limits" notice appears. */
 const USAGE_WARNING_PERCENT = 80;
-type PortalIntent = "cancel" | "update" | "manage";
+type PortalIntent = "cancel" | "update" | "manage" | "payment_method";
 function markPortal(intent: PortalIntent) {
   sessionStorage.setItem(PORTAL_RETURN_KEY, JSON.stringify({ at: Date.now(), intent }));
 }
@@ -87,20 +88,8 @@ export default function AccountBilling() {
   } = useStripeSubscription(user);
   const [syncing, setSyncing] = useState(false);
   const { t, language } = useLanguage();
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("payment_method_updated") === "1") {
-      toast.success(t.billing.paymentMethodUpdated);
-      params.delete("payment_method_updated");
-      const nextSearch = params.toString();
-      window.history.replaceState(
-        {},
-        "",
-        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
-      );
-      void checkSubscription();
-    }
-  }, [checkSubscription, t.billing.paymentMethodUpdated]);
+  const paymentMethodUpdatedToastRef = useRef(t.billing.paymentMethodUpdated);
+  paymentMethodUpdatedToastRef.current = t.billing.paymentMethodUpdated;
   const {
     refunds,
     loading: refundsLoading,
@@ -162,6 +151,8 @@ export default function AccountBilling() {
     const runPortalPoll = (intent: PortalIntent) => {
       clearPollTimer();
       const started = Date.now();
+      const intervalMs =
+        intent === "payment_method" ? PAYMENT_METHOD_POLL_INTERVAL_MS : PORTAL_SYNC_INTERVAL_MS;
       setSyncing(true);
       const poll = async () => {
         if (!active) return;
@@ -174,15 +165,29 @@ export default function AccountBilling() {
         if (!active) return;
         const settled =
           status !== null &&
-          (intent !== "cancel" ||
-            status.state === "cancel_scheduled" ||
-            status.state === "ended" ||
-            !status.subscribed);
-        if (settled || Date.now() - started >= PORTAL_SYNC_TIMEOUT_MS) {
+          (intent === "payment_method"
+            ? status.state !== "past_due" && status.status !== "past_due"
+            : intent !== "cancel" ||
+              status.state === "cancel_scheduled" ||
+              status.state === "ended" ||
+              !status.subscribed);
+        if (settled) {
+          if (intent === "payment_method") {
+            try {
+              await refreshRef.current();
+            } catch {
+              // Usage refresh is best-effort once subscription status settles.
+            }
+          }
+          if (!active) return;
           setSyncing(false);
           return;
         }
-        pollTimerRef.current = setTimeout(poll, PORTAL_SYNC_INTERVAL_MS);
+        if (Date.now() - started >= PORTAL_SYNC_TIMEOUT_MS) {
+          setSyncing(false);
+          return;
+        }
+        pollTimerRef.current = setTimeout(poll, intervalMs);
       };
       void poll();
     };
@@ -190,8 +195,20 @@ export default function AccountBilling() {
 
     const intent = readPortalIntent(sessionStorage.getItem(PORTAL_RETURN_KEY));
     const params = new URLSearchParams(window.location.search);
+    const hasPaymentMethodUpdated = params.get("payment_method_updated") === "1";
     const hasSuccess = params.get("success") === "true";
-    if (intent || hasSuccess) {
+    if (hasPaymentMethodUpdated) {
+      sessionStorage.removeItem(PORTAL_RETURN_KEY);
+      toast.success(paymentMethodUpdatedToastRef.current);
+      params.delete("payment_method_updated");
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`
+      );
+      runPortalPoll("payment_method");
+    } else if (intent || hasSuccess) {
       sessionStorage.removeItem(PORTAL_RETURN_KEY);
       if (hasSuccess) navigate("/account/billing", { replace: true });
       runPortalPoll(intent ?? "manage");
