@@ -2,7 +2,7 @@
 // Reconciles Stripe Checkout session completion and guides the user.
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useSearchParams, useNavigate, Link } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
@@ -13,7 +13,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { readServiceFailure, clientReference } from "@/lib/serviceErrors";
-import { readPurchaseType, successSecondaryTarget, type PurchaseType } from "@/lib/checkoutReturn";
+import {
+  readMenuId,
+  readPurchaseType,
+  successSecondaryTarget,
+  type PurchaseType,
+} from "@/lib/checkoutReturn";
 import { fillCopy } from "@/lib/localeFormat";
 import {
   CheckCircle2,
@@ -41,21 +46,23 @@ const MAX_POLL_ATTEMPTS = 15;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function CheckoutReturn() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const copy = t.checkoutReturn;
 
   const paymentId = searchParams.get("payment_id");
   const sessionId = searchParams.get("session_id");
-  const menuId = searchParams.get("menu_id");
+  const queryMenuId = searchParams.get("menu_id");
 
   const [status, setStatus] = useState<ReturnStatus>("confirming");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [pollAttempt, setPollAttempt] = useState(0);
   const [purchaseType, setPurchaseType] = useState<PurchaseType | null>(null);
+  const [resolvedMenuId, setResolvedMenuId] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const menuId = queryMenuId || resolvedMenuId;
 
   const activeRef = useRef(true);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,7 +81,7 @@ export default function CheckoutReturn() {
         setStatus("not_found");
         return;
       }
-      if (!validPaymentId && !sessionId && !menuId) {
+      if (!validPaymentId && !sessionId && !queryMenuId) {
         setStatus("failed");
         setReferenceId(clientReference());
         setErrorMessage(copy.missingIdentifier);
@@ -142,6 +149,11 @@ export default function CheckoutReturn() {
             return;
           }
 
+          const serverMenuId = readMenuId(data);
+          if (serverMenuId) {
+            setResolvedMenuId(serverMenuId);
+          }
+
           if (data?.unlocked || data?.status === "paid") {
             setPurchaseType(readPurchaseType(data));
             setStatus("unlocked");
@@ -194,7 +206,7 @@ export default function CheckoutReturn() {
 
       void runPoll();
     },
-    [paymentId, sessionId, menuId, copy, t.billing.errors.rate_limit_exceeded]
+    [paymentId, sessionId, queryMenuId, copy, t.billing.errors.rate_limit_exceeded]
   );
 
   useEffect(() => {
@@ -288,30 +300,24 @@ export default function CheckoutReturn() {
 
                 <div className="w-full flex flex-col sm:flex-row gap-3 mt-4">
                   {purchaseType === "subscription" ? (
-                    <Button
-                      variant="hero"
-                      className="flex-1 gap-2"
-                      onClick={() => navigate("/menu")}
-                    >
-                      {copy.viewMenus}
-                      <ArrowRight className="w-4 h-4" />
+                    <Button variant="hero" className="flex-1 gap-2" asChild>
+                      <Link to="/menu">
+                        {copy.viewMenus}
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
                     </Button>
                   ) : menuId ? (
-                    <Button
-                      variant="hero"
-                      className="flex-1 gap-2"
-                      onClick={() => navigate(`/menu/${menuId}`)}
-                    >
-                      {copy.viewFullMenu}
-                      <ArrowRight className="w-4 h-4" />
+                    <Button variant="hero" className="flex-1 gap-2" asChild>
+                      <Link to={`/menu/${menuId}`}>
+                        {copy.viewFullMenu}
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
                     </Button>
                   ) : (
-                    <Button
-                      variant="hero"
-                      className="flex-1"
-                      onClick={() => navigate(successSecondaryTarget(purchaseType).route)}
-                    >
-                      {copy.viewMyPurchases}
+                    <Button variant="hero" className="flex-1" asChild>
+                      <Link to={successSecondaryTarget(purchaseType).route}>
+                        {copy.viewMyPurchases}
+                      </Link>
                     </Button>
                   )}
                   <Button variant="outline" className="flex-1" asChild>
@@ -347,12 +353,8 @@ export default function CheckoutReturn() {
                     <Link to="/account/billing">{copy.billingPurchases}</Link>
                   </Button>
                   {menuId && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => navigate(`/menu/${menuId}`)}
-                    >
-                      {copy.returnToMenu}
+                    <Button variant="outline" className="w-full" asChild>
+                      <Link to={`/menu/${menuId}`}>{copy.returnToMenu}</Link>
                     </Button>
                   )}
                   <div className="pt-2">
@@ -387,12 +389,8 @@ export default function CheckoutReturn() {
 
                 <div className="w-full flex flex-col gap-2 mt-4">
                   {menuId && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => navigate(`/menu/${menuId}`)}
-                    >
-                      {copy.backToMenu}
+                    <Button variant="outline" className="w-full" asChild>
+                      <Link to={`/menu/${menuId}`}>{copy.backToMenu}</Link>
                     </Button>
                   )}
                   <div className="pt-2">
@@ -458,12 +456,8 @@ export default function CheckoutReturn() {
                     {copy.retryVerification}
                   </Button>
                   {menuId && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => navigate(`/menu/${menuId}`)}
-                    >
-                      {copy.backToMenu}
+                    <Button variant="outline" className="w-full" asChild>
+                      <Link to={`/menu/${menuId}`}>{copy.backToMenu}</Link>
                     </Button>
                   )}
                   <div className="pt-2">
