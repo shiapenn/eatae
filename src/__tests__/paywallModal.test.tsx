@@ -3,6 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { PaywallModal } from "@/components/pricing/PaywallModal";
+import { billingErrorMessage } from "@/lib/billingError";
+import enRaw from "@/i18n/locales/en.json";
 
 vi.mock("@/i18n/LanguageContext", async () => {
   const en = (await import("@/i18n/locales/en.json")).default;
@@ -305,6 +307,138 @@ describe("PaywallModal", () => {
       const text = document.body.textContent || "";
       expect(text).toContain("Weekly PDF Limit Reached");
       expect(text).toContain("Got it!");
+    });
+  });
+
+  describe("Task W: Single-flight guard, disabled state, and loading indicator", () => {
+    it("disables both buttons, shows loading indicator on Buy Menu Pass, blocks duplicate/concurrent clicks, and resets when settled", async () => {
+      let resolvePurchase!: () => void;
+      const onPurchase = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolvePurchase = resolve;
+          })
+      );
+      const onUpgrade = vi.fn(async () => undefined);
+
+      await act(async () =>
+        root.render(
+          createElement(PaywallModal, {
+            open: true,
+            onOpenChange: vi.fn(),
+            triggerId: "pdf_export",
+            menuId: "menu-task-w",
+            onPurchaseMenuPass: onPurchase,
+            onUpgradeSubscription: onUpgrade,
+            previewOverrides: { menuPassEnabled: true, subscriptionEnabled: true },
+          })
+        )
+      );
+
+      const getButtons = () => Array.from(document.querySelectorAll("button"));
+      const buyPassBtn = getButtons().find((b) => b.textContent?.includes("Buy Menu Pass"));
+      const upgradeBtn = getButtons().find((b) => b.textContent?.includes("Upgrade to Home Chef"));
+      expect(buyPassBtn).toBeDefined();
+      expect(upgradeBtn).toBeDefined();
+
+      // First click starts in-flight request
+      await act(async () => {
+        buyPassBtn!.click();
+      });
+
+      expect(onPurchase).toHaveBeenCalledTimes(1);
+      expect(buyPassBtn!.disabled).toBe(true);
+      expect(upgradeBtn!.disabled).toBe(true);
+      expect(buyPassBtn!.getAttribute("data-loading")).toBe("true");
+      expect(buyPassBtn!.getAttribute("aria-busy")).toBe("true");
+      expect(buyPassBtn!.querySelector(".animate-spin")).toBeTruthy();
+
+      // Rapid duplicate click and concurrent upgrade click are both ignored
+      await act(async () => {
+        buyPassBtn!.click();
+        upgradeBtn!.click();
+      });
+      expect(onPurchase).toHaveBeenCalledTimes(1);
+      expect(onUpgrade).toHaveBeenCalledTimes(0);
+
+      // Once settled (e.g. after error toast), both buttons re-enable and spinner clears
+      await act(async () => {
+        resolvePurchase();
+        await Promise.resolve();
+      });
+
+      expect(buyPassBtn!.disabled).toBe(false);
+      expect(upgradeBtn!.disabled).toBe(false);
+      expect(buyPassBtn!.getAttribute("data-loading")).toBeNull();
+      expect(buyPassBtn!.getAttribute("aria-busy")).toBeNull();
+    });
+
+    it("disables both buttons, shows loading indicator on Upgrade, and blocks concurrent Buy Menu Pass clicks", async () => {
+      let resolveUpgrade!: () => void;
+      const onPurchase = vi.fn(async () => undefined);
+      const onUpgrade = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveUpgrade = resolve;
+          })
+      );
+
+      await act(async () =>
+        root.render(
+          createElement(PaywallModal, {
+            open: true,
+            onOpenChange: vi.fn(),
+            triggerId: "pdf_export",
+            menuId: "menu-task-w-2",
+            onPurchaseMenuPass: onPurchase,
+            onUpgradeSubscription: onUpgrade,
+            previewOverrides: { menuPassEnabled: true, subscriptionEnabled: true },
+          })
+        )
+      );
+
+      const getButtons = () => Array.from(document.querySelectorAll("button"));
+      const buyPassBtn = getButtons().find((b) => b.textContent?.includes("Buy Menu Pass"));
+      const upgradeBtn = getButtons().find((b) => b.textContent?.includes("Upgrade to Home Chef"));
+      expect(buyPassBtn).toBeDefined();
+      expect(upgradeBtn).toBeDefined();
+
+      await act(async () => {
+        upgradeBtn!.click();
+      });
+
+      expect(onUpgrade).toHaveBeenCalledTimes(1);
+      expect(upgradeBtn!.disabled).toBe(true);
+      expect(buyPassBtn!.disabled).toBe(true);
+      expect(upgradeBtn!.getAttribute("data-loading")).toBe("true");
+      expect(upgradeBtn!.getAttribute("aria-busy")).toBe("true");
+      expect(upgradeBtn!.querySelector(".animate-spin")).toBeTruthy();
+
+      await act(async () => {
+        upgradeBtn!.click();
+        buyPassBtn!.click();
+      });
+      expect(onUpgrade).toHaveBeenCalledTimes(1);
+      expect(onPurchase).toHaveBeenCalledTimes(0);
+
+      await act(async () => {
+        resolveUpgrade();
+        await Promise.resolve();
+      });
+
+      expect(upgradeBtn!.disabled).toBe(false);
+      expect(buyPassBtn!.disabled).toBe(false);
+      expect(upgradeBtn!.getAttribute("data-loading")).toBeNull();
+    });
+
+    it("preserves support reference in error toast message from create-checkout failures", async () => {
+      const msg = await billingErrorMessage(
+        null,
+        { code: "checkout_provider_error", reference: "REF-12345678" },
+        enRaw.billing.errors,
+        enRaw.checkoutReturn.reference
+      );
+      expect(msg).toContain("REF-12345678");
     });
   });
 });
