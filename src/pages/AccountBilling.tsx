@@ -42,7 +42,7 @@ import { AccountLayout, AccountSection, AccountHeading } from "@/components/acco
 import { resolveEffectiveSubscription } from "@/lib/effectiveSubscription";
 
 /** Portal return marker: which flow was opened, so the refetch knows what to wait for. */
-export const PORTAL_RETURN_KEY = "stripe_portal_active";
+export const PORTAL_RETURN_KEY = "billing_portal_active";
 export const PORTAL_SYNC_TIMEOUT_MS = 30000;
 const PORTAL_SYNC_INTERVAL_MS = 2500;
 const PAYMENT_METHOD_POLL_INTERVAL_MS = 3000;
@@ -727,6 +727,10 @@ export default function AccountBilling() {
             )
           )}
         </div>
+
+        <p data-testid="billing-mor-disclosure" className="text-xs text-muted-foreground mt-6">
+          {t.billing.merchantOfRecord}
+        </p>
 
         {/* Change Plan Modal */}
         <ChangePlanModal

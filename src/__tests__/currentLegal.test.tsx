@@ -11,33 +11,47 @@ import { validateBilingual, editorNotes } from "../../scripts/legal/source";
 const META_LINE =
   /^\s*(?:\*\*|__)?\s*(?:Last\s+Updated|Effective\s+Date|Owner|最后更新(?:日期)?|更新日期|生效日期|所有者)\s*(?:\*\*|__)?\s*[:：]/im;
 
+const UPDATED_DOCS = ["terms", "privacy", "cookies", "refund"] as const;
+
 describe("legal version contracts", () => {
-  it("has exactly one released version, October 31, 2026, per document and language", () => {
+  it("retains 2026-10-31 and resolves 2026-12-07 as latest on updated documents while keeping ai-disclaimer at 2026-10-31", () => {
     for (const doc of legalTypes) {
-      expect(readdirSync(`src/content/legal/versions/${doc}`).sort()).toEqual([
-        "2026-10-31.en.json",
-        "2026-10-31.zh.json",
-      ]);
+      const isUpdated = (UPDATED_DOCS as readonly string[]).includes(doc);
+      const expectedFiles = isUpdated
+        ? ["2026-10-31.en.json", "2026-10-31.zh.json", "2026-12-07.en.json", "2026-12-07.zh.json"]
+        : ["2026-10-31.en.json", "2026-10-31.zh.json"];
+      const expectedIds = isUpdated ? ["2026-12-07", "2026-10-31"] : ["2026-10-31"];
+
+      expect(readdirSync(`src/content/legal/versions/${doc}`).sort()).toEqual(expectedFiles);
       for (const lang of ["en", "zh"] as const) {
-        expect(legalVersions[doc][lang].map((v) => v.id)).toEqual(["2026-10-31"]);
+        expect(legalVersions[doc][lang].map((v) => v.id)).toEqual(expectedIds);
         expect(legalContent[doc][lang]).toBe(legalVersions[doc][lang][0]);
-        expect(Object.keys(legalContent[doc][lang].content).sort()).toEqual(["markdown", "title"]);
+        for (const version of legalVersions[doc][lang]) {
+          expect(Object.keys(version.content).sort()).toEqual(["markdown", "title"]);
+        }
+        if (isUpdated) {
+          const latestMd = legalContent[doc][lang].content.markdown;
+          expect(latestMd).toContain("Paddle.com");
+          expect(latestMd).not.toMatch(/stripe/i);
+        }
       }
     }
   });
 
   for (const doc of legalTypes)
     for (const lang of ["en", "zh"] as const)
-      it(`${doc} ${lang} body omits the title heading and metadata lines`, () => {
-        const { title, markdown } = legalContent[doc][lang].content;
-        expect(title.trim()).not.toBe("");
-        const headings = [...markdown.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) =>
-          m[1].replace(/\*/g, "").trim()
-        );
-        expect(headings).not.toContain(title);
-        expect(markdown).not.toMatch(/^#\s/m);
-        expect(markdown).not.toMatch(META_LINE);
-        expect(markdown.trimStart().startsWith("## 1.")).toBe(true);
+      it(`${doc} ${lang} bodies across all retained and current versions omit title headings and metadata lines`, () => {
+        for (const version of legalVersions[doc][lang]) {
+          const { title, markdown } = version.content;
+          expect(title.trim()).not.toBe("");
+          const headings = [...markdown.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) =>
+            m[1].replace(/\*/g, "").trim()
+          );
+          expect(headings).not.toContain(title);
+          expect(markdown).not.toMatch(/^#\s/m);
+          expect(markdown).not.toMatch(META_LINE);
+          expect(markdown.trimStart().startsWith("## 1.")).toBe(true);
+        }
       });
 
   it("metadata detector catches English and Chinese header lines", () => {
@@ -54,13 +68,16 @@ describe("legal version contracts", () => {
   });
 
   for (const doc of legalTypes)
-    it(`${doc} keeps matching numbered sections and exact list counts`, () => {
-      expect(() =>
-        validateBilingual(
-          legalContent[doc].en.content.markdown,
-          legalContent[doc].zh.content.markdown
-        )
-      ).not.toThrow();
+    it(`${doc} keeps matching numbered sections and exact list counts across all versions`, () => {
+      const enVersions = legalVersions[doc].en;
+      const zhVersions = legalVersions[doc].zh;
+      expect(enVersions.length).toBe(zhVersions.length);
+      for (let i = 0; i < enVersions.length; i++) {
+        expect(enVersions[i].id).toBe(zhVersions[i].id);
+        expect(() =>
+          validateBilingual(enVersions[i].content.markdown, zhVersions[i].content.markdown)
+        ).not.toThrow();
+      }
     });
 
   it("parity validation rejects numbering, list mismatch and editor notes", () => {

@@ -207,6 +207,9 @@ export default function AccountPurchasedMenus() {
               )}
             </AccountSection>
           )}
+          <p data-testid="purchases-mor-disclosure" className="text-xs text-muted-foreground">
+            {copy.merchantOfRecord}
+          </p>
         </div>
       </PageDataBoundary>
     </AccountLayout>
