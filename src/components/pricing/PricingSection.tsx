@@ -257,7 +257,11 @@ export function PricingSection({
         {/* Subscription paused banner */}
         {!settings.subscriptionEnabled && (
           <div className="max-w-2xl mx-auto mb-6">
-            <Notification variant="info">{t.menuPassOffer.subscriptionsClosed}</Notification>
+            <Notification variant="info">
+              {settings.menuPassEnabled
+                ? t.menuPassOffer.subscriptionsClosed
+                : t.menuPassOffer.allOffersClosed}
+            </Notification>
           </div>
         )}
 

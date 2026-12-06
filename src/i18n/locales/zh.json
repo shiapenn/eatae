@@ -1199,7 +1199,8 @@
     "benefitPermanent": "永久访问，无重复订阅扣费",
     "unlockSaved": "在已存菜单中解锁",
     "createFirst": "生成菜单并体验",
-    "subscriptionsClosed": "会员订阅暂停接受新注册。免费功能与单份菜单通行证（À la Carte）正常提供服务。"
+    "subscriptionsClosed": "会员订阅暂停接受新注册。免费功能与单份菜单通行证（À la Carte）正常提供服务。",
+    "allOffersClosed": "会员订阅与单份菜单通行证（À la Carte）暂停接受新购买。免费功能正常提供服务。"
   },
   "accountActions": {
     "changePlan": "更改计划",

@@ -1199,7 +1199,8 @@
     "benefitPermanent": "Permanent access, no recurring fee",
     "unlockSaved": "Unlock on saved menus",
     "createFirst": "Create a menu first",
-    "subscriptionsClosed": "New subscriptions are temporarily closed. Free features and À la Carte menu unlocks remain fully active."
+    "subscriptionsClosed": "New subscriptions are temporarily closed. Free features and À la Carte menu unlocks remain fully active.",
+    "allOffersClosed": "New subscriptions and À la Carte menu unlocks are temporarily paused. Free features remain fully active."
   },
   "accountActions": {
     "changePlan": "Change plan",
