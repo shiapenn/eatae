@@ -33,13 +33,13 @@ export function MenuDishList({
       {dishes.map((dish, index) => (
         <article
           key={index}
-          className="group relative"
+          className="group flex flex-col sm:flex-row sm:items-start sm:gap-6 md:gap-8"
           onMouseEnter={() => setHoveredDish(index)}
           onMouseLeave={() => setHoveredDish(null)}
         >
           <div
             className={cn(
-              "absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-caption hidden sm:block",
+              "text-caption tabular-nums leading-none mb-1 sm:mb-0 text-sm sm:text-5xl md:text-6xl sm:w-16 md:w-20 sm:shrink-0",
               fontClass
             )}
           >
@@ -47,10 +47,6 @@ export function MenuDishList({
           </div>
 
           <div className={MENU_VIEW.dishBody}>
-            <span className={cn("text-caption text-sm mb-1 block sm:hidden", fontClass)}>
-              {String(index + 1).padStart(2, "0")}
-            </span>
-
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-2 sm:mb-3 gap-1 sm:gap-4">
               <div className="flex-1 min-w-0">
                 <h2
