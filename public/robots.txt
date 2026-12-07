@@ -26,4 +26,4 @@ Disallow: /menu/
 Disallow: /account
 Disallow: /admin
 
-Sitemap: https://eatae.xyz/sitemap.xml
+Sitemap: https://eatae.xyz/sitemap.xml?v=1
