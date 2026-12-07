@@ -43,7 +43,9 @@ export interface PaymentHealthCheckDeps {
   checkOverdueActiveSubscriptions: (periodEndedBeforeIso: string) => Promise<HealthCheckRawResult>;
 }
 
+export const FAILED_OR_DEAD_EVENTS_WINDOW_HOURS = 26;
 export const STUCK_PENDING_PAYMENT_MIN_AGE_MINUTES = 180;
+export const STUCK_PENDING_PAYMENT_LOOKBACK_HOURS = 29;
 const MAX_SAMPLES = 5;
 const MAX_ERROR_LENGTH = 160;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -100,9 +102,14 @@ export async function handlePaymentHealthCheck(
   const now = deps.now ? deps.now() : new Date();
   const nowMs = now.getTime();
 
-  const threeHoursAgoIso = new Date(nowMs - 3 * 60 * 60 * 1000).toISOString();
+  const failedEventsSinceIso = new Date(
+    nowMs - FAILED_OR_DEAD_EVENTS_WINDOW_HOURS * 60 * 60 * 1000
+  ).toISOString();
   const stuckPendingMinAgeIso = new Date(
     nowMs - STUCK_PENDING_PAYMENT_MIN_AGE_MINUTES * 60 * 1000
+  ).toISOString();
+  const stuckPendingLookbackIso = new Date(
+    nowMs - STUCK_PENDING_PAYMENT_LOOKBACK_HOURS * 60 * 60 * 1000
   ).toISOString();
   const twentyFourHoursAgoIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
   const oneHourAgoIso = new Date(nowMs - 60 * 60 * 1000).toISOString();
@@ -113,8 +120,8 @@ export async function handlePaymentHealthCheck(
     failedScheduledChangesRaw,
     overdueActiveSubscriptionsRaw,
   ] = await Promise.all([
-    deps.checkFailedOrDeadEvents(threeHoursAgoIso),
-    deps.checkStuckPendingPayments(stuckPendingMinAgeIso, twentyFourHoursAgoIso),
+    deps.checkFailedOrDeadEvents(failedEventsSinceIso),
+    deps.checkStuckPendingPayments(stuckPendingMinAgeIso, stuckPendingLookbackIso),
     deps.checkFailedScheduledChanges(oneHourAgoIso),
     deps.checkOverdueActiveSubscriptions(twentyFourHoursAgoIso),
   ]);

@@ -2,10 +2,10 @@ name: Ops Health & Key Expiry Check
 
 on:
   schedule:
-    # Hourly payment health check (minute 42 avoids :00 expiry, */5 retry, :17 reconcile)
-    - cron: "42 * * * *"
-    # Daily live API key expiry check
-    - cron: "23 8 * * *"
+    # Daily payment health check (01:42 UTC; minute 42 avoids :00 expiry, */5 retry, :17 reconcile)
+    - cron: "42 1 * * *"
+    # Weekly live API key expiry check (Mondays 08:23 UTC)
+    - cron: "23 8 * * 1"
   workflow_dispatch:
     inputs:
       simulate_failure:
@@ -19,10 +19,10 @@ permissions:
 
 jobs:
   payment-health-check:
-    name: Payment health check (hourly)
+    name: Payment health check (daily)
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && github.event.schedule == '42 * * * *')
+      (github.event_name == 'schedule' && github.event.schedule == '42 1 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -72,10 +72,10 @@ jobs:
           fi
 
   paddle-key-expiry-check:
-    name: Paddle live key expiry check (daily)
+    name: Paddle live key expiry check (weekly)
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && github.event.schedule == '23 8 * * *')
+      (github.event_name == 'schedule' && github.event.schedule == '23 8 * * 1')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
