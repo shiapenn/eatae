@@ -117,6 +117,13 @@ export default function MenuLibrary() {
 
   const formatCreatedAt = (dateStr: string) => formatDate(dateStr, language, "datetime") ?? "";
 
+  const handleCreateNew = () => {
+    navigate("/", { state: { startInput: true } });
+  };
+
+  const isEmpty =
+    !gate.pending && !gate.sharedFailure && !gate.unavailable("menus") && menus.length === 0;
+
   // Auth is hydrated synchronously by useAuth — no full-screen gate needed.
   // Inline spinner for the data fetch only, rendered inside the page shell below.
 
@@ -125,13 +132,13 @@ export default function MenuLibrary() {
       <Seo meta={ROUTE_SEO.library} />
       <AppHeader
         user={user}
-        onCreateNew={() => navigate("/", { state: { startInput: true } })}
+        onCreateNew={handleCreateNew}
         showCreateButton={false}
         showAuthButtons={false}
       />
 
-      <div className="flex-1 pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto">
+      <div className="flex-1 flex flex-col pt-20 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6">
+        <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col">
           <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
             <div className="min-w-0">
               <h1 className="text-2xl sm:text-3xl font-serif text-charcoal mb-1 sm:mb-2">
@@ -139,16 +146,18 @@ export default function MenuLibrary() {
               </h1>
               <p className="text-stone text-xs sm:text-sm">{t.library.subtitle}</p>
             </div>
-            <Button
-              variant="hero"
-              size="sm"
-              onClick={() => navigate("/", { state: { startInput: true } })}
-              className="gap-1.5 sm:gap-2 flex-shrink-0 h-9 sm:h-10 px-3 sm:px-4"
-            >
-              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">{t.library.createNew}</span>
-              <span className="sm:hidden">{t.library.createNewMobile}</span>
-            </Button>
+            {!isEmpty && (
+              <Button
+                variant="hero"
+                size="sm"
+                onClick={handleCreateNew}
+                className="gap-1.5 sm:gap-2 flex-shrink-0 h-9 sm:h-10 px-3 sm:px-4"
+              >
+                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">{t.library.createNew}</span>
+                <span className="sm:hidden">{t.library.createNewMobile}</span>
+              </Button>
+            )}
           </div>
 
           <PageDataBoundary
@@ -167,22 +176,28 @@ export default function MenuLibrary() {
             {gate.unavailable("menus") ? (
               <PageCardError onRetry={retryPage} />
             ) : menus.length === 0 ? (
-              <EmptyState
-                icon={ChefHat}
-                title={t.library.emptyTitle}
-                action={
-                  <Button
-                    variant="hero"
-                    size="sm"
-                    onClick={() => navigate("/", { state: { startInput: true } })}
-                  >
-                    <Plus />
-                    {t.library.createFirst}
-                  </Button>
-                }
-              >
-                {t.library.emptyDescription}
-              </EmptyState>
+              <div className="flex-1 flex flex-col items-center">
+                <div aria-hidden className="flex-1 min-h-6" />
+                <EmptyState
+                  align="center"
+                  icon={ChefHat}
+                  title={t.library.emptyTitle}
+                  action={
+                    <Button
+                      variant="hero"
+                      size="sm"
+                      onClick={handleCreateNew}
+                      className="gap-1.5 sm:gap-2 h-9 sm:h-10 px-4"
+                    >
+                      <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      {t.library.createFirst}
+                    </Button>
+                  }
+                >
+                  {t.library.emptyDescription}
+                </EmptyState>
+                <div aria-hidden className="flex-1 sm:flex-[3] lg:flex-[4]" />
+              </div>
             ) : (
               <div className={LIBRARY.grid}>
                 {menus.map((menu) => (

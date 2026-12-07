@@ -38,8 +38,9 @@ export function MenuDishList({
           onMouseLeave={() => setHoveredDish(null)}
         >
           <div
+            data-dish-numeral="margin"
             className={cn(
-              "absolute -left-4 md:-left-12 top-0 text-5xl sm:text-6xl text-caption hidden sm:block",
+              "hidden lg:block absolute right-full top-0 mr-4 xl:mr-5 text-right text-4xl xl:text-6xl leading-none tabular-nums text-caption whitespace-nowrap",
               fontClass
             )}
           >
@@ -47,10 +48,12 @@ export function MenuDishList({
           </div>
 
           <div className={MENU_VIEW.dishBody}>
-            <span className={cn("text-caption text-sm mb-1 block sm:hidden", fontClass)}>
+            <span
+              data-dish-numeral="compact"
+              className={cn("text-caption text-sm mb-1 block lg:hidden tabular-nums", fontClass)}
+            >
               {String(index + 1).padStart(2, "0")}
             </span>
-
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-2 sm:mb-3 gap-1 sm:gap-4">
               <div className="flex-1 min-w-0">
                 <h2
