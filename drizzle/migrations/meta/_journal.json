@@ -393,6 +393,13 @@
       "when": 1796261683252,
       "tag": "0057_apply_pending_0056",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0058_admin_read_access",
+      "breakpoints": true
     }
   ]
 }

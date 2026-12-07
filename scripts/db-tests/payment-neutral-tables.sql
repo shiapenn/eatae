@@ -281,4 +281,70 @@ SELECT t.raises('SELECT count(*) FROM public.entitlements', 'anon cannot read en
 SELECT t.raises('SELECT count(*) FROM public.payment_events', 'anon cannot read payment_events');
 RESET ROLE;
 
+-- 7. Task AC: Admin read access on public.payments and public.admin_list_pdf_exports
+\set u_admin '''c0000000-0000-4000-8000-000000000099'''
+INSERT INTO auth.users(id, email) VALUES (:u_admin, 'neutral-admin@example.test');
+INSERT INTO public.user_roles(user_id, role) VALUES (:u_admin, 'admin');
+
+INSERT INTO public.pdf_export_log(user_id, menu_id, menu_pass_at_export, subscription_id, export_key) VALUES
+  (:u1, :m1, true, NULL, 'export-key-ac-0001'),
+  (:u2, :m2, false, 'sub_ac_0001', 'export-key-ac-0002');
+
+SELECT t.ok(
+  NOT has_function_privilege('anon', 'public.admin_list_pdf_exports(int)', 'EXECUTE')
+  AND has_function_privilege('authenticated', 'public.admin_list_pdf_exports(int)', 'EXECUTE'),
+  'admin_list_pdf_exports revoked from anon and granted to authenticated'
+);
+
+-- Non-admin authenticated user: sees only own payments and gets 42501 from admin_list_pdf_exports
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :u1, true);
+
+SELECT t.ok(
+  (SELECT count(*) FROM public.payments WHERE user_id = :u1) = 4
+  AND (SELECT count(*) FROM public.payments WHERE user_id = :u2) = 0,
+  'non-admin authenticated user sees only own payments after admin policy'
+);
+
+DO $$
+DECLARE
+  v_code text;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.admin_list_pdf_exports(10);
+    RAISE EXCEPTION 'FAIL: non-admin admin_list_pdf_exports did not raise';
+  EXCEPTION WHEN OTHERS THEN
+    v_code := SQLSTATE;
+    IF v_code <> '42501' THEN
+      RAISE EXCEPTION 'FAIL: non-admin admin_list_pdf_exports raised %, expected 42501', v_code;
+    END IF;
+    RAISE NOTICE 'PASS: non-admin admin_list_pdf_exports raises 42501';
+  END;
+END $$;
+
+-- Admin authenticated user: sees other users payments and receives rows from admin_list_pdf_exports
+SELECT set_config('request.jwt.claim.sub', :u_admin, true);
+
+SELECT t.ok(
+  (SELECT count(*) FROM public.payments WHERE user_id = :u1) = 4
+  AND (SELECT count(*) FROM public.payments WHERE user_id = :u2) > 0,
+  'admin authenticated user sees other users payments'
+);
+
+SELECT t.ok(
+  (SELECT count(*) FROM public.admin_list_pdf_exports(10)
+    WHERE menu_id_prefix = left(:m1::text, 8)
+      AND menu_pass_at_export = true
+      AND has_subscription = false
+      AND exported_at IS NOT NULL) = 1
+  AND (SELECT count(*) FROM public.admin_list_pdf_exports(10)
+    WHERE menu_id_prefix = left(:m2::text, 8)
+      AND menu_pass_at_export = false
+      AND has_subscription = true
+      AND exported_at IS NOT NULL) = 1,
+  'admin_list_pdf_exports returns sanitized rows for admin'
+);
+
+RESET ROLE;
+
 ROLLBACK;
