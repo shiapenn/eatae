@@ -100,7 +100,7 @@ Deno.test(
     });
 
     assertEquals(captured.eventsSince, "2026-12-07T09:00:00.000Z");
-    assertEquals(captured.pendingWindow, ["2026-12-07T10:30:00.000Z", "2026-12-06T12:00:00.000Z"]);
+    assertEquals(captured.pendingWindow, ["2026-12-07T09:00:00.000Z", "2026-12-06T12:00:00.000Z"]);
     assertEquals(captured.scheduledBefore, "2026-12-07T11:00:00.000Z");
     assertEquals(captured.overdueBefore, "2026-12-06T12:00:00.000Z");
   }

@@ -2,8 +2,8 @@ name: Ops Health & Key Expiry Check
 
 on:
   schedule:
-    # Hourly payment health check
-    - cron: "17 * * * *"
+    # Hourly payment health check (minute 42 avoids :00 expiry, */5 retry, :17 reconcile)
+    - cron: "42 * * * *"
     # Daily live API key expiry check
     - cron: "23 8 * * *"
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
     name: Payment health check (hourly)
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && github.event.schedule == '17 * * * *')
+      (github.event_name == 'schedule' && github.event.schedule == '42 * * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
