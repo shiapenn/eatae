@@ -1,0 +1,102 @@
+name: Ops Health & Key Expiry Check
+
+on:
+  schedule:
+    # Hourly payment health check
+    - cron: "17 * * * *"
+    # Daily live API key expiry check
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Force a failing run to verify GitHub notification emails"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  payment-health-check:
+    name: Payment health check (hourly)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.event.schedule == '17 * * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Simulate failure when requested
+        if: ${{ inputs.simulate_failure == true }}
+        run: |
+          echo "Simulated failure triggered via workflow_dispatch (simulate_failure=true)."
+          exit 1
+
+      - name: Query payment-health-check endpoint
+        env:
+          PAYMENT_HEALTH_SECRET: ${{ secrets.PAYMENT_HEALTH_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PAYMENT_HEALTH_SECRET:-}" ]; then
+            echo "ERROR: PAYMENT_HEALTH_SECRET repository secret is not configured."
+            exit 1
+          fi
+
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$BODY_FILE"' EXIT
+
+          HTTP_CODE="$(
+            curl -sS --max-time 30 \
+              -o "$BODY_FILE" \
+              -w "%{http_code}" \
+              -H "x-health-secret: ${PAYMENT_HEALTH_SECRET}" \
+              "https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/payment-health-check"
+          )"
+
+          echo "HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "ERROR: Expected HTTP 200, received ${HTTP_CODE}."
+            exit 1
+          fi
+
+          if ! jq -e 'type == "object" and has("ok") and has("checks")' "$BODY_FILE" >/dev/null 2>&1; then
+            echo "ERROR: Response body is not valid health-check JSON."
+            exit 1
+          fi
+
+          jq . "$BODY_FILE"
+
+          if ! jq -e '.ok == true' "$BODY_FILE" >/dev/null 2>&1; then
+            echo "ERROR: Payment health check reported ok=false."
+            exit 1
+          fi
+
+  paddle-key-expiry-check:
+    name: Paddle live key expiry check (daily)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.event.schedule == '23 8 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Simulate failure when requested
+        if: ${{ inputs.simulate_failure == true }}
+        run: |
+          echo "Simulated failure triggered via workflow_dispatch (simulate_failure=true)."
+          exit 1
+
+      - name: Check days remaining until PADDLE_API_KEY_LIVE expiry (2027-02-24)
+        run: |
+          set -euo pipefail
+          EXPIRY_DATE="2027-02-24"
+          EXPIRY_EPOCH="$(date -u -d "${EXPIRY_DATE}T00:00:00Z" +%s)"
+          NOW_EPOCH="$(date -u +%s)"
+          DAYS_LEFT="$(( (EXPIRY_EPOCH - NOW_EPOCH) / 86400 ))"
+
+          echo "PADDLE_API_KEY_LIVE expiry date: ${EXPIRY_DATE}"
+          echo "Days left: ${DAYS_LEFT}"
+
+          if [ "$DAYS_LEFT" -le 30 ]; then
+            echo "ERROR: PADDLE_API_KEY_LIVE expires in ${DAYS_LEFT} days (threshold: 30 days)."
+            exit 1
+          fi
