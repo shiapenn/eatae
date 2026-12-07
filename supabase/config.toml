@@ -54,3 +54,7 @@ verify_jwt = true
 # Service-authorized payment reconciliation cron; authenticates with PAYMENT_RECONCILE_SECRET in code.
 [functions.payment-reconcile]
 verify_jwt = false
+
+# Read-only ops health check; authenticates with PAYMENT_HEALTH_SECRET via x-health-secret in code.
+[functions.payment-health-check]
+verify_jwt = false
