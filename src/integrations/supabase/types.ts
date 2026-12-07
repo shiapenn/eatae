@@ -1600,6 +1600,15 @@ export type Database = {
         }
         Returns: string
       }
+      admin_list_pdf_exports: {
+        Args: { p_limit?: number }
+        Returns: {
+          exported_at: string
+          has_subscription: boolean
+          menu_id_prefix: string
+          menu_pass_at_export: boolean
+        }[]
+      }
       admin_refund_eligibility: {
         Args: { p_as_of?: string; p_email: string }
         Returns: Json
