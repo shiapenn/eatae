@@ -61,7 +61,7 @@ export function CheckoutCard({
       {/* Popular badge */}
       {isPopular && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-          <span className="inline-flex items-center gap-1 bg-gold text-ivory text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 bg-gold text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
             <Star className="w-3 h-3 fill-current" />
             {t.pricing.mostPopular}
           </span>
