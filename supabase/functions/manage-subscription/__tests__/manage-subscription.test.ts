@@ -1,5 +1,9 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/assert_equals.ts";
-import { handleManageSubscription, type ManageSubscriptionDeps } from "../handler.ts";
+import {
+  handleManageSubscription,
+  sameOriginReturnUrl,
+  type ManageSubscriptionDeps,
+} from "../handler.ts";
 import type { PaymentAdapter } from "../../_shared/payments/core/types.ts";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -1148,3 +1152,59 @@ Deno.test(
     assertEquals(state.pending, null);
   }
 );
+
+Deno.test("portal return link is accepted only on the app's own origin", async () => {
+  const origin = "https://eatae.xyz";
+  assertEquals(
+    sameOriginReturnUrl("https://eatae.xyz/account/billing", origin),
+    "https://eatae.xyz/account/billing"
+  );
+  for (const bad of [
+    "https://evil.example/account/billing",
+    "https://eatae.xyz.evil.example/",
+    "https://eatae.xyz@evil.example/",
+    "https://user:pw@eatae.xyz/account/billing",
+    "http://eatae.xyz/account/billing",
+    "javascript:alert(1)",
+    "/account/billing",
+    "",
+  ]) {
+    assertEquals(sameOriginReturnUrl(bad, origin), undefined);
+  }
+
+  let received: string | undefined = "unset";
+  const res = await handleManageSubscription(
+    new Request("https://edge.example/manage-subscription", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer jwt",
+        "Content-Type": "application/json",
+        Origin: origin,
+      },
+      body: JSON.stringify({ action: "portal", returnUrl: "https://evil.example/phish" }),
+    }),
+    makeDeps({
+      getAdapter: () =>
+        ({
+          provider: "stripe",
+          capabilities: new Set(["manage"]),
+          webhook: {
+            verifyAndNormalize: () => {
+              throw new Error("unused");
+            },
+          },
+          manage: {
+            cancel: async () => undefined,
+            resume: async () => undefined,
+            changePlan: async () => undefined,
+            managementLinks: async (_s: string, _c: string, options?: { returnUrl?: string }) => {
+              received = options?.returnUrl;
+              return { portalUrl: "https://billing.stripe.com/p/session_1" };
+            },
+          },
+        }) as unknown as PaymentAdapter,
+    })
+  );
+  assertEquals(res.status, 200);
+  assertEquals(received, undefined);
+});

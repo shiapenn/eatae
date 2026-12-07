@@ -1,4 +1,4 @@
-import { buildCorsHeaders } from "../_shared/cors.ts";
+import { buildCorsHeaders, resolveOrigin } from "../_shared/cors.ts";
 import { failureReference } from "../_shared/failure.ts";
 import { PaymentError, ValidationError } from "../_shared/payments/core/errors.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
@@ -9,6 +9,18 @@ import {
 
 export const MANAGE_SUBSCRIPTION_VERSION = "2026-11-29-f1f-v1";
 export const PADDLE_DOWNGRADE_MIN_LEAD_MINUTES = 100;
+
+/** Returns the URL only when it is a credential-free URL on `origin`; otherwise undefined. */
+export function sameOriginReturnUrl(raw: string, origin: string): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const target = new URL(raw);
+    if (target.origin !== origin || target.username || target.password) return undefined;
+    return target.toString();
+  } catch {
+    return undefined;
+  }
+}
 
 export type ManageAction =
   "cancel" | "resume" | "change_plan" | "cancel_scheduled_change" | "portal";
@@ -578,11 +590,9 @@ export async function handleManageSubscription(
       return errorJson(409, "provider_customer_missing", corsHeaders, { action });
     }
     const rawReturnUrl = typeof body.returnUrl === "string" ? body.returnUrl.trim() : "";
-    const safeReturnUrl = /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(
-      rawReturnUrl
-    )
-      ? rawReturnUrl
-      : undefined;
+    // Only return to the app's own allowlisted origin; anything else is dropped so the
+    // provider never redirects the browser to a caller-chosen site.
+    const safeReturnUrl = sameOriginReturnUrl(rawReturnUrl, resolveOrigin(req));
     const flowType =
       body.flowType === "subscription_cancel" || body.flowType === "subscription_update"
         ? body.flowType
