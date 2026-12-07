@@ -66,6 +66,10 @@ export default function CheckoutReturn() {
 
   const activeRef = useRef(true);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyRef = useRef(copy);
+  copyRef.current = copy;
+  const rateLimitErrorRef = useRef(t.billing.errors.rate_limit_exceeded);
+  rateLimitErrorRef.current = t.billing.errors.rate_limit_exceeded;
 
   const clearPollTimer = () => {
     if (pollTimerRef.current !== null) {
@@ -84,7 +88,7 @@ export default function CheckoutReturn() {
       if (!validPaymentId && !sessionId && !queryMenuId) {
         setStatus("failed");
         setReferenceId(clientReference());
-        setErrorMessage(copy.missingIdentifier);
+        setErrorMessage(copyRef.current.missingIdentifier);
         return;
       }
 
@@ -143,8 +147,8 @@ export default function CheckoutReturn() {
             setReferenceId(failure.reference);
             setErrorMessage(
               failure.kind === "rate_limited"
-                ? t.billing.errors.rate_limit_exceeded
-                : copy.verifyFailed
+                ? rateLimitErrorRef.current
+                : copyRef.current.verifyFailed
             );
             return;
           }
@@ -176,7 +180,7 @@ export default function CheckoutReturn() {
             data?.status === "canceled"
           ) {
             setStatus("failed");
-            setErrorMessage(copy.paymentNotCompleted);
+            setErrorMessage(copyRef.current.paymentNotCompleted);
             return;
           }
 
@@ -200,13 +204,13 @@ export default function CheckoutReturn() {
           // Requirement D.4: A 404/5xx/network error must show "We couldn't confirm your payment, retry", never "processing".
           setStatus("failed");
           setReferenceId(failure.reference);
-          setErrorMessage(copy.connectFailed);
+          setErrorMessage(copyRef.current.connectFailed);
         }
       };
 
       void runPoll();
     },
-    [paymentId, sessionId, queryMenuId, copy, t.billing.errors.rate_limit_exceeded]
+    [paymentId, sessionId, queryMenuId]
   );
 
   useEffect(() => {
@@ -316,15 +320,17 @@ export default function CheckoutReturn() {
                   ) : (
                     <Button variant="hero" className="flex-1" asChild>
                       <Link to={successSecondaryTarget(purchaseType).route}>
-                        {copy.viewMyPurchases}
+                        {copy[successSecondaryTarget(purchaseType).labelKey]}
                       </Link>
                     </Button>
                   )}
-                  <Button variant="outline" className="flex-1" asChild>
-                    <Link to={successSecondaryTarget(purchaseType).route}>
-                      {copy[successSecondaryTarget(purchaseType).labelKey]}
-                    </Link>
-                  </Button>
+                  {(purchaseType === "subscription" || Boolean(menuId)) && (
+                    <Button variant="outline" className="flex-1" asChild>
+                      <Link to={successSecondaryTarget(purchaseType).route}>
+                        {copy[successSecondaryTarget(purchaseType).labelKey]}
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
