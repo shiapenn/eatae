@@ -43,6 +43,7 @@ export interface PaymentHealthCheckDeps {
   checkOverdueActiveSubscriptions: (periodEndedBeforeIso: string) => Promise<HealthCheckRawResult>;
 }
 
+export const FAILED_OR_DEAD_EVENTS_WINDOW_HOURS = 26;
 export const STUCK_PENDING_PAYMENT_MIN_AGE_MINUTES = 180;
 const MAX_SAMPLES = 5;
 const MAX_ERROR_LENGTH = 160;
@@ -100,7 +101,9 @@ export async function handlePaymentHealthCheck(
   const now = deps.now ? deps.now() : new Date();
   const nowMs = now.getTime();
 
-  const threeHoursAgoIso = new Date(nowMs - 3 * 60 * 60 * 1000).toISOString();
+  const failedEventsSinceIso = new Date(
+    nowMs - FAILED_OR_DEAD_EVENTS_WINDOW_HOURS * 60 * 60 * 1000
+  ).toISOString();
   const stuckPendingMinAgeIso = new Date(
     nowMs - STUCK_PENDING_PAYMENT_MIN_AGE_MINUTES * 60 * 1000
   ).toISOString();
@@ -113,7 +116,7 @@ export async function handlePaymentHealthCheck(
     failedScheduledChangesRaw,
     overdueActiveSubscriptionsRaw,
   ] = await Promise.all([
-    deps.checkFailedOrDeadEvents(threeHoursAgoIso),
+    deps.checkFailedOrDeadEvents(failedEventsSinceIso),
     deps.checkStuckPendingPayments(stuckPendingMinAgeIso, twentyFourHoursAgoIso),
     deps.checkFailedScheduledChanges(oneHourAgoIso),
     deps.checkOverdueActiveSubscriptions(twentyFourHoursAgoIso),
