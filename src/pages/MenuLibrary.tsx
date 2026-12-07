@@ -176,7 +176,8 @@ export default function MenuLibrary() {
             {gate.unavailable("menus") ? (
               <PageCardError onRetry={retryPage} />
             ) : menus.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center py-8 sm:py-12">
+              <div className="flex-1 flex flex-col items-center">
+                <div aria-hidden className="flex-1 min-h-6" />
                 <EmptyState
                   align="center"
                   icon={ChefHat}
@@ -195,6 +196,7 @@ export default function MenuLibrary() {
                 >
                   {t.library.emptyDescription}
                 </EmptyState>
+                <div aria-hidden className="flex-1 sm:flex-[3] lg:flex-[4]" />
               </div>
             ) : (
               <div className={LIBRARY.grid}>

@@ -16,7 +16,7 @@ export const MENU_VIEW = {
   manifestoWrap: "text-center mb-12 sm:mb-20",
   manifesto: "border-t border-b border-stone/20 py-8 sm:py-12 px-4 sm:px-8",
   dishList: "space-y-8 sm:space-y-12 mb-12 sm:mb-20",
-  dishBody: "min-w-0 flex-1",
+  dishBody: "min-w-0",
 } as const;
 
 /** Menu Library list. */

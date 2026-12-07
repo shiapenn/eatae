@@ -167,7 +167,7 @@ describe("MenuLibrary empty, populated, loading, and error states", () => {
   });
 });
 
-describe("MenuDishList numeral column layout", () => {
+describe("MenuDishList hanging numeral layout", () => {
   let root: Root;
   let container: HTMLDivElement;
 
@@ -184,7 +184,7 @@ describe("MenuDishList numeral column layout", () => {
     container.remove();
   });
 
-  it("renders a dedicated fixed-width numeral column with spacing tokens and no absolute overlap", async () => {
+  it("renders two-digit numerals in order, hanging in the left margin at lg+ and stacked above the title below lg", async () => {
     const dishes = [
       { name: "Dish One", intro: "Intro one", cost: 18 },
       { name: "Dish Two", intro: "Intro two", cost: 22 },
@@ -211,14 +211,29 @@ describe("MenuDishList numeral column layout", () => {
     const articles = Array.from(container.querySelectorAll("article"));
     expect(articles).toHaveLength(4);
     articles.forEach((article, idx) => {
-      expect(article.className).toContain("sm:flex-row");
-      expect(article.className).toContain("sm:gap-6");
-      expect(article.className).toContain("md:gap-8");
-      const numeral = article.firstElementChild;
-      expect(numeral?.textContent).toBe(String(idx + 1).padStart(2, "0"));
-      expect(numeral?.className).toContain("sm:w-16");
-      expect(numeral?.className).toContain("md:w-20");
-      expect(numeral?.className).not.toContain("absolute");
+      const expected = String(idx + 1).padStart(2, "0");
+      expect(article.className).toContain("relative");
+
+      const marginNumeral = article.querySelector('[data-dish-numeral="margin"]');
+      expect(marginNumeral).not.toBeNull();
+      expect(marginNumeral?.textContent).toBe(expected);
+      expect(marginNumeral?.className).toContain("hidden");
+      expect(marginNumeral?.className).toContain("lg:block");
+      expect(marginNumeral?.className).toContain("right-full");
+      expect(marginNumeral?.className).toContain("text-right");
+
+      const compactNumeral = article.querySelector('[data-dish-numeral="compact"]');
+      expect(compactNumeral).not.toBeNull();
+      expect(compactNumeral?.textContent).toBe(expected);
+      expect(compactNumeral?.className).toContain("block");
+      expect(compactNumeral?.className).toContain("lg:hidden");
+
+      const title = article.querySelector("h2");
+      expect(title).not.toBeNull();
+      // Compact numeral precedes the title in DOM order inside the dish body
+      expect(
+        compactNumeral!.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).not.toBe(0);
     });
   });
 });
