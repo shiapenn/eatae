@@ -139,6 +139,33 @@ export default function AccountBilling() {
   refreshRef.current = refreshUsage;
   const runPortalPollRef = useRef<(intent: PortalIntent) => void>(() => {});
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  const actionTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const timers = actionTimersRef.current;
+    return () => {
+      mountedRef.current = false;
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  const waitWhileMounted = (ms: number): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (!mountedRef.current) {
+        resolve(false);
+        return;
+      }
+      const timer = setTimeout(() => {
+        actionTimersRef.current.delete(timer);
+        resolve(mountedRef.current);
+      }, ms);
+      actionTimersRef.current.add(timer);
+    });
   useEffect(() => {
     let active = true;
     const clearPollTimer = () => {
@@ -223,12 +250,21 @@ export default function AccountBilling() {
   // Safety timeout: "Updating your subscription..." spinner must never stay stuck indefinitely.
   useEffect(() => {
     if (!syncing) return;
+    let active = true;
     const timer = setTimeout(() => {
-      void Promise.all([checkRef.current({ background: true }), refreshRef.current()]).finally(() =>
-        setSyncing(false)
+      if (!active || !mountedRef.current) return;
+      void Promise.all([checkRef.current({ background: true }), refreshRef.current()]).finally(
+        () => {
+          if (active && mountedRef.current) {
+            setSyncing(false);
+          }
+        }
       );
     }, PORTAL_SYNC_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [syncing]);
 
   useFocusVisibilityRefetch(() => {
@@ -252,24 +288,31 @@ export default function AccountBilling() {
       setSyncing(true);
       try {
         const result = await cancelSubscription();
+        if (!mountedRef.current) return;
         if (!result.ok) {
           await Promise.all([checkSubscription({ background: true }), refreshUsage()]);
           return;
         }
         const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
-        while (Date.now() < deadline) {
+        while (mountedRef.current && Date.now() < deadline) {
           const status = await checkSubscription({ background: true });
+          if (!mountedRef.current) return;
           if (
             status &&
             (status.state === "cancel_scheduled" || status.state === "ended" || !status.subscribed)
           ) {
             break;
           }
-          await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+          const stillMounted = await waitWhileMounted(PORTAL_SYNC_INTERVAL_MS);
+          if (!stillMounted) return;
         }
-        await refreshUsage();
+        if (mountedRef.current) {
+          await refreshUsage();
+        }
       } finally {
-        setSyncing(false);
+        if (mountedRef.current) {
+          setSyncing(false);
+        }
       }
       return;
     }
@@ -291,13 +334,15 @@ export default function AccountBilling() {
     setSyncing(true);
     try {
       const result = await resumeSubscription();
+      if (!mountedRef.current) return;
       if (!result.ok) {
         await Promise.all([checkSubscription(), refreshUsage()]);
         return;
       }
       const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
-      while (Date.now() < deadline) {
+      while (mountedRef.current && Date.now() < deadline) {
         const status = await checkSubscription({ background: true });
+        if (!mountedRef.current) return;
         if (
           status &&
           status.state === "renewing" &&
@@ -306,10 +351,13 @@ export default function AccountBilling() {
         ) {
           break;
         }
-        await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+        const stillMounted = await waitWhileMounted(PORTAL_SYNC_INTERVAL_MS);
+        if (!stillMounted) return;
       }
     } finally {
-      setSyncing(false);
+      if (mountedRef.current) {
+        setSyncing(false);
+      }
     }
   };
 
@@ -376,18 +424,23 @@ export default function AccountBilling() {
           ]);
           return;
         }
+        if (!mountedRef.current) return;
         const deadline = Date.now() + PORTAL_SYNC_TIMEOUT_MS;
-        while (Date.now() < deadline) {
+        while (mountedRef.current && Date.now() < deadline) {
           const [status] = await Promise.all([
             checkSubscription({ background: true }),
             refreshUsage(),
             reloadRefunds(),
           ]);
+          if (!mountedRef.current) return;
           if (status?.tier === tier && status?.billingCycle === billingCycle) break;
-          await new Promise((resolve) => setTimeout(resolve, PORTAL_SYNC_INTERVAL_MS));
+          const stillMounted = await waitWhileMounted(PORTAL_SYNC_INTERVAL_MS);
+          if (!stillMounted) return;
         }
       } finally {
-        setSyncing(false);
+        if (mountedRef.current) {
+          setSyncing(false);
+        }
       }
     } else {
       await createCheckout(tier as Exclude<SubscriptionTier, "free">, billingCycle);

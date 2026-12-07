@@ -205,7 +205,7 @@ export function ChangePlanModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-dialog-viewport max-w-md sm:max-w-lg p-4 sm:p-6">
+      <DialogContent className="w-dialog-viewport max-w-md sm:max-w-lg max-h-content-viewport overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="shrink-0 pb-2">
           <DialogTitle className="font-serif text-xl text-charcoal">
             {t.changePlan?.title}

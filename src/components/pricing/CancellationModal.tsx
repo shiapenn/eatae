@@ -94,7 +94,7 @@ export function CancellationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-dialog-viewport sm:max-w-md max-h-content-viewport overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-serif text-charcoal flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-gold" />
