@@ -31,9 +31,11 @@ Do not start before 2026-12-14:
 
 1. **Alerts first**: deploy `payment-health-check`, set `PAYMENT_HEALTH_SECRET` in Supabase and GitHub Actions, and verify failure email delivery via `workflow_dispatch` (`simulate_failure=true`).
 2. **Ops-check cadence**: payment health runs daily at `01:42 UTC` (`42 1 * * *`), Paddle key expiry runs weekly on Mondays at `08:23 UTC` (`23 8 * * 1`; first alert Mon `2027-01-25`, key expires `2027-02-24`), failed-events window `26 h`, stuck-pending lookback `29 h` (`24 h` cadence + `3 h` min age + `2 h` schedule-delay margin). Rationale: lower cost, with accepted detection delay up to `24 h`.
-3. **Live subscription test**: complete by **2026-12-11** (including live `GET /transactions` shape check via Task AJ).
-4. **Public announcement**: only after alerts and the live subscription test pass.
+3. **Live subscription test**: NOT PERFORMED, DROPPED BY OWNER DECISION 2026-12-07 (including live `GET /transactions` shape check via Task AJ — not performed).
+4. **Public announcement**: only after alerts are verified.
 5. **P3-WP02h (renewal-row repair + 5th health check)**: begin implementation after **2026-12-14**, with target merge by **2026-12-28** (ahead of the first possible monthly renewal around ~2027-01-07). `paid_at = now()` on backfilled rows is accepted.
+
+On 2026-12-07 the Owner dropped the live subscription test and gated the public announcement on verified alerts only.
 
 ## Hosted Database State (2026-12-07)
 
