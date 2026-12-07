@@ -52,6 +52,7 @@ declare global {
 }
 
 export const PADDLE_AUTO_OPEN_FALLBACK_MS = 1500;
+export const PADDLE_SDK_LOAD_TIMEOUT_MS = 20_000;
 
 let loadPromise: Promise<PaddleGlobal> | null = null;
 let initialized = false;
@@ -97,24 +98,49 @@ export function loadPaddleSdk(): Promise<PaddleGlobal> {
   }
 
   loadPromise = new Promise<PaddleGlobal>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${PADDLE_JS_SCRIPT_URL}"]`
+    const existingScripts = Array.from(
+      document.querySelectorAll<HTMLScriptElement>(`script[src="${PADDLE_JS_SCRIPT_URL}"]`)
     );
+    const existing = existingScripts[0] ?? null;
+    for (const duplicate of existingScripts.slice(1)) {
+      duplicate.remove();
+    }
     const script = existing ?? document.createElement("script");
+    let settled = false;
+
+    const cleanupListeners = () => {
+      window.clearTimeout(timeoutId);
+      script.removeEventListener("load", handleLoad);
+      script.removeEventListener("error", handleError);
+    };
+
+    const failAndCleanup = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanupListeners();
+      script.remove();
+      loadPromise = null;
+      reject(new Error(message));
+    };
 
     const handleLoad = () => {
+      if (settled) return;
       if (window.Paddle) {
+        settled = true;
+        cleanupListeners();
         resolve(window.Paddle);
       } else {
-        loadPromise = null;
-        reject(new Error("Paddle.js loaded without exposing window.Paddle"));
+        failAndCleanup("Paddle.js loaded without exposing window.Paddle");
       }
     };
 
     const handleError = () => {
-      loadPromise = null;
-      reject(new Error("Failed to load Paddle.js"));
+      failAndCleanup("Failed to load Paddle.js");
     };
+
+    const timeoutId = window.setTimeout(() => {
+      failAndCleanup("Failed to load Paddle.js");
+    }, PADDLE_SDK_LOAD_TIMEOUT_MS);
 
     script.addEventListener("load", handleLoad, { once: true });
     script.addEventListener("error", handleError, { once: true });
