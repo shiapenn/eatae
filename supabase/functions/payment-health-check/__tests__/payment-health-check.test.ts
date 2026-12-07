@@ -100,7 +100,7 @@ Deno.test(
     });
 
     assertEquals(captured.eventsSince, "2026-12-06T10:00:00.000Z");
-    assertEquals(captured.pendingWindow, ["2026-12-07T09:00:00.000Z", "2026-12-06T12:00:00.000Z"]);
+    assertEquals(captured.pendingWindow, ["2026-12-07T09:00:00.000Z", "2026-12-06T07:00:00.000Z"]);
     assertEquals(captured.scheduledBefore, "2026-12-07T11:00:00.000Z");
     assertEquals(captured.overdueBefore, "2026-12-06T12:00:00.000Z");
   }
@@ -275,6 +275,64 @@ Deno.test(
     const bodyOnlyOld = (await resOnlyOld.json()) as PaymentHealthCheckResponse;
     assertEquals(bodyOnlyOld.ok, true);
     assertEquals(bodyOnlyOld.checks.failed_or_dead_events, { count: 0 });
+  }
+);
+
+Deno.test(
+  "payment-health-check: stuck_pending_payments 29h lookback includes 28h-old payment and excludes 30h-old payment",
+  async () => {
+    const nowMs = FIXED_NOW.getTime();
+    const payments = [
+      { id: "pay-28h", createdAt: new Date(nowMs - 28 * 60 * 60 * 1000).toISOString() },
+      { id: "pay-30h", createdAt: new Date(nowMs - 30 * 60 * 60 * 1000).toISOString() },
+    ];
+
+    const resWithBoth = await handlePaymentHealthCheck(
+      new Request("https://edge.test/payment-health-check", {
+        method: "GET",
+        headers: { "x-health-secret": TEST_SECRET },
+      }),
+      makeBaseDeps({
+        checkStuckPendingPayments: (olderThanIso, newerThanIso) => {
+          const matched = payments.filter(
+            (p) => p.createdAt < olderThanIso && p.createdAt > newerThanIso
+          );
+          return Promise.resolve({
+            count: matched.length,
+            rows: matched.map((p) => ({ id: p.id })),
+          });
+        },
+      })
+    );
+    assertEquals(resWithBoth.status, 200);
+    const bodyWithBoth = (await resWithBoth.json()) as PaymentHealthCheckResponse;
+    assertFalse(bodyWithBoth.ok);
+    assertEquals(bodyWithBoth.checks.stuck_pending_payments, {
+      count: 1,
+      samples: [{ id: "pay-28h" }],
+    });
+
+    const resOnlyOld = await handlePaymentHealthCheck(
+      new Request("https://edge.test/payment-health-check", {
+        method: "GET",
+        headers: { "x-health-secret": TEST_SECRET },
+      }),
+      makeBaseDeps({
+        checkStuckPendingPayments: (olderThanIso, newerThanIso) => {
+          const matched = payments
+            .slice(1)
+            .filter((p) => p.createdAt < olderThanIso && p.createdAt > newerThanIso);
+          return Promise.resolve({
+            count: matched.length,
+            rows: matched.map((p) => ({ id: p.id })),
+          });
+        },
+      })
+    );
+    assertEquals(resOnlyOld.status, 200);
+    const bodyOnlyOld = (await resOnlyOld.json()) as PaymentHealthCheckResponse;
+    assertEquals(bodyOnlyOld.ok, true);
+    assertEquals(bodyOnlyOld.checks.stuck_pending_payments, { count: 0 });
   }
 );
 
