@@ -30,6 +30,7 @@ interface LocationInputProps {
   value: string;
   onChange: (value: string) => void;
   onCurrencyDetected?: (currency: string) => void;
+  currentCurrency?: string;
 }
 
 // Selected location state for external access
@@ -41,9 +42,15 @@ export interface SelectedLocation {
   countryCode?: string;
 }
 
-export function LocationInput({ value, onChange, onCurrencyDetected }: LocationInputProps) {
+export function LocationInput({
+  value,
+  onChange,
+  onCurrencyDetected,
+  currentCurrency,
+}: LocationInputProps) {
   const { language, t } = useLanguage();
   const [, setSelectedLocation] = useState<SelectedLocation | null>(null);
+  const [unsupportedCurrency, setUnsupportedCurrency] = useState<string | null>(null);
   // Initialize fallback synchronously when no Google Places key is configured,
   // so the Nominatim flow is active on first paint instead of after an effect.
   const [useFallback, setUseFallback] = useState(() => !import.meta.env.VITE_GOOGLE_PLACES_API_KEY);
@@ -67,7 +74,12 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
         countryCode: place.countryCode,
         countryName: place.country,
       });
-      if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
+      if (currency && isSupportedCurrency(currency)) {
+        setUnsupportedCurrency(null);
+        onCurrencyDetected(currency);
+      } else if (currency) {
+        setUnsupportedCurrency(currency);
+      }
     }
   };
 
@@ -136,7 +148,12 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
             countryName: suggestion.country,
           })
         : await detectSupportedCurrencyFromLocation(suggestion.label);
-    if (currency && isSupportedCurrency(currency)) onCurrencyDetected(currency);
+    if (currency && isSupportedCurrency(currency)) {
+      setUnsupportedCurrency(null);
+      onCurrencyDetected(currency);
+    } else if (currency) {
+      setUnsupportedCurrency(currency);
+    }
   };
 
   const handleInputBlur = () => {
@@ -152,6 +169,7 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
   const handleClear = () => {
     onChange("");
     setSelectedLocation(null);
+    setUnsupportedCurrency(null);
   };
 
   return (
@@ -272,6 +290,14 @@ export function LocationInput({ value, onChange, onCurrencyDetected }: LocationI
           <Loader2 className="w-3 h-3 animate-spin" />
           <span>Loading...</span>
         </div>
+      )}
+
+      {unsupportedCurrency && (
+        <p role="status" className="text-xs text-stone">
+          {t.locationInput.unsupportedCurrency
+            .replace("{detected}", unsupportedCurrency)
+            .replace("{current}", currentCurrency ?? "USD")}
+        </p>
       )}
     </div>
   );

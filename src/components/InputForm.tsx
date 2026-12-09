@@ -285,6 +285,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               value={input.location}
               onChange={handleLocationChange}
               onCurrencyDetected={handleCurrencyDetected}
+              currentCurrency={input.currency}
             />
 
             {/* Date & Persons */}
