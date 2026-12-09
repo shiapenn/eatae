@@ -3,6 +3,10 @@ project_id = "yityvtolpcpbmxqnddan"
 [functions.cleanup-draft-menus]
 verify_jwt = false
 
+# Weekly usage counter reset cron; authenticates with CRON_SECRET in code.
+[functions.reset-weekly-counters]
+verify_jwt = false
+
 [functions.generate-menu]
 verify_jwt = false
 [functions.menu-og]
