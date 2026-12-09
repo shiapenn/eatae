@@ -17,6 +17,37 @@
 import { A4_HEIGHT, A4_WIDTH, PDF_PRESS_QUALITY } from "./types";
 
 /**
+ * Choose an html2canvas scale factor based on `navigator.deviceMemory` (in GiB).
+ *
+ * - Desktop / high-memory (`>= 8` GiB) and browsers that do not expose
+ *   `navigator.deviceMemory` (Safari, Firefox, SSR) keep `defaultScale` (4),
+ *   leaving desktop output dimensions and quality identical.
+ * - Mid-memory devices (`>= 4` and `< 8` GiB) cap at scale 3.
+ * - Low-memory devices (`< 4` GiB) cap at scale 2.
+ */
+export function selectCanvasScale(
+  deviceMemory?: number,
+  defaultScale: number = PDF_PRESS_QUALITY.canvasScale
+): number {
+  if (typeof deviceMemory !== "number" || !Number.isFinite(deviceMemory) || deviceMemory <= 0) {
+    return defaultScale;
+  }
+  if (deviceMemory >= 8) {
+    return defaultScale;
+  }
+  if (deviceMemory >= 4) {
+    return Math.min(defaultScale, 3);
+  }
+  return Math.min(defaultScale, 2);
+}
+
+function readNavigatorDeviceMemory(): number | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return nav.deviceMemory;
+}
+
+/**
  * Capture an HTMLElement to a canvas using html2canvas, with our
  * press-quality defaults applied.
  */
@@ -33,7 +64,7 @@ async function captureCanvas(
   await new Promise((resolve) => setTimeout(resolve, 100));
 
   return html2canvas(element, {
-    scale: options.scale ?? PDF_PRESS_QUALITY.canvasScale,
+    scale: options.scale ?? selectCanvasScale(readNavigatorDeviceMemory()),
     useCORS: true,
     logging: false,
     backgroundColor: null,
@@ -237,7 +268,9 @@ export async function exportDishesPdf<T>(
       tempContainer.innerHTML = getDishHtml(dishes[i], i, dishes.length);
       const root = tempContainer.firstElementChild as HTMLElement;
 
-      const canvas = await captureCanvas(root, { scale: PDF_PRESS_QUALITY.canvasScale });
+      const canvas = await captureCanvas(root, {
+        scale: selectCanvasScale(readNavigatorDeviceMemory()),
+      });
       const imgData = canvas.toDataURL("image/jpeg", 0.98);
       pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
     }
