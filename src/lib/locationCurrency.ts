@@ -1,4 +1,5 @@
 import { CURRENCIES } from "@/types/menu";
+import { ISO_COUNTRY_CURRENCY } from "@/config/countryCurrency.generated";
 
 export type LocationSuggestion = {
   label: string;
@@ -259,8 +260,12 @@ export async function getCurrencyForCountry(input: {
     return null;
   }
 
-  // Prefer alpha-2/alpha-3 endpoint
+  // Prefer offline ISO 3166-1 alpha-2 table first (no network dependency).
+  // Fall back to RestCountries only for codes absent from the offline table.
   if (code) {
+    const offlineCurrency = ISO_COUNTRY_CURRENCY[code];
+    if (offlineCurrency) return offlineCurrency;
+
     if (countryCurrencyCache.has(code)) return countryCurrencyCache.get(code) ?? null;
 
     try {
