@@ -8,6 +8,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
 
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { verifyBearerSecret } from "../_shared/constant-time.ts";
 
 serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
@@ -27,7 +28,7 @@ serve(async (req) => {
     }
 
     const authHeader = req.headers.get("Authorization");
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!(await verifyBearerSecret(authHeader, cronSecret))) {
       console.warn("[cleanup-draft-menus] Unauthorized access attempt");
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
