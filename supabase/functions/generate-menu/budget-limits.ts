@@ -8,6 +8,8 @@
  * Keep currency list in sync with src/config/currencyDirectory.ts.
  */
 
+import { TIER1_MAX_BUDGET } from "./currency-coverage.generated.ts";
+
 /** Per-currency maximum budgets for Zod validation */
 export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   // ── Americas ──────────────────────────────────────────────
@@ -147,6 +149,9 @@ export const CURRENCY_MAX_BUDGET: Record<string, number> = {
   TJS: 80_000,
   KGS: 600_000,
   TMT: 25_000,
+
+  // ── Tier 1 generated currencies (P7) ──────────────────────
+  ...TIER1_MAX_BUDGET,
 };
 
 export const FALLBACK_MAX = 10_000_000;
