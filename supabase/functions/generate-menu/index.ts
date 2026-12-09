@@ -21,12 +21,14 @@ import {
 } from "../_shared/generation-service.ts";
 import { getSystemPrompt, getUserPrompt } from "./prompt-engineer.ts";
 import { checkUserTextLimits } from "./user-input-block.ts";
-import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
-import { MenuResponseSchema } from "./menu-schema.ts";
+import {
+  DEFAULT_AI_MODEL,
+  executeGenerationWithRetry,
+  resolveGenerationConfig,
+} from "./post-validate.ts";
 import { hydratePreferencesByCategory } from "../_shared/taxonomy.ts";
 import { MenuQuotaCheckError } from "./quota.ts";
 import { serverEnvironment } from "../_shared/menu-runtime.ts";
-import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
 import { effectiveTier, enforceOptionPolicy } from "../_shared/option-policy.ts";
 import { RepositoryUnavailableError } from "../_shared/menu-repository.ts";
 import { failureReference } from "../_shared/failure.ts";
@@ -53,9 +55,9 @@ function logEvent(
 // ─── Constants ───────────────────────────────────────────────────
 
 const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const AI_MODEL = "google/gemini-2.5-flash";
-/** Deploy marker (scripts/verify-edge-deploy.sh). phase10-v13: user text is delimited prompt data. */
-const FUNCTION_VERSION = "phase10-v13";
+const AI_MODEL = DEFAULT_AI_MODEL;
+/** Deploy marker (scripts/verify-edge-deploy.sh). phase10-v14: versioned generation settings + post-validation repair. */
+const FUNCTION_VERSION = "phase10-v14";
 
 // ─── Auth helper ─────────────────────────────────────────────────
 
@@ -224,6 +226,7 @@ serve(async (req) => {
     const inputHash = Array.from(new Uint8Array(digest), (b) =>
       b.toString(16).padStart(2, "0")
     ).join("");
+    const genConfig = resolveGenerationConfig(settings);
     const result = await runGeneration({
       userId,
       requestId: body.requestId,
@@ -231,7 +234,9 @@ serve(async (req) => {
       inputHash,
       store: repository,
       provenance: {
-        model: AI_MODEL,
+        model: genConfig.model || AI_MODEL,
+        temperature: genConfig.temperature,
+        ...(genConfig.fallbackModel ? { fallback_model: genConfig.fallbackModel } : {}),
         generator_version: "phase3",
         settings_version: Array.from(settings.values())
           .map((row) => `${row.key}:${row.version}`)
@@ -244,67 +249,27 @@ serve(async (req) => {
         const systemPrompt = getSystemPrompt(input);
         const userPrompt = getUserPrompt(input);
 
-        // 6. Call AI
-        logEvent("info", "ai_request_started");
-
-        const response = await fetch(AI_GATEWAY_URL, {
-          method: "POST",
-          signal: AbortSignal.timeout(90000),
-          headers: {
-            Authorization: `Bearer ${LOVABLE_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: AI_MODEL,
-            temperature: 0.9,
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt },
-            ],
-            response_format: { type: "json_object" },
-          }),
+        // 6-7. Call AI with versioned config, post-validation, and at most one bounded retry
+        const generated = await executeGenerationWithRetry({
+          input,
+          systemPrompt,
+          userPrompt,
+          apiKey: LOVABLE_API_KEY,
+          gatewayUrl: AI_GATEWAY_URL,
+          config: genConfig,
+          logFn: logEvent,
         });
 
-        if (!response.ok) {
-          logEvent("error", "ai_gateway_error", { status: response.status });
-          throw new GenerationFailure(response.status === 429 ? 429 : 503, "generation_failed");
-        }
+        logEvent("info", "ai_generation_completed", {
+          effective_model: generated.effectiveModel,
+          effective_temperature: generated.effectiveTemperature,
+          attempts: generated.attempts,
+          repaired: generated.repaired,
+          fallback_used: generated.fallbackUsed,
+          warning_count: generated.warnings.length,
+        });
 
-        // 7. Parse response
-        const data = await response.json();
-        logEvent("info", "ai_response_received");
-
-        let content = data.choices?.[0]?.message?.content;
-        if (!content) throw new GenerationFailure(503, "generation_failed");
-
-        content = cleanRawJson(content);
-
-        let menuRaw: unknown;
-        try {
-          menuRaw = JSON.parse(content);
-        } catch {
-          logEvent("warn", "json_parse_failed_retrying_repair");
-          try {
-            menuRaw = JSON.parse(repairTruncatedJson(content));
-            logEvent("info", "json_repair_succeeded");
-          } catch {
-            logEvent("error", "json_repair_failed");
-            throw new GenerationFailure(503, "generation_failed");
-          }
-        }
-
-        // 7b. Schema validation
-        const schemaResult = MenuResponseSchema.safeParse(menuRaw);
-        if (!schemaResult.success) {
-          logEvent("error", "menu_schema_validation_failed", {
-            errors: schemaResult.error.flatten(),
-          });
-          throw new GenerationFailure(422, "MENU_SCHEMA_INVALID");
-        }
-
-        const generated = schemaResult.data;
-        const { overview: menu, recipes } = splitGeneratedMenu(generated);
-        return { overview: menu, recipes };
+        return { overview: generated.overview, recipes: generated.recipes };
       },
     });
     return new Response(JSON.stringify(result.body), {
