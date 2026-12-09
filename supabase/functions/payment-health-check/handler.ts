@@ -1,5 +1,7 @@
 /** ## Modification Guide: Read-only operational health check handler for LIVE payment tables (Task AE). Zero writes, zero Paddle calls, zero PII in output. */
 
+import { constantTimeEqual } from "../_shared/constant-time.ts";
+
 export interface HealthCheckRawRow {
   id: string;
   lastError?: string | null;
@@ -50,14 +52,7 @@ const MAX_SAMPLES = 5;
 const MAX_ERROR_LENGTH = 160;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
-export function constantTimeEquals(a: string, b: string): boolean {
-  if (a.length === 0 || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
+export { constantTimeEqual };
 
 export function sanitizeErrorSnippet(raw: string | null | undefined): string | undefined {
   if (typeof raw !== "string") return undefined;
@@ -95,7 +90,7 @@ export async function handlePaymentHealthCheck(
 
   const providedSecret = (req.headers.get("x-health-secret") ?? "").trim();
   const expectedSecret = deps.expectedSecret.trim();
-  if (!expectedSecret || !constantTimeEquals(providedSecret, expectedSecret)) {
+  if (!expectedSecret || !(await constantTimeEqual(providedSecret, expectedSecret))) {
     return jsonResponse({ error: "unauthorized" }, 401);
   }
 

@@ -1,6 +1,7 @@
 /** ## Modification Guide: Service-authorized payment reconciliation entrypoint (P3-WP02f). Wires Stripe and Paddle reconcile adapters using PAYMENT_LIVEMODE. */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { constantTimeEqual } from "../_shared/constant-time.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
@@ -79,24 +80,15 @@ if (paddleApiKey) {
   );
 }
 
-function constantTimeEquals(a: string, b: string): boolean {
-  if (a.length === 0 || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
 const deps: PaymentReconcileDeps = {
   livemode,
-  authorize: (req) => {
+  authorize: async (req) => {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return false;
     const token = authHeader.slice("Bearer ".length).trim();
     if (!token) return false;
-    if (reconcileSecret && constantTimeEquals(token, reconcileSecret)) return true;
-    if (supabaseServiceKey && constantTimeEquals(token, supabaseServiceKey)) return true;
+    if (reconcileSecret && (await constantTimeEqual(token, reconcileSecret))) return true;
+    if (supabaseServiceKey && (await constantTimeEqual(token, supabaseServiceKey))) return true;
     return false;
   },
   findStalePendingPayments: async (isLive, limit): Promise<PendingPaymentRow[]> => {
