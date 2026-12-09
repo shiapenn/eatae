@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useRef } from "react";
+import { QueryClient, QueryClientContext, useQuery } from "@tanstack/react-query";
 import { PADDLE_LIVEMODE } from "@/config/paddle";
+import { applyPlanCopy } from "@/i18n/planCopy";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface TriggerCopy {
@@ -87,48 +89,67 @@ const DEFAULT_TRIGGER_COPY: Record<
   },
 };
 
-export function useMonetizationSettings(): MonetizationSettingsState {
-  const [settingsMap, setSettingsMap] = useState<Map<string, unknown> | null>(null);
-  const [catalogMenuPass, setCatalogMenuPass] = useState<{
+interface MonetizationQueryData {
+  settingsMap: Map<string, unknown> | null;
+  catalogMenuPass: {
     amountCents: number;
     currency: string;
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
+  } | null;
+}
 
-  useEffect(() => {
-    let active = true;
-    async function fetchPublicSettings() {
-      try {
-        const [settingsRes, catalogRes] = await Promise.all([
-          supabase.from("app_settings").select("key, value").eq("is_public", true),
-          supabase.rpc("get_public_catalog", { p_currency: "USD", p_livemode: PADDLE_LIVEMODE }),
-        ]);
+async function fetchPublicMonetizationSettings(): Promise<MonetizationQueryData> {
+  let settingsMap: Map<string, unknown> | null = null;
+  let catalogMenuPass: { amountCents: number; currency: string } | null = null;
 
-        if (!settingsRes.error && settingsRes.data && active) {
-          setSettingsMap(new Map(settingsRes.data.map((row) => [row.key, row.value])));
-        }
-        if (!catalogRes.error && Array.isArray(catalogRes.data) && active) {
-          const mp = catalogRes.data.find(
-            (row) => row.product_key === "menu_pass" && row.cycle === "one_time"
-          );
-          if (mp && typeof mp.amount_cents === "number" && mp.amount_cents > 0) {
-            setCatalogMenuPass({
-              amountCents: mp.amount_cents,
-              currency: typeof mp.currency === "string" && mp.currency ? mp.currency : "USD",
-            });
-          }
-        }
-      } catch {
-        // Fall back gracefully to app_settings / compile-time defaults
-      } finally {
-        if (active) setLoading(false);
+  try {
+    const [settingsRes, catalogRes] = await Promise.all([
+      supabase.from("app_settings").select("key, value").eq("is_public", true),
+      supabase.rpc("get_public_catalog", { p_currency: "USD", p_livemode: PADDLE_LIVEMODE }),
+    ]);
+
+    if (!settingsRes.error && settingsRes.data) {
+      settingsMap = new Map(settingsRes.data.map((row) => [row.key, row.value]));
+    }
+    if (!catalogRes.error && Array.isArray(catalogRes.data)) {
+      const mp = catalogRes.data.find(
+        (row) => row.product_key === "menu_pass" && row.cycle === "one_time"
+      );
+      if (mp && typeof mp.amount_cents === "number" && mp.amount_cents > 0) {
+        catalogMenuPass = {
+          amountCents: mp.amount_cents,
+          currency: typeof mp.currency === "string" && mp.currency ? mp.currency : "USD",
+        };
       }
     }
-    void fetchPublicSettings();
-    return () => {
-      active = false;
-    };
-  }, []);
+  } catch {
+    // Fall back gracefully to app_settings / compile-time defaults
+  }
+
+  return { settingsMap, catalogMenuPass };
+}
+
+export function useMonetizationSettings(): MonetizationSettingsState {
+  const existingClient = useContext(QueryClientContext);
+  const fallbackClientRef = useRef<QueryClient | null>(null);
+  if (!existingClient && !fallbackClientRef.current) {
+    fallbackClientRef.current = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+  }
+
+  const { data, isPending } = useQuery(
+    {
+      queryKey: ["monetization-settings", PADDLE_LIVEMODE],
+      queryFn: fetchPublicMonetizationSettings,
+      staleTime: 60_000,
+      retry: false,
+    },
+    existingClient ?? fallbackClientRef.current ?? undefined
+  );
+
+  const settingsMap = data?.settingsMap ?? null;
+  const catalogMenuPass = data?.catalogMenuPass ?? null;
+  const loading = isPending;
 
   const getBool = (key: string, fallback: boolean): boolean => {
     if (!settingsMap || !settingsMap.has(key)) return fallback;
@@ -197,11 +218,14 @@ export function useMonetizationSettings(): MonetizationSettingsState {
     const descObj = getI18n(`copy.trigger.${id}.description`, defaultCopy.description);
     const ctaObj = getI18n(`copy.trigger.${id}.cta`, defaultCopy.cta);
 
-    return {
-      title: titleObj[lang] || titleObj.en,
-      description: descObj[lang] || descObj.en,
-      cta: ctaObj[lang] || ctaObj.en,
-    };
+    return applyPlanCopy(
+      {
+        title: titleObj[lang] || titleObj.en,
+        description: descObj[lang] || descObj.en,
+        cta: ctaObj[lang] || ctaObj.en,
+      },
+      lang
+    );
   };
 
   return {

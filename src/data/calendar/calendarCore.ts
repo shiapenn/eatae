@@ -94,10 +94,24 @@ export function lunarToGregorian(lunarYear: number, lunarMonth: number, lunarDay
   return new Date(solar.getYear(), solar.getMonth() - 1, solar.getDay());
 }
 
+const solarTermsYearCache = new Map<number, readonly SolarTermInfo[]>();
+
+function cloneSolarTerms(terms: readonly SolarTermInfo[]): SolarTermInfo[] {
+  return terms.map((term) => ({
+    ...term,
+    date: new Date(term.date.getTime()),
+  }));
+}
+
 /**
- * Get all 24 solar terms for a given year
+ * Get all 24 solar terms for a given year (memoized per calendar year)
  */
 export function getSolarTermsForYear(year: number): SolarTermInfo[] {
+  const cached = solarTermsYearCache.get(year);
+  if (cached) {
+    return cloneSolarTerms(cached);
+  }
+
   const terms: SolarTermInfo[] = [];
   const seenTerms = new Set<string>();
 
@@ -133,7 +147,9 @@ export function getSolarTermsForYear(year: number): SolarTermInfo[] {
   // Sort by date
   terms.sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  return terms;
+  solarTermsYearCache.set(year, Object.freeze(terms));
+
+  return cloneSolarTerms(terms);
 }
 
 /**

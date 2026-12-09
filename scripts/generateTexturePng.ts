@@ -41,6 +41,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { fileURLToPath } from "url";
 import sharp from "sharp";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -142,8 +143,8 @@ function fbm(px: number, py: number, size: number, cfg: FbmConfig): number {
   return value / maxValue;
 }
 
-/** Worley F2−F1 cellular noise, tileable. */
-function worley(px: number, py: number, size: number, cfg: WorleyConfig): number {
+/** Worley F2−F1 cellular noise, tileable via toroidal wrap modulo freq. */
+export function worley(px: number, py: number, size: number, cfg: WorleyConfig): number {
   const freq = 6; // feature point density
   const ix = Math.floor((px * freq) / size);
   const iy = Math.floor((py * freq) / size);
@@ -155,8 +156,10 @@ function worley(px: number, py: number, size: number, cfg: WorleyConfig): number
     for (let dy = -2; dy <= 2; dy++) {
       const nx = ix + dx;
       const ny = iy + dy;
-      const fx = (nx + hash(nx, ny * 7 + 1) * cfg.jitter) * (size / freq);
-      const fy = (ny + hash(nx * 3 + 5, ny) * cfg.jitter) * (size / freq);
+      const wrapX = ((nx % freq) + freq) % freq;
+      const wrapY = ((ny % freq) + freq) % freq;
+      const fx = (nx + hash(wrapX, wrapY * 7 + 1) * cfg.jitter) * (size / freq);
+      const fy = (ny + hash(wrapX * 3 + 5, wrapY) * cfg.jitter) * (size / freq);
       const d = Math.hypot(px - fx, py - fy);
       if (d < f1) {
         f2 = f1;
@@ -172,9 +175,9 @@ function worley(px: number, py: number, size: number, cfg: WorleyConfig): number
 
 // ─── PNG generation ───────────────────────────────────────────────────────────
 
-const SIZE = 128;
+export const SIZE = 128;
 
-async function generateTexturePng(cfg: TextureConfig): Promise<string> {
+export function generateTexturePixels(cfg: TextureConfig): Uint8Array {
   const pixels = new Uint8Array(SIZE * SIZE);
 
   for (let y = 0; y < SIZE; y++) {
@@ -199,6 +202,12 @@ async function generateTexturePng(cfg: TextureConfig): Promise<string> {
     }
   }
 
+  return pixels;
+}
+
+async function generateTexturePng(cfg: TextureConfig): Promise<string> {
+  const pixels = generateTexturePixels(cfg);
+
   // Encode as greyscale PNG via sharp
   const pngBuffer = await sharp(Buffer.from(pixels), {
     raw: { width: SIZE, height: SIZE, channels: 1 },
@@ -211,7 +220,7 @@ async function generateTexturePng(cfg: TextureConfig): Promise<string> {
 
 // ─── Texture configurations ───────────────────────────────────────────────────
 
-const TEXTURE_CONFIGS: TextureConfig[] = [
+export const TEXTURE_CONFIGS: TextureConfig[] = [
   {
     id: "paper",
     noise: {
@@ -328,7 +337,14 @@ ${entries.join("\n")}
   console.log(`\nWrote ${TEXTURE_CONFIGS.length} textures to:\n  ${outPath}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isMain =
+  typeof process !== "undefined" &&
+  process.argv[1] !== undefined &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
