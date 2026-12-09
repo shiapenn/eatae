@@ -19,6 +19,8 @@
  * ──────────────────────────────────────────────────────────────────────────────
  */
 
+import { TIER1_COUNTRY_NAMES_MAP } from "./tier1Currencies.generated";
+
 /**
  * Comprehensive country/territory → ISO-4217 currency code mapping.
  * Keys are lowercase. Includes common aliases, cities, and territories.
@@ -304,6 +306,9 @@ export const COUNTRY_CURRENCY_MAP: Record<string, string> = {
 
   // ── Aliases / Meta ────────────────────────────────────────────────────────
   europe: "EUR",
+
+  // ── Tier 1 generated EN/ZH country names & major cities (P7) ─────────────
+  ...TIER1_COUNTRY_NAMES_MAP,
 };
 
 /**
