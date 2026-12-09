@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   CreditCard,
   FileDown,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
@@ -67,6 +68,12 @@ const TOOLKIT_ITEMS = [
     label: "exportsToolkit",
     path: "/admin/toolkits/exports",
     icon: FileDown,
+  },
+  {
+    id: "feedback-quality",
+    label: "feedbackQualityToolkit",
+    path: "/admin/toolkits/feedback-quality",
+    icon: BarChart3,
   },
 ] as const;
 
