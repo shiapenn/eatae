@@ -10,6 +10,8 @@ export interface AtmosphereData {
   visualIdentity?: VisualIdentity;
 }
 
+import { TIER1_CURRENCIES } from "@/config/tier1Currencies.generated";
+
 export interface MenuInput {
   location: string;
   date: string;
@@ -250,6 +252,7 @@ export const CURRENCIES = [
   { code: "ZAR", symbol: "R", name: "South African Rand" },
   { code: "ZMW", symbol: "ZK", name: "Zambian Kwacha" },
   { code: "ZWL", symbol: "Z$", name: "Zimbabwean Dollar" },
+  ...TIER1_CURRENCIES,
 ] as const;
 
 // Future expansion: add new single-select languages here.

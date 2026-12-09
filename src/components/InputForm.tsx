@@ -21,7 +21,8 @@ import { SeasonalAtmosphereSelector } from "@/components/SeasonalAtmosphereSelec
 import { PreferencesAccordion } from "@/components/PreferencesAccordion";
 import { EquipmentAccordion, PREMIUM_DEVICES } from "@/components/EquipmentAccordion";
 import { PaywallModal } from "@/components/pricing";
-import { MenuInput, CURRENCIES, LANGUAGES, detectCurrencyFromLocation } from "@/types/menu";
+import { MenuInput, CURRENCIES, LANGUAGES } from "@/types/menu";
+import { detectCurrencyFromLocation } from "@/config/currencyDirectory";
 import { AtmosphereOption } from "@/data/cultural-events";
 import { getBudgetConfigForCurrency } from "@/config/budgetLimits";
 import { cn } from "@/lib/utils";
@@ -284,6 +285,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               value={input.location}
               onChange={handleLocationChange}
               onCurrencyDetected={handleCurrencyDetected}
+              currentCurrency={input.currency}
             />
 
             {/* Date & Persons */}

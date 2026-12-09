@@ -11,6 +11,7 @@
  */
 
 import type { MenuInput } from "./types.ts";
+import { GENERATED_FX_UNITS_PER_USD } from "./currency-coverage.generated.ts";
 import {
   neutralise,
   renderUserInputBlock,
@@ -91,6 +92,10 @@ function getPPPAdjustment(location: string): number {
  * Unmapped currencies explicitly fall back to `FALLBACK_UNITS_PER_USD` (1:1 USD).
  */
 const APPROX_CURRENCY_UNITS_PER_USD: Record<string, number> = {
+  // Dated 2026-12-09 generated rates covering all 137 supported currencies (Tier 1 + existing).
+  ...GENERATED_FX_UNITS_PER_USD,
+
+  // Pinned 2025-Q1 core reference entries (preserved verbatim from P1)
   // Americas
   USD: 1,
   CAD: 1.43,

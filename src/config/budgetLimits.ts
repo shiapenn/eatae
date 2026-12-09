@@ -11,6 +11,8 @@
  * Keep currency list in sync with src/config/currencyDirectory.ts.
  */
 
+import { TIER1_BUDGET_CONFIG } from "./tier1Currencies.generated";
+
 export interface CurrencyBudgetConfig {
   /** Minimum allowed budget in this currency */
   min: number;
@@ -170,6 +172,9 @@ export const CURRENCY_BUDGET_CONFIG: Record<string, CurrencyBudgetConfig> = {
   TJS: { min: 10, max: 80_000, default: 150 },
   KGS: { min: 50, max: 600_000, default: 1_200 },
   TMT: { min: 5, max: 25_000, default: 60 },
+
+  // ── Tier 1 generated currencies (P7: RUB, GEL, AMD, AZN + official USD/EUR/GBP pegs) ──
+  ...TIER1_BUDGET_CONFIG,
 };
 
 /**

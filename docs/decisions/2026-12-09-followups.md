@@ -51,9 +51,34 @@
 
 ## 4. Gemini Model Anomaly (`google/gemini-3.8-flash`) — **Unresolved (No Code Change)**
 
-- **Decision:** Leave unresolved with no code change pending live Lovable gateway logs.
-- **Observed state:**
-  - The repository has **0 occurrences** of `google/gemini-3.8-flash` or `gemini-3` on `origin/main` (`8b73b019`) or anywhere in git history.
-  - Only `supabase/functions/generate-menu` calls `https://ai.gateway.lovable.dev/v1/chat/completions`, defaulting to `DEFAULT_AI_MODEL = "google/gemini-2.5-flash"` (`supabase/functions/generate-menu/post-validate.ts:26`, `index.ts:58`), overridable only via `app_settings` keys `generation.model` / `generation.fallback_model` (seeded by `0060` after the 3 logged calls). No model environment variable exists in code.
-  - The 3 Lovable AI gateway calls (`Dec 3, Dec 4, Dec 7 2026` in the Lovable Read-Only Audit) **predate** migration `0060` and the P2 settings change.
-  - Cause remains unknown from the repository (possible explanations such as Lovable AI Gateway model aliasing/routing, another workspace/caller sharing `LOVABLE_API_KEY`, or Lovable internal tooling are **unverified** without Lovable gateway request logs).
+- **Decision:** Leave unresolved with no code change pending deeper Lovable gateway request-level logs. (Optional `response_model` provenance stamping was skipped in P7 because `public.finish_generation_request` in `drizzle/migrations/0015_phase3_generation_provenance.sql:9` only merges `latency_ms` into `provenance` and has no parameter to patch `provenance` post-gateway without a DB migration.)
+- **Observed:**
+  - Per the Owner's gateway-log review, the 3 live Lovable AI gateway calls to `google/gemini-3.8-flash` (`Dec 3, Dec 4, Dec 7 2026`) originated from `generate-menu` and **predate** migration `0060` and the P2 settings change.
+  - The repository has **0 occurrences** of `google/gemini-3.8-flash` or `gemini-3` on `main` or anywhere in git history.
+  - Only `supabase/functions/generate-menu` calls `https://ai.gateway.lovable.dev/v1/chat/completions`, defaulting to `DEFAULT_AI_MODEL = "google/gemini-2.5-flash"` (`supabase/functions/generate-menu/post-validate.ts:26`, `index.ts:58`), overridable only via `app_settings` keys `generation.model` / `generation.fallback_model`. No model environment variable exists in code.
+- **Inferred / Unverified:**
+  - Cause remains unresolved from the repository; candidate explanations (Lovable AI Gateway model aliasing/routing, transient platform-side override, or deployed bundle mismatch at those timestamps) are **unverified** without full Lovable gateway request/response traces.
+
+---
+
+## 5. Currency Coverage Tier 2 (`UNSUPPORTED_CURRENCIES`, PR P7)
+
+Of the 32 currencies (43 CLDR territories) initially rejected by `isSupportedCurrency()` in P6, PR P7 promoted **17 Tier 1 currencies** (28 territories: `RUB`, `GEL`, `AMD`, `AZN` + 13 official IMF AREAER USD/EUR/GBP pegs) to full support (`src/config/tier1Currencies.generated.ts`, `supabase/functions/generate-menu/currency-coverage.generated.ts`) and explicitly recorded the remaining **15 Tier 2 currencies** (15 territories) in `UNSUPPORTED_CURRENCIES` with a non-blocking localized inline notice when detected:
+
+| Code  | Territory              | Reason (from `UNSUPPORTED_CURRENCIES`)                                                        |
+| ----- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `BIF` | Burundi (`BI`)         | Floating currency without official USD/EUR/GBP peg                                            |
+| `ERN` | Eritrea (`ER`)         | Non-convertible official peg with wide parallel market; no independent IMF AREAER market rate |
+| `GMD` | Gambia (`GM`)          | Floating currency without official USD/EUR/GBP peg                                            |
+| `GNF` | Guinea (`GN`)          | Floating currency without official USD/EUR/GBP peg                                            |
+| `LRD` | Liberia (`LR`)         | Floating currency without official USD/EUR/GBP peg                                            |
+| `MGA` | Madagascar (`MG`)      | Floating currency without official USD/EUR/GBP peg                                            |
+| `MRU` | Mauritania (`MR`)      | Floating currency without official USD/EUR/GBP peg                                            |
+| `MUR` | Mauritius (`MU`)       | Floating currency without official USD/EUR/GBP peg                                            |
+| `MWK` | Malawi (`MW`)          | Floating currency without official USD/EUR/GBP peg                                            |
+| `SBD` | Solomon Islands (`SB`) | Basket-pegged currency, not fixed to USD/EUR/GBP                                              |
+| `SCR` | Seychelles (`SC`)      | Floating currency without official USD/EUR/GBP peg                                            |
+| `SLE` | Sierra Leone (`SL`)    | Floating currency without official USD/EUR/GBP peg                                            |
+| `SOS` | Somalia (`SO`)         | Floating currency without official USD/EUR/GBP peg                                            |
+| `SSP` | South Sudan (`SS`)     | Floating currency without official USD/EUR/GBP peg                                            |
+| `SZL` | Eswatini (`SZ`)        | Pegged 1:1 to ZAR (South African Rand), not USD/EUR/GBP                                       |

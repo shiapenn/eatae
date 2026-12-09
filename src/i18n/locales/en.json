@@ -780,7 +780,8 @@
     "locationAccessDescription": "Eatae can detect your location automatically to suggest local seasonal ingredients.",
     "enterManually": "Enter manually",
     "allow": "Allow",
-    "searching": "Searching..."
+    "searching": "Searching...",
+    "unsupportedCurrency": "{detected} isn't supported yet; keeping {current}."
   },
   "legal": {
     "terms": "Terms",

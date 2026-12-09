@@ -780,7 +780,8 @@
     "locationAccessDescription": "Eatae 可以自动检测您的位置，以推荐当地时令食材。",
     "enterManually": "手动输入",
     "allow": "允许",
-    "searching": "搜索中..."
+    "searching": "搜索中...",
+    "unsupportedCurrency": "暂不支持 {detected}，已保留当前货币 {current}。"
   },
   "legal": {
     "terms": "条款",
