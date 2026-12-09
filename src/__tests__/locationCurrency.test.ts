@@ -75,7 +75,7 @@ describe("locationCurrency timeout and negative caching", () => {
     await expect(pending).resolves.toEqual([]);
   });
 
-  it("does not cache transient 5xx RestCountries failures for countryCode lookups", async () => {
+  it("does not cache transient 5xx RestCountries failures for unmapped countryCode fallback lookups", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
@@ -86,15 +86,16 @@ describe("locationCurrency timeout and negative caching", () => {
         })
       );
 
-    const first = await getCurrencyForCountry({ countryCode: "JP" });
+    // Use unmapped code "QQ" to exercise the network fallback path (known alpha-2 codes resolve offline).
+    const first = await getCurrencyForCountry({ countryCode: "QQ" });
     expect(first).toBeNull();
 
-    const second = await getCurrencyForCountry({ countryCode: "JP" });
+    const second = await getCurrencyForCountry({ countryCode: "QQ" });
     expect(second).toBe("JPY");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("does not cache transient network errors for countryCode lookups", async () => {
+  it("does not cache transient network errors for unmapped countryCode fallback lookups", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
@@ -105,10 +106,11 @@ describe("locationCurrency timeout and negative caching", () => {
         })
       );
 
-    const first = await getCurrencyForCountry({ countryCode: "KR" });
+    // Use unmapped code "QX" to exercise the network fallback path (known alpha-2 codes resolve offline).
+    const first = await getCurrencyForCountry({ countryCode: "QX" });
     expect(first).toBeNull();
 
-    const second = await getCurrencyForCountry({ countryCode: "KR" });
+    const second = await getCurrencyForCountry({ countryCode: "QX" });
     expect(second).toBe("KRW");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
