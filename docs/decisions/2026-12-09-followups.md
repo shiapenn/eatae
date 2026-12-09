@@ -82,3 +82,14 @@ Of the 32 currencies (43 CLDR territories) initially rejected by `isSupportedCur
 | `SOS` | Somalia (`SO`)         | Floating currency without official USD/EUR/GBP peg                                            |
 | `SSP` | South Sudan (`SS`)     | Floating currency without official USD/EUR/GBP peg                                            |
 | `SZL` | Eswatini (`SZ`)        | Pegged 1:1 to ZAR (South African Rand), not USD/EUR/GBP                                       |
+
+---
+
+## 6. Location Blur Guess Removal & PPP Word-Boundary Matching (PR P8)
+
+- **Location blur behavior change (`src/components/LocationInput.tsx`, `src/components/InputForm.tsx`):**
+  - **Removed:** Nominatim `limit=1` "first hit" network guess on input blur (`detectSupportedCurrencyFromLocation`). Free-text blur now checks the offline `detectCurrencyFromLocation` dictionary only; partial or unknown free-text strings that are not in `currencyDirectory.ts` no longer trigger a network guess on blur (users pick from the live dropdown suggestions to resolve arbitrary places).
+  - **Race & manual-choice guards:** Suggestion buttons prevent blur on `mousedown`, a sequence token cancels stale async lookups, manual currency selection in `<Select>` pins the user's currency against subsequent location auto-detection, and the unsupported-currency notice now renders under the Currency selector with `aria-describedby`.
+- **PPP lookup (`supabase/functions/generate-menu/prompt-engineer.ts`):**
+  - Replaced unbounded bidirectional `.includes()` in `getPPPAdjustment` with exact full-string -> exact comma-segment -> longest word-boundary match -> word-boundary region inference -> `0.6` default fallback. No PPP values or countries were added or altered (`ppp-data.ts` unchanged; `prompt-golden.ts` unchanged).
+  - Four previously dead `COUNTRY_TO_REGION` entries are now reachable: `north korea` (`0.95 -> 0.75`), `belarus` (`1.00 -> 0.65`), `cyprus` (`1.00 -> 1.15`), and `oman` (`0.65 -> 0.80`).

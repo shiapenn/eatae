@@ -39,42 +39,110 @@ export function sanitizeForPrompt(text: string): string {
 
 // ─── PPP Helpers ─────────────────────────────────────────────────
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesWordBoundary(text: string, key: string): boolean {
+  const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(key)}(?:[^a-z0-9]|$)`);
+  return pattern.test(text);
+}
+
+const REGION_PATTERNS: Array<[string, string]> = Object.entries({
+  "latin america": "south_america",
+  "south america": "south_america",
+  "central america": "central_america",
+  "middle east": "middle_east",
+  caribbean: "caribbean",
+  european: "central_europe",
+  african: "sub_saharan_africa",
+  europe: "central_europe",
+  africa: "sub_saharan_africa",
+  asian: "southeast_asia",
+  asia: "southeast_asia",
+  arab: "middle_east",
+}).sort((a, b) => b[0].length - a[0].length);
+
 function inferRegionFromLocation(location: string): string | null {
-  const patterns: Record<string, string> = {
-    asia: "southeast_asia",
-    asian: "southeast_asia",
-    europe: "central_europe",
-    european: "central_europe",
-    africa: "sub_saharan_africa",
-    african: "sub_saharan_africa",
-    "latin america": "south_america",
-    "south america": "south_america",
-    "central america": "central_america",
-    caribbean: "caribbean",
-    "middle east": "middle_east",
-    arab: "middle_east",
-  };
-  for (const [pattern, region] of Object.entries(patterns)) {
-    if (location.includes(pattern)) return region;
+  for (const [pattern, region] of REGION_PATTERNS) {
+    if (matchesWordBoundary(location, pattern)) return region;
   }
   return null;
 }
 
-function getPPPAdjustment(location: string): number {
+const SORTED_PPP_ENTRIES: Array<[string, number]> = Object.entries(PPP_ADJUSTMENTS).sort(
+  (a, b) => b[0].length - a[0].length
+);
+
+const SORTED_COUNTRY_REGION_ENTRIES: Array<[string, string]> = Object.entries(
+  COUNTRY_TO_REGION
+).sort((a, b) => b[0].length - a[0].length);
+
+export function getPPPAdjustment(location: string): number {
   const normalized = location.toLowerCase().trim();
-  if (PPP_ADJUSTMENTS[normalized]) return PPP_ADJUSTMENTS[normalized];
-  for (const [key, value] of Object.entries(PPP_ADJUSTMENTS)) {
-    if (normalized.includes(key) || key.includes(normalized)) return value;
+  if (!normalized) return 0.6;
+
+  // Tier 1: Exact full-string match (PPP_ADJUSTMENTS first, then COUNTRY_TO_REGION)
+  if (Object.prototype.hasOwnProperty.call(PPP_ADJUSTMENTS, normalized)) {
+    return PPP_ADJUSTMENTS[normalized];
   }
-  for (const [country, region] of Object.entries(COUNTRY_TO_REGION)) {
-    if (normalized.includes(country) || country.includes(normalized)) {
-      return REGIONAL_PPP_FALLBACKS[region] || 0.6;
+  if (Object.prototype.hasOwnProperty.call(COUNTRY_TO_REGION, normalized)) {
+    return REGIONAL_PPP_FALLBACKS[COUNTRY_TO_REGION[normalized]] || 0.6;
+  }
+
+  // Tier 2: Exact comma-separated segment match (city segment before country segment)
+  const segments = normalized
+    .split(/[,，]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const seg of segments) {
+    if (Object.prototype.hasOwnProperty.call(PPP_ADJUSTMENTS, seg)) {
+      return PPP_ADJUSTMENTS[seg];
     }
   }
+  for (const seg of segments) {
+    if (Object.prototype.hasOwnProperty.call(COUNTRY_TO_REGION, seg)) {
+      return REGIONAL_PPP_FALLBACKS[COUNTRY_TO_REGION[seg]] || 0.6;
+    }
+  }
+
+  // Tier 3: Word-boundary match within comma-separated segments (longest key wins;
+  // ties prefer PPP_ADJUSTMENTS over COUNTRY_TO_REGION). No raw substring matching.
+  let bestPppMatch: { len: number; value: number } | null = null;
+  for (const seg of segments) {
+    for (const [key, value] of SORTED_PPP_ENTRIES) {
+      if (bestPppMatch && key.length <= bestPppMatch.len) break;
+      if (matchesWordBoundary(seg, key)) {
+        bestPppMatch = { len: key.length, value };
+        break;
+      }
+    }
+  }
+
+  let bestRegionMatch: { len: number; value: number } | null = null;
+  for (const seg of segments) {
+    for (const [country, region] of SORTED_COUNTRY_REGION_ENTRIES) {
+      if (bestRegionMatch && country.length <= bestRegionMatch.len) break;
+      if (matchesWordBoundary(seg, country)) {
+        bestRegionMatch = { len: country.length, value: REGIONAL_PPP_FALLBACKS[region] || 0.6 };
+        break;
+      }
+    }
+  }
+
+  if (bestPppMatch && bestRegionMatch) {
+    return bestRegionMatch.len > bestPppMatch.len ? bestRegionMatch.value : bestPppMatch.value;
+  }
+  if (bestPppMatch) return bestPppMatch.value;
+  if (bestRegionMatch) return bestRegionMatch.value;
+
+  // Tier 4: Broad region keyword inference (word-boundary only)
   const regionInference = inferRegionFromLocation(normalized);
   if (regionInference && REGIONAL_PPP_FALLBACKS[regionInference]) {
     return REGIONAL_PPP_FALLBACKS[regionInference];
   }
+
   return 0.6;
 }
 

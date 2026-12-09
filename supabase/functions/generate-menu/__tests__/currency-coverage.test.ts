@@ -64,13 +64,15 @@ Deno.test(
     assertMatch(yerevanPrompt, /Budget Tier:\s*STANDARD/i);
     assertMatch(yerevanPrompt, /~\$46 USD equivalent/);
 
-    // Moscow, Russia with 5,000 RUB (~$60 USD) -> STANDARD tier (not ultra_luxury as before FX).
+    // Moscow, Russia is absent from PPP_ADJUSTMENTS & COUNTRY_TO_REGION -> fallback 0.6 (fixed in P8).
+    // 2,500 RUB / 83.27 RUB/USD ~= $30 USD; / 0.6 fallback PPP ~= $50 USD equivalent -> STANDARD tier (30..75).
     const moscowPrompt = getSystemPrompt({
       ...baseInput,
       location: "Moscow, Russia",
       currency: "RUB",
-      budget: 5_000,
+      budget: 2_500,
     });
     assertMatch(moscowPrompt, /Budget Tier:\s*STANDARD/i);
+    assertMatch(moscowPrompt, /~\$50 USD equivalent/);
   }
 );
