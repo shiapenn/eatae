@@ -80,12 +80,17 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
     }
   }, [initialInput]);
 
-  // Track whether the user has manually edited the budget
+  // Track whether the user has manually edited the budget or currency
   const budgetTouchedRef = useRef(!!initialInput);
+  const currencyTouchedRef = useRef(false);
+  const [unsupportedCurrency, setUnsupportedCurrency] = useState<string | null>(null);
 
   // Auto-detect currency when location changes
   const handleLocationChange = (location: string) => {
     setInput((prev) => ({ ...prev, location }));
+    setUnsupportedCurrency(null);
+
+    if (currencyTouchedRef.current) return;
 
     // Try to detect currency from typed location
     const detectedCurrency = detectCurrencyFromLocation(location);
@@ -100,6 +105,8 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
   };
 
   const handleCurrencyDetected = (currency: string) => {
+    setUnsupportedCurrency(null);
+    if (currencyTouchedRef.current) return;
     const config = getBudgetConfigForCurrency(currency);
     setInput((prev) => ({
       ...prev,
@@ -285,7 +292,7 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
               value={input.location}
               onChange={handleLocationChange}
               onCurrencyDetected={handleCurrencyDetected}
-              currentCurrency={input.currency}
+              onUnsupportedCurrency={setUnsupportedCurrency}
             />
 
             {/* Date & Persons */}
@@ -389,9 +396,18 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                 </Label>
                 <Select
                   value={input.currency}
-                  onValueChange={(v) => setInput((prev) => ({ ...prev, currency: v }))}
+                  onValueChange={(v) => {
+                    currencyTouchedRef.current = true;
+                    setUnsupportedCurrency(null);
+                    setInput((prev) => ({ ...prev, currency: v }));
+                  }}
                 >
-                  <SelectTrigger className="h-12 w-full bg-ivory text-charcoal">
+                  <SelectTrigger
+                    aria-describedby={
+                      unsupportedCurrency ? "currency-unsupported-notice" : undefined
+                    }
+                    className="h-12 w-full bg-ivory text-charcoal"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
@@ -402,6 +418,13 @@ export function InputForm({ onGenerate, initialInput }: InputFormProps) {
                     ))}
                   </SelectContent>
                 </Select>
+                {unsupportedCurrency && (
+                  <p id="currency-unsupported-notice" role="status" className="text-xs text-stone">
+                    {t.locationInput.unsupportedCurrency
+                      .replace("{detected}", unsupportedCurrency)
+                      .replace("{current}", input.currency)}
+                  </p>
+                )}
               </div>
             </div>
 

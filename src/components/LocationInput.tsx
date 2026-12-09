@@ -16,11 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
-  detectSupportedCurrencyFromLocation,
   getCurrencyForCountry,
   isSupportedCurrency,
   LocationSuggestion,
 } from "@/lib/locationCurrency";
+import { detectCurrencyFromLocation } from "@/config/currencyDirectory";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useGooglePlaces, PlaceResult } from "@/hooks/useGooglePlaces";
 import { useNominatimSearch } from "@/hooks/useNominatimSearch";
@@ -30,7 +30,7 @@ interface LocationInputProps {
   value: string;
   onChange: (value: string) => void;
   onCurrencyDetected?: (currency: string) => void;
-  currentCurrency?: string;
+  onUnsupportedCurrency?: (currency: string | null) => void;
 }
 
 // Selected location state for external access
@@ -46,20 +46,37 @@ export function LocationInput({
   value,
   onChange,
   onCurrencyDetected,
-  currentCurrency,
+  onUnsupportedCurrency,
 }: LocationInputProps) {
   const { language, t } = useLanguage();
   const [, setSelectedLocation] = useState<SelectedLocation | null>(null);
-  const [unsupportedCurrency, setUnsupportedCurrency] = useState<string | null>(null);
   // Initialize fallback synchronously when no Google Places key is configured,
   // so the Nominatim flow is active on first paint instead of after an effect.
   const [useFallback, setUseFallback] = useState(() => !import.meta.env.VITE_GOOGLE_PLACES_API_KEY);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const detectionSeqRef = useRef(0);
+  const blurTimeoutRef = useRef<number | null>(null);
+
+  const clearPendingBlurTimer = () => {
+    if (blurTimeoutRef.current !== null) {
+      window.clearTimeout(blurTimeoutRef.current);
+      blurTimeoutRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      detectionSeqRef.current += 1;
+      clearPendingBlurTimer();
+    };
+  }, []);
 
   // Handle place selection from Google Places
   const handlePlaceSelect = async (place: PlaceResult) => {
+    clearPendingBlurTimer();
+    const seq = ++detectionSeqRef.current;
     const locationString = place.name || place.formattedAddress;
     onChange(locationString);
     setSelectedLocation({
@@ -74,11 +91,12 @@ export function LocationInput({
         countryCode: place.countryCode,
         countryName: place.country,
       });
+      if (seq !== detectionSeqRef.current) return;
       if (currency && isSupportedCurrency(currency)) {
-        setUnsupportedCurrency(null);
+        onUnsupportedCurrency?.(null);
         onCurrencyDetected(currency);
       } else if (currency) {
-        setUnsupportedCurrency(currency);
+        onUnsupportedCurrency?.(currency);
       }
     }
   };
@@ -130,6 +148,8 @@ export function LocationInput({
 
   // Fallback: select suggestion
   const selectSuggestion = async (suggestion: LocationSuggestion) => {
+    clearPendingBlurTimer();
+    const seq = ++detectionSeqRef.current;
     onChange(suggestion.label);
     nominatim.setShowSuggestions(false);
     setSelectedLocation({
@@ -141,35 +161,60 @@ export function LocationInput({
     });
 
     if (!onCurrencyDetected) return;
-    const currency =
-      suggestion.country || suggestion.countryCode
-        ? await getCurrencyForCountry({
-            countryCode: suggestion.countryCode,
-            countryName: suggestion.country,
-          })
-        : await detectSupportedCurrencyFromLocation(suggestion.label);
-    if (currency && isSupportedCurrency(currency)) {
-      setUnsupportedCurrency(null);
-      onCurrencyDetected(currency);
-    } else if (currency) {
-      setUnsupportedCurrency(currency);
+    if (suggestion.country || suggestion.countryCode) {
+      const currency = await getCurrencyForCountry({
+        countryCode: suggestion.countryCode,
+        countryName: suggestion.country,
+      });
+      if (seq !== detectionSeqRef.current) return;
+      if (currency && isSupportedCurrency(currency)) {
+        onUnsupportedCurrency?.(null);
+        onCurrencyDetected(currency);
+      } else if (currency) {
+        onUnsupportedCurrency?.(currency);
+      }
+      return;
     }
+
+    const offline = detectCurrencyFromLocation(suggestion.label);
+    if (seq !== detectionSeqRef.current) return;
+    if (offline && isSupportedCurrency(offline)) {
+      onUnsupportedCurrency?.(null);
+      onCurrencyDetected(offline);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    clearPendingBlurTimer();
+    detectionSeqRef.current += 1;
+    onUnsupportedCurrency?.(null);
+    nominatim.handleInputChange(e);
   };
 
   const handleInputBlur = () => {
     if (!onCurrencyDetected) return;
-    window.setTimeout(async () => {
-      const q = value.trim();
-      if (!q) return;
-      const detected = await detectSupportedCurrencyFromLocation(q);
-      if (detected) onCurrencyDetected(detected);
+    clearPendingBlurTimer();
+    const snapshot = value.trim();
+    if (!snapshot) return;
+    const seq = ++detectionSeqRef.current;
+    blurTimeoutRef.current = window.setTimeout(() => {
+      blurTimeoutRef.current = null;
+      if (seq !== detectionSeqRef.current) return;
+      // Offline dictionary lookup only — never guess currency via Nominatim limit=1 on blur.
+      const detected = detectCurrencyFromLocation(snapshot);
+      if (detected && isSupportedCurrency(detected)) {
+        onUnsupportedCurrency?.(null);
+        onCurrencyDetected(detected);
+      }
     }, 150);
   };
 
   const handleClear = () => {
+    clearPendingBlurTimer();
+    detectionSeqRef.current += 1;
     onChange("");
     setSelectedLocation(null);
-    setUnsupportedCurrency(null);
+    onUnsupportedCurrency?.(null);
   };
 
   return (
@@ -221,7 +266,7 @@ export function LocationInput({
           ref={inputRef}
           placeholder={t.form.locationPlaceholder}
           value={value}
-          onChange={nominatim.handleInputChange}
+          onChange={handleInputChange}
           onFocus={() => useFallback && nominatim.setShowSuggestions(true)}
           onClick={() => useFallback && nominatim.setShowSuggestions(true)}
           onBlur={handleInputBlur}
@@ -273,6 +318,7 @@ export function LocationInput({
             {nominatim.suggestions.map((s) => (
               <button
                 key={`${s.label}-${s.countryCode ?? ""}`}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => selectSuggestion(s)}
                 className="w-full px-4 py-2.5 text-left text-sm text-charcoal hover:bg-gold/10 transition-colors flex items-center gap-2"
                 type="button"
@@ -290,14 +336,6 @@ export function LocationInput({
           <Loader2 className="w-3 h-3 animate-spin" />
           <span>Loading...</span>
         </div>
-      )}
-
-      {unsupportedCurrency && (
-        <p role="status" className="text-xs text-stone">
-          {t.locationInput.unsupportedCurrency
-            .replace("{detected}", unsupportedCurrency)
-            .replace("{current}", currentCurrency ?? "USD")}
-        </p>
       )}
     </div>
   );
