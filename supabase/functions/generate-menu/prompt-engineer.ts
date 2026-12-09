@@ -77,16 +77,107 @@ function getPPPAdjustment(location: string): number {
   return 0.6;
 }
 
+/**
+ * Approximate nominal FX rates (local currency units per 1 USD) for budget-tier
+ * classification only. Reference date: 2025-Q1 (static approximate reference table,
+ * not live market quotes).
+ *
+ * Why not derive from `src/config/budgetLimits.ts` (`default / USD_BASELINE_DEFAULT`)
+ * or `budget-limits.ts` (`CURRENCY_MAX_BUDGET`)?
+ * - `budget-limits.ts` stores rounded validation caps (e.g. VND cap ratio is 5,000 vs ~25,400 FX).
+ * - `budgetLimits.ts` `default` values already bake in PPP adjustments (e.g. CNY=100 -> ratio 5
+ *   vs ~7.25 FX; CHF=30 -> ratio 1.5 vs ~0.88 FX), which would double-count `pppFactor`.
+ *
+ * Unmapped currencies explicitly fall back to `FALLBACK_UNITS_PER_USD` (1:1 USD).
+ */
+const APPROX_CURRENCY_UNITS_PER_USD: Record<string, number> = {
+  // Americas
+  USD: 1,
+  CAD: 1.43,
+  MXN: 20.5,
+  BRL: 5.8,
+  ARS: 1_050,
+  CLP: 960,
+  COP: 4_200,
+  PEN: 3.7,
+
+  // Europe
+  EUR: 0.92,
+  GBP: 0.79,
+  CHF: 0.88,
+  SEK: 10.6,
+  NOK: 11.0,
+  DKK: 6.9,
+  ISK: 138,
+  PLN: 4.0,
+  CZK: 23.5,
+  HUF: 380,
+  RON: 4.6,
+  TRY: 36,
+
+  // East Asia
+  CNY: 7.25,
+  JPY: 150,
+  KRW: 1_380,
+  TWD: 32.8,
+  HKD: 7.78,
+  MOP: 8.0,
+
+  // Southeast Asia
+  SGD: 1.34,
+  THB: 34,
+  VND: 25_400,
+  IDR: 16_200,
+  MYR: 4.45,
+  PHP: 58,
+
+  // South Asia
+  INR: 85,
+  PKR: 279,
+  BDT: 121,
+  LKR: 295,
+  NPR: 136,
+
+  // Middle East
+  AED: 3.67,
+  SAR: 3.75,
+  ILS: 3.65,
+  QAR: 3.64,
+  KWD: 0.31,
+
+  // Africa
+  ZAR: 18.5,
+  NGN: 1_550,
+  KES: 129,
+  EGP: 50,
+  MAD: 10,
+
+  // Oceania
+  AUD: 1.58,
+  NZD: 1.74,
+};
+
+/** Explicit fallback rate for currencies not in APPROX_CURRENCY_UNITS_PER_USD (1:1 USD). */
+const FALLBACK_UNITS_PER_USD = 1;
+
+function convertToUsd(amount: number, currency: string): number {
+  const normalized = currency.trim().toUpperCase();
+  const unitsPerUsd = APPROX_CURRENCY_UNITS_PER_USD[normalized] ?? FALLBACK_UNITS_PER_USD;
+  return amount / unitsPerUsd;
+}
+
 function validateBudgetReasonableness(
   budgetPerPerson: number,
-  location: string
+  location: string,
+  currency: string
 ): {
   isReasonable: boolean;
   equivalentUSD: number;
   guidance: string;
 } {
   const pppFactor = getPPPAdjustment(location);
-  const usdEquivalent = budgetPerPerson / pppFactor;
+  const budgetUsd = convertToUsd(budgetPerPerson, currency);
+  const usdEquivalent = budgetUsd / pppFactor;
 
   if (usdEquivalent < 5) {
     return {
@@ -121,9 +212,10 @@ interface BudgetTier {
 }
 
 function getBudgetTier(budgetPerPerson: number, location: string, currency: string): BudgetTier {
-  // Get PPP factor to understand local purchasing power context
+  // Convert local currency to USD before applying location PPP factor
   const pppFactor = getPPPAdjustment(location);
-  const usdEquivalent = budgetPerPerson / pppFactor;
+  const budgetUsd = convertToUsd(budgetPerPerson, currency);
+  const usdEquivalent = budgetUsd / pppFactor;
 
   // Classify based on USD-equivalent purchasing power
   // This ensures consistent quality expectations across locations
@@ -486,7 +578,11 @@ export function getSystemPrompt(input: MenuInput): string {
   const dishCountInstruction = getDishCountInstruction(arrangement, hasAtmosphere);
   const totalBudget = input.budget * input.persons;
 
-  const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
+  const budgetValidation = validateBudgetReasonableness(
+    input.budget,
+    input.location,
+    input.currency
+  );
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
   const LOC = "the diner's location (user_input.location)";
 
@@ -564,7 +660,11 @@ export function getUserPrompt(input: MenuInput): string {
   const d = buildDietaryBlock(input);
   const methods = getMethods(input);
   const totalBudget = input.budget * input.persons;
-  const budgetValidation = validateBudgetReasonableness(input.budget, input.location);
+  const budgetValidation = validateBudgetReasonableness(
+    input.budget,
+    input.location,
+    input.currency
+  );
   const budgetTier = getBudgetTier(input.budget, input.location, input.currency);
   const LOC = "the diner's location (user_input.location)";
   const arrangement = getTableArrangement(input.persons);

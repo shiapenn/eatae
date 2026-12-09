@@ -149,7 +149,11 @@ function validateCurrencyResponse(data: unknown): string | null {
 }
 
 /**
- * Creates a fetch with timeout
+ * Creates a fetch with timeout that composes an optional caller AbortSignal.
+ *
+ * Uses a manual AbortController combiner rather than AbortSignal.any() so it
+ * works across all target browsers (including Safari < 17.4) and test runtimes,
+ * and cleans up both the timeout and abort listener in finally.
  */
 async function fetchWithTimeout(
   url: string,
@@ -157,16 +161,26 @@ async function fetchWithTimeout(
   timeoutMs: number = API_TIMEOUT_MS
 ): Promise<Response> {
   const controller = new AbortController();
+  const externalSignal = options.signal;
+
+  if (externalSignal?.aborted) {
+    controller.abort(externalSignal.reason);
+  }
+
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
+  externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
+
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
       ...options,
-      signal: options.signal || controller.signal,
+      signal: controller.signal,
     });
     return response;
   } finally {
     clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -260,7 +274,10 @@ export async function getCurrencyForCountry(input: {
         console.warn(
           `[locationCurrency] RestCountries API returned ${res.status} for code ${code}`
         );
-        countryCurrencyCache.set(code, null);
+        // Only cache definitive 404 negatives; transient 5xx/429 errors must be retryable.
+        if (res.status === 404) {
+          countryCurrencyCache.set(code, null);
+        }
         return null;
       }
 
@@ -271,7 +288,7 @@ export async function getCurrencyForCountry(input: {
       return currency;
     } catch (error) {
       console.warn(`[locationCurrency] RestCountries request failed for code ${code}:`, error);
-      countryCurrencyCache.set(code, null);
+      // Never cache transient network/timeout errors.
       return null;
     }
   }
@@ -298,7 +315,10 @@ export async function getCurrencyForCountry(input: {
 
     if (!res.ok) {
       console.warn(`[locationCurrency] RestCountries API returned ${res.status} for name ${name}`);
-      countryCurrencyCache.set(cacheKey, null);
+      // Only cache definitive 404 negatives; transient 5xx/429 errors must be retryable.
+      if (res.status === 404) {
+        countryCurrencyCache.set(cacheKey, null);
+      }
       return null;
     }
 
@@ -309,7 +329,7 @@ export async function getCurrencyForCountry(input: {
     return currency;
   } catch (error) {
     console.warn(`[locationCurrency] RestCountries request failed for name ${name}:`, error);
-    countryCurrencyCache.set(cacheKey, null);
+    // Never cache transient network/timeout errors.
     return null;
   }
 }

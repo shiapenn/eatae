@@ -57,15 +57,24 @@ function priority(type: ConflictType): number {
   return idx === -1 ? 999 : idx;
 }
 
-/** Very rough Hijri/Ramadan window approximation. */
+const HIJRI_MONTH_FORMATTER = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+  month: "numeric",
+  timeZone: "UTC",
+});
+
+/**
+ * Determine whether an ISO date (`YYYY-MM-DD`) falls within Ramadan (9th month
+ * of the Hijri calendar) using the ICU/CLDR `islamic-umalqura` calendar.
+ *
+ * Regional moon-sighting dates can differ by ±1 day from the tabular Umm al-Qura
+ * calendar.
+ */
 function isWithinRamadan(date: string): boolean {
   if (!date) return false;
-  // Ramadan 2026: ~Feb 17 – Mar 18; 2025: Feb 28 – Mar 29.
-  // For correctness, replace with a proper Hijri calendar lib.
   const d = new Date(date + "T12:00:00Z");
   if (Number.isNaN(d.getTime())) return false;
-  const month = d.getUTCMonth() + 1;
-  return month === 2 || month === 3;
+  const monthPart = HIJRI_MONTH_FORMATTER.formatToParts(d).find((p) => p.type === "month");
+  return monthPart?.value === "9";
 }
 
 function isWithinTemporalWindow(itemId: string, date?: string): boolean {
