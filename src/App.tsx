@@ -36,6 +36,7 @@ const Monetization = lazy(() => import("./pages/admin/toolkits/Monetization"));
 const OptionsToolkit = lazy(() => import("./pages/admin/toolkits/Options"));
 const PurchasesToolkit = lazy(() => import("./pages/admin/toolkits/Purchases"));
 const ExportsToolkit = lazy(() => import("./pages/admin/toolkits/Exports"));
+const FeedbackQualityToolkit = lazy(() => import("./pages/admin/toolkits/FeedbackQuality"));
 
 // QueryClient instance for react-query.
 //
@@ -165,6 +166,14 @@ const App = () => (
                       element={
                         <AdminAuthGuard>
                           <MenuFeedbackReview />
+                        </AdminAuthGuard>
+                      }
+                    />
+                    <Route
+                      path="/admin/toolkits/feedback-quality"
+                      element={
+                        <AdminAuthGuard>
+                          <FeedbackQualityToolkit />
                         </AdminAuthGuard>
                       }
                     />

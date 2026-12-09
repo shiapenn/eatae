@@ -125,7 +125,7 @@ export default function FeedbackQualityToolkit() {
     : null;
 
   return (
-    <AdminLayout title={labels.title}>
+    <AdminLayout title={copy.feedbackQualityToolkit}>
       <div className="space-y-6 max-w-6xl">
         <p className="text-sm text-muted-foreground">{labels.readOnlyNotice}</p>
 

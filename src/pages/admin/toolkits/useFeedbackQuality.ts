@@ -137,13 +137,16 @@ export function summarizeFeedbackQuality(
 }
 
 /**
- * Detects PostgREST / Postgres errors when migration 0061 has not yet been applied.
+ * Detects PostgREST / Postgres errors when migration 0061 has not yet been applied:
+ * - PostgREST returns HTTP 404 with code "PGRST202" ("Could not find the function ... in the schema cache").
+ * - PostgreSQL returns SQLSTATE "42883" (undefined_function) on direct invocation.
  */
 export function isAnalyticsUnavailableError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const err = error as { code?: unknown; message?: unknown };
+  const err = error as { code?: unknown; status?: unknown; message?: unknown };
   const code = typeof err.code === "string" ? err.code : "";
   if (code === "PGRST202" || code === "42883") return true;
+  if (err.status === 404) return true;
   const message = typeof err.message === "string" ? err.message : "";
   return /Could not find the function.*admin_feedback_quality_summary/i.test(message);
 }
