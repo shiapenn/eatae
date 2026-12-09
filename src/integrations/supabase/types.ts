@@ -1589,6 +1589,22 @@ export type Database = {
       }
     }
     Functions: {
+      admin_feedback_quality_summary: {
+        Args: { p_days?: number }
+        Returns: {
+          avg_latency_ms: number
+          currency: string
+          failure_reasons: Json
+          generator_version: string
+          locale: string
+          model: string
+          option_policy_version: string
+          settings_version: string
+          thumbs_down: number
+          thumbs_up: number
+          total_feedback: number
+        }[]
+      }
       admin_grant_entitlement: {
         Args: {
           p_duration_days?: number
