@@ -304,14 +304,10 @@ export default function MenuLibrary() {
                           <span
                             data-testid="library-menu-sharing-badge"
                             data-sharing-state={menu.is_shared ? "shared" : "private"}
-                            className={
-                              menu.is_shared
-                                ? "inline-flex items-center gap-1 text-xs font-medium text-charcoal bg-secondary border border-border px-2 py-0.5 rounded-full shrink-0"
-                                : "inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full shrink-0"
-                            }
+                            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full shrink-0 select-none"
                           >
                             {menu.is_shared ? (
-                              <Globe className="w-3 h-3 text-charcoal" aria-hidden="true" />
+                              <Globe className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
                             ) : (
                               <Lock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
                             )}
@@ -320,7 +316,7 @@ export default function MenuLibrary() {
                           {purchasedMenuIds.has(menu.id) && (
                             <span
                               data-testid="library-menu-purchased-badge"
-                              className="inline-flex items-center gap-1 text-xs font-medium text-gold-text bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full shrink-0"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-gold-text bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full shrink-0 select-none"
                             >
                               <BadgeCheck className="w-3 h-3 text-gold" aria-hidden="true" />
                               {t.menuOutput.purchased}

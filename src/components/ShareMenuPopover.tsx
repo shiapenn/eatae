@@ -300,15 +300,9 @@ ${menuUrl}`;
           data-sharing-state={currentIsShared ? "shared" : "private"}
         >
           <div className="flex items-center gap-1.5 mb-1">
-            <span
-              className={
-                currentIsShared
-                  ? "inline-flex items-center gap-1 text-xs font-medium text-charcoal bg-secondary border border-border px-2 py-0.5 rounded-full"
-                  : "inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full"
-              }
-            >
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full select-none">
               {currentIsShared ? (
-                <Globe className="w-3 h-3 text-charcoal" aria-hidden="true" />
+                <Globe className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
               ) : (
                 <Lock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
               )}
