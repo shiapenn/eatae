@@ -1958,6 +1958,7 @@ export type Database = {
         }
       }
       set_menu_shared: { Args: { p_menu: string }; Returns: boolean }
+      set_menu_unshared: { Args: { p_menu: string }; Returns: boolean }
       sync_subscription_price: {
         Args: {
           p_cycle: string
