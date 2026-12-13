@@ -5,7 +5,7 @@ import { pageQueryOptions, PRIMARY_PAGE_TIMEOUT_MS } from "@/lib/pageData";
 import type { GeneratedMenu, MenuInput } from "@/types/menu";
 
 const MENU_LIBRARY_COLUMNS =
-  "id, menu_name, carte_blanche_phrase, carte_blanche_symbol, dining_date, diners, location, budget, currency, created_at";
+  "id, menu_name, carte_blanche_phrase, carte_blanche_symbol, dining_date, diners, location, budget, currency, is_shared, created_at";
 
 export interface LibraryMenu {
   id: string;
@@ -17,6 +17,7 @@ export interface LibraryMenu {
   location: string;
   budget: number;
   currency: string;
+  is_shared?: boolean;
   menu_data?: GeneratedMenu;
   input_data?: MenuInput;
   created_at: string;

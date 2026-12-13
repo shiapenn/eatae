@@ -9,7 +9,17 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Plus, Calendar, Users, ChefHat, MapPin, Clock, BadgeCheck } from "lucide-react";
+import {
+  Plus,
+  Calendar,
+  Users,
+  ChefHat,
+  MapPin,
+  Clock,
+  BadgeCheck,
+  Globe,
+  Lock,
+} from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 import { CURRENCIES } from "@/types/menu";
@@ -243,6 +253,24 @@ export default function MenuLibrary() {
                                 {t.menuOutput.purchased}
                               </span>
                             )}
+                            <span
+                              data-testid="library-menu-sharing-badge"
+                              data-sharing-state={menu.is_shared ? "shared" : "private"}
+                              className={
+                                menu.is_shared
+                                  ? "inline-flex items-center gap-1 text-xs font-medium text-charcoal bg-secondary border border-border px-2 py-0.5 rounded-full"
+                                  : "inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full"
+                              }
+                            >
+                              {menu.is_shared ? (
+                                <Globe className="w-3 h-3 text-charcoal" />
+                              ) : (
+                                <Lock className="w-3 h-3 text-muted-foreground" />
+                              )}
+                              {menu.is_shared
+                                ? t.shareMenu.statusShared
+                                : t.shareMenu.statusPrivate}
+                            </span>
                           </div>
                           {/* Show carte blanche phrase if different from menu_name */}
                           {menu.carte_blanche_phrase &&
