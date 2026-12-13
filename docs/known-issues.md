@@ -7,8 +7,9 @@
 
 ### Issue 6: Intermittent `L-81A6C0DC` on Shared Menu `f3579efd-fe98-4d1c-9596-81d877d4013f`
 
-- **Status:** Watch (cause unconfirmed)
+- **Status:** **Open (Watch)** — root cause unconfirmed
 - **Observed:** Shared menu `https://eatae.xyz/menu/f3579efd-fe98-4d1c-9596-81d877d4013f` (`status = 'saved'`, `is_shared = true`) intermittently failed with client-generated error reference `L-81A6C0DC`, while succeeding on subsequent loads.
+- **Post-release status (`2026-12-13`, `5d052534`):** Remains **Open (Watch)**; its exact transient cause was not proven during the `2026-12-13` stabilization release (`5d052534`).
 - **Context:** An `L-` prefixed reference is generated client-side when no server 503 `reference` is returned (e.g., transport/timeout/gateway 502/504 failure, or a non-503 HTTP error). Keep watching structured client failure logs (`status`, `code`, `kind`, `transport`, `reference`) if it recurs.
 
 ## Local Development & Test Runtime Notes

@@ -1,4 +1,21 @@
-> **Status:** Archived incident history (2026-12-13). Personal email addresses have been redacted; the body below is otherwise preserved verbatim from the original post-go-live investigation log.
+> **Status:** Resolved (stabilization release `2026-12-13`, Issue 6 remains Open / Watch). Archived incident history (`2026-12-13`). Personal email addresses have been redacted; the body below is otherwise preserved verbatim from the original post-go-live investigation log.
+>
+> **Release date:** `2026-12-13`
+>
+> **Deployed commit:** `5d052534` (PRs #219, #220, #221, #222, #223, #224 merged; SQL `0063_reversible_menu_sharing.sql` applied; Lovable published)
+>
+> **Deployed Edge Functions (7):** `admin-menu-content`, `authorize-menu-export`, `export-menu`, `generate-menu`, `menu-content`, `menu-og`, `shared-menu`
+>
+> **Post-release smoke tests:** All 6 smoke tests passed (`2026-12-13`).
+>
+> **Root cause summary (confirmed only where evidence supports it):**
+>
+> - **Issue 1** (unpaid PDF export on `7795d672…` / `1abcc8c4…`): **Confirmed** via Gate A SQL (dormant `cs_test_…` `status = 'paid'` rows in `menu_purchases` vs `refunded` on `ebf2547f…`, 0 in `payments`) + `MenuRepository` fallback; fixed in PR #224 (`5d052534`).
+> - **Issue 2** (guest 404 on unshared links): **Confirmed** via `saved_menus` query (`is_shared = false` on `7795d672…`, `1abcc8c4…`, `ebf2547f…`; `true` on `f3579efd…`); visible/reversible sharing shipped in PR #223 + SQL `0063`.
+> - **Issue 3** (`/menu` first-load failure): **Confirmed** via local Vitest reproduction (3s secondary timeout in `useMenuLibrary.ts` + omitted `primary: true` in `MenuLibrary.tsx` + `select("*")` bloat; not a regression from `b3dadfed`); fixed in PR #221.
+> - **Issue 4** ("Menu not found" alignment): **Confirmed** (`EmptyState` omitted `align="center"`); fixed in PR #220.
+> - **Issue 5** (6 of 24 Edge Functions missing from `supabase/config.toml`): **Confirmed** via live read-only anonymous probes (all 6 live with `verify_jwt = false`); declared in PR #222.
+> - **Issue 6** (intermittent `L-81A6C0DC` on `f3579efd…`): **Unconfirmed / Open** — root cause not proven; tracked in [`docs/known-issues.md`](../known-issues.md).
 >
 > **Active stabilization tracking:** See [`docs/decisions/d1-sharing-model.md`](../decisions/d1-sharing-model.md), [`docs/decisions/d2-legacy-paid-rows.md`](../decisions/d2-legacy-paid-rows.md), [`docs/runbooks/release.md`](../runbooks/release.md), and [`docs/known-issues.md`](../known-issues.md).
 
