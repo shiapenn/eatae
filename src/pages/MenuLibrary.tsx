@@ -221,12 +221,12 @@ export default function MenuLibrary() {
                     key={menu.id}
                     className={cn(
                       LIBRARY.card,
-                      "transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
+                      "min-w-0 transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
                     )}
                   >
-                    <div className="flex flex-col gap-2 sm:gap-4">
+                    <div className="flex flex-col gap-2 sm:gap-4 min-w-0">
                       {/* Top: Title and Delete */}
-                      <div className="flex items-start justify-between gap-2 sm:gap-4">
+                      <div className="flex items-start justify-between gap-2 sm:gap-4 min-w-0">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5 sm:mb-1 min-w-0">
                             {menu.carte_blanche_symbol && (

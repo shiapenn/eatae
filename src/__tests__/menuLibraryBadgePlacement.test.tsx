@@ -154,6 +154,10 @@ describe("MenuLibrary card badge placement and accessibility", () => {
     const heading = container.querySelector("h2");
     expect(heading?.textContent).toBe(purchasedSharedMenu.menu_name);
 
+    const card = heading!.closest("div.transition-shadow");
+    expect(card).not.toBeNull();
+    expect(card!.className.split(/\s+/)).toContain("min-w-0");
+
     const headerRow = heading!.parentElement!;
     expect(headerRow.querySelector('[data-testid="library-menu-sharing-badge"]')).toBeNull();
     expect(headerRow.querySelector('[data-testid="library-menu-purchased-badge"]')).toBeNull();
