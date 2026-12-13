@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
 import { billingErrorMessage } from "@/lib/billingError";
-import { quietPageRead, PRIMARY_PAGE_TIMEOUT_MS } from "@/lib/pageData";
+import { quietPageRead, PRIMARY_PAGE_TIMEOUT_MS, PRIMARY_ATTEMPT_TIMEOUT_MS } from "@/lib/pageData";
 import { PageFailure } from "@/components/PageDataBoundary";
 import { MenuDetailSkeleton } from "@/components/skeletons/LayoutSkeletons";
 import { MENU_VIEW } from "@/components/layout/pageLayouts";
@@ -180,25 +180,32 @@ export default function MenuView() {
       setMenuRecord(null);
       try {
         // Fresh server authorization; no client recipe-table access.
-        const { data, error: fetchError } = await quietPageRead(async () => {
-          const result = await supabase.functions.invoke("menu-content", {
-            body: { menuId },
-          });
-          if (result.error) throw result.error;
-          return result;
-        }, PRIMARY_PAGE_TIMEOUT_MS);
+        const { data, error: fetchError } = await quietPageRead(
+          async () => {
+            const result = await supabase.functions.invoke("menu-content", {
+              body: { menuId },
+            });
+            if (result.error) throw result.error;
+            return result;
+          },
+          PRIMARY_PAGE_TIMEOUT_MS,
+          PRIMARY_ATTEMPT_TIMEOUT_MS
+        );
 
         if (cancelled) return;
         if (fetchError || !data?.menu) {
           const result = await readServiceFailure(fetchError, data);
           if (cancelled) return;
-          setFailure(result);
-          setError(result.kind === "not_found" ? "not_found" : "unavailable");
+          const isNotFound = result.kind === "not_found";
+          setFailure(isNotFound ? null : result);
+          setError(isNotFound ? "not_found" : "unavailable");
           // Reference only: never log tokens or menu content.
           console.error("Menu load failed", {
             status: result.status,
             code: result.code,
-            reference: result.reference,
+            kind: result.kind,
+            transport: result.transport,
+            reference: isNotFound ? null : result.reference,
           });
           return;
         }
@@ -208,10 +215,18 @@ export default function MenuView() {
         setPurchased(data.access?.reason === "paid_menu");
       } catch (err) {
         const result = await readServiceFailure(err);
-        console.error("Menu load failed", { reference: result.reference });
+        const isNotFound = result.kind === "not_found";
+        // Structured metadata only: never log tokens or menu content.
+        console.error("Menu load failed", {
+          status: result.status,
+          code: result.code,
+          kind: result.kind,
+          transport: result.transport,
+          reference: isNotFound ? null : result.reference,
+        });
         if (!cancelled) {
-          setFailure(result);
-          setError("unavailable");
+          setFailure(isNotFound ? null : result);
+          setError(isNotFound ? "not_found" : "unavailable");
         }
       } finally {
         if (!cancelled) setSettledKey(requestKey);

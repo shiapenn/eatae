@@ -356,4 +356,73 @@ describe("each page reveals dependent cards together", () => {
     expect(sawNotFound).toBe(false);
     expect(container.querySelector("[data-menu-loaded]")).not.toBeNull();
   });
+
+  it("menu: 404 not_found renders EmptyState without retry or synthetic L- reference", async () => {
+    state.language = "en";
+    state.invoke.mockResolvedValue({
+      data: null,
+      error: {
+        context: new Response(JSON.stringify({ error: "not_found", version: "phase10-v3" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        }),
+      },
+    });
+    await renderMenu();
+    expect(state.invoke).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-page-error]")).toBeNull();
+    expect(container.textContent).toContain(en.menuView.notFound);
+    expect(container.textContent).not.toMatch(/\bL-[A-F0-9]{8}\b/);
+  });
+
+  it("menu: 503 service failure retries once and preserves server reference", async () => {
+    vi.useFakeTimers();
+    try {
+      state.language = "en";
+      const make503 = () => ({
+        data: null,
+        error: {
+          context: new Response(
+            JSON.stringify({
+              error: "content_unavailable",
+              code: "service_unavailable",
+              reference: "A1B2C3D4E5",
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          ),
+        },
+      });
+      state.invoke.mockResolvedValueOnce(make503()).mockResolvedValueOnce(make503());
+      await renderMenu();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(state.invoke).toHaveBeenCalledTimes(2);
+      const errorBox = container.querySelector("[data-page-error]");
+      expect(errorBox).not.toBeNull();
+      expect(errorBox?.textContent).toContain("A1B2C3D4E5");
+      expect(errorBox?.textContent).not.toMatch(/\bL-[A-F0-9]{8}\b/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("menu: a stalled first attempt times out at 8s and recovers on the quiet retry within 15s", async () => {
+    vi.useFakeTimers();
+    try {
+      state.language = "en";
+      state.invoke
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValueOnce(loadedMenu);
+      await renderMenu();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8_300);
+      });
+      expect(state.invoke).toHaveBeenCalledTimes(2);
+      expect(container.querySelector("[data-page-error]")).toBeNull();
+      expect(container.querySelector("[data-menu-loaded]")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
