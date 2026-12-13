@@ -62,3 +62,27 @@ verify_jwt = false
 # Read-only ops health check; authenticates with PAYMENT_HEALTH_SECRET via x-health-secret in code.
 [functions.payment-health-check]
 verify_jwt = false
+
+# Live parity; enforces user JWT and admin role in code via verifiedViewer() and has_role.
+[functions.admin-menu-content]
+verify_jwt = false
+
+# Live parity; enforces user JWT in code via verifiedViewer().
+[functions.authorize-menu-export]
+verify_jwt = false
+
+# Live parity; enforces user JWT in code via auth.getUser().
+[functions.delete-account]
+verify_jwt = false
+
+# Live parity; enforces user JWT in code via verifiedViewer().
+[functions.export-menu]
+verify_jwt = false
+
+# Live parity; allows anonymous shared menu reads and verifies optional user JWT in code.
+[functions.menu-content]
+verify_jwt = false
+
+# Live parity; enforces user JWT in code via auth.getUser().
+[functions.submit-feedback]
+verify_jwt = false
