@@ -373,14 +373,10 @@ export default function MenuView() {
             <span
               data-testid="menu-view-sharing-badge"
               data-sharing-state={menuRecord.is_shared ? "shared" : "private"}
-              className={
-                menuRecord.is_shared
-                  ? "inline-flex items-center gap-1.5 text-xs font-medium text-charcoal bg-secondary border border-border px-2.5 py-1 rounded-full"
-                  : "inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full"
-              }
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full select-none"
             >
               {menuRecord.is_shared ? (
-                <Globe className="w-3.5 h-3.5 text-charcoal" aria-hidden="true" />
+                <Globe className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               ) : (
                 <Lock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               )}
