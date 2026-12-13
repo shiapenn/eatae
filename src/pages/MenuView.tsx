@@ -322,7 +322,7 @@ export default function MenuView() {
                 action={
                   <Button
                     variant="hero"
-                    size="sm"
+                    size="lg"
                     onClick={() => navigate("/", { state: { startInput: true } })}
                   >
                     {t.menuView.createNew}
@@ -380,9 +380,9 @@ export default function MenuView() {
               }
             >
               {menuRecord.is_shared ? (
-                <Globe className="w-3.5 h-3.5 text-charcoal" />
+                <Globe className="w-3.5 h-3.5 text-charcoal" aria-hidden="true" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                <Lock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               )}
               {menuRecord.is_shared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
             </span>

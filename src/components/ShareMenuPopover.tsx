@@ -293,11 +293,7 @@ ${menuUrl}`;
           <p>{t.shareMenu.shareMenu}</p>
         </TooltipContent>
       </Tooltip>
-      <PopoverContent
-        className="w-72 max-w-[calc(100vw-2rem)] p-3"
-        align="end"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] p-3" align="end">
         <div
           className="mb-2.5 pb-2.5 border-b border-border"
           data-testid="share-popover-status"
@@ -312,9 +308,9 @@ ${menuUrl}`;
               }
             >
               {currentIsShared ? (
-                <Globe className="w-3 h-3 text-charcoal" />
+                <Globe className="w-3 h-3 text-charcoal" aria-hidden="true" />
               ) : (
-                <Lock className="w-3 h-3 text-muted-foreground" />
+                <Lock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
               )}
               {currentIsShared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
             </span>
@@ -332,14 +328,14 @@ ${menuUrl}`;
             onClick={handleCopyLink}
             disabled={busy}
             data-testid="share-copy-link-button"
-            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
+            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm whitespace-normal text-left h-auto min-h-10 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground outline-none"
           >
             {copyingLink ? (
-              <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : currentIsShared ? (
-              <Link2 className="w-4 h-4 text-charcoal" />
+              <Link2 className="w-4 h-4" aria-hidden="true" />
             ) : (
-              <Globe className="w-4 h-4 text-charcoal" />
+              <Globe className="w-4 h-4" aria-hidden="true" />
             )}
             {currentIsShared ? t.shareMenu.copyMenuLink : t.shareMenu.makePublicAndCopyLink}
           </Button>
@@ -347,12 +343,12 @@ ${menuUrl}`;
             variant="ghost"
             onClick={handleCopySummary}
             disabled={busy}
-            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground disabled:opacity-50 disabled:pointer-events-none outline-none"
+            className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-charcoal rounded-sm whitespace-normal text-left h-auto min-h-10 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground outline-none"
           >
             {copyingSummary ? (
-              <Loader2 className="w-4 h-4 animate-spin text-charcoal" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <FileText className="w-4 h-4 text-charcoal" />
+              <FileText className="w-4 h-4" aria-hidden="true" />
             )}
             {t.shareMenu.copyMenuSummary}
           </Button>
@@ -363,12 +359,12 @@ ${menuUrl}`;
                 onClick={handleStopSharing}
                 disabled={busy}
                 data-testid="share-stop-sharing-button"
-                className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-destructive rounded-sm transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive disabled:opacity-50 disabled:pointer-events-none outline-none"
+                className="w-full flex items-center justify-start gap-3 px-2 py-1.5 text-sm font-normal text-destructive rounded-sm whitespace-normal text-left h-auto min-h-10 hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive outline-none"
               >
                 {stoppingShare ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-destructive" />
+                  <Loader2 className="w-4 h-4 animate-spin text-destructive" aria-hidden="true" />
                 ) : (
-                  <Lock className="w-4 h-4 text-destructive" />
+                  <Lock className="w-4 h-4 text-destructive" aria-hidden="true" />
                 )}
                 {stoppingShare ? t.shareMenu.stoppingSharing : t.shareMenu.stopSharing}
               </Button>
