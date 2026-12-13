@@ -83,7 +83,26 @@ vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
 vi.mock("@/components/legal", () => ({ LegalFooter: () => null }));
 vi.mock("@/components/AuthModal", () => ({ AuthModal: () => null }));
-vi.mock("@/components/MenuOutput", () => ({ MenuOutput: () => null }));
+vi.mock("@/hooks/useMenuOutputActions", () => ({
+  useMenuOutputActions: () => ({
+    isSaving: false,
+    handleSaveMenu: vi.fn(),
+    handleExportPDF: vi.fn(),
+    handleViewRecipe: vi.fn(),
+  }),
+}));
+vi.mock("@/components/MenuFeedback", () => ({
+  useMenuFeedback: () => ({}),
+}));
+vi.mock("@/components/menu-output/MenuDishList", () => ({
+  MenuDishList: () => null,
+}));
+vi.mock("@/components/menu-output/MenuActionsBar", () => ({
+  MenuActionsBar: () => null,
+}));
+vi.mock("@/components/menu-output/MenuModalsStack", () => ({
+  MenuModalsStack: () => null,
+}));
 vi.mock("@/components/ui/tooltip", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => createElement("div", null, children),
   TooltipTrigger: ({ children }: { children: React.ReactNode }) =>

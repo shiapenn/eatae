@@ -25,7 +25,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Loader2, BadgeCheck, Clock, Globe, Lock } from "lucide-react";
+import { Loader2, BadgeCheck, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
@@ -368,22 +368,6 @@ export default function MenuView() {
       />
 
       <div className={MENU_VIEW.page}>
-        {isOwner && (
-          <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-4 flex justify-center">
-            <span
-              data-testid="menu-view-sharing-badge"
-              data-sharing-state={menuRecord.is_shared ? "shared" : "private"}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full select-none"
-            >
-              {menuRecord.is_shared ? (
-                <Globe className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-              ) : (
-                <Lock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-              )}
-              {menuRecord.is_shared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
-            </span>
-          </div>
-        )}
         <MenuSharingProvider
           isShared={Boolean(menuRecord.is_shared)}
           onSharedChange={handleSharedChange}
@@ -407,6 +391,7 @@ export default function MenuView() {
             menuId={menuId}
             purchased={purchased}
             isOwner={isOwner}
+            isShared={Boolean(menuRecord.is_shared)}
             initialContent={menuContent ?? undefined}
           />
         </MenuSharingProvider>
