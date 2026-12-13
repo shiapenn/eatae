@@ -7,8 +7,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const LEGACY_TABLE_OR_COL =
-  /\.from\(\s*["'`](?:subscriptions|menu_purchases|subscription_refunds)["'`]\s*\)|stripe_customer_id|stripe_subscription_id/;
+const LEGACY_TABLE_READ =
+  /\.(?:from|rows)(?:<[^>]+>)?\(\s*["'`](?:subscriptions|menu_purchases|subscription_refunds)["'`]|\.request(?:<[^>]+>)?\(\s*["'`]\/?(?:subscriptions|menu_purchases|subscription_refunds)(?:[/?#"'`])/;
+
+const LEGACY_TABLE_OR_COL = new RegExp(
+  `${LEGACY_TABLE_READ.source}|stripe_customer_id|stripe_subscription_id`
+);
 
 /** Explicit allowlist of legacy functions/helpers & historical-only fallbacks. */
 const ALLOWLIST = new Set([
@@ -55,13 +59,10 @@ describe("AV1 legacy payment reader guard", () => {
     const root = process.cwd();
     const files = walk(join(root, "src"));
     const tableReads: string[] = [];
-    const legacyTableRe =
-      /\.from\(\s*["'`](?:subscriptions|menu_purchases|subscription_refunds)["'`]\s*\)/;
-
     for (const file of files) {
       const rel = relative(root, file).split("\\").join("/");
       const content = readFileSync(file, "utf8");
-      if (legacyTableRe.test(content)) {
+      if (LEGACY_TABLE_READ.test(content)) {
         tableReads.push(rel);
       }
     }
