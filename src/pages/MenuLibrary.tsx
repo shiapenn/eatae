@@ -221,14 +221,14 @@ export default function MenuLibrary() {
                     key={menu.id}
                     className={cn(
                       LIBRARY.card,
-                      "transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
+                      "min-w-0 transition-shadow duration-fast hover:shadow-sm motion-reduce:transition-none"
                     )}
                   >
-                    <div className="flex flex-col gap-2 sm:gap-4">
-                      {/* Top: Title, Badge, and Delete */}
-                      <div className="flex items-start justify-between gap-2 sm:gap-4">
+                    <div className="flex flex-col gap-2 sm:gap-4 min-w-0">
+                      {/* Top: Title and Delete */}
+                      <div className="flex items-start justify-between gap-2 sm:gap-4 min-w-0">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
+                          <div className="flex items-center gap-2 mb-0.5 sm:mb-1 min-w-0">
                             {menu.carte_blanche_symbol && (
                               <span className="text-base sm:text-xl flex-shrink-0">
                                 {menu.carte_blanche_symbol}
@@ -244,33 +244,6 @@ export default function MenuLibrary() {
                             >
                               {menu.menu_name}
                             </h2>
-                            {purchasedMenuIds.has(menu.id) && (
-                              <span
-                                data-testid="library-menu-purchased-badge"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-gold-text bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full"
-                              >
-                                <BadgeCheck className="w-3 h-3 text-gold" />
-                                {t.menuOutput.purchased}
-                              </span>
-                            )}
-                            <span
-                              data-testid="library-menu-sharing-badge"
-                              data-sharing-state={menu.is_shared ? "shared" : "private"}
-                              className={
-                                menu.is_shared
-                                  ? "inline-flex items-center gap-1 text-xs font-medium text-charcoal bg-secondary border border-border px-2 py-0.5 rounded-full"
-                                  : "inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full"
-                              }
-                            >
-                              {menu.is_shared ? (
-                                <Globe className="w-3 h-3 text-charcoal" />
-                              ) : (
-                                <Lock className="w-3 h-3 text-muted-foreground" />
-                              )}
-                              {menu.is_shared
-                                ? t.shareMenu.statusShared
-                                : t.shareMenu.statusPrivate}
-                            </span>
                           </div>
                           {/* Show carte blanche phrase if different from menu_name */}
                           {menu.carte_blanche_phrase &&
@@ -317,18 +290,45 @@ export default function MenuLibrary() {
                         </span>
                       </div>
 
-                      {/* Bottom: Details button and Created at */}
-                      <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-stone/10">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleView(menu)}
-                          className="text-xs sm:text-sm h-8"
-                        >
-                          {t.library.details}
-                        </Button>
-                        <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone">
-                          <Clock className="w-3 h-3" />
+                      {/* Bottom: Details button, Badges, and Created at */}
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2 sm:pt-3 border-t border-stone/10">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleView(menu)}
+                            className="text-xs sm:text-sm h-8"
+                          >
+                            {t.library.details}
+                          </Button>
+                          <span
+                            data-testid="library-menu-sharing-badge"
+                            data-sharing-state={menu.is_shared ? "shared" : "private"}
+                            className={
+                              menu.is_shared
+                                ? "inline-flex items-center gap-1 text-xs font-medium text-charcoal bg-secondary border border-border px-2 py-0.5 rounded-full shrink-0"
+                                : "inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-full shrink-0"
+                            }
+                          >
+                            {menu.is_shared ? (
+                              <Globe className="w-3 h-3 text-charcoal" aria-hidden="true" />
+                            ) : (
+                              <Lock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                            )}
+                            {menu.is_shared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
+                          </span>
+                          {purchasedMenuIds.has(menu.id) && (
+                            <span
+                              data-testid="library-menu-purchased-badge"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-gold-text bg-gold/10 border border-gold/20 px-2 py-0.5 rounded-full shrink-0"
+                            >
+                              <BadgeCheck className="w-3 h-3 text-gold" aria-hidden="true" />
+                              {t.menuOutput.purchased}
+                            </span>
+                          )}
+                        </div>
+                        <span className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-stone shrink-0">
+                          <Clock className="w-3 h-3" aria-hidden="true" />
                           <span>{formatCreatedAt(menu.created_at)}</span>
                         </span>
                       </div>
