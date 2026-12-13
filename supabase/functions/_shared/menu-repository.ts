@@ -74,34 +74,34 @@ export class MenuRepository implements AccessRepository {
     return this.readSettings(true);
   }
   async subscription(userId: string): Promise<SubscriptionFacts | null> {
-    let rows = await this.rows<JsonObject>("billing_subscriptions", {
+    const rows = await this.rows<JsonObject>("billing_subscriptions", {
       user_id: `eq.${userId}`,
       select: "tier,status,current_period_end",
       order: "updated_at.desc",
       limit: "1",
     });
-    if (rows.length === 0) {
-      rows = await this.rows<JsonObject>("subscriptions", {
-        user_id: `eq.${userId}`,
-        select: "tier,status,current_period_end",
-        limit: "1",
-      });
-    }
     const row = rows[0];
     if (!row) return null;
+    const rawStatus = String(row.status);
     if (
       !["free", "home_chef", "pro_host"].includes(String(row.tier)) ||
-      !["active", "trialing", "past_due", "canceled"].includes(String(row.status))
+      !["active", "trialing", "past_due", "canceled", "paused", "expired", "ended"].includes(
+        rawStatus
+      )
     )
       throw new RepositoryUnavailableError("Invalid subscription");
+    const status: SubscriptionFacts["status"] =
+      rawStatus === "paused" || rawStatus === "expired" || rawStatus === "ended"
+        ? "canceled"
+        : (rawStatus as SubscriptionFacts["status"]);
     return {
       tier: row.tier as SubscriptionFacts["tier"],
-      status: row.status as SubscriptionFacts["status"],
+      status,
       currentPeriodEnd: typeof row.current_period_end === "string" ? row.current_period_end : null,
     };
   }
   async purchase(userId: string, menuId: string): Promise<PurchaseFacts | null> {
-    let rows = await this.rows<JsonObject>("payments", {
+    const rows = await this.rows<JsonObject>("payments", {
       user_id: `eq.${userId}`,
       menu_id: `eq.${menuId}`,
       kind: "eq.menu_pass",
@@ -109,15 +109,6 @@ export class MenuRepository implements AccessRepository {
       select: "user_id,menu_id,status",
       limit: "1",
     });
-    if (rows.length === 0) {
-      rows = await this.rows<JsonObject>("menu_purchases", {
-        user_id: `eq.${userId}`,
-        menu_id: `eq.${menuId}`,
-        status: "eq.paid",
-        select: "user_id,menu_id,status",
-        limit: "1",
-      });
-    }
     const row = rows[0];
     return row
       ? { userId: String(row.user_id), menuId: String(row.menu_id), status: "paid" }
