@@ -10,7 +10,8 @@
  * Anonymous access is read-only; Save signs in then clones.
  */
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { formatDate } from "@/lib/localeFormat";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { LegalFooter } from "@/components/legal";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { Loader2, BadgeCheck, Clock } from "lucide-react";
+import { Loader2, BadgeCheck, Clock, Globe, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readServiceFailure, type ServiceFailure } from "@/lib/serviceErrors";
@@ -36,6 +37,8 @@ import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { Notification } from "@/components/ui/alert";
 import { EmptyState } from "@/components/EmptyState";
 import { usePageDataGate } from "@/hooks/usePageDataGate";
+import { menuLibraryKey } from "@/hooks/useMenuLibrary";
+import { MenuSharingProvider } from "@/components/ShareMenuPopover";
 
 type MenuStatus = "saved";
 
@@ -59,6 +62,7 @@ export default function MenuView() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
+  const queryClient = useContext(QueryClientContext);
 
   const [error, setError] = useState<"not_found" | "unavailable" | null>(null);
   const [failure, setFailure] = useState<ServiceFailure | null>(null);
@@ -251,6 +255,13 @@ export default function MenuView() {
   // Check if current user owns this menu
   const isOwner = menuRecord?.is_owner ?? false;
 
+  const handleSharedChange = (nextShared: boolean) => {
+    setMenuRecord((prev) => (prev ? { ...prev, is_shared: nextShared } : prev));
+    if (user?.id && queryClient) {
+      void queryClient.invalidateQueries({ queryKey: menuLibraryKey(user.id) });
+    }
+  };
+
   // OG meta data
   const ogTitle = menuRecord?.carte_blanche_phrase || "Shared Menu";
   const ogDescription = menuRecord
@@ -357,26 +368,52 @@ export default function MenuView() {
       />
 
       <div className={MENU_VIEW.page}>
-        <MenuOutput
-          menu={menuRecord.menu_data}
-          input={
-            menuRecord.input_data ?? {
-              location: menuRecord.location,
-              date: menuRecord.dining_date,
-              persons: menuRecord.diners,
-              currency: menuRecord.currency,
-              language: menuRecord.language,
-              budget: 0,
-              devices: [],
-              specialIngredient: "",
-            }
-          }
-          user={user}
-          menuId={menuId}
-          purchased={purchased}
+        {isOwner && (
+          <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-4 flex justify-center">
+            <span
+              data-testid="menu-view-sharing-badge"
+              data-sharing-state={menuRecord.is_shared ? "shared" : "private"}
+              className={
+                menuRecord.is_shared
+                  ? "inline-flex items-center gap-1.5 text-xs font-medium text-charcoal bg-secondary border border-border px-2.5 py-1 rounded-full"
+                  : "inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full"
+              }
+            >
+              {menuRecord.is_shared ? (
+                <Globe className="w-3.5 h-3.5 text-charcoal" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+              )}
+              {menuRecord.is_shared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
+            </span>
+          </div>
+        )}
+        <MenuSharingProvider
+          isShared={Boolean(menuRecord.is_shared)}
+          onSharedChange={handleSharedChange}
           isOwner={isOwner}
-          initialContent={menuContent ?? undefined}
-        />
+        >
+          <MenuOutput
+            menu={menuRecord.menu_data}
+            input={
+              menuRecord.input_data ?? {
+                location: menuRecord.location,
+                date: menuRecord.dining_date,
+                persons: menuRecord.diners,
+                currency: menuRecord.currency,
+                language: menuRecord.language,
+                budget: 0,
+                devices: [],
+                specialIngredient: "",
+              }
+            }
+            user={user}
+            menuId={menuId}
+            purchased={purchased}
+            isOwner={isOwner}
+            initialContent={menuContent ?? undefined}
+          />
+        </MenuSharingProvider>
       </div>
 
       <LegalFooter />
