@@ -1133,7 +1133,7 @@
     "unavailable": "Menu temporarily unavailable",
     "unavailableDescription": "Your menu could not be loaded. Please try again; your saved menu has not been removed.",
     "notFound": "Menu not found",
-    "notFoundDescription": "This menu may have been deleted or the link is invalid.",
+    "notFoundDescription": "This menu may be private, deleted, or the link may be wrong.",
     "createNew": "Create a new menu",
     "reference": "Reference: {{ref}}",
     "connectionFailed": "This page could not reach the menu service. Check your connection and try again; your saved menu has not been removed."

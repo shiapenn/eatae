@@ -306,6 +306,7 @@ export default function MenuView() {
               />
             ) : (
               <EmptyState
+                align="center"
                 title={<h1>{t.menuView.notFound}</h1>}
                 action={
                   <Button
