@@ -7,7 +7,7 @@
 // - Dish list: `src/components/menu-output/MenuDishList.tsx`.
 // - Action bar: `src/components/menu-output/MenuActionsBar.tsx`.
 // - All overlay modals: `src/components/menu-output/MenuModalsStack.tsx`.
-import { Info, BadgeCheck } from "lucide-react";
+import { Info, BadgeCheck, Globe, Lock } from "lucide-react";
 import { MENU_VIEW } from "@/components/layout/pageLayouts";
 import { formatDate } from "@/lib/localeFormat";
 import { GeneratedMenu, MenuInput, CURRENCIES } from "@/types/menu";
@@ -25,6 +25,7 @@ interface MenuOutputProps {
   user: User | null;
   menuId?: string;
   isOwner?: boolean;
+  isShared?: boolean;
   purchased?: boolean;
   initialContent?: {
     mode: "none" | "teaser" | "full";
@@ -38,6 +39,7 @@ export function MenuOutput({
   user,
   menuId,
   isOwner = true,
+  isShared,
   purchased = false,
   initialContent,
 }: MenuOutputProps) {
@@ -76,12 +78,26 @@ export function MenuOutput({
         <div className={MENU_VIEW.meta}>
           <span>{input.location}</span>
           <span>{formatDate(input.date, language)}</span>
+          {isOwner && typeof isShared === "boolean" && (
+            <span
+              data-testid="menu-view-sharing-badge"
+              data-sharing-state={isShared ? "shared" : "private"}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted border border-border px-2.5 py-0.5 rounded-full select-none"
+            >
+              {isShared ? (
+                <Globe className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+              )}
+              {isShared ? t.shareMenu.statusShared : t.shareMenu.statusPrivate}
+            </span>
+          )}
           {purchased && (
             <span
               data-testid="menu-purchased-badge"
-              className="inline-flex items-center gap-1 text-xs font-medium text-gold bg-gold/10 border border-gold/20 px-2.5 py-0.5 rounded-full"
+              className="inline-flex items-center gap-1 text-xs font-medium text-gold bg-gold/10 border border-gold/20 px-2.5 py-0.5 rounded-full select-none"
             >
-              <BadgeCheck className="w-3.5 h-3.5 text-gold" />
+              <BadgeCheck className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
               {t.menuOutput.purchased}
             </span>
           )}

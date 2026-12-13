@@ -103,11 +103,28 @@ vi.mock("@/components/ui/popover", () => ({
   PopoverContent: ({ children }: { children: React.ReactNode }) =>
     createElement("div", { "data-testid": "popover-content" }, children),
 }));
-vi.mock("@/components/MenuOutput", () => ({
-  MenuOutput: ({ menu, input, menuId, isOwner }: Record<string, unknown>) =>
+vi.mock("@/hooks/useMenuOutputActions", () => ({
+  useMenuOutputActions: () => ({
+    isSaving: false,
+    handleSaveMenu: vi.fn(),
+    handleExportPDF: vi.fn(),
+    handleViewRecipe: vi.fn(),
+  }),
+}));
+vi.mock("@/components/MenuFeedback", () => ({
+  useMenuFeedback: () => ({}),
+}));
+vi.mock("@/components/menu-output/MenuDishList", () => ({
+  MenuDishList: () => null,
+}));
+vi.mock("@/components/menu-output/MenuModalsStack", () => ({
+  MenuModalsStack: () => null,
+}));
+vi.mock("@/components/menu-output/MenuActionsBar", () => ({
+  MenuActionsBar: ({ menu, input, menuId, isOwner }: Record<string, unknown>) =>
     createElement(
       "div",
-      { "data-testid": "mock-menu-output" },
+      { "data-testid": "mock-menu-actions-bar" },
       createElement(ShareMenuPopover, {
         menu: menu as GeneratedMenu,
         input: input as MenuInput,
