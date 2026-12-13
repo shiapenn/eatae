@@ -45,7 +45,13 @@ export default function MenuLibrary() {
   const gate = usePageDataGate(
     `library:${user?.id}`,
     [
-      { id: "menus", pending: loading || isFetching, error: menusError, source: "page" },
+      {
+        id: "menus",
+        pending: loading || isFetching,
+        error: menusError,
+        source: "page",
+        primary: true,
+      },
       {
         id: "purchases",
         pending: purchases.isPending || purchases.isFetching,
