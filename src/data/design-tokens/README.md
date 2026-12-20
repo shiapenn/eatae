@@ -3,14 +3,8 @@
 This directory is a **data layer**, not a CSS token layer.
 
 It holds palette records, symbol metadata, and seasonal mood definitions
-that drive:
-
-1. The PDF renderer (`src/lib/pdf/`) — which composes inline SVG / HTML
-   styles from these palette HSL strings.
-2. The festival theme bridge (`useEventTheme` in `src/hooks/`) — which
-   writes selected palette fields onto a scoped element's CSS custom
-   properties to override `--primary`, `--background`, etc. for that
-   subtree only.
+that drive the PDF renderer (`src/lib/pdf/`) — which composes inline SVG / HTML
+styles from these palette HSL strings.
 
 ## What this folder is **not**
 
@@ -26,7 +20,5 @@ that drive:
 ## Modification guide
 
 - **Add a festival/solar-term palette**: add an entry to `colors.ts`.
-- **Bridge to the React UI**: use the `useEventTheme(eventId)` hook; do
-  not write inline styles on individual components.
 - **PDF colors**: consumed by `src/lib/pdf/colorUtils.ts`; treat HSL
   strings here as immutable contract data.

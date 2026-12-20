@@ -196,7 +196,7 @@
       "title": "Payment architecture P0-WP01: Confirm decision log",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3) and in this WP, so later WPs can rely on them without other context."
@@ -206,7 +206,7 @@
       "title": "Payment architecture P0-WP02: Paddle sandbox and live application",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Have a working Paddle sandbox and a submitted live application, timed so Paddle's reviewers see the final public pages."
@@ -216,7 +216,7 @@
       "title": "Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on the hosted backend and that the handler can read the exact raw request body. This also provides the public endpoint that P"
@@ -226,7 +226,7 @@
       "title": "Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T05:56:00Z",
       "summary": "Implement Paddle-format HMAC-SHA256 signature verification with the Web Crypto API in Deno, using a constant-time comparison."
@@ -236,7 +236,7 @@
       "title": "Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures."
@@ -246,7 +246,7 @@
       "title": "Payment architecture P0-WP06: Spike D: schema reset question (non-blocking)",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Ask the platform, read-only, whether deprecated tables may be dropped or the schema reset with explicit approval. Time-boxed to half a day. Nothing depends on the answer; DL4 is already additive clean"
@@ -256,7 +256,7 @@
       "title": "Payment architecture P0-WP07: Spike E: local toolchain",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Prove the local test stack runs on a clean checkout on the engineer's machine."
@@ -266,7 +266,7 @@
       "title": "Payment architecture P1-WP01: Neutral payment tables and RLS",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T08:25:00Z",
       "summary": "Author the additive migration creating the neutral payment schema beside the legacy tables, unused by the app."
@@ -276,7 +276,7 @@
       "title": "Payment architecture P1-WP02: Port safety triggers and legacy isolation test",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T08:30:00Z",
       "summary": "Port the existing safety triggers to the neutral tables and prove legacy triggers cannot affect them."
@@ -286,7 +286,7 @@
       "title": "Payment architecture P1-WP03A: Core transactional functions",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T09:05:00Z",
       "summary": "Author `apply_payment_event` and `resolve_checkout_route` under new names, leaving existing resolvers untouched."
@@ -296,7 +296,7 @@
       "title": "Payment architecture P1-WP03B: Operational and admin functions",
       "type": "work-package",
       "origin": "ai",
-      "status": "active",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T09:14:00Z",
       "summary": "Author the remaining database functions the adapters and operations need."
@@ -306,7 +306,7 @@
       "title": "Payment architecture P1-WP04: Seed providers, routes, catalog and Menu Pass price",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Seed providers (disabled), routes and the Stripe catalog at the current price list, and set `offers.menu_pass.price_cents` to 499."
@@ -316,7 +316,7 @@
       "title": "Payment architecture P1-WP05: Batch apply Phase 1, safeguards and types",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Apply the Phase 1 migration files in one platform run with a proven local result, a forward-fix plan and an exact object inventory."
@@ -326,7 +326,7 @@
       "title": "Payment architecture P1-WP06: Frozen contract: PaymentAdapter and NormalizedPaymentEvent",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Freeze the adapter interface and normalized event types after validating them against real Paddle payloads, so Phase 2 specs can rely on them."
@@ -336,7 +336,7 @@
       "title": "Payment architecture P2-WP01: Adapter core, contract suite and CI guards",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Build the provider-neutral core and author the shared adapter contract suite and CI guards."
@@ -346,7 +346,7 @@
       "title": "Payment architecture P2-WP02: Stripe adapter with parity",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Re-express existing Stripe behavior as a `PaymentAdapter` and pass the contract suite before any cutover."
@@ -356,7 +356,7 @@
       "title": "Payment architecture P2-WP03: Unified payment-webhook",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Ship the unified webhook: raw body, verify, ingest, apply, fast acknowledge, follow-ups after the response, and the livemode mismatch guard."
@@ -366,7 +366,7 @@
       "title": "Payment architecture P2-WP04: Rewrite billing edge functions",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Rewrite user-facing billing functions on the neutral router."
@@ -376,7 +376,7 @@
       "title": "Payment architecture P2-WP05: Cutover migration and rollback",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-05T07:40:00Z",
       "summary": "Switch the database readers to the neutral tables in one migration, with a one-apply rollback."
@@ -386,7 +386,7 @@
       "title": "Payment architecture P2-WP06: Frontend cutover",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Move the app's reads and checkout flow to the neutral layer."
@@ -396,7 +396,7 @@
       "title": "Payment architecture P2-WP07: payment-reconcile function and schedule",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Add the reconcile job: daily sweep, per-user refresh under a token-fenced lease, and follow-up retries."
@@ -406,7 +406,7 @@
       "title": "Payment architecture P2-WP08: Stripe parity scenario matrix",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Run the 23-scenario matrix against Stripe test mode. The contract suite already passed in P2-WP02."
@@ -416,7 +416,7 @@
       "title": "Payment architecture P2-WP09: Event replay test",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Prove that re-applying every stored event on an empty schema reproduces the same state."
@@ -426,7 +426,7 @@
       "title": "Payment architecture P2-WP10: Stripe nightly sandbox workflow",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Add a nightly/manual GitHub workflow that exercises the Stripe adapter against Stripe test mode, separate from default CI."
@@ -436,7 +436,7 @@
       "title": "Payment architecture P3-WP01: Paddle adapter",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same contract suite as Stripe."
@@ -446,7 +446,7 @@
       "title": "Payment architecture P3-WP02: sync-catalog for Paddle",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Validate Paddle product and price IDs and fill `catalog_prices`."
@@ -456,7 +456,7 @@
       "title": "Payment architecture P3-WP03: Paddle.js overlay and management links",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Overlay checkout in `useCheckout` and Paddle management links on the billing page."
@@ -466,7 +466,7 @@
       "title": "Payment architecture P3-WP04: Paddle sandbox scenario matrix",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Run the 23-scenario matrix in Paddle sandbox."
@@ -476,7 +476,7 @@
       "title": "Payment architecture P3-WP05: Paddle go-live and rollback check",
       "type": "work-package",
       "origin": "ai",
-      "status": "draft",
+      "status": "archived",
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "Go live on Paddle. External dependency: Paddle live application approved (DL1)."
@@ -620,6 +620,16 @@
       "created_at": "2026-11-04T10:10:00Z",
       "updated_at": "2026-11-04T10:10:00Z",
       "summary": "PaymentAdapter and NormalizedPaymentEvent contract, version constant and additive-only change rules."
+    },
+    {
+      "path": "docs/guides/pg-cron-schedules.md",
+      "title": "pg_cron scheduled jobs",
+      "type": "guide",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-12-20T07:01:00Z",
+      "updated_at": "2026-12-20T07:01:00Z",
+      "summary": "Reference for scheduled pg_cron maintenance and cleanup jobs."
     }
   ]
 }

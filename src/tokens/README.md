@@ -49,8 +49,8 @@ primitives.css        → semantic (index.css)        → component (Tailwind / 
 ## Relationship to System B (`src/data/design-tokens/`)
 
 That folder is the **cultural palette data layer** — palette records used
-by the PDF renderer and the festival theme bridge (`useEventTheme`). It
-does not feed `index.css`. See `src/data/design-tokens/README.md`.
+by the PDF renderer. It does not feed `index.css`. See
+`src/data/design-tokens/README.md`.
 
 ## Contrast constraints
 
