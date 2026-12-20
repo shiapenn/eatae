@@ -28,20 +28,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "standard",
-              "guide",
-              "plan",
-              "work-package",
-              "execution-report",
-              "handover",
-              "walkthrough",
-              "audit",
-              "audit-method",
-              "template",
-              "contract",
-              "index"
-            ]
+            "enum": ["architecture", "decision", "contract", "runbook", "standard", "index"]
           },
           "origin": {
             "type": "string",

@@ -1,6 +1,6 @@
 # P0-WP01 — Confirm decision log
 
-- **Plan:** docs/plans/payment-architecture.md (section 7, Phase 0)
+- **Plan:** `docs/architecture/payment-architecture.md` (section 7, Phase 0)
 - **Phase:** 0 · **Depends on:** none · **Estimate:** 0.5 days
 - **Status:** done
 - **Gate type:** manual
@@ -33,7 +33,7 @@ Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3)
 ## Tasks
 
 - [x] Record the decisions below in the plan's section 9.3 table (status column).
-- [x] Owner signs off the table: shiapenn, 8 Nov 2026. Owner read p0-wp01-owner-signoff-summary.md before signing.
+- [x] Owner signs off the table: shiapenn, 8 Nov 2026. Owner read `p0-wp01-owner-signoff-summary.md` (archived) before signing.
 - [x] Keep DL10 open (decide at entity formation). DL5 closed after P0-WP03 confirmed path form (with query form as fallback).
 
 ## Exit gate

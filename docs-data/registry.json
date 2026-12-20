@@ -8,18 +8,158 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-12-20T08:55:45Z",
       "summary": "Generated index of all registered docs. Do not edit by hand; run `bun run docs:index`."
     },
     {
-      "path": "docs/standards/ui.md",
-      "title": "UI standards",
+      "path": "docs/architecture/payment-architecture.md",
+      "title": "Payment architecture target design and implementation plan",
+      "type": "architecture",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-11-04T08:52:58Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Owner-supplied target design, solution and implementation plan for the payment provider architecture."
+    },
+    {
+      "path": "docs/architecture/migration-conventions.md",
+      "title": "Migration, seed and settings conventions",
+      "type": "architecture",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-05T07:40:00Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Migration folders, journal rules, disposable-Postgres replay, app_settings write rules, and Menu Pass 299/499 price inventory."
+    },
+    {
+      "path": "docs/architecture/pdf-pacing.md",
+      "title": "Cross-isolate PDF renderer pacing",
+      "type": "architecture",
+      "origin": "ai",
+      "status": "draft",
+      "created_at": "2026-12-09T08:00:57Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Design note (not implemented) for cross-isolate PDF renderer pacing and triggers before adopting distributed pacing."
+    },
+    {
+      "path": "docs/decisions/2026-12-07-post-launch-decisions.md",
+      "title": "Post-launch decisions (2026-12-07)",
+      "type": "decision",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-12-07T11:47:06Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Accepted post-launch audit backlog, priority adjustments, and decisions shipped on 2026-12-07."
+    },
+    {
+      "path": "docs/decisions/2026-12-09-followups.md",
+      "title": "Follow-up technical decisions record (2026-12-09)",
+      "type": "decision",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-12-09T11:49:06Z",
+      "updated_at": "2026-12-09T11:49:06Z",
+      "summary": "Recorded owner decisions on four post-P1-P5 technical follow-up items."
+    },
+    {
+      "path": "docs/decisions/d1-sharing-model.md",
+      "title": "Decision record D1: Menu sharing model",
+      "type": "decision",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-12-13T07:05:50Z",
+      "updated_at": "2026-12-13T07:05:50Z",
+      "summary": "Accepted decision defining the public menu sharing model and clone behavior."
+    },
+    {
+      "path": "docs/decisions/d2-legacy-paid-rows.md",
+      "title": "Decision record D2: Legacy paid rows and entitlement cutover",
+      "type": "decision",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-12-13T12:12:46Z",
+      "updated_at": "2026-12-13T12:12:46Z",
+      "summary": "Accepted decision retiring legacy billing tables in favor of neutral payments and billing_subscriptions."
+    },
+    {
+      "path": "docs/decisions/payment-architecture-decision-log.md",
+      "title": "Payment architecture P0-WP01: Confirm decision log",
+      "type": "decision",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3) and in this WP, so later WPs can rely on them without other context."
+    },
+    {
+      "path": "docs/contracts/README.md",
+      "title": "Contracts folder",
+      "type": "contract",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-04T08:32:13Z",
+      "updated_at": "2026-11-04T08:32:13Z",
+      "summary": "Home for machine-readable contracts (JSON) between layers, e.g. edge-function payloads."
+    },
+    {
+      "path": "docs/contracts/payment-adapter.md",
+      "title": "Payment adapter contract",
+      "type": "contract",
+      "origin": "ai",
+      "status": "draft",
+      "created_at": "2026-11-04T10:10:00Z",
+      "updated_at": "2026-11-04T10:10:00Z",
+      "summary": "PaymentAdapter and NormalizedPaymentEvent contract, version constant and additive-only change rules."
+    },
+    {
+      "path": "docs/runbooks/release.md",
+      "title": "Release runbook",
+      "type": "runbook",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-12-13T07:05:50Z",
+      "updated_at": "2026-12-13T07:05:50Z",
+      "summary": "Procedures for merging PRs to main and deploying frontend, database, and Edge Function changes."
+    },
+    {
+      "path": "docs/runbooks/pg-cron-schedules.md",
+      "title": "pg_cron scheduled jobs",
+      "type": "runbook",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-12-20T07:01:00Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Reference for scheduled pg_cron maintenance and cleanup jobs."
+    },
+    {
+      "path": "docs/runbooks/support-refund-checklist.md",
+      "title": "Support refund checklist (Paddle Billing Live)",
+      "type": "runbook",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-12-07T07:30:17Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "Step-by-step checklist for reviewing and handling customer refund requests on Paddle Billing Live."
+    },
+    {
+      "path": "docs/runbooks/paddle-sandbox-verification.md",
+      "title": "Paddle sandbox first-purchase runbook",
+      "type": "runbook",
+      "origin": "ai",
+      "status": "active",
+      "created_at": "2026-11-24T09:22:42Z",
+      "updated_at": "2026-12-20T08:55:45Z",
+      "summary": "End-to-end verification runbook for Paddle sandbox Menu Pass and Subscription purchases."
+    },
+    {
+      "path": "docs/standards/auth-account-status-disclosure.md",
+      "title": "Auth account-status disclosure",
       "type": "standard",
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T08:32:13Z",
       "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Shared controls, tokens, motion, skeleton and copy rules for the app UI."
+      "summary": "Accepted disclosure trade-offs for the email-status auth flow."
     },
     {
       "path": "docs/standards/notifications.md",
@@ -42,594 +182,14 @@
       "summary": "Shared loading gate, skeletons, retries, timeouts, cache and prefetch rules."
     },
     {
-      "path": "docs/standards/auth-account-status-disclosure.md",
-      "title": "Auth account-status disclosure",
+      "path": "docs/standards/ui.md",
+      "title": "UI standards",
       "type": "standard",
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T08:32:13Z",
       "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Accepted disclosure trade-offs for the email-status auth flow."
-    },
-    {
-      "path": "docs/audits/2026-11-prelaunch-exceptions.md",
-      "title": "Pre-launch audit exceptions",
-      "type": "audit",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Documented exceptions accepted during the pre-launch audit."
-    },
-    {
-      "path": "docs/guides/stripe-go-live.md",
-      "title": "Stripe go-live checklist",
-      "type": "guide",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Steps and checks for switching payments from sandbox to live mode."
-    },
-    {
-      "path": "docs/plans/payment-architecture.md",
-      "title": "Payment architecture target design and implementation plan",
-      "type": "plan",
-      "origin": "mixed",
-      "status": "active",
-      "created_at": "2026-11-04T08:52:58Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Owner-supplied target design, solution and implementation plan for the payment provider architecture."
-    },
-    {
-      "path": "docs/plans/migration-conventions.md",
-      "title": "Migration, seed and settings conventions",
-      "type": "plan",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-05T07:40:00Z",
-      "updated_at": "2026-11-05T08:25:00Z",
-      "summary": "Migration folders, journal rules, disposable-Postgres replay, app_settings write rules, and Menu Pass 299/499 price inventory."
-    },
-    {
-      "path": "docs/audits/2026-11-ui-audit.md",
-      "title": "UI audit (Nov 2026)",
-      "type": "audit",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Platform UI audit: coverage, findings F-01-F-09, metrics and decisions."
-    },
-    {
-      "path": "docs/audits/2026-11-ui-consolidation.md",
-      "title": "UI consolidation audit (Nov 2026)",
-      "type": "audit",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Style consolidation sweep: findings C-01-C-11 and resolutions."
-    },
-    {
-      "path": "docs/audits/2026-11-zh-equipment-review.md",
-      "title": "Chinese equipment terminology review",
-      "type": "audit",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Review of Chinese equipment wording in localized copy."
-    },
-    {
-      "path": "docs/templates/standard.md",
-      "title": "Standard document template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Copy this template when adding a new standard, guide or audit doc, then register it in docs-data/registry.json."
-    },
-    {
-      "path": "docs/contracts/README.md",
-      "title": "Contracts folder",
-      "type": "contract",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-11-04T08:32:13Z",
-      "summary": "Home for machine-readable contracts (JSON) between layers, e.g. edge-function payloads."
-    },
-    {
-      "path": "docs/templates/work-package.md",
-      "title": "Work package template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Template for work-package documents."
-    },
-    {
-      "path": "docs/templates/execution-report.md",
-      "title": "Execution report template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-04T09:10:00Z",
-      "summary": "Template for execution-report documents."
-    },
-    {
-      "path": "docs/templates/handover.md",
-      "title": "Phase handover template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-04T09:10:00Z",
-      "summary": "Template for handover documents."
-    },
-    {
-      "path": "docs/templates/walkthrough.md",
-      "title": "Walkthrough template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-04T09:10:00Z",
-      "summary": "Template for walkthrough documents."
-    },
-    {
-      "path": "docs/templates/audit-method.md",
-      "title": "Audit method template",
-      "type": "template",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-11-04T09:10:00Z",
-      "updated_at": "2026-11-04T09:10:00Z",
-      "summary": "Template for audit-method documents."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp01-decision-log.md",
-      "title": "Payment architecture P0-WP01: Confirm decision log",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Record the owner's decisions DL1–DL13 in the plan's decision log (section 9.3) and in this WP, so later WPs can rely on them without other context."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp02-paddle-application.md",
-      "title": "Payment architecture P0-WP02: Paddle sandbox and live application",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Have a working Paddle sandbox and a submitted live application, timed so Paddle's reviewers see the final public pages."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp03-webhook-path-spike.md",
-      "title": "Payment architecture P0-WP03: Spike A: path-style webhook URL and raw body",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T08:25:00Z",
-      "summary": "Prove that `/functions/v1/payment-webhook/<provider>` reaches one function on the hosted backend and that the handler can read the exact raw request body. This also provides the public endpoint that P"
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp04-hmac-verification-spike.md",
-      "title": "Payment architecture P0-WP04: Spike B: Web Crypto HMAC verification",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T05:56:00Z",
-      "summary": "Implement Paddle-format HMAC-SHA256 signature verification with the Web Crypto API in Deno, using a constant-time comparison."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp05-paddle-fixtures.md",
-      "title": "Payment architecture P0-WP05: Spike C: Paddle sandbox fixtures",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T08:25:00Z",
-      "summary": "Capture at least 10 real Paddle sandbox webhook payloads covering purchase, subscription, cancel and refund, and store them scrubbed as contract fixtures."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp06-table-retirement-question.md",
-      "title": "Payment architecture P0-WP06: Spike D: schema reset question (non-blocking)",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Ask the platform, read-only, whether deprecated tables may be dropped or the schema reset with explicit approval. Time-boxed to half a day. Nothing depends on the answer; DL4 is already additive clean"
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p0-wp07-local-toolchain.md",
-      "title": "Payment architecture P0-WP07: Spike E: local toolchain",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Prove the local test stack runs on a clean checkout on the engineer's machine."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp01-neutral-tables.md",
-      "title": "Payment architecture P1-WP01: Neutral payment tables and RLS",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T08:25:00Z",
-      "summary": "Author the additive migration creating the neutral payment schema beside the legacy tables, unused by the app."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp02-ported-triggers.md",
-      "title": "Payment architecture P1-WP02: Port safety triggers and legacy isolation test",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T08:30:00Z",
-      "summary": "Port the existing safety triggers to the neutral tables and prove legacy triggers cannot affect them."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp03a-core-functions.md",
-      "title": "Payment architecture P1-WP03A: Core transactional functions",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T09:05:00Z",
-      "summary": "Author `apply_payment_event` and `resolve_checkout_route` under new names, leaving existing resolvers untouched."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp03b-operational-functions.md",
-      "title": "Payment architecture P1-WP03B: Operational and admin functions",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T09:14:00Z",
-      "summary": "Author the remaining database functions the adapters and operations need."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp04-seed-catalog.md",
-      "title": "Payment architecture P1-WP04: Seed providers, routes, catalog and Menu Pass price",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Seed providers (disabled), routes and the Stripe catalog at the current price list, and set `offers.menu_pass.price_cents` to 499."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp05-sql-safeguards.md",
-      "title": "Payment architecture P1-WP05: Batch apply Phase 1, safeguards and types",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Apply the Phase 1 migration files in one platform run with a proven local result, a forward-fix plan and an exact object inventory."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p1-wp06-frozen-contract.md",
-      "title": "Payment architecture P1-WP06: Frozen contract: PaymentAdapter and NormalizedPaymentEvent",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Freeze the adapter interface and normalized event types after validating them against real Paddle payloads, so Phase 2 specs can rely on them."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp01-adapter-core.md",
-      "title": "Payment architecture P2-WP01: Adapter core, contract suite and CI guards",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Build the provider-neutral core and author the shared adapter contract suite and CI guards."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp02-stripe-adapter.md",
-      "title": "Payment architecture P2-WP02: Stripe adapter with parity",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Re-express existing Stripe behavior as a `PaymentAdapter` and pass the contract suite before any cutover."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp03-unified-webhook.md",
-      "title": "Payment architecture P2-WP03: Unified payment-webhook",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Ship the unified webhook: raw body, verify, ingest, apply, fast acknowledge, follow-ups after the response, and the livemode mismatch guard."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp04-edge-functions.md",
-      "title": "Payment architecture P2-WP04: Rewrite billing edge functions",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Rewrite user-facing billing functions on the neutral router."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp05-cutover-migration.md",
-      "title": "Payment architecture P2-WP05: Cutover migration and rollback",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Switch the database readers to the neutral tables in one migration, with a one-apply rollback."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp06-frontend-cutover.md",
-      "title": "Payment architecture P2-WP06: Frontend cutover",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Move the app's reads and checkout flow to the neutral layer."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp07-payment-reconcile.md",
-      "title": "Payment architecture P2-WP07: payment-reconcile function and schedule",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Add the reconcile job: daily sweep, per-user refresh under a token-fenced lease, and follow-up retries."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp08-stripe-parity-matrix.md",
-      "title": "Payment architecture P2-WP08: Stripe parity scenario matrix",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Run the 23-scenario matrix against Stripe test mode. The contract suite already passed in P2-WP02."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp09-replay-test.md",
-      "title": "Payment architecture P2-WP09: Event replay test",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Prove that re-applying every stored event on an empty schema reproduces the same state."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p2-wp10-stripe-sandbox-workflow.md",
-      "title": "Payment architecture P2-WP10: Stripe nightly sandbox workflow",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Add a nightly/manual GitHub workflow that exercises the Stripe adapter against Stripe test mode, separate from default CI."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p3-wp01-paddle-adapter.md",
-      "title": "Payment architecture P3-WP01: Paddle adapter",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Paddle `PaymentAdapter` built from the Phase 0 fixtures. Must pass the same contract suite as Stripe."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p3-wp02-paddle-sync-catalog.md",
-      "title": "Payment architecture P3-WP02: sync-catalog for Paddle",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Validate Paddle product and price IDs and fill `catalog_prices`."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p3-wp03-paddle-overlay.md",
-      "title": "Payment architecture P3-WP03: Paddle.js overlay and management links",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Overlay checkout in `useCheckout` and Paddle management links on the billing page."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p3-wp04-paddle-sandbox-matrix.md",
-      "title": "Payment architecture P3-WP04: Paddle sandbox scenario matrix",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Run the 23-scenario matrix in Paddle sandbox."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p3-wp05-paddle-go-live.md",
-      "title": "Payment architecture P3-WP05: Paddle go-live and rollback check",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "archived",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Go live on Paddle. External dependency: Paddle live application approved (DL1)."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p4-wp00-billing-profile-and-templates.md",
-      "title": "Payment architecture P4-WP00: Billing profile settings and legal templates",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-05T07:40:00Z",
-      "summary": "Make seller identity and processor names come from settings, so the legal and marketing pages change without a code deploy."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p4-wp01-merchant-disclosure.md",
-      "title": "Payment architecture P4-WP01: Seller disclosure and governing law",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Show the correct seller and Merchant of Record disclosure in EN/ZH, and move the interim governing-law clause behind `billing.entity_status`."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p4-wp02-terms-and-refund.md",
-      "title": "Payment architecture P4-WP02: Terms of sale and refund guarantee alongside Paddle",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Rewrite the refund and terms copy so Eatae's 30-day guarantee coexists with Paddle's own buyer terms, without restating them."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p4-wp03-checkout-branding-and-cookies.md",
-      "title": "Payment architecture P4-WP03: Checkout branding, receipts and cookie notice",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Align checkout branding, receipt display and the cookie notice with the renamed portal marker, ready for Paddle review."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p4-wp04-lawyer-review.md",
-      "title": "Payment architecture P4-WP04: Lawyer review and decision-log sign-off",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "A qualified lawyer reviews the published legal content and the result is recorded in the decision log. May follow the Paddle live submission but gates P3-WP05."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p5-wp01-admin-tools.md",
-      "title": "Payment architecture P5-WP01: Admin payment tools",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Event list and filter, replay, mark dead; stuck pending payments; audited grant and revoke; payments CSV export."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p5-wp02-alerts.md",
-      "title": "Payment architecture P5-WP02: Operational alerts",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Email alerts: dead events, signature-failure spike, reconcile drift, webhook silence."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p5-wp03-runbooks.md",
-      "title": "Payment architecture P5-WP03: Write the ten runbooks",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Runbooks: go-live and provider switch; secret rotation; replay; dead event; provider outage; refund and chargeback; manual grant and revoke; backup and restore; account deletion with an active subscri"
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p5-wp04-drills.md",
-      "title": "Payment architecture P5-WP04: Operational drills",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Rotate a webhook secret; replay a day into a scratch database; recover a bad deploy; revoke a fraudulent entitlement; delete an account with an active Paddle customer."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p5-wp05-security-review-and-dd-pack.md",
-      "title": "Payment architecture P5-WP05: Security review and due-diligence pack",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Security review (RLS, webhook fuzzing, replay attack) and the due-diligence pack including the data inventory."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p6-wp01-cn-catalog-route.md",
-      "title": "Payment architecture P6-WP01: CNY catalog and CN route",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Separate CNY Menu Pass catalog row (no dynamic conversion); `CN` route; subscription UI hidden for that route."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p6-wp02-wechat-alipay-adapters.md",
-      "title": "Payment architecture P6-WP02: WeChat Pay and Alipay adapters",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Adapters with checkout, webhook, optional refund and the optional `ack()` hook; QR modal; certificate rotation."
-    },
-    {
-      "path": "docs/work-packages/payment-architecture/p6-wp03-cn-sandbox-suite.md",
-      "title": "Payment architecture P6-WP03: China sandbox scenarios",
-      "type": "work-package",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "Sandbox purchase, notification, refund and replay for both wallets."
-    },
-    {
-      "path": "docs/contracts/payment-adapter.md",
-      "title": "Payment adapter contract",
-      "type": "contract",
-      "origin": "ai",
-      "status": "draft",
-      "created_at": "2026-11-04T10:10:00Z",
-      "updated_at": "2026-11-04T10:10:00Z",
-      "summary": "PaymentAdapter and NormalizedPaymentEvent contract, version constant and additive-only change rules."
-    },
-    {
-      "path": "docs/guides/pg-cron-schedules.md",
-      "title": "pg_cron scheduled jobs",
-      "type": "guide",
-      "origin": "ai",
-      "status": "active",
-      "created_at": "2026-12-20T07:01:00Z",
-      "updated_at": "2026-12-20T07:01:00Z",
-      "summary": "Reference for scheduled pg_cron maintenance and cleanup jobs."
+      "summary": "Shared controls, tokens, motion, skeleton and copy rules for the app UI."
     }
   ]
 }

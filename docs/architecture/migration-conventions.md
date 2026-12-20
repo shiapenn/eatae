@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Last updated:** 2026-11-05
-- **Related:** `docs/plans/payment-architecture.md`, `docs/work-packages/payment-architecture/p0-wp06-table-retirement-question.md`, `scripts/db-tests/AGENTS.md`
+- **Related:** `docs/architecture/payment-architecture.md`, `p0-wp06-table-retirement-question.md` (archived), `scripts/db-tests/AGENTS.md`
 
 ---
 
@@ -177,8 +177,8 @@ Paddle Sandbox IDs supplied by the owner match the 9.99/99 and 19.99/199 prices.
 | `src/__tests__/billingUiConsistency.test.tsx`      | 199                                                                                           | Negative lint guard test asserting `$7.99/month` hardcoded string is caught by linter                             |
 | `src/__tests__/savedCopyPlanNumbers.test.ts`       | 32                                                                                            | Negative health check test asserting `$7.99/month` hardcoded copy is flagged                                      |
 | `src/lib/localeFormat.tsx`                         | 39                                                                                            | Code comment example: `// Whole amounts show no cents ($79), others show two decimals ($7.99).`                   |
-| `docs/plans/payment-architecture.md`               | 444–445                                                                                       | Architecture plan comparison table comparing legacy $7.99/$16.99 vs proposed $9.99/$19.99                         |
-| `docs/guides/stripe-go-live.md`                    | 3                                                                                             | Guide status note: `passed Home Chef monthly USD 7.99, Pro Host annual USD 169 ... before the Nov 4, 2026 change` |
+| `docs/architecture/payment-architecture.md`        | 444–445                                                                                       | Architecture plan comparison table comparing legacy $7.99/$16.99 vs proposed $9.99/$19.99                         |
+| `stripe-go-live.md` (archived)                     | 3                                                                                             | Guide status note: `passed Home Chef monthly USD 7.99, Pro Host annual USD 169 ... before the Nov 4, 2026 change` |
 
 ### 5.2 Menu Pass `cycle` Convention
 

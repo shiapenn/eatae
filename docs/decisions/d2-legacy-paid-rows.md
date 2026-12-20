@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-13
 - **Status:** **Accepted** (2026-12-13)
-- **Related:** `docs/incidents/2026-12-13-post-go-live-shared-links-and-entitlement.md`, `AGENTS.md`
+- **Related:** `2026-12-13-post-go-live-shared-links-and-entitlement.md` (archived incident report), `AGENTS.md`
 
 ## Context
 
