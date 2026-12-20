@@ -32,7 +32,7 @@ export function checkFrozenContracts(
           `  Actual:   ${actualHash}\n` +
           `Modifying a frozen contract requires:\n` +
           `  1. Bumping numeric PAYMENT_CONTRACT_VERSION in contract.ts\n` +
-          `  2. Recording an entry in docs/work-packages/payment-architecture/p0-wp01-decision-log.md\n` +
+          `  2. Recording an entry in docs/decisions/payment-architecture-decision-log.md\n` +
           `  3. Explicit Product Owner sign-off before unfreezing.`
       );
     }
