@@ -2,7 +2,7 @@
  * ## Modification Guide
  * Design: LegalText owns typography; this adapter only normalizes Markdown structure.
  * Logic: section numbers/title positions, not heading depth, identify source clauses.
- * Data: owner-supplied bilingual Markdown in docs/legal-drafts; never translate wording.
+ * Data: owner-supplied bilingual Markdown imported into src/content/legal/versions/; never translate wording.
  */
 export const documentTypes = ["terms", "privacy", "cookies", "ai-disclaimer", "refund"] as const;
 export type DocumentType = (typeof documentTypes)[number];
