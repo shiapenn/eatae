@@ -539,7 +539,7 @@ Tasks
 
 Exit gate
 
-- [x] Decision log complete and signed off by the owner (shiapenn, 8 Nov 2026; read p0-wp01-owner-signoff-summary.md)
+- [x] Decision log complete and signed off by the owner (shiapenn, 8 Nov 2026; read `p0-wp01-owner-signoff-summary.md`, archived)
 - [x] Paddle sandbox account working; live application submitted (submitted by the owner on 8 Nov 2026, before the Phase 4 drafts, status 'In progress')
 - [ ] At least 10 real Paddle sandbox payloads stored as fixtures (Deferred: 0 of at least 10 stored; must exist before P2-WP03 deploys the unified payment-webhook function; not needed for P2-WP01, WP02 or WP04 to WP06)
 - [x] Webhook path form confirmed (path or query) (Spike A confirmed path form)
@@ -574,7 +574,7 @@ Exit gate
 > 1. The concurrent-apply test is deferred and must pass before the Phase 2 cutover migration is applied (changed from earlier wording "before the first live webhook").
 > 2. No Stripe catalog rows seeded in Phase 1 (real Stripe test IDs will be populated via `sync-catalog` during Phase 2).
 > 3. Partial-refund semantics locked to "any refund sets status to refunded and revokes entitlement" (granular balance tracking deferred to Phase 2).
-> 4. **Closed (14 Nov 2026):** The frozen contract (`p1-wp06-frozen-contract.md`) was validated against the 10 Paddle fixtures (PR #38) and 13 Stripe `2025-12-15.clover` fixtures (PR #46, PR #47, PR #48) and formally frozen with SHA-256 guard enforcement in `scripts/monetization/checkFrozenContracts.ts` (PR #41).
+> 4. **Closed (14 Nov 2026):** The frozen contract (`p1-wp06-frozen-contract.md`, archived) was validated against the 10 Paddle fixtures (PR #38) and 13 Stripe `2025-12-15.clover` fixtures (PR #46, PR #47, PR #48) and formally frozen with SHA-256 guard enforcement in `scripts/monetization/checkFrozenContracts.ts` (PR #41).
 
 ### Phase 2: Adapter layer, unified webhook and Stripe parity (cutover)
 
@@ -727,11 +727,11 @@ _Guardrails:_
 2. Before merging, check that the changed files match the WP's scope. If a PR touches files outside it (unexpected migration, secret, workflow change, generated files), stop and ask the owner.
 3. Never include secrets, live keys or unredacted payloads.
 4. Merging never counts as deploying. After any merge that contains a migration, edge function, `config.toml` change or frontend change, give the exact Lovable prompt and wait. Do not mark the WP done until the owner confirms Lovable's result.
-5. **Single writer for docs:** Antigravity (via PR) owns `docs/`, `roadmap.md`, `docs/INDEX.md`, `docs-data/registry.json` and the WPs. Lovable must not author or commit docs and must never revert, restore or commit code. Lovable only pulls `main`, applies migrations, deploys named functions, adds secrets and publishes.
+5. **Single writer for docs:** Antigravity (via PR) owns `docs/`, `docs/INDEX.md`, and `docs-data/registry.json` (`roadmap.md` and completed WPs were archived). Lovable must not author or commit docs and must never revert, restore or commit code. Lovable only pulls `main`, applies migrations, deploys named functions, adds secrets and publishes.
 6. **Post-merge tree check:** After every merge, verify expected files on `origin/main` with `git ls-tree` and report it. CI green is not enough.
 7. **Sync-branch / revert stop rule:** Branch deletion is the owner's decision. If a `lovable-sync*` branch appears again, or a `"Reverted to commit..."` commit shows up on `main`, stop immediately and tell the owner.
 8. **Two-writer coordination (`main` has two writers):** Lovable build mode commits directly to `main` without a PR or CI. When the owner says `"Lovable build action starting"`, merge nothing until the owner says `"done"`. After each Lovable action: run `git fetch`, list the new commits and files, compare them with what the action should touch, and check the CI status of the new `main` HEAD. If an unexpected file changed, or CI is red, stop and tell the owner.
-9. **No data in migration files (Spike D / P0-WP06):** Migration files contain DDL, functions, triggers, RLS and grants only. Seeds for new tables live in `supabase/seeds/` (applied via Lovable's `run_sql` tool on hosted and explicitly in `scripts/db-tests/run.sh`, ignored by `checkMigrationNames.ts` and `replay.sh`). Changes to rows in existing tables (`app_settings`) are done by the Owner in the Admin UI (`update_setting`, authenticated admin context) or another verified route (`run_sql`). See `docs/plans/migration-conventions.md`.
+9. **No data in migration files (Spike D / P0-WP06):** Migration files contain DDL, functions, triggers, RLS and grants only. Seeds for new tables live in `supabase/seeds/` (applied via Lovable's `run_sql` tool on hosted and explicitly in `scripts/db-tests/run.sh`, ignored by `checkMigrationNames.ts` and `replay.sh`). Changes to rows in existing tables (`app_settings`) are done by the Owner in the Admin UI (`update_setting`, authenticated admin context) or another verified route (`run_sql`). See `docs/architecture/migration-conventions.md`.
 
 **A. Code-only change**
 

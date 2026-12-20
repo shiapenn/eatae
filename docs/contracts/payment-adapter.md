@@ -29,7 +29,7 @@ Type (union including `unknown`), provider, dedupe key, `livemode`, `user_id`, p
 
 1. Any modification to a frozen contract file requires:
    - Incrementing the numeric constant `PAYMENT_CONTRACT_VERSION` in `contract.ts` (e.g. `1` → `2`).
-   - Recording an entry in `docs/work-packages/payment-architecture/p0-wp01-decision-log.md` detailing justification and scope.
+   - Recording an entry in `docs/decisions/payment-architecture-decision-log.md` detailing justification and scope.
    - Explicit Product Owner sign-off before unfreezing.
 2. The contract is strictly additive-only for non-breaking changes; breaking renames or deletions require a version bump.
 3. Every adapter must pass the shared contract suite before any sandbox testing.

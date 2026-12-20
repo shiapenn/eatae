@@ -2,7 +2,7 @@
 
 > **STATUS: NOT APPLIED — Reference & Idempotent Script Only.**
 >
-> Per `docs/plans/migration-conventions.md` §3.3 (zero-data-statements rule), `cron.schedule` and
+> Per `docs/architecture/migration-conventions.md` §3.3 (zero-data-statements rule), `cron.schedule` and
 > `cron.unschedule` are **never** placed inside Drizzle migration files. They are applied manually
 > via Lovable `run_sql` during approved ops maintenance windows. Do not commit live secret values
 > or service keys to git.
