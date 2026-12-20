@@ -38,4 +38,4 @@ deno.lock
 # Vite cache
 .vite-cache-v4/
 scripts/pdf-benchmark/out/
-supabase/.temp/.vitest-browser-report.json
+/.vitest-browser-report.json
