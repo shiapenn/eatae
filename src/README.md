@@ -17,13 +17,13 @@ Source code for the Eatae React + TypeScript single-page application.
 | `content/legal/`                   | Dated bilingual legal documents (see [`src/content/legal/AGENTS.md`](content/legal/AGENTS.md)) |
 | `tokens/`, `styles/`               | Design tokens and layered style definitions                                                    |
 | `types/`                           | Shared TypeScript types (including subscription types)                                         |
-| `integrations/`                    | Platform-generated Supabase & Lovable client files — **do not hand-edit**                      |
+| `integrations/`                    | Supabase client (`supabase/client.ts`) and generated database types (`supabase/types.ts`)      |
 | `assets/`                          | Bundled static assets                                                                          |
 | `__tests__/`                       | Vitest unit, integration, and browser test suites plus fixtures                                |
 
 ## Local Conventions
 
-- **Generated files:** `src/integrations/supabase/{client,types,previewAuthStorage}.ts` and `src/integrations/lovable/index.ts` are overwritten by platform sync and ignored by ESLint.
+- **Generated files:** `src/integrations/supabase/types.ts` is generated from the Supabase schema via the Supabase CLI.
 - **Legal content:** Follow [`src/content/legal/AGENTS.md`](content/legal/AGENTS.md) when editing or adding dated legal entries.
 - **Tests:** Unit tests default to the Node environment; add `// @vitest-environment jsdom` only in files that require a DOM. Put new tests in new test files to avoid merge collisions.
 - **On Node 25+/26:** Run `NODE_OPTIONS="--no-experimental-webstorage" bun run test`.
