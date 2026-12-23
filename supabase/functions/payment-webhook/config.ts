@@ -82,5 +82,7 @@ export function loadConfigFromEnv(getEnv = (k: string) => Deno.env.get(k)): Webh
 }
 
 export function resolveWebhookSupabaseServiceKey(config: WebhookConfig): string {
-  return config.supabaseSecretKey ?? config.supabaseServiceRoleKey ?? "";
+  return (
+    trimSecretEnv(config.supabaseSecretKey) ?? trimSecretEnv(config.supabaseServiceRoleKey) ?? ""
+  );
 }

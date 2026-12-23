@@ -13,9 +13,12 @@
 
 export type PaddleClientEnvironment = "sandbox" | "production";
 
-function readVitePaddleEnv(): unknown {
-  const meta = import.meta as { env?: Record<string, unknown> };
-  return meta.env?.VITE_PADDLE_ENV;
+function readVitePaddleEnv(): string | undefined {
+  // Direct `import.meta.env.VITE_PADDLE_ENV` property access is required so Vite 8
+  // statically substitutes the value at build time, while keeping Node/tsx scripts safe.
+  return typeof import.meta !== "undefined" && import.meta.env
+    ? import.meta.env.VITE_PADDLE_ENV
+    : undefined;
 }
 
 /**

@@ -710,6 +710,15 @@ Deno.test(
     });
     assertEquals(cfgWithSecret.supabaseSecretKey, "sb_secret_webhook_key");
     assertEquals(resolveWebhookSupabaseServiceKey(cfgWithSecret), "sb_secret_webhook_key");
+    // Whitespace-only supabaseSecretKey falls back cleanly to trimmed supabaseServiceRoleKey
+    assertEquals(
+      resolveWebhookSupabaseServiceKey({
+        ...cfgWithSecret,
+        supabaseSecretKey: "   \n\t ",
+        supabaseServiceRoleKey: "  legacy_service_role_key \n",
+      }),
+      "legacy_service_role_key"
+    );
     assertEquals(isRouteEnabled(cfgWithSecret.enabledRoutes, "paddle", "sandbox"), true);
     assertEquals(isRouteEnabled(cfgWithSecret.enabledRoutes, "stripe", "sandbox"), false);
     assertEquals(isSandboxUserAllowlisted(cfgWithSecret.sandboxUserIds, TEST_USER_ID), true);
