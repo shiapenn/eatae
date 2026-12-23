@@ -1,10 +1,9 @@
 /**
  * ## Modification Guide
- * Policy: gateway JWT + a single-use `x-cleanup-code` issued in the database by
- * public.issue_export_cleanup_code() (weekly cron job `eatae-export-cleanup`) and consumed
- * atomically by the service-only consume_export_cleanup_code RPC. There is no other path:
- * the former service-credential/CRON_SECRET and Vault-secret paths were removed.
- * Never log the code or the Authorization header.
+ * Policy: API key (`apikey`, e.g. sb_publishable_* per R8) or legacy Bearer header +
+ * a single-use `x-cleanup-code` issued in the database by public.issue_export_cleanup_code()
+ * (weekly cron job `eatae-export-cleanup`) and consumed atomically by the service-only
+ * consume_export_cleanup_code RPC. Never log the code, apikey, or Authorization header.
  * Logic: `dry_run` defaults to true and returns the counts it would delete; no
  * menu/purchase/ledger mutations.
  * Data: Storage created_at and exports.retention_days; lookup errors abort,
@@ -25,11 +24,12 @@ Deno.serve(async (req) => {
   console.log(`[purge-menu-exports v=${EXPORT_CLEANUP_VERSION}] request`);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const url = Deno.env.get("SUPABASE_URL"),
-    key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
   if (!url || !key) return json({ error: "export_cleanup_unavailable" }, 503);
   const db = createClient(url, key, { auth: { persistSession: false } });
   const authorized = await cleanupCodeAuthorized({
     auth: req.headers.get("authorization"),
+    apiKey: req.headers.get("apikey"),
     code: req.headers.get("x-cleanup-code"),
     consume: async (code) => {
       const { data, error } = await db.rpc("consume_export_cleanup_code", { p_code: code });

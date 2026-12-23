@@ -1,0 +1,72 @@
+/**
+ * ## Modification Guide
+ * Weekly usage counter reset cron handler (Mondays 00:00 UTC).
+ * Auth: constant-time CRON_SECRET via `x-cron-secret` (R8) or `Authorization: Bearer`.
+ */
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { verifyCronSecret } from "../_shared/constant-time.ts";
+
+export interface ResetWeeklyCountersDeps {
+  cronSecret: string | undefined;
+  resetCountersBefore: (weekStartDate: string) => Promise<{ count: number; error: unknown }>;
+  now?: () => Date;
+}
+
+export function computeUtcMondayDate(now: Date): string {
+  const copy = new Date(now.getTime());
+  const day = copy.getUTCDay();
+  const diff = copy.getUTCDate() - day + (day === 0 ? -6 : 1);
+  copy.setUTCDate(diff);
+  return copy.toISOString().split("T")[0];
+}
+
+export async function handleResetWeeklyCounters(
+  req: Request,
+  deps: ResetWeeklyCountersDeps
+): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405);
+  }
+
+  try {
+    if (!deps.cronSecret) {
+      console.error("[reset-weekly-counters] CRON_SECRET not configured");
+      return json({ error: "Server configuration error" }, 500);
+    }
+
+    if (!(await verifyCronSecret(req, deps.cronSecret))) {
+      console.warn("[reset-weekly-counters] Unauthorized access attempt");
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const weekStartDate = computeUtcMondayDate((deps.now ?? (() => new Date()))());
+    const { count: resetCount, error } = await deps.resetCountersBefore(weekStartDate);
+    if (error) throw error;
+
+    return json({
+      success: true,
+      message: `Reset ${resetCount} user counters for week ${weekStartDate}`,
+      resetCount,
+      weekStartDate,
+    });
+  } catch (error) {
+    console.error("[reset-weekly-counters] Fatal error:", error);
+    return json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      },
+      500
+    );
+  }
+}

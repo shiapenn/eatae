@@ -51,3 +51,22 @@ export async function verifyBearerSecret(
   }
   return constantTimeEqual(authHeader, `Bearer ${expectedSecret}`);
 }
+
+/**
+ * Verifies cron caller authorization in constant time via either `x-cron-secret`
+ * (preferred under R8 alongside `apikey: sb_publishable_*`) or legacy
+ * `Authorization: Bearer <secret>`.
+ */
+export async function verifyCronSecret(
+  req: Request,
+  expectedSecret: string | null | undefined
+): Promise<boolean> {
+  if (typeof expectedSecret !== "string" || expectedSecret.length === 0) {
+    return false;
+  }
+  const [headerOk, bearerOk] = await Promise.all([
+    constantTimeEqual(req.headers.get("x-cron-secret"), expectedSecret),
+    verifyBearerSecret(req.headers.get("Authorization"), expectedSecret),
+  ]);
+  return headerOk || bearerOk;
+}

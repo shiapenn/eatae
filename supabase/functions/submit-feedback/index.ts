@@ -1,16 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-import { buildCorsHeaders } from "../_shared/cors.ts";
-import { feedbackLocaleRegion } from "../_shared/feedback-location.ts";
-
-interface FeedbackRequest {
-  category: "bug" | "suggestion" | "other";
-  message: string;
-  currentUrl: string;
-  browserInfo: string;
-  deviceInfo: string;
-}
+import { handleSubmitFeedback } from "./handler.ts";
 
 async function sendEmailNotification(feedback: {
   category: string;
@@ -24,156 +14,35 @@ async function sendEmailNotification(feedback: {
   createdAt: string;
 }): Promise<void> {
   // Note: Email sending requires RESEND_API_KEY to be configured
-  // For now, we'll log the feedback and it can be reviewed in the database
-  // To enable email notifications, add RESEND_API_KEY secret and uncomment below
-
   console.log("New feedback received", { category: feedback.category });
-
-  // TODO: Uncomment when RESEND_API_KEY is configured
-  /*
-   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-   if (!RESEND_API_KEY) {
-     console.warn("RESEND_API_KEY not configured, skipping email notification");
-     return;
-   }
- 
-   const { Resend } = await import("npm:resend@2.0.0");
-   const resend = new Resend(RESEND_API_KEY);
- 
-   const categoryEmoji = feedback.category === "bug" ? "🪲" : feedback.category === "suggestion" ? "✨" : "💬";
-
-   // noreply@eatae.xyz -> info@eatae.xyz
-   // 用户反馈的核心诉求是让内部团队知晓并处理，而非直接回复给用户或其他外部对象，赞不需要noreply邮箱
-   await resend.emails.send({
-     from: "Eatae Feedback <info@eatae.xyz>",
-     to: ["info@eatae.xyz"],
-     subject: `${categoryEmoji} New ${feedback.category} feedback from ${feedback.userEmail}`,
-     html: `
-       <h2>New Feedback Received</h2>
-       <p><strong>Category:</strong> ${categoryEmoji} ${feedback.category}</p>
-       <p><strong>From:</strong> ${feedback.userEmail}</p>
-       <p><strong>Message:</strong></p>
-       <blockquote style="border-left: 3px solid #ccc; padding-left: 10px; margin-left: 0;">
-         ${feedback.message}
-       </blockquote>
-       <hr>
-       <h3>Metadata</h3>
-       <ul>
-         <li><strong>URL:</strong> ${feedback.currentUrl}</li>
-         <li><strong>Browser:</strong> ${feedback.browserInfo}</li>
-         <li><strong>Device:</strong> ${feedback.deviceInfo}</li>
-         <li><strong>Location:</strong> ${feedback.locationCity || "Unknown"}, ${feedback.locationCountry || "Unknown"}</li>
-         <li><strong>Submitted:</strong> ${feedback.createdAt}</li>
-       </ul>
-     `,
-   });
-   */
 }
 
-const handler = async (req: Request): Promise<Response> => {
-  const corsHeaders = buildCorsHeaders(req);
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve((req: Request) => {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const supabaseAnonKey =
+    Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
 
-  try {
-    // Get authorization header
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Authorization required" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Create Supabase client with user's auth
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  const clientFor = (authHeader: string) => {
+    if (!supabaseUrl || !supabaseAnonKey) throw new Error("Missing Supabase configuration");
+    return createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
+  };
 
-    // Get user from auth header
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Invalid authentication" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Parse request body
-    const body: FeedbackRequest = await req.json();
-    const { category, message, currentUrl, browserInfo, deviceInfo } = body;
-
-    // Validate required fields
-    if (!category || !message) {
-      return new Response(JSON.stringify({ error: "Category and message are required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Validate category
-    if (!["bug", "suggestion", "other"].includes(category)) {
-      return new Response(JSON.stringify({ error: "Invalid category" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // A language-region hint only; never infer city or forward a client IP.
-    const location = feedbackLocaleRegion(req.headers.get("accept-language"));
-
-    // Insert feedback into database
-    const { error: insertError } = await supabase.from("feedback").insert({
-      user_id: user.id,
-      user_email: user.email || "",
-      category,
-      message: message.trim(),
-      current_url: currentUrl || null,
-      browser_info: browserInfo || null,
-      device_info: deviceInfo || null,
-      location_city: location.city || null,
-      location_country: location.country || null,
-    });
-
-    if (insertError) {
-      console.error("Failed to insert feedback:", insertError);
-      return new Response(JSON.stringify({ error: "Failed to save feedback" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Send email notification (async, don't wait)
-    sendEmailNotification({
-      category,
-      message: message.trim(),
-      userEmail: user.email || "",
-      currentUrl: currentUrl || "",
-      browserInfo: browserInfo || "",
-      deviceInfo: deviceInfo || "",
-      locationCity: location.city || null,
-      locationCountry: location.country || null,
-      createdAt: new Date().toISOString(),
-    }).catch(console.error);
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    console.error("Error in submit-feedback:", error);
-    return new Response(JSON.stringify({ error: "Internal server error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-};
-
-serve(handler);
+  return handleSubmitFeedback(req, {
+    authenticate: async (authHeader) => {
+      const supabase = clientFor(authHeader);
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+      if (error || !user) return null;
+      return { id: user.id, email: user.email };
+    },
+    insertFeedback: async (authHeader, row) => {
+      const supabase = clientFor(authHeader);
+      return await supabase.from("feedback").insert(row);
+    },
+    notify: sendEmailNotification,
+  });
+});
