@@ -77,6 +77,11 @@ export function htmlResponse(body: string, status = 200, cacheSeconds = 300): Re
       "X-Robots-Tag": "noindex, nofollow",
       "Cache-Control": `public, max-age=${cacheSeconds}`,
       "X-Social-Preview": "eatae-worker",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
     },
   });
 }
