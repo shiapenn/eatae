@@ -51,7 +51,9 @@ BEGIN
     RAISE EXCEPTION 'cron_project_url must be provided (received empty or placeholder value)';
   END IF;
 
-  IF lower(v_project_url) LIKE '%yityvtolpcpbmxqnddan%' OR lower(v_project_url) LIKE '%lovable.app%' THEN
+  IF lower(v_project_url) LIKE '%yityvtolpcpbmxqnddan%'
+     OR lower(v_project_url) LIKE '%lovable.app%'
+     OR lower(v_project_url) LIKE '%lovableproject.com%' THEN
     RAISE EXCEPTION 'REFUSING: cron_project_url points to retired Lovable project';
   END IF;
 
@@ -167,6 +169,7 @@ BEGIN
   SELECT count(*) INTO v_legacy_count
     FROM cron.job
    WHERE lower(command) LIKE '%yityvtolpcpbmxqnddan%'
+      OR lower(command) LIKE '%https://%.supabase.co%'
       OR lower(command) LIKE '%eyj%'
       OR lower(command) LIKE '%sb_publishable_%'
       OR lower(command) LIKE '%sb_secret_%';

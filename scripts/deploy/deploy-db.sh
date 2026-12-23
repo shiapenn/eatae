@@ -130,21 +130,19 @@ fi
 
 log_info "Target project ref: ${PROJECT_REF} (env=${TARGET_ENV}, migrations=${MIGRATION_COUNT}, dry_run=${DRY_RUN})"
 
-# Step 1: Link project ref and push supabase/migrations/
+# Step 1: Push supabase/migrations/ to remote database (Supabase CLI 3.7+ requires --remote)
 if [ -n "$DB_URL" ]; then
   REDACTED_DB_URL="$(redact_url_credentials "$DB_URL")"
-  log_info "Pushing migrations to ${PROJECT_REF} via explicit DB URL (${REDACTED_DB_URL})"
+  log_info "Pushing migrations to ${PROJECT_REF} via explicit remote DB URL (${REDACTED_DB_URL})"
   if [ "$DRY_RUN" = "1" ]; then
-    printf '[dry-run] supabase link --project-ref %q\n' "$PROJECT_REF"
-    printf '[dry-run] supabase db push --db-url %q\n' "$REDACTED_DB_URL"
+    printf '[dry-run] supabase db push --remote=%q\n' "$REDACTED_DB_URL"
   else
-    supabase link --project-ref "$PROJECT_REF"
-    supabase db push --db-url "$DB_URL"
+    supabase db push --remote="$DB_URL"
   fi
 else
-  log_info "Linking project ${PROJECT_REF} and pushing supabase/migrations/"
+  log_info "Linking project ${PROJECT_REF} and pushing supabase/migrations/ (--remote)"
   run_cmd supabase link --project-ref "$PROJECT_REF"
-  run_cmd supabase db push
+  run_cmd supabase db push --remote
 fi
 
 # Step 2: Optional staging sandbox seed via scripts/db/load-config.sh (R10)

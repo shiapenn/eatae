@@ -114,7 +114,7 @@ DEPLOYED=0
 for slug in "${TARGETS[@]}"; do
   DEPLOYED=$((DEPLOYED + 1))
   log_info "Deploying (${DEPLOYED}/${#TARGETS[@]}): ${slug}"
-  run_cmd supabase functions deploy "$slug" --project-ref "$PROJECT_REF" --no-verify-jwt
+  run_cmd supabase functions deploy "$slug" "--remote=${PROJECT_REF}" --no-verify-jwt
 done
 
 log_info "Successfully processed ${DEPLOYED}/${#TARGETS[@]} Edge Function(s) for ${PROJECT_REF} (dry_run=${DRY_RUN})."

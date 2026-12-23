@@ -29,13 +29,14 @@ import { resolve } from "node:path";
 
 export const LEGACY_LOVABLE_PATTERNS = [
   { name: "legacy-project-ref", regex: /yityvtolpcpbmxqnddan/i },
-  { name: "legacy-lovable-host", regex: /ibuildeatae\.lovable\.app/i },
+  { name: "legacy-lovable-host", regex: /[a-z0-9-]+\.lovable\.app/i },
   { name: "legacy-lovable-gateway", regex: /ai\.gateway\.lovable\.dev/i },
   { name: "legacy-lovable-domain", regex: /[a-z0-9-]+\.lovableproject\.com/i },
   { name: "legacy-lovable-cloud-broker", regex: /@lovable\.dev\/cloud-auth/i },
 ];
 
 export const PRODUCTION_HOSTS = new Set(["eatae.xyz", "www.eatae.xyz"]);
+const LIVE_CHECKOUT_HOSTS = new Set(["checkout.paddle.com", "buy.paddle.com", "checkout.stripe.com"]);
 
 const SECURITY_HEADER_RULES = [
   {
@@ -102,7 +103,8 @@ export function assertSafeStagingTarget(label, rawUrl) {
   if (parsed.username || parsed.password) {
     throw new Error(`Invalid ${label}: credentials are not allowed in URL.`);
   }
-  if (PRODUCTION_HOSTS.has(parsed.hostname.toLowerCase())) {
+  const normalizedHost = parsed.hostname.toLowerCase().replace(/\.+$/, "");
+  if (PRODUCTION_HOSTS.has(normalizedHost)) {
     throw new Error(`Refusing ${label}: production host ${parsed.hostname} is not allowed for staging E2E.`);
   }
   return parsed.origin;
@@ -218,7 +220,7 @@ export function buildRiskStatusSummary(checks) {
     { risk: "R4", item: "option_policy_current columns & security barrier", ...statusOf(["postgrest-r4-option-policy"], "Not run") },
     { risk: "R5", item: "feedback & payment_contexts deny anon", ...statusOf(["postgrest-r5-anon-denied"], "Not run") },
     { risk: "R6", item: "In-code auth & export entitlement checks", ...statusOf(["edge-auth-negative", "pdf-authorize"], "Not run") },
-    { risk: "R7", item: "Owner checks on delete-menu-permanently", status: "EDGE_PROBE", evidence: "Covered by verify-staging-edge.sh + WP4 Deno tests" },
+    { risk: "R7", item: "Owner checks on delete-menu-permanently", status: "EDGE_PROBE", evidence: "Owner-denial covered by WP4 Deno negative tests; verify-staging-edge.sh verifies unauthenticated/publishable-key 401 on live staging" },
     { risk: "R8", item: "New publishable key via apikey; Bearer sb_publishable_* rejected", ...statusOf(["edge-auth-negative", "postgrest-r9-app-settings"], "Not run") },
     { risk: "R9", item: "Explicit Data API grants (app_settings public only)", ...statusOf(["postgrest-r9-app-settings"], "Not run") },
     { risk: "R10", item: "Sandbox-only catalog & payments on staging", ...statusOf(["postgrest-r10-catalog", "payment-webhook-bad-sig"], "Not run") },
@@ -539,26 +541,41 @@ export async function runStagingE2E(options) {
   }
 
   try {
-    const fbRes = await fetchImpl(`${restBase}/feedback?select=id&limit=1`, {
+    const fbGet = await fetchImpl(`${restBase}/feedback?select=id&limit=1`, {
       method: "GET",
       headers: { apikey: publishableKey },
     });
-    const pcRes = await fetchImpl(`${restBase}/payment_contexts?select=id&limit=1`, {
+    const fbPost = await fetchImpl(`${restBase}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: publishableKey },
+      body: JSON.stringify({ category: "other", message: "anon-probe" }),
+    });
+    const pcGet = await fetchImpl(`${restBase}/payment_contexts?select=id&limit=1`, {
       method: "GET",
       headers: { apikey: publishableKey },
+    });
+    const pcPost = await fetchImpl(`${restBase}/payment_contexts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: publishableKey },
+      body: JSON.stringify({}),
     });
     const okStatus = (s) => s === 401 || s === 403;
-    if (okStatus(fbRes.status) && okStatus(pcRes.status)) {
+    if (
+      okStatus(fbGet.status) &&
+      okStatus(fbPost.status) &&
+      okStatus(pcGet.status) &&
+      okStatus(pcPost.status)
+    ) {
       record(
         "postgrest-r5-anon-denied",
         "PASS",
-        `anon denied on feedback (HTTP ${fbRes.status}) and payment_contexts (HTTP ${pcRes.status})`
+        `anon denied on feedback (GET ${fbGet.status}, POST ${fbPost.status}) and payment_contexts (GET ${pcGet.status}, POST ${pcPost.status})`
       );
     } else {
       record(
         "postgrest-r5-anon-denied",
         "FAIL",
-        `Expected 401/403, got feedback=${fbRes.status}, payment_contexts=${pcRes.status}`
+        `Expected 401/403, got feedback=(GET ${fbGet.status}, POST ${fbPost.status}), payment_contexts=(GET ${pcGet.status}, POST ${pcPost.status})`
       );
     }
   } catch (err) {
@@ -628,7 +645,8 @@ export async function runStagingE2E(options) {
   // 4. Google OAuth Authorize URL Check + Password Sign-in
   // -------------------------------------------------------------------------
   try {
-    const redirectTo = encodeURIComponent(`${frontendUrl}/auth/callback`);
+    // Matches src/hooks/useAuthForm.ts (redirectTo: window.location.origin)
+    const redirectTo = encodeURIComponent(frontendUrl);
     const oauthRes = await fetchImpl(
       `${authBase}/authorize?provider=google&redirect_to=${redirectTo}`,
       { method: "GET", redirect: "manual" }
@@ -1043,18 +1061,77 @@ export async function runStagingE2E(options) {
         });
         const checkoutParsed = await safeJson(checkoutRes);
 
-        if (checkoutParsed.data?.livemode === true) {
-          record(
-            "sandbox-create-checkout",
-            "FAIL",
-            "R10 VIOLATION: create-checkout returned livemode=true on staging!"
-          );
-        } else if (checkoutRes.status === 200) {
-          record(
-            "sandbox-create-checkout",
-            "PASS",
-            `Sandbox checkout created (HTTP 200, provider=${checkoutParsed.data?.provider ?? "paddle"}, livemode=false)`
-          );
+        if (checkoutRes.status === 200) {
+          const paymentId = checkoutParsed.data?.paymentId;
+          const candidateUrls = [
+            checkoutParsed.data?.url,
+            checkoutParsed.data?.presentation?.url,
+            checkoutParsed.data?.presentation?.checkoutUrl,
+          ].filter((u) => typeof u === "string" && u.length > 0);
+
+          let liveUrlViolation = "";
+          for (const rawUrl of candidateUrls) {
+            try {
+              const host = new URL(rawUrl).hostname.toLowerCase().replace(/\.+$/, "");
+              if (LIVE_CHECKOUT_HOSTS.has(host)) {
+                liveUrlViolation = host;
+                break;
+              }
+            } catch {
+              // ignore non-URL strings
+            }
+          }
+
+          if (liveUrlViolation) {
+            record(
+              "sandbox-create-checkout",
+              "FAIL",
+              `R10 VIOLATION: create-checkout returned live checkout host (${liveUrlViolation}) on staging!`
+            );
+          } else if (typeof paymentId !== "string" || !paymentId) {
+            record(
+              "sandbox-create-checkout",
+              "FAIL",
+              "create-checkout returned HTTP 200 without paymentId; cannot verify persisted payments.livemode"
+            );
+          } else {
+            // Verify ground-truth livemode=false and provider='paddle' from the owner-readable payments row
+            const payRes = await fetchImpl(
+              `${restBase}/payments?id=eq.${encodeURIComponent(paymentId)}&select=id,provider,livemode,status`,
+              {
+                method: "GET",
+                headers: { apikey: publishableKey, Authorization: `Bearer ${accessToken}` },
+              }
+            );
+            const payParsed = await safeJson(payRes);
+            const payRow = Array.isArray(payParsed.data) ? payParsed.data[0] : null;
+
+            if (payRes.status !== 200 || !payRow) {
+              record(
+                "sandbox-create-checkout",
+                "FAIL",
+                `Unable to verify persisted payments row for paymentId=${paymentId} (HTTP ${payRes.status})`
+              );
+            } else if (payRow.livemode !== false) {
+              record(
+                "sandbox-create-checkout",
+                "FAIL",
+                `R10 VIOLATION: persisted payments row ${paymentId} has livemode=${String(payRow.livemode)} (expected false)!`
+              );
+            } else if (payRow.provider !== "paddle") {
+              record(
+                "sandbox-create-checkout",
+                "FAIL",
+                `R10 VIOLATION: persisted payments row ${paymentId} has provider=${String(payRow.provider)} (expected paddle)`
+              );
+            } else {
+              record(
+                "sandbox-create-checkout",
+                "PASS",
+                `Sandbox checkout created and verified in payments table (paymentId=${paymentId}, provider=paddle, livemode=false, status=${payRow.status})`
+              );
+            }
+          }
         } else if (checkoutRes.status === 403 || checkoutRes.status === 400 || checkoutRes.status === 409) {
           record(
             "sandbox-create-checkout",

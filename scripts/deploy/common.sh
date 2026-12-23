@@ -47,9 +47,10 @@ die() {
 }
 
 # Redacts user:password@ credentials in a postgres/http URL before printing.
+# Uses greedy match up to the final `@` so passwords containing `@` are fully redacted.
 redact_url_credentials() {
   local raw="$1"
-  printf '%s' "$raw" | sed -E 's#(://[^:/@]+):[^@]+@#\1:[REDACTED]@#g'
+  printf '%s' "$raw" | sed -E 's#(://[^:/@]+):.*@#\1:[REDACTED]@#g'
 }
 
 # Case-insensitively refuses any string referencing the retired Lovable project or host.
@@ -103,17 +104,25 @@ require_safe_https_origin() {
   fi
 }
 
-# Refuses production eatae.xyz origins when targeting staging.
+# Refuses production eatae.xyz origins when targeting staging (normalizing port and trailing dots).
 refuse_production_origin_on_staging() {
   local env_name="$1"
   local label="$2"
   local origin="$3"
-  local lower
+  local lower host
   lower="$(to_lower "${origin%/}")"
+  host="${lower#https://}"
+  host="${host#http://}"
+  host="${host%%/*}"
+  host="${host%%:*}"
+  # Strip trailing FQDN dot(s) (e.g. eatae.xyz.)
+  while [ "${host%.}" != "$host" ]; do
+    host="${host%.}"
+  done
 
   if [ "$(to_lower "$env_name")" = "staging" ]; then
-    case "$lower" in
-      "https://eatae.xyz"|"https://www.eatae.xyz"|"https://eatae.xyz/"*|"https://www.eatae.xyz/"*)
+    case "$host" in
+      "eatae.xyz"|"www.eatae.xyz")
         die "Refusing ${label} '${origin}' when --env staging (production origin is not allowed on staging)."
         ;;
     esac

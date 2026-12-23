@@ -99,6 +99,8 @@ await test("vault-cron-setup.sql contains 4 Vault secrets, 8 cron jobs, active=f
   }
   assert.ok(sql.includes("active = true"), "Must assert active = false on staging");
   assert.ok(sql.includes("yityvtolpcpbmxqnddan"), "Must contain legacy ref refusal guard");
+  assert.ok(sql.includes("lovableproject.com"), "Must reject lovableproject.com in cron_project_url");
+  assert.ok(sql.includes("https://%.supabase.co%"), "Must check cron.job.command for hardcoded supabase.co URLs");
   assert.ok(!/sb_publishable_[A-Za-z0-9]{10,}/.test(sql), "Must not contain real publishable key");
   assert.ok(!/sb_secret_[A-Za-z0-9]{10,}/.test(sql), "Must not contain real secret key");
   assert.ok(!/eyJ[A-Za-z0-9_-]{10,}\./.test(sql), "Must not contain JWT");
@@ -163,19 +165,26 @@ await test("deploy-db.sh refuses ibuildeatae.lovable.app (mixed case) in --publi
   assert.match(res.stderr.toLowerCase(), /refusing|lovable/);
 });
 
-await test("deploy-db.sh refuses production https://eatae.xyz on --env staging", () => {
-  const res = runBash([
-    resolve(DEPLOY_DIR, "deploy-db.sh"),
-    "--project-ref",
-    "vpqgwqbkdxaqtqpewcvf",
-    "--env",
-    "staging",
-    "--public-base-url",
+await test("deploy-db.sh refuses production eatae.xyz variants (port/trailing dot) on --env staging", () => {
+  for (const prodUrl of [
     "https://eatae.xyz",
-    "--dry-run",
-  ]);
-  assert.notEqual(res.status, 0);
-  assert.match(res.stderr.toLowerCase(), /production origin|not allowed on staging/);
+    "https://eatae.xyz:443",
+    "https://eatae.xyz.",
+    "https://www.eatae.xyz:443",
+  ]) {
+    const res = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      "vpqgwqbkdxaqtqpewcvf",
+      "--env",
+      "staging",
+      "--public-base-url",
+      prodUrl,
+      "--dry-run",
+    ]);
+    assert.notEqual(res.status, 0, `Expected failure for ${prodUrl}`);
+    assert.match(res.stderr.toLowerCase(), /production origin|not allowed on staging/);
+  }
 });
 
 await test("deploy-db.sh refuses --apply-seed when --env production", () => {
@@ -237,8 +246,8 @@ await test("verify-staging-edge.sh probes every one of the 24 active Edge Functi
 // ---------------------------------------------------------------------------
 // 4. Dry-run behavior & 24-function discovery
 // ---------------------------------------------------------------------------
-await test("deploy-db.sh --dry-run succeeds and redacts DB password", () => {
-  const secretPw = "SuperSecretDbPassword123";
+await test("deploy-db.sh --dry-run uses --remote=<url> (skips link) and redacts passwords containing @", () => {
+  const secretPw = "Super@Secret@DbPass123";
   const res = runBash([
     resolve(DEPLOY_DIR, "deploy-db.sh"),
     "--project-ref",
@@ -253,15 +262,37 @@ await test("deploy-db.sh --dry-run succeeds and redacts DB password", () => {
     "--dry-run",
   ]);
   assert.equal(res.status, 0, res.stderr);
-  assert.ok(res.stdout.includes("[dry-run] supabase link --project-ref vpqgwqbkdxaqtqpewcvf"));
+  assert.ok(!res.stdout.includes("supabase link"), "Should skip supabase link when explicit --db-url is provided");
+  assert.ok(!res.stdout.includes("--db-url"), "Must not use deprecated --db-url flag on supabase db push");
+  assert.ok(
+    res.stdout.includes("[dry-run] supabase db push --remote="),
+    `Expected --remote=<url>, got:\n${res.stdout}`
+  );
+  assert.ok(res.stdout.includes("[REDACTED]"), "Expected redacted credential marker");
   assert.ok(res.stdout.includes("load-config.sh"));
   assert.ok(res.stdout.includes("sharing.public_base_url"));
   assert.ok(res.stdout.includes("version = version + 1"));
-  assert.ok(!res.stdout.includes(secretPw), "DB password must never appear in stdout");
-  assert.ok(!res.stderr.includes(secretPw), "DB password must never appear in stderr");
+  for (const leaked of [secretPw, "Secret@DbPass123", "DbPass123"]) {
+    assert.ok(!res.stdout.includes(leaked), `DB password fragment '${leaked}' leaked in stdout`);
+    assert.ok(!res.stderr.includes(leaked), `DB password fragment '${leaked}' leaked in stderr`);
+  }
 });
 
-await test("deploy-functions.sh --dry-run discovers exactly 24 functions and uses --no-verify-jwt", () => {
+await test("deploy-db.sh --dry-run without --db-url runs supabase link and supabase db push --remote", () => {
+  const res = runBash([
+    resolve(DEPLOY_DIR, "deploy-db.sh"),
+    "--project-ref",
+    "vpqgwqbkdxaqtqpewcvf",
+    "--env",
+    "staging",
+    "--dry-run",
+  ]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.ok(res.stdout.includes("[dry-run] supabase link --project-ref vpqgwqbkdxaqtqpewcvf"));
+  assert.ok(res.stdout.includes("[dry-run] supabase db push --remote"));
+});
+
+await test("deploy-functions.sh --dry-run discovers exactly 24 functions and uses --remote=<ref> --no-verify-jwt", () => {
   const res = runBash([
     resolve(DEPLOY_DIR, "deploy-functions.sh"),
     "--project-ref",
@@ -275,7 +306,7 @@ await test("deploy-functions.sh --dry-run discovers exactly 24 functions and use
     .filter((line) => line.startsWith("[dry-run] supabase functions deploy "));
   assert.equal(deployLines.length, 24, `Expected 24 deploy commands, got ${deployLines.length}`);
   for (const line of deployLines) {
-    assert.ok(line.includes("--project-ref vpqgwqbkdxaqtqpewcvf"), line);
+    assert.ok(line.includes("--remote=vpqgwqbkdxaqtqpewcvf"), line);
     assert.ok(line.includes("--no-verify-jwt"), line);
   }
 });
@@ -319,6 +350,8 @@ await test("staging-e2e.mjs pure helpers: target guards, redaction, PDF magic by
   assert.throws(() => assertSafeStagingTarget("url", "https://YITYVTOLPCPBMXQNDDAN.supabase.co"));
   assert.throws(() => assertSafeStagingTarget("url", "https://ibuildeatae.lovable.app"));
   assert.throws(() => assertSafeStagingTarget("url", "https://eatae.xyz"));
+  assert.throws(() => assertSafeStagingTarget("url", "https://eatae.xyz:443"));
+  assert.throws(() => assertSafeStagingTarget("url", "https://eatae.xyz."));
   assert.throws(() => assertSafeStagingTarget("url", "https://www.eatae.xyz"));
   assert.throws(() => assertSafeStagingTarget("url", "http://eatae-web-staging.info-shiapenn.workers.dev"));
 
@@ -338,6 +371,7 @@ await test("staging-e2e.mjs pure helpers: target guards, redaction, PDF magic by
   assert.ok(scanForLovableArtifacts("https://yityvtolpcpbmxqnddan.supabase.co").length > 0);
   assert.ok(scanForLovableArtifacts("https://ai.gateway.lovable.dev/v1").length > 0);
   assert.ok(scanForLovableArtifacts("https://ibuildeatae.lovable.app").length > 0);
+  assert.ok(scanForLovableArtifacts("https://preview-abc.lovable.app").length > 0);
 
   const html = `<html><head><meta name="build" content="staging-sha-1234"><script src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css"></head></html>`;
   assert.equal(extractBuildMeta(html), "staging-sha-1234");
@@ -361,9 +395,11 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
   const JWT = "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMzQifQ.mockSignature999999";
   const SECRET_DISH = "TopSecretDuckConfitTitleNeverLogMe";
   const MENU_ID = "11111111-2222-4333-8444-555555555555";
+  const PAYMENT_ID = "22222222-3333-4444-8555-666666666666";
   const SIGNED_URL = `${SUPABASE}/storage/v1/object/sign/menu-exports/test.pdf?token=SignedDownloadTokenXYZ`;
 
   let isShared = false;
+  let r5PostProbes = 0;
 
   const secHeaders = {
     "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -408,6 +444,7 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
 
     // Supabase Auth
     if (u.pathname === "/auth/v1/authorize") {
+      assert.equal(u.searchParams.get("redirect_to"), FRONTEND);
       return new Response(null, {
         status: 302,
         headers: { location: "https://accounts.google.com/o/oauth2/v2/auth?client_id=mock" },
@@ -431,6 +468,7 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
       return Response.json([{ version: 1, policy: { freeMaxPrefs: 3 }, created_at: "2026-12-23T00:00:00Z" }]);
     }
     if (u.pathname === "/rest/v1/feedback" || u.pathname === "/rest/v1/payment_contexts") {
+      if (method === "POST") r5PostProbes += 1;
       return Response.json({ message: "permission denied" }, { status: 401 });
     }
     if (u.pathname === "/rest/v1/app_settings") {
@@ -453,6 +491,12 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
     if (u.pathname === "/rest/v1/saved_menus") {
       return Response.json([
         { id: MENU_ID, status: "saved", generation_meta: { model: "gemini-3.5-flash-lite" } },
+      ]);
+    }
+    if (u.pathname === "/rest/v1/payments") {
+      assert.equal(headers.get("authorization"), `Bearer ${JWT}`);
+      return Response.json([
+        { id: PAYMENT_ID, provider: "paddle", livemode: false, status: "pending" },
       ]);
     }
     if (u.pathname === "/rest/v1/rpc/set_menu_shared") {
@@ -511,7 +555,14 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
       return Response.json({ error: "invalid_signature" }, { status: 400 });
     }
     if (u.pathname === "/functions/v1/create-checkout") {
-      return Response.json({ provider: "paddle", livemode: false, presentation: { type: "overlay" } });
+      // Exact production create-checkout response shape (no `livemode` field!)
+      return Response.json({
+        paymentId: PAYMENT_ID,
+        provider: "paddle",
+        providerSessionId: "txn_sandbox_mock_01",
+        presentation: { type: "overlay", transactionId: "txn_sandbox_mock_01" },
+        version: "p3-wp02c-v1",
+      });
     }
 
     return new Response("Not Found", { status: 404 });
@@ -533,6 +584,7 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
 
   assert.equal(result.report.summary.failed, 0, JSON.stringify(result.report.checks, null, 2));
   assert.equal(result.report.summary.skipped, 0);
+  assert.equal(r5PostProbes, 2, "Expected R5 POST negative probes on feedback and payment_contexts");
   assert.equal(result.report.buildMeta, "wp7-mock-build");
   assert.equal(result.report.geminiMetrics.dishCount, 3);
   assert.equal(result.report.geminiMetrics.model, "gemini-3.5-flash-lite");
@@ -681,6 +733,48 @@ await test("runStagingE2E fails R1 share-unshare-lifecycle if shared-menu still 
   assert.match(byId.get("share-unshare-lifecycle")?.detail ?? "", /R1 failure/);
   assert.equal(byId.get("pdf-authorize")?.status, "PASS");
   assert.equal(byId.get("pdf-export-bytes")?.status, "SKIP");
+});
+
+await test("runStagingE2E fails sandbox-create-checkout loudly when persisted payments row has livemode=true (R10)", async () => {
+  const FRONTEND = "https://eatae-web-staging.info-shiapenn.workers.dev";
+  const SUPABASE = "https://vpqgwqbkdxaqtqpewcvf.supabase.co";
+  const PAYMENT_ID = "33333333-4444-4555-8666-777777777777";
+  const JWT = "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1c2VyLTIifQ.mockSigLiveCheck999";
+
+  const mockFetch = async (url) => {
+    const u = new URL(url);
+    if (u.origin === FRONTEND) return new Response("<html></html>", { status: 200 });
+    if (u.pathname === "/auth/v1/token") return Response.json({ access_token: JWT });
+    if (u.pathname === "/functions/v1/create-checkout") {
+      // Real response omits `livemode`; R10 bug is only visible in persisted `payments` row!
+      return Response.json({
+        paymentId: PAYMENT_ID,
+        provider: "paddle",
+        providerSessionId: "txn_live_leak_01",
+        presentation: { type: "overlay", transactionId: "txn_live_leak_01" },
+        version: "p3-wp02c-v1",
+      });
+    }
+    if (u.pathname === "/rest/v1/payments") {
+      return Response.json([
+        { id: PAYMENT_ID, provider: "paddle", livemode: true, status: "pending" },
+      ]);
+    }
+    return Response.json({}, { status: 404 });
+  };
+
+  const result = await runStagingE2E({
+    frontendUrl: FRONTEND,
+    supabaseUrl: SUPABASE,
+    publishableKey: "sb_publishable_mockKey123456",
+    testEmail: "tester@example.com",
+    testPassword: "Password123!",
+    fetchImpl: mockFetch,
+  });
+
+  const byId = new Map(result.report.checks.map((c) => [c.id, c]));
+  assert.equal(byId.get("sandbox-create-checkout")?.status, "FAIL");
+  assert.match(byId.get("sandbox-create-checkout")?.detail ?? "", /R10 VIOLATION.*livemode=true/);
 });
 
 console.log(`\n=== Self-Test Summary: ${passed} passed, ${failed} failed ===`);
