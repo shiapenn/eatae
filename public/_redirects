@@ -1,0 +1,13 @@
+# Cloudflare static redirects (compatible with Workers Static Assets and Pages).
+#
+# Notes:
+# - SPA fallback (`/* -> /index.html` with HTTP 200) is handled natively by
+#   `assets.not_found_handling = "single-page-application"` in root `wrangler.jsonc`
+#   (and automatically by Cloudflare Pages when no `404.html` is present).
+# - Canonical host and HTTPS redirects (`http://eatae.xyz/*`, `http://www.eatae.xyz/*`,
+#   `https://www.eatae.xyz/*` -> `https://eatae.xyz/:splat` 301) are enforced by
+#   `worker/hosting/src/redirects.ts` and Cloudflare zone Redirect Rules (Workers
+#   Static Assets `_redirects` accepts relative source paths only).
+
+/user/menus /menu 301
+/user/menus/* /menu 301

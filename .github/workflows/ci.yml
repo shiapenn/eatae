@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, migration/integration]
     paths-ignore:
       # Docs-only changes cannot affect any job (no test/script reads them; verified).
       # Revert: delete these paths-ignore blocks.
@@ -13,9 +13,11 @@ on:
       - "!scripts/**"
       - "!drizzle/**"
       - "!public/**"
+      - "!worker/**"
+      - "!wrangler.jsonc"
       - "!.github/**"
   pull_request:
-    branches: [main]
+    branches: [main, migration/integration]
     paths-ignore:
       # Docs-only changes cannot affect any job (no test/script reads them; verified).
       # Revert: delete these paths-ignore blocks.
@@ -26,6 +28,8 @@ on:
       - "!scripts/**"
       - "!drizzle/**"
       - "!public/**"
+      - "!worker/**"
+      - "!wrangler.jsonc"
       - "!.github/**"
   workflow_dispatch:
 
@@ -62,6 +66,11 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Format, ESLint, tsc, build and guard scripts
         run: bun run verify:quality
+      - name: Hosting worker, Cloudflare config, and social-preview checks
+        run: |
+          bun build worker/hosting/src/index.ts --target=browser --format=esm --outdir=/tmp/eatae-hosting-worker-check
+          bun worker/hosting/test/hosting.test.mjs
+          (cd worker/social-preview && bun run check)
 
   unit-tests:
     name: Unit tests (shard ${{ matrix.shard }}/3)
@@ -79,6 +88,8 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: Unit tests
+        env:
+          NODE_OPTIONS: "--no-experimental-webstorage"
         run: bun run test --shard=${{ matrix.shard }}/3
 
   database-safeguards:

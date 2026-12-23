@@ -1,11 +1,13 @@
 /**
- * Dashboard entry point — used ONLY to produce the single-file bundle that gets
- * pasted into Cloudflare's "Quick Edit" screen.
+ * Dashboard entry point — used ONLY to produce the single-file bundle for
+ * Cloudflare's "Quick Edit" screen when deploying the standalone social-preview
+ * Worker (without root `wrangler.jsonc`).
  *
  * ## Modification Guide
- * - **Config**: the constants below are baked into the bundle so the owner does
- *   not have to create Worker Variables by hand in the dashboard. Real Worker
- *   vars still win when they are present (wrangler deploys keep working).
+ * - **Config**: set `SUPABASE_FUNCTIONS_URL` and `SUPABASE_PUBLISHABLE_KEY`
+ *   (or legacy `SUPABASE_ANON_KEY`) as Worker Variables in the Cloudflare
+ *   dashboard (Settings -> Variables and Secrets). Never hardcode project URLs
+ *   or keys in source control.
  * - **Logic**: never put logic here — edit `index.ts` / `registry.ts` instead,
  *   then re-run `bun run bundle`.
  */
@@ -13,16 +15,12 @@
 import worker from "./index";
 import type { Env } from "./registry";
 
-const BAKED_ENV: Env = {
+const DEFAULT_ENV: Pick<Env, "SITE_URL"> = {
   SITE_URL: "https://eatae.xyz",
-  SUPABASE_FUNCTIONS_URL: "https://yityvtolpcpbmxqnddan.supabase.co/functions/v1",
-  // Publishable anon key — safe to ship to the edge.
-  SUPABASE_ANON_KEY:
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdHl2dG9scGNwYm14cW5kZGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4NjE0MTgsImV4cCI6MjA4NTQzNzQxOH0.qou3X5y6X-lANzSOkqKqdL3nizX0DUmXFTwnbWqpU44",
 };
 
 export default {
   fetch(request: Request, env: Partial<Env> | undefined): Promise<Response> {
-    return worker.fetch(request, { ...BAKED_ENV, ...(env ?? {}) } as Env);
+    return worker.fetch(request, { ...DEFAULT_ENV, ...(env ?? {}) });
   },
 };
