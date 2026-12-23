@@ -1,25 +1,25 @@
-# Database Migrations (`drizzle/`)
+# Archived Legacy Migrations (`drizzle/`)
 
-Active SQL schema migrations and the Drizzle journal for Eatae's Postgres database.
+> **Decision D4 (Confirmed in WP1):** Active database migrations use **Supabase CLI SQL migrations** under [`supabase/migrations/`](../supabase/migrations/). Drizzle migration tooling is retired.
 
 ## Structure
 
-| Path                            | Purpose                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `migrations/`                   | Active numbered SQL migrations (`0000_*.sql` onward), replayed after `supabase/migrations/` |
-| `migrations/meta/_journal.json` | Authoritative migration journal (plus snapshot files) checked by CI                         |
-| `unapplied/`                    | Reverse/rollback SQL files (not replayed by `scripts/db-tests/replay.sh`)                   |
-| `schema.ts`                     | Auto-generated placeholder — do not edit                                                    |
+| Path                           | Purpose                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `archive/supabase-migrations/` | Archived 44 legacy pre-monetization SQL migrations (frozen, never replayed)                         |
+| `archive/drizzle-migrations/`  | Archived 62 historical Drizzle SQL migrations (`0000`–`0063`) and `meta/` journal (never replayed)  |
+| `archive/unapplied/`           | Archived historical rollback SQL scripts (never replayed)                                           |
+| `schema.ts`                    | Legacy Drizzle placeholder (retained until `drizzle.config.ts` and `drizzle-*` deps are removed)    |
 
-## Local Conventions
+## Active Database Workflow (Supabase CLI)
 
-- **Journal parity:** Every `.sql` file in `migrations/` must have a unique numeric prefix (`0000_`, `0001_`, …) and a matching `entries[].tag` in `migrations/meta/_journal.json`. Enforced by `scripts/monetization/checkMigrationNames.ts` (part of `bun run check:guards`).
-- **DDL only:** Migrations must contain schema DDL, functions, triggers, RLS policies, and grants only — no data statements, no `update_setting` calls, and no `pg_cron` scheduling. Put idempotent seeds in `supabase/seeds/` and cron jobs in [`docs/runbooks/pg-cron-schedules.md`](../docs/runbooks/pg-cron-schedules.md).
-- **Reverse SQL:** Write matching rollback SQL in `unapplied/` before applying production migrations.
-- **Testing & release:** Replay and verify changes locally with `bun run test:db` (disposable Postgres 17). Production migrations are executed by the owner in Lovable's SQL editor per [`docs/runbooks/release.md`](../docs/runbooks/release.md).
-
-## Related Docs
-
-- [`docs/architecture/migration-conventions.md`](../docs/architecture/migration-conventions.md)
-- [`docs/runbooks/release.md`](../docs/runbooks/release.md)
-- [`scripts/db-tests/AGENTS.md`](../scripts/db-tests/AGENTS.md)
+- **Baseline & incremental migrations:** [`supabase/migrations/`](../supabase/migrations/) — starts with the single live-derived baseline `20261223000000_baseline.sql`.
+- **Configuration seed (sandbox-enforced):** [`supabase/seed.sql`](../supabase/seed.sql) — idempotent seed for `app_settings`, `option_catalog`, `option_policy_versions`, `payment_providers`, `payment_routes`, and sandbox-only `catalog_prices` (R10).
+- **Local reset & verification:**
+  ```bash
+  supabase db reset
+  bash scripts/db/load-config.sh
+  psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f scripts/db/verify-roles.sql
+  ```
+- **Schema vs user data (`menu_recipes`):** `public.menu_recipes` stores per-user generated full recipes (`FK -> saved_menus(id) ON DELETE CASCADE`, service-role only) and is **user data**, never configuration; it is excluded from `supabase/seed.sql` (D5).
+- **Scheduled jobs (`pg_cron`):** Managed separately in WP4 as an incremental Supabase CLI migration.
