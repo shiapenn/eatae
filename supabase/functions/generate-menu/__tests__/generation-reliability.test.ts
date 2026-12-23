@@ -13,6 +13,8 @@ import {
   type GenerationConfig,
 } from "../post-validate.ts";
 
+const MOCK_API_BASE = "https://mock.gemini.test/v1beta";
+
 function makeInput(overrides: Partial<MenuInput> = {}): MenuInput {
   return {
     location: "Hangzhou, China",
@@ -37,6 +39,9 @@ function makeRealMenu(dishCount: number): MenuResponse {
       recipe: {
         ingredients: ["200g lotus root", "1 tbsp jasmine vinegar"],
         steps: ["Shave thin."],
+        cookingTime: "15 min",
+        servings: "4",
+        tips: "Keep chilled.",
       },
     },
     {
@@ -44,35 +49,65 @@ function makeRealMenu(dishCount: number): MenuResponse {
       nameCn: "炭香鸭",
       cost: 42,
       intro: "Nanjing heritage • Maillard crust",
-      recipe: { ingredients: ["1 whole duck", "1 tbsp dark soy sauce"], steps: ["Roast."] },
+      recipe: {
+        ingredients: ["1 whole duck", "1 tbsp dark soy sauce"],
+        steps: ["Roast."],
+        cookingTime: "2 h",
+        servings: "4",
+        tips: "Air-dry skin.",
+      },
     },
     {
       name: "Tea-Smoked Prawns",
       nameCn: "茶熏虾",
       cost: 28,
       intro: "Dongting waters • Longjing smoke veil",
-      recipe: { ingredients: ["400g prawns", "2 tbsp Longjing tea"], steps: ["Smoke."] },
+      recipe: {
+        ingredients: ["400g prawns", "2 tbsp Longjing tea"],
+        steps: ["Smoke."],
+        cookingTime: "20 min",
+        servings: "4",
+        tips: "Do not over-smoke.",
+      },
     },
     {
       name: "Black Sesame Veil",
       nameCn: "黑芝麻薄纱",
       cost: 12,
       intro: "Henan terroir • Stone-ground essence",
-      recipe: { ingredients: ["120g black sesame seeds", "40g rock sugar"], steps: ["Grind."] },
+      recipe: {
+        ingredients: ["120g black sesame seeds", "40g rock sugar"],
+        steps: ["Grind."],
+        cookingTime: "25 min",
+        servings: "4",
+        tips: "Serve warm.",
+      },
     },
     {
       name: "Steamed Winter Melon Consommé",
       nameCn: "清蒸冬瓜清汤",
       cost: 18,
       intro: "Clear mountain broth • Delicate sweetness",
-      recipe: { ingredients: ["500g winter melon", "600ml vegetable stock"], steps: ["Steam."] },
+      recipe: {
+        ingredients: ["500g winter melon", "600ml vegetable stock"],
+        steps: ["Steam."],
+        cookingTime: "40 min",
+        servings: "4",
+        tips: "Skim clear.",
+      },
     },
     {
       name: "Braised Bamboo Shoots",
       nameCn: "油焖春笋",
       cost: 20,
       intro: "Spring mountain harvest • Caramelized glaze",
-      recipe: { ingredients: ["400g bamboo shoots", "1 tbsp rock sugar"], steps: ["Braise."] },
+      recipe: {
+        ingredients: ["400g bamboo shoots", "1 tbsp rock sugar"],
+        steps: ["Braise."],
+        cookingTime: "30 min",
+        servings: "4",
+        tips: "Use tender tips.",
+      },
     },
   ];
   const dishes = pool.slice(0, dishCount);
@@ -86,22 +121,55 @@ function makeRealMenu(dishCount: number): MenuResponse {
   };
 }
 
-function gatewayOk(menu: MenuResponse): Response {
+function geminiRawOk(
+  text: string,
+  extra?: { modelVersion?: string; includeThoughtPart?: boolean }
+): Response {
+  const parts: Array<Record<string, unknown>> = [];
+  if (extra?.includeThoughtPart) {
+    parts.push({ thought: true, text: "Checking dish count and seasonal ingredients..." });
+  }
+  parts.push({ text });
   return new Response(
     JSON.stringify({
-      choices: [{ message: { content: JSON.stringify(menu) } }],
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: { role: "model", parts },
+        },
+      ],
+      modelVersion: extra?.modelVersion ?? "gemini-3.5-flash-lite",
+      usageMetadata: {
+        promptTokenCount: 1100,
+        candidatesTokenCount: 1400,
+        totalTokenCount: 2500,
+      },
     }),
     { status: 200, headers: { "Content-Type": "application/json" } }
   );
 }
 
+function geminiOk(
+  menu: MenuResponse,
+  extra?: { modelVersion?: string; includeThoughtPart?: boolean }
+): Response {
+  return geminiRawOk(JSON.stringify(menu), extra);
+}
+
+function modelFromUrl(url: string | URL | Request): string {
+  const match = String(url).match(/\/models\/([^:]+):generateContent$/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
 Deno.test(
-  "executeGenerationWithRetry: single gateway call with configured model and temperature",
+  "executeGenerationWithRetry: single Gemini API call with structured JSON schema and x-goog-api-key",
   async () => {
+    const capturedUrls: string[] = [];
+    const capturedHeaders: Array<Record<string, string>> = [];
     const capturedBodies: Array<Record<string, unknown>> = [];
     const config: GenerationConfig = {
       ...DEFAULT_GENERATION_CONFIG,
-      model: "google/gemini-2.5-pro",
+      model: "gemini-3.5-flash-lite",
       temperature: 0.7,
     };
 
@@ -109,20 +177,33 @@ Deno.test(
       input: makeInput(),
       systemPrompt: "sys",
       userPrompt: "usr",
-      apiKey: "test-key",
-      gatewayUrl: "https://example.test/v1/chat/completions",
+      apiKey: "test-gemini-key",
+      apiBaseUrl: MOCK_API_BASE,
       config,
-      fetchFn: async (_url, init) => {
+      fetchFn: async (url, init) => {
+        capturedUrls.push(String(url));
+        capturedHeaders.push(Object.fromEntries(new Headers(init?.headers).entries()));
         capturedBodies.push(JSON.parse(String(init?.body)));
-        return gatewayOk(makeRealMenu(6));
+        return geminiOk(makeRealMenu(6), {
+          modelVersion: "gemini-3.5-flash-lite-001",
+          includeThoughtPart: true,
+        });
       },
     });
 
-    assertEquals(capturedBodies.length, 1);
-    assertEquals(capturedBodies[0].model, "google/gemini-2.5-pro");
-    assertEquals(capturedBodies[0].temperature, 0.7);
-    assertEquals(result.effectiveModel, "google/gemini-2.5-pro");
-    assertEquals(result.effectiveTemperature, 0.7);
+    assertEquals(capturedUrls, [`${MOCK_API_BASE}/models/gemini-3.5-flash-lite:generateContent`]);
+    assertEquals(capturedHeaders[0]["x-goog-api-key"], "test-gemini-key");
+    assertEquals(capturedHeaders[0]["authorization"], undefined);
+
+    const genConfig = capturedBodies[0].generationConfig as Record<string, unknown>;
+    assertEquals(genConfig.responseMimeType, "application/json");
+    assertEquals(typeof genConfig.responseJsonSchema, "object");
+    // Temperature is omitted on Gemini 3.5+ models per API deprecation
+    assertEquals("temperature" in genConfig, false);
+
+    assertEquals(result.effectiveModel, "gemini-3.5-flash-lite");
+    assertEquals(result.modelVersion, "gemini-3.5-flash-lite-001");
+    assertEquals(result.usageMetadata?.totalTokenCount, 2500);
     assertEquals(result.attempts, 1);
     assertEquals(result.repaired, false);
     assertEquals(result.fallbackUsed, false);
@@ -130,7 +211,94 @@ Deno.test(
 );
 
 Deno.test(
-  "executeGenerationWithRetry: repairs dish-count mismatch in at most 1 retry",
+  "executeGenerationWithRetry: cleans markdown fences and repairs truncated JSON output",
+  async () => {
+    // Case 1: Markdown-fenced JSON
+    {
+      const fenced = "```json\n" + JSON.stringify(makeRealMenu(6)) + "\n```";
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config: { ...DEFAULT_GENERATION_CONFIG, fallbackModel: null },
+        fetchFn: async () => geminiRawOk(fenced),
+      });
+      assertEquals(result.attempts, 1);
+      assertEquals(result.fallbackUsed, false);
+      assertEquals(result.recipes.length, 6);
+    }
+
+    // Case 2: Truncated JSON repaired via repairTruncatedJson
+    {
+      const fullJson = JSON.stringify(makeRealMenu(6));
+      // Truncate cleanly inside chefsNotes after all 6 dishes and tips are complete
+      const cutAt = fullJson.lastIndexOf('"totalCost"');
+      const truncated = fullJson.slice(0, cutAt - 1);
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config: { ...DEFAULT_GENERATION_CONFIG, fallbackModel: null },
+        fetchFn: async () => geminiRawOk(truncated),
+      });
+      assertEquals(result.attempts, 1);
+      assertEquals(result.recipes.length, 6);
+    }
+  }
+);
+
+Deno.test(
+  "executeGenerationWithRetry: malformed unparseable or schema-invalid output triggers fallback or fails cleanly",
+  async () => {
+    // Case 1: Unparseable garbage on primary -> falls back to gemini-helium and succeeds
+    {
+      const modelsUsed: string[] = [];
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config: DEFAULT_GENERATION_CONFIG,
+        fetchFn: async (url) => {
+          modelsUsed.push(modelFromUrl(url));
+          if (modelsUsed.length === 1) return geminiRawOk("not valid json {{{");
+          return geminiOk(makeRealMenu(6), { modelVersion: "gemini-helium" });
+        },
+      });
+      assertEquals(modelsUsed, ["gemini-3.5-flash-lite", "gemini-helium"]);
+      assertEquals(result.fallbackUsed, true);
+      assertEquals(result.effectiveModel, "gemini-helium");
+      assertEquals(result.attempts, 2);
+    }
+
+    // Case 2: Schema-invalid output (empty dishes) with no fallback -> throws MENU_SCHEMA_INVALID (422)
+    {
+      const err = await assertRejects(
+        () =>
+          executeGenerationWithRetry({
+            input: makeInput({ persons: 4 }),
+            systemPrompt: "sys",
+            userPrompt: "usr",
+            apiKey: "test-key",
+            apiBaseUrl: MOCK_API_BASE,
+            config: { ...DEFAULT_GENERATION_CONFIG, fallbackModel: null },
+            fetchFn: async () => geminiRawOk(JSON.stringify({ dishes: [] })),
+          }),
+        GenerationFailure,
+        "MENU_SCHEMA_INVALID"
+      );
+      assertEquals(err.status, 422);
+    }
+  }
+);
+
+Deno.test(
+  "executeGenerationWithRetry: repairs dish-count mismatch in at most 1 retry with valid user-ending turns",
   async () => {
     const capturedBodies: Array<Record<string, unknown>> = [];
     let call = 0;
@@ -140,25 +308,29 @@ Deno.test(
       systemPrompt: "sys",
       userPrompt: "usr",
       apiKey: "test-key",
-      gatewayUrl: "https://example.test/v1/chat/completions",
+      apiBaseUrl: MOCK_API_BASE,
       config: DEFAULT_GENERATION_CONFIG,
       fetchFn: async (_url, init) => {
         call++;
         capturedBodies.push(JSON.parse(String(init?.body)));
         // Attempt 1 returns 4 dishes (violation); Attempt 2 returns 6 dishes (valid)
-        return gatewayOk(makeRealMenu(call === 1 ? 4 : 6));
+        return geminiOk(makeRealMenu(call === 1 ? 4 : 6));
       },
     });
 
     assertEquals(call, 2);
     assertEquals(result.attempts, 2);
     assertEquals(result.repaired, true);
-    // Repair prompt includes previous assistant output and targeted repair user message
-    const retryMessages = capturedBodies[1].messages as Array<{ role: string; content: string }>;
-    assertEquals(retryMessages.length, 4);
-    assertEquals(retryMessages[2].role, "assistant");
-    assertEquals(retryMessages[3].role, "user");
-    assertEquals(retryMessages[3].content.includes("6"), true);
+    // Repair contents: [user, model (prior JSON), user (repair instruction)]
+    const retryContents = capturedBodies[1].contents as Array<{
+      role: string;
+      parts: Array<{ text: string }>;
+    }>;
+    assertEquals(retryContents.length, 3);
+    assertEquals(retryContents[0].role, "user");
+    assertEquals(retryContents[1].role, "model");
+    assertEquals(retryContents[2].role, "user");
+    assertEquals(retryContents[2].parts[0].text.includes("6"), true);
   }
 );
 
@@ -174,11 +346,11 @@ Deno.test(
           systemPrompt: "sys",
           userPrompt: "usr",
           apiKey: "test-key",
-          gatewayUrl: "https://example.test/v1/chat/completions",
+          apiBaseUrl: MOCK_API_BASE,
           config: DEFAULT_GENERATION_CONFIG,
           fetchFn: async () => {
             call++;
-            return gatewayOk(makeRealMenu(3));
+            return geminiOk(makeRealMenu(3));
           },
         });
       },
@@ -191,7 +363,7 @@ Deno.test(
 );
 
 Deno.test(
-  "executeGenerationWithRetry: skips retry when remaining time within 90s budget is insufficient",
+  "executeGenerationWithRetry: skips repair retry when remaining time within 90s budget is insufficient",
   async () => {
     let call = 0;
     let now = 1_000_000;
@@ -203,14 +375,14 @@ Deno.test(
           systemPrompt: "sys",
           userPrompt: "usr",
           apiKey: "test-key",
-          gatewayUrl: "https://example.test/v1/chat/completions",
+          apiBaseUrl: MOCK_API_BASE,
           config: DEFAULT_GENERATION_CONFIG,
           nowFn: () => now,
           fetchFn: async () => {
             call++;
             // Simulate Attempt 1 taking 70s -> only 15s left before 85s fetch deadline (< 20s minimum)
             now += 70_000;
-            return gatewayOk(makeRealMenu(3));
+            return geminiOk(makeRealMenu(3));
           },
         });
       },
@@ -223,41 +395,105 @@ Deno.test(
 );
 
 Deno.test(
-  "executeGenerationWithRetry: uses fallbackModel on gateway 503 when configured",
+  "executeGenerationWithRetry: handles primary timeout via fallback when budget allows, or fails with 504 when budget exhausted",
   async () => {
-    const modelsUsed: string[] = [];
-    const config: GenerationConfig = {
-      ...DEFAULT_GENERATION_CONFIG,
-      model: "google/gemini-2.5-pro",
-      fallbackModel: "google/gemini-2.5-flash",
-    };
+    // Case 1: Primary times out after 25s -> 60s left -> fallback model succeeds
+    {
+      const modelsUsed: string[] = [];
+      let now = 2_000_000;
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config: DEFAULT_GENERATION_CONFIG,
+        nowFn: () => now,
+        fetchFn: async (url) => {
+          modelsUsed.push(modelFromUrl(url));
+          if (modelsUsed.length === 1) {
+            now += 25_000;
+            throw new DOMException("The signal timed out", "TimeoutError");
+          }
+          return geminiOk(makeRealMenu(6), { modelVersion: "gemini-helium" });
+        },
+      });
+      assertEquals(modelsUsed, ["gemini-3.5-flash-lite", "gemini-helium"]);
+      assertEquals(result.fallbackUsed, true);
+      assertEquals(result.attempts, 2);
+    }
 
-    const result = await executeGenerationWithRetry({
-      input: makeInput({ persons: 4 }),
-      systemPrompt: "sys",
-      userPrompt: "usr",
-      apiKey: "test-key",
-      gatewayUrl: "https://example.test/v1/chat/completions",
-      config,
-      fetchFn: async (_url, init) => {
-        const body = JSON.parse(String(init?.body));
-        modelsUsed.push(body.model);
-        if (modelsUsed.length === 1) {
-          return new Response("upstream error", { status: 503 });
-        }
-        return gatewayOk(makeRealMenu(6));
-      },
-    });
-
-    assertEquals(modelsUsed, ["google/gemini-2.5-pro", "google/gemini-2.5-flash"]);
-    assertEquals(result.effectiveModel, "google/gemini-2.5-flash");
-    assertEquals(result.fallbackUsed, true);
-    assertEquals(result.attempts, 2);
+    // Case 2: Primary times out after 70s -> only 15s left (< 20s) -> skips fallback and throws 504
+    {
+      let calls = 0;
+      let now = 3_000_000;
+      const err = await assertRejects(
+        () =>
+          executeGenerationWithRetry({
+            input: makeInput({ persons: 4 }),
+            systemPrompt: "sys",
+            userPrompt: "usr",
+            apiKey: "test-key",
+            apiBaseUrl: MOCK_API_BASE,
+            config: DEFAULT_GENERATION_CONFIG,
+            nowFn: () => now,
+            fetchFn: async () => {
+              calls++;
+              now += 70_000;
+              throw new DOMException("The signal timed out", "TimeoutError");
+            },
+          }),
+        GenerationFailure,
+        "generation_failed"
+      );
+      assertEquals(calls, 1);
+      assertEquals(err.status, 504);
+    }
   }
 );
 
 Deno.test(
-  "executeGenerationWithRetry: does not retry gateway 503 when fallbackModel is null",
+  "executeGenerationWithRetry: uses fallbackModel on upstream 503 and 429 when configured",
+  async () => {
+    for (const status of [503, 429]) {
+      const modelsUsed: string[] = [];
+      const capturedFallbackBody: Array<Record<string, unknown>> = [];
+      const config: GenerationConfig = {
+        ...DEFAULT_GENERATION_CONFIG,
+        model: "gemini-3.5-flash-lite",
+        fallbackModel: "gemini-helium",
+      };
+
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config,
+        fetchFn: async (url, init) => {
+          modelsUsed.push(modelFromUrl(url));
+          if (modelsUsed.length === 1) {
+            return new Response("upstream error", { status });
+          }
+          capturedFallbackBody.push(JSON.parse(String(init?.body)));
+          return geminiOk(makeRealMenu(6), { modelVersion: "gemini-helium" });
+        },
+      });
+
+      assertEquals(modelsUsed, ["gemini-3.5-flash-lite", "gemini-helium"]);
+      assertEquals(result.effectiveModel, "gemini-helium");
+      assertEquals(result.fallbackUsed, true);
+      assertEquals(result.attempts, 2);
+      // Fallback gemini-helium receives LOW thinkingLevel to stay within edge timeout
+      const fallbackGenConfig = capturedFallbackBody[0].generationConfig as Record<string, unknown>;
+      assertEquals(fallbackGenConfig.thinkingConfig, { thinkingLevel: "LOW" });
+    }
+  }
+);
+
+Deno.test(
+  "executeGenerationWithRetry: does not retry upstream 503 when fallbackModel is null",
   async () => {
     let calls = 0;
 
@@ -268,8 +504,8 @@ Deno.test(
           systemPrompt: "sys",
           userPrompt: "usr",
           apiKey: "test-key",
-          gatewayUrl: "https://example.test/v1/chat/completions",
-          config: DEFAULT_GENERATION_CONFIG,
+          apiBaseUrl: MOCK_API_BASE,
+          config: { ...DEFAULT_GENERATION_CONFIG, fallbackModel: null },
           fetchFn: async () => {
             calls++;
             return new Response("upstream error", { status: 503 });
@@ -327,11 +563,11 @@ Deno.test(
             systemPrompt: "sys",
             userPrompt: "usr",
             apiKey: "test-key",
-            gatewayUrl: "https://example.test/v1/chat/completions",
+            apiBaseUrl: MOCK_API_BASE,
             config: DEFAULT_GENERATION_CONFIG,
             fetchFn: async () => {
               call++;
-              return gatewayOk(makeRealMenu(call === 1 ? 4 : 6));
+              return geminiOk(makeRealMenu(call === 1 ? 4 : 6));
             },
           });
           return { overview: gen.overview, recipes: gen.recipes };
@@ -359,9 +595,9 @@ Deno.test(
                 systemPrompt: "sys",
                 userPrompt: "usr",
                 apiKey: "test-key",
-                gatewayUrl: "https://example.test/v1/chat/completions",
+                apiBaseUrl: MOCK_API_BASE,
                 config: DEFAULT_GENERATION_CONFIG,
-                fetchFn: async () => gatewayOk(makeRealMenu(2)),
+                fetchFn: async () => geminiOk(makeRealMenu(2)),
               });
               return { overview: gen.overview, recipes: gen.recipes };
             },
