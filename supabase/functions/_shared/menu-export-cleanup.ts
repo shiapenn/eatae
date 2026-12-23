@@ -96,17 +96,21 @@ export async function orphanExportObjects(
     skippedUnmapped: mapped.filter((x) => !x.mapped).length,
   };
 }
-/** Scheduled caller: a gateway-verified JWT plus a single-use code issued by
- * public.issue_export_cleanup_code() and consumed atomically by the service-only
- * consume_export_cleanup_code RPC (the database compares SHA-256 hashes). Missing,
- * malformed, expired, used or forged codes and RPC failures are all rejected alike. */
+/** Scheduled caller: an API key (`apikey`, e.g. sb_publishable_* per R8) or legacy
+ * Bearer header plus a single-use code issued by public.issue_export_cleanup_code() and
+ * consumed atomically by the service-only consume_export_cleanup_code RPC (the database
+ * compares SHA-256 hashes). Missing, malformed, expired, used or forged codes and RPC
+ * failures are all rejected alike. */
 export const CLEANUP_CODE_PATTERN = /^[0-9a-f]{64}$/;
 export async function cleanupCodeAuthorized(input: {
   auth: string | null;
+  apiKey?: string | null;
   code: string | null;
   consume: (code: string) => Promise<boolean>;
 }): Promise<boolean> {
-  if (!input.auth || !/^Bearer \S+$/.test(input.auth)) return false;
+  const hasBearer = Boolean(input.auth && /^Bearer \S+$/.test(input.auth));
+  const hasApiKey = Boolean(input.apiKey && /^\S+$/.test(input.apiKey));
+  if (!hasBearer && !hasApiKey) return false;
   if (!input.code || !CLEANUP_CODE_PATTERN.test(input.code)) return false;
   try {
     return (await input.consume(input.code)) === true;
