@@ -1,13 +1,20 @@
 /**
  * gateway-retry.ts
- * Timeout budget arithmetic, repair instruction builder, AI gateway call,
+ * Timeout budget arithmetic, repair instruction builder, direct Gemini API call,
  * and bounded single-retry / fallback-model orchestration for `generate-menu`.
  */
 
+import {
+  callGeminiGenerateContent,
+  DEFAULT_GEMINI_API_BASE_URL,
+  GeminiApiError,
+  type GeminiChatMessage,
+  type GeminiUsageMetadata,
+} from "../_shared/ai/gemini-client.ts";
 import { GenerationFailure } from "../_shared/generation-service.ts";
 import { splitGeneratedMenu } from "../_shared/menu-contract.ts";
 import { cleanRawJson, repairTruncatedJson } from "./json-utils.ts";
-import { MenuResponseSchema, type MenuResponse } from "./menu-schema.ts";
+import { MENU_RESPONSE_JSON_SCHEMA, MenuResponseSchema, type MenuResponse } from "./menu-schema.ts";
 import type { MenuInput } from "./types.ts";
 import {
   MIN_RETRY_BUDGET_MS,
@@ -36,48 +43,66 @@ type LogFn = (
   extra?: Record<string, unknown>
 ) => void;
 
-interface GatewayCallResult {
+interface ModelCallResult {
   menu: MenuResponse;
   rawContent: string;
+  modelVersion?: string;
+  usageMetadata?: GeminiUsageMetadata;
 }
 
-async function callGatewayOnce(args: {
-  gatewayUrl: string;
+async function callModelOnce(args: {
+  apiBaseUrl: string;
   apiKey: string;
   model: string;
   temperature: number;
-  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+  systemPrompt: string;
+  messages: GeminiChatMessage[];
   timeoutMs: number;
   fetchFn: typeof fetch;
   logFn: LogFn;
-}): Promise<GatewayCallResult> {
-  const response = await args.fetchFn(args.gatewayUrl, {
-    method: "POST",
-    signal: AbortSignal.timeout(Math.max(1_000, args.timeoutMs)),
-    headers: {
-      Authorization: `Bearer ${args.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: args.model,
-      temperature: args.temperature,
-      messages: args.messages,
-      response_format: { type: "json_object" },
-    }),
-  });
+}): Promise<ModelCallResult> {
+  let responseText: string;
+  let modelVersion: string | undefined;
+  let usageMetadata: GeminiUsageMetadata | undefined;
 
-  if (!response.ok) {
-    args.logFn("error", "ai_gateway_error", { status: response.status, model: args.model });
-    throw new GenerationFailure(response.status === 429 ? 429 : 503, "generation_failed");
+  try {
+    const response = await callGeminiGenerateContent({
+      apiBaseUrl: args.apiBaseUrl,
+      apiKey: args.apiKey,
+      model: args.model,
+      systemPrompt: args.systemPrompt,
+      messages: args.messages,
+      temperature: args.temperature,
+      responseMimeType: "application/json",
+      responseJsonSchema: MENU_RESPONSE_JSON_SCHEMA,
+      timeoutMs: args.timeoutMs,
+      fetchFn: args.fetchFn,
+    });
+    responseText = response.text;
+    modelVersion = response.modelVersion;
+    usageMetadata = response.usageMetadata;
+  } catch (err) {
+    if (err instanceof GeminiApiError) {
+      args.logFn("error", "ai_provider_error", {
+        status: err.status,
+        code: err.code,
+        model: args.model,
+        ...(err.upstreamStatus ? { upstream_status: err.upstreamStatus } : {}),
+        ...(err.blockReason ? { block_reason: err.blockReason } : {}),
+        ...(err.finishReason ? { finish_reason: err.finishReason } : {}),
+      });
+      const mappedStatus = err.status === 429 ? 429 : err.status === 504 ? 504 : 503;
+      throw new GenerationFailure(mappedStatus, "generation_failed");
+    }
+    throw err;
   }
 
-  const data = await response.json();
-  args.logFn("info", "ai_response_received", { model: args.model });
+  args.logFn("info", "ai_response_received", {
+    model: args.model,
+    ...(modelVersion ? { model_version: modelVersion } : {}),
+  });
 
-  let content = data.choices?.[0]?.message?.content;
-  if (!content) throw new GenerationFailure(503, "generation_failed");
-
-  content = cleanRawJson(content);
+  const content = cleanRawJson(responseText);
 
   let menuRaw: unknown;
   try {
@@ -101,7 +126,7 @@ async function callGatewayOnce(args: {
     throw new GenerationFailure(422, "MENU_SCHEMA_INVALID");
   }
 
-  return { menu: schemaResult.data, rawContent: content };
+  return { menu: schemaResult.data, rawContent: content, modelVersion, usageMetadata };
 }
 
 export interface ExecutionResult {
@@ -113,11 +138,14 @@ export interface ExecutionResult {
   repaired: boolean;
   fallbackUsed: boolean;
   warnings: ValidationFinding[];
+  modelVersion?: string;
+  usageMetadata?: GeminiUsageMetadata;
 }
 
 /**
- * Executes menu generation against the AI gateway with:
+ * Executes menu generation against the Gemini API with:
  * - Versioned model/temperature/fallback configuration
+ * - Structured JSON output (`responseMimeType` + `responseJsonSchema`) and truncation repair
  * - Deterministic post-generation validators
  * - At most ONE retry (either fallback model on primary failure, or targeted repair on
  *   enforced validator failure), strictly bounded within the 90s timeout budget.
@@ -128,7 +156,7 @@ export async function executeGenerationWithRetry(
     systemPrompt: string;
     userPrompt: string;
     apiKey: string;
-    gatewayUrl: string;
+    apiBaseUrl?: string;
     config: GenerationConfig;
     fetchFn?: typeof fetch;
     nowFn?: () => number;
@@ -143,12 +171,10 @@ export async function executeGenerationWithRetry(
   const fetchFn = args.fetchFn ?? fetch;
   const nowFn = args.nowFn ?? Date.now;
   const logFn: LogFn = args.logFn ?? (() => {});
+  const apiBaseUrl = args.apiBaseUrl ?? DEFAULT_GEMINI_API_BASE_URL;
   const deadlineMs = nowFn() + TOTAL_TIMEOUT_MS;
 
-  const baseMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-    { role: "system", content: args.systemPrompt },
-    { role: "user", content: args.userPrompt },
-  ];
+  const baseMessages: GeminiChatMessage[] = [{ role: "user", content: args.userPrompt }];
 
   let activeModel = args.config.model;
   let attempts = 0;
@@ -161,14 +187,15 @@ export async function executeGenerationWithRetry(
     attempt: 1,
   });
 
-  let callResult: GatewayCallResult;
+  let callResult: ModelCallResult;
   attempts = 1;
   try {
-    callResult = await callGatewayOnce({
-      gatewayUrl: args.gatewayUrl,
+    callResult = await callModelOnce({
+      apiBaseUrl,
       apiKey: args.apiKey,
       model: activeModel,
       temperature: args.config.temperature,
+      systemPrompt: args.systemPrompt,
       messages: baseMessages,
       timeoutMs: computeRemainingFetchBudgetMs(deadlineMs, nowFn()),
       fetchFn,
@@ -194,11 +221,12 @@ export async function executeGenerationWithRetry(
       fallbackModel: activeModel,
       remainingMs: computeRemainingFetchBudgetMs(deadlineMs, nowFn()),
     });
-    callResult = await callGatewayOnce({
-      gatewayUrl: args.gatewayUrl,
+    callResult = await callModelOnce({
+      apiBaseUrl,
       apiKey: args.apiKey,
       model: activeModel,
       temperature: args.config.temperature,
+      systemPrompt: args.systemPrompt,
       messages: baseMessages,
       timeoutMs: computeRemainingFetchBudgetMs(deadlineMs, nowFn()),
       fetchFn,
@@ -235,17 +263,18 @@ export async function executeGenerationWithRetry(
       failures: validation.enforcedFailures,
     });
 
-    const repairMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+    const repairMessages: GeminiChatMessage[] = [
       ...baseMessages,
       { role: "assistant", content: callResult.rawContent },
       { role: "user", content: buildRepairInstruction(validation.enforcedFailures) },
     ];
 
-    callResult = await callGatewayOnce({
-      gatewayUrl: args.gatewayUrl,
+    callResult = await callModelOnce({
+      apiBaseUrl,
       apiKey: args.apiKey,
       model: activeModel,
       temperature: args.config.temperature,
+      systemPrompt: args.systemPrompt,
       messages: repairMessages,
       timeoutMs: remainingMs,
       fetchFn,
@@ -279,5 +308,7 @@ export async function executeGenerationWithRetry(
     repaired,
     fallbackUsed,
     warnings: validation.loggedWarnings,
+    modelVersion: callResult.modelVersion,
+    usageMetadata: callResult.usageMetadata,
   };
 }

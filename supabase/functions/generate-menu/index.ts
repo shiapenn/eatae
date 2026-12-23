@@ -1,8 +1,8 @@
 /**
  * ## Modification Guide
  * - **Design Tweak**: Visual / prompt tokens live in prompt-engineer.ts.
- * - **Logic Swap**: Replace AI model or gateway URL below.
- * - **Data Source**: Lovable AI Gateway at https://ai.gateway.lovable.dev
+ * - **Logic Swap**: Replace AI model or Gemini API base URL below.
+ * - **Data Source**: Google Gemini API at https://generativelanguage.googleapis.com
  * - **Rate Limits**: Atomic begin_generation_request, before quota and only for a new ID.
  * - **Validation**: Zod schema in validation.ts.
  * - **Quota**: begin_generation_request consumes service-only quota with the verified JWT subject.
@@ -10,6 +10,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.88.0";
+import { DEFAULT_GEMINI_API_BASE_URL } from "../_shared/ai/gemini-client.ts";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 
 import { validateInput } from "./validation.ts";
@@ -54,10 +55,10 @@ function logEvent(
 
 // ─── Constants ───────────────────────────────────────────────────
 
-const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const GEMINI_API_BASE_URL = DEFAULT_GEMINI_API_BASE_URL;
 const AI_MODEL = DEFAULT_AI_MODEL;
-/** Deploy marker (scripts/verify-edge-deploy.sh). phase10-v14: versioned generation settings + post-validation repair. */
-const FUNCTION_VERSION = "phase10-v14";
+/** Deploy marker (scripts/verify-edge-deploy.sh). phase10-v15: direct Gemini API client. */
+const FUNCTION_VERSION = "phase10-v15";
 
 // ─── Auth helper ─────────────────────────────────────────────────
 
@@ -210,8 +211,8 @@ serve(async (req) => {
       });
 
     // 4. API key
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
       logEvent("error", "missing_api_key");
       return new Response(
         JSON.stringify({ error: "Service configuration error. Please try again later." }),
@@ -249,24 +250,26 @@ serve(async (req) => {
         const systemPrompt = getSystemPrompt(input);
         const userPrompt = getUserPrompt(input);
 
-        // 6-7. Call AI with versioned config, post-validation, and at most one bounded retry
+        // 6-7. Call Gemini API with versioned config, structured output, post-validation, and at most one bounded retry
         const generated = await executeGenerationWithRetry({
           input,
           systemPrompt,
           userPrompt,
-          apiKey: LOVABLE_API_KEY,
-          gatewayUrl: AI_GATEWAY_URL,
+          apiKey: GEMINI_API_KEY,
+          apiBaseUrl: GEMINI_API_BASE_URL,
           config: genConfig,
           logFn: logEvent,
         });
 
         logEvent("info", "ai_generation_completed", {
           effective_model: generated.effectiveModel,
+          ...(generated.modelVersion ? { model_version: generated.modelVersion } : {}),
           effective_temperature: generated.effectiveTemperature,
           attempts: generated.attempts,
           repaired: generated.repaired,
           fallback_used: generated.fallbackUsed,
           warning_count: generated.warnings.length,
+          ...(generated.usageMetadata ? { usage: generated.usageMetadata } : {}),
         });
 
         return { overview: generated.overview, recipes: generated.recipes };

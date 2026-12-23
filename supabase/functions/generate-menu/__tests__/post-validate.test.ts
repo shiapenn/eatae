@@ -184,8 +184,8 @@ function makeSettingsMap(entries: Record<string, unknown>): Map<string, Settings
 Deno.test("resolveGenerationConfig: falls back to defaults when settings keys are absent", () => {
   const config = resolveGenerationConfig(new Map());
   assertEquals(config, DEFAULT_GENERATION_CONFIG);
-  assertEquals(config.model, "google/gemini-2.5-flash");
-  assertEquals(config.fallbackModel, null);
+  assertEquals(config.model, "gemini-3.5-flash-lite");
+  assertEquals(config.fallbackModel, "gemini-helium");
   assertEquals(config.temperature, 0.9);
   assertEquals(config.validators.dishCountMode, "enforce");
   assertEquals(config.validators.budgetMode, "log");
@@ -195,8 +195,8 @@ Deno.test("resolveGenerationConfig: falls back to defaults when settings keys ar
 
 Deno.test("resolveGenerationConfig: applies valid settings when keys are present", () => {
   const settings = makeSettingsMap({
-    "generation.model": "google/gemini-2.5-pro",
-    "generation.fallback_model": "google/gemini-2.5-flash",
+    "generation.model": "gemini-3.8-flash",
+    "generation.fallback_model": "gemini-3.5-flash-lite",
     "generation.temperature_x100": 65,
     "generation.validator.dish_count_mode": "enforce",
     "generation.validator.budget_mode": "enforce",
@@ -205,8 +205,8 @@ Deno.test("resolveGenerationConfig: applies valid settings when keys are present
   });
 
   const config = resolveGenerationConfig(settings);
-  assertEquals(config.model, "google/gemini-2.5-pro");
-  assertEquals(config.fallbackModel, "google/gemini-2.5-flash");
+  assertEquals(config.model, "gemini-3.8-flash");
+  assertEquals(config.fallbackModel, "gemini-3.5-flash-lite");
   assertEquals(config.temperature, 0.65);
   assertEquals(config.validators.dishCountMode, "enforce");
   assertEquals(config.validators.budgetMode, "enforce");
@@ -214,27 +214,39 @@ Deno.test("resolveGenerationConfig: applies valid settings when keys are present
   assertEquals(config.validators.allergenMode, "enforce");
 });
 
-Deno.test("resolveGenerationConfig: falls back safely on invalid admin setting values", () => {
-  const settings = makeSettingsMap({
-    "generation.model": "https://evil.example/model",
-    "generation.fallback_model": "unknown-provider/bad model!",
-    "generation.temperature_x100": 999,
-    "generation.validator.dish_count_mode": "strict",
-    "generation.validator.budget_mode": 123,
-    "generation.validator.budget_tolerance_pct": -5,
-    "generation.validator.allergen_mode": null,
-  });
+Deno.test(
+  "resolveGenerationConfig: falls back safely on invalid or legacy gateway setting values",
+  () => {
+    const settings = makeSettingsMap({
+      "generation.model": "https://evil.example/model",
+      "generation.fallback_model": "unknown-provider/bad model!",
+      "generation.temperature_x100": 999,
+      "generation.validator.dish_count_mode": "strict",
+      "generation.validator.budget_mode": 123,
+      "generation.validator.budget_tolerance_pct": -5,
+      "generation.validator.allergen_mode": null,
+    });
 
-  const config = resolveGenerationConfig(settings);
-  assertEquals(config, DEFAULT_GENERATION_CONFIG);
-});
+    const config = resolveGenerationConfig(settings);
+    assertEquals(config, DEFAULT_GENERATION_CONFIG);
+
+    // Legacy gateway-prefixed IDs copied from old app_settings fail safe to direct Gemini defaults
+    const legacySettings = makeSettingsMap({
+      "generation.model": "google/gemini-2.5-flash",
+      "generation.fallback_model": "google/gemini-2.5-pro",
+    });
+    const legacyConfig = resolveGenerationConfig(legacySettings);
+    assertEquals(legacyConfig.model, "gemini-3.5-flash-lite");
+    assertEquals(legacyConfig.fallbackModel, "gemini-helium");
+  }
+);
 
 Deno.test(
   "resolveGenerationConfig: treats fallback_model 'none' or equal to primary as null",
   () => {
     const withNone = resolveGenerationConfig(
       makeSettingsMap({
-        "generation.model": "google/gemini-2.5-flash",
+        "generation.model": "gemini-3.5-flash-lite",
         "generation.fallback_model": "none",
       })
     );
@@ -242,11 +254,20 @@ Deno.test(
 
     const withSame = resolveGenerationConfig(
       makeSettingsMap({
-        "generation.model": "google/gemini-2.5-flash",
-        "generation.fallback_model": "google/gemini-2.5-flash",
+        "generation.model": "gemini-3.5-flash-lite",
+        "generation.fallback_model": "gemini-3.5-flash-lite",
       })
     );
     assertEquals(withSame.fallbackModel, null);
+
+    // Primary set to default fallback model without overriding fallback_model -> fallback becomes null
+    const primaryMatchesDefaultFallback = resolveGenerationConfig(
+      makeSettingsMap({
+        "generation.model": "gemini-helium",
+      })
+    );
+    assertEquals(primaryMatchesDefaultFallback.model, "gemini-helium");
+    assertEquals(primaryMatchesDefaultFallback.fallbackModel, null);
   }
 );
 

@@ -3,28 +3,18 @@
  *
  * ## Modification Guide
  * - Add production hostnames here only; every function imports this helper.
- * - Lovable preview surfaces are matched by regex: published/preview
- *   `*.lovable.app` hosts and the in-editor `<project-uuid>.lovableproject.com`
- *   frame (optionally `-dev` / `id-preview--` prefixed). Only UUID-shaped
- *   project hosts are accepted on lovableproject.com, never arbitrary names.
- * - Local development origins (http://localhost:<port>) are matched by regex so
- *   the app can be exercised end-to-end from a dev server.
+ * - Staging or preview origins may be explicitly opted in via the comma-separated
+ *   `CORS_ALLOWED_ORIGINS` environment variable (exact `https://` origins only;
+ *   wildcards, HTTP origins, credentials, and paths are rejected).
+ * - Local development origins (`http://localhost[:<port>]` and `http://127.0.0.1[:<port>]`)
+ *   are matched by regex so the app can be exercised end-to-end from a dev server.
  * - Refused origins are logged (origin only, never credentials) so a browser
  *   that cannot reach a service shows up in function logs instead of silently
  *   surfacing as "temporarily unavailable".
  */
 
-const ALLOWED_ORIGINS = [
-  "https://eatae.xyz",
-  "https://www.eatae.xyz",
-  "https://ibuildeatae.lovable.app",
-];
+const ALLOWED_ORIGINS = ["https://eatae.xyz", "https://www.eatae.xyz"];
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const PREVIEW_ORIGIN_RE = /^https:\/\/[a-z0-9-]+\.lovable\.app$/;
-const EDITOR_ORIGIN_RE = new RegExp(
-  `^https://(?:[a-z0-9-]+--)?${UUID}(?:-dev)?\\.lovableproject\\.com$`
-);
 const LOCALHOST_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 // Mirrors the headers current client SDKs attach to function calls.
@@ -39,18 +29,63 @@ const ALLOWED_HEADERS = [
   "x-supabase-client-runtime-version",
 ].join(", ");
 
-export function isAllowedOrigin(origin: string): boolean {
+const STRICT_HTTPS_HOSTNAME_RE =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+
+export function parseExtraAllowedOrigins(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const origins: string[] = [];
+  for (const entry of raw.split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (
+        parsed.protocol === "https:" &&
+        !parsed.username &&
+        !parsed.password &&
+        STRICT_HTTPS_HOSTNAME_RE.test(parsed.hostname) &&
+        parsed.origin === trimmed
+      ) {
+        origins.push(parsed.origin);
+      }
+    } catch {
+      // Ignore malformed entries; fail closed.
+    }
+  }
+  return origins;
+}
+
+function configuredExtraOrigins(): string[] {
+  try {
+    const denoGlobal = globalThis as {
+      Deno?: { env?: { get?: (key: string) => string | undefined } };
+    };
+    const raw = denoGlobal.Deno?.env?.get?.("CORS_ALLOWED_ORIGINS");
+    return parseExtraAllowedOrigins(raw);
+  } catch {
+    // Fail closed when env permission is unavailable (e.g. sandboxed Deno unit tests).
+    return [];
+  }
+}
+
+export function isAllowedOrigin(
+  origin: string,
+  extraOrigins: readonly string[] = configuredExtraOrigins()
+): boolean {
   return (
     ALLOWED_ORIGINS.includes(origin) ||
-    PREVIEW_ORIGIN_RE.test(origin) ||
-    EDITOR_ORIGIN_RE.test(origin) ||
+    extraOrigins.includes(origin) ||
     LOCALHOST_ORIGIN_RE.test(origin)
   );
 }
 
-export function resolveOrigin(req: Request): string {
+export function resolveOrigin(
+  req: Request,
+  extraOrigins: readonly string[] = configuredExtraOrigins()
+): string {
   const origin = req.headers.get("Origin") ?? "";
-  if (isAllowedOrigin(origin)) return origin;
+  if (isAllowedOrigin(origin, extraOrigins)) return origin;
   if (origin) console.warn(JSON.stringify({ level: "warn", event: "cors_origin_refused", origin }));
   return ALLOWED_ORIGINS[0];
 }
