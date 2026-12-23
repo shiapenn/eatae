@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "command(git status)",
+      "command(git diff)",
+      "command(git log)"
+    ],
+    "ask": [
+      "command(git push)",
+      "command(supabase db push)",
+      "command(supabase functions deploy)",
+      "command(rm -rf)"
+    ],
+    "deny": [
+      "read_file(/Users/shiapeng/Downloads/_eatae/migration-off-lovable/secrets)",
+      "read_file(/Users/shiapeng/Downloads/_eatae/migration-off-lovable/exports)",
+      "command(git push --force)",
+      "command(git push -f)",
+      "command(git push origin main)",
+      "command(gh pr merge)",
+      "command(supabase db reset --linked)",
+      "command(supabase projects delete)",
+      "command(supabase secrets)",
+      "command(sudo)"
+    ]
+  }
+}
