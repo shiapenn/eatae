@@ -1,14 +1,14 @@
 # Decisions
 
-| #   | Topic          | Current choice                                                         | Status                               |
-| --- | -------------- | ---------------------------------------------------------------------- | ------------------------------------ |
-| D1  | Supabase       | New project, `eu-west-1`, free plan (while building and at launch)     | Confirmed by owner (2026-12-23)      |
-| D2  | Hosting        | Cloudflare, static SPA                                                 | Default, owner may change            |
-| D3  | AI             | Gemini API directly; models chosen in WP2                              | Default                              |
-| D4  | Migration tool | Supabase CLI SQL migrations                                            | Confirm in WP1                       |
-| D5  | Data           | Schema and configuration only                                          | Agreed: all users and data are tests |
-| D6  | Branching      | `migration/integration` until cutover (`main` stays synced to Lovable) | Confirmed by owner (2026-12-23)      |
-| D7  | Docs location  | `docs/migration/` in the repository                                    | Default                              |
+| #   | Topic          | Current choice                                                                                    | Status                               |
+| --- | -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| D1  | Supabase       | New project, `eu-west-1`, free plan (while building and at launch)                                | Confirmed by owner (2026-12-23)      |
+| D2  | Hosting        | Cloudflare, static SPA                                                                            | Default, owner may change            |
+| D3  | AI             | Gemini API directly (`gemini-3.5-flash-lite` primary, `gemini-helium` fallback, `GEMINI_API_KEY`) | Confirmed (WP2, 2026-12-23)          |
+| D4  | Migration tool | Supabase CLI SQL migrations under `supabase/migrations/`                                          | Confirmed (WP1, 2026-12-23)          |
+| D5  | Data           | Schema and configuration only                                                                     | Agreed: all users and data are tests |
+| D6  | Branching      | `migration/integration` until cutover (`main` stays synced to Lovable)                            | Confirmed by owner (2026-12-23)      |
+| D7  | Docs location  | `docs/migration/` in the repository                                                               | Default                              |
 
 ## Open questions
 
@@ -20,6 +20,9 @@
 - **2026-12-23 (Owner):** Confirmed Lovable's GitHub sync is connected to `shiapenn/eatae` on branch `main`. Keeps D6 mandatory: never push to `main` until cutover.
 - **2026-12-23 (Owner):** Confirmed D1 — keep the Supabase free plan as it is (no paid plan upgrade at launch).
 - **2026-12-23 (WP0):** Completed baseline verification, git history secret scan, `.gitignore` hardening, and code-derived inventory (resolves R12).
+- **2026-12-23 (Wave 1 — WP1/WP2/WP3):** Merged PRs #233 (WP3 frontend Lovable package/broker removal and native Supabase Google OAuth), #234 (WP2 direct Gemini API with `gemini-3.5-flash-lite` primary, `gemini-helium` fallback, `GEMINI_API_KEY`, `phase10-v15`, and strict `CORS_ALLOWED_ORIGINS` — confirms D3; resolves R11, R13), and #235 (WP1 consolidated Supabase CLI SQL migrations under `supabase/migrations/`, `0063` unsharing fix, view/table grant hardening, and sandbox-by-default seed — confirms D4; resolves R1, R4, R5, R9, R10 DB side).
+- **2026-12-23 (Wave 2 — WP4/WP5/WP6):** Merged PRs #238 (WP4 Vault-backed cron jobs for all 6 jobs, `verify_jwt = false` with explicit in-code auth/ownership/entitlement checks, `apikey` support, and 24-function negative tests — resolves R2, R3, R6, R7, R8), #237 (WP5 `SUPABASE_SECRET_KEY`/`SUPABASE_PUBLISHABLE_KEY` adoption and sandbox-by-default `VITE_PADDLE_ENV` — resolves R8, R10 client/edge side), and #236 (WP6 Cloudflare static SPA hosting, CI/preview deploys, social-preview Worker & ops-check cleanup removing old project ref/anon JWT — prepares R14).
+- **2026-12-23 (Pre-WP7 tidy-up):** Untracked `.env`, removed `.lovable/**`, anchored root export ignores and added `*.sql.zst`/`supabase/.branches/` in `.gitignore`, updated `.env.example` with WP2/WP4/WP5 variable names (no values), removed stale lint/Prettier ignores, replaced hardcoded old ref in `scripts/verify-edge-deploy.sh` with required `SUPABASE_URL` + refusal guard, `GENERATION_VERSION="phase10-v15"`, and R8 `SUPABASE_PUBLISHABLE_KEY`/`apikey` probing, and neutralized `EATAE_BROWSER_SUPABASE_SESSION_JSON` / `~/.cache/eatae-auth/session.json` in `scripts/monetization/safeguards.ts`.
 
 ---
 

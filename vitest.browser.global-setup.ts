@@ -11,6 +11,14 @@ let server: ViteDevServer | undefined;
 export async function setup(project: TestProject) {
   let url = process.env.APP_URL;
   if (!url) {
+    // Fallback test-only placeholders so clean clones and CI (no tracked `.env`) can boot
+    // the local Vite dev server without throwing `supabaseUrl is required.`.
+    if (!process.env.VITE_SUPABASE_URL) {
+      process.env.VITE_SUPABASE_URL = "https://test.supabase.invalid";
+    }
+    if (!process.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_placeholder";
+    }
     server = await createServer({
       configFile: new URL("./vite.config.ts", import.meta.url).pathname,
       server: { port: 4179, strictPort: true, host: "127.0.0.1", watch: null },
