@@ -3,6 +3,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { buildVisibleScheduledChangesOrFilter } from "../_shared/payments/scheduled-changes-query.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import {
   handleGetBillingStatus,
   parseScheduledChangeFromStripeSub,
@@ -11,16 +12,18 @@ import {
   type GetBillingStatusDeps,
 } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const {
+  url: supabaseUrl,
+  publishableKey: supabasePublishableKey,
+  serviceKey: supabaseServiceKey,
+} = resolveSupabaseEnv();
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 const stripeSecretKey = livemode
   ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
   : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");
 const stripeClient = stripeSecretKey ? createStripeRestClient({ apiKey: stripeSecretKey }) : null;
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

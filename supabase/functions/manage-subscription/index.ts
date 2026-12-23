@@ -15,15 +15,18 @@ import {
 } from "../_shared/payments/scheduled-changes-query.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import {
   handleManageSubscription,
   type BillingSubscriptionRow,
   type ManageSubscriptionDeps,
 } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const {
+  url: supabaseUrl,
+  publishableKey: supabasePublishableKey,
+  serviceKey: supabaseServiceKey,
+} = resolveSupabaseEnv();
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
 const stripeSecretKey = livemode
@@ -42,7 +45,7 @@ const paddleWebhookSecret = livemode
   ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-manage")
   : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-manage");
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

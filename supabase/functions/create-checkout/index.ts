@@ -20,9 +20,16 @@ function parseCsvLowerSet(raw?: string | null): Set<string> {
   );
 }
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function readTrimmedEnv(key: string): string {
+  return (Deno.env.get(key) ?? "").trim();
+}
+
+const supabaseUrl = readTrimmedEnv("SUPABASE_URL");
+// Prefer new Supabase publishable/secret keys (R8) with legacy anon/service_role fallback.
+const supabasePublishableKey =
+  readTrimmedEnv("SUPABASE_PUBLISHABLE_KEY") || readTrimmedEnv("SUPABASE_ANON_KEY");
+const supabaseServiceKey =
+  readTrimmedEnv("SUPABASE_SECRET_KEY") || readTrimmedEnv("SUPABASE_SERVICE_ROLE_KEY");
 const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
 
 const enabledRoutes = parseCsvLowerSet(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
@@ -44,7 +51,7 @@ const paddleWebhookSecret = livemode
   ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-checkout")
   : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-checkout");
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
