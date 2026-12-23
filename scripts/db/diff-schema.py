@@ -310,7 +310,7 @@ def main():
         else:
             unexpected_diffs.append(f"Policy diff {k}: expected={e}, actual={a}")
 
-    # 5. Table & View Grants (R4, R5, excess anon hardening)
+    # 5. Table & View Grants (R4, R5, least-privilege hardening for anon & authenticated)
     anon_revoked_tables = {
         "generation_requests",
         "menu_feedback",
@@ -320,6 +320,24 @@ def main():
         "subscriptions",
         "usage_counters",
         "user_roles",
+    }
+    authenticated_least_privilege_tables = {
+        "generation_requests": {"SELECT"},
+        "menu_feedback": {"SELECT", "INSERT", "UPDATE", "DELETE"},
+        "menu_purchases": {"SELECT"},
+        "profiles": {"SELECT", "UPDATE"},
+        "rate_limit_windows": set(),
+        "subscriptions": {"SELECT"},
+        "usage_counters": {"SELECT"},
+        "user_roles": {"SELECT"},
+        "waitlist_signups": {"INSERT"},
+    }
+    settings_admin_tables = {
+        "app_settings",
+        "app_settings_history",
+        "menu_events",
+        "option_catalog",
+        "option_policy_versions",
     }
     for obj in sorted(set(expected["table_grants"].keys()) | set(actual["table_grants"].keys())):
         for role in ("anon", "authenticated", "service_role"):
@@ -345,26 +363,46 @@ def main():
                 )
             elif obj in anon_revoked_tables and role == "anon" and a == set():
                 documented_diffs.append(
-                    f"GRANT [WP1-anon-hardening]: public.{obj} (anon) {sorted(e)} -> [] (revoked excess anon/TRUNCATE privileges)"
+                    f"GRANT [WP1-least-privilege]: public.{obj} (anon) {sorted(e)} -> [] (revoked excess anon/TRUNCATE privileges)"
                 )
             elif obj == "waitlist_signups" and role == "anon" and a == {"INSERT"}:
                 documented_diffs.append(
-                    f"GRANT [WP1-anon-hardening]: public.waitlist_signups (anon) {sorted(e)} -> ['INSERT'] (revoked excess anon/TRUNCATE privileges)"
+                    f"GRANT [WP1-least-privilege]: public.waitlist_signups (anon) {sorted(e)} -> ['INSERT'] (revoked excess anon/TRUNCATE privileges)"
+                )
+            elif (
+                obj in authenticated_least_privilege_tables
+                and role == "authenticated"
+                and a == authenticated_least_privilege_tables[obj]
+            ):
+                documented_diffs.append(
+                    f"GRANT [WP1-least-privilege]: public.{obj} (authenticated) {sorted(e)} -> {sorted(a)} (scoped to least-privilege DML; revoked TRUNCATE/excess)"
+                )
+            elif obj == "app_settings" and role in ("anon", "authenticated") and a == {"SELECT"}:
+                documented_diffs.append(
+                    f"GRANT [WP1-least-privilege]: public.app_settings ({role}) {sorted(e)} -> ['SELECT'] (removed inherited MAINTAIN/TRIGGER/REFERENCES)"
+                )
+            elif obj in (settings_admin_tables - {"app_settings"}) and role == "anon" and a == set():
+                documented_diffs.append(
+                    f"GRANT [WP1-least-privilege]: public.{obj} (anon) {sorted(e)} -> [] (revoked anon on admin-only table)"
+                )
+            elif obj in (settings_admin_tables - {"app_settings"}) and role == "authenticated" and a == {"SELECT"}:
+                documented_diffs.append(
+                    f"GRANT [WP1-least-privilege]: public.{obj} (authenticated) {sorted(e)} -> ['SELECT'] (removed inherited MAINTAIN/TRIGGER/REFERENCES)"
                 )
             else:
                 unexpected_diffs.append(f"Table grant diff public.{obj} ({role}): expected={sorted(e)}, actual={sorted(a)}")
 
-    # 5b. Sequence Grants (excess anon hardening)
-    anon_revoked_seqs = {"app_settings_history_id_seq", "option_policy_versions_version_seq"}
+    # 5b. Sequence Grants (least-privilege hardening for anon & authenticated)
+    hardened_seqs = {"app_settings_history_id_seq", "option_policy_versions_version_seq"}
     for seq in sorted(set(expected["seq_grants"].keys()) | set(actual["seq_grants"].keys())):
         for role in ("anon", "authenticated", "service_role"):
             e = expected["seq_grants"].get(seq, {}).get(role, set())
             a = actual["seq_grants"].get(seq, {}).get(role, set())
             if e == a:
                 continue
-            if seq in anon_revoked_seqs and role == "anon" and a == set():
+            if seq in hardened_seqs and role in ("anon", "authenticated") and a == set():
                 documented_diffs.append(
-                    f"SEQ GRANT [WP1-anon-hardening]: public.{seq} (anon) {sorted(e)} -> [] (revoked excess anon/setval privileges)"
+                    f"SEQ GRANT [WP1-least-privilege]: public.{seq} ({role}) {sorted(e)} -> [] (revoked excess {role}/setval privileges)"
                 )
             else:
                 unexpected_diffs.append(f"Sequence grant diff public.{seq} ({role}): expected={sorted(e)}, actual={sorted(a)}")

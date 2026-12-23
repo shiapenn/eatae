@@ -201,6 +201,39 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS (R5): feedback & payment_contexts policies are authenticated-only and anon privileges revoked';
 
+  -- 5b. Verify least-privilege metadata on 5 settings/admin tables
+  FOR v_txt IN
+    SELECT unnest(ARRAY[
+      'public.app_settings',
+      'public.app_settings_history',
+      'public.menu_events',
+      'public.option_catalog',
+      'public.option_policy_versions'
+    ])
+  LOOP
+    IF has_table_privilege('anon', v_txt, 'MAINTAIN')
+       OR has_table_privilege('anon', v_txt, 'TRIGGER')
+       OR has_table_privilege('anon', v_txt, 'REFERENCES')
+       OR has_table_privilege('authenticated', v_txt, 'MAINTAIN')
+       OR has_table_privilege('authenticated', v_txt, 'TRIGGER')
+       OR has_table_privilege('authenticated', v_txt, 'REFERENCES') THEN
+      RAISE EXCEPTION 'FAIL: % retains excess MAINTAIN/TRIGGER/REFERENCES privileges for anon/authenticated', v_txt;
+    END IF;
+    IF NOT has_table_privilege('authenticated', v_txt, 'SELECT') THEN
+      RAISE EXCEPTION 'FAIL: authenticated missing SELECT on %', v_txt;
+    END IF;
+    IF v_txt = 'public.app_settings' THEN
+      IF NOT has_table_privilege('anon', v_txt, 'SELECT') THEN
+        RAISE EXCEPTION 'FAIL: anon missing SELECT on public.app_settings';
+      END IF;
+    ELSE
+      IF has_table_privilege('anon', v_txt, 'SELECT') THEN
+        RAISE EXCEPTION 'FAIL: anon still has SELECT on admin-only table %', v_txt;
+      END IF;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS: 5 settings/admin tables tightened (MAINTAIN/TRIGGER/REFERENCES removed; anon SELECT on app_settings only)';
+
   -- --------------------------------------------------------------------------
   -- 6. Verify R10 (sandbox enforcement & live route fails closed)
   -- --------------------------------------------------------------------------
@@ -274,6 +307,9 @@ BEGIN
       'TRUNCATE public.waitlist_signups CASCADE',
       'SELECT setval(''public.app_settings_history_id_seq'', 99999)',
       'SELECT setval(''public.option_policy_versions_version_seq'', 99999)',
+      'SELECT 1 FROM public.app_settings_history',
+      'SELECT 1 FROM public.menu_events',
+      'SELECT 1 FROM public.option_catalog',
       'SELECT 1 FROM public.option_policy_versions',
       'SELECT 1 FROM public.menu_recipes',
       'SELECT 1 FROM public.payments',
@@ -380,8 +416,69 @@ BEGIN
   SELECT is_shared INTO v_bool FROM public.saved_menus WHERE id = v_menu_a;
   IF v_bool THEN RAISE EXCEPTION 'FAIL (R1): saved_menus.is_shared was not reset to false'; END IF;
 
+  -- Least-privilege negative assertions for authenticated (with valid JWT sub):
+  --   - CANNOT TRUNCATE any of the 9 hardened tables
+  --   - CANNOT call setval() on app_settings_history_id_seq or option_policy_versions_version_seq
+  --   - CANNOT INSERT/UPDATE/DELETE on rate_limit_windows, user_roles, menu_purchases,
+  --     subscriptions, usage_counters, or generation_requests (nor SELECT rate_limit_windows)
+  --   - CANNOT INSERT/DELETE on profiles or SELECT/UPDATE/DELETE on waitlist_signups
+  FOR v_txt IN
+    SELECT unnest(ARRAY[
+      'TRUNCATE public.generation_requests CASCADE',
+      'TRUNCATE public.menu_feedback CASCADE',
+      'TRUNCATE public.menu_purchases CASCADE',
+      'TRUNCATE public.profiles CASCADE',
+      'TRUNCATE public.rate_limit_windows CASCADE',
+      'TRUNCATE public.subscriptions CASCADE',
+      'TRUNCATE public.usage_counters CASCADE',
+      'TRUNCATE public.user_roles CASCADE',
+      'TRUNCATE public.waitlist_signups CASCADE',
+      'SELECT setval(''public.app_settings_history_id_seq'', 99999)',
+      'SELECT setval(''public.option_policy_versions_version_seq'', 99999)',
+      'SELECT 1 FROM public.rate_limit_windows',
+      'INSERT INTO public.rate_limit_windows(key, window_start, count) VALUES (''wp1_forged'', now(), 1)',
+      'UPDATE public.rate_limit_windows SET count = 0',
+      'DELETE FROM public.rate_limit_windows',
+      'INSERT INTO public.user_roles(user_id, role) VALUES (''11111111-1111-4111-8111-111111111111'', ''admin'')',
+      'UPDATE public.user_roles SET role = ''admin''',
+      'DELETE FROM public.user_roles',
+      'INSERT INTO public.menu_purchases(user_id, provider_session_id, status, amount_cents, currency) VALUES (''11111111-1111-4111-8111-111111111111'', ''cs_wp1_forged'', ''paid'', 499, ''USD'')',
+      'UPDATE public.menu_purchases SET status = ''paid''',
+      'DELETE FROM public.menu_purchases',
+      'INSERT INTO public.subscriptions(user_id, tier, status) VALUES (''11111111-1111-4111-8111-111111111111'', ''pro_host'', ''active'')',
+      'UPDATE public.subscriptions SET tier = ''pro_host''',
+      'DELETE FROM public.subscriptions',
+      'INSERT INTO public.usage_counters(user_id, weekly_menus) VALUES (''11111111-1111-4111-8111-111111111111'', 0)',
+      'UPDATE public.usage_counters SET weekly_menus = 0',
+      'DELETE FROM public.usage_counters',
+      'INSERT INTO public.generation_requests(request_id, user_id, input_hash, status) VALUES (''44444444-4444-4444-8444-444444444444'', ''11111111-1111-4111-8111-111111111111'', ''forged'', ''pending'')',
+      'UPDATE public.generation_requests SET status = ''failed''',
+      'DELETE FROM public.generation_requests',
+      'INSERT INTO public.profiles(user_id, email) VALUES (''11111111-1111-4111-8111-111111111111'', ''forged@example.test'')',
+      'DELETE FROM public.profiles',
+      'SELECT 1 FROM public.waitlist_signups',
+      'UPDATE public.waitlist_signups SET feature = ''hacked''',
+      'DELETE FROM public.waitlist_signups'
+    ])
+  LOOP
+    v_denied := false;
+    BEGIN
+      EXECUTE v_txt;
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_denied := true;
+    END;
+    IF NOT v_denied THEN
+      RAISE EXCEPTION 'FAIL: authenticated was NOT denied insufficient_privilege for: %', v_txt;
+    END IF;
+  END LOOP;
+
+  -- Positive least-privilege checks: authenticated can still UPDATE own profile, INSERT waitlist, and CRUD own menu_feedback
+  UPDATE public.profiles SET display_name = 'User A Updated' WHERE user_id = v_user_a;
+  INSERT INTO public.waitlist_signups (email, feature) VALUES ('auth-waitlist@example.test', 'pdf_export');
+  UPDATE public.menu_feedback SET other_text = 'Updated menu feedback A' WHERE user_id = v_user_a;
+
   RESET ROLE;
-  RAISE NOTICE 'PASS: User A owner access, R1 share/unshare, R4 policy view, R5 CRUD, and menu_recipes isolation verified';
+  RAISE NOTICE 'PASS: User A owner access, R1 share/unshare, R4 policy view, R5 CRUD, menu_recipes isolation, and authenticated least-privilege hardening verified';
 
   -- --------------------------------------------------------------------------
   -- 9. Test as USER B (second authenticated user): CANNOT read/mutate User A's rows
