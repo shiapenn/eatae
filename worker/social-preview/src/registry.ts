@@ -63,8 +63,10 @@ export function resolveFunctionsBaseUrl(raw: string | undefined): string | null 
 }
 
 export function resolvePublicApiKey(env: Env): string | null {
-  const key = (env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY ?? "").trim();
-  return key.length > 0 ? key : null;
+  const publishable = env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (publishable) return publishable;
+  const legacyAnon = env.SUPABASE_ANON_KEY?.trim();
+  return legacyAnon || null;
 }
 
 /**
@@ -168,7 +170,12 @@ export function matchRoute(
     for (let i = 0; i < patternSegments.length; i++) {
       const part = patternSegments[i];
       if (part.startsWith(":")) {
-        params[part.slice(1)] = decodeURIComponent(segments[i]);
+        try {
+          params[part.slice(1)] = decodeURIComponent(segments[i]);
+        } catch {
+          matched = false;
+          break;
+        }
       } else if (part !== segments[i]) {
         matched = false;
         break;

@@ -41,12 +41,11 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") return fetch(request);
     if (!isCrawler(request.headers.get("User-Agent"))) return passthrough(request);
 
-    const match = matchRoute(url.pathname);
-    if (!match) return passthrough(request);
-
-    const { route, params } = match;
-
     try {
+      const match = matchRoute(url.pathname);
+      if (!match) return passthrough(request);
+
+      const { route, params } = match;
       const data = await route.fetch(params, env);
       // Resource gone or not public (e.g. an unshared menu): hand the request
       // to the app exactly as received. Never serve an empty or broken preview.

@@ -26,7 +26,7 @@ A single Cloudflare Worker (`eatae-web` in root `wrangler.jsonc`) serves the Vit
 If the owner elects to host `dist/` on Cloudflare Pages instead of Workers Static Assets:
 
 - `public/_headers` and `public/_redirects` are already Cloudflare Pages-compatible.
-- `worker/social-preview/` can be deployed standalone via `cd worker/social-preview && bun run check && bunx wrangler deploy` (configure `SUPABASE_FUNCTIONS_URL` and `SUPABASE_PUBLISHABLE_KEY` in Worker Variables; see `worker/social-preview/README.md`).
+- `worker/social-preview/` can be deployed standalone via `cd worker/social-preview && bun run check && bunx wrangler deploy -c wrangler.toml` (pass `-c wrangler.toml` explicitly so Wrangler does not load root `wrangler.jsonc`; configure `SUPABASE_FUNCTIONS_URL` and `SUPABASE_PUBLISHABLE_KEY` in Worker Variables; see `worker/social-preview/README.md`).
 - Configure a Cloudflare Zone Redirect Rule for `www.eatae.xyz` -> `https://eatae.xyz`.
 
 ---
@@ -69,7 +69,7 @@ If the owner elects to host `dist/` on Cloudflare Pages instead of Workers Stati
 
 | Action              | Type          | Name                    | Before (Lovable)          | After (Cloudflare Hosting)                                                                                                                                                                                                                               | Proxy                  |
 | ------------------- | ------------- | ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| **Replace**         | `CNAME`       | `@` (`eatae.xyz`)       | `ibuildeatae.lovable.app` | Managed by Cloudflare Workers Custom Domain `eatae.xyz` attached to `eatae-web` Worker (uncomment `routes` in `wrangler.jsonc` at WP8) — _or_ `CNAME` to `<project>.pages.dev` if using Pages                                                            | Proxied (orange cloud) |
+| **Replace**         | `CNAME`       | `@` (`eatae.xyz`)       | `ibuildeatae.lovable.app` | Managed by Cloudflare Workers Custom Domain `eatae.xyz` attached to `eatae-web` Worker (uncomment `routes` and set `"workers_dev": false` in root `wrangler.jsonc` at WP8) — _or_ `CNAME` to `<project>.pages.dev` if using Pages                        | Proxied (orange cloud) |
 | **Replace**         | `CNAME`       | `www` (`www.eatae.xyz`) | `ibuildeatae.lovable.app` | Managed by Cloudflare Workers Custom Domain `www.eatae.xyz` attached to `eatae-web` Worker — _or_ `CNAME` to `<project>.pages.dev` if using Pages                                                                                                        | Proxied (orange cloud) |
 | **Add (Zone Rule)** | Redirect Rule | `www.eatae.xyz`         | Cloudflare edge rule      | **Single Redirect Rule:** when `http.host eq "www.eatae.xyz"`, dynamic `301` to `concat("https://eatae.xyz", http.request.uri.path)` with **Preserve query string = On** (ensures even Worker-bypassed static asset requests on `www` redirect cleanly). | N/A                    |
 

@@ -6,7 +6,7 @@
   //
   // IMPORTANT (WP8 Owner Gate): Do NOT attach live production `routes` for
   // `eatae.xyz` / `www.eatae.xyz` until the owner approves DNS cutover in WP8.
-  // At WP8 cutover, add:
+  // At WP8 cutover, set `"workers_dev": false` and add:
   //   "routes": [
   //     { "pattern": "eatae.xyz", "custom_domain": true },
   //     { "pattern": "www.eatae.xyz", "custom_domain": true }
@@ -58,7 +58,9 @@
       "preview_urls": true,
       "workers_dev": true,
       "vars": {
-        "SITE_URL": "https://eatae-web-staging.workers.dev",
+        // Leave SITE_URL empty so staging/preview crawler OG tags fall back to
+        // the active preview request origin (`url.origin`).
+        "SITE_URL": "",
         "CANONICAL_HOST": "",
         "REDIRECT_HOSTS": ""
       }

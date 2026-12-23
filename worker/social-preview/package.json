@@ -6,6 +6,6 @@
     "bundle": "bun build src/dashboard-entry.ts --target=browser --format=esm --outfile=dist/worker.bundled.js --banner='/* eatae.xyz social-preview worker — GENERATED, do not edit. Source: worker/social-preview/src/*. Rebuild: bun run bundle */'",
     "test": "bun test/bundle.test.mjs",
     "check": "bun run bundle && bun run test",
-    "deploy": "bunx wrangler deploy"
+    "deploy": "bunx wrangler deploy -c wrangler.toml"
   }
 }

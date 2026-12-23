@@ -41,15 +41,15 @@ export default {
       (request.method === "GET" || request.method === "HEAD") &&
       isCrawler(request.headers.get("User-Agent"))
     ) {
-      const match = matchRoute(url.pathname);
-      if (match) {
-        const socialEnv: SocialPreviewEnv = {
-          SITE_URL: env.SITE_URL?.trim() || url.origin,
-          SUPABASE_FUNCTIONS_URL: env.SUPABASE_FUNCTIONS_URL,
-          SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
-          SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY,
-        };
-        try {
+      try {
+        const match = matchRoute(url.pathname);
+        if (match) {
+          const socialEnv: SocialPreviewEnv = {
+            SITE_URL: env.SITE_URL?.trim() || url.origin,
+            SUPABASE_FUNCTIONS_URL: env.SUPABASE_FUNCTIONS_URL,
+            SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
+            SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY,
+          };
           const data = await match.route.fetch(match.params, socialEnv);
           if (data != null) {
             const html = renderPreviewHtml(
@@ -60,10 +60,10 @@ export default {
               preserveCacheControl: true,
             });
           }
-        } catch (err) {
-          console.error("[hosting-worker] social-preview failed:", err);
-          // Graceful degradation: fall through to SPA shell.
         }
+      } catch (err) {
+        console.error("[hosting-worker] social-preview failed:", err);
+        // Graceful degradation: fall through to SPA shell.
       }
     }
 

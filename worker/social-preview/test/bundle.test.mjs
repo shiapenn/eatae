@@ -80,15 +80,15 @@ check("Referrer-Policy on preview", res.headers.get("referrer-policy") === "stri
 check("publishable key sent on apikey", lastGatewayHeaders?.get("apikey") === TEST_ENV.SUPABASE_PUBLISHABLE_KEY);
 check("publishable key NOT sent as Bearer JWT (R8)", lastGatewayHeaders?.get("authorization") === null);
 
-// 1b. legacy JWT key still sends both apikey and Authorization: Bearer
+// 1b. legacy JWT key still sends both apikey and Authorization: Bearer (including when SUPABASE_PUBLISHABLE_KEY is whitespace-only)
 {
   const legacyJwt = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.signature_placeholder";
   const r = await get(`/menu/${MENU_ID}`, "Twitterbot/1.0", {
     ...TEST_ENV,
-    SUPABASE_PUBLISHABLE_KEY: undefined,
+    SUPABASE_PUBLISHABLE_KEY: "   ",
     SUPABASE_ANON_KEY: legacyJwt,
   });
-  check("legacy JWT fallback preview succeeds", r.headers.get("x-social-preview") === "eatae-worker");
+  check("whitespace publishable key falls back to legacy JWT", r.headers.get("x-social-preview") === "eatae-worker");
   check("legacy JWT sent on apikey", lastGatewayHeaders?.get("apikey") === legacyJwt);
   check("legacy JWT sent as Bearer", lastGatewayHeaders?.get("authorization") === `Bearer ${legacyJwt}`);
 }
@@ -125,10 +125,19 @@ const before2 = passthroughHits;
 await get("/pricing", "Twitterbot/1.0");
 check("unregistered route passthrough", passthroughHits === before2 + 1);
 
-// 5. bot with a malformed id -> passthrough (validator rejects)
+// 5. bot with a malformed id or malformed percent-encoding -> passthrough (never throws URIError)
 const before3 = passthroughHits;
 await get("/menu/not-a-uuid", "Twitterbot/1.0");
 check("invalid id passthrough", passthroughHits === before3 + 1);
+
+{
+  const beforeBadUri = passthroughHits;
+  const r = await get("/menu/%E0%A4%A", "facebookexternalhit/1.1");
+  check(
+    "malformed percent-encoding degrades to SPA passthrough (no URIError)",
+    passthroughHits === beforeBadUri + 1 && r.status === 200 && !r.headers.get("x-social-preview")
+  );
+}
 
 // 6. bare /menu (library page, no id) -> untouched passthrough, both UAs
 const BROWSER_UA =

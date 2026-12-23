@@ -54,7 +54,7 @@ jobs:
               exit 1
               ;;
           esac
-          if printf '%s' "${SUPABASE_URL}" | grep -q 'yityvtolpcpbmxqnddan'; then
+          if printf '%s' "${SUPABASE_URL}" | grep -iq 'yityvtolpcpbmxqnddan'; then
             echo "ERROR: Refusing to call retired Lovable project URL."
             exit 1
           fi

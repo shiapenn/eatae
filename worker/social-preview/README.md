@@ -60,7 +60,7 @@ Both `worker/hosting/` and standalone `worker/social-preview/` pick up the new r
 ```bash
 cd worker/social-preview
 bun run check      # builds dist/worker.bundled.js and runs smoke tests
-bunx wrangler deploy --var SUPABASE_FUNCTIONS_URL:https://<ref>.supabase.co/functions/v1 --var SUPABASE_PUBLISHABLE_KEY:<sb_publishable_...>
+bunx wrangler deploy -c wrangler.toml --var SUPABASE_FUNCTIONS_URL:https://<ref>.supabase.co/functions/v1 --var SUPABASE_PUBLISHABLE_KEY:<sb_publishable_...>
 ```
 
 For the Cloudflare dashboard quick-edit flow, see `DEPLOY-DASHBOARD.md`.

@@ -95,7 +95,12 @@ function createDistAssetsEmulator(distDir) {
     async fetch(input) {
       const req = typeof input === "string" ? new Request(input) : input;
       const url = new URL(req.url);
-      const rawPath = decodeURIComponent(url.pathname);
+      let rawPath = url.pathname;
+      try {
+        rawPath = decodeURIComponent(url.pathname);
+      } catch {
+        // Malformed percent-encoding cannot match a static file; falls through to SPA index.html.
+      }
       const normalized = rawPath === "/" ? "/index.html" : rawPath.replace(/\/+$/, "");
       const candidate = resolve(distDir, `.${normalized}`);
 
@@ -171,9 +176,18 @@ check("dist/robots.txt exists", existsSync(resolve(DIST_DIR, "robots.txt")));
     config.routes === undefined
   );
   check(
-    "wrangler.jsonc staging disables canonical redirect",
-    config.env?.staging?.vars?.CANONICAL_HOST === "" &&
+    "wrangler.jsonc staging disables canonical redirect and leaves SITE_URL empty for preview origin fallback",
+    config.env?.staging?.vars?.SITE_URL === "" &&
+      config.env?.staging?.vars?.CANONICAL_HOST === "" &&
       config.env?.staging?.vars?.REDIRECT_HOSTS === ""
+  );
+  const socialPkg = JSON.parse(
+    readFileSync(resolve(REPO_ROOT, "worker/social-preview/package.json"), "utf8")
+  );
+  check(
+    "worker/social-preview deploy passes -c wrangler.toml explicitly",
+    typeof socialPkg.scripts?.deploy === "string" &&
+      socialPkg.scripts.deploy.includes("-c wrangler.toml")
   );
   check(
     "wrangler.jsonc production canonical host is eatae.xyz",
@@ -310,7 +324,7 @@ const PROD_ENV = {
 
 const STAGING_ENV = {
   ASSETS,
-  SITE_URL: "https://eatae-web-staging.workers.dev",
+  SITE_URL: "",
   CANONICAL_HOST: "",
   REDIRECT_HOSTS: "",
   SUPABASE_FUNCTIONS_URL: "https://new-staging-example.supabase.co/functions/v1",
@@ -499,12 +513,69 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
       (await unconfiguredRes.text()).includes('<div id="root">')
   );
 
-  // Bot on /menu (bare) or /menu/not-a-uuid or /pricing -> SPA shell
-  for (const nonPreviewPath of ["/menu", "/menu/not-a-uuid", "/pricing"]) {
+  // Bot on /menu (bare), /menu/not-a-uuid, /menu/%E0%A4%A (malformed URI), or /pricing -> SPA shell (no 500/URIError)
+  for (const nonPreviewPath of ["/menu", "/menu/not-a-uuid", "/menu/%E0%A4%A", "/pricing"]) {
     const r = await request(`https://eatae.xyz${nonPreviewPath}`, { "User-Agent": "Twitterbot/1.0" });
     check(
       `crawler on ${nonPreviewPath} receives SPA shell`,
-      r.status === 200 && !r.headers.get("x-social-preview")
+      r.status === 200 && !r.headers.get("x-social-preview") && (await r.text()).includes('<div id="root">')
+    );
+  }
+
+  // Whitespace-only SUPABASE_PUBLISHABLE_KEY falls back to SUPABASE_ANON_KEY
+  {
+    const legacyJwt = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.signature_placeholder";
+    const r = await request(
+      `https://eatae.xyz/menu/${MENU_ID}`,
+      { "User-Agent": "Twitterbot/1.0" },
+      {
+        ...PROD_ENV,
+        SUPABASE_PUBLISHABLE_KEY: "   ",
+        SUPABASE_ANON_KEY: legacyJwt,
+      }
+    );
+    check(
+      "whitespace SUPABASE_PUBLISHABLE_KEY falls back to SUPABASE_ANON_KEY",
+      r.status === 200 &&
+        r.headers.get("x-social-preview") === "eatae-worker" &&
+        lastGatewayHeaders?.get("apikey") === legacyJwt &&
+        lastGatewayHeaders?.get("authorization") === `Bearer ${legacyJwt}`
+    );
+  }
+
+  // Staging empty SITE_URL falls back to preview request origin when publicBaseUrl is absent
+  {
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url.includes("/shared-menu")) {
+        return new Response(
+          JSON.stringify({
+            menu: {
+              carte_blanche_phrase: "Staging Preview Menu",
+              location: "Singapore",
+              dining_date: "2026-09-16",
+              menu_data: { dishes: [{ name: "Laksa" }] },
+            },
+          }),
+          { headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return prevFetch(input, init);
+    };
+    const r = await request(
+      `https://pr-42-eatae-web-staging.workers.dev/menu/${MENU_ID}`,
+      { "User-Agent": "facebookexternalhit/1.1" },
+      STAGING_ENV
+    );
+    const body = await r.text();
+    globalThis.fetch = prevFetch;
+    check(
+      "staging empty SITE_URL falls back to active preview url.origin",
+      r.status === 200 &&
+        r.headers.get("x-social-preview") === "eatae-worker" &&
+        body.includes(`content="https://pr-42-eatae-web-staging.workers.dev/menu/${MENU_ID}"`) &&
+        body.includes('content="https://pr-42-eatae-web-staging.workers.dev/og-image.jpg"')
     );
   }
 }
@@ -544,7 +615,15 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
       `${rel} has no hardcoded old project HTTPS URL`,
       !content.includes("https://yityvtolpcpbmxqnddan.supabase.co")
     );
-    check(`${rel} explicitly guards against retired ref`, content.includes("grep -q 'yityvtolpcpbmxqnddan'"));
+    check(`${rel} explicitly guards against retired ref (case-insensitive)`, content.includes("grep -iq 'yityvtolpcpbmxqnddan'"));
+  }
+  {
+    const previewYaml = readFileSync(resolve(REPO_ROOT, ".github/workflows/preview-deploy.yml"), "utf8");
+    check(
+      "preview-deploy.yml never silently falls back to vars.VITE_SUPABASE_URL or vars.VITE_SUPABASE_PUBLISHABLE_KEY",
+      !previewYaml.includes("vars.VITE_SUPABASE_URL") &&
+        !previewYaml.includes("vars.VITE_SUPABASE_PUBLISHABLE_KEY")
+    );
   }
 }
 
