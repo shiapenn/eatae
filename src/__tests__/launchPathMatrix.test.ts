@@ -217,25 +217,21 @@ describe("three distinct failure states", () => {
 });
 
 describe("service origin allowlist", () => {
-  it("accepts the live site, preview and in-editor project hosts", () => {
+  it("accepts the live site and local development hosts", () => {
     for (const origin of [
       "https://eatae.xyz",
       "https://www.eatae.xyz",
-      "https://ibuildeatae.lovable.app",
-      "https://id-preview--4c6bf681-94bf-4916-bd15-f78823fee882.lovable.app",
-      "https://4c6bf681-94bf-4916-bd15-f78823fee882.lovableproject.com",
-      "https://4c6bf681-94bf-4916-bd15-f78823fee882-dev.lovableproject.com",
       "http://localhost:8080",
+      "http://127.0.0.1:8080",
     ])
       expect(isAllowedOrigin(origin), origin).toBe(true);
   });
   it("rejects unrelated and look-alike hosts", () => {
     for (const origin of [
       "https://evil.example.com",
-      "https://evil-lovableproject.com",
-      "https://attacker.lovableproject.com",
-      "https://4c6bf681-94bf-4916-bd15-f78823fee882.lovableproject.com.evil.net",
-      "http://4c6bf681-94bf-4916-bd15-f78823fee882.lovableproject.com",
+      "https://evil-eatae.xyz",
+      "https://eatae.xyz.evil.net",
+      "http://eatae.xyz",
       "",
     ])
       expect(isAllowedOrigin(origin), origin).toBe(false);

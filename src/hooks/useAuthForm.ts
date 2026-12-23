@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { signupRedirect } from "../../supabase/functions/_shared/public-site";
@@ -76,8 +75,11 @@ export function useAuthForm({ open, defaultMode, onClose, redirectUri }: UseAuth
   const handleGoogleAuth = async () => {
     setLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: redirectUri ?? window.location.origin,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUri ?? window.location.origin,
+        },
       });
       if (error) toast.error(error.message);
     } catch {
