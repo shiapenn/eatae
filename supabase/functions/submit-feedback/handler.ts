@@ -5,6 +5,7 @@
  */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { feedbackLocaleRegion } from "../_shared/feedback-location.ts";
+import type { FeedbackNotification } from "./resend.ts";
 
 export interface FeedbackRequest {
   category: "bug" | "suggestion" | "other";
@@ -30,17 +31,7 @@ export interface SubmitFeedbackDeps {
       location_country: string | null;
     }
   ) => Promise<{ error: unknown }>;
-  notify?: (feedback: {
-    category: string;
-    message: string;
-    userEmail: string;
-    currentUrl: string;
-    browserInfo: string;
-    deviceInfo: string;
-    locationCity: string | null;
-    locationCountry: string | null;
-    createdAt: string;
-  }) => Promise<void>;
+  notify?: (feedback: FeedbackNotification) => Promise<unknown>;
 }
 
 export async function handleSubmitFeedback(
@@ -108,8 +99,8 @@ export async function handleSubmitFeedback(
     }
 
     if (deps.notify) {
-      deps
-        .notify({
+      try {
+        await deps.notify({
           category,
           message: message.trim(),
           userEmail: user.email || "",
@@ -119,8 +110,12 @@ export async function handleSubmitFeedback(
           locationCity: location.city || null,
           locationCountry: location.country || null,
           createdAt: new Date().toISOString(),
-        })
-        .catch(console.error);
+        });
+      } catch (notifyError) {
+        const rawName = notifyError instanceof Error ? notifyError.name : "";
+        const errorName = /^[A-Za-z0-9_]{1,40}$/.test(rawName) ? rawName : "Error";
+        console.error("Feedback notification error", { category, errorName });
+      }
     }
 
     return json({ success: true }, 200);

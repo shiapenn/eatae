@@ -1,26 +1,15 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleSubmitFeedback } from "./handler.ts";
-
-async function sendEmailNotification(feedback: {
-  category: string;
-  message: string;
-  userEmail: string;
-  currentUrl: string;
-  browserInfo: string;
-  deviceInfo: string;
-  locationCity: string | null;
-  locationCountry: string | null;
-  createdAt: string;
-}): Promise<void> {
-  // Note: Email sending requires RESEND_API_KEY to be configured
-  console.log("New feedback received", { category: feedback.category });
-}
+import { sendFeedbackEmail } from "./resend.ts";
 
 serve((req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const supabaseAnonKey =
     Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+  const feedbackFrom = Deno.env.get("FEEDBACK_NOTIFY_FROM");
+  const feedbackTo = Deno.env.get("FEEDBACK_NOTIFY_TO");
 
   const clientFor = (authHeader: string) => {
     if (!supabaseUrl || !supabaseAnonKey) throw new Error("Missing Supabase configuration");
@@ -43,6 +32,12 @@ serve((req: Request) => {
       const supabase = clientFor(authHeader);
       return await supabase.from("feedback").insert(row);
     },
-    notify: sendEmailNotification,
+    notify: async (feedback) => {
+      await sendFeedbackEmail(feedback, {
+        apiKey: resendApiKey,
+        from: feedbackFrom,
+        to: feedbackTo,
+      });
+    },
   });
 });
