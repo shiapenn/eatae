@@ -244,33 +244,36 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.get_public_catalog('USD', false);
   IF v_cnt <> 5 THEN RAISE EXCEPTION 'FAIL (R9/R10): anon expected 5 sandbox catalog items, got %', v_cnt; END IF;
 
-  -- User tables return 0 rows or permission denied for anon
-  SELECT count(*) INTO v_cnt FROM public.profiles;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % profiles', v_cnt; END IF;
+  -- saved_menus returns 0 rows for anon (explicit SELECT grant with owner RLS)
   SELECT count(*) INTO v_cnt FROM public.saved_menus;
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % saved_menus', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.subscriptions;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % subscriptions', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.usage_counters;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % usage_counters', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.generation_requests;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % generation_requests', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.menu_purchases;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % menu_purchases', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.menu_feedback;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % menu_feedback', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.user_roles;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % user_roles', v_cnt; END IF;
-  SELECT count(*) INTO v_cnt FROM public.waitlist_signups;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % waitlist_signups', v_cnt; END IF;
 
-  -- Direct permission denied checks for anon (R4, R5, menu_recipes, payments, billing_subscriptions)
+  -- waitlist_signups allows anon INSERT with valid email (but no SELECT/TRUNCATE)
+  INSERT INTO public.waitlist_signups (email, feature)
+  VALUES ('anon-waitlist@example.test', 'pdf_export');
+
+  -- Direct permission denied checks for anon (R4, R5, excess anon revocations, TRUNCATE, setval)
   FOR v_txt IN
     SELECT unnest(ARRAY[
       'SELECT 1 FROM public.feedback',
       'INSERT INTO public.feedback(user_id,user_email,category,message) VALUES (''11111111-1111-4111-8111-111111111111'',''x@test'',''bug'',''nope'')',
       'SELECT 1 FROM public.payment_contexts',
       'INSERT INTO public.payment_contexts(user_id,intended_action) VALUES (''11111111-1111-4111-8111-111111111111'',''upgrade'')',
+      'SELECT 1 FROM public.profiles',
+      'SELECT 1 FROM public.subscriptions',
+      'SELECT 1 FROM public.usage_counters',
+      'SELECT 1 FROM public.generation_requests',
+      'SELECT 1 FROM public.menu_purchases',
+      'SELECT 1 FROM public.menu_feedback',
+      'SELECT 1 FROM public.rate_limit_windows',
+      'SELECT 1 FROM public.user_roles',
+      'SELECT 1 FROM public.waitlist_signups',
+      'TRUNCATE public.profiles CASCADE',
+      'TRUNCATE public.menu_purchases CASCADE',
+      'TRUNCATE public.generation_requests CASCADE',
+      'TRUNCATE public.waitlist_signups CASCADE',
+      'SELECT setval(''public.app_settings_history_id_seq'', 99999)',
+      'SELECT setval(''public.option_policy_versions_version_seq'', 99999)',
       'SELECT 1 FROM public.option_policy_versions',
       'SELECT 1 FROM public.menu_recipes',
       'SELECT 1 FROM public.payments',

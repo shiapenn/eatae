@@ -15,9 +15,15 @@
 --   3. R5: public.feedback and public.payment_contexts user RLS policies scoped
 --          explicitly TO authenticated (replacing implicit TO public); anon
 --          privileges revoked; authenticated granted SELECT,INSERT,UPDATE,DELETE.
---   4. R9: Explicit GRANT USAGE ON SCHEMA public plus explicit REVOKE/GRANT on
---          every public table, view, sequence, column, and function so Data API
---          exposure never depends on platform default privileges.
+--   4. R9 & anon hardening: Explicit GRANT USAGE ON SCHEMA public plus
+--          explicit REVOKE/GRANT on every public table, view, sequence, column,
+--          and function so Data API exposure never depends on platform default
+--          privileges. Revoked excess legacy anon privileges (including
+--          TRUNCATE/setval) on generation_requests, menu_feedback,
+--          menu_purchases, profiles, rate_limit_windows, subscriptions,
+--          usage_counters, user_roles (all anon privileges revoked),
+--          waitlist_signups (anon limited to INSERT only), and sequences
+--          app_settings_history_id_seq and option_policy_versions_version_seq.
 --   5. Lovable / retired cleanup:
 --        - Omitted Lovable-only internal role grants (sandbox_exec).
 --        - Omitted retired test backup schemas (stage7_backup, stage7b_backup).
@@ -3930,7 +3936,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.feedback TO authenticated;
 GRANT ALL ON TABLE public.feedback TO service_role;
 
 REVOKE ALL ON TABLE public.generation_requests FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.generation_requests TO anon;
 GRANT ALL ON TABLE public.generation_requests TO authenticated;
 GRANT ALL ON TABLE public.generation_requests TO service_role;
 
@@ -3940,12 +3945,10 @@ GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE public.menu_events TO authenti
 GRANT SELECT,REFERENCES,DELETE,TRIGGER,MAINTAIN ON TABLE public.menu_events TO service_role;
 
 REVOKE ALL ON TABLE public.menu_feedback FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.menu_feedback TO anon;
 GRANT ALL ON TABLE public.menu_feedback TO authenticated;
 GRANT ALL ON TABLE public.menu_feedback TO service_role;
 
 REVOKE ALL ON TABLE public.menu_purchases FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT,INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE public.menu_purchases TO anon;
 GRANT SELECT,INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE public.menu_purchases TO authenticated;
 GRANT ALL ON TABLE public.menu_purchases TO service_role;
 
@@ -3994,12 +3997,10 @@ REVOKE ALL ON TABLE public.pdf_export_log FROM PUBLIC, anon, authenticated, serv
 GRANT ALL ON TABLE public.pdf_export_log TO service_role;
 
 REVOKE ALL ON TABLE public.profiles FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.profiles TO anon;
 GRANT ALL ON TABLE public.profiles TO authenticated;
 GRANT ALL ON TABLE public.profiles TO service_role;
 
 REVOKE ALL ON TABLE public.rate_limit_windows FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.rate_limit_windows TO anon;
 GRANT ALL ON TABLE public.rate_limit_windows TO authenticated;
 GRANT ALL ON TABLE public.rate_limit_windows TO service_role;
 
@@ -4019,22 +4020,19 @@ REVOKE ALL ON TABLE public.subscription_starts FROM PUBLIC, anon, authenticated,
 GRANT ALL ON TABLE public.subscription_starts TO service_role;
 
 REVOKE ALL ON TABLE public.subscriptions FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.subscriptions TO anon;
 GRANT ALL ON TABLE public.subscriptions TO authenticated;
 GRANT ALL ON TABLE public.subscriptions TO service_role;
 
 REVOKE ALL ON TABLE public.usage_counters FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.usage_counters TO anon;
 GRANT ALL ON TABLE public.usage_counters TO authenticated;
 GRANT ALL ON TABLE public.usage_counters TO service_role;
 
 REVOKE ALL ON TABLE public.user_roles FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.user_roles TO anon;
 GRANT ALL ON TABLE public.user_roles TO authenticated;
 GRANT ALL ON TABLE public.user_roles TO service_role;
 
 REVOKE ALL ON TABLE public.waitlist_signups FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON TABLE public.waitlist_signups TO anon;
+GRANT INSERT ON TABLE public.waitlist_signups TO anon;
 GRANT ALL ON TABLE public.waitlist_signups TO authenticated;
 GRANT ALL ON TABLE public.waitlist_signups TO service_role;
 
@@ -4044,12 +4042,10 @@ GRANT UPDATE(status) ON TABLE public.saved_menus TO authenticated;
 
 -- 12c. Sequences
 REVOKE ALL ON SEQUENCE public.app_settings_history_id_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON SEQUENCE public.app_settings_history_id_seq TO anon;
 GRANT ALL ON SEQUENCE public.app_settings_history_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.app_settings_history_id_seq TO service_role;
 
 REVOKE ALL ON SEQUENCE public.option_policy_versions_version_seq FROM PUBLIC, anon, authenticated, service_role;
-GRANT ALL ON SEQUENCE public.option_policy_versions_version_seq TO anon;
 GRANT ALL ON SEQUENCE public.option_policy_versions_version_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.option_policy_versions_version_seq TO service_role;
 

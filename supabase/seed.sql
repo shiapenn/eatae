@@ -12,8 +12,8 @@
 --      to live Paddle price IDs until the owner approves cutover (WP8).
 --   3. app_settings: updated_by sanitized to NULL (no migrated old user UUIDs).
 --
--- Note for WP2: generation.model currently retains 'google/gemini-2.5-flash'
--- from derived/config-data.sql until WP2 specifies direct Gemini model IDs.
+-- WP2 coordination (R11): generation.model is set to 'gemini-3.5-flash-lite'
+-- and generation.fallback_model is set to 'gemini-helium' for direct Gemini API.
 -- ============================================================================
 
 BEGIN;
@@ -182,8 +182,8 @@ VALUES
   ('exports.menu_pdf.enabled', 'exports', 'bool', 'true'::jsonb, '{}'::jsonb, '{"en": "exports.menu_pdf.enabled", "zh": "exports.menu_pdf.enabled"}'::jsonb, '{export}'::text[], true, false, 13, NULL, '2026-10-24 11:14:35.143934+00'::timestamptz),
   ('exports.retention_days', 'exports', 'int', '14'::jsonb, '{"max": 90, "min": 1}'::jsonb, '{"en": "exports.retention_days", "zh": "exports.retention_days"}'::jsonb, '{export}'::text[], false, false, 1, NULL, '2026-10-24 10:45:35.539653+00'::timestamptz),
   ('exports.signed_url_ttl_seconds', 'exports', 'int', '1800'::jsonb, '{"max": 3600, "min": 60}'::jsonb, '{"en": "exports.signed_url_ttl_seconds", "zh": "exports.signed_url_ttl_seconds"}'::jsonb, '{export}'::text[], false, false, 41, NULL, '2026-10-24 11:19:32.906145+00'::timestamptz),
-  ('generation.fallback_model', 'generation', 'ref', '"none"'::jsonb, '{}'::jsonb, '{"en": "Optional fallback AI gateway model ID (use none to disable)", "zh": "可选备用 AI 网关模型 ID（设为 none 禁用）"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),
-  ('generation.model', 'generation', 'ref', '"google/gemini-2.5-flash"'::jsonb, '{}'::jsonb, '{"en": "Primary AI gateway model ID for menu generation", "zh": "菜单生成使用的主 AI 网关模型 ID"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),
+  ('generation.fallback_model', 'generation', 'ref', '"gemini-helium"'::jsonb, '{}'::jsonb, '{"en": "Optional fallback AI gateway model ID (use none to disable)", "zh": "可选备用 AI 网关模型 ID（设为 none 禁用）"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),
+  ('generation.model', 'generation', 'ref', '"gemini-3.5-flash-lite"'::jsonb, '{}'::jsonb, '{"en": "Primary AI gateway model ID for menu generation", "zh": "菜单生成使用的主 AI 网关模型 ID"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),
   ('generation.request_pending_expiry_minutes', 'generation', 'int', '10'::jsonb, '{"max": 60, "min": 1}'::jsonb, '{"en": "Minutes before an unfinished generation becomes a terminal failure; request IDs remain reserved.", "zh": "未完成生成变为终止失败前的分钟数；请求编号始终保留。"}'::jsonb, '{generate-menu,cleanup-draft-menus}'::text[], false, false, 1, NULL, '2026-10-25 04:00:21.961719+00'::timestamptz),
   ('generation.temperature_x100', 'generation', 'int', '90'::jsonb, '{"max": 200, "min": 0}'::jsonb, '{"en": "Generation temperature scaled by 100 (e.g. 90 = 0.90)", "zh": "菜单生成温度（放大 100 倍的整数，例如 90 表示 0.90）"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),
   ('generation.validator.allergen_mode', 'generation', 'enum', '"log"'::jsonb, '{"enum": ["off", "log", "enforce"]}'::jsonb, '{"en": "Post-generation allergen keyword guardrail mode (off, log, enforce)", "zh": "生成后过敏原关键词校验模式（off / log / enforce）"}'::jsonb, '{generate-menu}'::text[], false, false, 1, NULL, '2026-12-09 08:41:48.563318+00'::timestamptz),

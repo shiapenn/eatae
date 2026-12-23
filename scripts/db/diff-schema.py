@@ -82,6 +82,20 @@ def parse_schema_sql(path: Path):
                         priv_set = {x.strip() for x in privs.split(",") if x.strip() != "MAINTAIN"}
                     table_grants[tbl][gm.group(2)].update(priv_set)
 
+    # Sequence grants for anon, authenticated, service_role
+    seq_grants = {}
+    for p in parts:
+        m = re.match(r"^-- Name: SEQUENCE (\w+); Type: ACL; Schema: public;", p)
+        if m:
+            seq = m.group(1)
+            seq_grants[seq] = {"anon": set(), "authenticated": set(), "service_role": set()}
+            for line in p.splitlines():
+                gm = re.match(r"^GRANT (.+) ON SEQUENCE public\.\w+ TO (\w+);$", line)
+                if gm and gm.group(2) in seq_grants[seq]:
+                    privs = gm.group(1)
+                    priv_set = {"USAGE", "SELECT", "UPDATE"} if privs == "ALL" else {x.strip() for x in privs.split(",")}
+                    seq_grants[seq][gm.group(2)].update(priv_set)
+
     # Function execute grants for anon, authenticated, service_role
     fn_grants = {}
     for p in parts:
@@ -101,6 +115,7 @@ def parse_schema_sql(path: Path):
         "triggers": triggers,
         "policies": policies,
         "table_grants": table_grants,
+        "seq_grants": seq_grants,
         "fn_grants": fn_grants,
     }
 
@@ -200,6 +215,27 @@ def introspect_live_db(db_url: str):
     for r in grant_rows:
         table_grants.setdefault(r["table"], {})[r["role"]] = set(r["privs"])
 
+    seq_grant_rows = query_json(
+        db_url,
+        """
+        SELECT COALESCE(json_agg(json_build_object(
+          'seq', c.relname,
+          'role', r.rolname,
+          'privs', ARRAY(
+            SELECT p FROM unnest(ARRAY['USAGE','SELECT','UPDATE']) AS p
+            WHERE has_sequence_privilege(r.rolname, c.oid, p)
+          )
+        )), '[]'::json)
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) AS r(rolname)
+        WHERE n.nspname = 'public' AND c.relkind = 'S';
+        """,
+    )
+    seq_grants = {}
+    for r in seq_grant_rows:
+        seq_grants.setdefault(r["seq"], {})[r["role"]] = set(r["privs"])
+
     return {
         "tables": tables,
         "views": views,
@@ -208,6 +244,7 @@ def introspect_live_db(db_url: str):
         "triggers": triggers,
         "policies": policies,
         "table_grants": table_grants,
+        "seq_grants": seq_grants,
         "fn_grants": fn_grants_live,
     }
 
@@ -273,7 +310,17 @@ def main():
         else:
             unexpected_diffs.append(f"Policy diff {k}: expected={e}, actual={a}")
 
-    # 5. Table & View Grants (R4, R5)
+    # 5. Table & View Grants (R4, R5, excess anon hardening)
+    anon_revoked_tables = {
+        "generation_requests",
+        "menu_feedback",
+        "menu_purchases",
+        "profiles",
+        "rate_limit_windows",
+        "subscriptions",
+        "usage_counters",
+        "user_roles",
+    }
     for obj in sorted(set(expected["table_grants"].keys()) | set(actual["table_grants"].keys())):
         for role in ("anon", "authenticated", "service_role"):
             e = expected["table_grants"].get(obj, {}).get(role, set())
@@ -296,8 +343,31 @@ def main():
                 documented_diffs.append(
                     f"GRANT [R5]: public.{obj} (authenticated) {sorted(e)} -> ['DELETE', 'INSERT', 'SELECT', 'UPDATE']"
                 )
+            elif obj in anon_revoked_tables and role == "anon" and a == set():
+                documented_diffs.append(
+                    f"GRANT [WP1-anon-hardening]: public.{obj} (anon) {sorted(e)} -> [] (revoked excess anon/TRUNCATE privileges)"
+                )
+            elif obj == "waitlist_signups" and role == "anon" and a == {"INSERT"}:
+                documented_diffs.append(
+                    f"GRANT [WP1-anon-hardening]: public.waitlist_signups (anon) {sorted(e)} -> ['INSERT'] (revoked excess anon/TRUNCATE privileges)"
+                )
             else:
                 unexpected_diffs.append(f"Table grant diff public.{obj} ({role}): expected={sorted(e)}, actual={sorted(a)}")
+
+    # 5b. Sequence Grants (excess anon hardening)
+    anon_revoked_seqs = {"app_settings_history_id_seq", "option_policy_versions_version_seq"}
+    for seq in sorted(set(expected["seq_grants"].keys()) | set(actual["seq_grants"].keys())):
+        for role in ("anon", "authenticated", "service_role"):
+            e = expected["seq_grants"].get(seq, {}).get(role, set())
+            a = actual["seq_grants"].get(seq, {}).get(role, set())
+            if e == a:
+                continue
+            if seq in anon_revoked_seqs and role == "anon" and a == set():
+                documented_diffs.append(
+                    f"SEQ GRANT [WP1-anon-hardening]: public.{seq} (anon) {sorted(e)} -> [] (revoked excess anon/setval privileges)"
+                )
+            else:
+                unexpected_diffs.append(f"Sequence grant diff public.{seq} ({role}): expected={sorted(e)}, actual={sorted(a)}")
 
     # 6. Function EXECUTE Grants
     for fn in sorted(set(expected["fn_grants"].keys()) | set(actual["fn_grants"].keys())):

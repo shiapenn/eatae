@@ -57,9 +57,9 @@ BEGIN
 
   SELECT count(*) INTO v_old_updated_by
     FROM public.app_settings
-   WHERE updated_by = '1fedf302-d94a-4c23-b005-c7a38dbb97b6'::uuid;
+   WHERE updated_by IS NOT NULL;
   IF v_old_updated_by <> 0 THEN
-    RAISE EXCEPTION 'Found % app_settings rows still referencing old Lovable user UUID', v_old_updated_by;
+    RAISE EXCEPTION 'Found % app_settings rows with non-null updated_by on fresh seed', v_old_updated_by;
   END IF;
 
   SELECT count(*) INTO v_options FROM public.option_catalog;

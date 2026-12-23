@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const MIGRATION_0038_PATH = "drizzle/migrations/0038_payment_core_functions.sql";
+const MIGRATION_0038_PATH = "supabase/migrations/20261223000000_baseline.sql";
 const TYPES_PATH = "supabase/functions/_shared/payments/core/types.ts";
 
 export function extractDbHandledEventTypesFromTypesFile(filePath = TYPES_PATH): string[] {
@@ -19,10 +19,13 @@ export function extractDbHandledEventTypesFromTypesFile(filePath = TYPES_PATH): 
 
 export function extractSqlHandledEventTypes(sqlContent: string): string[] {
   // 1. Slice SQL strictly to public.apply_payment_event body
-  const fnStart = sqlContent.indexOf("CREATE OR REPLACE FUNCTION public.apply_payment_event");
-  if (fnStart === -1) {
+  const fnStartMatch = sqlContent.match(
+    /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.apply_payment_event\b/i
+  );
+  if (!fnStartMatch || fnStartMatch.index === undefined) {
     throw new Error("Could not find start of public.apply_payment_event in SQL");
   }
+  const fnStart = fnStartMatch.index;
   const fnEnd = sqlContent.indexOf("$$;", fnStart);
   if (fnEnd === -1) {
     throw new Error("Could not find end ($$;) of public.apply_payment_event in SQL");
