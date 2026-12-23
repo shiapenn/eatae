@@ -1,19 +1,37 @@
 /**
- * ## Modification Guide: Public Paddle.js client-side configuration constants (committed; no VITE_ env vars).
+ * ## Modification Guide: Public Paddle.js client-side configuration (sandbox-by-default; R10).
  *
- * Go-live switch (P3-WP05 Step 6):
- *   1. Replace `PADDLE_LIVE_CLIENT_TOKEN` with the owner's public live client-side token from
- *      Paddle Live -> Developer Tools -> Authentication -> Client-side tokens.
- *   2. Flip `PADDLE_CLIENT_ENV` from `"sandbox"` to `"production"`.
- *   `PADDLE_LIVEMODE` and `PADDLE_CLIENT_TOKEN` are derived from `PADDLE_CLIENT_ENV` via
- *   `resolvePaddleClientConfig`, so Paddle.js initialization and `get_public_catalog({ p_livemode })`
- *   can never disagree.
+ * Environment gating:
+ *   - Fails closed to `"sandbox"` unless `VITE_PADDLE_ENV` is explicitly set to `"production"`.
+ *   - Local, CI, and staging builds leave `VITE_PADDLE_ENV` unset (or `"sandbox"`), ensuring
+ *     Paddle.js initializes in sandbox mode and `get_public_catalog({ p_livemode })` requests
+ *     sandbox catalog prices (`false`).
+ *   - At production cutover (WP8), set `VITE_PADDLE_ENV=production` in the production hosting
+ *     build environment (never in preview/staging) so `PADDLE_CLIENT_ENV`, `PADDLE_LIVEMODE`,
+ *     and `PADDLE_CLIENT_TOKEN` switch atomically together via `resolvePaddleClientConfig`.
  */
 
 export type PaddleClientEnvironment = "sandbox" | "production";
 
+function readVitePaddleEnv(): unknown {
+  const meta = import.meta as { env?: Record<string, unknown> };
+  return meta.env?.VITE_PADDLE_ENV;
+}
+
+/**
+ * Resolves the active Paddle client environment from an optional build env value.
+ * Fails closed to `"sandbox"` unless explicitly set to `"production"`.
+ */
+export function resolvePaddleClientEnvironment(rawEnv: unknown): PaddleClientEnvironment {
+  if (typeof rawEnv === "string" && rawEnv.trim().toLowerCase() === "production") {
+    return "production";
+  }
+  return "sandbox";
+}
+
 /** Single environment switch for Paddle client config and public catalog livemode. */
-export const PADDLE_CLIENT_ENV: PaddleClientEnvironment = "production";
+export const PADDLE_CLIENT_ENV: PaddleClientEnvironment =
+  resolvePaddleClientEnvironment(readVitePaddleEnv());
 
 export const PADDLE_SANDBOX_CLIENT_TOKEN = "test_d521f0a5f8d0fb520e4eab17465";
 

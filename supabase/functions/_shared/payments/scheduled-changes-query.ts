@@ -7,7 +7,7 @@ export const SCHEDULED_CHANGE_ACTIVE_INDEX = "idx_subscription_scheduled_changes
 
 /**
  * 10-minute claim lease (600s): exceeds Supabase Edge Functions wall-clock timeout
- * (150s Free / 400s Pro; exact Lovable Cloud tier limit [UNVERIFIED]).
+ * (150s Free / 400s Pro).
  */
 export const SCHEDULED_CHANGE_CLAIM_LEASE_MS = 10 * 60 * 1000;
 

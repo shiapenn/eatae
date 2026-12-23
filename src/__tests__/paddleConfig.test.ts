@@ -6,15 +6,37 @@ import {
   PADDLE_LIVEMODE,
   PADDLE_SANDBOX_CLIENT_TOKEN,
   resolvePaddleClientConfig,
+  resolvePaddleClientEnvironment,
 } from "@/config/paddle";
 
-describe("Paddle client single-switch configuration (P3-WP05 Step 6 / Go-Live Flip)", () => {
-  it("sets production with matching livemode=true and live client token", () => {
-    expect(PADDLE_CLIENT_ENV).toBe("production");
-    expect(PADDLE_LIVEMODE).toBe(true);
-    expect(PADDLE_CLIENT_TOKEN).toBe(PADDLE_LIVE_CLIENT_TOKEN);
-    expect(PADDLE_CLIENT_TOKEN).toBe("live_9d0e3faef99297d6f398ff330b5");
-    expect(PADDLE_CLIENT_TOKEN.startsWith("live_")).toBe(true);
+describe("Paddle client env-gated configuration (R10 sandbox-by-default)", () => {
+  it("fails closed to sandbox with matching livemode=false and sandbox client token when VITE_PADDLE_ENV is unset", () => {
+    expect(PADDLE_CLIENT_ENV).toBe("sandbox");
+    expect(PADDLE_LIVEMODE).toBe(false);
+    expect(PADDLE_CLIENT_TOKEN).toBe(PADDLE_SANDBOX_CLIENT_TOKEN);
+    expect(PADDLE_CLIENT_TOKEN).toBe("test_d521f0a5f8d0fb520e4eab17465");
+    expect(PADDLE_CLIENT_TOKEN.startsWith("test_")).toBe(true);
+  });
+
+  it("fails closed to sandbox for unset, empty, or non-production env values and enables production only on explicit 'production'", () => {
+    for (const value of [
+      undefined,
+      null,
+      "",
+      "   ",
+      "sandbox",
+      "staging",
+      "live",
+      "true",
+      "prod",
+      1,
+      true,
+    ]) {
+      expect(resolvePaddleClientEnvironment(value)).toBe("sandbox");
+    }
+
+    expect(resolvePaddleClientEnvironment("production")).toBe("production");
+    expect(resolvePaddleClientEnvironment("  PRODUCTION \n")).toBe("production");
   });
 
   it("enforces that the active token prefix matches the active environment", () => {
@@ -58,6 +80,12 @@ describe("Paddle client single-switch configuration (P3-WP05 Step 6 / Go-Live Fl
       environment: "production",
       livemode: true,
       token: "live_public_token_example_123",
+    });
+
+    expect(resolvePaddleClientConfig("production")).toEqual({
+      environment: "production",
+      livemode: true,
+      token: PADDLE_LIVE_CLIENT_TOKEN,
     });
   });
 });

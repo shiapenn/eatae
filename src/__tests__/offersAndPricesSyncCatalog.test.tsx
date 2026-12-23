@@ -196,7 +196,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     });
 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
-      body: { action: "list", provider: "paddle", livemode: true },
+      body: { action: "list", provider: "paddle", livemode: false },
     });
     expect(container.textContent).toContain("price_catalog_initial_999");
     expect(container.textContent).toContain("price_catalog_mp_599");
@@ -243,7 +243,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
       body: {
         provider: "paddle",
-        livemode: true,
+        livemode: false,
         entries: [
           {
             product_key: "menu_pass",
@@ -310,7 +310,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
       body: {
         provider: "paddle",
-        livemode: true,
+        livemode: false,
         entries: [
           {
             product_key: "subscription.home_chef",
@@ -327,19 +327,19 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     expect(container.textContent).toContain("price_test_new_1199");
     expect(container.textContent).toContain("$11.99 USD");
 
-    // 3. Switch Environment to Sandbox and register a Paddle Sandbox price (livemode: false)
+    // 3. Switch Environment to Live and register a Paddle Live price (livemode: true)
     const envSelect = container.querySelector(
       'select[aria-label="Catalog environment"]'
     ) as HTMLSelectElement | null;
     expect(envSelect).toBeTruthy();
 
     await act(async () => {
-      envSelect!.value = "sandbox";
+      envSelect!.value = "live";
       envSelect!.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
-      body: { action: "list", provider: "paddle", livemode: false },
+      body: { action: "list", provider: "paddle", livemode: true },
     });
 
     const guidedBtnLive = Array.from(container.querySelectorAll("button")).find((b) =>
@@ -375,7 +375,7 @@ describe("OffersAndPricesTab P3-WP02a2 sync-catalog list & neutral payload", () 
     expect(invokeMock).toHaveBeenCalledWith("sync-catalog", {
       body: {
         provider: "paddle",
-        livemode: false,
+        livemode: true,
         entries: [
           {
             product_key: "subscription.home_chef",

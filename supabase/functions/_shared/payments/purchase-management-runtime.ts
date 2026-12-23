@@ -5,15 +5,14 @@ import {
   PURCHASE_MANAGEMENT_VERSION,
   type ManagementDependencies,
 } from "./purchase-management.ts";
+import { resolveSupabaseEnv } from "./supabase-env.ts";
 
 export function createPurchaseManagementHandler(kind: "delete") {
   // Construct lazily so OPTIONS and malformed authentication survive missing service configuration.
   let deps: ManagementDependencies | null = null;
   const configure = () => {
     if (deps) return deps;
-    const url = Deno.env.get("SUPABASE_URL"),
-      anon = Deno.env.get("SUPABASE_ANON_KEY"),
-      service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const { url, publishableKey: anon, serviceKey: service } = resolveSupabaseEnv();
     if (!url || !anon || !service) throw new Error("server_configuration_unavailable");
     const client = createClient(url, service, {
       auth: { persistSession: false, autoRefreshToken: false },

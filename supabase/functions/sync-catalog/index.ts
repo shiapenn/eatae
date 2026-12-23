@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { createPaddleApiClient } from "../_shared/payments/paddle/client.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import {
   handleSyncCatalog,
   upsertCatalogEntriesWithSwap,
@@ -11,13 +12,15 @@ import {
   type SyncCatalogDeps,
 } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const {
+  url: supabaseUrl,
+  publishableKey: supabasePublishableKey,
+  serviceKey: supabaseServiceKey,
+} = resolveSupabaseEnv();
 const paddleApiKeySandbox = (Deno.env.get("PADDLE_API_KEY_SANDBOX") ?? "").trim();
 const paddleApiKeyLive = (Deno.env.get("PADDLE_API_KEY_LIVE") ?? "").trim();
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
