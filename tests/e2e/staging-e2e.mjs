@@ -17,7 +17,8 @@
  *
  * Security & Privacy:
  *   - Strictly refuses retired Lovable targets (`yityvtolpcpbmxqnddan`,
- *     `ibuildeatae.lovable.app`, `*.lovable.app`, `*.lovableproject.com`)
+ *     `ibuildeatae.lovable.app`, `lovable.app`, `*.lovable.app`,
+ *     `lovableproject.com`, `*.lovableproject.com`)
  *     and production `eatae.xyz` hosts.
  *   - Never makes live payment calls (R10 sandbox-only).
  *   - Redacts secrets, JWTs, emails, and signed URLs from all output and reports.
@@ -29,9 +30,15 @@ import { resolve } from "node:path";
 
 export const LEGACY_LOVABLE_PATTERNS = [
   { name: "legacy-project-ref", regex: /yityvtolpcpbmxqnddan/i },
-  { name: "legacy-lovable-host", regex: /[a-z0-9-]+\.lovable\.app/i },
+  {
+    name: "legacy-lovable-host",
+    regex: /(?:^|[^a-z0-9.-])(?:[a-z0-9-]+\.)*lovable\.app(?=$|[^a-z0-9-])/i,
+  },
   { name: "legacy-lovable-gateway", regex: /ai\.gateway\.lovable\.dev/i },
-  { name: "legacy-lovable-domain", regex: /[a-z0-9-]+\.lovableproject\.com/i },
+  {
+    name: "legacy-lovable-domain",
+    regex: /(?:^|[^a-z0-9.-])(?:[a-z0-9-]+\.)*lovableproject\.com(?=$|[^a-z0-9-])/i,
+  },
   { name: "legacy-lovable-cloud-broker", regex: /@lovable\.dev\/cloud-auth/i },
 ];
 
@@ -84,8 +91,8 @@ export function assertSafeStagingTarget(label, rawUrl) {
   }
   if (
     lower.includes("ibuildeatae.lovable.app") ||
-    lower.includes(".lovable.app") ||
-    lower.includes(".lovableproject.com")
+    /(?:^|[^a-z0-9.-])(?:[a-z0-9-]+\.)*lovable\.app(?=$|[^a-z0-9-])/i.test(lower) ||
+    /(?:^|[^a-z0-9.-])(?:[a-z0-9-]+\.)*lovableproject\.com(?=$|[^a-z0-9-])/i.test(lower)
   ) {
     throw new Error(`Refusing ${label}: contains retired Lovable domain.`);
   }
@@ -104,6 +111,14 @@ export function assertSafeStagingTarget(label, rawUrl) {
     throw new Error(`Invalid ${label}: credentials are not allowed in URL.`);
   }
   const normalizedHost = parsed.hostname.toLowerCase().replace(/\.+$/, "");
+  if (
+    normalizedHost === "lovable.app" ||
+    normalizedHost.endsWith(".lovable.app") ||
+    normalizedHost === "lovableproject.com" ||
+    normalizedHost.endsWith(".lovableproject.com")
+  ) {
+    throw new Error(`Refusing ${label}: contains retired Lovable domain.`);
+  }
   if (PRODUCTION_HOSTS.has(normalizedHost)) {
     throw new Error(`Refusing ${label}: production host ${parsed.hostname} is not allowed for staging E2E.`);
   }
@@ -223,7 +238,7 @@ export function buildRiskStatusSummary(checks) {
     { risk: "R7", item: "Owner checks on delete-menu-permanently", status: "EDGE_PROBE", evidence: "Owner-denial covered by WP4 Deno negative tests; verify-staging-edge.sh verifies unauthenticated/publishable-key 401 on live staging" },
     { risk: "R8", item: "New publishable key via apikey; Bearer sb_publishable_* rejected", ...statusOf(["edge-auth-negative", "postgrest-r9-app-settings"], "Not run") },
     { risk: "R9", item: "Explicit Data API grants (app_settings public only)", ...statusOf(["postgrest-r9-app-settings"], "Not run") },
-    { risk: "R10", item: "Sandbox-only catalog & payments on staging", ...statusOf(["postgrest-r10-catalog", "payment-webhook-bad-sig"], "Not run") },
+    { risk: "R10", item: "Sandbox-only catalog & payments on staging", ...statusOf(["postgrest-r10-catalog", "payment-webhook-bad-sig", "sandbox-create-checkout"], "Not run") },
     { risk: "R11", item: "Direct Gemini model generation telemetry", ...statusOf(["gemini-generate-menu"], "Requires authenticated run") },
     { risk: "R12", item: "Code-derived secrets & zero Lovable runtime URLs", ...statusOf(["frontend-no-lovable"], "Not run") },
     { risk: "R13", item: "CORS refuses Lovable origins & allows staging origin", ...statusOf(["edge-cors-r13"], "Not run") },
@@ -1132,11 +1147,14 @@ export async function runStagingE2E(options) {
               );
             }
           }
-        } else if (checkoutRes.status === 403 || checkoutRes.status === 400 || checkoutRes.status === 409) {
+        } else if (
+          checkoutRes.status === 409 &&
+          checkoutParsed.data?.code === "already_subscribed"
+        ) {
           record(
             "sandbox-create-checkout",
             "SKIP",
-            `Checkout returned HTTP ${checkoutRes.status} (code=${checkoutParsed.data?.code ?? "not_allowlisted"}; add test user UUID to PAYMENT_SANDBOX_USER_IDS for full sandbox checkout)`
+            "Checkout returned HTTP 409 (code=already_subscribed); test account already has an active subscription from a prior run"
           );
         } else {
           record(

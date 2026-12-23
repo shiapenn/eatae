@@ -67,7 +67,7 @@ refuse_legacy_targets() {
     *"${LEGACY_LOVABLE_HOST}"*)
       die "Refusing ${label}: contains retired Lovable host (${LEGACY_LOVABLE_HOST})."
       ;;
-    *".lovable.app"*|*".lovableproject.com"*)
+    *"lovable.app"*|*"lovableproject.com"*)
       die "Refusing ${label}: contains retired Lovable domain."
       ;;
   esac
@@ -83,10 +83,11 @@ require_non_empty() {
 
 require_safe_project_ref() {
   local ref="${1:-}"
+  local nl=$'\n'
   require_non_empty "--project-ref (or SUPABASE_PROJECT_REF)" "$ref"
   refuse_legacy_targets "project ref" "$ref"
 
-  if ! printf '%s' "$ref" | grep -Eq '^[a-z0-9]{10,32}$'; then
+  if [[ "$ref" == *"$nl"* ]] || [[ ! "$ref" =~ ^[a-z0-9]{10,32}$ ]]; then
     die "Invalid Supabase project ref '${ref}' (expected 10-32 lowercase alphanumeric characters)."
   fi
 }
@@ -94,12 +95,13 @@ require_safe_project_ref() {
 require_safe_https_origin() {
   local label="$1"
   local raw="${2:-}"
+  local nl=$'\n'
   require_non_empty "$label" "$raw"
   refuse_legacy_targets "$label" "$raw"
 
   # Strip single trailing slash for normalization checks.
   local normalized="${raw%/}"
-  if ! printf '%s' "$normalized" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?$'; then
+  if [[ "$raw" == *"$nl"* ]] || [[ ! "$normalized" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
     die "Invalid ${label} '${raw}': must be a clean https://<host> origin with no path, query, fragment, or credentials."
   fi
 }
@@ -131,12 +133,13 @@ refuse_production_origin_on_staging() {
 
 require_safe_supabase_url() {
   local url="${1:-}"
+  local nl=$'\n'
   require_non_empty "--supabase-url (or SUPABASE_URL)" "$url"
   refuse_legacy_targets "SUPABASE_URL" "$url"
 
   local normalized="${url%/}"
   normalized="${normalized%/functions/v1}"
-  if ! printf '%s' "$normalized" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?$'; then
+  if [[ "$url" == *"$nl"* ]] || [[ ! "$normalized" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
     die "Invalid SUPABASE_URL '${url}': expected https://<project-ref>.supabase.co"
   fi
 }

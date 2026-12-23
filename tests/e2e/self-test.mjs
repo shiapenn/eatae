@@ -588,6 +588,7 @@ await test("runStagingE2E full authenticated mock-HTTP flow passes and redacts s
   assert.equal(result.report.buildMeta, "wp7-mock-build");
   assert.equal(result.report.geminiMetrics.dishCount, 3);
   assert.equal(result.report.geminiMetrics.model, "gemini-3.5-flash-lite");
+  assert.equal(result.report.risks.find((r) => r.risk === "R10")?.status, "PASS");
 
   // Strict privacy & redaction check on both JSON and Markdown reports
   for (const forbidden of [PUB_KEY, EMAIL, PASS, JWT, SECRET_DISH, "SignedDownloadTokenXYZ"]) {
@@ -689,6 +690,7 @@ await test("runStagingE2E handles unauthenticated mode cleanly (skips auth-only 
   assert.equal(result.report.summary.failed, 0, JSON.stringify(result.report.checks, null, 2));
   assert.equal(result.report.targets.authenticated, false);
   assert.equal(result.report.summary.skipped, 7);
+  assert.notEqual(result.report.risks.find((r) => r.risk === "R10")?.status, "FAIL");
 });
 
 await test("runStagingE2E fails R1 share-unshare-lifecycle if shared-menu still returns 200 after unshare", async () => {
@@ -735,16 +737,24 @@ await test("runStagingE2E fails R1 share-unshare-lifecycle if shared-menu still 
   assert.equal(byId.get("pdf-export-bytes")?.status, "SKIP");
 });
 
-await test("runStagingE2E fails sandbox-create-checkout loudly when persisted payments row has livemode=true (R10)", async () => {
+await test("runStagingE2E fails sandbox-create-checkout and R10 loudly when persisted payments row has livemode=true", async () => {
   const FRONTEND = "https://eatae-web-staging.info-shiapenn.workers.dev";
   const SUPABASE = "https://vpqgwqbkdxaqtqpewcvf.supabase.co";
   const PAYMENT_ID = "33333333-4444-4555-8666-777777777777";
   const JWT = "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1c2VyLTIifQ.mockSigLiveCheck999";
 
-  const mockFetch = async (url) => {
+  const mockFetch = async (url, init = {}) => {
     const u = new URL(url);
     if (u.origin === FRONTEND) return new Response("<html></html>", { status: 200 });
     if (u.pathname === "/auth/v1/token") return Response.json({ access_token: JWT });
+    // Ensure the other R10 checks PASS so R10=FAIL is strictly proven to come from sandbox-create-checkout
+    if (u.pathname === "/rest/v1/rpc/get_public_catalog") {
+      const body = JSON.parse(init.body || "{}");
+      return Response.json(body.p_livemode ? [] : [{}, {}, {}, {}, {}]);
+    }
+    if (u.pathname === "/functions/v1/payment-webhook/paddle-sandbox") {
+      return Response.json({ error: "invalid_signature" }, { status: 400 });
+    }
     if (u.pathname === "/functions/v1/create-checkout") {
       // Real response omits `livemode`; R10 bug is only visible in persisted `payments` row!
       return Response.json({
@@ -773,8 +783,142 @@ await test("runStagingE2E fails sandbox-create-checkout loudly when persisted pa
   });
 
   const byId = new Map(result.report.checks.map((c) => [c.id, c]));
+  assert.equal(byId.get("postgrest-r10-catalog")?.status, "PASS");
+  assert.equal(byId.get("payment-webhook-bad-sig")?.status, "PASS");
   assert.equal(byId.get("sandbox-create-checkout")?.status, "FAIL");
   assert.match(byId.get("sandbox-create-checkout")?.detail ?? "", /R10 VIOLATION.*livemode=true/);
+  const r10 = result.report.risks.find((r) => r.risk === "R10");
+  assert.equal(r10?.status, "FAIL");
+  assert.match(r10?.evidence ?? "", /sandbox-create-checkout/);
+});
+
+await test("runStagingE2E fails sandbox-create-checkout on HTTP 400/403 (never SKIP) and only skips on 409 already_subscribed", async () => {
+  const FRONTEND = "https://eatae-web-staging.info-shiapenn.workers.dev";
+  const SUPABASE = "https://vpqgwqbkdxaqtqpewcvf.supabase.co";
+  const JWT = "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1c2VyLTMifQ.mockSigStatusCheck999";
+
+  const makeMock = (checkoutStatus, checkoutBody) => async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.origin === FRONTEND) return new Response("<html></html>", { status: 200 });
+    if (u.pathname === "/auth/v1/token") return Response.json({ access_token: JWT });
+    if (u.pathname === "/rest/v1/rpc/get_public_catalog") {
+      const body = JSON.parse(init.body || "{}");
+      return Response.json(body.p_livemode ? [] : [{}, {}, {}, {}, {}]);
+    }
+    if (u.pathname === "/functions/v1/payment-webhook/paddle-sandbox") {
+      return Response.json({ error: "invalid_signature" }, { status: 400 });
+    }
+    if (u.pathname === "/functions/v1/create-checkout") {
+      return Response.json(checkoutBody, { status: checkoutStatus });
+    }
+    return Response.json({}, { status: 404 });
+  };
+
+  // HTTP 400 invalid_checkout_kind -> FAIL (not SKIP)
+  const res400 = await runStagingE2E({
+    frontendUrl: FRONTEND,
+    supabaseUrl: SUPABASE,
+    publishableKey: "sb_publishable_mockKey123456",
+    testEmail: "tester@example.com",
+    testPassword: "Password123!",
+    fetchImpl: makeMock(400, { code: "invalid_checkout_kind" }),
+  });
+  const check400 = res400.report.checks.find((c) => c.id === "sandbox-create-checkout");
+  assert.equal(check400?.status, "FAIL");
+  assert.match(check400?.detail ?? "", /HTTP 400.*invalid_checkout_kind/);
+  assert.ok(!(check400?.detail ?? "").includes("PAYMENT_SANDBOX_USER_IDS"));
+  assert.equal(res400.report.risks.find((r) => r.risk === "R10")?.status, "FAIL");
+
+  // HTTP 403 -> FAIL (not SKIP)
+  const res403 = await runStagingE2E({
+    frontendUrl: FRONTEND,
+    supabaseUrl: SUPABASE,
+    publishableKey: "sb_publishable_mockKey123456",
+    testEmail: "tester@example.com",
+    testPassword: "Password123!",
+    fetchImpl: makeMock(403, { code: "forbidden" }),
+  });
+  const check403 = res403.report.checks.find((c) => c.id === "sandbox-create-checkout");
+  assert.equal(check403?.status, "FAIL");
+  assert.match(check403?.detail ?? "", /HTTP 403.*forbidden/);
+  assert.ok(!(check403?.detail ?? "").includes("PAYMENT_SANDBOX_USER_IDS"));
+  assert.equal(res403.report.risks.find((r) => r.risk === "R10")?.status, "FAIL");
+
+  // HTTP 409 already_subscribed -> legitimate repeat-run SKIP (R10 must not FAIL)
+  const res409 = await runStagingE2E({
+    frontendUrl: FRONTEND,
+    supabaseUrl: SUPABASE,
+    publishableKey: "sb_publishable_mockKey123456",
+    testEmail: "tester@example.com",
+    testPassword: "Password123!",
+    fetchImpl: makeMock(409, { code: "already_subscribed" }),
+  });
+  const check409 = res409.report.checks.find((c) => c.id === "sandbox-create-checkout");
+  assert.equal(check409?.status, "SKIP");
+  assert.match(check409?.detail ?? "", /already_subscribed/);
+  assert.notEqual(res409.report.risks.find((r) => r.risk === "R10")?.status, "FAIL");
+});
+
+await test("deploy scripts and staging-e2e reject newline-injected --project-ref and bare lovable.app / lovableproject.com", () => {
+  const injectedRef = "vpqgwqbkdxaqtqpewcvf\nevil";
+  for (const script of ["deploy-db.sh", "deploy-functions.sh"]) {
+    const res = runBash([
+      resolve(DEPLOY_DIR, script),
+      "--project-ref",
+      injectedRef,
+      "--dry-run",
+    ]);
+    assert.notEqual(res.status, 0, `${script} must reject newline-injected --project-ref`);
+    assert.match(res.stderr.toLowerCase(), /invalid supabase project ref/);
+  }
+
+  for (const bareUrl of [
+    "https://lovable.app",
+    "https://LOVABLE.APP",
+    "https://lovableproject.com",
+    "https://LOVABLEPROJECT.COM",
+  ]) {
+    const dbRes = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      "vpqgwqbkdxaqtqpewcvf",
+      "--env",
+      "staging",
+      "--public-base-url",
+      bareUrl,
+      "--dry-run",
+    ]);
+    assert.notEqual(dbRes.status, 0, `deploy-db.sh must reject ${bareUrl}`);
+    assert.match(dbRes.stderr.toLowerCase(), /refusing|lovable/);
+
+    const edgeRes = runBash([
+      resolve(DEPLOY_DIR, "verify-staging-edge.sh"),
+      "--project-ref",
+      "vpqgwqbkdxaqtqpewcvf",
+      "--publishable-key",
+      "sb_publishable_dummy_key",
+      "--allowed-origin",
+      bareUrl,
+    ]);
+    assert.notEqual(edgeRes.status, 0, `verify-staging-edge.sh must reject ${bareUrl}`);
+    assert.match(edgeRes.stderr.toLowerCase(), /refusing|lovable/);
+
+    assert.throws(
+      () => assertSafeStagingTarget("STAGING_FRONTEND_URL", bareUrl),
+      /retired Lovable domain/i,
+      `assertSafeStagingTarget must reject ${bareUrl}`
+    );
+    assert.ok(
+      scanForLovableArtifacts(`Visit ${bareUrl} now`).length > 0,
+      `scanForLovableArtifacts must detect ${bareUrl}`
+    );
+  }
+
+  const deployDbText = readFileSync(resolve(DEPLOY_DIR, "deploy-db.sh"), "utf8");
+  assert.ok(
+    deployDbText.includes("'%lovableproject.com%'"),
+    "deploy-db.sh SQL post-check must reject lovableproject.com alongside lovable.app"
+  );
 });
 
 console.log(`\n=== Self-Test Summary: ${passed} passed, ${failed} failed ===`);

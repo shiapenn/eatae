@@ -197,7 +197,9 @@ BEGIN
     RAISE EXCEPTION 'Missing app_settings row for sharing.public_base_url';
   END IF;
 
-  IF lower(v_actual) LIKE '%yityvtolpcpbmxqnddan%' OR lower(v_actual) LIKE '%lovable.app%' THEN
+  IF lower(v_actual) LIKE '%yityvtolpcpbmxqnddan%'
+     OR lower(v_actual) LIKE '%lovable.app%'
+     OR lower(v_actual) LIKE '%lovableproject.com%' THEN
     RAISE EXCEPTION 'Refusing legacy Lovable value in sharing.public_base_url: %', v_actual;
   END IF;
 
