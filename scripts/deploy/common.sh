@@ -147,6 +147,11 @@ require_safe_supabase_url() {
 require_safe_db_url() {
   local db_url="${1:-}"
   require_non_empty "--db-url (or DATABASE_URL)" "$db_url"
+  case "$db_url" in
+    *$'\n'*|*$'\r'*|*$'\t'*)
+      die "Invalid DATABASE_URL: control characters (newline, carriage return, tab) are not allowed."
+      ;;
+  esac
   refuse_legacy_targets "DATABASE_URL" "$db_url"
 
   case "$db_url" in

@@ -921,5 +921,37 @@ await test("deploy scripts and staging-e2e reject newline-injected --project-ref
   );
 });
 
+await test("assertSafeStagingTarget and require_safe_db_url reject WHATWG-stripped ASCII control chars (\\t, \\n, \\r)", () => {
+  for (const smuggledUrl of [
+    "https://yityvtolpcpbmxqnd\tdan.supabase.co",
+    "https://yityvtolpcpbmxqnd\ndan.supabase.co",
+    "https://yityvtolpcpbmxqnd\rdan.supabase.co",
+  ]) {
+    assert.throws(
+      () => assertSafeStagingTarget("STAGING_SUPABASE_URL", smuggledUrl),
+      /control characters/i,
+      `assertSafeStagingTarget must reject control-char-smuggled URL: ${JSON.stringify(smuggledUrl)}`
+    );
+  }
+
+  for (const smuggledDbUrl of [
+    "postgresql://postgres:pw@db.yityvtolpcpbmxqnd\ndan.supabase.co:5432/postgres",
+    "postgresql://postgres:pw@db.yityvtolpcpbmxqnd\rdan.supabase.co:5432/postgres",
+    "postgresql://postgres:pw@db.yityvtolpcpbmxqnd\tdan.supabase.co:5432/postgres",
+  ]) {
+    const res = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      "vpqgwqbkdxaqtqpewcvf",
+      "--db-url",
+      smuggledDbUrl,
+      "--dry-run",
+    ]);
+    assert.notEqual(res.status, 0, `deploy-db.sh must reject smuggled --db-url: ${JSON.stringify(smuggledDbUrl)}`);
+    assert.match(res.stderr.toLowerCase(), /control characters/);
+    assert.ok(!res.stderr.includes("postgres:pw"), "Error must not echo DB credentials");
+  }
+});
+
 console.log(`\n=== Self-Test Summary: ${passed} passed, ${failed} failed ===`);
 process.exit(failed === 0 ? 0 : 1);

@@ -27,6 +27,7 @@
 
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const LEGACY_LOVABLE_PATTERNS = [
   { name: "legacy-project-ref", regex: /yityvtolpcpbmxqnddan/i },
@@ -79,9 +80,20 @@ const APPROX_INPUT_TOKENS_DEFAULT = 1800;
 const APPROX_USD_PER_1M_INPUT_TOKENS = 0.1;
 const APPROX_USD_PER_1M_OUTPUT_TOKENS = 0.4;
 
+function hasAsciiControlChar(str) {
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function assertSafeStagingTarget(label, rawUrl) {
   if (typeof rawUrl !== "string" || !rawUrl.trim()) {
     throw new Error(`${label} is required and cannot be empty.`);
+  }
+  if (hasAsciiControlChar(rawUrl)) {
+    throw new Error(`Invalid ${label}: ASCII control characters are not allowed in URL.`);
   }
   const trimmed = rawUrl.trim().replace(/\/+$/, "");
   const lower = trimmed.toLowerCase();
@@ -111,6 +123,9 @@ export function assertSafeStagingTarget(label, rawUrl) {
     throw new Error(`Invalid ${label}: credentials are not allowed in URL.`);
   }
   const normalizedHost = parsed.hostname.toLowerCase().replace(/\.+$/, "");
+  if (normalizedHost.includes("yityvtolpcpbmxqnddan")) {
+    throw new Error(`Refusing ${label}: contains retired Lovable project ref yityvtolpcpbmxqnddan.`);
+  }
   if (
     normalizedHost === "lovable.app" ||
     normalizedHost.endsWith(".lovable.app") ||
@@ -1200,7 +1215,7 @@ export async function runStagingE2E(options) {
 const isMain =
   typeof process !== "undefined" &&
   process.argv[1] &&
-  resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+  resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
   runStagingE2E({
