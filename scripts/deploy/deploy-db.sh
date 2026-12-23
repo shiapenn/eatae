@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+# Deploy Eatae database migrations (and optional staging sandbox seed + public_base_url)
+# to a target Supabase project.
+#
+# Usage:
+#   ./scripts/deploy/deploy-db.sh \
+#     --project-ref <supabase-ref> \
+#     [--env staging|production] \
+#     [--db-url <postgres-url>] \
+#     [--apply-seed] \
+#     [--public-base-url https://eatae-web-staging.info-shiapenn.workers.dev] \
+#     [--dry-run]
+#
+# Safety:
+#   - Refuses retired Lovable ref `yityvtolpcpbmxqnddan` and `ibuildeatae.lovable.app`.
+#   - Refuses `--apply-seed` on non-staging environments (R10).
+#   - Refuses production `eatae.xyz` values for `--public-base-url` on staging.
+#   - Never prints database passwords or secret tokens.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/deploy/common.sh
+source "${SCRIPT_DIR}/common.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: deploy-db.sh --project-ref <ref> [options]
+
+Options:
+  --project-ref <ref>        Target Supabase project ref (or SUPABASE_PROJECT_REF)
+  --env <staging|production> Target environment (default: staging)
+  --db-url <url>             Target Postgres connection URL (or DATABASE_URL);
+                             required when --apply-seed or --public-base-url is used
+  --apply-seed               Apply sandbox seed (supabase/seed.sql via scripts/db/load-config.sh);
+                             ONLY permitted when --env staging (R10)
+  --public-base-url <origin> Update app_settings['sharing.public_base_url'] to this HTTPS origin;
+                             refuses production eatae.xyz origins on staging
+  --dry-run                  Print planned actions without connecting or modifying anything
+  -h, --help                 Show this help message
+EOF
+}
+
+PROJECT_REF="${SUPABASE_PROJECT_REF:-}"
+TARGET_ENV="staging"
+DB_URL="${DATABASE_URL:-}"
+APPLY_SEED="0"
+PUBLIC_BASE_URL=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --project-ref)
+      [ "$#" -ge 2 ] || die "--project-ref requires a value"
+      PROJECT_REF="$2"
+      shift 2
+      ;;
+    --env)
+      [ "$#" -ge 2 ] || die "--env requires a value"
+      TARGET_ENV="$2"
+      shift 2
+      ;;
+    --db-url)
+      [ "$#" -ge 2 ] || die "--db-url requires a value"
+      DB_URL="$2"
+      shift 2
+      ;;
+    --apply-seed)
+      APPLY_SEED="1"
+      shift
+      ;;
+    --public-base-url)
+      [ "$#" -ge 2 ] || die "--public-base-url requires a value"
+      PUBLIC_BASE_URL="$2"
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN="1"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      die "Unknown argument: $1 (use --help for usage)"
+      ;;
+  esac
+done
+
+case "$TARGET_ENV" in
+  staging|production) ;;
+  *)
+    die "Invalid --env '${TARGET_ENV}': expected 'staging' or 'production'."
+    ;;
+esac
+
+require_safe_project_ref "$PROJECT_REF"
+
+if [ "$APPLY_SEED" = "1" ] && [ "$TARGET_ENV" != "staging" ]; then
+  die "Refusing --apply-seed when --env ${TARGET_ENV}: sandbox seed (R10) is staging-only."
+fi
+
+if [ -n "$PUBLIC_BASE_URL" ]; then
+  require_safe_https_origin "--public-base-url" "$PUBLIC_BASE_URL"
+  PUBLIC_BASE_URL="${PUBLIC_BASE_URL%/}"
+  refuse_production_origin_on_staging "$TARGET_ENV" "--public-base-url" "$PUBLIC_BASE_URL"
+fi
+
+if [ -n "$DB_URL" ]; then
+  require_safe_db_url "$DB_URL"
+elif [ "$DRY_RUN" != "1" ] && { [ "$APPLY_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; }; then
+  die "--db-url (or DATABASE_URL) is required when using --apply-seed or --public-base-url."
+fi
+
+REPO_ROOT="$(deploy_repo_root)"
+cd "$REPO_ROOT"
+
+MIGRATIONS_DIR="${REPO_ROOT}/supabase/migrations"
+[ -d "$MIGRATIONS_DIR" ] || die "Missing migrations directory: ${MIGRATIONS_DIR}"
+
+MIGRATION_COUNT="$(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+if [ "$MIGRATION_COUNT" -lt 1 ]; then
+  die "No SQL migration files found under ${MIGRATIONS_DIR}"
+fi
+
+require_command supabase
+if [ "$APPLY_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; then
+  require_command psql
+fi
+
+log_info "Target project ref: ${PROJECT_REF} (env=${TARGET_ENV}, migrations=${MIGRATION_COUNT}, dry_run=${DRY_RUN})"
+
+# Step 1: Link project ref and push supabase/migrations/
+if [ -n "$DB_URL" ]; then
+  REDACTED_DB_URL="$(redact_url_credentials "$DB_URL")"
+  log_info "Pushing migrations to ${PROJECT_REF} via explicit DB URL (${REDACTED_DB_URL})"
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '[dry-run] supabase link --project-ref %q\n' "$PROJECT_REF"
+    printf '[dry-run] supabase db push --db-url %q\n' "$REDACTED_DB_URL"
+  else
+    supabase link --project-ref "$PROJECT_REF"
+    supabase db push --db-url "$DB_URL"
+  fi
+else
+  log_info "Linking project ${PROJECT_REF} and pushing supabase/migrations/"
+  run_cmd supabase link --project-ref "$PROJECT_REF"
+  run_cmd supabase db push
+fi
+
+# Step 2: Optional staging sandbox seed via scripts/db/load-config.sh (R10)
+if [ "$APPLY_SEED" = "1" ]; then
+  SEED_SCRIPT="${REPO_ROOT}/scripts/db/load-config.sh"
+  SEED_FILE="${REPO_ROOT}/supabase/seed.sql"
+  [ -x "$SEED_SCRIPT" ] || [ -f "$SEED_SCRIPT" ] || die "Missing config loader: ${SEED_SCRIPT}"
+  [ -f "$SEED_FILE" ] || die "Missing seed file: ${SEED_FILE}"
+
+  log_info "Applying staging sandbox configuration seed (scripts/db/load-config.sh)"
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '[dry-run] DATABASE_URL=<redacted> bash scripts/db/load-config.sh supabase/seed.sql\n'
+  else
+    DATABASE_URL="$DB_URL" bash "$SEED_SCRIPT" "$SEED_FILE"
+  fi
+fi
+
+# Step 3: Optional app_settings['sharing.public_base_url'] update
+# Note: validate_setting_mutation trigger requires NEW.version = OLD.version + 1 on UPDATE.
+if [ -n "$PUBLIC_BASE_URL" ]; then
+  log_info "Updating app_settings['sharing.public_base_url'] -> ${PUBLIC_BASE_URL}"
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '[dry-run] psql <redacted-db-url> -v ON_ERROR_STOP=1 -v public_base_url=%q <<SQL\n' "$PUBLIC_BASE_URL"
+    cat <<'SQL'
+  UPDATE public.app_settings
+     SET value = to_jsonb(:'public_base_url'::text),
+         version = version + 1,
+         updated_at = now()
+   WHERE key = 'sharing.public_base_url'
+     AND value IS DISTINCT FROM to_jsonb(:'public_base_url'::text);
+SQL
+  else
+    psql "$DB_URL" -v ON_ERROR_STOP=1 -X -v public_base_url="$PUBLIC_BASE_URL" <<'SQL'
+BEGIN;
+
+UPDATE public.app_settings
+   SET value = to_jsonb(:'public_base_url'::text),
+       version = version + 1,
+       updated_at = now()
+ WHERE key = 'sharing.public_base_url'
+   AND value IS DISTINCT FROM to_jsonb(:'public_base_url'::text);
+
+DO $$
+DECLARE
+  v_actual text;
+BEGIN
+  SELECT value #>> '{}' INTO v_actual
+    FROM public.app_settings
+   WHERE key = 'sharing.public_base_url';
+
+  IF v_actual IS NULL THEN
+    RAISE EXCEPTION 'Missing app_settings row for sharing.public_base_url';
+  END IF;
+
+  IF lower(v_actual) LIKE '%yityvtolpcpbmxqnddan%' OR lower(v_actual) LIKE '%lovable.app%' THEN
+    RAISE EXCEPTION 'Refusing legacy Lovable value in sharing.public_base_url: %', v_actual;
+  END IF;
+
+  RAISE NOTICE 'Verified sharing.public_base_url = %', v_actual;
+END $$;
+
+COMMIT;
+SQL
+  fi
+fi
+
+log_info "Database deploy steps complete for ${PROJECT_REF} (dry_run=${DRY_RUN})."
