@@ -10,10 +10,10 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
 export async function verifySafeguards() {
-  const injected = process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON;
+  const injected = process.env.EATAE_BROWSER_SUPABASE_SESSION_JSON;
   const auth = injected
     ? JSON.parse(injected)
-    : JSON.parse(readFileSync(`${process.env.HOME}/.cache/lovable-auth/session.json`, "utf8"))
+    : JSON.parse(readFileSync(`${process.env.HOME}/.cache/eatae-auth/session.json`, "utf8"))
         .session;
   const url = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
