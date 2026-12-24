@@ -1,5 +1,9 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { authorizeServiceRequest, resolveSupabaseEnv } from "../supabase-env.ts";
+import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  authorizeServiceRequest,
+  parsePaymentLivemode,
+  resolveSupabaseEnv,
+} from "../supabase-env.ts";
 
 Deno.test(
   "resolveSupabaseEnv prefers SUPABASE_SECRET_KEY and SUPABASE_PUBLISHABLE_KEY over legacy keys",
@@ -192,5 +196,44 @@ Deno.test(
       ),
       false
     );
+  }
+);
+
+Deno.test('parsePaymentLivemode accepts only trimmed case-insensitive "true" and "false"', () => {
+  assertEquals(parsePaymentLivemode("true"), true);
+  assertEquals(parsePaymentLivemode(" TRUE "), true);
+  assertEquals(parsePaymentLivemode("\tTrUe\n"), true);
+
+  assertEquals(parsePaymentLivemode("false"), false);
+  assertEquals(parsePaymentLivemode(" False "), false);
+  assertEquals(parsePaymentLivemode("\nFALSE\t"), false);
+});
+
+Deno.test(
+  "parsePaymentLivemode throws an explicit error for any invalid or missing value (no silent sandbox fallback)",
+  () => {
+    const invalidInputs: Array<string | undefined | null> = [
+      "live",
+      "LIVE",
+      "sandbox",
+      "production",
+      "1",
+      "0",
+      "yes",
+      "no",
+      "truee",
+      "",
+      "   ",
+      undefined,
+      null,
+    ];
+
+    for (const value of invalidInputs) {
+      assertThrows(
+        () => parsePaymentLivemode(value),
+        Error,
+        'Invalid PAYMENT_LIVEMODE: expected strictly "true" or "false"'
+      );
+    }
   }
 );

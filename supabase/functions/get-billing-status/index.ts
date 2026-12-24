@@ -3,7 +3,7 @@ import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { buildVisibleScheduledChangesOrFilter } from "../_shared/payments/scheduled-changes-query.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
-import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
+import { parsePaymentLivemode, resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import {
   handleGetBillingStatus,
   parseScheduledChangeFromStripeSub,
@@ -17,7 +17,7 @@ const {
   publishableKey: supabasePublishableKey,
   serviceKey: supabaseServiceKey,
 } = resolveSupabaseEnv();
-const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+const livemode = parsePaymentLivemode(Deno.env.get("PAYMENT_LIVEMODE"));
 const stripeSecretKey = livemode
   ? (Deno.env.get("STRIPE_SECRET_KEY_LIVE") ?? "")
   : (Deno.env.get("STRIPE_SECRET_KEY_SANDBOX") ?? "");

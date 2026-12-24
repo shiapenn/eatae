@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
+import * as constantTimeModule from "../../supabase/functions/_shared/constant-time";
 import * as failureModule from "../../supabase/functions/_shared/failure";
 import { billingClientIp } from "../../supabase/functions/_shared/payments/billing-ip";
 import * as paymentErrors from "../../supabase/functions/_shared/payments/core/errors";
@@ -140,12 +141,30 @@ function setup(name: string, fail = false, limiterFailure = false) {
     crypto,
     console: logs,
     Deno: {
-      env: { get: () => "synthetic-config" },
+      env: { get: (key: string) => (key === "PAYMENT_LIVEMODE" ? "false" : "synthetic-config") },
       serve: (fn: Handler) => {
         handler = fn;
       },
     },
     require: (id: string) => {
+      if (id.includes("supabase-env")) {
+        const envMod = { exports: {} as Record<string, unknown> };
+        const envCompiled = ts.transpileModule(
+          readFileSync("supabase/functions/_shared/payments/supabase-env.ts", "utf8"),
+          { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+        ).outputText;
+        runInNewContext(envCompiled, {
+          exports: envMod.exports,
+          module: envMod,
+          Error,
+          crypto,
+          require: (eid: string) => {
+            if (eid.includes("constant-time")) return constantTimeModule;
+            return {};
+          },
+        });
+        return envMod.exports;
+      }
       if (id.includes("http/server"))
         return {
           serve: (fn: Handler) => {

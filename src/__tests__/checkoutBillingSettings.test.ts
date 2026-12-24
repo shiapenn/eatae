@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import * as billingRequest from "../../supabase/functions/_shared/payments/billing-request";
 import { billingClientIp } from "../../supabase/functions/_shared/payments/billing-ip";
 import * as paymentErrors from "../../supabase/functions/_shared/payments/core/errors";
+import * as constantTimeModule from "../../supabase/functions/_shared/constant-time";
 import * as failureModule from "../../supabase/functions/_shared/failure";
 
 const OWNER_ID = "11111111-1111-4111-8111-111111111111";
@@ -110,6 +111,14 @@ function setup(missing = false) {
     throw new Error(`Unexpected handler import ${id}`);
   });
 
+  const supabaseEnvExports = transpile(
+    "supabase/functions/_shared/payments/supabase-env.ts",
+    (id) => {
+      if (id.includes("constant-time")) return constantTimeModule;
+      throw new Error(`Unexpected supabase-env import ${id}`);
+    }
+  );
+
   const indexSource = readFileSync("supabase/functions/create-checkout/index.ts", "utf8");
   const indexCompiled = ts.transpileModule(indexSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -124,13 +133,14 @@ function setup(missing = false) {
     crypto,
     console: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
     Deno: {
-      env: { get: () => "synthetic-config" },
+      env: { get: (key: string) => (key === "PAYMENT_LIVEMODE" ? "false" : "synthetic-config") },
       serve: (fn: typeof handler) => {
         handler = fn;
       },
     },
     require: (id: string) => {
       if (id.includes("supabase-js")) return { createClient: () => db };
+      if (id.includes("supabase-env")) return supabaseEnvExports;
       if (id.includes("billing-request")) return billingRequest;
       if (id.includes("_shared/cors")) return { buildCorsHeaders: () => ({}) };
       if (id.includes("_shared/failure"))
