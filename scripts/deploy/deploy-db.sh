@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy Eatae database migrations (and optional staging sandbox seed + public_base_url)
-# to a target Supabase project.
+# Deploy Eatae database migrations (and optional staging sandbox seed,
+# production live seed, or public_base_url) to a target Supabase project.
 #
 # Usage:
 #   ./scripts/deploy/deploy-db.sh \
@@ -8,12 +8,15 @@
 #     [--env staging|production] \
 #     [--db-url <postgres-url>] \
 #     [--apply-seed] \
+#     [--apply-production-seed] \
 #     [--public-base-url https://eatae-web-staging.info-shiapenn.workers.dev] \
 #     [--dry-run]
 #
 # Safety:
 #   - Refuses retired Lovable ref `yityvtolpcpbmxqnddan` and `ibuildeatae.lovable.app`.
 #   - Refuses `--apply-seed` on non-staging environments (R10).
+#   - Refuses `--apply-production-seed` unless `--env production` (B1), and
+#     refuses combining `--apply-seed` with `--apply-production-seed`.
 #   - Refuses production `eatae.xyz` values for `--public-base-url` on staging.
 #   - Never prints database passwords or secret tokens.
 
@@ -31,9 +34,13 @@ Options:
   --project-ref <ref>        Target Supabase project ref (or SUPABASE_PROJECT_REF)
   --env <staging|production> Target environment (default: staging)
   --db-url <url>             Target Postgres connection URL (or DATABASE_URL);
-                             required when --apply-seed or --public-base-url is used
+                             required when --apply-seed, --apply-production-seed,
+                             or --public-base-url is used
   --apply-seed               Apply sandbox seed (supabase/seed.sql via scripts/db/load-config.sh);
                              ONLY permitted when --env staging (R10)
+  --apply-production-seed    Apply live production seed (supabase/seed.production.sql via
+                             scripts/db/load-production-config.sh --confirm-production);
+                             ONLY permitted when --env production (B1); cannot combine with --apply-seed
   --public-base-url <origin> Update app_settings['sharing.public_base_url'] to this HTTPS origin;
                              refuses production eatae.xyz origins on staging
   --dry-run                  Print planned actions without connecting or modifying anything
@@ -45,6 +52,7 @@ PROJECT_REF="${SUPABASE_PROJECT_REF:-}"
 TARGET_ENV="staging"
 DB_URL="${DATABASE_URL:-}"
 APPLY_SEED="0"
+APPLY_PRODUCTION_SEED="0"
 PUBLIC_BASE_URL=""
 
 while [ "$#" -gt 0 ]; do
@@ -66,6 +74,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --apply-seed)
       APPLY_SEED="1"
+      shift
+      ;;
+    --apply-production-seed)
+      APPLY_PRODUCTION_SEED="1"
       shift
       ;;
     --public-base-url)
@@ -96,8 +108,31 @@ esac
 
 require_safe_project_ref "$PROJECT_REF"
 
+if [ "$APPLY_SEED" = "1" ] && [ "$APPLY_PRODUCTION_SEED" = "1" ]; then
+  die "Refusing to combine --apply-seed and --apply-production-seed: choose sandbox (staging) OR production seed."
+fi
+
 if [ "$APPLY_SEED" = "1" ] && [ "$TARGET_ENV" != "staging" ]; then
   die "Refusing --apply-seed when --env ${TARGET_ENV}: sandbox seed (R10) is staging-only."
+fi
+
+if [ "$APPLY_PRODUCTION_SEED" = "1" ] && [ "$TARGET_ENV" != "production" ]; then
+  die "Refusing --apply-production-seed when --env ${TARGET_ENV}: production seed is ONLY permitted when --env production."
+fi
+
+if [ "$APPLY_PRODUCTION_SEED" = "1" ]; then
+  case "$(to_lower "$PROJECT_REF")" in
+    *vpqgwqbkdxaqtqpewcvf*)
+      die "Refusing --apply-production-seed on staging project ref vpqgwqbkdxaqtqpewcvf."
+      ;;
+  esac
+  if [ -n "$DB_URL" ]; then
+    case "$(to_lower "$DB_URL")" in
+      *vpqgwqbkdxaqtqpewcvf*)
+        die "Refusing --apply-production-seed on staging DB URL (vpqgwqbkdxaqtqpewcvf)."
+        ;;
+    esac
+  fi
 fi
 
 if [ -n "$PUBLIC_BASE_URL" ]; then
@@ -108,8 +143,8 @@ fi
 
 if [ -n "$DB_URL" ]; then
   require_safe_db_url "$DB_URL"
-elif [ "$DRY_RUN" != "1" ] && { [ "$APPLY_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; }; then
-  die "--db-url (or DATABASE_URL) is required when using --apply-seed or --public-base-url."
+elif [ "$DRY_RUN" != "1" ] && { [ "$APPLY_SEED" = "1" ] || [ "$APPLY_PRODUCTION_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; }; then
+  die "--db-url (or DATABASE_URL) is required when using --apply-seed, --apply-production-seed, or --public-base-url."
 fi
 
 REPO_ROOT="$(deploy_repo_root)"
@@ -124,7 +159,7 @@ if [ "$MIGRATION_COUNT" -lt 1 ]; then
 fi
 
 require_command supabase
-if [ "$APPLY_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; then
+if [ "$APPLY_SEED" = "1" ] || [ "$APPLY_PRODUCTION_SEED" = "1" ] || [ -n "$PUBLIC_BASE_URL" ]; then
   require_command psql
 fi
 
@@ -157,6 +192,21 @@ if [ "$APPLY_SEED" = "1" ]; then
     printf '[dry-run] DATABASE_URL=<redacted> bash scripts/db/load-config.sh supabase/seed.sql\n'
   else
     DATABASE_URL="$DB_URL" bash "$SEED_SCRIPT" "$SEED_FILE"
+  fi
+fi
+
+# Step 2b: Optional production live-mode seed via scripts/db/load-production-config.sh (B1)
+if [ "$APPLY_PRODUCTION_SEED" = "1" ]; then
+  PROD_SEED_SCRIPT="${REPO_ROOT}/scripts/db/load-production-config.sh"
+  PROD_SEED_FILE="${REPO_ROOT}/supabase/seed.production.sql"
+  [ -x "$PROD_SEED_SCRIPT" ] || [ -f "$PROD_SEED_SCRIPT" ] || die "Missing production config loader: ${PROD_SEED_SCRIPT}"
+  [ -f "$PROD_SEED_FILE" ] || die "Missing production seed file: ${PROD_SEED_FILE}"
+
+  log_info "Applying production live-mode configuration seed (scripts/db/load-production-config.sh --confirm-production)"
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '[dry-run] DATABASE_URL=<redacted> bash scripts/db/load-production-config.sh --confirm-production\n'
+  else
+    DATABASE_URL="$DB_URL" bash "$PROD_SEED_SCRIPT" --confirm-production
   fi
 fi
 

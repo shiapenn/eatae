@@ -27,6 +27,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
 const DEPLOY_DIR = resolve(REPO_ROOT, "scripts/deploy");
+const DB_SCRIPTS_DIR = resolve(REPO_ROOT, "scripts/db");
 
 let passed = 0;
 let failed = 0;
@@ -68,6 +69,17 @@ for (const script of [
 ]) {
   await test(`bash -n scripts/deploy/${script}`, () => {
     const res = runBash(["-n", resolve(DEPLOY_DIR, script)]);
+    assert.equal(res.status, 0, res.stderr || res.stdout);
+  });
+}
+
+for (const script of [
+  "load-config.sh",
+  "load-production-config.sh",
+  "backup-pg-dump.sh",
+]) {
+  await test(`bash -n scripts/db/${script}`, () => {
+    const res = runBash(["-n", resolve(DB_SCRIPTS_DIR, script)]);
     assert.equal(res.status, 0, res.stderr || res.stdout);
   });
 }
@@ -951,6 +963,215 @@ await test("assertSafeStagingTarget and require_safe_db_url reject WHATWG-stripp
     assert.match(res.stderr.toLowerCase(), /control characters/);
     assert.ok(!res.stderr.includes("postgres:pw"), "Error must not echo DB credentials");
   }
+});
+
+// ---------------------------------------------------------------------------
+// 8. WP7c Pre-Cutover DB/Seed/Backup CLI Self-Tests (B1, M6)
+// ---------------------------------------------------------------------------
+await test("deploy-db.sh --apply-production-seed is refused on staging, refused with --apply-seed, refused on staging ref, and accepted on --env production --dry-run", () => {
+  // Refused on staging
+  const onStaging = runBash([
+    resolve(DEPLOY_DIR, "deploy-db.sh"),
+    "--project-ref",
+    "prodprojectref12345",
+    "--env",
+    "staging",
+    "--apply-production-seed",
+    "--dry-run",
+  ]);
+  assert.notEqual(onStaging.status, 0, "Expected --apply-production-seed to fail on staging");
+  assert.match(onStaging.stderr.toLowerCase(), /only permitted when --env production|refusing/);
+
+  // Refused when combined with --apply-seed
+  for (const envName of ["staging", "production"]) {
+    const combined = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      "prodprojectref12345",
+      "--env",
+      envName,
+      "--apply-seed",
+      "--apply-production-seed",
+      "--dry-run",
+    ]);
+    assert.notEqual(combined.status, 0, `Expected combined seed flags to fail on ${envName}`);
+    assert.match(combined.stderr.toLowerCase(), /combine|refusing/);
+  }
+
+  // Refused on staging project ref even with --env production
+  const stagingRef = runBash([
+    resolve(DEPLOY_DIR, "deploy-db.sh"),
+    "--project-ref",
+    "vpqgwqbkdxaqtqpewcvf",
+    "--env",
+    "production",
+    "--apply-production-seed",
+    "--dry-run",
+  ]);
+  assert.notEqual(stagingRef.status, 0, "Expected staging project ref to be refused with --apply-production-seed");
+  assert.match(stagingRef.stderr.toLowerCase(), /staging|vpqgwqbkdxaqtqpewcvf/);
+
+  // Accepted on --env production --dry-run with password redaction
+  const secretPw = "Prod@Secret@Pass99";
+  const okProd = runBash([
+    resolve(DEPLOY_DIR, "deploy-db.sh"),
+    "--project-ref",
+    "prodprojectref12345",
+    "--env",
+    "production",
+    "--db-url",
+    `postgresql://postgres:${secretPw}@db.prodprojectref12345.supabase.co:5432/postgres`,
+    "--apply-production-seed",
+    "--dry-run",
+  ]);
+  assert.equal(okProd.status, 0, okProd.stderr);
+  assert.ok(okProd.stdout.includes("load-production-config.sh --confirm-production"), okProd.stdout);
+  assert.ok(okProd.stdout.includes("[REDACTED]"), okProd.stdout);
+  assert.ok(!okProd.stdout.includes(secretPw), "DB password leaked in stdout");
+  assert.ok(!okProd.stderr.includes(secretPw), "DB password leaked in stderr");
+});
+
+await test("load-production-config.sh enforces legacy/staging/non-local guards and supports --dry-run", () => {
+  const script = resolve(DB_SCRIPTS_DIR, "load-production-config.sh");
+
+  // Refuses missing DB URL
+  const missing = runBash([script, "--dry-run"]);
+  assert.notEqual(missing.status, 0);
+
+  // Refuses old Lovable project ref (case-insensitive)
+  for (const ref of ["yityvtolpcpbmxqnddan", "YITYVTOLPCPBMXQNDDAN"]) {
+    const res = runBash([
+      script,
+      "--db-url",
+      `postgresql://postgres:pw@db.${ref}.supabase.co:5432/postgres`,
+      "--confirm-production",
+      "--dry-run",
+    ]);
+    assert.notEqual(res.status, 0, `Must refuse legacy ref ${ref}`);
+    assert.match(res.stderr.toLowerCase(), /refusing|yityvtolpcpbmxqnddan/);
+  }
+
+  // Refuses staging project ref (case-insensitive)
+  for (const ref of ["vpqgwqbkdxaqtqpewcvf", "VPQGWQBKDXAQTQPEWCVF"]) {
+    const res = runBash([
+      script,
+      "--db-url",
+      `postgresql://postgres:pw@db.${ref}.supabase.co:5432/postgres`,
+      "--confirm-production",
+      "--dry-run",
+    ]);
+    assert.notEqual(res.status, 0, `Must refuse staging ref ${ref}`);
+    assert.match(res.stderr.toLowerCase(), /staging|vpqgwqbkdxaqtqpewcvf/);
+  }
+
+  // Refuses non-local DB URL without --confirm-production
+  const noConfirm = runBash([
+    script,
+    "--db-url",
+    "postgresql://postgres:pw@db.prodprojectref12345.supabase.co:5432/postgres",
+    "--dry-run",
+  ]);
+  assert.notEqual(noConfirm.status, 0, "Must refuse non-local DB URL without --confirm-production");
+  assert.match(noConfirm.stderr.toLowerCase(), /--confirm-production/);
+
+  // Accepts local DB URL in --dry-run without --confirm-production
+  const localDry = runBash([
+    script,
+    "--db-url",
+    "postgresql://postgres:local@pw@127.0.0.1:54322/eatae_prod_rehearsal",
+    "--dry-run",
+  ]);
+  assert.equal(localDry.status, 0, localDry.stderr);
+  assert.ok(localDry.stdout.includes("local=1"), localDry.stdout);
+  assert.ok(localDry.stdout.includes("[REDACTED]"), localDry.stdout);
+  assert.ok(!localDry.stdout.includes("local@pw"), "Local password leaked");
+
+  // Accepts non-local DB URL in --dry-run WITH --confirm-production and redacts password
+  const prodPw = "Live@Prod@Secret42";
+  const remoteDry = runBash([
+    script,
+    "--db-url",
+    `postgresql://postgres:${prodPw}@db.prodprojectref12345.supabase.co:5432/postgres`,
+    "--confirm-production",
+    "--dry-run",
+  ]);
+  assert.equal(remoteDry.status, 0, remoteDry.stderr);
+  assert.ok(remoteDry.stdout.includes("confirm_production=1"), remoteDry.stdout);
+  assert.ok(remoteDry.stdout.includes("seed.production.sql"), remoteDry.stdout);
+  assert.ok(!remoteDry.stdout.includes(prodPw), "Prod password leaked");
+  assert.ok(!remoteDry.stderr.includes(prodPw), "Prod password leaked");
+});
+
+await test("backup-pg-dump.sh enforces legacy ref, outside-repo --out-dir, local-only --verify-restore-url, and --dry-run redaction", () => {
+  const script = resolve(DB_SCRIPTS_DIR, "backup-pg-dump.sh");
+
+  // Refuses old Lovable project ref
+  const legacy = runBash([
+    script,
+    "--db-url",
+    "postgresql://postgres:pw@db.YITYVTOLPCPBMXQNDDAN.supabase.co:5432/postgres",
+    "--out-dir",
+    "/tmp/eatae-backup-selftest",
+    "--dry-run",
+  ]);
+  assert.notEqual(legacy.status, 0, "Must refuse old Lovable ref");
+  assert.match(legacy.stderr.toLowerCase(), /refusing|yityvtolpcpbmxqnddan/);
+
+  // Refuses --out-dir inside the git repository (relative, dot, and absolute)
+  for (const badOutDir of [
+    ".",
+    "./tmp-backup-inside-repo",
+    resolve(REPO_ROOT, "supabase/backups"),
+  ]) {
+    const inside = runBash([
+      script,
+      "--db-url",
+      "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+      "--out-dir",
+      badOutDir,
+      "--dry-run",
+    ]);
+    assert.notEqual(inside.status, 0, `Must refuse inside-repo --out-dir: ${badOutDir}`);
+    assert.match(inside.stderr.toLowerCase(), /outside the git repository/);
+  }
+
+  // Refuses remote --verify-restore-url
+  const remoteVerify = runBash([
+    script,
+    "--db-url",
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    "--out-dir",
+    "/tmp/eatae-backup-selftest",
+    "--verify-restore-url",
+    "postgresql://postgres:pw@db.prodprojectref12345.supabase.co:5432/postgres",
+    "--dry-run",
+  ]);
+  assert.notEqual(remoteVerify.status, 0, "Must refuse remote --verify-restore-url");
+  assert.match(remoteVerify.stderr.toLowerCase(), /localhost|127\.0\.0\.1/);
+
+  // Accepts safe --dry-run outside repo with local verify URL and redacts passwords
+  const dumpPw = "Dump@Secret@Pass77";
+  const okDry = runBash([
+    script,
+    "--db-url",
+    `postgresql://postgres:${dumpPw}@db.prodprojectref12345.supabase.co:5432/postgres`,
+    "--out-dir",
+    "/tmp/eatae-backup-selftest",
+    "--label",
+    "pre-cutover",
+    "--verify-restore-url",
+    "postgresql://postgres:localpw@127.0.0.1:54322/eatae_restore_scratch",
+    "--dry-run",
+  ]);
+  assert.equal(okDry.status, 0, okDry.stderr);
+  assert.ok(okDry.stdout.includes("umask 077, mode 0600"), okDry.stdout);
+  assert.ok(okDry.stdout.includes("pg_dump --format=custom --no-owner --no-privileges"), okDry.stdout);
+  assert.ok(okDry.stdout.includes("pg_restore --list"), okDry.stdout);
+  assert.ok(okDry.stdout.includes("pg_restore --schema=public --no-owner --no-privileges"), okDry.stdout);
+  assert.ok(okDry.stdout.includes("[REDACTED]"), okDry.stdout);
+  assert.ok(!okDry.stdout.includes(dumpPw), "Dump password leaked in stdout");
+  assert.ok(!okDry.stderr.includes(dumpPw), "Dump password leaked in stderr");
+  assert.ok(!okDry.stdout.includes("localpw"), "Verify restore password leaked in stdout");
 });
 
 console.log(`\n=== Self-Test Summary: ${passed} passed, ${failed} failed ===`);
