@@ -111,7 +111,7 @@ Complete every step below **while `eatae.xyz` is still served by Lovable** so th
      - **Verify B2:** Trigger a real signup or password-reset email to an **outside email address** (not just `info@eatae.xyz`) and confirm inbox delivery with SPF/DKIM pass before cutover.
    - **Grant production admin role (B5):** Sign up `info@eatae.xyz` on the production project, then grant the `admin` role in `public.user_roles` (using `scripts/db/grant-admin.sql` from companion WP7c `PR #244`):
      ```bash
-     psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/grant-admin.sql
+     psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -v admin_email='info@eatae.xyz' -f scripts/db/grant-admin.sql
      ```
 3. **Deploy production Cloudflare Worker `eatae-web` WITHOUT Custom Domains yet (B3):**
    - Keep `routes` **omitted/commented out** and `"workers_dev": true` in root `wrangler.jsonc` for this pre-cutover deploy so Cloudflare does **not** touch `eatae.xyz` DNS yet.
@@ -144,7 +144,10 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
    - On the old Lovable project, disable payment cron jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, `expire-stale-pending-payments`, etc.) so two backends never reconcile or mutate the same provider state concurrently.
 3. **Step 3 — Take final backup / export & activate Free-plan backup schedule (M6):**
    - Owner takes the final export from the old project (and handles any selective data transfer if needed; per D5, production launches schema + configuration only unless owner elects otherwise). Confirm archive integrity (`pg_restore --list`).
-   - Run an initial production backup and schedule regular Free-plan backups using `scripts/db/backup-pg-dump.sh` (introduced by companion WP7c `PR #244`) against `$PROD_DATABASE_URL` (verify restore on a disposable database per M6).
+   - Run an initial production backup and schedule regular Free-plan backups using `scripts/db/backup-pg-dump.sh` (introduced by companion WP7c `PR #244`) against `$PROD_DATABASE_URL` with the required `--out-dir <dir-outside-repo>` flag (`--verify-restore-url` is strictly local-only — `localhost` / `127.0.0.1` with Supabase/`auth` schemas present — for verifying restore into a local scratch database per M6):
+     ```bash
+     ./scripts/db/backup-pg-dump.sh --db-url "$PROD_DATABASE_URL" --out-dir /path/outside/repo/backups [--verify-restore-url postgresql://postgres:postgres@127.0.0.1:54322/<scratch_db>]
+     ```
 4. **Step 4 — Switch Paddle Live webhook & verify strict payment env vars (B4):**
    - Verify production Edge Function secrets:
      - `PAYMENT_LIVEMODE="true"` (`parsePaymentLivemode` in `supabase/functions/_shared/payments/supabase-env.ts` accepts only `"true"` or `"false"`, trimmed and case-insensitive, and throws loudly on any other value such as `"live"`, `"sandbox"`, `"1"`, `"0"`, `""`, or unset)
@@ -153,10 +156,15 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
      - `PADDLE_API_KEY_LIVE` and `PADDLE_WEBHOOK_SECRET_LIVE` match Paddle Live
    - Confirm the deployed production frontend was built with `VITE_PADDLE_ENV="production"`.
    - In **Paddle Live Dashboard -> Developer Tools -> Notifications**: update the webhook destination URL to:
+
      ```text
-     https://<PROD_SUPABASE_REF>.supabase.co/functions/v1/payment-webhook/paddle-live
+     https://<PROD_SUPABASE_REF>.supabase.co/functions/v1/payment-webhook/paddle
      ```
+
+     > **Webhook Path Note:** Sandbox uses `/functions/v1/payment-webhook/paddle-sandbox`, whereas Live uses `/functions/v1/payment-webhook/paddle` (do **not** append a `-live` suffix — `parseWebhookPath` in `supabase/functions/payment-webhook/handler.ts` only strips `-sandbox` and treats any other suffix as part of the provider name, silently dropping live webhooks with HTTP 200 `ignored_disabled`).
+
      (If Paddle generates a new signing secret when updating/recreating the notification destination, immediately update `PADDLE_WEBHOOK_SECRET_LIVE` in production Supabase secrets.)
+
    - In **Paddle Live Dashboard -> Checkout -> Checkout Settings**: confirm the **Default Payment Link** is set to `https://eatae.xyz/checkout/paddle`.
    - Update GitHub Actions repository variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and secret `PAYMENT_HEALTH_SECRET` so `.github/workflows/ops-check.yml` monitors the new production project.
 5. **Step 5 — Enable all 8 `pg_cron` jobs on production Supabase:**
@@ -183,7 +191,7 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
    - Verify anonymous pages (`/`, `/pricing`, `/support`, `/legal/*`), `https://www.eatae.xyz` -> `https://eatae.xyz` 301 redirect, Google OAuth, email login, menu generation, share/unshare, and Resend feedback email on `https://eatae.xyz`.
    - **Live payment smoke test (M4):**
      1. Execute **1 real Menu Pass purchase** on `https://eatae.xyz`.
-     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle-live` (`payment_events.status = 'processed'`, `livemode = true`).
+     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle` (`payment_events.status = 'processed'`, `livemode = true`).
      3. Confirm the return page unlocks full recipes and **Export PDF** downloads a clean vector PDF.
      4. **Immediately refund** that test purchase in Paddle Live Dashboard.
      5. Confirm the refund webhook processes cleanly and the test Menu Pass entitlement is revoked on `https://eatae.xyz`.
