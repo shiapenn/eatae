@@ -64,17 +64,18 @@ Run `/agents` to confirm both subagents are listed.
 
 ## D. Cutover (approve each step)
 
-1. External review passed.
-2. Take a final export. Confirm it opens with `pg_restore --list`.
-3. Production project ready: schema, configuration set to live, secrets set, jobs disabled.
-4. Put the old site's checkout out of use.
-5. Old project: stop `payment-reconcile-hourly` and `retry-failed-payment-events`.
-6. Point the Paddle webhook at the new backend and enable the new jobs.
-7. Switch DNS. Remove the `_lovable` TXT record only after the fallback period.
-8. Smoke test: sign-in, generation, PDF, share and unshare, feedback email, checkout display.
-9. Disconnect Lovable's GitHub sync, then merge `migration/integration` into `main`.
-10. Keep the old project for at least 7 days. Remove Lovable Cloud only after a final download.
+See `docs/migration/06-account-switch-runbook.md` for switching staging and production to the new Supabase account (`us-east-2`), and `worker/HOSTING-AND-DNS.md` (Sections 3–5) for pre-cutover verification, the Cloudflare Custom Domain single gated switch, and the exact inverse rollback.
+
+1. External review passed and pre-cutover verification complete: production Supabase project (`us-east-2`) ready with live schema/config, secrets set (`PAYMENT_LIVEMODE="true"`, `ENABLED_PAYMENT_ROUTES="paddle:live"`), 8 `pg_cron` jobs disabled, Resend Custom SMTP verified to an outside address, admin role granted, and `eatae-web` verified on `workers.dev` without Custom Domains yet (`worker/HOSTING-AND-DNS.md` Section 3).
+2. Put the old Lovable site's checkout out of use **first** (M5 — before taking any final database export, so no new purchases can occur during the export and cutover window).
+3. Old project: stop payment background jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, `expire-stale-pending-payments`, etc.).
+4. Take the final database export from the old project and confirm it opens with `pg_restore --list`. Run an initial production backup and enable the Free-plan `pg_dump` schedule (`scripts/db/backup-pg-dump.sh`, M6).
+5. Point the Paddle Live webhook at the new production backend (`/functions/v1/payment-webhook/paddle-live`), update `.github/workflows/ops-check.yml` repository variables/secret for production, and enable all 8 `pg_cron` jobs on the new project.
+6. Execute the Cloudflare Custom Domain single gated DNS switch (`worker/HOSTING-AND-DNS.md` Section 4, Step 6): snapshot all current DNS records, delete only the old `eatae.xyz` and `www.eatae.xyz` web records (preserving all Resend `MX`/`TXT`/`DKIM` records and retaining `_lovable.eatae.xyz` TXT for the >=7-day fallback period), attach Custom Domains `eatae.xyz` and `www.eatae.xyz` to `eatae-web`, and lock down the temporary `workers.dev` origin.
+7. Post-cutover smoke test on `https://eatae.xyz`: sign-in, generation, PDF export, share and unshare, feedback email, and live payment verification (1 real Menu Pass purchase + immediate refund in Paddle Live — M4).
+8. Disconnect Lovable's GitHub sync, then merge `migration/integration` into `main`.
+9. Keep the old project intact (checkout paused, jobs disabled) for at least 7 days. Remove Lovable Cloud and `_lovable.eatae.xyz` TXT only after the fallback period and a final download.
 
 ## E. Rollback
 
-Before removal of the old project: restore the DNS records, point the Paddle webhook back, re-enable the old payment jobs and disable the new ones. Reconcile any payment made in between using the Paddle dashboard. Record the current DNS values before step 7.
+Before removal of the old project, follow the exact inverse rollback in `worker/HOSTING-AND-DNS.md` Section 5: detach Cloudflare Custom Domains from `eatae-web`, recreate the pre-cutover DNS records recorded in Step 6, disable the new `pg_cron` jobs and point the Paddle Live webhook back to the old backend, revert or pause `.github/workflows/ops-check.yml` production variables/secret, and re-enable the old payment jobs and checkout. Reconcile any payment made in between using the Paddle Live dashboard.

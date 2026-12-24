@@ -4,6 +4,7 @@
 >
 > - **`eatae.xyz` DNS:** Already migrated from Hostinger to Cloudflare (zone active in the owner's Cloudflare account).
 > - **Supabase Backend:** Two separate Free-plan projects in **`us-east-2`** under the owner's new Supabase account — one for staging (`eatae-web-staging`) and one fresh project for production (`eatae-web`). Free-plan production backups are handled via scheduled `pg_dump` (`scripts/db/backup-pg-dump.sh`, M6) until upgrading to Pro/PITR when paid traffic starts.
+> - **Merge-Order Prerequisite (WP7c — `PR #244`):** `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and the `scripts/deploy/deploy-db.sh --apply-production-seed` flag referenced in this runbook are introduced by companion WP7c (`PR #244`), which merges into `migration/integration` before WP7d / cutover execution.
 > - **Owner Gate Warning:** Do **NOT** delete existing production DNS records (`eatae.xyz`, `www.eatae.xyz`), attach live production Custom Domains, enable live payment webhooks, or enable production `pg_cron` jobs until staging verification is complete and the owner explicitly approves cutover.
 
 ---
@@ -78,7 +79,7 @@ Complete every step below **while `eatae.xyz` is still served by Lovable** so th
 
 1. **Provision production Supabase project (`us-east-2`, Free plan):**
    - Create the dedicated production project under the owner's new Supabase account (`<PROD_SUPABASE_REF>`, `us-east-2`).
-   - Run database migrations and load production configuration (live Paddle price/route catalog + production `app_settings` from `supabase/seed.production.sql`):
+   - Run database migrations and load production configuration (live Paddle price/route catalog + production `app_settings` from `supabase/seed.production.sql`; prerequisite: companion WP7c `PR #244`, which introduces `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and `--apply-production-seed`, merges into `migration/integration` before WP7d / cutover execution):
      ```bash
      ./scripts/deploy/deploy-db.sh \
        --project-ref "<PROD_SUPABASE_REF>" \
@@ -90,7 +91,7 @@ Complete every step below **while `eatae.xyz` is still served by Lovable** so th
    - Populate the 4 Vault secrets (`cron_project_url`, `cron_publishable_key`, `cron_secret`, `payment_reconcile_secret`) via `scripts/deploy/vault-cron-setup.sql`, confirming all 8 `pg_cron` jobs exist and stay **disabled (`active = false`)** until cutover Step 5.
    - Set all production Edge Function secrets from `secrets/prod.env` (outside the repo):
      - Temporarily set `CORS_ALLOWED_ORIGINS="https://eatae-web.info-shiapenn.workers.dev"` so pre-cutover testing on the `workers.dev` URL succeeds (`https://eatae.xyz` and `https://www.eatae.xyz` are already hardcoded in `supabase/functions/_shared/cors.ts`).
-     - Set `PAYMENT_LIVEMODE="true"` (strictly `"true"`, never `"live"` — B4), `ENABLED_PAYMENT_ROUTES="paddle:live"`, `PAYMENT_SANDBOX_USER_IDS=""`.
+     - Set `PAYMENT_LIVEMODE="true"` (B4: `parsePaymentLivemode` in `supabase/functions/_shared/payments/supabase-env.ts` accepts only `"true"` or `"false"` — trimmed, case-insensitive — and throws loudly on any other value such as `"live"`, `"sandbox"`, `"1"`, `"0"`, `""`, or unset), `ENABLED_PAYMENT_ROUTES="paddle:live"`, `PAYMENT_SANDBOX_USER_IDS=""`.
    - Deploy all 24 Edge Functions:
      ```bash
      ./scripts/deploy/deploy-functions.sh --project-ref "<PROD_SUPABASE_REF>"
@@ -108,7 +109,7 @@ Complete every step below **while `eatae.xyz` is still served by Lovable** so th
      - Sender email: `info@eatae.xyz`
      - Sender name: `Eatae`
      - **Verify B2:** Trigger a real signup or password-reset email to an **outside email address** (not just `info@eatae.xyz`) and confirm inbox delivery with SPF/DKIM pass before cutover.
-   - **Grant production admin role (B5):** Sign up `info@eatae.xyz` on the production project, then grant the `admin` role in `public.user_roles`:
+   - **Grant production admin role (B5):** Sign up `info@eatae.xyz` on the production project, then grant the `admin` role in `public.user_roles` (using `scripts/db/grant-admin.sql` from companion WP7c `PR #244`):
      ```bash
      psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/grant-admin.sql
      ```
@@ -143,10 +144,10 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
    - On the old Lovable project, disable payment cron jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, `expire-stale-pending-payments`, etc.) so two backends never reconcile or mutate the same provider state concurrently.
 3. **Step 3 — Take final backup / export & activate Free-plan backup schedule (M6):**
    - Owner takes the final export from the old project (and handles any selective data transfer if needed; per D5, production launches schema + configuration only unless owner elects otherwise). Confirm archive integrity (`pg_restore --list`).
-   - Run an initial production backup and schedule regular Free-plan backups using `scripts/db/backup-pg-dump.sh` against `$PROD_DATABASE_URL` (verify restore on a disposable database per M6).
+   - Run an initial production backup and schedule regular Free-plan backups using `scripts/db/backup-pg-dump.sh` (introduced by companion WP7c `PR #244`) against `$PROD_DATABASE_URL` (verify restore on a disposable database per M6).
 4. **Step 4 — Switch Paddle Live webhook & verify strict payment env vars (B4):**
    - Verify production Edge Function secrets:
-     - `PAYMENT_LIVEMODE="true"` (**strictly `"true"`** — `parsePaymentLivemode` throws on `"live"`, `"1"`, or empty string)
+     - `PAYMENT_LIVEMODE="true"` (`parsePaymentLivemode` in `supabase/functions/_shared/payments/supabase-env.ts` accepts only `"true"` or `"false"`, trimmed and case-insensitive, and throws loudly on any other value such as `"live"`, `"sandbox"`, `"1"`, `"0"`, `""`, or unset)
      - `ENABLED_PAYMENT_ROUTES="paddle:live"` (exact `<provider>:<environment>` route required by `payment-webhook/config.ts`)
      - `PAYMENT_SANDBOX_USER_IDS=""`
      - `PADDLE_API_KEY_LIVE` and `PADDLE_WEBHOOK_SECRET_LIVE` match Paddle Live
@@ -204,7 +205,9 @@ If a blocking issue is discovered after cutover (while the old Lovable project i
 3. **Switch Paddle Live webhook & disable new `pg_cron` jobs (inverse of Steps 4–5):**
    - Disable all 8 `pg_cron` jobs on the new production Supabase project (`UPDATE cron.job SET active = false WHERE jobname IN (...);`).
    - In **Paddle Live Dashboard -> Notifications**, point the Live webhook URL back to the old backend endpoint (and restore the old signing secret if changed).
-4. **Re-enable old payment jobs & checkout (inverse of Steps 1–2):**
+4. **Revert or pause `.github/workflows/ops-check.yml` monitoring (inverse of Step 4):**
+   - Revert (or clear/pause the schedule for) the GitHub Actions repository variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` and repository secret `PAYMENT_HEALTH_SECRET` that were updated in Cutover Step 4, so scheduled `.github/workflows/ops-check.yml` health checks do not continue monitoring or alerting on the rolled-back new production project.
+5. **Re-enable old payment jobs & checkout (inverse of Steps 1–2):**
    - Re-enable the old project's payment background jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, etc.) and re-enable checkout on the old site.
    - Reconcile any live payment that occurred during the cutover window using the Paddle Live dashboard.
 
@@ -224,9 +227,9 @@ If a blocking issue is discovered after cutover (while the old Lovable project i
 
 ### Records to RETAIN During Fallback Period (R14 — Rollback Safety)
 
-| Action                | Type  | Name                 | Value                                             | When to Remove                                                                                                                                                   |
-| --------------------- | ----- | -------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **RETAIN (>=7 days)** | `TXT` | `_lovable.eatae.xyz` | Existing `lovable_verify=...` value (do not edit) | Delete **only after** cutover has been stable for >=7 days, final old-project backups are archived, and Lovable Cloud is retired (Owner Runbook Steps D7 & D10). |
+| Action                | Type  | Name                 | Value                                             | When to Remove                                                                                                                                                  |
+| --------------------- | ----- | -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RETAIN (>=7 days)** | `TXT` | `_lovable.eatae.xyz` | Existing `lovable_verify=...` value (do not edit) | Delete **only after** cutover has been stable for >=7 days, final old-project backups are archived, and Lovable Cloud is retired (Owner Runbook Steps D6 & D9). |
 
 ### Google Places API Key Domain Restriction & Nominatim Fallback (R14, M8)
 
