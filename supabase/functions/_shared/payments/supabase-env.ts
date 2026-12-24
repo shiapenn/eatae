@@ -33,6 +33,24 @@ function trimEnv(raw?: string | null): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+const INVALID_PAYMENT_LIVEMODE_ERROR =
+  'Invalid PAYMENT_LIVEMODE: expected strictly "true" or "false"';
+
+/**
+ * Strictly parses `PAYMENT_LIVEMODE` so misconfigured or unset values
+ * (e.g. `"live"`, `"sandbox"`, `"1"`, `"0"`, `""`, `undefined`, `null`)
+ * fail fast instead of silently falling back to sandbox (`false`).
+ */
+export function parsePaymentLivemode(raw: string | undefined | null): boolean {
+  if (typeof raw !== "string") {
+    throw new Error(INVALID_PAYMENT_LIVEMODE_ERROR);
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "true") return true;
+  if (normalized === "false") return false;
+  throw new Error(INVALID_PAYMENT_LIVEMODE_ERROR);
+}
+
 export function resolveSupabaseEnv(
   getEnv: EnvReader = (k: string) => Deno.env.get(k)
 ): SupabaseEnvConfig {

@@ -2,7 +2,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
-import { authorizeServiceRequest, resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
+import {
+  authorizeServiceRequest,
+  parsePaymentLivemode,
+  resolveSupabaseEnv,
+} from "../_shared/payments/supabase-env.ts";
 import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
@@ -30,7 +34,7 @@ const supabaseEnv = resolveSupabaseEnv();
 const supabaseUrl = supabaseEnv.url;
 const supabaseServiceKey = supabaseEnv.serviceKey;
 const reconcileSecret = (Deno.env.get("PAYMENT_RECONCILE_SECRET") ?? "").trim();
-const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+const livemode = parsePaymentLivemode(Deno.env.get("PAYMENT_LIVEMODE"));
 const rawWindowMins = Number(Deno.env.get("SCHEDULED_CHANGE_WINDOW_MINUTES") ?? "");
 const defaultScheduledChangeWindowMinutes =
   Number.isInteger(rawWindowMins) && rawWindowMins > 0 && rawWindowMins <= 10080

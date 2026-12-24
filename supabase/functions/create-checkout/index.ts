@@ -7,6 +7,7 @@ import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, type PaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import { parsePaymentLivemode } from "../_shared/payments/supabase-env.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { handleCreateCheckout, type CreateCheckoutDeps } from "./handler.ts";
 
@@ -30,7 +31,7 @@ const supabasePublishableKey =
   readTrimmedEnv("SUPABASE_PUBLISHABLE_KEY") || readTrimmedEnv("SUPABASE_ANON_KEY");
 const supabaseServiceKey =
   readTrimmedEnv("SUPABASE_SECRET_KEY") || readTrimmedEnv("SUPABASE_SERVICE_ROLE_KEY");
-const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+const livemode = parsePaymentLivemode(Deno.env.get("PAYMENT_LIVEMODE"));
 
 const enabledRoutes = parseCsvLowerSet(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
 const sandboxUserIds = parseCsvLowerSet(Deno.env.get("PAYMENT_SANDBOX_USER_IDS"));
