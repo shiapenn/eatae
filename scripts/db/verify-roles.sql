@@ -11,6 +11,8 @@
 --   - R5: feedback & payment_contexts TO authenticated only + anon denied
 --   - R9: explicit Data API grants independent of platform defaults
 --   - R10: sandbox-only payment providers & catalog prices; live route fails closed
+--   - M1: cron_invoke_edge_function 60s timeout + payment_contexts/menu_feedback
+--         menu_id ownership enforcement on INSERT and UPDATE
 --   - menu_recipes: service-role-only user data (client roles cannot read)
 --   - Storage buckets ('avatars', 'menu-exports') and 4 storage.objects policies
 -- ============================================================================
@@ -22,8 +24,11 @@ DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
   v_user_b uuid := '22222222-2222-4222-8222-222222222222';
   v_menu_a uuid;
+  v_menu_b uuid;
   v_feedback_a uuid;
   v_ctx_a uuid;
+  v_ctx_b uuid;
+  v_fn_def text;
   v_req_a uuid := '33333333-3333-4333-8333-333333333333';
   v_cnt integer;
   v_bool boolean;
@@ -78,6 +83,17 @@ BEGIN
     '{"language":"en","location":"Paris"}'::jsonb,
     'saved'
   ) RETURNING id INTO v_menu_a;
+
+  INSERT INTO public.saved_menus (
+    user_id, menu_name, carte_blanche_phrase, dining_date, diners,
+    location, budget, currency, menu_data, input_data, status
+  ) VALUES (
+    v_user_b, 'User B Private Feast', 'Winter Warmth', '2026-12-26', 2,
+    'Lyon', 120, 'USD',
+    '{"title":"User B Private Feast","dishes":[{"name":"Coq au Vin"}]}'::jsonb,
+    '{"language":"en","location":"Lyon"}'::jsonb,
+    'saved'
+  ) RETURNING id INTO v_menu_b;
 
   INSERT INTO public.menu_recipes (menu_id, dish_index, recipe)
   VALUES (v_menu_a, 0, '{"ingredients":["duck leg","salt"],"steps":["cure","confit"]}'::jsonb);
@@ -233,6 +249,23 @@ BEGIN
     END IF;
   END LOOP;
   RAISE NOTICE 'PASS: 5 settings/admin tables tightened (MAINTAIN/TRIGGER/REFERENCES removed; anon SELECT on app_settings only)';
+
+  -- 5c. Verify M1: cron_invoke_edge_function has 60s timeout, SECURITY DEFINER, empty search_path, and postgres-only EXECUTE
+  SELECT pg_catalog.pg_get_functiondef('public.cron_invoke_edge_function(text, jsonb, text)'::regprocedure)
+    INTO v_fn_def;
+  IF v_fn_def IS NULL OR v_fn_def NOT LIKE '%timeout_milliseconds := 60000%' THEN
+    RAISE EXCEPTION 'FAIL (M1): cron_invoke_edge_function source missing timeout_milliseconds := 60000';
+  END IF;
+  IF v_fn_def NOT LIKE '%SECURITY DEFINER%' OR v_fn_def NOT LIKE '%SET search_path TO ''''%' THEN
+    RAISE EXCEPTION 'FAIL (M1): cron_invoke_edge_function missing SECURITY DEFINER or empty search_path';
+  END IF;
+  IF has_function_privilege('public', 'public.cron_invoke_edge_function(text, jsonb, text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.cron_invoke_edge_function(text, jsonb, text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.cron_invoke_edge_function(text, jsonb, text)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.cron_invoke_edge_function(text, jsonb, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL (M1): cron_invoke_edge_function must not grant EXECUTE to PUBLIC/anon/authenticated/service_role';
+  END IF;
+  RAISE NOTICE 'PASS (M1): cron_invoke_edge_function has timeout_milliseconds := 60000, SECURITY DEFINER, empty search_path, and postgres-only EXECUTE';
 
   -- --------------------------------------------------------------------------
   -- 6. Verify R10 (sandbox enforcement & live route fails closed)
@@ -472,10 +505,14 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Positive least-privilege checks: authenticated can still UPDATE own profile, INSERT waitlist, and CRUD own menu_feedback
+  -- Positive least-privilege checks: authenticated can still UPDATE own profile, INSERT waitlist, CRUD own menu_feedback, and create own payment_contexts (with NULL or owned menu_id)
   UPDATE public.profiles SET display_name = 'User A Updated' WHERE user_id = v_user_a;
   INSERT INTO public.waitlist_signups (email, feature) VALUES ('auth-waitlist@example.test', 'pdf_export');
   UPDATE public.menu_feedback SET other_text = 'Updated menu feedback A' WHERE user_id = v_user_a;
+  INSERT INTO public.payment_contexts (user_id, menu_id, intended_action, tier_selection, billing_cycle)
+  VALUES (v_user_a, NULL, 'upgrade', 'home_chef', 'monthly');
+  INSERT INTO public.payment_contexts (user_id, menu_id, intended_action)
+  VALUES (v_user_a, v_menu_a, 'view_recipe');
 
   RESET ROLE;
   RAISE NOTICE 'PASS: User A owner access, R1 share/unshare, R4 policy view, R5 CRUD, menu_recipes isolation, and authenticated least-privilege hardening verified';
@@ -538,8 +575,60 @@ BEGIN
     RAISE EXCEPTION 'FAIL (R1): User B was NOT denied set_menu_unshared on User A menu';
   END IF;
 
+  -- M1: User B cannot INSERT payment_contexts or menu_feedback referencing User A's menu_id
+  v_denied := false;
+  BEGIN
+    INSERT INTO public.payment_contexts (user_id, menu_id, intended_action)
+    VALUES (v_user_b, v_menu_a, 'view_recipe');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (M1): User B was allowed to INSERT payment_contexts referencing User A menu_id';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    INSERT INTO public.menu_feedback (user_id, menu_id, rating, other_text)
+    VALUES (v_user_b, v_menu_a, 'down', 'Cross-user feedback attempt');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (M1): User B was allowed to INSERT menu_feedback referencing User A menu_id';
+  END IF;
+
+  -- M1: User B can INSERT own subscription payment_context (menu_id IS NULL) and own menu_feedback,
+  --     but CANNOT UPDATE either row to reference User A's menu_id
+  INSERT INTO public.payment_contexts (user_id, menu_id, intended_action, tier_selection, billing_cycle)
+  VALUES (v_user_b, NULL, 'upgrade', 'pro_host', 'annual')
+  RETURNING id INTO v_ctx_b;
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.payment_contexts SET menu_id = v_menu_a WHERE id = v_ctx_b;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (M1): User B was allowed to UPDATE payment_contexts.menu_id to User A menu_id';
+  END IF;
+
+  INSERT INTO public.menu_feedback (user_id, menu_id, rating, other_text)
+  VALUES (v_user_b, v_menu_b, 'up', 'User B own feedback');
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.menu_feedback SET menu_id = v_menu_a WHERE user_id = v_user_b AND menu_id = v_menu_b;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (M1): User B was allowed to UPDATE menu_feedback.menu_id to User A menu_id';
+  END IF;
+
   RESET ROLE;
-  RAISE NOTICE 'PASS: User B cross-user isolation verified across all 15 user-scoped tables and R1 set_menu_unshared';
+  RAISE NOTICE 'PASS: User B cross-user isolation verified across all 15 user-scoped tables, R1 set_menu_unshared, and M1 payment_contexts/menu_feedback ownership checks';
 END $$;
 
 ROLLBACK;
