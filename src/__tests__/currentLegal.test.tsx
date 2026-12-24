@@ -11,16 +11,24 @@ import { validateBilingual, editorNotes } from "../../scripts/legal/source";
 const META_LINE =
   /^\s*(?:\*\*|__)?\s*(?:Last\s+Updated|Effective\s+Date|Owner|最后更新(?:日期)?|更新日期|生效日期|所有者)\s*(?:\*\*|__)?\s*[:：]/im;
 
+const EXPECTED_VERSION_IDS = {
+  terms: ["2026-12-24", "2026-12-07", "2026-10-31"],
+  privacy: ["2026-12-24", "2026-12-07", "2026-10-31"],
+  cookies: ["2026-12-07", "2026-10-31"],
+  refund: ["2026-12-07", "2026-10-31"],
+  "ai-disclaimer": ["2026-10-31"],
+} as const satisfies Record<(typeof legalTypes)[number], readonly string[]>;
+
 const UPDATED_DOCS = ["terms", "privacy", "cookies", "refund"] as const;
+const POST_MIGRATION_DOCS = ["terms", "privacy"] as const;
 
 describe("legal version contracts", () => {
-  it("retains 2026-10-31 and resolves 2026-12-07 as latest on updated documents while keeping ai-disclaimer at 2026-10-31", () => {
+  it("retains historical versions and resolves 2026-12-24 on privacy/terms, 2026-12-07 on cookies/refund, and 2026-10-31 on ai-disclaimer", () => {
     for (const doc of legalTypes) {
       const isUpdated = (UPDATED_DOCS as readonly string[]).includes(doc);
-      const expectedFiles = isUpdated
-        ? ["2026-10-31.en.json", "2026-10-31.zh.json", "2026-12-07.en.json", "2026-12-07.zh.json"]
-        : ["2026-10-31.en.json", "2026-10-31.zh.json"];
-      const expectedIds = isUpdated ? ["2026-12-07", "2026-10-31"] : ["2026-10-31"];
+      const isPostMigration = (POST_MIGRATION_DOCS as readonly string[]).includes(doc);
+      const expectedIds = [...EXPECTED_VERSION_IDS[doc]];
+      const expectedFiles = expectedIds.flatMap((id) => [`${id}.en.json`, `${id}.zh.json`]).sort();
 
       expect(readdirSync(`src/content/legal/versions/${doc}`).sort()).toEqual(expectedFiles);
       for (const lang of ["en", "zh"] as const) {
@@ -33,6 +41,14 @@ describe("legal version contracts", () => {
           const latestMd = legalContent[doc][lang].content.markdown;
           expect(latestMd).toContain("Paddle.com");
           expect(latestMd).not.toMatch(/stripe/i);
+        }
+        if (isPostMigration) {
+          const latestMd = legalContent[doc][lang].content.markdown;
+          expect(latestMd).not.toMatch(/lovable/i);
+          expect(latestMd).toContain("Supabase");
+          expect(latestMd).toContain("Cloudflare");
+          expect(latestMd).toContain("Browserless");
+          expect(latestMd).toContain("Resend");
         }
       }
     }
