@@ -7,12 +7,360 @@
 > - **Zero secrets in Git:** Every value below uses placeholders (`<NEW_STAGING_REF>`, `<NEW_PROD_REF>`, `<NEW_STAGING_PUBLISHABLE_KEY>`, etc.). Store real values only in outside-repo files (`chmod 700 secrets/`) or provider dashboards.
 > - **Never touch retired Lovable Cloud (`yityvtolpcpbmxqnddan`):** Every deploy and E2E script refuses that ref.
 > - **Do not delete `vpqgwqbkdxaqtqpewcvf`** until the new staging project (`<NEW_STAGING_REF>`) passes both `verify-staging-edge.sh` and `staging-e2e.mjs` 100%.
-> - **Merge-Order Prerequisite (WP7c — `PR #244`):** `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and the `scripts/deploy/deploy-db.sh --apply-production-seed` flag referenced in this runbook are introduced by companion WP7c (`PR #244`), which merges into `migration/integration` before WP7d / cutover execution.
+> - **Branch check:** Make sure your local repo is on an up-to-date `migration/integration` checkout (which includes `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and `scripts/deploy/deploy-db.sh --apply-production-seed`, merged via WP7c `PR #244`).
 > - **All variable names below are verified directly against the repository** (`src/vite-env.d.ts`, `src/config/paddle.ts`, `supabase/functions/`, `wrangler.jsonc`, `worker/social-preview/wrangler.toml`, `.github/workflows/*.yml`, `scripts/deploy/*.sh`, `scripts/deploy/vault-cron-setup.sql`, and `tests/e2e/staging-e2e.mjs`).
 
 ---
 
-## 1. Master Key-Value Replacement Matrix (All 10 Surfaces)
+## How to Use This Runbook & Big-Picture Order
+
+**Follow the steps in order from top to bottom. You do NOT edit the Reference Appendix separately** — every dashboard click, file edit, and terminal command is already placed in the exact execution order inside the checklist below. Only open the [Appendix](#appendix--reference-lookup-master-key-value-matrix-all-10-surfaces) if you want to double-check a key name or compare staging vs. production values side by side.
+
+| Stage                 | What You Do                                                                                                                                                                                                                                                                                          | When to Run                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **1. Phase A**        | **Move Staging to New Supabase Account (`us-east-2`, Free plan)** — provision `<NEW_STAGING_REF>`, load DB/Vault/secrets/Edge Functions, configure Auth + Resend SMTP (**B2**) + Admin role (**B5**), redeploy `eatae-web-staging`, and pass automated verification (`A0` -> `A9`).                  | **Do this now**                   |
+| **2. Phase A-Verify** | **Final Staging Checks (`M1` cron jobs, `M2` Paddle subscription lifecycle, `M7` Gemini fallback)** — confirm every background job, subscription state transition, and AI fallback path works on `<NEW_STAGING_REF>`. _(Note: `B2` Resend SMTP and `B5` Admin role are already built into Phase A.)_ | **Do right after Phase A passes** |
+| **3. STOP Gate**      | **Cutover Approval Gate** — share Phase A & Phase A-Verify results for External Critic (Claude) cutover approval. Do **not** touch production DNS, live webhooks, or production cron yet.                                                                                                            | **Wait for approval**             |
+| **4. Phase B**        | **Create Production Project (`us-east-2`, Free plan) & Cut Over `eatae.xyz`** — provision `<NEW_PROD_REF>` and execute the single gated production cutover (`worker/HOSTING-AND-DNS.md` Sections 3–4; Section 5 only if rollback is needed).                                                         | **Only after approval**           |
+
+---
+
+## Phase A — Move Staging to New Supabase Account (`<NEW_STAGING_REF>`)
+
+Execute **A0 -> A9** top to bottom in one terminal session. Every required value is inline — no jumping to the appendix.
+
+### Step A0 `[Terminal]` — Export Shell Variables Once
+
+Run this right after creating `<NEW_STAGING_REF>` in Step A1 (keep this terminal open so every command in A2–A8 copy-pastes cleanly).
+
+> **Database URI Reminder:** Copy the exact **Session Pooler IPv4 URI (port `5432`)** from **Supabase Dashboard -> Connect**, because the pooler cluster prefix (e.g., `aws-0`, `aws-1`) varies per project. Never use the Transaction Pooler (port `6543`) for migrations, Vault setup, or `pg_dump`.
+
+```bash
+export NEW_STAGING_REF="<paste-new-staging-project-ref>"
+export NEW_STAGING_PUBLISHABLE_KEY="<paste-sb_publishable_key>"
+export NEW_STAGING_DATABASE_URL="postgresql://postgres.${NEW_STAGING_REF}:<STAGING_DB_PW>@aws-<cluster>-us-east-2.pooler.supabase.com:5432/postgres"
+export SECRETS_DIR="/Users/shiapeng/Downloads/_eatae/migration-off-lovable/secrets"
+export GOOGLE_PLACES_BROWSER_KEY="<paste-google-places-browser-key>"
+
+# Generate two fresh random secrets for staging Vault + Edge Functions (used in A3 and A4):
+export STAGING_CRON_SECRET="$(openssl rand -hex 32)"
+export STAGING_RECONCILE_SECRET="$(openssl rand -hex 32)"
+```
+
+---
+
+### Step A1 `[Supabase Dashboard]` + `[Terminal]` — Create `<NEW_STAGING_REF>` & Switch CLI Account
+
+1. `[Supabase Dashboard]` Sign in to your **new** Supabase account and create a fresh project in **`us-east-2`** on the **Free** plan.
+2. `[Supabase Dashboard]` Copy:
+   - **Project Ref** (`Settings -> General`)
+   - **Publishable key** (`Settings -> API Keys`, `sb_publishable_*`)
+   - **Session Pooler URI on port `5432`** (`Connect` modal -> Session pooler)
+3. `[Terminal]` Run the `export` block in **Step A0** above with those values, then switch your local Supabase CLI login to the new account:
+   ```bash
+   supabase logout && supabase login
+   ```
+
+---
+
+### Step A2 `[Terminal]` — Deploy Database Schema, Sandbox Seed & Public Base URL
+
+Runs all migrations, applies `supabase/seed.sql` (sandbox Paddle prices only, zero live prices — R10), and sets `app_settings['sharing.public_base_url']`:
+
+```bash
+./scripts/deploy/deploy-db.sh \
+  --project-ref "$NEW_STAGING_REF" \
+  --env staging \
+  --db-url "$NEW_STAGING_DATABASE_URL" \
+  --apply-seed \
+  --public-base-url "https://eatae-web-staging.info-shiapenn.workers.dev"
+```
+
+---
+
+### Step A3 `[Terminal]` — Populate Postgres Vault & Confirm All 8 `pg_cron` Jobs Are Disabled
+
+Loads the 4 Vault secrets (`cron_project_url`, `cron_publishable_key`, `cron_secret`, `payment_reconcile_secret`) without printing values and verifies all 8 `pg_cron` jobs exist with `active = false`:
+
+```bash
+psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X \
+  -v cron_project_url="https://${NEW_STAGING_REF}.supabase.co" \
+  -v cron_publishable_key="$NEW_STAGING_PUBLISHABLE_KEY" \
+  -v cron_secret="$STAGING_CRON_SECRET" \
+  -v payment_reconcile_secret="$STAGING_RECONCILE_SECRET" \
+  -f scripts/deploy/vault-cron-setup.sql
+```
+
+Confirm output prints `PASS` for all 4 Vault secrets and confirms all 8 `cron.job` rows have `active = false`.
+
+---
+
+### Step A4 `[Edit File]` + `[Terminal]` — Update `$SECRETS_DIR/staging.env`, Push Secrets & Deploy All 24 Edge Functions
+
+1. `[Edit File]` Update your outside-repo `$SECRETS_DIR/staging.env` (`chmod 700 "$SECRETS_DIR"`). Follow these strict formatting rules:
+   - **`PAYMENT_LIVEMODE="false"`** — strict parser (`parsePaymentLivemode`): accepts **only** `"true"` or `"false"` (throws on `"sandbox"`, `"0"`, `""`, or unset).
+   - **`ENABLED_PAYMENT_ROUTES="paddle:sandbox"`** — exact `<provider>:<environment>` format (never bare `"paddle"`).
+   - **`CRON_SECRET`** and **`PAYMENT_RECONCILE_SECRET`** must match the exact `$STAGING_CRON_SECRET` and `$STAGING_RECONCILE_SECRET` values you loaded into Vault in **Step A3**.
+   - **Never put `SUPABASE_*` keys** inside `staging.env` (Supabase automatically injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`, and refuses manual `SUPABASE_*` pushes).
+   - **Never leave backticks or `<...>` angle brackets** around real values. Never put `PADDLE_*_LIVE` keys on staging.
+
+   ```dotenv
+   # --- AI ---
+   GEMINI_API_KEY=<STAGING_GEMINI_API_KEY>
+
+   # --- CORS (exact https:// CSV; eatae.xyz / www.eatae.xyz are already hardcoded) ---
+   CORS_ALLOWED_ORIGINS=https://eatae-web-staging.info-shiapenn.workers.dev,https://integration-eatae-web-staging.info-shiapenn.workers.dev
+
+   # --- Payments (Staging = Sandbox ONLY) ---
+   PAYMENT_LIVEMODE=false
+   ENABLED_PAYMENT_ROUTES=paddle:sandbox
+   # Leave blank for now; fill in with the new staging test user UUID in Step A7:
+   PAYMENT_SANDBOX_USER_IDS=
+   PADDLE_API_KEY_SANDBOX=<PADDLE_SANDBOX_API_KEY>
+   PADDLE_WEBHOOK_SECRET_SANDBOX=<PADDLE_SANDBOX_WEBHOOK_SECRET>
+
+   # --- Cron & Health (CRON_SECRET & PAYMENT_RECONCILE_SECRET MUST match Vault from Step A3) ---
+   CRON_SECRET=<EXACT_STAGING_CRON_SECRET_FROM_A3>
+   PAYMENT_RECONCILE_SECRET=<EXACT_STAGING_RECONCILE_SECRET_FROM_A3>
+   PAYMENT_HEALTH_SECRET=<FRESH_STAGING_HEALTH_SECRET>
+
+   # --- Email & PDF Export ---
+   RESEND_API_KEY=<RESEND_API_KEY>
+   CF_ACCOUNT_ID=<CLOUDFLARE_ACCOUNT_ID>
+   CF_API_TOKEN=<CLOUDFLARE_BROWSER_RENDERING_TOKEN>
+   # Optional fallback PDF renderer:
+   BROWSERLESS_API_KEY=<BROWSERLESS_API_KEY>
+   ```
+
+2. `[Terminal]` Push Edge Function secrets and deploy all 24 functions:
+   ```bash
+   supabase secrets set --project-ref "$NEW_STAGING_REF" --env-file "$SECRETS_DIR/staging.env"
+   ./scripts/deploy/deploy-functions.sh --project-ref "$NEW_STAGING_REF"
+   ```
+   _(If your installed Supabase CLI version uses `--remote="$NEW_STAGING_REF"` instead of `--project-ref "$NEW_STAGING_REF"`, pass `--remote="$NEW_STAGING_REF"`.)_
+
+---
+
+### Step A5 `[Supabase Dashboard]` + `[Google Cloud]` + `[B2 Check]` — Auth URLs, Google OAuth & Resend Custom SMTP
+
+1. `[Supabase Dashboard]` (`<NEW_STAGING_REF>` -> **Authentication -> URL Configuration**):
+   - **Site URL:** `https://eatae-web-staging.info-shiapenn.workers.dev`
+   - **Additional Redirect URLs:**
+     - `https://eatae-web-staging.info-shiapenn.workers.dev/**`
+     - `https://*-eatae-web-staging.info-shiapenn.workers.dev/**`
+     - `http://localhost:8080/**`
+2. `[Supabase Dashboard]` (`<NEW_STAGING_REF>` -> **Authentication -> Providers -> Google**):
+   - Enable Google provider and enter `<GOOGLE_OAUTH_CLIENT_ID>` and `<GOOGLE_OAUTH_CLIENT_SECRET>`.
+3. `[Supabase Dashboard]` (`<NEW_STAGING_REF>` -> **Authentication -> SMTP Settings** — **B2**):
+   - Enable **Custom SMTP** with Resend:
+     - **Host:** `smtp.resend.com`
+     - **Port:** `465`
+     - **Username:** `resend`
+     - **Password:** `<RESEND_API_KEY>`
+     - **Sender email:** `info@eatae.xyz`
+     - **Sender name:** `Eatae`
+4. `[Google Cloud]` (**Credentials -> OAuth 2.0 Web Client** & **Browser API Key**):
+   - **Authorized redirect URIs:** Add `https://<NEW_STAGING_REF>.supabase.co/auth/v1/callback` _(keep old `vpqgwqbkdxaqtqpewcvf` until Step A9)_.
+   - **Authorized JavaScript origins:** Confirm `https://eatae-web-staging.info-shiapenn.workers.dev` and `https://integration-eatae-web-staging.info-shiapenn.workers.dev` are listed.
+   - **Maps/Places Browser API Key (Website restrictions):** Confirm `https://eatae-web-staging.info-shiapenn.workers.dev/*` and `https://*-eatae-web-staging.info-shiapenn.workers.dev/*` are allowed.
+5. `[B2 Check]` Trigger a test signup or password-reset email (via Supabase Auth -> Users -> Invite/Reset, or right after Step A6 on staging) to an **outside email address** (not just `info@eatae.xyz`) and confirm it lands in the inbox with SPF/DKIM pass.
+
+---
+
+### Step A6 `[GitHub]` + `[Terminal]` — Update GitHub Staging Variables & Redeploy `eatae-web-staging`
+
+1. `[GitHub]` Open **Repo Settings -> Secrets and variables -> Actions -> Variables** and update:
+   - `STAGING_SUPABASE_URL` -> `https://<NEW_STAGING_REF>.supabase.co`
+   - `STAGING_SUPABASE_PUBLISHABLE_KEY` -> `<NEW_STAGING_PUBLISHABLE_KEY>`
+2. `[Terminal]` Rebuild `dist/` (leave `VITE_PADDLE_ENV` **unset** so `src/config/paddle.ts` stays in sandbox) and deploy `eatae-web-staging`:
+   ```bash
+   VITE_SUPABASE_URL="https://${NEW_STAGING_REF}.supabase.co" \
+   VITE_SUPABASE_PUBLISHABLE_KEY="$NEW_STAGING_PUBLISHABLE_KEY" \
+   VITE_GOOGLE_PLACES_API_KEY="$GOOGLE_PLACES_BROWSER_KEY" \
+     bun run build
+
+   bunx wrangler@4 deploy --env staging \
+     --var "SUPABASE_FUNCTIONS_URL:https://${NEW_STAGING_REF}.supabase.co/functions/v1" \
+     --var "SUPABASE_PUBLISHABLE_KEY:${NEW_STAGING_PUBLISHABLE_KEY}"
+   ```
+
+---
+
+### Step A7 `[Paddle Sandbox]` + `[Browser]` + `[Terminal]` + `[B5 Check]` — Webhook, Users, Admin Role & Test User UUID
+
+1. `[Paddle Sandbox]` Open **Developer Tools -> Notifications**:
+   - Update the webhook **Destination URL** to:
+     `https://<NEW_STAGING_REF>.supabase.co/functions/v1/payment-webhook/paddle-sandbox`
+   - Verify the destination's signing secret (`pdl_ntfset_*`) matches `PADDLE_WEBHOOK_SECRET_SANDBOX` in `$SECRETS_DIR/staging.env`. If Paddle regenerated it, update `$SECRETS_DIR/staging.env` and push:
+     ```bash
+     supabase secrets set --project-ref "$NEW_STAGING_REF" \
+       PADDLE_WEBHOOK_SECRET_SANDBOX="<NEW_PADDLE_SANDBOX_WEBHOOK_SECRET>"
+     ```
+   - Confirm **Checkout -> Checkout Settings -> Default Payment Link** is `https://eatae-web-staging.info-shiapenn.workers.dev/checkout/paddle`.
+2. `[Browser]` Open `https://eatae-web-staging.info-shiapenn.workers.dev` and sign up two accounts (this also verifies **B2** if using an outside address for the E2E user):
+   - Owner/admin account: `info@eatae.xyz`
+   - Staging E2E test account: `<staging-test-email>`
+3. `[Terminal]` + `[B5 Check]` Grant `admin` role to `info@eatae.xyz`:
+   ```bash
+   psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X \
+     -v admin_email='info@eatae.xyz' \
+     -f scripts/db/grant-admin.sql
+   ```
+   - `[Browser]` Sign in as `info@eatae.xyz` and open `https://eatae-web-staging.info-shiapenn.workers.dev/admin` — confirm the Admin panel loads (**B5 verified**).
+4. `[Supabase Dashboard]` + `[Edit File]` + `[Terminal]` Copy the staging E2E test user's new UUID from `<NEW_STAGING_REF>` -> **Authentication -> Users**, paste it into `PAYMENT_SANDBOX_USER_IDS` in `$SECRETS_DIR/staging.env`, and push:
+   ```bash
+   export NEW_STAGING_TEST_USER_UUID="<paste-test-user-uuid>"
+   supabase secrets set --project-ref "$NEW_STAGING_REF" \
+     PAYMENT_SANDBOX_USER_IDS="$NEW_STAGING_TEST_USER_UUID"
+   ```
+
+---
+
+### Step A8 `[Terminal]` + `[Browser]` — Full Automated & Manual Staging Verification
+
+1. `[Terminal]` Run the Edge Function + PostgREST security probe (expect **48/48 PASS**):
+   ```bash
+   SUPABASE_URL="https://${NEW_STAGING_REF}.supabase.co" \
+   SUPABASE_PUBLISHABLE_KEY="$NEW_STAGING_PUBLISHABLE_KEY" \
+   STAGING_FRONTEND_URL="https://eatae-web-staging.info-shiapenn.workers.dev" \
+     ./scripts/deploy/verify-staging-edge.sh
+   ```
+2. `[Terminal]` Run the automated staging E2E suite (expect **16/17 PASS, 0 FAIL** — the 1 skip is browser-only OAuth/overlay):
+   ```bash
+   STAGING_FRONTEND_URL="https://eatae-web-staging.info-shiapenn.workers.dev" \
+   STAGING_SUPABASE_URL="https://${NEW_STAGING_REF}.supabase.co" \
+   STAGING_SUPABASE_PUBLISHABLE_KEY="$NEW_STAGING_PUBLISHABLE_KEY" \
+   E2E_TEST_EMAIL="<staging-test-email>" \
+   E2E_TEST_PASSWORD="<staging-test-password>" \
+     bun tests/e2e/staging-e2e.mjs
+   ```
+3. `[Browser]` Complete the quick manual checks in `tests/e2e/README.md` Step 6 (Google OAuth login, Paddle Sandbox checkout + webhook delivery, feedback email, OG social preview).
+
+---
+
+### Step A9 `[Google Cloud]` + `[Supabase Dashboard]` — Retire Old Staging Project (`vpqgwqbkdxaqtqpewcvf`)
+
+**ONLY run Step A9 after Step A8 passes 100%.**
+
+1. `[Google Cloud]` Remove `https://vpqgwqbkdxaqtqpewcvf.supabase.co/auth/v1/callback` from **OAuth 2.0 Web Client -> Authorized redirect URIs**.
+2. `[Supabase Dashboard]` Pause or delete `vpqgwqbkdxaqtqpewcvf` in the old Supabase account.
+
+---
+
+## Phase A-Verify — Final Staging Checks Before Cutover Approval
+
+Run these 3 checks on `<NEW_STAGING_REF>` right after **A8/A9** passes (`B2` Resend SMTP and `B5` Admin role were already verified in **A5** and **A7**).
+
+### Check 1 (`M1`) `[Terminal]` — Verify All 8 `pg_cron` Jobs & Vault-Backed HTTP Calls
+
+Runs a single read-and-invoke check that verifies all 8 scheduled jobs exist with `active = false`, executes all 4 SQL jobs directly, triggers all 4 Vault-backed HTTP Edge jobs (`purge-menu-exports` in safe `dry_run: true` mode, `payment-reconcile`, `cleanup-draft-menus`, `reset-weekly-counters`), sleeps 8 seconds, and inspects `net._http_response` for HTTP `200`:
+
+```bash
+psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X <<'SQL'
+-- 1. Confirm all 8 pg_cron jobs exist and remain disabled on staging (active = false)
+SELECT jobid, jobname, schedule, active
+FROM cron.job
+ORDER BY jobname;
+
+-- 2. Invoke the 4 SQL-only cron jobs
+SELECT purged_count FROM public.purge_deleted_menus();
+SELECT public.expire_stale_pending_payments();
+SELECT public.retry_failed_payment_events();
+SELECT public.purge_payment_event_payloads();
+
+-- 3. Invoke the 4 Vault-backed HTTP cron jobs (uses 60s timeout + Vault secrets)
+CREATE TEMP TABLE _m1_requests (job_slug text, req_id bigint);
+INSERT INTO _m1_requests VALUES
+  ('purge-menu-exports',    public.cron_invoke_edge_function('purge-menu-exports',    '{"dry_run": true}'::jsonb, 'cleanup_code')),
+  ('payment-reconcile',     public.cron_invoke_edge_function('payment-reconcile',     '{"limit": 50}'::jsonb,     'payment_reconcile_secret')),
+  ('cleanup-draft-menus',   public.cron_invoke_edge_function('cleanup-draft-menus',   '{}'::jsonb,                'cron_secret')),
+  ('reset-weekly-counters', public.cron_invoke_edge_function('reset-weekly-counters', '{}'::jsonb,                'cron_secret'));
+
+SELECT pg_sleep(8);
+
+-- 4. Expect status_code = 200 and error_msg IS NULL for all 4 HTTP jobs
+SELECT r.job_slug, r.req_id, resp.status_code, resp.error_msg, left(resp.content, 200) AS body_preview
+FROM _m1_requests r
+LEFT JOIN net._http_response resp ON resp.id = r.req_id
+ORDER BY r.job_slug;
+SQL
+```
+
+**Pass criteria:** 8 rows in `cron.job` (all `active = false`), all 4 SQL calls succeed without error, and all 4 rows in `net._http_response` return `status_code = 200` with `error_msg IS NULL`.
+
+---
+
+### Check 2 (`M2`) `[Browser]` + `[Paddle Sandbox]` — Paddle Sandbox Subscription Lifecycle
+
+Sign in to `https://eatae-web-staging.info-shiapenn.workers.dev` as your staging test user (whose UUID is in `PAYMENT_SANDBOX_USER_IDS`):
+
+1. **Subscribe:** Purchase **Home Chef Monthly** in Paddle Sandbox checkout -> confirm `/account/billing` shows active Home Chef Monthly, updated weekly limits, and a working receipt button.
+2. **Change plan:** Upgrade to **Pro Host Monthly** -> confirm `/account/billing` reflects Pro Host Monthly cleanly after webhook processing.
+3. **Cancel:** Cancel the subscription from Billing -> confirm the UI transitions cleanly to cancel-scheduled / canceled (no raw provider errors).
+4. **Refund:** In **Paddle Sandbox Dashboard**, issue a refund for the sandbox transaction -> confirm `/account/billing` and `/account/purchases` reflect the refunded state cleanly on webhook delivery.
+
+---
+
+### Check 3 (`M7`) `[Browser]` + `[Terminal]` + `[Supabase Dashboard]` — Gemini Fallback, Varied Prompts & Optional PDF Renderer Log Check
+
+1. **Diverse prompts `[Browser]`:** Generate 2–3 varied menus on staging (different guest counts, dietary restrictions/allergies, budgets, and languages) and confirm coherent dishes, full recipes, and zero validation errors.
+2. **Force `gemini-helium` fallback once `[Terminal]` + `[Browser]` + `[Supabase Dashboard]`:**
+   - Temporarily set `app_settings['generation.model']` to `'gemini-force-fallback-test'` (respects `version = version + 1` required by `validate_setting_mutation`; you can also edit it in `/admin`):
+     ```bash
+     psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X -c \
+       "UPDATE public.app_settings SET value = '\"gemini-force-fallback-test\"'::jsonb, version = version + 1, updated_at = now() WHERE key = 'generation.model';"
+     ```
+   - Generate 1 menu on staging and confirm it succeeds end-to-end.
+   - Verify fallback execution in **Supabase Dashboard -> Edge Functions -> `generate-menu` -> Logs**: look for `ai_fallback_triggered` (`"fallbackModel":"gemini-helium"`) and `ai_generation_completed` (`"effective_model":"gemini-helium"`, `"fallback_used":true`).
+   - Confirm the saved menu row persisted cleanly with provenance metadata (`saved_menus.generation_meta` stamps configured `model` and `fallback_model`, while `generate-menu` logs record `effective_model = "gemini-helium"`):
+     ```bash
+     psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X -c \
+       "SELECT id, menu_name, generation_meta->>'model' AS configured_model, generation_meta->>'fallback_model' AS fallback_model, created_at FROM public.saved_menus ORDER BY created_at DESC LIMIT 3;"
+     ```
+   - **Immediately restore** `generation.model` back to `'gemini-3.5-flash-lite'`:
+     ```bash
+     psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X -c \
+       "UPDATE public.app_settings SET value = '\"gemini-3.5-flash-lite\"'::jsonb, version = version + 1, updated_at = now() WHERE key = 'generation.model';"
+     ```
+3. _(Optional PDF renderer check)_ Export 1 clean PDF on staging and glance at **Supabase Dashboard -> Edge Functions -> `export-menu` -> Logs** to note whether primary `cloudflare-browser-run` (Cloudflare Browser Rendering) or fallback `browserless` rendered the PDF.
+
+> **STOP HERE -> Share Phase A & Phase A-Verify results for External Critic (Claude) Cutover Approval before starting Phase B.**
+
+---
+
+## Phase B — Provision & Cut Over Production (`<NEW_PROD_REF>`) — AFTER Cutover Approval
+
+**Do NOT start Phase B until External Critic (Claude) approves cutover and you are ready to switch `eatae.xyz`.**
+
+Create the second **Free-plan** Supabase project `<NEW_PROD_REF>` in **`us-east-2`** under the same new Supabase account, then execute `worker/HOSTING-AND-DNS.md` **Sections 3–4 (and Section 5 only if rollback is needed)** in order:
+
+1. **Pre-Cutover Provisioning (`worker/HOSTING-AND-DNS.md` Section 3 — zero DNS changes yet):**
+   - Deploy DB with live production config:
+     `./scripts/deploy/deploy-db.sh --project-ref "<NEW_PROD_REF>" --env production --db-url "$PROD_DATABASE_URL" --apply-production-seed --public-base-url "https://eatae.xyz"`
+   - Populate production Vault (`scripts/deploy/vault-cron-setup.sql`) and confirm all 8 `pg_cron` jobs remain **disabled (`active = false`)** until Cutover Step 5.
+   - Set production Edge Function secrets from outside-repo `$SECRETS_DIR/prod.env` and deploy all 24 Edge Functions:
+     - `PAYMENT_LIVEMODE="true"` (strict `"true"`/`"false"` parser — B4)
+     - `ENABLED_PAYMENT_ROUTES="paddle:live"`
+     - `PAYMENT_SANDBOX_USER_IDS=""`
+     - `PADDLE_API_KEY_LIVE` & `PADDLE_WEBHOOK_SECRET_LIVE` (omit all `PADDLE_*_SANDBOX` keys)
+     - Temporarily set `CORS_ALLOWED_ORIGINS="https://eatae-web.info-shiapenn.workers.dev"` during pre-cutover testing (unset after cutover; `https://eatae.xyz` and `https://www.eatae.xyz` are hardcoded).
+   - Configure Production Auth URLs, Google OAuth, **Resend Custom SMTP** + outside-email check (**B2**), sign up `info@eatae.xyz`, and grant admin via `scripts/db/grant-admin.sql` (**B5**).
+   - Build `dist/` with `VITE_PADDLE_ENV="production"` and deploy `eatae-web` to `workers.dev` **without** Custom Domains yet (B3), then run full pre-cutover verification.
+2. **Owner-Approved Cutover Gate (`worker/HOSTING-AND-DNS.md` Section 4):**
+   - Pause old Lovable checkout first (**M5**) -> stop old payment jobs -> take final DB export -> set up Free-plan recurring backups with `./scripts/db/backup-pg-dump.sh --db-url "$PROD_DATABASE_URL" --out-dir /path/outside/repo/backups` (**M6**).
+   - Point **Paddle Live** webhook destination to:
+     `https://<NEW_PROD_REF>.supabase.co/functions/v1/payment-webhook/paddle`
+     > **CRITICAL WEBHOOK PATH WARNING:** Live uses `/functions/v1/payment-webhook/paddle` — **NEVER `/paddle-live`**. `parseWebhookPath` in `supabase/functions/payment-webhook/handler.ts` only strips `-sandbox` and treats any other suffix as part of the provider name, silently dropping live webhooks with HTTP 200 `ignored_disabled`.
+   - Update `.github/workflows/ops-check.yml` GitHub Repo Variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) and Repo Secret (`PAYMENT_HEALTH_SECRET`).
+   - Enable all 8 `pg_cron` jobs on `<NEW_PROD_REF>`.
+   - Execute the single gated Cloudflare DNS delete + Custom Domain attach for `eatae.xyz` and `www.eatae.xyz` (**B3**), run the post-cutover live Menu Pass purchase + immediate refund smoke test (**M4**), disconnect Lovable sync, and merge `migration/integration` into `main`.
+3. **Rollback only if needed:** Follow `worker/HOSTING-AND-DNS.md` **Section 5** (exact inverse of Section 4; keep old project intact for at least 7 days).
+
+---
+
+## Appendix — Reference Lookup: Master Key-Value Matrix (All 10 Surfaces)
+
+> **Reference Only — Do Not Execute Separately:** Every dashboard setting, file edit, and CLI command in these 10 tables is already placed in order inside **Phase A** and **Phase B** above. Use this appendix only as a lookup reference.
 
 ### Surface 1: Local Supabase CLI & Shell
 
@@ -27,7 +375,7 @@
 
 ### Surface 2: Outside-Repo Edge Function Secret Files (`secrets/staging.env` & `secrets/prod.env`)
 
-> **Supabase Platform-Injected Keys (`SUPABASE_*`):** Hosted Supabase automatically injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into every Edge Function runtime per project (and refuses manual `supabase secrets set` for `SUPABASE_`-prefixed names). Payment functions using `resolveSupabaseEnv()` (`supabase/functions/_shared/payments/supabase-env.ts`) and `create-checkout` prefer `SUPABASE_SECRET_KEY` / `SUPABASE_PUBLISHABLE_KEY` when present and fall back to the platform-injected `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY`, while most non-payment Edge Functions read the platform-injected `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY` first (with `check-email-status` and `generate-menu` reading only the platform-injected names). In all cases, do **not** manually set `SUPABASE_*` keys inside `secrets/staging.env` or `secrets/prod.env` passed to `supabase secrets set --env-file`.
+> **Supabase Platform-Injected Keys (`SUPABASE_*`):** Hosted Supabase automatically injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into every Edge Function runtime per project (and refuses manual `supabase secrets set` for `SUPABASE_`-prefixed names). Payment functions using `resolveSupabaseEnv()` (`supabase/functions/_shared/payments/supabase-env.ts`) and `create-checkout` prefer `SUPABASE_SECRET_KEY` / `SUPABASE_PUBLISHABLE_KEY` when present and fall back to the platform-injected `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY`, while most non-payment Edge Functions read the platform-injected `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY` first (`check-email-status` reads only the platform-injected names, and `generate-menu/index.ts` reads `SUPABASE_ANON_KEY` directly while its imported `_shared/menu-runtime.ts` supports `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` fallback). In all cases, do **not** manually set `SUPABASE_*` keys inside `secrets/staging.env` or `secrets/prod.env` passed to `supabase secrets set --env-file`.
 
 | Where / System                  | Key / Setting Name                            | Staging Value (Old -> New)                                                                                                                                           | Production Value (New)                                                                   | Notes / Sensitivity                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,12 +417,12 @@
 
 ### Surface 4: Database `app_settings`, `user_roles` & Test-User UUIDs
 
-| Where / System                             | Key / Setting Name                | Staging Value (Old -> New)                                                                  | Production Value (New)                                                                                            | Notes / Sensitivity                                                                                                                                                            |
-| ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `public.app_settings`                      | `sharing.public_base_url`         | `"https://eatae-web-staging.info-shiapenn.workers.dev"`                                     | `"https://eatae.xyz"`                                                                                             | Set via `scripts/deploy/deploy-db.sh --public-base-url ...` (respects `version = version + 1` trigger).                                                                        |
-| `public.catalog_prices` / `payment_routes` | Seed file                         | `supabase/seed.sql` (sandbox prices, applied via `deploy-db.sh --env staging --apply-seed`) | `supabase/seed.production.sql` (live prices, applied via `deploy-db.sh --env production --apply-production-seed`) | Enforces R10 sandbox-only staging and live production config (`supabase/seed.production.sql` and `--apply-production-seed` are introduced by companion WP7c `PR #244`).        |
-| `public.user_roles`                        | `admin` role for `info@eatae.xyz` | Run `scripts/db/grant-admin.sql` **after** `info@eatae.xyz` signs up on `<NEW_STAGING_REF>` | Run `scripts/db/grant-admin.sql` **after** `info@eatae.xyz` signs up on `<NEW_PROD_REF>`                          | Auth UUIDs are unique per project; admin role is DB-backed (`public.user_roles`), not an env var (B5; `scripts/db/grant-admin.sql` is introduced by companion WP7c `PR #244`). |
-| Edge secret (linked to DB `auth.users`)    | `PAYMENT_SANDBOX_USER_IDS`        | `<NEW_STAGING_TEST_USER_UUID>` from `<NEW_STAGING_REF>` Auth -> Users                       | `""` (empty)                                                                                                      | Update after signing up the staging E2E/test user on `<NEW_STAGING_REF>`.                                                                                                      |
+| Where / System                             | Key / Setting Name                | Staging Value (Old -> New)                                                                  | Production Value (New)                                                                                            | Notes / Sensitivity                                                                                     |
+| ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `public.app_settings`                      | `sharing.public_base_url`         | `"https://eatae-web-staging.info-shiapenn.workers.dev"`                                     | `"https://eatae.xyz"`                                                                                             | Set via `scripts/deploy/deploy-db.sh --public-base-url ...` (respects `version = version + 1` trigger). |
+| `public.catalog_prices` / `payment_routes` | Seed file                         | `supabase/seed.sql` (sandbox prices, applied via `deploy-db.sh --env staging --apply-seed`) | `supabase/seed.production.sql` (live prices, applied via `deploy-db.sh --env production --apply-production-seed`) | Enforces R10 sandbox-only staging and live production config.                                           |
+| `public.user_roles`                        | `admin` role for `info@eatae.xyz` | Run `scripts/db/grant-admin.sql` **after** `info@eatae.xyz` signs up on `<NEW_STAGING_REF>` | Run `scripts/db/grant-admin.sql` **after** `info@eatae.xyz` signs up on `<NEW_PROD_REF>`                          | Auth UUIDs are unique per project; admin role is DB-backed (`public.user_roles`), not an env var (B5).  |
+| Edge secret (linked to DB `auth.users`)    | `PAYMENT_SANDBOX_USER_IDS`        | `<NEW_STAGING_TEST_USER_UUID>` from `<NEW_STAGING_REF>` Auth -> Users                       | `""` (empty)                                                                                                      | Update after signing up the staging E2E/test user on `<NEW_STAGING_REF>`.                               |
 
 ---
 
@@ -145,105 +493,11 @@
 
 ### Surface 10: Local E2E Test Env Vars (`tests/e2e/staging-e2e.mjs`) & Free-Plan Backups (M6)
 
-| Where / System                                                   | Key / Setting Name                     | Staging Value (Old -> New)                                                            | Production Value (New)                                                  | Notes / Sensitivity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_FRONTEND_URL`                 | `https://eatae-web-staging.info-shiapenn.workers.dev`                                 | Never run staging E2E against production (script refuses `eatae.xyz`)   | Exact env var name read at `tests/e2e/staging-e2e.mjs:1222`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_SUPABASE_URL`                 | `https://vpqgwqbkdxaqtqpewcvf.supabase.co` -> `https://<NEW_STAGING_REF>.supabase.co` | N/A                                                                     | Exact env var name read at `tests/e2e/staging-e2e.mjs:1223`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_SUPABASE_PUBLISHABLE_KEY`     | Old staging key -> `<NEW_STAGING_PUBLISHABLE_KEY>`                                    | N/A                                                                     | Exact env var name read at `tests/e2e/staging-e2e.mjs:1225` (also accepts `SUPABASE_PUBLISHABLE_KEY` fallback).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Test account signed up on `<NEW_STAGING_REF>`                                         | N/A                                                                     | **SECRET.** Must exist as a confirmed user in `<NEW_STAGING_REF>` Auth -> Users.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Local E2E shell (optional)                                       | `E2E_REPORT_JSON` / `E2E_REPORT_MD`    | e.g. `/tmp/eatae-staging-e2e.json` / `/tmp/eatae-staging-e2e.md`                      | N/A                                                                     | Optional report output paths (automatically redacts secrets/emails).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Scheduled production backup (`scripts/db/backup-pg-dump.sh`, M6) | `DATABASE_URL`                         | Optional for staging                                                                  | `$PROD_DATABASE_URL` (Session Pooler IPv4 or Direct URI on port `5432`) | **SECRET (M6).** Supabase Free plan has no automated daily backups or PITR. Run `./scripts/db/backup-pg-dump.sh --db-url "$PROD_DATABASE_URL" --out-dir /path/outside/repo/backups [--verify-restore-url postgresql://postgres:postgres@127.0.0.1:54322/<scratch_db>]` (introduced by companion WP7c `PR #244`) on a recurring schedule (`--out-dir <dir-outside-repo>` is required for encrypted/private outside-repo storage; `--verify-restore-url` is strictly local-only — `localhost` / `127.0.0.1` with Supabase/`auth` schemas present — to verify restore into a local scratch DB before cutover). |
-
----
-
-## 2. Ordered Step-by-Step Switch Procedure (Staging First, Then Production)
-
-Follow this exact order so no service points at an uninitialized backend mid-switch.
-
-### Phase A: Move Staging to the New Supabase Account (`<NEW_STAGING_REF>`)
-
-1. **Create the new staging project & re-authenticate CLI:**
-   - Create project `<NEW_STAGING_REF>` in **`us-east-2`** (Free plan) under the new Supabase account.
-   - Copy `<NEW_STAGING_PUBLISHABLE_KEY>` (API Keys) and the Session Pooler IPv4 URI (`port 5432`) as `$NEW_STAGING_DATABASE_URL`.
-   - Switch local CLI login to the new account:
-     ```bash
-     supabase logout
-     supabase login
-     ```
-2. **Deploy database migrations, sandbox seed, and `sharing.public_base_url`:**
-   ```bash
-   ./scripts/deploy/deploy-db.sh \
-     --project-ref "<NEW_STAGING_REF>" \
-     --env staging \
-     --db-url "$NEW_STAGING_DATABASE_URL" \
-     --apply-seed \
-     --public-base-url "https://eatae-web-staging.info-shiapenn.workers.dev"
-   ```
-3. **Populate Postgres Vault & verify all 8 `pg_cron` jobs are disabled (`active = false`):**
-   ```bash
-   psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X \
-     -v cron_project_url="https://<NEW_STAGING_REF>.supabase.co" \
-     -v cron_publishable_key="<NEW_STAGING_PUBLISHABLE_KEY>" \
-     -v cron_secret="<STAGING_CRON_SECRET>" \
-     -v payment_reconcile_secret="<STAGING_RECONCILE_SECRET>" \
-     -f scripts/deploy/vault-cron-setup.sql
-   ```
-4. **Configure Edge Function secrets & deploy all 24 Edge Functions:**
-   - Update outside-repo `secrets/staging.env` with all staging secrets from Surface 2 (ensure `PAYMENT_LIVEMODE="false"`, `ENABLED_PAYMENT_ROUTES="paddle:sandbox"`, matching `CRON_SECRET` and `PAYMENT_RECONCILE_SECRET`; `PAYMENT_SANDBOX_USER_IDS` can be set in Step 7 after creating the test user).
-   ```bash
-   supabase secrets set --project-ref "<NEW_STAGING_REF>" --env-file "$SECRETS_DIR/staging.env"
-   ./scripts/deploy/deploy-functions.sh --project-ref "<NEW_STAGING_REF>"
-   ```
-5. **Configure Auth (Site URL, Redirect URLs, Google OAuth, Resend Custom SMTP) on `<NEW_STAGING_REF>`:**
-   - Set all values from Surface 8 in the `<NEW_STAGING_REF>` Supabase Dashboard.
-   - Add `https://<NEW_STAGING_REF>.supabase.co/auth/v1/callback` to Google Cloud OAuth 2.0 Client Authorized redirect URIs (Surface 7).
-   - Send a test auth email to an outside email address to confirm Resend Custom SMTP works (B2).
-6. **Update GitHub Actions staging variables & rebuild/redeploy Cloudflare `eatae-web-staging`:**
-   - Update GitHub repository variables `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` (Surface 5).
-   - Rebuild `dist/` with the new staging `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` (leave `VITE_PADDLE_ENV` unset) and deploy `eatae-web-staging`:
-     ```bash
-     VITE_SUPABASE_URL="https://<NEW_STAGING_REF>.supabase.co" \
-     VITE_SUPABASE_PUBLISHABLE_KEY="<NEW_STAGING_PUBLISHABLE_KEY>" \
-     VITE_GOOGLE_PLACES_API_KEY="<GOOGLE_PLACES_BROWSER_KEY>" \
-       bun run build
-
-     bunx wrangler@4 deploy --env staging \
-       --var "SUPABASE_FUNCTIONS_URL:https://<NEW_STAGING_REF>.supabase.co/functions/v1" \
-       --var "SUPABASE_PUBLISHABLE_KEY:<NEW_STAGING_PUBLISHABLE_KEY>"
-     ```
-7. **Update Paddle Sandbox webhook, create staging users, grant admin, and set `PAYMENT_SANDBOX_USER_IDS`:**
-   - In Paddle Sandbox Dashboard -> Notifications, update webhook URL to `https://<NEW_STAGING_REF>.supabase.co/functions/v1/payment-webhook/paddle-sandbox` and verify `PADDLE_WEBHOOK_SECRET_SANDBOX` matches (update via `supabase secrets set` if regenerated).
-   - Sign up `info@eatae.xyz` and your staging E2E test user on `https://eatae-web-staging.info-shiapenn.workers.dev`.
-   - Grant admin role to `info@eatae.xyz` (requires companion WP7c `PR #244` merged into `migration/integration` for `scripts/db/grant-admin.sql`):
-     ```bash
-     psql "$NEW_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -X -v admin_email='info@eatae.xyz' -f scripts/db/grant-admin.sql
-     ```
-   - Copy the test user's new UUID from `<NEW_STAGING_REF>` -> Auth -> Users, update `PAYMENT_SANDBOX_USER_IDS` in `secrets/staging.env`, and push the updated secret:
-     ```bash
-     supabase secrets set --project-ref "<NEW_STAGING_REF>" PAYMENT_SANDBOX_USER_IDS="<NEW_STAGING_TEST_USER_UUID>"
-     ```
-8. **Run full automated staging verification:**
-   ```bash
-   SUPABASE_URL="https://<NEW_STAGING_REF>.supabase.co" \
-   SUPABASE_PUBLISHABLE_KEY="<NEW_STAGING_PUBLISHABLE_KEY>" \
-   STAGING_FRONTEND_URL="https://eatae-web-staging.info-shiapenn.workers.dev" \
-     ./scripts/deploy/verify-staging-edge.sh
-
-   STAGING_FRONTEND_URL="https://eatae-web-staging.info-shiapenn.workers.dev" \
-   STAGING_SUPABASE_URL="https://<NEW_STAGING_REF>.supabase.co" \
-   STAGING_SUPABASE_PUBLISHABLE_KEY="<NEW_STAGING_PUBLISHABLE_KEY>" \
-   E2E_TEST_EMAIL="<staging-test-email>" \
-   E2E_TEST_PASSWORD="<staging-test-password>" \
-     bun tests/e2e/staging-e2e.mjs
-   ```
-   - Also complete the manual browser checks in `tests/e2e/README.md` Step 6 (Google OAuth, Paddle Sandbox checkout + webhook delivery, feedback email, OG social preview).
-9. **Retire old staging project `vpqgwqbkdxaqtqpewcvf` ONLY after Step 8 passes 100%:**
-   - Remove `https://vpqgwqbkdxaqtqpewcvf.supabase.co/auth/v1/callback` from Google Cloud OAuth 2.0 Client.
-   - Delete or pause `vpqgwqbkdxaqtqpewcvf` in the old Supabase account.
-
-### Phase B: Provision & Cut Over Production (`<NEW_PROD_REF>`)
-
-Once Phase A passes 100% (and companion WP7c `PR #244` has merged into `migration/integration` so `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and `scripts/deploy/deploy-db.sh --apply-production-seed` are present), create the second Free-plan project `<NEW_PROD_REF>` in **`us-east-2`** under the same new Supabase account and execute `worker/HOSTING-AND-DNS.md` Sections 3–5 in order:
-
-1. Section 3: Provision DB (`--env production --apply-production-seed`), Vault (8 jobs disabled), production Edge secrets (`PAYMENT_LIVEMODE="true"`, `ENABLED_PAYMENT_ROUTES="paddle:live"`, `PAYMENT_SANDBOX_USER_IDS=""`), 24 Edge Functions, Resend Custom SMTP + outside-email check (B2), `info@eatae.xyz` + `grant-admin.sql` (B5), pre-cutover `eatae-web` deploy on `workers.dev` (without Custom Domains yet), and full pre-cutover verification.
-2. Section 4 (Owner-Approved Cutover Gate): Pause old Lovable checkout (M5) -> stop old jobs -> final export & Free-plan `scripts/db/backup-pg-dump.sh` schedule (M6) -> switch Paddle Live webhook & `ops-check.yml` GitHub vars (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) and secret (`PAYMENT_HEALTH_SECRET`) -> enable 8 `pg_cron` jobs -> single gated Cloudflare DNS delete + Custom Domain attach (B3) -> post-cutover live Menu Pass purchase + immediate refund smoke test (M4) -> disconnect Lovable sync & merge to `main`.
+| Where / System                                                   | Key / Setting Name                     | Staging Value (Old -> New)                                                            | Production Value (New)                                                  | Notes / Sensitivity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_FRONTEND_URL`                 | `https://eatae-web-staging.info-shiapenn.workers.dev`                                 | Never run staging E2E against production (script refuses `eatae.xyz`)   | Exact env var name read at `tests/e2e/staging-e2e.mjs:1222`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_SUPABASE_URL`                 | `https://vpqgwqbkdxaqtqpewcvf.supabase.co` -> `https://<NEW_STAGING_REF>.supabase.co` | N/A                                                                     | Exact env var name read at `tests/e2e/staging-e2e.mjs:1223`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `STAGING_SUPABASE_PUBLISHABLE_KEY`     | Old staging key -> `<NEW_STAGING_PUBLISHABLE_KEY>`                                    | N/A                                                                     | Exact env var name read at `tests/e2e/staging-e2e.mjs:1225` (also accepts `SUPABASE_PUBLISHABLE_KEY` fallback).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Local E2E shell (`tests/e2e/staging-e2e.mjs`)                    | `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Test account signed up on `<NEW_STAGING_REF>`                                         | N/A                                                                     | **SECRET.** Must exist as a confirmed user in `<NEW_STAGING_REF>` Auth -> Users.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Local E2E shell (optional)                                       | `E2E_REPORT_JSON` / `E2E_REPORT_MD`    | e.g. `/tmp/eatae-staging-e2e.json` / `/tmp/eatae-staging-e2e.md`                      | N/A                                                                     | Optional report output paths (automatically redacts secrets/emails).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Scheduled production backup (`scripts/db/backup-pg-dump.sh`, M6) | `DATABASE_URL`                         | Optional for staging                                                                  | `$PROD_DATABASE_URL` (Session Pooler IPv4 or Direct URI on port `5432`) | **SECRET (M6).** Supabase Free plan has no automated daily backups or PITR. Run `./scripts/db/backup-pg-dump.sh --db-url "$PROD_DATABASE_URL" --out-dir /path/outside/repo/backups [--verify-restore-url postgresql://postgres:postgres@127.0.0.1:54322/<scratch_db>]` on a recurring schedule (`--out-dir <dir-outside-repo>` is required for encrypted/private outside-repo storage). The script strictly enforces `localhost`/`127.0.0.1` for `--verify-restore-url`, and `pg_restore` requires the `auth` schema to exist in that local scratch DB (e.g., via `scripts/db-tests/shim.sql` or local Supabase). |
