@@ -1,4 +1,6 @@
-// Bilingual Nominatim location search with IME (Pinyin) composition support.
+// Bilingual Nominatim location search with offline default city filtering and
+// explicit-submit network search (OSMF Nominatim Usage Policy compliant: zero
+// automatic keystroke auto-complete requests).
 // Extracted from LocationInput.tsx to keep that component focused on UI.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -40,6 +42,17 @@ const DEFAULT_SUGGESTIONS_ZH: LocationSuggestion[] = [
   { label: "利马, 秘鲁", countryCode: "PE" },
 ];
 
+function getDefaultSuggestions(language: string): LocationSuggestion[] {
+  return language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN;
+}
+
+function filterDefaultSuggestions(query: string, language: string): LocationSuggestion[] {
+  const defaults = getDefaultSuggestions(language);
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return defaults;
+  return defaults.filter((item) => item.label.toLowerCase().includes(normalized));
+}
+
 interface UseNominatimSearchOptions {
   value: string;
   language: string;
@@ -53,6 +66,7 @@ export interface UseNominatimSearchReturn {
   showSuggestions: boolean;
   setShowSuggestions: (next: boolean) => void;
   isSearching: boolean;
+  triggerSearch: () => Promise<void>;
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleCompositionStart: () => void;
   handleCompositionUpdate: () => void;
@@ -65,88 +79,91 @@ export function useNominatimSearch({
   enabled,
   onChange,
 }: UseNominatimSearchOptions): UseNominatimSearchReturn {
-  const defaults = language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN;
-
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>(defaults);
+  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>(() =>
+    filterDefaultSuggestions(value, language)
+  );
   const [isSearching, setIsSearching] = useState(false);
 
   const searchAbortRef = useRef<AbortController | null>(null);
-  const debounceRef = useRef<number | null>(null);
   const isComposingRef = useRef(false);
-  const pendingSearchRef = useRef<string | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
-  // Refresh defaults when language flips and we are in fallback mode.
+  // Abort any in-flight explicit search on unmount.
+  useEffect(() => {
+    return () => {
+      searchAbortRef.current?.abort();
+    };
+  }, []);
+
+  // Refresh offline filtered defaults when language flips or fallback activates.
   useEffect(() => {
     if (enabled) {
-      setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
+      setSuggestions(filterDefaultSuggestions(valueRef.current, language));
     }
   }, [language, enabled]);
 
-  const performSearch = useCallback(
-    async (query: string) => {
-      const fallback = language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN;
-      if (!query) {
-        setSuggestions(fallback);
-        return;
-      }
-      try {
-        searchAbortRef.current?.abort();
-        const controller = new AbortController();
-        searchAbortRef.current = controller;
+  // Reset to full default city list whenever input is cleared externally (e.g. Clear button).
+  useEffect(() => {
+    if (!enabled) return;
+    if (!value.trim()) {
+      searchAbortRef.current?.abort();
+      setIsSearching(false);
+      setSuggestions(getDefaultSuggestions(language));
+    }
+  }, [value, language, enabled]);
 
-        setIsSearching(true);
-        const results = await searchLocationSuggestions(query, {
-          limit: 6,
-          signal: controller.signal,
-          language,
-        });
-        setSuggestions(results.length ? results : fallback);
-      } catch {
-        setSuggestions(fallback);
-      } finally {
+  // Explicit user-triggered Nominatim lookup (Enter key or Search button only).
+  const triggerSearch = useCallback(async () => {
+    if (!enabled || isComposingRef.current) return;
+
+    const query = value.trim();
+    const defaults = getDefaultSuggestions(language);
+    setShowSuggestions(true);
+
+    if (!query) {
+      setSuggestions(defaults);
+      return;
+    }
+
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    try {
+      setIsSearching(true);
+      const results = await searchLocationSuggestions(query, {
+        limit: 6,
+        signal: controller.signal,
+        language,
+      });
+      if (controller.signal.aborted) return;
+      if (results.length > 0) {
+        setSuggestions(results);
+      } else {
+        const offlineMatches = filterDefaultSuggestions(query, language);
+        setSuggestions(offlineMatches.length > 0 ? offlineMatches : defaults);
+      }
+    } catch {
+      if (controller.signal.aborted) return;
+      const offlineMatches = filterDefaultSuggestions(query, language);
+      setSuggestions(offlineMatches.length > 0 ? offlineMatches : defaults);
+    } finally {
+      if (!controller.signal.aborted) {
         setIsSearching(false);
       }
-    },
-    [language]
-  );
-
-  // Debounced fallback search.
-  useEffect(() => {
-    if (!enabled || !showSuggestions) return;
-
-    const q = value.trim();
-
-    if (pendingSearchRef.current !== null) {
-      const searchQuery = pendingSearchRef.current;
-      pendingSearchRef.current = null;
-      performSearch(searchQuery);
-      return;
     }
-
-    if (debounceRef.current) window.clearTimeout(debounceRef.current);
-
-    if (!q) {
-      setSuggestions(language === "zh" ? DEFAULT_SUGGESTIONS_ZH : DEFAULT_SUGGESTIONS_EN);
-      return;
-    }
-
-    debounceRef.current = window.setTimeout(() => {
-      if (!isComposingRef.current) {
-        performSearch(q);
-      }
-    }, 300);
-
-    return () => {
-      if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    };
-  }, [value, showSuggestions, enabled, performSearch, language]);
+  }, [enabled, value, language]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     onChange(newValue);
     if (enabled) {
-      // Keep the panel open while typing or clearing so default suggestions stay visible.
+      searchAbortRef.current?.abort();
+      setIsSearching(false);
+      // Filter local bilingual city defaults offline while typing (zero network calls).
+      setSuggestions(filterDefaultSuggestions(newValue, language));
       setShowSuggestions(true);
     }
   };
@@ -163,9 +180,13 @@ export function useNominatimSearch({
     isComposingRef.current = false;
     const finalValue = e.currentTarget.value;
     onChange(finalValue);
-    if (enabled && finalValue.trim()) {
+    if (enabled) {
+      searchAbortRef.current?.abort();
+      setIsSearching(false);
+      // Offline filter only — never trigger automatic Nominatim HTTP calls on compositionEnd.
+      setSuggestions(filterDefaultSuggestions(finalValue, language));
       setShowSuggestions(true);
-      pendingSearchRef.current = finalValue.trim();
+      return;
     }
     setTimeout(() => {
       const target = e.currentTarget as HTMLInputElement | null;
@@ -182,6 +203,7 @@ export function useNominatimSearch({
     showSuggestions,
     setShowSuggestions,
     isSearching,
+    triggerSearch,
     handleInputChange,
     handleCompositionStart,
     handleCompositionUpdate,

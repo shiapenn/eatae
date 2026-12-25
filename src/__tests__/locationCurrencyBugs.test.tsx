@@ -67,6 +67,12 @@ function setInputValue(input: HTMLInputElement, nextValue: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function submitNominatimSearch(input: HTMLInputElement) {
+  input.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+  );
+}
+
 function getSelectedCurrencyCode(host: HTMLElement): string {
   const trigger = host.querySelector('[role="combobox"]');
   return trigger?.textContent?.trim().split(/\s+/)[0] ?? "";
@@ -147,7 +153,8 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
           setInputValue(locationInput, "Sing");
         });
         await act(async () => {
-          await vi.advanceTimersByTimeAsync(350);
+          submitNominatimSearch(locationInput);
+          await Promise.resolve();
         });
 
         const sgBtn = [...host.querySelectorAll("button")].find(
@@ -237,7 +244,8 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
         setInputValue(locationInput, "Singa");
       });
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(350);
+        submitNominatimSearch(locationInput);
+        await Promise.resolve();
       });
 
       const peruBtn = [...host.querySelectorAll("button")].find(
@@ -351,7 +359,8 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
         setInputValue(locationInput, "Slow");
       });
       await act(async () => {
-        await new Promise((r) => setTimeout(r, 360));
+        submitNominatimSearch(locationInput);
+        await new Promise((r) => setTimeout(r, 20));
       });
 
       const slowBtn = [...host.querySelectorAll("button")].find(
@@ -443,10 +452,11 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
         setInputValue(locationInput, "Mauritius");
       });
       await act(async () => {
-        await new Promise((r) => setTimeout(r, 360));
+        submitNominatimSearch(locationInput);
+        await new Promise((r) => setTimeout(r, 20));
       });
       const muBtn = [...host.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Mauritius")
+        b.textContent?.includes("Port Louis, Mauritius")
       );
       if (!muBtn) throw new Error("Mauritius suggestion not found");
       await act(async () => muBtn.click());
@@ -478,10 +488,11 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
         setInputValue(locationInput, "Singapore");
       });
       await act(async () => {
-        await new Promise((r) => setTimeout(r, 360));
+        submitNominatimSearch(locationInput);
+        await new Promise((r) => setTimeout(r, 20));
       });
       const sgBtn = [...host.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Singapore")
+        b.textContent?.includes("Singapore, Singapore")
       );
       if (!sgBtn) throw new Error("Singapore suggestion not found");
       await act(async () => sgBtn.click());
@@ -601,10 +612,11 @@ describe("P8 LocationInput + InputForm currency bugs (S1 race, blur guess, manua
         setInputValue(locationInput, "毛里求斯");
       });
       await act(async () => {
-        await new Promise((r) => setTimeout(r, 360));
+        submitNominatimSearch(locationInput);
+        await new Promise((r) => setTimeout(r, 20));
       });
       const muBtn = [...host.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("毛里求斯")
+        b.textContent?.includes("路易港, 毛里求斯")
       );
       if (!muBtn) throw new Error("Mauritius ZH suggestion not found");
       await act(async () => muBtn.click());

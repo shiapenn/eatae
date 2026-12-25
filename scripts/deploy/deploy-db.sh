@@ -15,7 +15,9 @@
 # Safety:
 #   - Refuses retired Lovable ref `yityvtolpcpbmxqnddan` and `ibuildeatae.lovable.app`.
 #   - Refuses `--apply-seed` on non-staging environments (R10).
-#   - Refuses `--apply-production-seed` unless `--env production` (B1), and
+#   - Refuses `--apply-production-seed` unless `--env production` (B1),
+#     refuses both staging project refs (`vpqgwqbkdxaqtqpewcvf` and
+#     `ozvezgyihzpfzalzpyho`) in `--project-ref` and `--db-url`, and
 #     refuses combining `--apply-seed` with `--apply-production-seed`.
 #   - Refuses production `eatae.xyz` values for `--public-base-url` on staging.
 #   - Never prints database passwords or secret tokens.
@@ -125,11 +127,17 @@ if [ "$APPLY_PRODUCTION_SEED" = "1" ]; then
     *vpqgwqbkdxaqtqpewcvf*)
       die "Refusing --apply-production-seed on staging project ref vpqgwqbkdxaqtqpewcvf."
       ;;
+    *ozvezgyihzpfzalzpyho*)
+      die "Refusing --apply-production-seed on staging project ref ozvezgyihzpfzalzpyho."
+      ;;
   esac
   if [ -n "$DB_URL" ]; then
     case "$(to_lower "$DB_URL")" in
       *vpqgwqbkdxaqtqpewcvf*)
         die "Refusing --apply-production-seed on staging DB URL (vpqgwqbkdxaqtqpewcvf)."
+        ;;
+      *ozvezgyihzpfzalzpyho*)
+        die "Refusing --apply-production-seed on staging DB URL (ozvezgyihzpfzalzpyho)."
         ;;
     esac
   fi

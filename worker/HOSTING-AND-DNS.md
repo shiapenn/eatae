@@ -3,7 +3,7 @@
 > **Owner-Confirmed Infrastructure:**
 >
 > - **`eatae.xyz` DNS:** Already migrated from Hostinger to Cloudflare (zone active in the owner's Cloudflare account).
-> - **Supabase Backend:** Two separate Free-plan projects in **`us-east-2`** under the owner's new Supabase account — one for staging (`eatae-web-staging`) and one fresh project for production (`eatae-web`). Free-plan production backups are handled via scheduled `pg_dump` (`scripts/db/backup-pg-dump.sh`, M6) until upgrading to Pro/PITR when paid traffic starts.
+> - **Supabase Backend:** Two separate Free-plan projects in **`us-east-2`** under the owner's new Supabase account — one for staging (`eatae-web-staging`) and one fresh project for production (`eatae-web`). Free-plan production backups are handled via scheduled `pg_dump` (`scripts/db/backup-pg-dump.sh`, M6) during the current non-sales testing phase; before opening public sales, upgrade to Supabase Pro (which includes automated daily backups; Point-in-Time Recovery / PITR is a separate paid add-on on top of Pro).
 > - **Merge-Order Prerequisite (WP7c — `PR #244`):** `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and the `scripts/deploy/deploy-db.sh --apply-production-seed` flag referenced in this runbook are introduced by companion WP7c (`PR #244`), which merges into `migration/integration` before WP7d / cutover execution.
 > - **Owner Gate Warning:** Do **NOT** delete existing production DNS records (`eatae.xyz`, `www.eatae.xyz`), attach live production Custom Domains, enable live payment webhooks, or enable production `pg_cron` jobs until staging verification is complete and the owner explicitly approves cutover.
 
@@ -47,13 +47,13 @@ If the owner elects to host `dist/` on Cloudflare Pages instead of Workers Stati
 
 Every `VITE_*` variable read by the frontend (`src/vite-env.d.ts`, `src/integrations/supabase/client.ts`, `src/config/paddle.ts`, `src/hooks/useGooglePlaces.ts`, `src/components/LocationInput.tsx`, `src/main.tsx`):
 
-| Build Variable                  | Production Value                                       | Required    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`             | `https://<PROD_SUPABASE_REF>.supabase.co`              | Yes         | Fresh production Supabase project in `us-east-2`. Never use retired `yityvtolpcpbmxqnddan` or the staging project ref.                                                                                                                                                                                                                                                                                                                |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `<PROD_SUPABASE_PUBLISHABLE_KEY>` (`sb_publishable_*`) | Yes         | Public publishable key from Production Supabase -> Project Settings -> API Keys.                                                                                                                                                                                                                                                                                                                                                      |
-| `VITE_PADDLE_ENV`               | `production`                                           | Yes         | Single atomic switch in `src/config/paddle.ts` (defaults/fails closed to `"sandbox"` if unset). Setting `"production"` flips `PADDLE_CLIENT_ENV`, `PADDLE_LIVEMODE = true`, and selects the committed public `PADDLE_LIVE_CLIENT_TOKEN` (`live_*`). **Note:** `src/config/paddle.ts` does **not** read a `VITE_PADDLE_CLIENT_TOKEN*` env var — both public client tokens are compiled in and verified by prefix (`live_` vs `test_`). |
-| `VITE_GOOGLE_PLACES_API_KEY`    | `<GOOGLE_PLACES_BROWSER_KEY>`                          | Recommended | Browser key restricted by HTTP referrer to `https://eatae.xyz/*` and `https://www.eatae.xyz/*` (plus `https://eatae-web.info-shiapenn.workers.dev/*` during pre-cutover verification). When unset or blocked (e.g., China), `LocationInput.tsx` / `useGooglePlaces.ts` automatically falls back to Nominatim with real-time suggestions (M8).                                                                                         |
-| `VITE_SENTRY_DSN`               | `<PROD_SENTRY_DSN>`                                    | Optional    | Only active when `import.meta.env.PROD` is true (`src/main.tsx`).                                                                                                                                                                                                                                                                                                                                                                     |
+| Build Variable                  | Production Value                                       | Required    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_SUPABASE_URL`             | `https://<PROD_SUPABASE_REF>.supabase.co`              | Yes         | Fresh production Supabase project in `us-east-2`. Never use retired `yityvtolpcpbmxqnddan` or the staging project ref.                                                                                                                                                                                                                                                                                                                                       |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `<PROD_SUPABASE_PUBLISHABLE_KEY>` (`sb_publishable_*`) | Yes         | Public publishable key from Production Supabase -> Project Settings -> API Keys.                                                                                                                                                                                                                                                                                                                                                                             |
+| `VITE_PADDLE_ENV`               | `production`                                           | Yes         | Single atomic switch in `src/config/paddle.ts` (defaults/fails closed to `"sandbox"` if unset). Setting `"production"` flips `PADDLE_CLIENT_ENV`, `PADDLE_LIVEMODE = true`, and selects the committed public `PADDLE_LIVE_CLIENT_TOKEN` (`live_*`). **Note:** `src/config/paddle.ts` does **not** read a `VITE_PADDLE_CLIENT_TOKEN*` env var — both public client tokens are compiled in and verified by prefix (`live_` vs `test_`).                        |
+| `VITE_GOOGLE_PLACES_API_KEY`    | `<GOOGLE_PLACES_BROWSER_KEY>`                          | Recommended | Browser key restricted by HTTP referrer to `https://eatae.xyz/*` and `https://www.eatae.xyz/*` (plus `https://eatae-web.info-shiapenn.workers.dev/*` during pre-cutover verification). When unset or blocked (e.g., China), `LocationInput.tsx` / `useGooglePlaces.ts` automatically falls back to OSMF-compliant Nominatim fallback (offline bilingual city filtering while typing + explicit Enter/Search button only; zero keystroke auto-complete — M8). |
+| `VITE_SENTRY_DSN`               | `<PROD_SENTRY_DSN>`                                    | Optional    | Only active when `import.meta.env.PROD` is true (`src/main.tsx`).                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### Cloudflare Worker Runtime Variables & GitHub Actions Config (Names Only)
 
@@ -155,7 +155,9 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
      - `PAYMENT_SANDBOX_USER_IDS=""`
      - `PADDLE_API_KEY_LIVE` and `PADDLE_WEBHOOK_SECRET_LIVE` match Paddle Live
    - Confirm the deployed production frontend was built with `VITE_PADDLE_ENV="production"`.
-   - In **Paddle Live Dashboard -> Developer Tools -> Notifications**: update the webhook destination URL to:
+   - In **Paddle Live Dashboard -> Developer Tools -> Notifications**:
+     - **FIRST, record the existing pre-cutover Paddle Live webhook destination URL** (and confirm its current signing secret) in your private migration notes so rollback can restore the exact pre-cutover destination without guesswork.
+     - Then update the webhook destination URL to:
 
      ```text
      https://<PROD_SUPABASE_REF>.supabase.co/functions/v1/payment-webhook/paddle
@@ -189,12 +191,23 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
        ```
 7. **Step 7 — Post-Cutover Live Smoke Test & Immediate Refund (M4 — Owner-Approved):**
    - Verify anonymous pages (`/`, `/pricing`, `/support`, `/legal/*`), `https://www.eatae.xyz` -> `https://eatae.xyz` 301 redirect, Google OAuth, email login, menu generation, share/unshare, and Resend feedback email on `https://eatae.xyz`.
-   - **Live payment smoke test (M4):**
+   - **Live payment smoke test (M4 — strict 3-part pass criteria):**
      1. Execute **1 real Menu Pass purchase** on `https://eatae.xyz`.
-     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle` (`payment_events.status = 'processed'`, `livemode = true`).
-     3. Confirm the return page unlocks full recipes and **Export PDF** downloads a clean vector PDF.
+     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle` and verify **`payment_events.status = 'processed'`** with **`livemode = true`**.
+     3. Confirm **entitlement is granted**: the return page unlocks full recipes and **Export PDF** downloads a clean vector PDF.
      4. **Immediately refund** that test purchase in Paddle Live Dashboard.
-     5. Confirm the refund webhook processes cleanly and the test Menu Pass entitlement is revoked on `https://eatae.xyz`.
+     5. Confirm the **refund webhook is processed**, the **refund is recorded in the database** (`payments` / `payment_refunds`), and the test Menu Pass **entitlement is revoked** on `https://eatae.xyz`.
+     - **M4 passes ONLY if all 3 criteria are verified:** (1) `payment_events.status = 'processed'` (`livemode = true`), (2) entitlement granted (full recipes unlocked + clean PDF download), AND (3) refund webhook processed & refund recorded in DB + entitlement revoked.
+   - **Close new live checkouts while remaining in the non-sales testing phase:**
+     - Immediately after M4 passes (and its refund webhook has finished processing), close new live checkouts until you complete the **Before Opening Public Sales** gate (`docs/migration/05-decisions.md` & `docs/migration/06-account-switch-runbook.md` Phase B):
+       ```bash
+       psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql
+       ```
+       _(Disables `public.payment_routes` only, leaving `payment_providers`, `catalog_prices`, and `ENABLED_PAYMENT_ROUTES` untouched so existing webhooks, refunds, `get-billing-status`, and `manage-subscription` continue working cleanly while all new checkouts fail closed with `P0002` / `no_payment_route_available`.)_
+     - When ready to open public sales (after completing all Before-Sales gate items), re-enable live Paddle checkout:
+       ```bash
+       psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/resume-checkout.sql
+       ```
 8. **Step 8 — Post-Cutover Git Sync Cleanup:**
    - Disconnect Lovable's GitHub sync from `shiapenn/eatae`, then owner merges `migration/integration` into `main`.
    - Keep the old Lovable project intact (checkout paused, jobs disabled) for **>=7 days** before retiring it.
@@ -205,17 +218,22 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
 
 If a blocking issue is discovered after cutover (while the old Lovable project is still intact):
 
-1. **Remove Cloudflare Custom Domains from `eatae-web` (inverse of Step 6c):**
+1. **Pause new checkouts on the new production project FIRST:**
+   - Before touching DNS or webhooks, disable all `public.payment_routes` on the new production database so zero new purchases can start on the rolling-back backend while webhooks and refunds continue processing cleanly:
+     ```bash
+     psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql
+     ```
+2. **Remove Cloudflare Custom Domains from `eatae-web` (inverse of Step 6c):**
    - In **Cloudflare Dashboard -> Workers & Pages -> `eatae-web` -> Settings -> Domains & Routes** (or by removing `routes` from `wrangler.jsonc` and deploying), detach Custom Domains `eatae.xyz` and `www.eatae.xyz`. This automatically removes Cloudflare's managed Worker DNS records for both hostnames.
    - Disable the `www` Zone Redirect Rule if it conflicts with Lovable's routing.
-2. **Recreate pre-cutover DNS records pointing back to Lovable (inverse of Step 6b):**
+3. **Recreate pre-cutover DNS records pointing back to Lovable (inverse of Step 6b):**
    - Using the DNS snapshot recorded in Step 6a, recreate the exact pre-cutover `eatae.xyz` (`@`) and `www.eatae.xyz` (`www`) `CNAME`/`A` records pointing back to Lovable (e.g., `ibuildeatae.lovable.app`, proxied). Confirm `_lovable.eatae.xyz` TXT and all Resend `MX`/`TXT`/`DKIM` records are still intact.
-3. **Switch Paddle Live webhook & disable new `pg_cron` jobs (inverse of Steps 4–5):**
+4. **Restore exact recorded Paddle Live webhook URL & disable new `pg_cron` jobs (inverse of Steps 4–5):**
+   - In **Paddle Live Dashboard -> Notifications**, restore the **exact pre-cutover Paddle Live webhook destination URL** recorded in Step 4 (and restore the old signing secret if it changed).
    - Disable all 8 `pg_cron` jobs on the new production Supabase project (`UPDATE cron.job SET active = false WHERE jobname IN (...);`).
-   - In **Paddle Live Dashboard -> Notifications**, point the Live webhook URL back to the old backend endpoint (and restore the old signing secret if changed).
-4. **Revert or pause `.github/workflows/ops-check.yml` monitoring (inverse of Step 4):**
+5. **Revert or pause `.github/workflows/ops-check.yml` monitoring (inverse of Step 4):**
    - Revert (or clear/pause the schedule for) the GitHub Actions repository variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` and repository secret `PAYMENT_HEALTH_SECRET` that were updated in Cutover Step 4, so scheduled `.github/workflows/ops-check.yml` health checks do not continue monitoring or alerting on the rolled-back new production project.
-5. **Re-enable old payment jobs & checkout (inverse of Steps 1–2):**
+6. **Re-enable old payment jobs & checkout (inverse of Steps 1–2):**
    - Re-enable the old project's payment background jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, etc.) and re-enable checkout on the old site.
    - Reconcile any live payment that occurred during the cutover window using the Paddle Live dashboard.
 
@@ -250,7 +268,7 @@ In **Google Cloud Console -> APIs & Services -> Credentials -> Browser key (`VIT
    - Staging (if sharing key): `https://eatae-web-staging.info-shiapenn.workers.dev/*` and `https://*-eatae-web-staging.info-shiapenn.workers.dev/*`
    - Remove legacy `https://*.lovable.app/*` and `https://*.lovableproject.com/*` referrers **only after** the >=7-day fallback period completes.
 3. **API restrictions:** Restrict strictly to **Maps JavaScript API** and **Places API** (and **Places API (New)** if enabled).
-4. **Regional resilience (M8):** Keep Nominatim with real-time suggestions as the automatic client fallback (`src/components/LocationInput.tsx` / `src/hooks/useGooglePlaces.ts`) so users in regions where Google services are blocked (e.g., China) retain working location autocomplete without errors.
+4. **Regional resilience (M8 — OSMF-compliant Nominatim fallback):** Keep Nominatim as the automatic client fallback (`src/components/LocationInput.tsx` / `src/hooks/useNominatimSearch.ts` / `src/hooks/useGooglePlaces.ts`) with **offline bilingual city filtering while typing** and **explicit Enter / Search-button submission only** (zero automatic keystroke auto-complete requests, compliant with OSMF Nominatim Usage Policy) so users in regions where Google services are blocked (e.g., China) retain working location search without errors.
 
 ---
 

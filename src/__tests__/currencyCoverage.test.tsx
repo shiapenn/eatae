@@ -144,11 +144,14 @@ describe("P7 currency coverage, Tier 1 support, unsupported notice, and anti-reg
         locationInput.dispatchEvent(new Event("input", { bubbles: true }));
       });
       await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 420));
+        locationInput.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 40));
       });
 
       const asmaraBtn = [...host.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Asmara")
+        b.textContent?.includes("Asmara, Eritrea")
       );
       if (!asmaraBtn) throw new Error("Asmara suggestion not found");
       await act(async () => asmaraBtn.click());
