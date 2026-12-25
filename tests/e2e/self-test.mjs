@@ -998,18 +998,47 @@ await test("deploy-db.sh --apply-production-seed is refused on staging, refused 
     assert.match(combined.stderr.toLowerCase(), /combine|refusing/);
   }
 
-  // Refused on staging project ref even with --env production
-  const stagingRef = runBash([
-    resolve(DEPLOY_DIR, "deploy-db.sh"),
-    "--project-ref",
-    "vpqgwqbkdxaqtqpewcvf",
-    "--env",
-    "production",
-    "--apply-production-seed",
-    "--dry-run",
-  ]);
-  assert.notEqual(stagingRef.status, 0, "Expected staging project ref to be refused with --apply-production-seed");
-  assert.match(stagingRef.stderr.toLowerCase(), /staging|vpqgwqbkdxaqtqpewcvf/);
+  // Refused on both staging project refs (old and new) via --project-ref and --db-url, even with --env production
+  for (const [stagingRef, pattern] of [
+    ["vpqgwqbkdxaqtqpewcvf", /staging|vpqgwqbkdxaqtqpewcvf/],
+    ["VPQGWQBKDXAQTQPEWCVF", /staging|vpqgwqbkdxaqtqpewcvf/],
+    ["ozvezgyihzpfzalzpyho", /staging|ozvezgyihzpfzalzpyho/],
+    ["OZVEZGYIHZPFZALZPYHO", /staging|ozvezgyihzpfzalzpyho/],
+  ]) {
+    const byProjectRef = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      stagingRef,
+      "--env",
+      "production",
+      "--apply-production-seed",
+      "--dry-run",
+    ]);
+    assert.notEqual(
+      byProjectRef.status,
+      0,
+      `Expected staging --project-ref ${stagingRef} to be refused with --apply-production-seed`
+    );
+    assert.match(byProjectRef.stderr.toLowerCase(), pattern);
+
+    const byDbUrl = runBash([
+      resolve(DEPLOY_DIR, "deploy-db.sh"),
+      "--project-ref",
+      "prodprojectref12345",
+      "--env",
+      "production",
+      "--db-url",
+      `postgresql://postgres:pw@db.${stagingRef}.supabase.co:5432/postgres`,
+      "--apply-production-seed",
+      "--dry-run",
+    ]);
+    assert.notEqual(
+      byDbUrl.status,
+      0,
+      `Expected staging --db-url containing ${stagingRef} to be refused with --apply-production-seed`
+    );
+    assert.match(byDbUrl.stderr.toLowerCase(), pattern);
+  }
 
   // Accepted on --env production --dry-run with password redaction
   const secretPw = "Prod@Secret@Pass99";
@@ -1051,8 +1080,13 @@ await test("load-production-config.sh enforces legacy/staging/non-local guards a
     assert.match(res.stderr.toLowerCase(), /refusing|yityvtolpcpbmxqnddan/);
   }
 
-  // Refuses staging project ref (case-insensitive)
-  for (const ref of ["vpqgwqbkdxaqtqpewcvf", "VPQGWQBKDXAQTQPEWCVF"]) {
+  // Refuses both staging project refs (old and new, case-insensitive)
+  for (const [ref, pattern] of [
+    ["vpqgwqbkdxaqtqpewcvf", /staging|vpqgwqbkdxaqtqpewcvf/],
+    ["VPQGWQBKDXAQTQPEWCVF", /staging|vpqgwqbkdxaqtqpewcvf/],
+    ["ozvezgyihzpfzalzpyho", /staging|ozvezgyihzpfzalzpyho/],
+    ["OZVEZGYIHZPFZALZPYHO", /staging|ozvezgyihzpfzalzpyho/],
+  ]) {
     const res = runBash([
       script,
       "--db-url",
@@ -1061,7 +1095,7 @@ await test("load-production-config.sh enforces legacy/staging/non-local guards a
       "--dry-run",
     ]);
     assert.notEqual(res.status, 0, `Must refuse staging ref ${ref}`);
-    assert.match(res.stderr.toLowerCase(), /staging|vpqgwqbkdxaqtqpewcvf/);
+    assert.match(res.stderr.toLowerCase(), pattern);
   }
 
   // Refuses non-local DB URL without --confirm-production
@@ -1172,6 +1206,24 @@ await test("backup-pg-dump.sh enforces legacy ref, outside-repo --out-dir, local
   assert.ok(!okDry.stdout.includes(dumpPw), "Dump password leaked in stdout");
   assert.ok(!okDry.stderr.includes(dumpPw), "Dump password leaked in stderr");
   assert.ok(!okDry.stdout.includes("localpw"), "Verify restore password leaked in stdout");
+});
+
+await test("pause-checkout.sql and resume-checkout.sql enforce transactional idempotent route toggle without touching providers/prices", () => {
+  const pauseSql = readFileSync(resolve(DB_SCRIPTS_DIR, "pause-checkout.sql"), "utf8");
+  const resumeSql = readFileSync(resolve(DB_SCRIPTS_DIR, "resume-checkout.sql"), "utf8");
+
+  assert.ok(pauseSql.includes("BEGIN;") && pauseSql.includes("COMMIT;"));
+  assert.ok(pauseSql.includes("UPDATE public.payment_routes"));
+  assert.ok(pauseSql.includes("enabled = false"));
+  assert.ok(pauseSql.includes("P0002") && pauseSql.includes("no_payment_route_available"));
+  assert.ok(!/UPDATE\s+public\.payment_providers/i.test(pauseSql));
+  assert.ok(!/UPDATE\s+public\.catalog_prices/i.test(pauseSql));
+
+  assert.ok(resumeSql.includes("BEGIN;") && resumeSql.includes("COMMIT;"));
+  assert.ok(resumeSql.includes("UPDATE public.payment_routes"));
+  assert.ok(resumeSql.includes("provider = 'paddle'"));
+  assert.ok(resumeSql.includes("provider = 'stripe'"));
+  assert.ok(resumeSql.includes("resolve_checkout_route"));
 });
 
 console.log(`\n=== Self-Test Summary: ${passed} passed, ${failed} failed ===`);

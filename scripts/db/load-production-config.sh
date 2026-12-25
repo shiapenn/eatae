@@ -5,7 +5,7 @@
 #
 # Safety guards:
 #   - Refuses retired Lovable project ref (`yityvtolpcpbmxqnddan`) & Lovable domains.
-#   - Refuses staging project ref (`vpqgwqbkdxaqtqpewcvf`).
+#   - Refuses both staging project refs (`vpqgwqbkdxaqtqpewcvf` and `ozvezgyihzpfzalzpyho`).
 #   - Refuses any non-local DB URL unless `--confirm-production` is passed.
 #   - Requires explicit DATABASE_URL or --db-url (never defaults to local dev DB).
 #   - Never prints database passwords or secret tokens.
@@ -23,7 +23,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 readonly LEGACY_LOVABLE_REF="yityvtolpcpbmxqnddan"
-readonly STAGING_PROJECT_REF="vpqgwqbkdxaqtqpewcvf"
+readonly LEGACY_STAGING_PROJECT_REF="vpqgwqbkdxaqtqpewcvf"
+readonly NEW_STAGING_PROJECT_REF="ozvezgyihzpfzalzpyho"
 
 usage() {
   cat <<'EOF'
@@ -110,8 +111,11 @@ case "$DB_URL_LOWER" in
   *"${LEGACY_LOVABLE_REF}"*)
     die "Refusing DATABASE_URL: will never connect to retired Lovable project ${LEGACY_LOVABLE_REF}."
     ;;
-  *"${STAGING_PROJECT_REF}"*)
-    die "Refusing DATABASE_URL: will never apply production live-mode seed to staging project ${STAGING_PROJECT_REF}."
+  *"${LEGACY_STAGING_PROJECT_REF}"*)
+    die "Refusing DATABASE_URL: will never apply production live-mode seed to staging project ${LEGACY_STAGING_PROJECT_REF}."
+    ;;
+  *"${NEW_STAGING_PROJECT_REF}"*)
+    die "Refusing DATABASE_URL: will never apply production live-mode seed to staging project ${NEW_STAGING_PROJECT_REF}."
     ;;
   *"ibuildeatae.lovable.app"*|*"lovable.app"*|*"lovableproject.com"*)
     die "Refusing DATABASE_URL: contains retired Lovable domain."
