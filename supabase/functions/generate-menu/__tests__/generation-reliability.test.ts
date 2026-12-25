@@ -485,7 +485,45 @@ Deno.test(
       assertEquals(result.effectiveModel, "gemini-helium");
       assertEquals(result.fallbackUsed, true);
       assertEquals(result.attempts, 2);
-      // Fallback gemini-helium receives LOW thinkingLevel to stay within edge timeout
+      // Fallback gemini-helium receives MINIMAL thinkingLevel to stay within edge timeout
+      const fallbackGenConfig = capturedFallbackBody[0].generationConfig as Record<string, unknown>;
+      assertEquals(fallbackGenConfig.thinkingConfig, { thinkingLevel: "MINIMAL" });
+    }
+  }
+);
+
+Deno.test(
+  "executeGenerationWithRetry: sets LOW thinkingLevel for gemini-4-neon and gemini-4-carbon fallbacks",
+  async () => {
+    for (const fallbackModel of ["gemini-4-neon", "gemini-4-carbon"]) {
+      const modelsUsed: string[] = [];
+      const capturedFallbackBody: Array<Record<string, unknown>> = [];
+      const config: GenerationConfig = {
+        ...DEFAULT_GENERATION_CONFIG,
+        model: "gemini-3.5-flash-lite",
+        fallbackModel,
+      };
+
+      const result = await executeGenerationWithRetry({
+        input: makeInput({ persons: 4 }),
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        apiKey: "test-key",
+        apiBaseUrl: MOCK_API_BASE,
+        config,
+        fetchFn: async (url, init) => {
+          modelsUsed.push(modelFromUrl(url));
+          if (modelsUsed.length === 1) {
+            return new Response("upstream error", { status: 503 });
+          }
+          capturedFallbackBody.push(JSON.parse(String(init?.body)));
+          return geminiOk(makeRealMenu(6), { modelVersion: fallbackModel });
+        },
+      });
+
+      assertEquals(modelsUsed, ["gemini-3.5-flash-lite", fallbackModel]);
+      assertEquals(result.effectiveModel, fallbackModel);
+      assertEquals(result.fallbackUsed, true);
       const fallbackGenConfig = capturedFallbackBody[0].generationConfig as Record<string, unknown>;
       assertEquals(fallbackGenConfig.thinkingConfig, { thinkingLevel: "LOW" });
     }

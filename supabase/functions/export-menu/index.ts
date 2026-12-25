@@ -15,6 +15,11 @@ import {
 import type { ExportRecipeRow } from "../_shared/export/document.ts";
 import { EXPORT_MENU_VERSION, handleExportMenu } from "./handler.ts";
 
+function readOptionalEnv(key: string): string | undefined {
+  const value = Deno.env.get(key)?.trim();
+  return value ? value : undefined;
+}
+
 serve((req) => {
   console.log(`[EXPORT-MENU v=${EXPORT_MENU_VERSION}] request`);
   let env: ReturnType<typeof serverEnvironment> | null = null;
@@ -37,12 +42,12 @@ serve((req) => {
   const getRenderer = () => {
     if (!renderer) {
       const cfRenderer = new CloudflareBrowserRenderer(
-        Deno.env.get("CF_ACCOUNT_ID"),
-        Deno.env.get("CF_API_TOKEN")
+        readOptionalEnv("CF_ACCOUNT_ID"),
+        readOptionalEnv("CF_API_TOKEN")
       );
       const blRenderer = new BrowserlessRenderer(
-        Deno.env.get("BROWSERLESS_API_KEY"),
-        Deno.env.get("BROWSERLESS_BASE_URL")
+        readOptionalEnv("BROWSERLESS_API_KEY"),
+        readOptionalEnv("BROWSERLESS_BASE_URL")
       );
       renderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
     }

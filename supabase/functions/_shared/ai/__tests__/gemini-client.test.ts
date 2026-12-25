@@ -63,9 +63,10 @@ Deno.test(
 );
 
 Deno.test(
-  "defaultThinkingLevel bounds Gemini 4 models to LOW and leaves Flash-Lite at default",
+  "defaultThinkingLevel sets MINIMAL for gemini-helium, LOW for other Gemini 4 models, and leaves Flash-Lite at default",
   () => {
-    assertEquals(defaultThinkingLevel("gemini-helium"), "LOW");
+    assertEquals(defaultThinkingLevel("gemini-helium"), "MINIMAL");
+    assertEquals(defaultThinkingLevel("gemini-helium-001"), "MINIMAL");
     assertEquals(defaultThinkingLevel("gemini-4-neon"), "LOW");
     assertEquals(defaultThinkingLevel("gemini-4-carbon"), "LOW");
     assertEquals(defaultThinkingLevel("gemini-3.5-flash-lite"), undefined);
@@ -121,7 +122,7 @@ Deno.test(
       responseJsonSchema: schema,
     });
 
-    // Fallback model (gemini-helium): omits temperature, sets thinkingConfig LOW
+    // Fallback model (gemini-helium): omits temperature, sets thinkingConfig MINIMAL
     const fallbackBody = buildGeminiRequestBody({
       model: "gemini-helium",
       systemPrompt: "You are a chef.",
@@ -130,8 +131,22 @@ Deno.test(
     });
     assertEquals(fallbackBody.generationConfig, {
       responseMimeType: "application/json",
-      thinkingConfig: { thinkingLevel: "LOW" },
+      thinkingConfig: { thinkingLevel: "MINIMAL" },
     });
+
+    // Other Gemini 4 models (gemini-4-neon / gemini-4-carbon): omit temperature, set thinkingConfig LOW
+    for (const gemini4Model of ["gemini-4-neon", "gemini-4-carbon"]) {
+      const gemini4Body = buildGeminiRequestBody({
+        model: gemini4Model,
+        systemPrompt: "You are a chef.",
+        messages: [{ role: "user", content: "Generate a menu." }],
+        temperature: 0.9,
+      });
+      assertEquals(gemini4Body.generationConfig, {
+        responseMimeType: "application/json",
+        thinkingConfig: { thinkingLevel: "LOW" },
+      });
+    }
 
     // Legacy model (gemini-2.5-flash-lite): preserves temperature
     const legacyBody = buildGeminiRequestBody({

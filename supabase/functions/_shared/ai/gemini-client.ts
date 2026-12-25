@@ -8,8 +8,10 @@
  *   optional `generationConfig.responseJsonSchema`.
  * - **Model Compatibility (R11)**:
  *   - Gemini 3.5+ / 4 models deprecate `temperature`; only legacy models (<= 3.4) receive it.
- *   - Gemini 4 models that default to `high`/`medium` thinking (e.g. `gemini-helium`) request
- *     `thinkingConfig.thinkingLevel = "LOW"` so interactive requests stay inside edge timeouts.
+ *   - `gemini-helium` requests `thinkingConfig.thinkingLevel = "MINIMAL"` (near-off thinking for
+ *     Flash-equivalent low latency), while other Gemini 4 models that default to `high`/`medium`
+ *     thinking (`gemini-4-neon`, `gemini-4-carbon`) request `thinkingConfig.thinkingLevel = "LOW"`
+ *     so interactive requests stay inside edge timeouts.
  *   - Thought parts (`part.thought === true`) are skipped when assembling candidate JSON text.
  */
 
@@ -23,8 +25,11 @@ const MAX_MODEL_ID_LENGTH = 64;
 const LEGACY_TEMPERATURE_MODEL_RE =
   /^gemini-(?:1(?:\.\d+)?|2(?:\.\d+)?|3\.[0-4]|3(?=[_-]|$))(?:[_-]|$)/;
 
-/** Gemini 4 models that default to high/medium thinking; bound them to LOW for edge latency. */
-const HIGH_DEFAULT_THINKING_MODEL_RE = /^gemini-(?:helium|4(?:\.\d+)?(?:[._-]|$))/;
+/** `gemini-helium` supports `MINIMAL` (near-off) thinking for Flash-equivalent edge latency. */
+const MINIMAL_THINKING_MODEL_RE = /^gemini-helium(?:[._-]|$)/;
+
+/** Other Gemini 4 models default to high/medium thinking; bound them to LOW for edge latency. */
+const LOW_THINKING_MODEL_RE = /^gemini-4(?:\.\d+)?(?:[._-]|$)/;
 
 export type GeminiMessageRole = "user" | "assistant";
 
@@ -100,8 +105,11 @@ export function supportsTemperatureParameter(model: string): boolean {
   return LEGACY_TEMPERATURE_MODEL_RE.test(model.trim());
 }
 
-export function defaultThinkingLevel(model: string): "LOW" | undefined {
-  return HIGH_DEFAULT_THINKING_MODEL_RE.test(model.trim()) ? "LOW" : undefined;
+export function defaultThinkingLevel(model: string): "MINIMAL" | "LOW" | undefined {
+  const trimmed = model.trim();
+  if (MINIMAL_THINKING_MODEL_RE.test(trimmed)) return "MINIMAL";
+  if (LOW_THINKING_MODEL_RE.test(trimmed)) return "LOW";
+  return undefined;
 }
 
 export function buildGeminiGenerateContentUrl(baseUrl: string, model: string): string {
