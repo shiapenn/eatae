@@ -14,15 +14,85 @@ export interface HostingHeaderGuardInput {
   socialPreviewResponse: Response;
 }
 
-function parseCspDirectives(csp: string): Map<string, string[]> {
+interface ParsedCsp {
+  directives: Map<string, string[]>;
+  duplicates: string[];
+}
+
+function parseCspDirectives(csp: string): ParsedCsp {
   const directives = new Map<string, string[]>();
+  const duplicates: string[] = [];
   for (const rawPart of csp.split(";")) {
     const trimmed = rawPart.trim();
     if (!trimmed) continue;
-    const [name, ...values] = trimmed.split(/\s+/);
-    directives.set(name.toLowerCase(), values);
+    const [rawName, ...rawValues] = trimmed.split(/\s+/);
+    const name = rawName.toLowerCase();
+    // Per W3C CSP3 §2.2.1, browsers enforce the FIRST occurrence of a duplicate
+    // directive and ignore subsequent ones. Preserve the first and record duplicates.
+    if (directives.has(name)) {
+      duplicates.push(name);
+      continue;
+    }
+    directives.set(
+      name,
+      rawValues.map((value) => value.toLowerCase())
+    );
   }
-  return directives;
+  return { directives, duplicates };
+}
+
+interface ParsedPublicHeaders {
+  rootHeaders: Map<string, string[]>;
+  detachedHeaders: Array<{ path: string; header: string }>;
+}
+
+/**
+ * Parses Cloudflare `_headers` rules: ignores blank/comment lines, scopes header
+ * definitions to their owning path block, and tracks `! Header` detachments.
+ */
+function parsePublicHeaders(text: string): ParsedPublicHeaders {
+  const rootHeaders = new Map<string, string[]>();
+  const detachedHeaders: Array<{ path: string; header: string }> = [];
+  let currentPath: string | null = null;
+
+  for (const rawLine of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+
+    // Non-indented lines declare a path rule block (e.g. `/*`, `/assets/*`).
+    if (!/^[ \t]/.test(rawLine)) {
+      currentPath = trimmed;
+      continue;
+    }
+
+    if (currentPath === null) continue;
+
+    // `! Header-Name` detaches a previously set header in Cloudflare `_headers`.
+    if (trimmed.startsWith("!")) {
+      const removed = trimmed.slice(1).trim().toLowerCase();
+      if (removed) {
+        detachedHeaders.push({ path: currentPath, header: removed });
+        if (currentPath === "/*") {
+          rootHeaders.delete(removed);
+        }
+      }
+      continue;
+    }
+
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx === -1) continue;
+    const name = trimmed.slice(0, colonIdx).trim().toLowerCase();
+    const value = trimmed.slice(colonIdx + 1).trim();
+    if (!name) continue;
+
+    if (currentPath === "/*") {
+      const existing = rootHeaders.get(name) ?? [];
+      existing.push(value);
+      rootHeaders.set(name, existing);
+    }
+  }
+
+  return { rootHeaders, detachedHeaders };
 }
 
 export function hostingHeaderViolations(input: HostingHeaderGuardInput): string[] {
@@ -31,7 +101,10 @@ export function hostingHeaderViolations(input: HostingHeaderGuardInput): string[
   if (!csp || !csp.trim()) {
     violations.push("SECURITY_HEADERS is missing Content-Security-Policy");
   } else {
-    const directives = parseCspDirectives(csp);
+    const { directives, duplicates } = parseCspDirectives(csp);
+    for (const dup of duplicates) {
+      violations.push(`SPA CSP contains duplicate directive: ${dup}`);
+    }
     const scriptSrc = directives.get("script-src");
     if (!scriptSrc?.length) {
       violations.push("SPA CSP is missing script-src");
@@ -45,12 +118,23 @@ export function hostingHeaderViolations(input: HostingHeaderGuardInput): string[
       if (scriptSrc.includes("*")) {
         violations.push("SPA CSP script-src must not allow wildcard *");
       }
+      for (const scheme of ["data:", "blob:", "http:", "https:"]) {
+        if (scriptSrc.includes(scheme)) {
+          violations.push(`SPA CSP script-src must not allow broad scheme ${scheme}`);
+        }
+      }
     }
-    if (!directives.get("connect-src")?.length) {
+    const connectSrc = directives.get("connect-src");
+    if (!connectSrc?.length) {
       violations.push("SPA CSP is missing connect-src");
+    } else if (connectSrc.includes("*")) {
+      violations.push("SPA CSP connect-src must not allow wildcard *");
     }
-    if (!directives.get("frame-src")?.length) {
+    const frameSrc = directives.get("frame-src");
+    if (!frameSrc?.length) {
       violations.push("SPA CSP is missing frame-src");
+    } else if (frameSrc.includes("*")) {
+      violations.push("SPA CSP frame-src must not allow wildcard *");
     }
     if (directives.get("object-src")?.join(" ") !== "'none'") {
       violations.push("SPA CSP must set object-src 'none'");
@@ -63,9 +147,21 @@ export function hostingHeaderViolations(input: HostingHeaderGuardInput): string[
     }
   }
 
+  const parsedPublicHeaders = parsePublicHeaders(input.publicHeadersText);
+  const securityHeaderLower = new Set(
+    Object.keys(input.securityHeaders).map((name) => name.toLowerCase())
+  );
+  for (const detached of parsedPublicHeaders.detachedHeaders) {
+    if (securityHeaderLower.has(detached.header)) {
+      violations.push(
+        `public/_headers must not detach security header ${detached.header} under ${detached.path}`
+      );
+    }
+  }
   for (const [name, value] of Object.entries(input.securityHeaders)) {
-    if (!input.publicHeadersText.includes(`${name}: ${value}`)) {
-      violations.push(`public/_headers is out of sync with SECURITY_HEADERS for ${name}`);
+    const values = parsedPublicHeaders.rootHeaders.get(name.toLowerCase());
+    if (!values || values.length !== 1 || values[0] !== value) {
+      violations.push(`public/_headers /* block is out of sync with SECURITY_HEADERS for ${name}`);
     }
   }
 

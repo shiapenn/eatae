@@ -106,18 +106,22 @@ async function startHostingPreviewServer(
 }
 
 describe("production CSP enforcement in Chromium", () => {
-  it("loads core SPA routes with production CSP header and zero CSP violations", async () => {
+  it("loads core SPA routes and third-party SDK stubs with production CSP header and zero CSP violations", async () => {
     const tmpOut = mkdtempSync(join(tmpdir(), "eatae-csp-dist-"));
     const prevSupabaseUrl = process.env.VITE_SUPABASE_URL;
     const prevSupabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const prevGooglePlacesKey = process.env.VITE_GOOGLE_PLACES_API_KEY;
     // Always use a stub `*.supabase.co` origin (matching production CSP) so
     // `vitest.browser.global-setup.ts`'s `.invalid` placeholder never triggers
     // false connect-src violations and all requests are intercepted offline.
     process.env.VITE_SUPABASE_URL = "https://test.supabase.co";
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_placeholder";
+    // Enable useGooglePlaces.ts during build so Google Maps Places subresource loading is exercised.
+    process.env.VITE_GOOGLE_PLACES_API_KEY = "test_google_places_key";
 
     let server: Server | undefined;
-    const browser = await chromium.launch({ headless: true });
+    const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() || undefined;
+    const browser = await chromium.launch({ headless: true, executablePath });
 
     try {
       await build({
@@ -135,12 +139,111 @@ describe("production CSP enforcement in Chromium", () => {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       page.setDefaultTimeout(15000);
 
-      // Stub external Supabase requests so no live network calls are made during offline CI.
+      // Stub external requests so no live network calls are made during offline CI while
+      // proving real Chromium allows all required third-party SDK subresource origins.
       await page.route("https://test.supabase.co/**", (route) =>
         route.fulfill({
           status: 200,
           contentType: "application/json",
+          headers: { "Access-Control-Allow-Origin": "*" },
           body: JSON.stringify([]),
+        })
+      );
+      await page.route("https://maps.googleapis.com/maps/api/js**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/javascript; charset=utf-8",
+          body: `
+            (function () {
+              var mod = document.createElement('script');
+              mod.src = 'https://maps.gstatic.com/maps-api-v3/places.js';
+              document.head.appendChild(mod);
+              fetch('https://places.googleapis.com/v1/places:autocomplete').then(function () {
+                window.__placesApiFetched = true;
+              });
+              window.google = {
+                maps: {
+                  places: {
+                    Autocomplete: function () {
+                      return {
+                        addListener: function () { return {}; },
+                        getPlace: function () { return {}; }
+                      };
+                    }
+                  },
+                  event: { removeListener: function () {} }
+                }
+              };
+              if (typeof window.initGooglePlaces === 'function') window.initGooglePlaces();
+            })();
+          `,
+        })
+      );
+      await page.route("https://maps.gstatic.com/**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/javascript; charset=utf-8",
+          body: "window.__mapsGstaticLoaded = true;",
+        })
+      );
+      await page.route("https://places.googleapis.com/**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: JSON.stringify({ suggestions: [] }),
+        })
+      );
+      await page.route("https://cdn.paddle.com/paddle/v2/paddle.js", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/javascript; charset=utf-8",
+          body: `
+            (function () {
+              var css = document.createElement('link');
+              css.rel = 'stylesheet';
+              css.href = 'https://cdn.paddle.com/paddle/assets/css/paddle.css';
+              document.head.appendChild(css);
+              fetch('https://sandbox-checkout-service.paddle.com/ping').then(function () {
+                window.__paddleConnectFetched = true;
+              });
+              window.Paddle = {
+                Environment: { set: function () {} },
+                Initialize: function (opts) {
+                  var iframe = document.createElement('iframe');
+                  iframe.setAttribute('data-paddle-stub', '1');
+                  iframe.src = 'https://sandbox-buy.paddle.com/checkout';
+                  document.body.appendChild(iframe);
+                  if (opts && typeof opts.eventCallback === 'function') {
+                    setTimeout(function () { opts.eventCallback({ name: 'checkout.loaded' }); }, 10);
+                  }
+                },
+                Checkout: { open: function () {}, close: function () {} }
+              };
+            })();
+          `,
+        })
+      );
+      await page.route("https://cdn.paddle.com/paddle/assets/css/**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/css; charset=utf-8",
+          body: ".paddle-frame { border: 0; }",
+        })
+      );
+      await page.route("https://sandbox-checkout-service.paddle.com/**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: JSON.stringify({ ok: true }),
+        })
+      );
+      await page.route("https://sandbox-buy.paddle.com/**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: "<!doctype html><html><body>Paddle checkout stub</body></html>",
         })
       );
 
@@ -182,11 +285,59 @@ describe("production CSP enforcement in Chromium", () => {
         }
         await page.waitForSelector("header");
 
+        if (routePath === "/") {
+          // Click the Hero CTA to mount InputForm -> LocationInput -> useGooglePlaces
+          await page.locator("main section button").first().click();
+          await page.waitForFunction(
+            () =>
+              (window as unknown as { __mapsGstaticLoaded?: boolean }).__mapsGstaticLoaded ===
+                true &&
+              (window as unknown as { __placesApiFetched?: boolean }).__placesApiFetched === true
+          );
+        }
+
         const collected = await page.evaluate(
           () => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? []
         );
         expect(collected).toEqual([]);
       }
+
+      // Verify /checkout/paddle loads Paddle.js script, CSS, API connect, and checkout iframe under CSP
+      const paddleRes = await page.goto(`${started.url}/checkout/paddle?_ptxn=txn_01test123`, {
+        waitUntil: "networkidle",
+      });
+      expect(paddleRes?.status()).toBe(200);
+      expect(paddleRes?.headers()["content-security-policy"]).toBe(CONTENT_SECURITY_POLICY);
+      await page.waitForSelector('iframe[data-paddle-stub="1"]');
+      await page.waitForFunction(
+        () =>
+          (window as unknown as { __paddleConnectFetched?: boolean }).__paddleConnectFetched ===
+          true
+      );
+      const paddleViolations = await page.evaluate(
+        () => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? []
+      );
+      expect(paddleViolations).toEqual([]);
+
+      // Negative control: verify untrusted external script is actively blocked by SPA CSP
+      const blockedCount = await page.evaluate(async () => {
+        const before =
+          (window as unknown as { __cspViolations?: string[] }).__cspViolations?.length ?? 0;
+        await new Promise<void>((resolveDone) => {
+          const onViolation = () => {
+            window.removeEventListener("securitypolicyviolation", onViolation);
+            resolveDone();
+          };
+          window.addEventListener("securitypolicyviolation", onViolation);
+          const s = document.createElement("script");
+          s.src = "https://evil.example/blocked.js";
+          document.head.appendChild(s);
+          setTimeout(resolveDone, 2000);
+        });
+        const list = (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? [];
+        return list.slice(before).filter((entry) => entry.includes("evil.example")).length;
+      });
+      expect(blockedCount).toBeGreaterThan(0);
 
       // Verify crawler OG preview emits strict default-src 'none'; frame-ancestors 'none'
       const ogRes = await page.goto(`${started.url}/__csp-og-preview`, {
@@ -196,7 +347,9 @@ describe("production CSP enforcement in Chromium", () => {
       expect(ogRes?.headers()["content-security-policy"]).toBe(SOCIAL_PREVIEW_CSP);
       expect(ogRes?.headers()["vary"]).toBe("User-Agent");
 
-      expect(cspViolations).toEqual([]);
+      // Only the intentional negative-control violation should ever appear in console errors.
+      const unexpectedCspErrors = cspViolations.filter((msg) => !msg.includes("evil.example"));
+      expect(unexpectedCspErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
     } finally {
       await browser.close();
@@ -209,6 +362,8 @@ describe("production CSP enforcement in Chromium", () => {
       else process.env.VITE_SUPABASE_URL = prevSupabaseUrl;
       if (prevSupabaseKey === undefined) delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
       else process.env.VITE_SUPABASE_PUBLISHABLE_KEY = prevSupabaseKey;
+      if (prevGooglePlacesKey === undefined) delete process.env.VITE_GOOGLE_PLACES_API_KEY;
+      else process.env.VITE_GOOGLE_PLACES_API_KEY = prevGooglePlacesKey;
     }
   }, 120_000);
 });

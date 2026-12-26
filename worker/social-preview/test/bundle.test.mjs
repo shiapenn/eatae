@@ -8,6 +8,7 @@ import worker from "../dist/worker.bundled.js";
 
 const MENU_ID = "37ed7f40-a7f2-4429-a786-a288e35eccfd";
 const UNSHARED_ID = "8640e7e8-bdda-4941-a8d2-2776051b3a2d";
+const ERROR_ID = "11111111-2222-4333-8444-555555555555";
 const TEST_ENV = {
   SITE_URL: "https://eatae.xyz",
   SUPABASE_FUNCTIONS_URL: "https://staging-example.supabase.co/functions/v1",
@@ -25,6 +26,9 @@ globalThis.fetch = async (input, init) => {
     lastGatewayHeaders = new Headers(init?.headers);
     const rawBody = init?.body ?? (typeof input === "string" ? undefined : input.body);
     const body = JSON.parse(rawBody ?? "{}");
+    if (body.menuId === ERROR_ID) {
+      throw new Error("Simulated upstream network failure");
+    }
     if (body.menuId === UNSHARED_ID) {
       return new Response(JSON.stringify({ error: "shared_menu_not_found" }), {
         status: 404,
@@ -234,6 +238,29 @@ for (const [label, ua] of [
     "unshared menu: URL untouched",
     lastPassthroughUrl === `https://eatae.xyz/menu/${UNSHARED_ID}`,
     lastPassthroughUrl
+  );
+}
+
+// 10. bot on a valid-UUID menu whose backend fetch throws -> catch-block passthrough preserves Vary: User-Agent
+{
+  const beforeHit = passthroughHits;
+  const origConsoleError = console.error;
+  console.error = () => {};
+  let r;
+  try {
+    r = await get(`/menu/${ERROR_ID}`, "Twitterbot/1.0");
+  } finally {
+    console.error = origConsoleError;
+  }
+  const b = await r.text();
+  check(
+    "backend fetch throw: catch fallback passes through with Vary: User-Agent",
+    passthroughHits === beforeHit + 1 &&
+      r.status === 200 &&
+      !r.headers.get("x-social-preview") &&
+      r.headers.get("vary") === "Accept-Encoding, User-Agent" &&
+      b.includes("SPA shell"),
+    `vary=${JSON.stringify(r.headers.get("vary"))}`
   );
 }
 

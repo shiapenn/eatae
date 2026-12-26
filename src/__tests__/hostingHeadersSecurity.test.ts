@@ -38,10 +38,15 @@ describe("hosting and social-preview CSP + Vary security headers", () => {
       expect(publicHeaders).toContain(`${name}: ${value}`);
     }
     expect(CONTENT_SECURITY_POLICY).toContain(
-      "script-src 'self' https://cdn.paddle.com https://maps.googleapis.com"
+      "script-src 'self' https://cdn.paddle.com https://maps.googleapis.com https://maps.gstatic.com"
     );
+    expect(CONTENT_SECURITY_POLICY).toContain(
+      "style-src 'self' 'unsafe-inline' https://cdn.paddle.com"
+    );
+    expect(CONTENT_SECURITY_POLICY).toContain("font-src 'self' data:");
     expect(CONTENT_SECURITY_POLICY).toContain("https://*.supabase.co");
     expect(CONTENT_SECURITY_POLICY).toContain("https://*.paddle.com");
+    expect(CONTENT_SECURITY_POLICY).toContain("https://places.googleapis.com");
     expect(CONTENT_SECURITY_POLICY).toContain("https://nominatim.openstreetmap.org");
     expect(CONTENT_SECURITY_POLICY).toContain("https://*.sentry.io");
     expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
@@ -190,8 +195,44 @@ describe("hosting and social-preview CSP + Vary security headers", () => {
     expect(nonPreviewRes.headers.get("vary")).toBe("Accept-Encoding");
   });
 
-  it("checkHostingHeaders guard passes on repo and fails on missing CSP or missing Vary", () => {
+  it("preserves Vary: User-Agent in social-preview worker catch-block fallback when backend fetch throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/shared-menu")) {
+        throw new Error("Simulated upstream failure");
+      }
+      return new Response("<html>SPA</html>", {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          Vary: "Accept-Encoding",
+        },
+      });
+    });
+
+    const env = {
+      SITE_URL: "https://eatae.xyz",
+      SUPABASE_FUNCTIONS_URL: "https://example.supabase.co/functions/v1",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+    };
+
+    const res = await socialPreviewWorker.fetch(
+      new Request(`https://eatae.xyz/menu/${MENU_ID}`, {
+        headers: { "User-Agent": "Twitterbot/1.0" },
+      }),
+      env
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-social-preview")).toBeNull();
+    expect(res.headers.get("vary")).toBe("Accept-Encoding, User-Agent");
+  });
+
+  it("checkHostingHeaders guard passes on repo and rejects CSP/header bypass inputs", () => {
     expect(() => checkHostingHeaders()).not.toThrow();
+
+    const validPublicHeaders = readFileSync(resolve(process.cwd(), "public/_headers"), "utf8");
+    const validPreviewRes = htmlResponse("<!doctype html><html></html>");
 
     const missingCspViolations = hostingHeaderViolations({
       securityHeaders: { ...SECURITY_HEADERS, "Content-Security-Policy": "" },
@@ -204,5 +245,80 @@ describe("hosting and social-preview CSP + Vary security headers", () => {
     );
     expect(missingCspViolations.some((v) => v.includes("SOCIAL_PREVIEW_CSP"))).toBe(true);
     expect(missingCspViolations.some((v) => v.includes("Vary: User-Agent"))).toBe(true);
+
+    // Bypass 1: commented-out `# Header: Value` lines in public/_headers must be rejected
+    const commentedPublicHeaders = validPublicHeaders.replace(
+      /^\s*Content-Security-Policy:/m,
+      "  # Content-Security-Policy:"
+    );
+    const commentedViolations = hostingHeaderViolations({
+      securityHeaders: SECURITY_HEADERS,
+      publicHeadersText: commentedPublicHeaders,
+      socialPreviewCsp: SOCIAL_PREVIEW_CSP,
+      socialPreviewResponse: validPreviewRes,
+    });
+    expect(commentedViolations.some((v) => v.includes("Content-Security-Policy"))).toBe(true);
+
+    // Bypass 2: header placed under a non-`/*` path block must be rejected
+    const scopedPublicHeaders = [
+      "/only-one-route",
+      ...Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`),
+    ].join("\n");
+    const scopedViolations = hostingHeaderViolations({
+      securityHeaders: SECURITY_HEADERS,
+      publicHeadersText: scopedPublicHeaders,
+      socialPreviewCsp: SOCIAL_PREVIEW_CSP,
+      socialPreviewResponse: validPreviewRes,
+    });
+    expect(scopedViolations.some((v) => v.includes("Content-Security-Policy"))).toBe(true);
+
+    // Bypass 3: uppercase 'UNSAFE-INLINE' / 'UNSAFE-EVAL' in script-src must be rejected
+    const uppercaseUnsafeCsp = CONTENT_SECURITY_POLICY.replace(
+      "script-src 'self'",
+      "script-src 'self' 'UNSAFE-INLINE' 'UNSAFE-EVAL'"
+    );
+    const uppercaseViolations = hostingHeaderViolations({
+      securityHeaders: { ...SECURITY_HEADERS, "Content-Security-Policy": uppercaseUnsafeCsp },
+      publicHeadersText: `/*\n${Object.entries({
+        ...SECURITY_HEADERS,
+        "Content-Security-Policy": uppercaseUnsafeCsp,
+      })
+        .map(([k, v]) => `  ${k}: ${v}`)
+        .join("\n")}`,
+      socialPreviewCsp: SOCIAL_PREVIEW_CSP,
+      socialPreviewResponse: validPreviewRes,
+    });
+    expect(uppercaseViolations.some((v) => v.includes("'unsafe-inline'"))).toBe(true);
+    expect(uppercaseViolations.some((v) => v.includes("'unsafe-eval'"))).toBe(true);
+
+    // Bypass 4: duplicate script-src directives (browsers enforce the first) must be rejected
+    const duplicateScriptSrcCsp = `script-src 'self' 'unsafe-inline'; ${CONTENT_SECURITY_POLICY}`;
+    const duplicateViolations = hostingHeaderViolations({
+      securityHeaders: { ...SECURITY_HEADERS, "Content-Security-Policy": duplicateScriptSrcCsp },
+      publicHeadersText: `/*\n${Object.entries({
+        ...SECURITY_HEADERS,
+        "Content-Security-Policy": duplicateScriptSrcCsp,
+      })
+        .map(([k, v]) => `  ${k}: ${v}`)
+        .join("\n")}`,
+      socialPreviewCsp: SOCIAL_PREVIEW_CSP,
+      socialPreviewResponse: validPreviewRes,
+    });
+    expect(duplicateViolations.some((v) => v.includes("duplicate directive: script-src"))).toBe(
+      true
+    );
+    expect(duplicateViolations.some((v) => v.includes("'unsafe-inline'"))).toBe(true);
+
+    // Detaching a security header in a sub-block must also be rejected
+    const detachedPublicHeaders = `${validPublicHeaders}\n\n/menu/*\n  ! Content-Security-Policy\n`;
+    const detachedViolations = hostingHeaderViolations({
+      securityHeaders: SECURITY_HEADERS,
+      publicHeadersText: detachedPublicHeaders,
+      socialPreviewCsp: SOCIAL_PREVIEW_CSP,
+      socialPreviewResponse: validPreviewRes,
+    });
+    expect(detachedViolations.some((v) => v.includes("must not detach security header"))).toBe(
+      true
+    );
   });
 });

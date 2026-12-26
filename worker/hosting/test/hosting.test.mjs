@@ -529,6 +529,8 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
       CONTENT_SECURITY_POLICY.includes("https://cdn.paddle.com") &&
       CONTENT_SECURITY_POLICY.includes("https://*.paddle.com") &&
       CONTENT_SECURITY_POLICY.includes("https://maps.googleapis.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://maps.gstatic.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://places.googleapis.com") &&
       CONTENT_SECURITY_POLICY.includes("https://nominatim.openstreetmap.org") &&
       CONTENT_SECURITY_POLICY.includes("https://*.sentry.io")
   );

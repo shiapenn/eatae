@@ -12,13 +12,15 @@ import { mergeVaryToken } from "../../social-preview/src/html";
 
 export { mergeVaryToken };
 
+// External font hosts stay intentionally omitted (`font-src 'self' data:`) to
+// align with the repository's self-hosted font privacy rule (`checkExternalSources`).
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://cdn.paddle.com https://maps.googleapis.com",
+  "script-src 'self' https://cdn.paddle.com https://maps.googleapis.com https://maps.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://cdn.paddle.com",
   "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://*.paddle.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com https://maps.googleapis.com https://nominatim.openstreetmap.org https://restcountries.com https://*.sentry.io",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org https://restcountries.com https://*.sentry.io",
   "frame-src 'self' https://*.paddle.com",
   "object-src 'none'",
   "base-uri 'self'",
