@@ -175,10 +175,16 @@ describe("SEC-001: allowlist client card HTML sanitizer", () => {
     expect(out).toContain('<path d="M0,0 L10,10" />');
   });
 
-  it("blocks nested/reconstructed script tags like <scr<script>ipt> and <<script>", () => {
-    const nested = sanitizeClientPageHtml(`<scr<script>ipt>alert(1)</scr</script>ipt>`);
-    expect(nested).not.toBeNull();
-    expect(nested).not.toMatch(/<script/i);
+  it("blocks nested/reconstructed script tags like <scr<script>ipt>alert(1)</sc<script>ript>", () => {
+    const reconstructed = sanitizeClientPageHtml(`<scr<script>ipt>alert(1)</sc<script>ript>`);
+    expect(reconstructed).not.toBeNull();
+    expect(reconstructed).not.toMatch(/<script/i);
+
+    const viaIframe = sanitizeClientPageHtml(
+      `<scr<iframe src=x>ipt>alert(1)</sc<iframe src=x>ript>`
+    );
+    expect(viaIframe).not.toBeNull();
+    expect(viaIframe).not.toMatch(/<script|<iframe/i);
 
     const doubled = sanitizeClientPageHtml(`<<script>alert(1)</script>`);
     expect(doubled).not.toBeNull();
@@ -200,22 +206,47 @@ describe("SEC-001: allowlist client card HTML sanitizer", () => {
     );
   });
 
-  it("blocks unquoted attributes, entity-encoded CSS url(), CSS escapes, and data:text/html", () => {
+  it("blocks unquoted attributes, entity-encoded CSS url(), CSS escapes, and non-PNG data URIs", () => {
     const payloads = [
       `<div style=background:url(ws://127.0.0.1:9222/devtools)>a</div>`,
       `<div style="background:&#117;rl(https://evil.example/a.png)">b</div>`,
       `<div style="background:\\75rl(https://evil.example/a.png)">c</div>`,
       `<div style="background-image:url('data:text/html,<script>alert(1)</script>')">d</div>`,
       `<div style="background-image:url('data:image/svg+xml;base64,PHN2Zz4=')">e</div>`,
+      `<div style="background-image:url('data:image/jpeg;base64,/9j/4AAQ')">j</div>`,
+      `<div style="background-image:url('data:image/webp;base64,UklGRg==')">w</div>`,
       `<img src=x onerror=alert(1)><a href=javascript:alert(1)>f</a><iframe src=file:///etc/passwd></iframe>`,
     ];
     for (const payload of payloads) {
       const out = sanitizeClientPageHtml(payload);
       expect(out).not.toBeNull();
       expect(out).not.toMatch(
-        /ws:\/\/|https:\/\/evil|file:\/\/|javascript:|onerror|alert|data:text\/html|svg\+xml|<iframe|<img|<a\b/i
+        /ws:\/\/|https:\/\/evil|file:\/\/|javascript:|onerror|alert|data:text\/html|svg\+xml|image\/jpeg|image\/webp|<iframe|<img|<a\b/i
       );
     }
+  });
+
+  it("blocks Unicode toLowerCase() index-shift bypasses (Turkish İ) in CSS url() and raw elements", () => {
+    const evilUrls = [
+      "http://169.254.169.254/latest/meta-data/",
+      "https://evil.example/exfil",
+      "ws://127.0.0.1:9222/devtools",
+      "wss://evil.example/ws",
+      "file:///etc/passwd",
+      "data:image/svg+xml;base64,PHN2Zz4=",
+      "filesystem:http://127.0.0.1/t/x",
+      "chrome://settings",
+      "data:text/html,abc",
+    ];
+    for (const evil of evilUrls) {
+      const shiftPrefix = "\u0130".repeat(evil.length + 12);
+      const html = `<div style="background-image: var(--${shiftPrefix}, none), url(${evil}), url(data:image/png;base64,iVBORw0KGgo=)">ok</div>`;
+      const out = sanitizeClientPageHtml(html);
+      expect(out, `failed to block ${evil}`).toBe("<div>ok</div>");
+    }
+
+    const rawWithTurkishI = `<script>${"\u0130".repeat(20)}</script><div style="color:red">hi</div>`;
+    expect(sanitizeClientPageHtml(rawWithTurkishI)).toBe('<div style="color: red">hi</div>');
   });
 
   it("prevents stray closing tags from breaking out of the wrapper container", () => {
@@ -293,18 +324,30 @@ describe("SEC-001: PDF document CSP and renderer request rejection", () => {
     expect(html).not.toContain("evil.example");
   });
 
-  it("blocks http, https, ws, wss, file, ftp, blob, and non-font/non-png data: URLs in both renderers", async () => {
+  it("enforces strict request allowlist in both renderers (blocking non-allowlisted schemes and uppercase bypasses)", async () => {
     const regexes = REJECT_REQUEST_PATTERNS.map((p) => new RegExp(p));
     const blocked = [
       "http://127.0.0.1/",
+      "HTTP://169.254.169.254/latest/meta-data/",
       "https://evil.example/a",
       "ws://127.0.0.1:9222/devtools",
+      "WS://127.0.0.1:9222/devtools",
       "wss://evil.example/ws",
       "file:///etc/passwd",
       "ftp://evil.example/x",
       "blob:null/abc",
+      "filesystem:http://127.0.0.1/t/x",
+      "chrome://settings",
+      "chrome-extension://abcdefghijklmnop/bg.js",
+      "devtools://devtools/bundled/inspector.html",
+      "gopher://127.0.0.1:70/",
+      "dict://127.0.0.1:11211/",
+      "javascript:alert(1)",
+      "DATA:text/html,<script>alert(1)</script>",
       "data:text/html,<script>alert(1)</script>",
       "data:image/svg+xml;base64,PHN2Zz4=",
+      "data:image/jpeg;base64,/9j/4AAQ",
+      "data:image/webp;base64,UklGRg==",
       "data:application/javascript,alert(1)",
     ];
     for (const url of blocked) {
@@ -413,6 +456,36 @@ describe("SEC-002: export-menu type/format allowlist, filename sanitization, and
     expect(resMissing.status).toBe(403);
   });
 
+  it("fails closed for menu_card, dish_pack, and menu_pdf when enabled/audience settings are missing", async () => {
+    for (const type of ["menu_card", "dish_pack", "menu_pdf"] as const) {
+      const missingAudience = makeHarness(
+        { isAdmin: async () => false },
+        {},
+        { [`exports.${type}.audience`]: undefined }
+      );
+      const resNoAudience = await handleExportMenu(
+        postExport({ menuId: MENU_ID, type, format: "pdf" }),
+        missingAudience.deps
+      );
+      expect(resNoAudience.status, `${type} missing audience`).toBe(403);
+      expect((await resNoAudience.json()).error).toBe("export_type_disabled");
+      expect(missingAudience.counts.renders).toBe(0);
+
+      const missingEnabled = makeHarness(
+        { isAdmin: async () => true },
+        {},
+        { [`exports.${type}.enabled`]: undefined }
+      );
+      const resNoEnabled = await handleExportMenu(
+        postExport({ menuId: MENU_ID, type, format: "pdf" }),
+        missingEnabled.deps
+      );
+      expect(resNoEnabled.status, `${type} missing enabled`).toBe(403);
+      expect((await resNoEnabled.json()).error).toBe("export_type_disabled");
+      expect(missingEnabled.counts.renders).toBe(0);
+    }
+  });
+
   it("allows authorized admin menu_data JSON export with Cache-Control: no-store and safe Content-Disposition", async () => {
     const { deps, counts } = makeHarness({ isAdmin: async () => true });
     const res = await handleExportMenu(
@@ -506,7 +579,20 @@ describe("SEC-009: pre-render quota, rate-limit enforcement, and concurrent paci
     expect(counts.charges).toBe(0);
   });
 
-  it("paces concurrent UnifiedPdfRenderer.render() calls by at least 500ms", async () => {
+  it("fails closed with 503 if loadWeeklyPdfUsage dependency is missing at runtime", async () => {
+    const { deps, counts } = makeHarness({
+      loadWeeklyPdfUsage: undefined as unknown as ExportMenuDeps["loadWeeklyPdfUsage"],
+    });
+    const res = await handleExportMenu(
+      postExport({ menuId: MENU_ID, type: "menu_pdf", format: "pdf" }),
+      deps
+    );
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe("export_unavailable");
+    expect(counts.renders).toBe(0);
+  });
+
+  it("paces 3+ concurrent UnifiedPdfRenderer.render() calls by at least 500ms each", async () => {
     const timestamps: number[] = [];
     const primary = {
       name: "mock",
@@ -528,9 +614,14 @@ describe("SEC-009: pre-render quota, rate-limit enforcement, and concurrent paci
         throw new Error("unused");
       },
     });
-    await Promise.all([unified.render("<html>1</html>"), unified.render("<html>2</html>")]);
-    expect(timestamps).toHaveLength(2);
+    await Promise.all([
+      unified.render("<html>1</html>"),
+      unified.render("<html>2</html>"),
+      unified.render("<html>3</html>"),
+    ]);
+    expect(timestamps).toHaveLength(3);
     expect(timestamps[1] - timestamps[0]).toBeGreaterThanOrEqual(450);
+    expect(timestamps[2] - timestamps[1]).toBeGreaterThanOrEqual(450);
   });
 
   it("passes the export security CI guard cleanly", () => {

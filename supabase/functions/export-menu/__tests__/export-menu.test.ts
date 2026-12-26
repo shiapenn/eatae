@@ -44,6 +44,7 @@ function makeDeps(
   const deps: ExportMenuDeps = {
     verifyViewer: async () => OWNER_ID,
     repository: () => repo,
+    loadWeeklyPdfUsage: async () => ({ data: null, error: null }),
     loadSavedMenu: async () => {
       menuLoadCalls += 1;
       return { data: null, error: null };

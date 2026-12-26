@@ -23,11 +23,19 @@ function makeSettings(overrides: Record<string, unknown> = {}) {
     "limits.home_chef.weekly_pdfs": 10,
     "exports.menu_pdf.enabled": true,
     "exports.menu_pdf.audience": "user",
+    "exports.menu_card.enabled": true,
+    "exports.menu_card.audience": "admin",
+    "exports.dish_pack.enabled": true,
+    "exports.dish_pack.audience": "admin",
     "exports.menu_data.enabled": true,
     "exports.menu_data.audience": "admin",
     ...overrides,
   };
-  return new Map(Object.entries(entries).map(([key, value]) => [key, { key, value, version: 1 }]));
+  return new Map(
+    Object.entries(entries)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, { key, value, version: 1 }])
+  );
 }
 
 function makeDeps(
@@ -124,9 +132,19 @@ Deno.test(
     assert(!/onload|alert|<script|ws:/i.test(out));
     assert(out.includes("ok"));
 
-    const nested = sanitizeClientPageHtml(`<scr<script>ipt>alert(2)</scr</script>ipt>`);
+    const nested = sanitizeClientPageHtml(`<scr<script>ipt>alert(2)</sc<script>ript>`);
     assert(nested !== null);
     assert(!/<script/i.test(nested));
+
+    const unicodeShift = sanitizeClientPageHtml(
+      `<div style="background-image: var(--${"\u0130".repeat(48)}, none), url(http://169.254.169.254/latest/meta-data/), url(data:image/png;base64,iVBORw0KGgo=)">ok</div>`
+    );
+    assertEquals(unicodeShift, "<div>ok</div>");
+
+    const unicodeRaw = sanitizeClientPageHtml(
+      `<script>${"\u0130".repeat(20)}</script><div style="color:red">hi</div>`
+    );
+    assertEquals(unicodeRaw, '<div style="color: red">hi</div>');
 
     const doc = buildCompletePdfDocument(["<div>ok</div>"], "Title");
     assert(
@@ -135,10 +153,17 @@ Deno.test(
 
     const regexes = REJECT_REQUEST_PATTERNS.map((p) => new RegExp(p));
     assert(regexes.some((re) => re.test("ws://127.0.0.1:9222/devtools")));
+    assert(regexes.some((re) => re.test("WS://127.0.0.1:9222/devtools")));
     assert(regexes.some((re) => re.test("wss://evil.example/ws")));
     assert(regexes.some((re) => re.test("file:///etc/passwd")));
+    assert(regexes.some((re) => re.test("filesystem:http://127.0.0.1/t/x")));
+    assert(regexes.some((re) => re.test("chrome://settings")));
+    assert(regexes.some((re) => re.test("javascript:alert(1)")));
+    assert(regexes.some((re) => re.test("DATA:text/html,<script>alert(1)</script>")));
     assert(regexes.some((re) => re.test("data:text/html,<script>alert(1)</script>")));
+    assert(regexes.some((re) => re.test("data:image/jpeg;base64,/9j/4AAQ")));
     assert(!regexes.some((re) => re.test("data:font/woff2;base64,AA")));
+    assert(!regexes.some((re) => re.test("data:image/png;base64,AA")));
   }
 );
 
@@ -163,6 +188,29 @@ Deno.test(
       nonAdmin.deps
     );
     assertEquals(denied.status, 403);
+
+    const missingCardPolicy = makeDeps(
+      { isAdmin: async () => false },
+      { "exports.menu_card.audience": undefined, "exports.dish_pack.audience": undefined }
+    );
+    assertEquals(
+      (
+        await handleExportMenu(
+          postJson({ menuId: MENU_ID, type: "menu_card", format: "pdf" }),
+          missingCardPolicy.deps
+        )
+      ).status,
+      403
+    );
+    assertEquals(
+      (
+        await handleExportMenu(
+          postJson({ menuId: MENU_ID, type: "dish_pack", format: "pdf" }),
+          missingCardPolicy.deps
+        )
+      ).status,
+      403
+    );
 
     const admin = makeDeps({ isAdmin: async () => true });
     const allowed = await handleExportMenu(

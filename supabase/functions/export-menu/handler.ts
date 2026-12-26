@@ -54,7 +54,7 @@ export interface ExportMenuDeps {
   verifyViewer: (req: Request) => Promise<string | null>;
   isAdmin?: (req: Request) => Promise<boolean>;
   repository: () => ExportMenuRepository;
-  loadWeeklyPdfUsage?: (
+  loadWeeklyPdfUsage: (
     userId: string
   ) => Promise<{ data: WeeklyPdfUsageRow | null; error: unknown }>;
   loadSavedMenu: (menuId: string) => Promise<{
@@ -151,34 +151,18 @@ async function authorizeExportPolicy(
   const enabledRow = settings.get(enabledKey);
   const audienceRow = settings.get(audienceKey);
 
-  // `menu_data` always fails closed unless explicitly enabled and authorized by audience policy.
-  if (type === "menu_data") {
-    if (enabledRow?.value !== true) {
-      return { ok: false, error: "export_type_disabled" };
-    }
-    if (audienceRow?.value === "admin") {
-      const allowed = isAdmin ? (await isAdmin(req)) === true : false;
-      return allowed ? { ok: true } : { ok: false, error: "admin_required" };
-    }
-    if (audienceRow?.value === "user") {
-      return { ok: true };
-    }
+  // Every export type fails closed unless explicitly enabled and authorized by audience policy.
+  if (enabledRow?.value !== true) {
     return { ok: false, error: "export_type_disabled" };
   }
-
-  if (enabledRow && enabledRow.value !== true) {
-    return { ok: false, error: "export_type_disabled" };
+  if (audienceRow?.value === "admin") {
+    const allowed = isAdmin ? (await isAdmin(req)) === true : false;
+    return allowed ? { ok: true } : { ok: false, error: "admin_required" };
   }
-  if (audienceRow) {
-    if (audienceRow.value === "admin") {
-      const allowed = isAdmin ? (await isAdmin(req)) === true : false;
-      return allowed ? { ok: true } : { ok: false, error: "admin_required" };
-    }
-    if (audienceRow.value !== "user") {
-      return { ok: false, error: "export_type_disabled" };
-    }
+  if (audienceRow?.value === "user") {
+    return { ok: true };
   }
-  return { ok: true };
+  return { ok: false, error: "export_type_disabled" };
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -240,8 +224,6 @@ export async function handleExportMenu(req: Request, deps: ExportMenuDeps): Prom
         ? payload.requestId
         : crypto.randomUUID();
     const language: "en" | "zh" = payload.language === "zh" ? "zh" : "en";
-    const theme = parseExportTheme(payload.templateId, payload.template);
-    const clientCard = sanitizeClientPageHtml(payload.menuCardHtml);
 
     // 2. Entitlement verification on EVERY request
     const repository = deps.repository();
@@ -303,21 +285,22 @@ export async function handleExportMenu(req: Request, deps: ExportMenuDeps): Prom
         `limits.${access.tier}.weekly_pdfs`,
         isNonNegativeInt
       );
+      if (typeof deps.loadWeeklyPdfUsage !== "function") {
+        throw new Error("quota_check_unavailable");
+      }
+      const { data: usageRow, error: usageError } = await deps.loadWeeklyPdfUsage(viewer);
+      if (usageError) {
+        throw new Error("quota_check_unavailable");
+      }
       let used = 0;
-      if (deps.loadWeeklyPdfUsage) {
-        const { data: usageRow, error: usageError } = await deps.loadWeeklyPdfUsage(viewer);
-        if (usageError) {
-          throw new Error("quota_check_unavailable");
-        }
-        const currentWeek = currentUtcWeekStartDate(nowDate);
-        if (
-          usageRow &&
-          usageRow.week_start_date === currentWeek &&
-          typeof usageRow.weekly_pdfs === "number" &&
-          Number.isFinite(usageRow.weekly_pdfs)
-        ) {
-          used = usageRow.weekly_pdfs;
-        }
+      const currentWeek = currentUtcWeekStartDate(nowDate);
+      if (
+        usageRow &&
+        usageRow.week_start_date === currentWeek &&
+        typeof usageRow.weekly_pdfs === "number" &&
+        Number.isFinite(usageRow.weekly_pdfs)
+      ) {
+        used = usageRow.weekly_pdfs;
       }
       if (used >= quota) {
         return json({ allowed: false, error: "quota_exceeded", used, quota }, 429);
@@ -345,8 +328,6 @@ export async function handleExportMenu(req: Request, deps: ExportMenuDeps): Prom
       return json({ allowed: false, error: "recipes_unavailable" }, 503);
     }
 
-    const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
-    const contentHash = await sha256Hex(contentString);
     const bucketName = "menu-exports";
     const fileName = sanitizeContentDispositionFilename(
       `eatae-${menuId.slice(0, 8)}-${type}.${format}`
@@ -369,6 +350,12 @@ export async function handleExportMenu(req: Request, deps: ExportMenuDeps): Prom
         },
       });
     }
+
+    // Parse theme and sanitize client HTML only after auth, policy, rate-limit, quota, and menu checks pass.
+    const theme = parseExportTheme(payload.templateId, payload.template);
+    const clientCard = sanitizeClientPageHtml(payload.menuCardHtml);
+    const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
+    const contentHash = await sha256Hex(contentString);
 
     // 7. Build HTML pages
     const pagesHtml = buildExportPages(overview, recipeRows, {

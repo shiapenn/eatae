@@ -118,7 +118,7 @@ export function buildMenuCardPageHtml(
             ${subName ? `<div style="font-size: 10.5px; color: #8C827A; margin-top: 1px;">${escapeHtml(subName)}</div>` : ""}
             <div style="font-size: ${introFontSize}; color: #59534E; margin-top: 2px; line-height: 1.35;">${escapeHtml(dish.intro)}</div>
           </td>
-          <td style="padding: ${paddingY} 0 ${paddingY} 8px; vertical-align: top; text-align: right; width: 60px; font-size: 12px; font-weight: 500; color: #2D2926;">$${dish.cost || 0}</td>
+          <td style="padding: ${paddingY} 0 ${paddingY} 8px; vertical-align: top; text-align: right; width: 60px; font-size: 12px; font-weight: 500; color: #2D2926;">$${escapeHtml(dish.cost || 0)}</td>
         </tr>
       `;
     })
@@ -157,7 +157,7 @@ export function buildMenuCardPageHtml(
 
       <!-- Footer -->
       <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #E5DFD5; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8C827A;">
-        <div>${isZh ? "人均总计" : "Total per person"}: <strong style="color: #2D2926; font-size: 13px;">$${overview.totalCost || 0}</strong></div>
+        <div>${isZh ? "人均总计" : "Total per person"}: <strong style="color: #2D2926; font-size: 13px;">$${escapeHtml(overview.totalCost || 0)}</strong></div>
         <div style="letter-spacing: 0.05em;">Eatae &bull; eatae.xyz</div>
       </div>
     </div>

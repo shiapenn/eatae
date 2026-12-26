@@ -173,9 +173,9 @@ const SAFE_SVG_TRANSFORM_RE =
   /^(?:(?:translate|rotate|scale|skewX|skewY|matrix)\(\s*[-+\d.,\s]+\)\s*)+$/;
 
 const SAFE_CSS_DATA_IMAGE_URL_RE =
-  /^url\(\s*(['"]?)data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+\1\s*\)$/i;
+  /^[uU][rR][lL]\(\s*(['"]?)data:image\/png;base64,[A-Za-z0-9+/=]+\1\s*\)$/;
 const FORBIDDEN_CSS_TOKEN_RE =
-  /(?:expression|javascript|vbscript|-moz-binding|behavior|image-set|cross-fade|element|@import)\b|(?:\bsrc\s*\()/i;
+  /(?:expression|javascript|vbscript|-moz-binding|behavior|image-set|cross-fade|element|@import)\b|(?:\b(?:src|image)\s*\()/i;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
@@ -256,21 +256,22 @@ function splitCssDeclarations(style: string): string[] {
   return parts;
 }
 
-/** Validate CSS `url(...)` calls inside a single declaration value. */
+/** Validate CSS `url(...)` calls inside a single declaration value without lowercased index drift. */
 function hasOnlySafeCssUrls(prop: string, value: string): boolean {
-  const lower = value.toLowerCase();
-  let searchFrom = 0;
-  while (true) {
-    const idx = lower.indexOf("url(", searchFrom);
-    if (idx === -1) return true;
+  const urlRe = /url\s*\(/gi;
+  let match: RegExpExecArray | null;
+  while ((match = urlRe.exec(value)) !== null) {
     // Only background / background-image may carry inline PNG texture data URIs.
     if (prop !== "background" && prop !== "background-image") return false;
-    const closeIdx = value.indexOf(")", idx + 4);
+    const startIdx = match.index;
+    const afterOpen = startIdx + match[0].length;
+    const closeIdx = value.indexOf(")", afterOpen);
     if (closeIdx === -1) return false;
-    const segment = value.slice(idx, closeIdx + 1);
+    const segment = value.slice(startIdx, closeIdx + 1);
     if (!SAFE_CSS_DATA_IMAGE_URL_RE.test(segment)) return false;
-    searchFrom = closeIdx + 1;
+    urlRe.lastIndex = closeIdx + 1;
   }
+  return true;
 }
 
 export function sanitizeStyleAttribute(rawStyle: string): string | null {
@@ -283,8 +284,8 @@ export function sanitizeStyleAttribute(rawStyle: string): string | null {
     const value = decl.slice(colonIdx + 1).trim();
     if (!ALLOWED_CSS_PROPERTIES.has(prop)) continue;
     if (!value || value.length > MAX_STYLE_VALUE_LENGTH) continue;
-    // Reject CSS escapes, comments, blocks, at-rules, HTML delimiters, and control chars.
-    if (/[\\@{}<>]/.test(value) || value.includes("/*") || value.includes("*/")) continue;
+    // Reject CSS escapes, comments, blocks, at-rules, HTML delimiters, scheme authority markers, and control chars.
+    if (/[\\@{}<>]/.test(value) || value.includes("/*") || value.includes("*/") || value.includes("://")) continue;
     // eslint-disable-next-line no-control-regex
     if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value)) continue;
     if (FORBIDDEN_CSS_TOKEN_RE.test(value)) continue;
@@ -400,24 +401,16 @@ function isAsciiAlpha(ch: string): boolean {
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 }
 
-/** Find matching closing tag `</tag...>` case-insensitively; returns index after `>` or input length. */
+/** Find matching closing tag `</tag...>` case-insensitively without lowercased index drift. */
 function skipRawElementContent(html: string, start: number, tagName: string): number {
-  const lower = html.toLowerCase();
-  const needle = `</${tagName}`;
-  let pos = start;
-  while (pos < lower.length) {
-    const idx = lower.indexOf(needle, pos);
-    if (idx === -1) return html.length;
-    const afterName = idx + needle.length;
-    const nextCh = lower[afterName];
-    if (nextCh === undefined) return html.length;
-    if (nextCh === ">" || nextCh === "/" || isWhitespace(nextCh)) {
-      const closeGt = html.indexOf(">", afterName);
-      return closeGt === -1 ? html.length : closeGt + 1;
-    }
-    pos = afterName;
-  }
-  return html.length;
+  const closeRe = new RegExp(`</${tagName}(?=[>/ \\t\\n\\r\\f]|$)`, "gi");
+  closeRe.lastIndex = start;
+  const match = closeRe.exec(html);
+  if (!match) return html.length;
+  const afterName = match.index + match[0].length;
+  if (afterName >= html.length) return html.length;
+  const closeGt = html.indexOf(">", afterName);
+  return closeGt === -1 ? html.length : closeGt + 1;
 }
 
 /**

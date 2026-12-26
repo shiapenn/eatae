@@ -18,12 +18,12 @@ export class RendererError extends Error {
 }
 
 const PDF_MAGIC = "%PDF-";
-// Fonts (woff2) and menu-card textures (png) are inlined as data: URIs by the edge function.
-// Reject all network, WebSocket, local file, blob, and non-font/non-png data: requests.
+// Allowlist: only inline woff2 fonts, inline base64 PNG textures, and the initial about:blank
+// document may load. Every other scheme or payload (http, https, ws, wss, file, ftp, blob,
+// filesystem, chrome, chrome-extension, devtools, gopher, dict, javascript, uppercase schemes,
+// and all other data: URIs) is rejected.
 export const REJECT_REQUEST_PATTERNS = [
-  "^(?:https?|wss?|file|ftp)://",
-  "^blob:",
-  "^data:(?!font/woff2;base64,|image/png;base64,)",
+  "^(?!(?:data:(?:font/woff2|image/png);base64,[A-Za-z0-9+/=]+|about:blank)$)",
 ] as const;
 
 function isPdf(bytes: Uint8Array): boolean {
