@@ -180,6 +180,37 @@ const deps: CreateCheckoutDeps = {
   resolvePaddleSandboxRoute: async (params) => {
     const cycle = params.kind === "menu_pass" ? "one_time" : params.cycle;
     if (!cycle) return null;
+
+    // Enforce the same payment_routes + payment_providers gate as resolve_checkout_route()
+    // so pausing checkout via payment_routes.enabled = false also blocks sandbox allowlist users.
+    const expectedRouteKind = params.kind === "menu_pass" ? "menu_pass" : "subscription";
+    const { data: routeRows, error: routeError } = await serviceClient
+      .from("payment_routes")
+      .select("id,kind")
+      .eq("provider", "paddle")
+      .eq("enabled", true);
+    if (routeError) {
+      throw new Error(`paddle sandbox payment_routes lookup failed: ${routeError.message}`);
+    }
+    const hasMatchingRoute = (routeRows ?? []).some(
+      (row) => row.kind === "any" || row.kind === expectedRouteKind
+    );
+    if (!hasMatchingRoute) {
+      throw new Error("no_payment_route_available");
+    }
+
+    const { data: providerRow, error: providerError } = await serviceClient
+      .from("payment_providers")
+      .select("enabled,retired")
+      .eq("provider", "paddle")
+      .maybeSingle();
+    if (providerError) {
+      throw new Error(`paddle sandbox payment_providers lookup failed: ${providerError.message}`);
+    }
+    if (!providerRow?.enabled || providerRow.retired) {
+      throw new Error("no_payment_route_available");
+    }
+
     const { data, error } = await serviceClient
       .from("catalog_prices")
       .select(
