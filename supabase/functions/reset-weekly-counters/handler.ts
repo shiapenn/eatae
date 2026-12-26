@@ -5,6 +5,7 @@
  */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { verifyCronSecret } from "../_shared/constant-time.ts";
+import { failureReference } from "../_shared/failure.ts";
 
 export interface ResetWeeklyCountersDeps {
   cronSecret: string | undefined;
@@ -60,11 +61,13 @@ export async function handleResetWeeklyCounters(
       weekStartDate,
     });
   } catch (error) {
-    console.error("[reset-weekly-counters] Fatal error:", error);
+    const reference = failureReference("reset_weekly_counters_failed", error);
     return json(
       {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        code: "reset_weekly_counters_failed",
+        error: "Failed to reset weekly counters",
+        reference,
       },
       500
     );

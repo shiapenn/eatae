@@ -20,7 +20,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f /tmp/eatae-seed.sql >/dev/null
 # Apply rollback temporarily so the pre-cutover legacy suites test pre-cutover behaviour, then re-apply 0041.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/archive/unapplied/p2_wp05_rollback.sql >/dev/null
 # The suite runs in one transaction that is rolled back, so it can be re-run safely.
-for suite in launch-path lifecycle payment-retention billing-settings refund-eligibility export-credit export-cleanup-code subscription-entitlement subscription-refunds billing-rate-limit email-status recovery-flight menu-pass-refund payment-neutral-tables payment-safety-triggers payment-core-functions payment-apply-ref payment-refunds-accounting subscription-scheduled-changes replay-events payment-operational-functions sync-catalog; do
+for suite in launch-path lifecycle payment-retention billing-settings refund-eligibility export-credit export-cleanup-code subscription-entitlement subscription-refunds billing-rate-limit email-status recovery-flight menu-pass-refund payment-neutral-tables payment-safety-triggers payment-core-functions payment-apply-ref payment-refunds-accounting subscription-scheduled-changes replay-events payment-operational-functions delete-account-atomic sync-catalog; do
   if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f "scripts/db-tests/$suite.sql" >"/tmp/eatae-$suite.out" 2>&1; then
     grep -oE "PASS: .*" "/tmp/eatae-$suite.out"; echo "$suite database suite passed ($(grep -c 'PASS:' "/tmp/eatae-$suite.out") checks)"
   else

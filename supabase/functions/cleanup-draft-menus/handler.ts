@@ -6,6 +6,7 @@
  */
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { verifyCronSecret } from "../_shared/constant-time.ts";
+import { failureReference } from "../_shared/failure.ts";
 
 export interface CleanupDraftMenusDeps {
   cronSecret: string | undefined;
@@ -59,11 +60,12 @@ export async function handleCleanupDraftMenus(
       deletedPaymentContexts: expiredContextCount,
     });
   } catch (error) {
-    console.error("Cleanup function error:", error);
+    const reference = failureReference("cleanup_draft_menus_failed", error);
     return json(
       {
+        code: "cleanup_failed",
         error: "Cleanup failed",
-        message: error instanceof Error ? error.message : "Unknown error",
+        reference,
       },
       500
     );

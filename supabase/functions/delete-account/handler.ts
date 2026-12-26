@@ -1,9 +1,11 @@
 // ## Modification Guide
-// Menu deletion is the blocking first write, then refund export records (blocking);
-// export file cleanup is logged and best effort. Purchase records are never touched.
-// Keep subscription eligibility before writes and test failures with mocked services only.
+// Account deletion runs one atomic database transaction (`delete_account_data_for`)
+// that enforces exact subscription-entitlement blocking before any destructive DB
+// write; best-effort Storage cleanup and auth user removal run only after it succeeds.
+// Purchase ledger rows are never deleted. Never return raw exception messages in HTTP 500s.
 
 import { buildCorsHeaders } from "../_shared/cors.ts";
+import { failureReference } from "../_shared/failure.ts";
 import { EXPORT_CLEANUP_VERSION } from "../_shared/menu-export-cleanup.ts";
 
 export interface DeleteAccountRequest {
@@ -11,20 +13,11 @@ export interface DeleteAccountRequest {
   otherFeedback?: string | null;
 }
 
-export interface ActiveSubscriptionSummary {
-  tier: string;
-  status: string;
-  cancel_at_period_end: boolean | null;
-  current_period_end: string | null;
-}
-
 export interface DeleteAccountDeps {
   authenticate: (authHeader: string) => Promise<string | null>;
-  findActiveSubscription: (
+  deleteAccountData: (
     userId: string
-  ) => Promise<{ data: ActiveSubscriptionSummary | null; error: { code?: string } | null }>;
-  deleteMenus: (userId: string) => Promise<{ error: unknown }>;
-  deleteRefundRecords: (userId: string) => Promise<{ error: unknown }>;
+  ) => Promise<{ error: { code?: string; message?: string } | null }>;
   insertFeedback: (payload: {
     user_id: string;
     feedback_reasons: string[];
@@ -32,10 +25,6 @@ export interface DeleteAccountDeps {
     created_at: string;
   }) => Promise<{ error: { message?: string } | null }>;
   cleanupExports: (userId: string) => Promise<void>;
-  deleteUsageCounters: (userId: string) => Promise<{ error: unknown }>;
-  deletePaymentContexts: (userId: string) => Promise<{ error: unknown }>;
-  deletePaymentRecords: (userId: string) => Promise<{ error: { message?: string } | null }>;
-  deleteProfile: (userId: string) => Promise<{ error: unknown }>;
   deleteAuthUser: (userId: string) => Promise<{ error: unknown }>;
   now?: () => Date;
 }
@@ -72,57 +61,45 @@ export async function handleDeleteAccount(
 
     const body: DeleteAccountRequest = await req.json().catch(() => ({}));
 
-    // Step 1: Verify user is eligible for deletion using neutral billing_subscriptions
-    const { data: subscription, error: subError } = await deps.findActiveSubscription(userId);
-    if (subError && subError.code !== "PGRST116") {
-      console.error("Error fetching subscription:", subError);
-      return json({ error: "Failed to verify subscription status" }, 500);
-    }
-
-    if (subscription && subscription.tier !== "free") {
-      const now = (deps.now ?? (() => new Date()))();
-      const endDate = subscription.current_period_end
-        ? new Date(subscription.current_period_end)
-        : null;
-
-      if (subscription.status === "active" && !subscription.cancel_at_period_end) {
-        return json({ error: "Cancel subscription first" }, 400);
+    // Step 1: Single atomic database transaction enforces exact blocking eligibility
+    // (matching delete_payment_records_for) BEFORE deleting saved_menus, pdf_export_log,
+    // subscription_starts, usage_counters, payment_contexts, and profiles.
+    const { error: accountDataError } = await deps.deleteAccountData(userId);
+    if (accountDataError) {
+      const isBlocked = accountDataError.message?.includes(
+        "active_paid_subscription_blocks_deletion"
+      );
+      if (isBlocked) {
+        return json(
+          {
+            code: "active_paid_subscription_blocks_deletion",
+            error: "Cancel subscription first",
+          },
+          400
+        );
       }
-
-      if (subscription.cancel_at_period_end && endDate && now < endDate) {
-        return json({ error: "Wait until billing period ends" }, 400);
-      }
-    }
-
-    // One atomic database DELETE must succeed before any other deletion/cleanup.
-    const { error: menusError } = await deps.deleteMenus(userId);
-    if (menusError) {
-      console.error(`[delete-account v=${EXPORT_CLEANUP_VERSION}] Menu removal failed`);
+      const reference = failureReference(
+        "delete_account_data_failed",
+        accountDataError instanceof Error
+          ? accountDataError
+          : new Error(accountDataError.message ?? accountDataError.code ?? "rpc_error"),
+        {
+          version: EXPORT_CLEANUP_VERSION,
+          error_code: accountDataError.code ?? null,
+        }
+      );
       return json(
         {
-          code: "menu_deletion_failed",
+          code: "account_deletion_failed",
           error:
-            "Your menus could not be removed. Your account has not been deleted. Please try again.",
+            "Your account data could not be removed. Your account has not been deleted. Please try again.",
+          reference,
         },
         500
       );
     }
 
-    // Refund-eligibility records are personal data: every export-log row is deleted before the account.
-    const { error: refundRecordsError } = await deps.deleteRefundRecords(userId);
-    if (refundRecordsError) {
-      console.error(`[delete-account v=${EXPORT_CLEANUP_VERSION}] Export record removal failed`);
-      return json(
-        {
-          code: "export_records_deletion_failed",
-          error:
-            "Your export records could not be removed. Your account has not been deleted. Please try again.",
-        },
-        500
-      );
-    }
-
-    // Step 2: Record feedback (optional)
+    // Step 2: Record feedback (optional, best-effort, only after atomic DB deletion succeeds)
     if (body.feedback && body.feedback.length > 0) {
       const { error: feedbackError } = await deps.insertFeedback({
         user_id: userId,
@@ -135,7 +112,7 @@ export async function handleDeleteAccount(
       }
     }
 
-    // Best-effort cleanup: Storage outages must never block account deletion.
+    // Step 3: Best-effort Storage cleanup (only after atomic DB deletion succeeds)
     try {
       await deps.cleanupExports(userId);
     } catch {
@@ -144,40 +121,31 @@ export async function handleDeleteAccount(
       );
     }
 
-    // Step 3: Delete user data and anonymize neutral payment records
-    const { error: usageError } = await deps.deleteUsageCounters(userId);
-    if (usageError) console.error("Error deleting usage counters:", usageError);
-
-    const { error: paymentError } = await deps.deletePaymentContexts(userId);
-    if (paymentError) console.error("Error deleting payment contexts:", paymentError);
-
-    const { error: paymentRecordsError } = await deps.deletePaymentRecords(userId);
-    if (paymentRecordsError) {
-      console.error("Error deleting payment records:", paymentRecordsError);
-      const isBlocked = paymentRecordsError.message?.includes(
-        "active_paid_subscription_blocks_deletion"
-      );
-      return json(
-        {
-          code: isBlocked
-            ? "active_paid_subscription_blocks_deletion"
-            : "payment_records_deletion_failed",
-          error: isBlocked
-            ? "Cancel subscription first"
-            : "Your billing records could not be updated. Your account has not been deleted. Please try again.",
-        },
-        isBlocked ? 400 : 500
-      );
-    }
-
-    const { error: profileError } = await deps.deleteProfile(userId);
-    if (profileError) console.error("Error deleting profile:", profileError);
-
     // Step 4: Delete the auth user
     const { error: deleteUserError } = await deps.deleteAuthUser(userId);
     if (deleteUserError) {
-      console.error("Error deleting auth user:", deleteUserError);
-      return json({ error: "Failed to delete user account" }, 500);
+      const reference = failureReference(
+        "delete_account_auth_user_failed",
+        deleteUserError instanceof Error
+          ? deleteUserError
+          : typeof deleteUserError === "object" &&
+              deleteUserError !== null &&
+              "message" in deleteUserError &&
+              typeof (deleteUserError as { message?: unknown }).message === "string"
+            ? new Error((deleteUserError as { message: string }).message)
+            : deleteUserError,
+        {
+          version: EXPORT_CLEANUP_VERSION,
+        }
+      );
+      return json(
+        {
+          code: "auth_user_deletion_failed",
+          error: "Failed to delete user account",
+          reference,
+        },
+        500
+      );
     }
 
     return json(
@@ -189,8 +157,16 @@ export async function handleDeleteAccount(
       200
     );
   } catch (error: unknown) {
-    console.error("Unexpected error in delete-account:", error);
-    const errorMessage = error instanceof Error ? error.message : "Internal server error";
-    return json({ error: errorMessage }, 500);
+    const reference = failureReference("delete_account_failed", error, {
+      version: EXPORT_CLEANUP_VERSION,
+    });
+    return json(
+      {
+        code: "account_deletion_failed",
+        error: "Internal server error",
+        reference,
+      },
+      500
+    );
   }
 }
