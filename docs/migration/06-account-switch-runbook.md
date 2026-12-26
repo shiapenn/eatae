@@ -355,19 +355,25 @@ Create the second **Free-plan** Supabase project `<NEW_PROD_REF>` in **`us-east-
      > **CRITICAL WEBHOOK PATH WARNING:** Live uses `/functions/v1/payment-webhook/paddle` — **NEVER `/paddle-live`**. `parseWebhookPath` in `supabase/functions/payment-webhook/handler.ts` only strips `-sandbox` and treats any other suffix as part of the provider name, silently dropping live webhooks with HTTP 200 `ignored_disabled`.
    - Update `.github/workflows/ops-check.yml` GitHub Repo Variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) and Repo Secret (`PAYMENT_HEALTH_SECRET`).
    - Enable all 8 `pg_cron` jobs on `<NEW_PROD_REF>`.
-   - Execute the single gated Cloudflare DNS delete + Custom Domain attach for `eatae.xyz` and `www.eatae.xyz` (**B3**), run the post-cutover live Menu Pass purchase + immediate refund smoke test (**M4** — passes ONLY if all 3 are verified: (1) `payment_events.status = 'processed'` with `livemode = true`, (2) entitlement granted with full recipes unlocked + clean PDF download, AND (3) refund webhook processed & refund recorded in DB + entitlement revoked).
-   - **Close new live checkouts during the non-sales testing phase:** immediately after M4 passes, run `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql` so new live checkouts fail closed until you complete the **Before Opening Public Sales** gate below.
+   - Execute the single gated Cloudflare DNS switch (**B3** — attach `eatae.xyz` as the Worker Custom Domain on `eatae-web`; `www.eatae.xyz` is handled by a Cloudflare Zone Redirect Rule returning `301` to `https://eatae.xyz` at the edge).
+   - **Pause checkouts during testing & cleared M4 order:** When production checkouts remain paused via `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql` during the non-sales testing phase (verified returning HTTP `503` / `no_payment_route_available`), the **M4 live Menu Pass purchase & refund smoke test** stays **OPEN** and is gated before opening public sales below. Whenever executing **M4**, follow the cleared 5-step sequence:
+     1. Buy **1 real Menu Pass** on `https://eatae.xyz`.
+     2. Confirm `payment_events.status = 'processed'` (`livemode = true`), entitlement unlocked (full recipes accessible), and clean vector PDF download.
+     3. Run `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql` **BEFORE requesting the refund** and confirm a new checkout attempt fails closed.
+     4. Request the refund in Paddle Live Dashboard (confirming the Live webhook destination subscribes to `adjustment.created` and `adjustment.updated`).
+     5. Close M4 **only when** the refund is approved, recorded in DB, and entitlement is revoked _(pending refund approval is expected — keep M4 open and checkout closed; a pending refund alone is NOT a reason to roll back)_.
    - Disconnect Lovable sync, and merge `migration/integration` into `main`.
 3. **Rollback only if needed:** Follow `worker/HOSTING-AND-DNS.md` **Section 5** — **Step 1 pauses new checkouts on `<NEW_PROD_REF>` FIRST** (`psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql`), then detaches Cloudflare Custom Domains, restores the recorded DNS records and exact recorded pre-cutover Paddle Live webhook URL, disables new `pg_cron` jobs, reverts `ops-check.yml`, and re-enables old jobs/checkout (keep old project intact for at least 7 days).
 4. **Before Opening Public Sales Gate (Mandatory — Owner Chose Free Plan + Unpaid Gemini During Current Non-Sales Testing Phase):**
    - The owner explicitly chose to remain on the **Supabase Free plan** and **unpaid Google Gemini API** while Eatae stays in the non-sales testing phase (with live checkouts paused via `scripts/db/pause-checkout.sql`).
-   - Before opening public paid sales, complete all 6 mandatory items:
+   - Before opening public paid sales, complete all 7 mandatory items:
      1. Upgrade production Supabase to **Pro** (+ **PITR add-on** if desired; note that Supabase Pro includes automated daily backups, while Point-in-Time Recovery / PITR is a separate paid add-on on top of Pro).
      2. Run a **full restore test** including `auth.users` and grants.
      3. Run an end-to-end **Paddle scheduled downgrade test**.
      4. Enable **Supabase leaked-password protection** in Auth settings.
      5. Switch **Google Gemini to Paid Services** (M7).
-     6. Re-open live Paddle checkout via `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/resume-checkout.sql`.
+     6. Complete **M4 live Menu Pass purchase & refund smoke test** (if still OPEN / deferred during non-sales testing — briefly resume checkout via `scripts/db/resume-checkout.sql`, buy 1 Menu Pass, verify `payment_events.status = 'processed'` with `livemode = true` + entitlement unlocked + clean PDF download, run `scripts/db/pause-checkout.sql` **before** requesting the refund, and confirm refund webhook processed + recorded in DB + entitlement revoked).
+     7. Re-open live Paddle checkout for public sales via `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/resume-checkout.sql` (only after items 1–6 all pass).
 
 ---
 
