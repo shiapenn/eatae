@@ -171,9 +171,17 @@ check("dist/robots.txt exists", existsSync(resolve(DIST_DIR, "robots.txt")));
     "wrangler.jsonc enables SPA fallback",
     config.assets?.not_found_handling === "single-page-application"
   );
+  check("wrangler.jsonc disables workers_dev on production", config.workers_dev === false);
   check(
-    "wrangler.jsonc has no live production routes attached pre-cutover (WP8 gate)",
-    config.routes === undefined
+    "wrangler.jsonc attaches eatae.xyz Custom Domain route post-cutover",
+    Array.isArray(config.routes) &&
+      config.routes.length === 1 &&
+      config.routes[0]?.pattern === "eatae.xyz" &&
+      config.routes[0]?.custom_domain === true
+  );
+  check(
+    "wrangler.jsonc staging keeps workers_dev enabled with no production routes",
+    config.env?.staging?.workers_dev === true && config.env?.staging?.routes === undefined
   );
   check(
     "wrangler.jsonc staging disables canonical redirect and leaves SITE_URL empty for preview origin fallback",

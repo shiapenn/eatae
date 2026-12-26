@@ -4,18 +4,24 @@
   // HTTPS redirects, edge security headers, and crawler OpenGraph previews for
   // shared menus (`/menu/:id`) in one deployment.
   //
-  // IMPORTANT (WP8 Owner Gate): Do NOT attach live production `routes` for
-  // `eatae.xyz` / `www.eatae.xyz` until the owner approves DNS cutover in WP8.
-  // At WP8 cutover, set `"workers_dev": false` and add:
-  //   "routes": [
-  //     { "pattern": "eatae.xyz", "custom_domain": true },
-  //     { "pattern": "www.eatae.xyz", "custom_domain": true }
-  //   ]
+  // Post-cutover production configuration (completed 2026-12-26):
+  // - `eatae.xyz` is attached as the production Worker Custom Domain with
+  //   `workers_dev` disabled on production.
+  // - `www.eatae.xyz` is intentionally handled by a Cloudflare Zone Redirect
+  //   Rule returning `301` to `https://eatae.xyz` at the edge rather than a
+  //   second Worker Custom Domain.
+  // - `env.staging` keeps `workers_dev: true` with no production `routes`.
   "name": "eatae-web",
   "main": "worker/hosting/src/index.ts",
   "compatibility_date": "2026-09-01",
   "preview_urls": true,
-  "workers_dev": true,
+  "workers_dev": false,
+  // `www.eatae.xyz` is intentionally handled by a Cloudflare Zone Redirect Rule
+  // returning `301` to `https://eatae.xyz` at the edge rather than a second
+  // Worker Custom Domain.
+  "routes": [
+    { "pattern": "eatae.xyz", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true
   },
