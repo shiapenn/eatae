@@ -39,12 +39,10 @@ vi.mock("@/integrations/supabase/client", () => ({
       resend: mocks.resend,
       signUp: mocks.signUp,
       signInWithPassword: mocks.signIn,
+      signInWithOAuth: mocks.google,
       resetPasswordForEmail: vi.fn(),
     },
   },
-}));
-vi.mock("@/integrations/lovable", () => ({
-  lovable: { auth: { signInWithOAuth: mocks.google } },
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -60,6 +58,7 @@ beforeEach(() => {
   mocks.resend.mockReset();
   mocks.signUp.mockReset();
   mocks.signIn.mockReset();
+  mocks.google.mockReset();
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -269,14 +268,20 @@ describe.each(["en", "zh"] as const)("AuthModal email step (%s)", (language) => 
       data: { status: "registered", provider: "google" },
       error: null,
     });
-    mocks.google.mockResolvedValue({ error: null, redirected: true });
+    mocks.google.mockResolvedValue({
+      data: { provider: "google", url: "https://accounts.google.com/o/oauth2/v2/auth" },
+      error: null,
+    });
     await render("signup");
     await continueWith("google@example.test");
     expect(subtitle()).toBe(t.auth.logInSubtitle);
     expect(notice()?.textContent).toContain(t.auth.notices.providerGoogle);
     expect(hasPassword()).toBe(false);
     await act(async () => (notice()!.querySelector("button") as HTMLButtonElement).click());
-    expect(mocks.google).toHaveBeenCalledWith("google", expect.any(Object));
+    expect(mocks.google).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
   });
 
   it("other provider shows the generic provider notice", async () => {

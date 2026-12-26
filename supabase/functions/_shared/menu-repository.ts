@@ -28,12 +28,16 @@ export class MenuRepository implements AccessRepository {
     );
   }
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    // New Supabase secret keys (sb_secret_*) are opaque API keys, not JWTs (R8);
+    // send them only on `apikey` rather than as an Authorization Bearer JWT.
+    const serviceAuthHeaders: Record<string, string> = this.serviceKey.startsWith("sb_secret_")
+      ? { apikey: this.serviceKey }
+      : { apikey: this.serviceKey, Authorization: `Bearer ${this.serviceKey}` };
     const response = await this.transport(`${this.url}/rest/v1/${path}`, {
       ...init,
       signal: AbortSignal.timeout(15000),
       headers: {
-        apikey: this.serviceKey,
-        Authorization: `Bearer ${this.serviceKey}`,
+        ...serviceAuthHeaders,
         "Content-Type": "application/json",
         ...init.headers,
       },

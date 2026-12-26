@@ -1,88 +1,132 @@
-project_id = "yityvtolpcpbmxqnddan"
+project_id = "eatae"
 
-[functions.cleanup-draft-menus]
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# =============================================================================
+# Edge Function Gateway JWT Configuration (R6, R7, R8)
+#
+# All 24 functions set `verify_jwt = false` at the Edge Gateway for new
+# Supabase projects (R8):
+#   1. New Supabase projects issue asymmetric (ES256) user JWTs and opaque
+#      `sb_publishable_*` / `sb_secret_*` API keys (not legacy HS256 JWTs),
+#      which the legacy HS256 gateway `verify_jwt = true` check rejects.
+#   2. Every function enforces explicit, fail-closed authentication and
+#      authorization inside its handler code (backed by negative tests):
+#      - 14 user-only functions: verify user JWT via Auth (`auth.getUser()`,
+#        `auth.getClaims()`, or `verifiedViewer()` -> `/auth/v1/user`), reject
+#        opaque API keys (`sb_publishable_*`/`sb_secret_*`), and enforce role,
+#        ownership, entitlement, or quota checks before any privileged work.
+#      - 4 public / optional-auth functions: enforce strict origin allowlist +
+#        atomic rate limits (`check-email-status`) or explicit `is_shared = true`
+#        + `status = 'saved'` + whitelisted overview-only projections.
+#      - 6 server-to-server / cron / webhook functions: accept `apikey` (R8)
+#        and verify constant-time secrets, single-use DB codes, or provider
+#        HMAC signatures inside handler code.
+# =============================================================================
+
+# --- User-only functions (14: verified user JWT + role/ownership/entitlement in code) ---
+
+# Enforces user JWT and admin role in code via verifiedViewer() and has_role('admin').
+[functions.admin-menu-content]
 verify_jwt = false
 
-# Weekly usage counter reset cron; authenticates with CRON_SECRET in code.
-[functions.reset-weekly-counters]
+# Enforces user JWT and export entitlement in code via verifiedViewer() and authorizeMenuExport().
+[functions.authorize-menu-export]
 verify_jwt = false
 
-[functions.generate-menu]
-verify_jwt = false
-[functions.menu-og]
-verify_jwt = false
-
-# Public read of a shared menu; the optional user JWT is verified inside the function.
-[functions.shared-menu]
-verify_jwt = false
-
-# Requires a user JWT, which is validated inside the function.
+# Enforces user JWT in code via auth.getUser() and consumes service-only weekly quota.
 [functions.consume-quota]
 verify_jwt = false
 
-# Unified payment webhook (Spike A / Phase 0 & Phase 2)
-[functions.payment-webhook]
-verify_jwt = false
-
+# Enforces user JWT in code via auth.getUser(), rate limits, and owned-menu checks.
 [functions.create-checkout]
 verify_jwt = false
 
-# Weekly cleanup: gateway JWT plus a database-issued single-use code checked in code.
-[functions.purge-menu-exports]
-verify_jwt = true
+# Enforces user JWT in code via auth.getUser() and self-scoped account deletion.
+[functions.delete-account]
+verify_jwt = false
 
-# Owner-only purchase management; JWTs are additionally verified in code.
-[functions.get-payment-status]
-verify_jwt = true
-
-[functions.get-purchase-receipt]
-verify_jwt = true
-
+# Enforces user JWT via auth.getClaims(), owner check (menu.user_id === userId), and deleted-status gate (R7).
 [functions.delete-menu-permanently]
-verify_jwt = true
+verify_jwt = false
+
+# Paid PDF renderer; enforces user JWT via verifiedViewer() and clean-export entitlement before rendering (R6).
+[functions.export-menu]
+verify_jwt = false
+
+# Enforces user JWT via auth.getClaims() and atomic generation rate-limit/quota claim in code.
+[functions.generate-menu]
+verify_jwt = false
+
+# Owner-only billing status; verifies user JWT in code via auth.getUser() (aligned with WP5).
+[functions.get-billing-status]
+verify_jwt = false
+
+# Owner-only payment status; verifies user JWT in code via auth.getUser() (aligned with WP5).
+[functions.get-payment-status]
+verify_jwt = false
+
+# Owner-only receipt lookup; verifies user JWT in code via auth.getUser() (aligned with WP5).
+[functions.get-purchase-receipt]
+verify_jwt = false
+
+# Owner-only subscription management; verifies user JWT in code via auth.getUser() (aligned with WP5).
+[functions.manage-subscription]
+verify_jwt = false
+
+# Enforces user JWT in code via auth.getUser() and RLS-scoped feedback insert.
+[functions.submit-feedback]
+verify_jwt = false
+
+# Admin-only catalog sync; verifies user JWT via auth.getUser() and admin role in code (aligned with WP5).
+[functions.sync-catalog]
+verify_jwt = false
+
+# --- Intentionally public / optional-auth functions (4) ---
 
 # Signed-out email-step status lookup; origin allowlist and atomic counters are enforced in code.
 [functions.check-email-status]
 verify_jwt = false
 
-# Neutral billing management, status, and admin catalog sync; JWTs are verified in code.
-[functions.manage-subscription]
-verify_jwt = true
+# Allows anonymous shared-menu overview reads and verifies optional user JWT in code.
+[functions.menu-content]
+verify_jwt = false
 
-[functions.get-billing-status]
-verify_jwt = true
+# Public social-preview crawler HTML shell; serves is_shared=true saved overviews only.
+[functions.menu-og]
+verify_jwt = false
 
-[functions.sync-catalog]
-verify_jwt = true
+# Public read of a shared menu overview; enforces is_shared=true and overview whitelist in code.
+[functions.shared-menu]
+verify_jwt = false
 
-# Service-authorized payment reconciliation cron; authenticates with PAYMENT_RECONCILE_SECRET in code.
-[functions.payment-reconcile]
+# --- Server-to-server / cron / webhook functions (6: R2, R3, R8) ---
+
+# Scheduled cleanup cron; sends apikey (R8) + CRON_SECRET verified in constant time in code.
+[functions.cleanup-draft-menus]
 verify_jwt = false
 
 # Read-only ops health check; authenticates with PAYMENT_HEALTH_SECRET via x-health-secret in code.
 [functions.payment-health-check]
 verify_jwt = false
 
-# Live parity; enforces user JWT and admin role in code via verifiedViewer() and has_role.
-[functions.admin-menu-content]
+# Scheduled payment reconciliation cron; sends apikey (R8) + PAYMENT_RECONCILE_SECRET in code.
+[functions.payment-reconcile]
 verify_jwt = false
 
-# Live parity; enforces user JWT in code via verifiedViewer().
-[functions.authorize-menu-export]
+# Unified payment webhook (Paddle / Stripe); verifies provider HMAC signatures in code.
+[functions.payment-webhook]
 verify_jwt = false
 
-# Live parity; enforces user JWT in code via auth.getUser().
-[functions.delete-account]
+# Weekly export cleanup cron; sends apikey (R8) + single-use DB-issued x-cleanup-code consumed atomically.
+[functions.purge-menu-exports]
 verify_jwt = false
 
-# Live parity; enforces user JWT in code via verifiedViewer().
-[functions.export-menu]
-verify_jwt = false
-
-# Live parity; allows anonymous shared menu reads and verifies optional user JWT in code.
-[functions.menu-content]
-verify_jwt = false
-
-# Live parity; enforces user JWT in code via auth.getUser().
-[functions.submit-feedback]
+# Weekly usage counter reset cron; sends apikey (R8) + CRON_SECRET verified in constant time in code.
+[functions.reset-weekly-counters]
 verify_jwt = false

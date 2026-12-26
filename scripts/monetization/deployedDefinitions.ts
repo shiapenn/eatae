@@ -30,7 +30,7 @@ export function normalizedDefinition(definition: string): string {
     .toLowerCase();
 }
 export function repositoryDefinitions(): Definition[] {
-  const directory = resolve(process.cwd(), "drizzle/migrations");
+  const directory = resolve(process.cwd(), "supabase/migrations");
   const files = readdirSync(directory)
     .filter((f) => f.endsWith(".sql"))
     .sort();

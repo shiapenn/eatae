@@ -1,27 +1,39 @@
-# Social-preview worker (eatae.xyz)
+# Social-preview worker (`eatae.xyz`)
 
-A single Cloudflare Worker that gives link-preview bots real `og:*` tags for any
-route registered in `src/registry.ts`. Humans are never affected — they are handed
-straight back to the SPA.
+Shared OpenGraph preview modules used by both:
+
+1. **Primary (unified Cloudflare hosting):** root `wrangler.jsonc` + `worker/hosting/src/index.ts`, which serves the static SPA (`dist/`), SPA fallback, `www` -> apex HTTPS redirects, edge security headers, and `/menu/:id` crawler OG previews in a single Worker deployment. See `worker/HOSTING-AND-DNS.md`.
+2. **Standalone fallback (optional):** `worker/social-preview/wrangler.toml`, if static assets are hosted separately on Cloudflare Pages and you want a standalone Worker attached to `eatae.xyz/menu/*`.
 
 ## Why a worker and not a backend function
 
 Supabase's functions gateway rewrites HTML responses on `*.supabase.co` to
 `text/plain` and adds `X-Content-Type-Options: nosniff`, so preview bots never
 parse the markup. `eatae.xyz` serves real `text/html` and preserves custom
-headers, so the preview must be produced on this domain.
+headers, so the preview must be produced on the app domain.
 
 ## Request flow
 
 ```text
 request -> is it a bot UA (src/crawlers.ts allowlist)?
-             no  -> fetch origin SPA unchanged
+             no  -> serve origin SPA unchanged
              yes -> does the path match a registry pattern?
-                      no  -> fetch origin SPA unchanged
-                      yes -> fetch data -> template -> minimal HTML
+                      no  -> serve origin SPA unchanged
+                      yes -> fetch public `shared-menu` overview -> template -> minimal HTML
                              Content-Type: text/html; charset=utf-8
-                             robots: noindex, nofollow
+                             X-Robots-Tag: noindex, nofollow
+                             + edge security headers
 ```
+
+## Runtime variables (no secrets hardcoded in repo)
+
+Configure these as Cloudflare Worker Variables per environment (staging / production):
+
+- `SITE_URL` — canonical origin (default `https://eatae.xyz`)
+- `SUPABASE_FUNCTIONS_URL` — `https://<project-ref>.supabase.co/functions/v1`
+- `SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (`sb_publishable_*`), sent on the `apikey` header only (never as a Bearer JWT). Legacy `SUPABASE_ANON_KEY` is accepted during transition.
+
+Fetchers call **public** endpoints only — never put a service-role or secret key in a Worker.
 
 ## Adding a shareable route
 
@@ -41,36 +53,17 @@ Edit `src/registry.ts` only — append a `PreviewRoute`:
 }
 ```
 
-Then add the matching path to `routes` in `wrangler.toml`.
+Both `worker/hosting/` and standalone `worker/social-preview/` pick up the new route automatically.
 
-Fetchers must use **public** endpoints only — never a service-role key; worker
-vars ship to the edge.
-
-## Prerequisites (one-time, needs your own Cloudflare zone)
-
-The domain currently uses Hostinger's parked nameservers and sits behind
-Lovable's Cloudflare account, which cannot host your workers.
-
-1. Create a free Cloudflare account and add `eatae.xyz` as a zone.
-2. Point the registrar's nameservers at the pair Cloudflare gives you.
-3. Keep the existing records: `A @ 185.158.133.1` and `CNAME www -> eatae.xyz`,
-   both **proxied** (orange cloud).
-4. In Lovable: Project Settings → Domains → reconnect `eatae.xyz` with the
-   Advanced option "Domain uses Cloudflare or a similar proxy" checked.
-
-## Deploy
-
-Command line:
+## Check & deploy (standalone mode)
 
 ```bash
 cd worker/social-preview
-bun run check      # bundle + smoke tests
-bunx wrangler deploy
+bun run check      # builds dist/worker.bundled.js and runs smoke tests
+bunx wrangler deploy -c wrangler.toml --var SUPABASE_FUNCTIONS_URL:https://<ref>.supabase.co/functions/v1 --var SUPABASE_PUBLISHABLE_KEY:<sb_publishable_...>
 ```
 
-Dashboard (non-technical owner): follow `DEPLOY-DASHBOARD.md` and paste
-`dist/worker.bundled.js` into Cloudflare's code editor. Rebuild that file with
-`bun run bundle` after any source change — never edit it by hand.
+For the Cloudflare dashboard quick-edit flow, see `DEPLOY-DASHBOARD.md`.
 
 ## Verify
 
@@ -80,6 +73,5 @@ curl -sS -A "Twitterbot/1.0"          https://eatae.xyz/menu/<id> | grep 'og:tit
 curl -sS -A "Mozilla/5.0"             https://eatae.xyz/menu/<id> -o /dev/null -w '%{http_code}\n'
 ```
 
-Expect `content-type: text/html; charset=utf-8` and `x-social-preview: eatae-worker`
-on the bot responses, and the untouched SPA for the browser UA. Then run the menu
-URL through the Facebook Sharing Debugger and X Card Validator.
+Expect `content-type: text/html; charset=utf-8`, `x-social-preview: eatae-worker`,
+and edge security headers on the bot responses, and the untouched SPA for the browser UA.

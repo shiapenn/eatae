@@ -57,3 +57,59 @@ export const MenuResponseSchema = z
   .passthrough();
 
 export type MenuResponse = z.infer<typeof MenuResponseSchema>;
+
+/**
+ * Gemini structured-output JSON Schema matching `MenuResponseSchema` and `prompt-engineer.ts`.
+ * Uses only the JSON Schema subset enforced by Gemini `generationConfig.responseJsonSchema`.
+ */
+export const MENU_RESPONSE_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    carteBlanche: {
+      type: "object",
+      properties: {
+        phrase: { type: "string" },
+        phraseCn: { type: "string" },
+        symbol: { type: "string" },
+      },
+      required: ["phrase", "phraseCn", "symbol"],
+    },
+    manifesto: {
+      type: "array",
+      items: { type: "string" },
+    },
+    dishes: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          nameCn: { type: "string" },
+          cost: { type: "number" },
+          intro: { type: "string" },
+          harvestCoords: { type: "string" },
+          harvestTime: { type: "string" },
+          flavorMolecule: { type: "string" },
+          unitCost: { type: "string" },
+          recipe: {
+            type: "object",
+            properties: {
+              ingredients: { type: "array", items: { type: "string" } },
+              steps: { type: "array", items: { type: "string" } },
+              cookingTime: { type: "string" },
+              servings: { type: "string" },
+              tips: { type: "string" },
+            },
+            required: ["ingredients", "steps", "cookingTime", "servings", "tips"],
+          },
+        },
+        required: ["name", "cost", "intro", "recipe"],
+      },
+    },
+    totalCost: { type: "number" },
+    tableArrangement: { type: "string" },
+    chefsNotes: { type: "string" },
+  },
+  required: ["carteBlanche", "manifesto", "dishes", "totalCost", "chefsNotes"],
+};

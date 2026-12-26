@@ -663,22 +663,33 @@ describe("WP-6: Visible, reversible sharing", () => {
     expect(badges[1].textContent).toContain(en.shareMenu.statusPrivate);
   });
 
-  it("enforces owner-only security safeguards in 0063_reversible_menu_sharing.sql", () => {
+  it("enforces owner-only security safeguards for set_menu_unshared in baseline migration", () => {
     const sql = readFileSync(
-      resolve(process.cwd(), "drizzle/migrations/0063_reversible_menu_sharing.sql"),
+      resolve(process.cwd(), "supabase/migrations/20261223000000_baseline.sql"),
       "utf8"
     );
-    expect(sql).toContain("CREATE OR REPLACE FUNCTION public.set_menu_unshared(p_menu uuid)");
-    expect(sql).toContain("SECURITY DEFINER");
-    expect(sql).toContain("SET search_path = public, pg_temp");
-    expect(sql).toContain("auth.uid()");
-    expect(sql).toContain("status = 'saved'");
-    expect(sql).toContain("is_shared = false");
-    expect(sql).toContain(
-      "REVOKE ALL ON FUNCTION public.set_menu_unshared(uuid) FROM PUBLIC, anon"
+    const fnMatch = sql.match(
+      /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.set_menu_unshared\(p_menu uuid\)[\s\S]*?\$\$;/i
     );
-    expect(sql).toContain(
-      "GRANT EXECUTE ON FUNCTION public.set_menu_unshared(uuid) TO authenticated"
+    expect(fnMatch).not.toBeNull();
+    const fnSql = fnMatch![0];
+    expect(fnSql).toContain("SECURITY DEFINER");
+    expect(fnSql).toMatch(/SET search_path\s*(?:=|TO)\s*'?public'?,\s*'?pg_temp'?/i);
+    expect(fnSql).toContain("auth.uid()");
+    expect(fnSql).toContain("status = 'saved'");
+    expect(fnSql).toContain("is_shared = false");
+
+    const aclMatch = sql.match(
+      /REVOKE ALL ON FUNCTION public\.set_menu_unshared\(p_menu uuid\)[^\n]*(?:\nGRANT ALL ON FUNCTION public\.set_menu_unshared\(p_menu uuid\)[^\n]*)*/
     );
+    expect(aclMatch).not.toBeNull();
+    const aclSql = aclMatch![0];
+    expect(aclSql).toContain(
+      "REVOKE ALL ON FUNCTION public.set_menu_unshared(p_menu uuid) FROM PUBLIC, anon"
+    );
+    expect(aclSql).toContain(
+      "GRANT ALL ON FUNCTION public.set_menu_unshared(p_menu uuid) TO authenticated"
+    );
+    expect(aclSql).not.toContain("TO anon;");
   });
 });

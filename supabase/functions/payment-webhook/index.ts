@@ -7,7 +7,13 @@ import { unhandledErrorResponse } from "../_shared/failure.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeInvoiceResolver } from "../_shared/payments/stripe/resolver.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
-import { loadConfigFromEnv, isRouteEnabled, isSandboxUserAllowlisted } from "./config.ts";
+import {
+  loadConfigFromEnv,
+  isRouteEnabled,
+  isSandboxUserAllowlisted,
+  resolveWebhookSupabaseServiceKey,
+} from "./config.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import { createFollowupExecutor } from "./followup.ts";
 import {
   handleWebhookRequest,
@@ -21,11 +27,12 @@ import type {
 } from "../_shared/payments/core/types.ts";
 
 const config = loadConfigFromEnv();
+const supabaseEnv = resolveSupabaseEnv();
 
 const supabase = createClient(
-  config.supabaseUrl ?? Deno.env.get("SUPABASE_URL") ?? "",
-  config.supabaseServiceRoleKey ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-  { auth: { persistSession: false } }
+  config.supabaseUrl ?? supabaseEnv.url,
+  resolveWebhookSupabaseServiceKey(config) || supabaseEnv.serviceKey,
+  { auth: { persistSession: false, autoRefreshToken: false } }
 );
 
 // Instantiate adapters per (provider, environment) with injected secrets and resolvers

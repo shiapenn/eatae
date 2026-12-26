@@ -77,10 +77,9 @@ export function useAuth(): UseAuthReturn {
   // First paint is final-shape — no spinner needed. `onAuthStateChange`
   // reconciles asynchronously if our optimistic read was stale.
   // If the synchronous seed found a session, first paint is already final and
-  // no consumer needs to wait. If it did not, we cannot conclude "signed out"
-  // yet: on Lovable preview surfaces the session is brokered asynchronously
-  // from the editor over postMessage, so we stay `loading` until the first
-  // auth event (or the getSession fallback below) settles.
+  // no consumer needs to wait. If it did not, stay `loading` until the first
+  // auth event (or the getSession fallback below) settles — e.g. while an
+  // OAuth callback is exchanging a session or when localStorage is unavailable.
   const [loading, setLoading] = useState(!initial);
   const [waitlistStatus, setWaitlistStatus] = useState<string | null>(null);
   const [waitlistIntent, setWaitlistIntent] = useState<string[] | null>(null);
@@ -135,9 +134,8 @@ export function useAuth(): UseAuthReturn {
       fetchWaitlistStatus(initial.user.id);
     }
 
-    // Safety net: if no auth event ever arrives (e.g. the preview broker times
-    // out), resolve `loading` from an explicit session read so route guards are
-    // never stuck waiting.
+    // Safety net: if no auth event arrives promptly, resolve `loading` from an
+    // explicit session read so route guards are never stuck waiting.
     let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return;

@@ -35,22 +35,46 @@ jobs:
       - name: Query payment-health-check endpoint
         env:
           PAYMENT_HEALTH_SECRET: ${{ secrets.PAYMENT_HEALTH_SECRET }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${PAYMENT_HEALTH_SECRET:-}" ]; then
             echo "ERROR: PAYMENT_HEALTH_SECRET repository secret is not configured."
             exit 1
           fi
+          if [ -z "${SUPABASE_URL:-}" ]; then
+            echo "ERROR: SUPABASE_URL repository variable is not configured (set vars.SUPABASE_URL to https://<project-ref>.supabase.co)."
+            exit 1
+          fi
+          case "${SUPABASE_URL}" in
+            https://*) ;;
+            *)
+              echo "ERROR: SUPABASE_URL must be an https:// URL."
+              exit 1
+              ;;
+          esac
+          if printf '%s' "${SUPABASE_URL}" | grep -iq 'yityvtolpcpbmxqnddan'; then
+            echo "ERROR: Refusing to call retired Lovable project URL."
+            exit 1
+          fi
+
+          HEALTH_URL="${SUPABASE_URL%/}/functions/v1/payment-health-check"
 
           BODY_FILE="$(mktemp)"
           trap 'rm -f "$BODY_FILE"' EXIT
+
+          CURL_HEADERS=(-H "x-health-secret: ${PAYMENT_HEALTH_SECRET}")
+          if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            CURL_HEADERS+=(-H "apikey: ${SUPABASE_PUBLISHABLE_KEY}")
+          fi
 
           HTTP_CODE="$(
             curl -sS --max-time 30 \
               -o "$BODY_FILE" \
               -w "%{http_code}" \
-              -H "x-health-secret: ${PAYMENT_HEALTH_SECRET}" \
-              "https://yityvtolpcpbmxqnddan.supabase.co/functions/v1/payment-health-check"
+              "${CURL_HEADERS[@]}" \
+              "$HEALTH_URL"
           )"
 
           echo "HTTP status: ${HTTP_CODE}"

@@ -1,19 +1,24 @@
 /**
  * generation-config.ts
  * Versioned generation settings, timeout budget constants, and fail-safe resolver.
- * Keep `DEFAULT_GENERATION_CONFIG` in sync with `drizzle/migrations/0060_seed_generation_settings.sql`.
+ *
+ * Model selection (R11):
+ * - Primary: `gemini-3.5-flash-lite` (Google's official non-deprecated replacement for
+ *   `gemini-2.5-flash`, lowest latency/cost, available on free & paid Gemini API tiers).
+ * - Fallback: `gemini-helium` (Gemini 4 GA general-purpose model, available on free & paid
+ *   tiers, separate serving family for resilience; bounded to LOW thinking level in client).
+ * Keep `app_settings` (`generation.model`, `generation.fallback_model`) aligned with these IDs.
  */
 
 import type { SettingsRow } from "../_shared/settings.ts";
+import { isValidGeminiModelId } from "../_shared/ai/gemini-client.ts";
 
-export const DEFAULT_AI_MODEL = "google/gemini-2.5-flash";
+export const DEFAULT_AI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_FALLBACK_AI_MODEL = "gemini-helium";
 export const DEFAULT_TEMPERATURE = 0.9;
 export const TOTAL_TIMEOUT_MS = 90_000;
 export const PERSISTENCE_MARGIN_MS = 5_000;
 export const MIN_RETRY_BUDGET_MS = 20_000;
-
-/** Allowlisted gateway model pattern: `<provider>/<model-id>` */
-const MODEL_ID_PATTERN = /^(google|openai|anthropic)\/[a-z0-9][a-z0-9._-]{0,63}$/;
 
 export type ValidatorMode = "off" | "log" | "enforce";
 
@@ -35,7 +40,7 @@ export interface GenerationConfig {
 
 export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
   model: DEFAULT_AI_MODEL,
-  fallbackModel: null,
+  fallbackModel: DEFAULT_FALLBACK_AI_MODEL,
   temperature: DEFAULT_TEMPERATURE,
   validators: {
     dishCountMode: "enforce",
@@ -56,7 +61,7 @@ export const GENERATION_SETTING_KEYS = {
 } as const;
 
 export function isValidModelId(value: unknown): value is string {
-  return typeof value === "string" && MODEL_ID_PATTERN.test(value.trim());
+  return isValidGeminiModelId(value);
 }
 
 function parseValidatorMode(value: unknown, fallback: ValidatorMode): ValidatorMode {
@@ -75,22 +80,24 @@ function parseIntInRange(value: unknown, min: number, max: number, fallback: num
 
 /**
  * Resolve generation settings from `app_settings` rows with strict validation.
- * Missing or invalid values always fall back to `DEFAULT_GENERATION_CONFIG`
- * so a bad admin setting or an unapplied migration can never take generation down.
+ * Missing or invalid values (including legacy gateway-prefixed `<provider>/<model>` IDs)
+ * always fall back to `DEFAULT_GENERATION_CONFIG` so a stale or bad admin setting can
+ * never take generation down. Setting `generation.fallback_model` to `"none"` explicitly
+ * disables fallback.
  */
 export function resolveGenerationConfig(settings: Map<string, SettingsRow>): GenerationConfig {
   const rawModel = settings.get(GENERATION_SETTING_KEYS.model)?.value;
   const model = isValidModelId(rawModel) ? rawModel.trim() : DEFAULT_GENERATION_CONFIG.model;
 
   const rawFallback = settings.get(GENERATION_SETTING_KEYS.fallbackModel)?.value;
-  let fallbackModel: string | null = null;
-  if (
-    typeof rawFallback === "string" &&
-    rawFallback.trim().toLowerCase() !== "none" &&
-    isValidModelId(rawFallback) &&
-    rawFallback.trim() !== model
-  ) {
-    fallbackModel = rawFallback.trim();
+  let fallbackModel: string | null;
+  if (typeof rawFallback === "string" && rawFallback.trim().toLowerCase() === "none") {
+    fallbackModel = null;
+  } else if (isValidModelId(rawFallback)) {
+    fallbackModel = rawFallback.trim() !== model ? rawFallback.trim() : null;
+  } else {
+    const defaultFallback = DEFAULT_GENERATION_CONFIG.fallbackModel;
+    fallbackModel = defaultFallback && defaultFallback !== model ? defaultFallback : null;
   }
 
   const rawTempX100 = settings.get(GENERATION_SETTING_KEYS.temperatureX100)?.value;

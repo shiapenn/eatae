@@ -7,6 +7,7 @@ import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, type PaddleApiClient } from "../_shared/payments/paddle/client.ts";
 import { StripePaymentAdapter } from "../_shared/payments/stripe/adapter.ts";
 import { createStripeRestClient } from "../_shared/payments/stripe/client.ts";
+import { parsePaymentLivemode } from "../_shared/payments/supabase-env.ts";
 import type { PaymentAdapter } from "../_shared/payments/core/types.ts";
 import { handleCreateCheckout, type CreateCheckoutDeps } from "./handler.ts";
 
@@ -20,10 +21,17 @@ function parseCsvLowerSet(raw?: string | null): Set<string> {
   );
 }
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+function readTrimmedEnv(key: string): string {
+  return (Deno.env.get(key) ?? "").trim();
+}
+
+const supabaseUrl = readTrimmedEnv("SUPABASE_URL");
+// Prefer new Supabase publishable/secret keys (R8) with legacy anon/service_role fallback.
+const supabasePublishableKey =
+  readTrimmedEnv("SUPABASE_PUBLISHABLE_KEY") || readTrimmedEnv("SUPABASE_ANON_KEY");
+const supabaseServiceKey =
+  readTrimmedEnv("SUPABASE_SECRET_KEY") || readTrimmedEnv("SUPABASE_SERVICE_ROLE_KEY");
+const livemode = parsePaymentLivemode(Deno.env.get("PAYMENT_LIVEMODE"));
 
 const enabledRoutes = parseCsvLowerSet(Deno.env.get("ENABLED_PAYMENT_ROUTES"));
 const sandboxUserIds = parseCsvLowerSet(Deno.env.get("PAYMENT_SANDBOX_USER_IDS"));
@@ -44,7 +52,7 @@ const paddleWebhookSecret = livemode
   ? (Deno.env.get("PADDLE_WEBHOOK_SECRET_LIVE") ?? "webhook-secret-unused-in-checkout")
   : (Deno.env.get("PADDLE_WEBHOOK_SECRET_SANDBOX") ?? "webhook-secret-unused-in-checkout");
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -172,6 +180,37 @@ const deps: CreateCheckoutDeps = {
   resolvePaddleSandboxRoute: async (params) => {
     const cycle = params.kind === "menu_pass" ? "one_time" : params.cycle;
     if (!cycle) return null;
+
+    // Enforce the same payment_routes + payment_providers gate as resolve_checkout_route()
+    // so pausing checkout via payment_routes.enabled = false also blocks sandbox allowlist users.
+    const expectedRouteKind = params.kind === "menu_pass" ? "menu_pass" : "subscription";
+    const { data: routeRows, error: routeError } = await serviceClient
+      .from("payment_routes")
+      .select("id,kind")
+      .eq("provider", "paddle")
+      .eq("enabled", true);
+    if (routeError) {
+      throw new Error(`paddle sandbox payment_routes lookup failed: ${routeError.message}`);
+    }
+    const hasMatchingRoute = (routeRows ?? []).some(
+      (row) => row.kind === "any" || row.kind === expectedRouteKind
+    );
+    if (!hasMatchingRoute) {
+      throw new Error("no_payment_route_available");
+    }
+
+    const { data: providerRow, error: providerError } = await serviceClient
+      .from("payment_providers")
+      .select("enabled,retired")
+      .eq("provider", "paddle")
+      .maybeSingle();
+    if (providerError) {
+      throw new Error(`paddle sandbox payment_providers lookup failed: ${providerError.message}`);
+    }
+    if (!providerRow?.enabled || providerRow.retired) {
+      throw new Error("no_payment_route_available");
+    }
+
     const { data, error } = await serviceClient
       .from("catalog_prices")
       .select(

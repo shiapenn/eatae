@@ -18,7 +18,7 @@ bash scripts/db-tests/replay.sh
 bun run scripts/db-tests/seed.ts > /tmp/eatae-seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f /tmp/eatae-seed.sql >/dev/null
 # Apply rollback temporarily so the pre-cutover legacy suites test pre-cutover behaviour, then re-apply 0041.
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/unapplied/p2_wp05_rollback.sql >/dev/null
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/archive/unapplied/p2_wp05_rollback.sql >/dev/null
 # The suite runs in one transaction that is rolled back, so it can be re-run safely.
 for suite in launch-path lifecycle payment-retention billing-settings refund-eligibility export-credit export-cleanup-code subscription-entitlement subscription-refunds billing-rate-limit email-status recovery-flight menu-pass-refund payment-neutral-tables payment-safety-triggers payment-core-functions payment-apply-ref payment-refunds-accounting subscription-scheduled-changes replay-events payment-operational-functions sync-catalog; do
   if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f "scripts/db-tests/$suite.sql" >"/tmp/eatae-$suite.out" 2>&1; then
@@ -34,12 +34,12 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/seeds/01_payment_found
 echo "Applied supabase/seeds/01_payment_foundation.sql (idempotent 2x)"
 
 # Re-apply 0041 cutover migration, run its safeguard suite, then verify rollback.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/migrations/0041_p2_wp05_payment_cutover.sql >/dev/null
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/archive/drizzle-migrations/0041_p2_wp05_payment_cutover.sql >/dev/null
 if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f scripts/db-tests/payment-cutover.sql >"/tmp/eatae-payment-cutover.out" 2>&1; then
   grep -oE "PASS: .*" "/tmp/eatae-payment-cutover.out"; echo "payment-cutover database suite passed ($(grep -c 'PASS:' "/tmp/eatae-payment-cutover.out") checks)"
 else
   grep -oE "(PASS|FAIL): .*|ERROR: .*" "/tmp/eatae-payment-cutover.out"; echo "payment-cutover database suite FAILED"; exit 1
 fi
 bash scripts/db-tests/concurrent-subscription-events.sh
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/unapplied/p2_wp05_rollback.sql >/dev/null
-echo "Verified drizzle/unapplied/p2_wp05_rollback.sql replays cleanly"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f drizzle/archive/unapplied/p2_wp05_rollback.sql >/dev/null
+echo "Verified drizzle/archive/unapplied/p2_wp05_rollback.sql replays cleanly"

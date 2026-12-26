@@ -1,13 +1,16 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import { handleGetPaymentStatus, type GetPaymentStatusDeps } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const {
+  url: supabaseUrl,
+  publishableKey: supabasePublishableKey,
+  serviceKey: supabaseServiceKey,
+} = resolveSupabaseEnv();
 
-const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+const authClient = createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

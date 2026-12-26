@@ -2,13 +2,18 @@ name = "eatae-social-preview"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 
-# Runs only on paths that can ever be shareable. Add a route per registry entry.
-routes = [
-  { pattern = "eatae.xyz/menu/*", zone_name = "eatae.xyz" }
-]
+# Standalone social-preview Worker (optional fallback when hosting static assets
+# on Cloudflare Pages instead of the unified Workers Static Assets config in root
+# `wrangler.jsonc`).
+#
+# Attach production routes only at WP8 DNS cutover:
+# routes = [
+#   { pattern = "eatae.xyz/menu/*", zone_name = "eatae.xyz" },
+#   { pattern = "www.eatae.xyz/menu/*", zone_name = "eatae.xyz" }
+# ]
 
 [vars]
 SITE_URL = "https://eatae.xyz"
-SUPABASE_FUNCTIONS_URL = "https://yityvtolpcpbmxqnddan.supabase.co/functions/v1"
-# Publishable anon key — safe to ship to the edge.
-SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdHl2dG9scGNwYm14cW5kZGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4NjE0MTgsImV4cCI6MjA4NTQzNzQxOH0.qou3X5y6X-lANzSOkqKqdL3nizX0DUmXFTwnbWqpU44"
+# Configure SUPABASE_FUNCTIONS_URL and SUPABASE_PUBLISHABLE_KEY via Cloudflare
+# Worker Variables / Secrets or `wrangler deploy --var ...` per environment.
+# Never commit project-specific Supabase URLs or keys in this file.

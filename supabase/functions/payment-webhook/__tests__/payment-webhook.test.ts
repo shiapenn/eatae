@@ -10,8 +10,7 @@ import {
   MAX_BODY_BYTES,
   type WebhookHandlerDeps,
 } from "../handler.ts";
-import sql0039 from "../../../../drizzle/migrations/0039_payment_operational_functions.sql" with { type: "text" };
-import sql0038 from "../../../../drizzle/migrations/0038_payment_core_functions.sql" with { type: "text" };
+import baselineSql from "../../../../supabase/migrations/20261223000000_baseline.sql" with { type: "text" };
 import indexTs from "../index.ts" with { type: "text" };
 import { createStripeInvoiceResolver } from "../../_shared/payments/stripe/resolver.ts";
 import type {
@@ -635,11 +634,11 @@ const EXPECTED_RPC_CONTRACT = {
 Deno.test(
   "payment-webhook RPC contract - index.ts matches 0038 and 0039 CREATE FUNCTION headers",
   async () => {
-    // 1. Parse ingest_payment_event header from 0039
-    const ingestMatch = sql0039.match(
-      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.ingest_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+TABLE\s*\(([\s\S]*?)\)/i
+    // 1. Parse ingest_payment_event header from consolidated baseline migration
+    const ingestMatch = baselineSql.match(
+      /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.ingest_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+TABLE\s*\(([\s\S]*?)\)/i
     );
-    assertEquals(Boolean(ingestMatch), true, "ingest_payment_event header must exist in 0039");
+    assertEquals(Boolean(ingestMatch), true, "ingest_payment_event header must exist in baseline");
     const ingestSqlParams = ingestMatch![1]
       .split(",")
       .map((line) => line.trim().split(/\s+/)[0])
@@ -652,11 +651,11 @@ Deno.test(
     assertEquals(ingestSqlParams, [...EXPECTED_RPC_CONTRACT.ingest_payment_event.params]);
     assertEquals(ingestSqlReturns, [...EXPECTED_RPC_CONTRACT.ingest_payment_event.returns]);
 
-    // 2. Parse apply_payment_event header from 0038
-    const applyMatch = sql0038.match(
-      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.apply_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+jsonb/i
+    // 2. Parse apply_payment_event header from consolidated baseline migration
+    const applyMatch = baselineSql.match(
+      /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.apply_payment_event\s*\(([\s\S]*?)\)\s*RETURNS\s+jsonb/i
     );
-    assertEquals(Boolean(applyMatch), true, "apply_payment_event header must exist in 0038");
+    assertEquals(Boolean(applyMatch), true, "apply_payment_event header must exist in baseline");
     const applySqlParams = applyMatch![1]
       .split(",")
       .map((line) => line.trim().split(/\s+/)[0])

@@ -1,14 +1,14 @@
 /** ## Modification Guide: Read-only payment health check Edge Function entrypoint (Task AE). Authenticates via x-health-secret (PAYMENT_HEALTH_SECRET) with verify_jwt = false. */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import { resolveSupabaseEnv } from "../_shared/payments/supabase-env.ts";
 import {
   handlePaymentHealthCheck,
   type HealthCheckRawResult,
   type PaymentHealthCheckDeps,
 } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+const { url: supabaseUrl, serviceKey: supabaseServiceKey } = resolveSupabaseEnv();
 const healthSecret = (Deno.env.get("PAYMENT_HEALTH_SECRET") ?? "").trim();
 
 const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {

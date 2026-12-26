@@ -23,11 +23,29 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment files — never commit real secrets
+# Environment and secret files — never commit real secrets
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Database exports, dumps, backups, and migration scratch files
+*.sql.gz
+*.sql.bz2
+*.sql.zst
+*.dump
+*.pgdump
+*.backup
+*.bak
+/exports/
+/db-exports/
+/raw-exports/
+/derived/
+supabase/.temp/
+supabase/.branches/
 
 # Package manager — project uses Bun (bun.lock is the authoritative lockfile)
 bun.lockb

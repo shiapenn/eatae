@@ -6,300 +6,102 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { buildCorsHeaders } from "../_shared/cors.ts";
-import { serverEnvironment, verifiedViewer, validMenuId } from "../_shared/menu-runtime.ts";
-import { createAccessResolver } from "../_shared/resolver.ts";
-import { failureReference } from "../_shared/failure.ts";
+import { serverEnvironment, verifiedViewer } from "../_shared/menu-runtime.ts";
 import {
   CloudflareBrowserRenderer,
   BrowserlessRenderer,
   UnifiedPdfRenderer,
 } from "../_shared/export/renderers.ts";
-import { buildCompletePdfDocument } from "../_shared/export/templates.ts";
-import {
-  buildExportPages,
-  hasAllRecipes,
-  type ExportOverview,
-  type ExportRecipeRow,
-} from "../_shared/export/document.ts";
-import { buildEmbeddedFontCss } from "../_shared/export/fonts.ts";
-import { parseExportTheme, sanitizeClientPageHtml } from "../_shared/export/theme.ts";
-import { chargePdfExport } from "../_shared/export-log.ts";
-import type { ExportType, ExportFormat } from "../_shared/export/types.ts";
-import { requiredSetting } from "../_shared/settings.ts";
-import { PUBLIC_BASE_URL_KEY } from "../_shared/public-site.ts";
+import type { ExportRecipeRow } from "../_shared/export/document.ts";
+import { EXPORT_MENU_VERSION, handleExportMenu } from "./handler.ts";
 
-const FUNCTION_VERSION = "phase10-v3";
-
-async function sha256Hex(text: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(text);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+function readOptionalEnv(key: string): string | undefined {
+  const value = Deno.env.get(key)?.trim();
+  return value ? value : undefined;
 }
 
-serve(async (req) => {
-  console.log(`[EXPORT-MENU v=${FUNCTION_VERSION}] request`);
-  const cors = buildCorsHeaders(req);
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: cors });
-  }
+serve((req) => {
+  console.log(`[EXPORT-MENU v=${EXPORT_MENU_VERSION}] request`);
+  let env: ReturnType<typeof serverEnvironment> | null = null;
+  let client: ReturnType<typeof createClient> | null = null;
+  let renderer: UnifiedPdfRenderer | null = null;
 
-  const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
-
-  if (req.method !== "POST") {
-    return json({ error: "method_not_allowed" }, 405);
-  }
-
-  const startTime = Date.now();
-
-  try {
-    const { url, anonKey, repository } = serverEnvironment();
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabaseClient = createClient(url, serviceKey, { auth: { persistSession: false } });
-
-    // 1. Authenticate verified viewer
-    const viewer = await verifiedViewer(req, url, anonKey);
-    if (!viewer) {
-      return json({ allowed: false, error: "authentication_required" }, 401);
+  const getEnv = () => {
+    if (!env) env = serverEnvironment();
+    return env;
+  };
+  const getClient = () => {
+    if (!client) {
+      const { url } = getEnv();
+      const serviceKey =
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
+      client = createClient(url, serviceKey, { auth: { persistSession: false } });
     }
-
-    const payload = await req.json();
-    const menuId = payload.menuId;
-    const type: ExportType = payload.type || "menu_pdf";
-    const format: ExportFormat = payload.format || "pdf";
-    const requestId = payload.requestId || crypto.randomUUID();
-    const language: "en" | "zh" = payload.language === "zh" ? "zh" : "en";
-    // Template choice: validated tokens + the exact (sanitized) preview card HTML.
-    const theme = parseExportTheme(payload.templateId, payload.template);
-    const clientCard = sanitizeClientPageHtml(payload.menuCardHtml);
-
-    if (!validMenuId(menuId)) {
-      return json({ allowed: false, error: "invalid_menu_id" }, 400);
-    }
-
-    // 2. Entitlement verification on EVERY request
-    const resolver = createAccessResolver(repository);
-    const access = await resolver(viewer, menuId);
-
-    if (access.pdf !== "clean") {
-      return json(
-        {
-          allowed: false,
-          error: "menu_export_restricted",
-          message: "You must have a Menu Pass or active subscription to export clean PDFs",
-        },
-        403
+    return client;
+  };
+  const getRenderer = () => {
+    if (!renderer) {
+      const cfRenderer = new CloudflareBrowserRenderer(
+        readOptionalEnv("CF_ACCOUNT_ID"),
+        readOptionalEnv("CF_API_TOKEN")
       );
-    }
-
-    // 3. Load menu overview and recipes server-side
-    const { data: menuRow, error: menuError } = await supabaseClient
-      .from("saved_menus")
-      .select("id, user_id, menu_data, input_data")
-      .eq("id", menuId)
-      .eq("status", "saved")
-      .maybeSingle();
-
-    if (menuError || !menuRow) {
-      return json({ allowed: false, error: "menu_not_found" }, 404);
-    }
-
-    const { data: recipesRows, error: recipesError } = await supabaseClient
-      .from("menu_recipes")
-      .select("dish_index, recipe")
-      .eq("menu_id", menuId)
-      .order("dish_index", { ascending: true });
-
-    if (recipesError) {
-      return json({ allowed: false, error: "recipes_unavailable" }, 503);
-    }
-
-    const overview = (menuRow.menu_data ?? {}) as ExportOverview;
-    const recipeRows = (recipesRows || []) as ExportRecipeRow[];
-    const recipes = recipeRows.map((r) => r.recipe);
-    // A full menu PDF must never silently ship without its recipes.
-    if ((type === "menu_pdf" || type === "dish_pack") && !hasAllRecipes(overview, recipeRows)) {
-      console.log(
-        `[export-menu v=${FUNCTION_VERSION}] recipes_incomplete dishes=${overview.dishes?.length ?? 0} recipes=${recipeRows.length}`
+      const blRenderer = new BrowserlessRenderer(
+        readOptionalEnv("BROWSERLESS_API_KEY"),
+        readOptionalEnv("BROWSERLESS_BASE_URL")
       );
-      return json({ allowed: false, error: "recipes_unavailable" }, 503);
+      renderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
     }
+    return renderer;
+  };
 
-    // Compute content hash
-    const contentString = JSON.stringify({ overview, recipes, theme, clientCard, language });
-    const contentHash = await sha256Hex(contentString);
-    // Production has no export ledger/cache; every authorized request renders fresh.
-    const bucketName = "menu-exports";
-    const fileName = `eatae-${menuId.slice(0, 8)}-${type}.${format}`;
-
-    if (type === "menu_data" || format === "json") {
-      const rawData = {
-        menuId,
-        overview,
-        recipes,
-        exportedAt: new Date().toISOString(),
-      };
-      return new Response(JSON.stringify(rawData, null, 2), {
-        status: 200,
-        headers: {
-          ...cors,
-          "Content-Type": "application/json",
-          "Content-Disposition": `attachment; filename="${fileName}"`,
-        },
-      });
-    }
-
-    // 5. Build HTML pages: menu card, then one recipe page per dish (matched by dish_index).
-    const pagesHtml = buildExportPages(overview, recipeRows, { type, theme, clientCard, language });
-    console.log(
-      `[export-menu v=${FUNCTION_VERSION}] pages=${pagesHtml.length} dishes=${overview.dishes?.length ?? 0} recipes=${recipeRows.length}`
-    );
-
-    const title = `Eatae Menu — ${overview.carteBlanche?.phrase || menuId.slice(0, 8)}`;
-    const fontStart = Date.now();
-    const publicBase = requiredSetting(
-      await repository.settings(),
-      PUBLIC_BASE_URL_KEY,
-      (value): value is string => {
-        if (typeof value !== "string") return false;
-        try {
-          const site = new URL(value);
-          return (
-            site.protocol === "https:" &&
-            !site.username &&
-            !site.password &&
-            !site.search &&
-            !site.hash &&
-            site.pathname === "/"
-          );
-        } catch {
-          return false;
-        }
-      }
-    );
-    const fonts = await buildEmbeddedFontCss(
-      pagesHtml.join("\n"),
-      (u) => fetch(u, { signal: AbortSignal.timeout(8000), redirect: "error" }),
-      publicBase
-    );
-    if (fonts.missing.length) throw new Error("embedded_fonts_unavailable");
-    console.log(
-      `[export-menu v=${FUNCTION_VERSION}] template=${theme.id} clientCard=${Boolean(clientCard)} lang=${language} cjk_glyphs=${fonts.cjkGlyphs} font_css_bytes=${fonts.css.length} fonts_missing=${fonts.missing.join("|") || "none"} font_ms=${Date.now() - fontStart}`
-    );
-    const fullHtml = buildCompletePdfDocument(pagesHtml, title, {
-      fontCss: fonts.css,
-      language,
-      pageBackground: theme.background,
-    });
-
-    // 6. Resilient Headless Browser Rendering
-    const cfRenderer = new CloudflareBrowserRenderer(
-      Deno.env.get("CF_ACCOUNT_ID"),
-      Deno.env.get("CF_API_TOKEN")
-    );
-    const blRenderer = new BrowserlessRenderer(
-      Deno.env.get("BROWSERLESS_API_KEY"),
-      Deno.env.get("BROWSERLESS_BASE_URL")
-    );
-    const unifiedRenderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
-
-    // No renderer configured: fail (the client renders its own full PDF) instead of
-    // shipping a placeholder document without the menu and recipes.
-    if (!unifiedRenderer.available()) throw new Error("renderer_unavailable");
-    const result = await unifiedRenderer.render(fullHtml, { format: "A4" });
-    const renderOutput: Uint8Array = result.data;
-    const renderDuration = result.durationMs;
-
-    // 7. Store in private bucket
-    const storagePath = `${viewer}/${menuId}/${type}_${contentHash.slice(0, 16)}.${format}`;
-
-    // Ensure bucket exists (safe ignore error if already exists)
-    await supabaseClient.storage.createBucket(bucketName, { public: false }).catch(() => {});
-
-    const { error: uploadError } = await supabaseClient.storage
-      .from(bucketName)
-      .upload(storagePath, renderOutput, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
-
-    let downloadUrl: string | null = null;
-    if (!uploadError) {
+  return handleExportMenu(req, {
+    verifyViewer: (request) => {
+      const { url, anonKey } = getEnv();
+      return verifiedViewer(request, url, anonKey);
+    },
+    repository: () => getEnv().repository,
+    loadSavedMenu: async (menuId) =>
+      await getClient()
+        .from("saved_menus")
+        .select("id, user_id, menu_data, input_data")
+        .eq("id", menuId)
+        .eq("status", "saved")
+        .maybeSingle(),
+    loadRecipes: async (menuId) => {
+      const { data, error } = await getClient()
+        .from("menu_recipes")
+        .select("dish_index, recipe")
+        .eq("menu_id", menuId)
+        .order("dish_index", { ascending: true });
+      return { data: (data as ExportRecipeRow[] | null) ?? null, error };
+    },
+    isRendererAvailable: () => getRenderer().available(),
+    renderPdf: (html) => getRenderer().render(html, { format: "A4" }),
+    storeAndSignPdf: async ({ bucketName, storagePath, fileName, pdfBytes }) => {
+      const supabaseClient = getClient();
+      await supabaseClient.storage.createBucket(bucketName, { public: false }).catch(() => {});
+      const { error: uploadError } = await supabaseClient.storage
+        .from(bucketName)
+        .upload(storagePath, pdfBytes, {
+          contentType: "application/pdf",
+          upsert: true,
+        });
+      if (uploadError) return null;
       const { data: signData } = await supabaseClient.storage
         .from(bucketName)
         .createSignedUrl(storagePath, 1800, { download: fileName });
-      downloadUrl = signData?.signedUrl ?? null;
-    }
-
-    // 7b. Charge the export only once it is deliverable: weekly credit (subscriptions;
-    // Menu Pass never uses one) and the refund-eligibility log row in ONE transaction.
-    // Any failure undoes both, removes the file and returns a retryable error.
-    const discard = () =>
-      supabaseClient.storage
-        .from(bucketName)
-        .remove([storagePath])
-        .catch(() => {});
-    if (!downloadUrl) throw new Error("export_delivery_unavailable");
-    let charge;
-    try {
-      charge = await chargePdfExport(
-        async (name, args) => {
-          const { data, error } = await supabaseClient.rpc(name, args);
-          return { data, error };
-        },
-        {
-          userId: viewer,
-          menuId,
-          menuPass: access.reason === "paid_menu",
-          consume: access.pdfQuota !== "unlimited",
-          source: "export-menu",
+      return signData?.signedUrl ?? null;
+    },
+    removeStoredPdf: async (bucketName, storagePath) => {
+      await getClient().storage.from(bucketName).remove([storagePath]);
+    },
+    rpc: async (name, args) => {
+      const { data, error } = await (
+        getClient() as unknown as {
+          rpc: (fn: string, params: object) => Promise<{ data: unknown; error: unknown }>;
         }
-      );
-    } catch (chargeError) {
-      await discard();
-      throw chargeError;
-    }
-    if (!charge.allowed) {
-      await discard();
-      return json(
-        { allowed: false, error: "quota_exceeded", used: charge.used, quota: charge.quota },
-        429
-      );
-    }
-
-    console.log(
-      `[export-menu v=${FUNCTION_VERSION}] rendered renderer=${result.rendererName} bytes=${renderOutput.length} render_ms=${renderDuration} total_ms=${Date.now() - startTime}`
-    );
-    return json({
-      allowed: true,
-      cached: false,
-      version: FUNCTION_VERSION,
-      templateId: theme.id,
-      downloadUrl,
-      fileSizeBytes: renderOutput.length,
-      durationMs: renderDuration,
-      format,
-      requestId,
-    });
-  } catch (error: unknown) {
-    const reference = failureReference("menu_export_failed", error, {
-      origin: req.headers.get("Origin"),
-    });
-    return json(
-      {
-        allowed: false,
-        error: "export_unavailable",
-        reference,
-        message:
-          "PDF rendering service is currently busy or unavailable. Please retry in a moment.",
-      },
-      503
-    );
-  }
+      ).rpc(name, args);
+      return { data, error };
+    },
+  });
 });

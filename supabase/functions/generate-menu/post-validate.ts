@@ -7,7 +7,7 @@
  * - `generation-config.ts` — settings defaults, timeout constants, `resolveGenerationConfig`
  * - `table-arrangement.ts` — shared dish-count & table-splitting formula
  * - `allergen-patterns.ts` — bilingual hard-constraint regex validator
- * - `gateway-retry.ts`     — AI gateway call & retry orchestration
+ * - `gateway-retry.ts`     — Gemini API call & retry orchestration
  */
 
 import type { MenuResponse } from "./menu-schema.ts";
@@ -27,6 +27,7 @@ import {
 
 export {
   DEFAULT_AI_MODEL,
+  DEFAULT_FALLBACK_AI_MODEL,
   DEFAULT_TEMPERATURE,
   TOTAL_TIMEOUT_MS,
   PERSISTENCE_MARGIN_MS,
@@ -210,7 +211,7 @@ export function executeGenerationWithRetry(args: {
   systemPrompt: string;
   userPrompt: string;
   apiKey: string;
-  gatewayUrl: string;
+  apiBaseUrl?: string;
   config: GenerationConfig;
   fetchFn?: typeof fetch;
   nowFn?: () => number;

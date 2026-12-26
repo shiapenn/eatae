@@ -1,0 +1,75 @@
+{
+  // Primary Cloudflare Workers with Static Assets configuration for Eatae.
+  // Serves the built Vite SPA (`dist/`) with SPA fallback, canonical `www` -> apex
+  // HTTPS redirects, edge security headers, and crawler OpenGraph previews for
+  // shared menus (`/menu/:id`) in one deployment.
+  //
+  // Post-cutover production configuration (completed 2026-12-26):
+  // - `eatae.xyz` is attached as the production Worker Custom Domain with
+  //   `workers_dev` disabled on production.
+  // - `www.eatae.xyz` is intentionally handled by a Cloudflare Zone Redirect
+  //   Rule returning `301` to `https://eatae.xyz` at the edge rather than a
+  //   second Worker Custom Domain.
+  // - `env.staging` keeps `workers_dev: true` with no production `routes`.
+  "name": "eatae-web",
+  "main": "worker/hosting/src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "preview_urls": true,
+  "workers_dev": false,
+  // `www.eatae.xyz` is intentionally handled by a Cloudflare Zone Redirect Rule
+  // returning `301` to `https://eatae.xyz` at the edge rather than a second
+  // Worker Custom Domain.
+  "routes": [
+    { "pattern": "eatae.xyz", "custom_domain": true }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application",
+    // Bypass the Worker for immutable/public static files so they serve directly
+    // from Cloudflare's asset edge (with `dist/_headers` applied) at zero Worker
+    // request cost. Navigation routes and `/menu/*` run the hosting Worker first
+    // for canonical redirects, security headers, and crawler OG previews.
+    "run_worker_first": [
+      "/*",
+      "!/assets/*",
+      "!/fonts/*",
+      "!/favicon.ico",
+      "!/favicon.png",
+      "!/apple-touch-icon.png",
+      "!/icon-192x192.png",
+      "!/icon-512x512.png",
+      "!/manifest.json",
+      "!/og-image.jpg",
+      "!/placeholder.svg",
+      "!/robots.txt",
+      "!/sitemap.xml"
+    ]
+  },
+  // Non-secret runtime defaults. Set `SUPABASE_FUNCTIONS_URL` and
+  // `SUPABASE_PUBLISHABLE_KEY` via Cloudflare Worker Variables or Wrangler
+  // `--var` per environment. Never commit the retired Lovable project ref.
+  "vars": {
+    "SITE_URL": "https://eatae.xyz",
+    "CANONICAL_HOST": "eatae.xyz",
+    "REDIRECT_HOSTS": "www.eatae.xyz"
+  },
+  "env": {
+    "staging": {
+      "name": "eatae-web-staging",
+      "preview_urls": true,
+      "workers_dev": true,
+      "vars": {
+        // Leave SITE_URL empty so staging/preview crawler OG tags fall back to
+        // the active preview request origin (`url.origin`).
+        "SITE_URL": "",
+        "CANONICAL_HOST": "",
+        "REDIRECT_HOSTS": ""
+      }
+    }
+  }
+}

@@ -7,17 +7,30 @@
 import { MenuRepository } from "./menu-repository.ts";
 export function serverEnvironment() {
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const serviceKey =
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
   if (!url || !anonKey || !serviceKey) throw new Error("Server configuration unavailable");
   return { url, anonKey, repository: new MenuRepository(url, serviceKey) };
 }
-export async function verifiedViewer(req: Request, url: string, anonKey: string) {
+export async function verifiedViewer(
+  req: Request,
+  url: string,
+  anonKey: string,
+  transport: typeof fetch = fetch
+) {
   const auth = req.headers.get("Authorization") ?? "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!token || token === anonKey) return null;
-  const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: auth },
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (
+    !token ||
+    token === anonKey ||
+    token.startsWith("sb_publishable_") ||
+    token.startsWith("sb_secret_")
+  ) {
+    return null;
+  }
+  const response = await transport(`${url}/auth/v1/user`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(10000),
   });
   if (response.status === 401 || response.status === 403) return null;

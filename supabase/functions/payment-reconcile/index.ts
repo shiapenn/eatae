@@ -1,8 +1,12 @@
 /** ## Modification Guide: Service-authorized payment reconciliation entrypoint (P3-WP02f). Wires Stripe and Paddle reconcile adapters using PAYMENT_LIVEMODE. */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { buildCorsHeaders } from "../_shared/cors.ts";
-import { constantTimeEqual } from "../_shared/constant-time.ts";
 import { unhandledErrorResponse } from "../_shared/failure.ts";
+import {
+  authorizeServiceRequest,
+  parsePaymentLivemode,
+  resolveSupabaseEnv,
+} from "../_shared/payments/supabase-env.ts";
 import type { PaymentAdapter, PaymentProvider } from "../_shared/payments/core/types.ts";
 import { PaddlePaymentAdapter } from "../_shared/payments/paddle/adapter.ts";
 import { createPaddleApiClient, PaddleNotFoundError } from "../_shared/payments/paddle/client.ts";
@@ -26,10 +30,11 @@ import {
   type ScheduledChangeRow,
 } from "./handler.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+const supabaseEnv = resolveSupabaseEnv();
+const supabaseUrl = supabaseEnv.url;
+const supabaseServiceKey = supabaseEnv.serviceKey;
 const reconcileSecret = (Deno.env.get("PAYMENT_RECONCILE_SECRET") ?? "").trim();
-const livemode = Deno.env.get("PAYMENT_LIVEMODE") === "true";
+const livemode = parsePaymentLivemode(Deno.env.get("PAYMENT_LIVEMODE"));
 const rawWindowMins = Number(Deno.env.get("SCHEDULED_CHANGE_WINDOW_MINUTES") ?? "");
 const defaultScheduledChangeWindowMinutes =
   Number.isInteger(rawWindowMins) && rawWindowMins > 0 && rawWindowMins <= 10080
@@ -82,15 +87,11 @@ if (paddleApiKey) {
 
 const deps: PaymentReconcileDeps = {
   livemode,
-  authorize: async (req) => {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader.startsWith("Bearer ")) return false;
-    const token = authHeader.slice("Bearer ".length).trim();
-    if (!token) return false;
-    if (reconcileSecret && (await constantTimeEqual(token, reconcileSecret))) return true;
-    if (supabaseServiceKey && (await constantTimeEqual(token, supabaseServiceKey))) return true;
-    return false;
-  },
+  authorize: (req) =>
+    authorizeServiceRequest(req, {
+      bearerSecrets: [reconcileSecret, ...supabaseEnv.authorizedServiceKeys],
+      apiKeys: supabaseEnv.authorizedServiceKeys,
+    }),
   findStalePendingPayments: async (isLive, limit): Promise<PendingPaymentRow[]> => {
     const cutoffIso = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     const { data, error } = await serviceClient
