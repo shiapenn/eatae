@@ -14,7 +14,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{json,md}\"",
     "lint:ci": "eslint src --ext .ts,.tsx --max-warnings 0",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "check:guards": "bun run scripts/monetization/checkSeeds.ts && bun run scripts/monetization/checkMigrationNames.ts && bun run scripts/monetization/checkBillingIds.ts && bun run scripts/checkExternalSources.ts && bun run scripts/monetization/checkProviderBoundaries.ts && bun run scripts/monetization/checkPriceLiterals.ts && bun run scripts/monetization/checkCoreIsolation.ts && bun run scripts/monetization/checkEventMatrixDrift.ts && bun run scripts/monetization/checkFrozenContracts.ts && bun run scripts/monetization/checkSchemaColumns.ts",
+    "check:guards": "bun run scripts/monetization/checkSeeds.ts && bun run scripts/monetization/checkMigrationNames.ts && bun run scripts/monetization/checkBillingIds.ts && bun run scripts/checkExternalSources.ts && bun run scripts/checkStorageBuckets.ts && bun run scripts/monetization/checkProviderBoundaries.ts && bun run scripts/monetization/checkPriceLiterals.ts && bun run scripts/monetization/checkCoreIsolation.ts && bun run scripts/monetization/checkEventMatrixDrift.ts && bun run scripts/monetization/checkFrozenContracts.ts && bun run scripts/monetization/checkSchemaColumns.ts",
     "verify:quality": "bun run format:check && bun run lint:ci && bun run typecheck && bun run build && bun run check:guards",
     "verify": "bun run verify:quality && bun run test",
     "preview": "vite preview",
