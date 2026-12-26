@@ -12,26 +12,14 @@ function makeDeps(overrides: Partial<DeleteAccountDeps> = {}) {
   const calls: string[] = [];
   const deps: DeleteAccountDeps = {
     authenticate: async () => USER_ID,
-    findActiveSubscription: async () => ({ data: null, error: null }),
-    deleteMenus: async (uid) => {
-      calls.push(`deleteMenus:${uid}`);
-      return { error: null };
-    },
-    deleteRefundRecords: async (uid) => {
-      calls.push(`deleteRefundRecords:${uid}`);
+    deleteAccountData: async (uid) => {
+      calls.push(`deleteAccountData:${uid}`);
       return { error: null };
     },
     insertFeedback: async () => ({ error: null }),
     cleanupExports: async (uid) => {
       calls.push(`cleanupExports:${uid}`);
     },
-    deleteUsageCounters: async () => ({ error: null }),
-    deletePaymentContexts: async () => ({ error: null }),
-    deletePaymentRecords: async (uid) => {
-      calls.push(`deletePaymentRecords:${uid}`);
-      return { error: null };
-    },
-    deleteProfile: async () => ({ error: null }),
     deleteAuthUser: async (uid) => {
       calls.push(`deleteAuthUser:${uid}`);
       return { error: null };
@@ -71,14 +59,11 @@ Deno.test(
   "R6 delete-account: blocks deletion when user has an active non-canceled paid subscription",
   async () => {
     const { deps, calls } = makeDeps({
-      findActiveSubscription: async () => ({
-        data: {
-          tier: "pro_host",
-          status: "active",
-          cancel_at_period_end: false,
-          current_period_end: "2099-01-01T00:00:00Z",
+      deleteAccountData: async () => ({
+        error: {
+          code: "P0001",
+          message: "active_paid_subscription_blocks_deletion",
         },
-        error: null,
       }),
     });
     const res = await handleDeleteAccount(post({}, { Authorization: "Bearer valid-jwt" }), deps);
@@ -97,10 +82,8 @@ Deno.test(
     );
     assertEquals(res.status, 200);
     assertEquals(calls, [
-      `deleteMenus:${USER_ID}`,
-      `deleteRefundRecords:${USER_ID}`,
+      `deleteAccountData:${USER_ID}`,
       `cleanupExports:${USER_ID}`,
-      `deletePaymentRecords:${USER_ID}`,
       `deleteAuthUser:${USER_ID}`,
     ]);
   }

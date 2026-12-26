@@ -1,7 +1,8 @@
 // ## Modification Guide
-// Menu deletion is the blocking first write, then refund export records (blocking);
-// export file cleanup is logged and best effort. Purchase records are never touched.
-// Keep subscription eligibility before writes and test failures with mocked services only.
+// Account deletion runs one atomic database transaction (`delete_account_data_for`)
+// that enforces exact subscription-entitlement blocking before any destructive DB
+// write; best-effort Storage cleanup and auth user removal run only after it succeeds.
+// Purchase ledger rows are never deleted.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
@@ -37,19 +38,8 @@ Deno.serve((req: Request) => {
       if (error || !user) return null;
       return user.id;
     },
-    findActiveSubscription: async (userId) =>
-      await getAdmin()
-        .from("billing_subscriptions")
-        .select("tier, status, cancel_at_period_end, current_period_end")
-        .eq("user_id", userId)
-        .in("status", ["active", "trialing", "past_due"])
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    deleteMenus: async (userId) =>
-      await getAdmin().from("saved_menus").delete().eq("user_id", userId),
-    deleteRefundRecords: async (userId) =>
-      await getAdmin().rpc("delete_refund_records_for", { p_user: userId }),
+    deleteAccountData: async (userId) =>
+      await getAdmin().rpc("delete_account_data_for", { p_user_id: userId }),
     insertFeedback: async (payload) =>
       await getAdmin().from("account_deletion_feedback").insert(payload),
     cleanupExports: async (userId) => {
@@ -57,14 +47,6 @@ Deno.serve((req: Request) => {
       const userExports = await listExportObjects(exportStorage, userId);
       await removeExportObjects(exportStorage, userExports);
     },
-    deleteUsageCounters: async (userId) =>
-      await getAdmin().from("usage_counters").delete().eq("user_id", userId),
-    deletePaymentContexts: async (userId) =>
-      await getAdmin().from("payment_contexts").delete().eq("user_id", userId),
-    deletePaymentRecords: async (userId) =>
-      await getAdmin().rpc("delete_payment_records_for", { p_user_id: userId }),
-    deleteProfile: async (userId) =>
-      await getAdmin().from("profiles").delete().eq("user_id", userId),
     deleteAuthUser: async (userId) => await getAdmin().auth.admin.deleteUser(userId),
   });
 });
