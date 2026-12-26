@@ -22,8 +22,12 @@ function makeDeps(overrides: Partial<SubmitFeedbackDeps> = {}) {
   const inserted: Array<Record<string, unknown>> = [];
   const deps: SubmitFeedbackDeps = {
     authenticate: async () => ({ id: USER_ID, email: "user@example.test" }),
-    insertFeedback: async (_authHeader, row) => {
-      inserted.push(row);
+    checkRateLimit: async () => ({
+      data: [{ allowed: true, current_count: 1, window_start: "2026-12-26T00:00:00.000Z" }],
+      error: null,
+    }),
+    insertFeedback: async (row) => {
+      inserted.push({ ...row });
       return { error: null };
     },
     ...overrides,
@@ -177,10 +181,8 @@ Deno.test(
       html,
       "&lt;script&gt;alert(&quot;xss&quot; &amp; &#39;bad&#39;)&lt;/script&gt;"
     );
-    assertStringIncludes(
-      html,
-      "https://eatae.xyz/?q=&lt;img src=&quot;x&quot; onerror=&#39;y&#39;&gt;&amp;a=1"
-    );
+    assertFalse(html.includes("?q="));
+    assertStringIncludes(html, "<li><strong>URL:</strong> https://eatae.xyz/</li>");
     assertStringIncludes(html, "Mozilla/5.0 &lt;bad&gt; &amp; &quot;quoted&quot;");
     assertStringIncludes(html, "iPhone &#39;16&#39; &lt;Pro&gt;");
     assertStringIncludes(html, "US");

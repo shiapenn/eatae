@@ -7,20 +7,32 @@ serve((req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const supabaseAnonKey =
     Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+  const supabaseServiceKey =
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   const feedbackFrom = Deno.env.get("FEEDBACK_NOTIFY_FROM");
   const feedbackTo = Deno.env.get("FEEDBACK_NOTIFY_TO");
 
-  const clientFor = (authHeader: string) => {
+  const userClient = (authHeader: string) => {
     if (!supabaseUrl || !supabaseAnonKey) throw new Error("Missing Supabase configuration");
     return createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false },
       global: { headers: { Authorization: authHeader } },
+    });
+  };
+
+  const serviceClient = () => {
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Missing Supabase service configuration");
+    }
+    return createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { persistSession: false },
     });
   };
 
   return handleSubmitFeedback(req, {
     authenticate: async (authHeader) => {
-      const supabase = clientFor(authHeader);
+      const supabase = userClient(authHeader);
       const {
         data: { user },
         error,
@@ -28,8 +40,9 @@ serve((req: Request) => {
       if (error || !user) return null;
       return { id: user.id, email: user.email };
     },
-    insertFeedback: async (authHeader, row) => {
-      const supabase = clientFor(authHeader);
+    checkRateLimit: (args) => serviceClient().rpc("check_rate_limit", args),
+    insertFeedback: async (row) => {
+      const supabase = serviceClient();
       return await supabase.from("feedback").insert(row);
     },
     notify: async (feedback) => {
