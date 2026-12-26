@@ -24,6 +24,7 @@ standards/<topic>.md; docs/INDEX.md is the only root file.
 | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | ------ | ------ | -------------------- |
 | [decisions/2026-12-07-post-launch-decisions.md](decisions/2026-12-07-post-launch-decisions.md)   | Post-launch decisions (2026-12-07)                           | mixed  | active | 2026-12-20T08:55:45Z |
 | [decisions/2026-12-09-followups.md](decisions/2026-12-09-followups.md)                           | Follow-up technical decisions record (2026-12-09)            | mixed  | active | 2026-12-09T11:49:06Z |
+| [decisions/2026-12-26-post-lovable-migration.md](decisions/2026-12-26-post-lovable-migration.md) | Post-Lovable migration decision record (2026-12-26)          | mixed  | active | 2026-12-26T05:20:00Z |
 | [decisions/d1-sharing-model.md](decisions/d1-sharing-model.md)                                   | Decision record D1: Menu sharing model                       | mixed  | active | 2026-12-13T07:05:50Z |
 | [decisions/d2-legacy-paid-rows.md](decisions/d2-legacy-paid-rows.md)                             | Decision record D2: Legacy paid rows and entitlement cutover | mixed  | active | 2026-12-13T12:12:46Z |
 | [decisions/payment-architecture-decision-log.md](decisions/payment-architecture-decision-log.md) | Payment architecture P0-WP01: Confirm decision log           | ai     | active | 2026-12-20T08:55:45Z |
@@ -39,8 +40,8 @@ standards/<topic>.md; docs/INDEX.md is the only root file.
 
 | Document                                                                           | Title                                          | Origin | Status | Updated              |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ------ | ------ | -------------------- |
-| [runbooks/release.md](runbooks/release.md)                                         | Release runbook                                | ai     | active | 2026-12-13T07:05:50Z |
-| [runbooks/pg-cron-schedules.md](runbooks/pg-cron-schedules.md)                     | pg_cron scheduled jobs                         | ai     | active | 2026-12-20T08:55:45Z |
+| [runbooks/release.md](runbooks/release.md)                                         | Release runbook                                | ai     | active | 2026-12-26T05:20:00Z |
+| [runbooks/pg-cron-schedules.md](runbooks/pg-cron-schedules.md)                     | pg_cron scheduled jobs                         | ai     | active | 2026-12-26T05:20:00Z |
 | [runbooks/support-refund-checklist.md](runbooks/support-refund-checklist.md)       | Support refund checklist (Paddle Billing Live) | ai     | active | 2026-12-20T08:55:45Z |
 | [runbooks/paddle-sandbox-verification.md](runbooks/paddle-sandbox-verification.md) | Paddle sandbox first-purchase runbook          | ai     | active | 2026-12-20T08:55:45Z |
 
@@ -57,4 +58,4 @@ standards/<topic>.md; docs/INDEX.md is the only root file.
 
 | Document             | Title      | Origin | Status | Updated              |
 | -------------------- | ---------- | ------ | ------ | -------------------- |
-| [INDEX.md](INDEX.md) | Docs index | ai     | active | 2026-12-20T08:55:45Z |
+| [INDEX.md](INDEX.md) | Docs index | ai     | active | 2026-12-26T05:20:00Z |

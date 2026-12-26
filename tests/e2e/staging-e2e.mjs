@@ -2,8 +2,9 @@
 /**
  * Eatae Automated Staging End-to-End Verification Suite (WP7).
  *
- * Covers every item under `docs/migration/00-migration-brief.md` "Done means"
- * and risks R1-R14 against a staging Cloudflare + Supabase deployment.
+ * Covers the post-Lovable acceptance criteria in
+ * `docs/decisions/2026-12-26-post-lovable-migration.md` against a staging
+ * Cloudflare + Supabase deployment.
  *
  * Usage:
  *   STAGING_FRONTEND_URL="https://eatae-web-staging.info-shiapenn.workers.dev" \
