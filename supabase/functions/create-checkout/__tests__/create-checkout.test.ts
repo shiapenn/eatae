@@ -706,3 +706,81 @@ Deno.test(
     assertEquals(createdCount, 2);
   }
 );
+
+Deno.test(
+  "create-checkout (WP8a): paused Paddle sandbox route fails closed with 503 checkout_route_unavailable without creating payment or calling adapter",
+  async () => {
+    const enabledRoutes = new Set(["paddle:sandbox"]);
+    const sandboxUserIds = new Set([USER_ID]);
+    assertEquals(
+      shouldUsePaddleSandboxCheckout({
+        livemode: false,
+        enabledRoutes,
+        sandboxUserIds,
+        userId: USER_ID,
+      }),
+      true
+    );
+
+    let paddleRouteCalls = 0;
+    let liveRouteCalls = 0;
+    let createPendingCalls = 0;
+    let adapterCheckoutCalls = 0;
+
+    const paddleAdapter: PaymentAdapter = {
+      provider: "paddle",
+      capabilities: new Set(["webhook", "checkout"]),
+      checkout: {
+        createCheckout: async () => {
+          adapterCheckoutCalls += 1;
+          return {
+            providerSessionId: "txn_01should_never_happen",
+            presentation: { type: "redirect", url: "https://eatae.xyz/checkout/paddle?_ptxn=nope" },
+          };
+        },
+      },
+    };
+
+    const deps = makeDeps({
+      livemode: false,
+      enabledRoutes,
+      sandboxUserIds,
+      resolveCheckoutRoute: async () => {
+        liveRouteCalls += 1;
+        throw new Error("should_not_use_live_route");
+      },
+      resolvePaddleSandboxRoute: async () => {
+        paddleRouteCalls += 1;
+        throw new Error("no_payment_route_available");
+      },
+      createPendingPayment: async () => {
+        createPendingCalls += 1;
+        return PAYMENT_ID;
+      },
+      getAdapter: (provider) => (provider === "paddle" ? paddleAdapter : makeFakeAdapter()),
+    });
+
+    const menuRes = await handleCreateCheckout(
+      postJson({ kind: "menu_pass", menuId: MENU_ID }),
+      deps
+    );
+    assertEquals(menuRes.status, 503);
+    const menuData = await menuRes.json();
+    assertEquals(menuData.code, "checkout_route_unavailable");
+    assertEquals(typeof menuData.reference, "string");
+
+    const subRes = await handleCreateCheckout(
+      postJson({ kind: "subscription.home_chef", billingCycle: "monthly" }),
+      deps
+    );
+    assertEquals(subRes.status, 503);
+    const subData = await subRes.json();
+    assertEquals(subData.code, "checkout_route_unavailable");
+    assertEquals(typeof subData.reference, "string");
+
+    assertEquals(paddleRouteCalls, 2);
+    assertEquals(liveRouteCalls, 0);
+    assertEquals(createPendingCalls, 0);
+    assertEquals(adapterCheckoutCalls, 0);
+  }
+);
