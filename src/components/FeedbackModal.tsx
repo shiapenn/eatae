@@ -78,7 +78,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         body: {
           category,
           message: message.trim(),
-          currentUrl: window.location.href,
+          currentUrl: `${window.location.origin}${window.location.pathname}`,
           browserInfo: getBrowserInfo(),
           deviceInfo: getDeviceInfo(),
         },

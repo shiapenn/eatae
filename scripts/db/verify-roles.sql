@@ -422,9 +422,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL: authenticated owner was NOT denied direct access to menu_recipes';
   END IF;
 
-  -- R5: Owner can insert/update/delete own feedback & payment_contexts
-  UPDATE public.feedback SET message = 'Updated by A' WHERE id = v_feedback_a;
+  -- Owner can update own payment_contexts; direct feedback writes are denied (service-only via submit-feedback)
   UPDATE public.payment_contexts SET used_at = now() WHERE id = v_ctx_a;
+  FOR v_txt IN
+    SELECT unnest(ARRAY[
+      format('INSERT INTO public.feedback(user_id,user_email,category,message) VALUES (%L,''a@test'',''bug'',''direct'')', v_user_a),
+      format('UPDATE public.feedback SET message = ''Updated by A'' WHERE id = %L', v_feedback_a),
+      format('DELETE FROM public.feedback WHERE id = %L', v_feedback_a)
+    ])
+  LOOP
+    v_denied := false;
+    BEGIN
+      EXECUTE v_txt;
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_denied := true;
+    END;
+    IF NOT v_denied THEN
+      RAISE EXCEPTION 'FAIL: authenticated owner was NOT denied direct write on public.feedback: %', v_txt;
+    END IF;
+  END LOOP;
 
   -- Column-level grants on saved_menus (R9): owner can rename menu_name, cannot mutate menu_data
   UPDATE public.saved_menus SET menu_name = 'User A Renamed Feast' WHERE id = v_menu_a;
@@ -555,10 +571,16 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.user_roles WHERE user_id = v_user_a;
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: User B read User A user_roles'; END IF;
 
-  -- User B cannot mutate User A's feedback or payment_contexts
-  UPDATE public.feedback SET message = 'Hacked by B' WHERE id = v_feedback_a;
-  GET DIAGNOSTICS v_cnt = ROW_COUNT;
-  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL (R5): User B updated User A feedback'; END IF;
+  -- User B cannot mutate User A's feedback (denied by privilege) or payment_contexts
+  v_denied := false;
+  BEGIN
+    UPDATE public.feedback SET message = 'Hacked by B' WHERE id = v_feedback_a;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (R5): User B was NOT denied UPDATE on public.feedback';
+  END IF;
 
   DELETE FROM public.payment_contexts WHERE id = v_ctx_a;
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
