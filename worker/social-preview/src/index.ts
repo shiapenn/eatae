@@ -15,7 +15,7 @@
  */
 
 import { isCrawler } from "./crawlers";
-import { htmlResponse, renderPreviewHtml } from "./html";
+import { htmlResponse, renderPreviewHtml, withVaryUserAgent } from "./html";
 import { matchRoute, type Env } from "./registry";
 
 /** Header marker so a passthrough subrequest never re-enters this worker. */
@@ -27,10 +27,11 @@ const LOOP_HEADER = "x-eatae-spa";
  * request must behave as if this worker were not on the route at all. Loop
  * protection uses an internal header, which the app never sees in its URL.
  */
-function passthrough(request: Request): Promise<Response> {
+async function passthrough(request: Request, varyUserAgent = false): Promise<Response> {
   const req = new Request(request);
   req.headers.set(LOOP_HEADER, "1");
-  return fetch(req);
+  const response = await fetch(req);
+  return varyUserAgent ? withVaryUserAgent(response) : response;
 }
 
 export default {
@@ -39,23 +40,23 @@ export default {
 
     if (request.headers.has(LOOP_HEADER)) return fetch(request);
     if (request.method !== "GET" && request.method !== "HEAD") return fetch(request);
-    if (!isCrawler(request.headers.get("User-Agent"))) return passthrough(request);
+
+    const match = matchRoute(url.pathname);
+    if (!match) return passthrough(request);
+    if (!isCrawler(request.headers.get("User-Agent"))) return passthrough(request, true);
 
     try {
-      const match = matchRoute(url.pathname);
-      if (!match) return passthrough(request);
-
       const { route, params } = match;
       const data = await route.fetch(params, env);
       // Resource gone or not public (e.g. an unshared menu): hand the request
       // to the app exactly as received. Never serve an empty or broken preview.
-      if (data == null) return passthrough(request);
+      if (data == null) return passthrough(request, true);
       return htmlResponse(renderPreviewHtml(route.template(data, { params, env })));
     } catch (err) {
       console.error("[social-preview] failed:", err);
       // Graceful degradation: a bot that gets the SPA shell is no worse off
       // than before the worker existed.
-      return passthrough(request);
+      return passthrough(request, true);
     }
   },
 };

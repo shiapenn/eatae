@@ -11,7 +11,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import hostingWorker from "../src/index.ts";
-import { PRIVATE_NOINDEX_PREFIXES, SECURITY_HEADERS } from "../src/headers.ts";
+import {
+  CONTENT_SECURITY_POLICY,
+  PRIVATE_NOINDEX_PREFIXES,
+  SECURITY_HEADERS,
+} from "../src/headers.ts";
+import { SOCIAL_PREVIEW_CSP } from "../../social-preview/src/html.ts";
 import {
   DEFAULT_BASE_URL,
   generateSitemap,
@@ -136,8 +141,11 @@ function createDistAssetsEmulator(distDir) {
   };
 }
 
-function assertAllSecurityHeaders(label, res) {
-  for (const [name, expected] of Object.entries(SECURITY_HEADERS)) {
+function assertAllSecurityHeaders(label, res, overrides = {}) {
+  for (const [name, defaultExpected] of Object.entries(SECURITY_HEADERS)) {
+    const expected = Object.prototype.hasOwnProperty.call(overrides, name)
+      ? overrides[name]
+      : defaultExpected;
     const actual = res.headers.get(name);
     check(
       `${label}: header ${name}`,
@@ -145,6 +153,15 @@ function assertAllSecurityHeaders(label, res) {
       actual === expected ? "" : `got ${JSON.stringify(actual)}`
     );
   }
+}
+
+function hasVaryToken(res, token) {
+  const raw = res.headers.get("vary");
+  if (!raw) return false;
+  return raw
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .includes(token.toLowerCase());
 }
 
 /* ------------------------------------------------------------------ */
@@ -399,7 +416,46 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
     `SPA private route ${path} sets X-Robots-Tag: noindex, nofollow`,
     res.headers.get("x-robots-tag") === "noindex, nofollow"
   );
+  if (path === `/menu/${MENU_ID}`) {
+    check(
+      `SPA social-preview route ${path} sets Vary: User-Agent`,
+      hasVaryToken(res, "User-Agent"),
+      `got ${JSON.stringify(res.headers.get("vary"))}`
+    );
+  } else {
+    check(
+      `SPA non-preview route ${path} omits Vary: User-Agent`,
+      !hasVaryToken(res, "User-Agent"),
+      `got ${JSON.stringify(res.headers.get("vary"))}`
+    );
+  }
   assertAllSecurityHeaders(`SPA ${path}`, res);
+}
+
+// Verify Vary: User-Agent merges without overwriting existing Vary tokens on /menu/:id
+{
+  const varyPreservingAssets = {
+    async fetch(input) {
+      const res = await ASSETS.fetch(input);
+      const headers = new Headers(res.headers);
+      headers.set("Vary", "Accept-Encoding");
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers,
+      });
+    },
+  };
+  const mergedRes = await request(
+    `https://eatae.xyz/menu/${MENU_ID}`,
+    { "User-Agent": BROWSER_UA },
+    { ...PROD_ENV, ASSETS: varyPreservingAssets }
+  );
+  check(
+    "SPA /menu/:id merges Vary: User-Agent with existing Accept-Encoding",
+    mergedRes.headers.get("vary") === "Accept-Encoding, User-Agent",
+    `got ${JSON.stringify(mergedRes.headers.get("vary"))}`
+  );
 }
 
 // 2c. Real static assets from dist/ + missing asset 404
@@ -458,8 +514,30 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
     check(`crawler ${ua} includes dishes in og:description`, body.includes("Clay Pot Rice"));
     check(`crawler ${ua} sets X-Robots-Tag: noindex, nofollow`, res.headers.get("x-robots-tag") === "noindex, nofollow");
     check(`crawler ${ua} preserves 300s cache-control`, res.headers.get("cache-control") === "public, max-age=300");
-    assertAllSecurityHeaders(`crawler ${ua}`, res);
+    check(`crawler ${ua} sets Vary: User-Agent`, hasVaryToken(res, "User-Agent"), `got ${JSON.stringify(res.headers.get("vary"))}`);
+    assertAllSecurityHeaders(`crawler ${ua}`, res, {
+      "Content-Security-Policy": SOCIAL_PREVIEW_CSP,
+    });
   }
+
+  check(
+    "SPA CSP includes required first-party and third-party origins",
+    CONTENT_SECURITY_POLICY.includes("object-src 'none'") &&
+      CONTENT_SECURITY_POLICY.includes("base-uri 'self'") &&
+      CONTENT_SECURITY_POLICY.includes("frame-ancestors 'none'") &&
+      CONTENT_SECURITY_POLICY.includes("https://*.supabase.co") &&
+      CONTENT_SECURITY_POLICY.includes("https://cdn.paddle.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://*.paddle.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://maps.googleapis.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://maps.gstatic.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://places.googleapis.com") &&
+      CONTENT_SECURITY_POLICY.includes("https://nominatim.openstreetmap.org") &&
+      CONTENT_SECURITY_POLICY.includes("https://*.sentry.io")
+  );
+  check(
+    "SOCIAL_PREVIEW_CSP is strict default-src 'none'; frame-ancestors 'none'",
+    SOCIAL_PREVIEW_CSP === "default-src 'none'; frame-ancestors 'none'"
+  );
 
   check(
     "shared-menu called with new project URL",
@@ -480,6 +558,8 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
     "crawler HEAD returns 200 with empty body and preview headers",
     headRes.status === 200 &&
       headRes.headers.get("x-social-preview") === "eatae-worker" &&
+      headRes.headers.get("content-security-policy") === SOCIAL_PREVIEW_CSP &&
+      hasVaryToken(headRes, "User-Agent") &&
       (await headRes.text()) === ""
   );
 
@@ -489,9 +569,10 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
   });
   const unsharedHtml = await unsharedRes.text();
   check(
-    "unshared menu gracefully falls back to SPA shell",
+    "unshared menu gracefully falls back to SPA shell with Vary: User-Agent",
     unsharedRes.status === 200 &&
       !unsharedRes.headers.get("x-social-preview") &&
+      hasVaryToken(unsharedRes, "User-Agent") &&
       unsharedHtml.includes('<div id="root">')
   );
 
@@ -502,9 +583,10 @@ for (const path of ["/menu", `/menu/${MENU_ID}`, "/account/settings", "/admin/to
   });
   failBackendWith503 = false;
   check(
-    "backend 503 gracefully falls back to SPA shell",
+    "backend 503 gracefully falls back to SPA shell with Vary: User-Agent",
     outageRes.status === 200 &&
       !outageRes.headers.get("x-social-preview") &&
+      hasVaryToken(outageRes, "User-Agent") &&
       (await outageRes.text()).includes('<div id="root">')
   );
 

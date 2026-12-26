@@ -8,7 +8,28 @@
  *   requests browser geolocation with explicit user permission.
  */
 
+import { mergeVaryToken } from "../../social-preview/src/html";
+
+export { mergeVaryToken };
+
+// External font hosts stay intentionally omitted (`font-src 'self' data:`) to
+// align with the repository's self-hosted font privacy rule (`checkExternalSources`).
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://cdn.paddle.com https://maps.googleapis.com https://maps.gstatic.com",
+  "style-src 'self' 'unsafe-inline' https://cdn.paddle.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://*.paddle.com",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.paddle.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org https://restcountries.com https://*.sentry.io",
+  "frame-src 'self' https://*.paddle.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -49,6 +70,10 @@ export function resolveCacheControl(pathname: string, contentType: string | null
 export interface EdgeHeaderOptions {
   /** Keep an existing Cache-Control header (e.g. social preview 300s or redirect). */
   preserveCacheControl?: boolean;
+  /** Keep an existing Content-Security-Policy header (e.g. stricter social-preview OG CSP). */
+  preserveCsp?: boolean;
+  /** Merge `User-Agent` into `Vary` (for routes whose representation depends on crawler UA). */
+  varyUserAgent?: boolean;
 }
 
 export function applyEdgeHeaders(
@@ -59,6 +84,9 @@ export function applyEdgeHeaders(
   const headers = new Headers(response.headers);
 
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (options.preserveCsp && name === "Content-Security-Policy" && headers.has(name)) {
+      continue;
+    }
     headers.set(name, value);
   }
 
@@ -71,6 +99,10 @@ export function applyEdgeHeaders(
     if (cacheControl) {
       headers.set("Cache-Control", cacheControl);
     }
+  }
+
+  if (options.varyUserAgent) {
+    headers.set("Vary", mergeVaryToken(headers.get("Vary"), "User-Agent"));
   }
 
   return new Response(response.body, {
