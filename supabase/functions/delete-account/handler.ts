@@ -13,6 +13,34 @@ export interface DeleteAccountRequest {
   otherFeedback?: string | null;
 }
 
+function normalizeErrorForLog(error: unknown): {
+  error: unknown;
+  context: Record<string, string | number | boolean | null>;
+} {
+  if (error instanceof Error) {
+    return { error, context: {} };
+  }
+  if (typeof error === "object" && error !== null) {
+    const rec = error as Record<string, unknown>;
+    const message = typeof rec.message === "string" && rec.message ? rec.message : null;
+    const details = typeof rec.details === "string" && rec.details ? rec.details : null;
+    const hint = typeof rec.hint === "string" && rec.hint ? rec.hint : null;
+    const code = typeof rec.code === "string" && rec.code ? rec.code : null;
+    const parts = [message, details, hint].filter((v): v is string => Boolean(v));
+    const summary = parts.length > 0 ? parts.join(" | ") : code;
+    const context: Record<string, string | number | boolean | null> = {};
+    if (code) context.error_code = code;
+    if (summary) {
+      const wrapped = new Error(summary);
+      if (typeof rec.name === "string" && rec.name) {
+        wrapped.name = rec.name;
+      }
+      return { error: wrapped, context };
+    }
+  }
+  return { error, context: {} };
+}
+
 export interface DeleteAccountDeps {
   authenticate: (authHeader: string) => Promise<string | null>;
   deleteAccountData: (
@@ -59,16 +87,27 @@ export async function handleDeleteAccount(
       return json({ error: "Unauthorized" }, 401);
     }
 
-    const body: DeleteAccountRequest = await req.json().catch(() => ({}));
+    const rawBody: unknown = await req.json().catch(() => null);
+    const parsedBody =
+      rawBody !== null && typeof rawBody === "object" && !Array.isArray(rawBody)
+        ? (rawBody as Record<string, unknown>)
+        : {};
+    const feedbackReasons = Array.isArray(parsedBody.feedback)
+      ? parsedBody.feedback.filter((item): item is string => typeof item === "string")
+      : [];
+    const otherFeedback =
+      typeof parsedBody.otherFeedback === "string" && parsedBody.otherFeedback.length > 0
+        ? parsedBody.otherFeedback
+        : null;
 
     // Step 1: Single atomic database transaction enforces exact blocking eligibility
     // (matching delete_payment_records_for) BEFORE deleting saved_menus, pdf_export_log,
     // subscription_starts, usage_counters, payment_contexts, and profiles.
     const { error: accountDataError } = await deps.deleteAccountData(userId);
     if (accountDataError) {
-      const isBlocked = accountDataError.message?.includes(
-        "active_paid_subscription_blocks_deletion"
-      );
+      const isBlocked =
+        accountDataError.code === "P0001" &&
+        accountDataError.message?.includes("active_paid_subscription_blocks_deletion");
       if (isBlocked) {
         return json(
           {
@@ -78,16 +117,12 @@ export async function handleDeleteAccount(
           400
         );
       }
-      const reference = failureReference(
-        "delete_account_data_failed",
-        accountDataError instanceof Error
-          ? accountDataError
-          : new Error(accountDataError.message ?? accountDataError.code ?? "rpc_error"),
-        {
-          version: EXPORT_CLEANUP_VERSION,
-          error_code: accountDataError.code ?? null,
-        }
-      );
+      const normalized = normalizeErrorForLog(accountDataError);
+      const reference = failureReference("delete_account_data_failed", normalized.error, {
+        version: EXPORT_CLEANUP_VERSION,
+        error_code: accountDataError.code ?? null,
+        ...normalized.context,
+      });
       return json(
         {
           code: "account_deletion_failed",
@@ -100,15 +135,21 @@ export async function handleDeleteAccount(
     }
 
     // Step 2: Record feedback (optional, best-effort, only after atomic DB deletion succeeds)
-    if (body.feedback && body.feedback.length > 0) {
-      const { error: feedbackError } = await deps.insertFeedback({
-        user_id: userId,
-        feedback_reasons: body.feedback,
-        other_feedback: body.otherFeedback || null,
-        created_at: (deps.now ?? (() => new Date()))().toISOString(),
-      });
-      if (feedbackError) {
-        console.log("Could not save feedback (table may not exist):", feedbackError.message);
+    if (feedbackReasons.length > 0) {
+      try {
+        const { error: feedbackError } = await deps.insertFeedback({
+          user_id: userId,
+          feedback_reasons: feedbackReasons,
+          other_feedback: otherFeedback,
+          created_at: (deps.now ?? (() => new Date()))().toISOString(),
+        });
+        if (feedbackError) {
+          console.log("Could not save feedback (table may not exist):", feedbackError.message);
+        }
+      } catch {
+        console.warn(
+          `[delete-account v=${EXPORT_CLEANUP_VERSION}] Best-effort feedback insert failed; continuing account deletion`
+        );
       }
     }
 
@@ -124,20 +165,11 @@ export async function handleDeleteAccount(
     // Step 4: Delete the auth user
     const { error: deleteUserError } = await deps.deleteAuthUser(userId);
     if (deleteUserError) {
-      const reference = failureReference(
-        "delete_account_auth_user_failed",
-        deleteUserError instanceof Error
-          ? deleteUserError
-          : typeof deleteUserError === "object" &&
-              deleteUserError !== null &&
-              "message" in deleteUserError &&
-              typeof (deleteUserError as { message?: unknown }).message === "string"
-            ? new Error((deleteUserError as { message: string }).message)
-            : deleteUserError,
-        {
-          version: EXPORT_CLEANUP_VERSION,
-        }
-      );
+      const normalized = normalizeErrorForLog(deleteUserError);
+      const reference = failureReference("delete_account_auth_user_failed", normalized.error, {
+        version: EXPORT_CLEANUP_VERSION,
+        ...normalized.context,
+      });
       return json(
         {
           code: "auth_user_deletion_failed",
@@ -157,8 +189,10 @@ export async function handleDeleteAccount(
       200
     );
   } catch (error: unknown) {
-    const reference = failureReference("delete_account_failed", error, {
+    const normalized = normalizeErrorForLog(error);
+    const reference = failureReference("delete_account_failed", normalized.error, {
       version: EXPORT_CLEANUP_VERSION,
+      ...normalized.context,
     });
     return json(
       {

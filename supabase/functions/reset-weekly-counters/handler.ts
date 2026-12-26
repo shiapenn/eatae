@@ -13,6 +13,34 @@ export interface ResetWeeklyCountersDeps {
   now?: () => Date;
 }
 
+function normalizeErrorForLog(error: unknown): {
+  error: unknown;
+  context: Record<string, string | number | boolean | null>;
+} {
+  if (error instanceof Error) {
+    return { error, context: {} };
+  }
+  if (typeof error === "object" && error !== null) {
+    const rec = error as Record<string, unknown>;
+    const message = typeof rec.message === "string" && rec.message ? rec.message : null;
+    const details = typeof rec.details === "string" && rec.details ? rec.details : null;
+    const hint = typeof rec.hint === "string" && rec.hint ? rec.hint : null;
+    const code = typeof rec.code === "string" && rec.code ? rec.code : null;
+    const parts = [message, details, hint].filter((v): v is string => Boolean(v));
+    const summary = parts.length > 0 ? parts.join(" | ") : code;
+    const context: Record<string, string | number | boolean | null> = {};
+    if (code) context.error_code = code;
+    if (summary) {
+      const wrapped = new Error(summary);
+      if (typeof rec.name === "string" && rec.name) {
+        wrapped.name = rec.name;
+      }
+      return { error: wrapped, context };
+    }
+  }
+  return { error, context: {} };
+}
+
 export function computeUtcMondayDate(now: Date): string {
   const copy = new Date(now.getTime());
   const day = copy.getUTCDay();
@@ -61,7 +89,12 @@ export async function handleResetWeeklyCounters(
       weekStartDate,
     });
   } catch (error) {
-    const reference = failureReference("reset_weekly_counters_failed", error);
+    const normalized = normalizeErrorForLog(error);
+    const reference = failureReference(
+      "reset_weekly_counters_failed",
+      normalized.error,
+      normalized.context
+    );
     return json(
       {
         success: false,

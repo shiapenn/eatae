@@ -126,3 +126,93 @@ Deno.test(
     ]);
   }
 );
+
+Deno.test(
+  "SEC-003 delete-account: JSON null, primitive, array, and malformed bodies still complete full deletion",
+  async () => {
+    const rawBodies = ["null", "123", "true", "[]", JSON.stringify({ feedback: "bad", otherFeedback: 42 })];
+    for (const rawBody of rawBodies) {
+      const { deps, calls } = makeDeps();
+      const req = new Request("https://eatae.xyz/functions/v1/delete-account", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer valid-jwt",
+        },
+        body: rawBody,
+      });
+      const res = await handleDeleteAccount(req, deps);
+      assertEquals(res.status, 200);
+      assertEquals(calls, [
+        `deleteAccountData:${USER_ID}`,
+        `cleanupExports:${USER_ID}`,
+        `deleteAuthUser:${USER_ID}`,
+      ]);
+    }
+  }
+);
+
+Deno.test(
+  "SEC-003 delete-account: best-effort insertFeedback exception still completes Storage cleanup and auth deletion",
+  async () => {
+    const { deps, calls } = makeDeps({
+      insertFeedback: async () => {
+        calls.push("insertFeedback");
+        throw new Error("feedback table unavailable");
+      },
+    });
+    const res = await handleDeleteAccount(
+      post({ feedback: ["too_expensive"], otherFeedback: "note" }),
+      deps
+    );
+    assertEquals(res.status, 200);
+    assertEquals(calls, [
+      `deleteAccountData:${USER_ID}`,
+      "insertFeedback",
+      `cleanupExports:${USER_ID}`,
+      `deleteAuthUser:${USER_ID}`,
+    ]);
+  }
+);
+
+Deno.test(
+  "SEC-003/SEC-021 delete-account: non-P0001 error mentioning blocked token returns opaque 500 and logs structured PostgREST details",
+  async () => {
+    const logged: string[] = [];
+    const origError = console.error;
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map((a) => String(a)).join(" "));
+    };
+    try {
+      const { deps, calls } = makeDeps({
+        deleteAccountData: async (uid) => {
+          calls.push(`deleteAccountData:${uid}`);
+          return {
+            error: {
+              code: "XX000",
+              message: "unexpected active_paid_subscription_blocks_deletion internal failure",
+              details: "constraint detail",
+              hint: "check trigger",
+            } as { code?: string; message?: string },
+          };
+        },
+      });
+      const res = await handleDeleteAccount(post(), deps);
+      assertEquals(res.status, 500);
+      const bodyText = await res.text();
+      assertEquals(bodyText.includes("constraint detail"), false);
+      const json = JSON.parse(bodyText);
+      assertEquals(json.code, "account_deletion_failed");
+      assertEquals(calls, [`deleteAccountData:${USER_ID}`]);
+
+      const entry = JSON.parse(logged[logged.length - 1]);
+      assertEquals(entry.reference, json.reference);
+      assertEquals(entry.error_code, "XX000");
+      assertEquals(entry.error_message === "[object Object]", false);
+      assertEquals(String(entry.error_message).includes("constraint detail"), true);
+      assertEquals(String(entry.error_message).includes("check trigger"), true);
+    } finally {
+      console.error = origError;
+    }
+  }
+);

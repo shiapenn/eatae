@@ -71,4 +71,57 @@ describe("CI Guard: Edge error responses & atomic delete-account", () => {
     expect(violations.length).toBeGreaterThanOrEqual(3);
     expect(violations.every((v) => v.rule === "non_atomic_delete_account")).toBe(true);
   });
+
+  it("negative proof: flags Response.json, destructured message, temporary Response vars, and template-literal deletes", () => {
+    const responseJsonBad = `
+      try {
+        await doWork();
+      } catch (e) {
+        return Response.json({ error: e.message }, { status: 500 });
+      }
+    `;
+    expect(scanFileForRawCatchErrorResponses("bad1.ts", responseJsonBad)).toHaveLength(1);
+
+    const destructuredBad = `
+      try {
+        await doWork();
+      } catch (e) {
+        const { message } = e;
+        return json({ error: message }, 500);
+      }
+    `;
+    expect(scanFileForRawCatchErrorResponses("bad2.ts", destructuredBad)).toHaveLength(1);
+
+    const tempResponseBad = `
+      try {
+        await doWork();
+      } catch (e) {
+        const r = new Response(JSON.stringify({ error: e.message }), { status: 500 });
+        return r;
+      }
+    `;
+    expect(scanFileForRawCatchErrorResponses("bad3.ts", tempResponseBad)).toHaveLength(1);
+
+    const staticKeyGood = `
+      try {
+        await doWork();
+      } catch (e) {
+        const { message } = e;
+        console.error(message);
+        return json({ message: "Cleanup failed" }, 500);
+      }
+    `;
+    expect(scanFileForRawCatchErrorResponses("good-static-key.ts", staticKeyGood)).toEqual([]);
+
+    const templateDeleteBad = `
+      await getAdmin().rpc(\`delete_account_data_for\`, { p_user_id: userId });
+      await getAdmin().from(\`saved_menus\`).delete().eq("user_id", userId);
+    `;
+    const templateViolations = scanDeleteAccountEntrypoint(
+      "supabase/functions/delete-account/index.ts",
+      templateDeleteBad
+    );
+    expect(templateViolations).toHaveLength(1);
+    expect(templateViolations[0].rule).toBe("non_atomic_delete_account");
+  });
 });
