@@ -1,150 +1,100 @@
-# `pg_cron` Schedules Reference (`NOT APPLIED`)
+# `pg_cron` Scheduled Jobs Runbook
 
-> **STATUS: NOT APPLIED — Reference & Idempotent Script Only.**
->
-> Per `docs/architecture/migration-conventions.md` §3.3 (zero-data-statements rule), `cron.schedule` and
-> `cron.unschedule` are **never** placed inside Drizzle migration files. They are applied manually
-> via Lovable `run_sql` during approved ops maintenance windows. Do not commit live secret values
-> or service keys to git.
-
----
-
-## 1. Live `pg_cron` Jobs (from Lovable Read-Only Audit)
-
-All 6 jobs below were observed active (`active = true`) in `cron.job` on project
-`yityvtolpcpbmxqnddan`:
-
-| #   | `jobname`                       | Schedule (UTC) | Command / Target                                                                                                                   |
-| --- | ------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `eatae-menu-purge`              | `10 1 * * *`   | `SELECT purged_count FROM public.purge_deleted_menus();`                                                                           |
-| 2   | `eatae-export-cleanup`          | `30 2 * * 0`   | HTTP POST `/functions/v1/purge-menu-exports` (gateway JWT + single-use `x-cleanup-code` from `public.issue_export_cleanup_code()`) |
-| 3   | `expire-stale-pending-payments` | `0 * * * *`    | `SELECT public.expire_stale_pending_payments();`                                                                                   |
-| 4   | `retry-failed-payment-events`   | `*/5 * * * *`  | `SELECT public.retry_failed_payment_events();`                                                                                     |
-| 5   | `purge-payment-event-payloads`  | `15 3 * * *`   | `SELECT public.purge_payment_event_payloads();`                                                                                    |
-| 6   | `payment-reconcile-hourly`      | `17 * * * *`   | HTTP POST `/functions/v1/payment-reconcile` (`Authorization: Bearer <PAYMENT_RECONCILE_SECRET>`)                                   |
+- **Updated:** 2026-12-26
+- **Status:** Active on production (`ntaxnpipasthkvkffdru`, all 8 jobs `active = true`); disabled on staging (`ozvezgyihzpfzalzpyho`, all 8 jobs `active = false`).
+- **Source Migrations:**
+  - [`supabase/migrations/20261223010000_cron_jobs.sql`](../../supabase/migrations/20261223010000_cron_jobs.sql) — creates `public.cron_invoke_edge_function(...)` and idempotently registers all 8 `pg_cron` jobs (created disabled by default for safe provisioning).
+  - [`supabase/migrations/20261224000000_cron_timeout_and_rls.sql`](../../supabase/migrations/20261224000000_cron_timeout_and_rls.sql) — sets `timeout_milliseconds := 60000` on `net.http_post` inside `public.cron_invoke_edge_function(...)`.
 
 ---
 
-## 2. Unscheduled Cron Edge Functions (Audit Finding)
+## 1. Vault-Backed Architecture
 
-A full repository search (`supabase/`, `drizzle/`, `.github/workflows/`, `worker/`, `docs/`)
-confirms that **neither** of the following deployed Edge Functions is currently scheduled in
-`cron.job` or GitHub Actions:
-
-- `reset-weekly-counters` (`supabase/functions/reset-weekly-counters/index.ts`) — declared with
-  `verify_jwt = false` in `supabase/config.toml` so future `Authorization: Bearer <CRON_SECRET>`
-  invocations are not rejected by the Supabase Edge Gateway.
-- `cleanup-draft-menus` (`supabase/functions/cleanup-draft-menus/index.ts`) — declared with
-  `verify_jwt = false` in `supabase/config.toml`; authenticates via
-  `Authorization: Bearer <CRON_SECRET>`.
-
-_(Note: `.github/workflows/ops-check.yml` schedules only `payment-health-check` daily at
-`42 1 * * *` UTC and the weekly `PADDLE_API_KEY_LIVE` expiry check at `23 8 * * 1` UTC.)_
-
-Scheduling `reset-weekly-counters` or `cleanup-draft-menus` is an explicit owner decision; neither
-is included in the script below.
-
----
-
-## 3. Idempotent Reference Script (`NOT APPLIED`)
-
-Replace `<PROJECT_REF>`, `<ANON_OR_GATEWAY_JWT>`, and `<PAYMENT_RECONCILE_SECRET>` at execution
-time in Lovable `run_sql`. Do **not** run blindly against production without reviewing existing
-`cron.job` definitions first (especially jobs #2 and #6, which embed runtime headers).
+HTTP-invoked cron jobs **never** embed project URLs, API keys, or secrets directly in `cron.job.command`. Instead, they call the `postgres`/`pg_cron`-only `SECURITY DEFINER` helper:
 
 ```sql
--- =============================================================================
--- NOT APPLIED — Idempotent pg_cron schedule reference for project yityvtolpcpbmxqnddan
--- Pattern: unschedule if present, then schedule.
--- =============================================================================
-
--- 1. Daily menu purge (01:10 UTC)
-SELECT cron.unschedule('eatae-menu-purge')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'eatae-menu-purge');
-
-SELECT cron.schedule(
-  'eatae-menu-purge',
-  '10 1 * * *',
-  $$SELECT purged_count FROM public.purge_deleted_menus();$$
-);
-
--- 2. Weekly menu-export storage cleanup (Sunday 02:30 UTC)
--- Authenticates with gateway JWT (verify_jwt = true in supabase/config.toml)
--- plus a single-use code issued by public.issue_export_cleanup_code().
-SELECT cron.unschedule('eatae-export-cleanup')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'eatae-export-cleanup');
-
-SELECT cron.schedule(
-  'eatae-export-cleanup',
-  '30 2 * * 0',
-  $$
-  SELECT net.http_post(
-    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/purge-menu-exports',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer <ANON_OR_GATEWAY_JWT>',
-      'x-cleanup-code', public.issue_export_cleanup_code()
-    ),
-    body := '{"dry_run": false}'::jsonb
-  );
-  $$
-);
-
--- 3. Hourly stale pending payment expiry (minute 00)
-SELECT cron.unschedule('expire-stale-pending-payments')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'expire-stale-pending-payments');
-
-SELECT cron.schedule(
-  'expire-stale-pending-payments',
-  '0 * * * *',
-  $$SELECT public.expire_stale_pending_payments();$$
-);
-
--- 4. Failed payment event retry sweep (every 5 minutes)
-SELECT cron.unschedule('retry-failed-payment-events')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'retry-failed-payment-events');
-
-SELECT cron.schedule(
-  'retry-failed-payment-events',
-  '*/5 * * * *',
-  $$SELECT public.retry_failed_payment_events();$$
-);
-
--- 5. Daily payment event payload purge (03:15 UTC)
-SELECT cron.unschedule('purge-payment-event-payloads')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'purge-payment-event-payloads');
-
-SELECT cron.schedule(
-  'purge-payment-event-payloads',
-  '15 3 * * *',
-  $$SELECT public.purge_payment_event_payloads();$$
-);
-
--- 6. Hourly payment reconciliation (minute 17)
--- verify_jwt = false in supabase/config.toml; authenticates with PAYMENT_RECONCILE_SECRET in code.
-SELECT cron.unschedule('payment-reconcile-hourly')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'payment-reconcile-hourly');
-
-SELECT cron.schedule(
-  'payment-reconcile-hourly',
-  '17 * * * *',
-  $$
-  SELECT net.http_post(
-    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-reconcile',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer <PAYMENT_RECONCILE_SECRET>'
-    ),
-    body := '{"limit": 50}'::jsonb
-  );
-  $$
-);
+public.cron_invoke_edge_function(p_function_slug text, p_body jsonb, p_auth_mode text)
 ```
 
-### Read-Only Verification Query
+- **Strict allowlist:** Only 4 `(slug, auth_mode)` pairs are permitted (`purge-menu-exports` / `cleanup_code`, `payment-reconcile` / `payment_reconcile_secret`, `cleanup-draft-menus` / `cron_secret`, `reset-weekly-counters` / `cron_secret`).
+- **HTTP timeout:** Uses `timeout_milliseconds := 60000` (60s) on `net.http_post` (overriding `pg_net`'s 5s default).
+- **Gateway auth:** Always sends `cron_publishable_key` on the `apikey` header (never as a Bearer JWT) and attaches the function-specific in-handler credential (`x-cleanup-code`, `x-cron-secret`, or `Authorization: Bearer <payment_reconcile_secret>`).
+- **Vault secrets (4 required):** Populated idempotently via [`scripts/deploy/vault-cron-setup.sql`](../../scripts/deploy/vault-cron-setup.sql):
+  1. `cron_project_url` — Target Supabase project HTTPS origin (no trailing slash).
+  2. `cron_publishable_key` — Project publishable key (`sb_publishable_*`), sent on `apikey`.
+  3. `cron_secret` — Matches Edge Function secret `CRON_SECRET`.
+  4. `payment_reconcile_secret` — Matches Edge Function secret `PAYMENT_RECONCILE_SECRET`.
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X \
+  -v cron_project_url="https://<project-ref>.supabase.co" \
+  -v cron_publishable_key="$SUPABASE_PUBLISHABLE_KEY" \
+  -v cron_secret="$CRON_SECRET" \
+  -v payment_reconcile_secret="$PAYMENT_RECONCILE_SECRET" \
+  -f scripts/deploy/vault-cron-setup.sql
+```
+
+---
+
+## 2. All 8 `pg_cron` Jobs
+
+All 8 jobs are registered in `cron.job`. They are **active (`active = true`) on production** and **disabled (`active = false`) on staging**:
+
+| #   | `jobname`                       | Schedule (UTC) | Command / Target                                                                                                    |
+| --- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | `eatae-menu-purge`              | `10 1 * * *`   | `SELECT purged_count FROM public.purge_deleted_menus();`                                                            |
+| 2   | `eatae-export-cleanup`          | `30 2 * * 0`   | `SELECT public.cron_invoke_edge_function('purge-menu-exports', '{"dry_run": false}'::jsonb, 'cleanup_code');`       |
+| 3   | `expire-stale-pending-payments` | `0 * * * *`    | `SELECT public.expire_stale_pending_payments();`                                                                    |
+| 4   | `retry-failed-payment-events`   | `*/5 * * * *`  | `SELECT public.retry_failed_payment_events();`                                                                      |
+| 5   | `purge-payment-event-payloads`  | `15 3 * * *`   | `SELECT public.purge_payment_event_payloads();`                                                                     |
+| 6   | `payment-reconcile-hourly`      | `17 * * * *`   | `SELECT public.cron_invoke_edge_function('payment-reconcile', '{"limit": 50}'::jsonb, 'payment_reconcile_secret');` |
+| 7   | `cleanup-draft-menus`           | `25 * * * *`   | `SELECT public.cron_invoke_edge_function('cleanup-draft-menus', '{}'::jsonb, 'cron_secret');`                       |
+| 8   | `reset-weekly-counters`         | `0 0 * * 1`    | `SELECT public.cron_invoke_edge_function('reset-weekly-counters', '{}'::jsonb, 'cron_secret');`                     |
+
+_(GitHub Actions `.github/workflows/ops-check.yml` separately runs `payment-health-check` daily at `42 1 * * *` UTC and checks `PADDLE_API_KEY_LIVE` expiry weekly at `23 8 * * 1` UTC.)_
+
+---
+
+## 3. Operations & Verification Queries
+
+### Check Job Status (Read-Only)
 
 ```sql
 SELECT jobid, jobname, schedule, active
-FROM cron.job
-ORDER BY jobname;
+  FROM cron.job
+ ORDER BY jobname;
+```
+
+### Enable or Disable All 8 Jobs (Owner-Only)
+
+```sql
+-- Toggle active := true (production) or active := false (staging / rollback)
+SELECT cron.alter_job(jobid, active := true)
+  FROM cron.job
+ WHERE jobname IN (
+   'eatae-menu-purge',
+   'eatae-export-cleanup',
+   'expire-stale-pending-payments',
+   'retry-failed-payment-events',
+   'purge-payment-event-payloads',
+   'payment-reconcile-hourly',
+   'cleanup-draft-menus',
+   'reset-weekly-counters'
+ );
+```
+
+### Immediate Smoke Test of All 4 HTTP Cron Targets
+
+Run once after populating Vault secrets or rotating credentials to confirm HTTP `200` in `net._http_response` without waiting for weekly schedules:
+
+```sql
+SELECT public.cron_invoke_edge_function('purge-menu-exports', '{"dry_run": true}'::jsonb, 'cleanup_code');
+SELECT public.cron_invoke_edge_function('payment-reconcile', '{"limit": 50}'::jsonb, 'payment_reconcile_secret');
+SELECT public.cron_invoke_edge_function('cleanup-draft-menus', '{}'::jsonb, 'cron_secret');
+SELECT public.cron_invoke_edge_function('reset-weekly-counters', '{}'::jsonb, 'cron_secret');
+
+SELECT id, status_code, error_msg, created
+  FROM net._http_response
+ ORDER BY created DESC
+ LIMIT 10;
 ```

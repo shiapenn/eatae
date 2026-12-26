@@ -1,11 +1,10 @@
 # Eatae Hosting, Production Cutover & Rollback Plan
 
-> **Owner-Confirmed Infrastructure:**
+> **Live Production Infrastructure (Cutover Completed 2026-12-26 — see [`docs/decisions/2026-12-26-post-lovable-migration.md`](../docs/decisions/2026-12-26-post-lovable-migration.md) & [`docs/runbooks/release.md`](../docs/runbooks/release.md)):**
 >
-> - **`eatae.xyz` DNS:** Already migrated from Hostinger to Cloudflare (zone active in the owner's Cloudflare account).
-> - **Supabase Backend:** Two separate Free-plan projects in **`us-east-2`** under the owner's new Supabase account — one for staging (`eatae-web-staging`) and one fresh project for production (`eatae-web`). Free-plan production backups are handled via scheduled `pg_dump` (`scripts/db/backup-pg-dump.sh`, M6) during the current non-sales testing phase; before opening public sales, upgrade to Supabase Pro (which includes automated daily backups; Point-in-Time Recovery / PITR is a separate paid add-on on top of Pro).
-> - **Merge-Order Prerequisite (WP7c — `PR #244`):** `supabase/seed.production.sql`, `scripts/db/grant-admin.sql`, `scripts/db/backup-pg-dump.sh`, and the `scripts/deploy/deploy-db.sh --apply-production-seed` flag referenced in this runbook are introduced by companion WP7c (`PR #244`), which merges into `migration/integration` before WP7d / cutover execution.
-> - **Owner Gate Warning:** Do **NOT** delete existing production DNS records (`eatae.xyz`, `www.eatae.xyz`), attach live production Custom Domains, enable live payment webhooks, or enable production `pg_cron` jobs until staging verification is complete and the owner explicitly approves cutover.
+> - **`eatae.xyz` DNS & Hosting:** Active on Cloudflare Workers Static Assets (`eatae-web` in root `wrangler.jsonc`, Custom Domain `eatae.xyz`, `workers_dev: false`). `www.eatae.xyz` redirects `301` to `https://eatae.xyz` via a Cloudflare Zone Redirect Rule at the edge.
+> - **Supabase Backend:** Two separate Free-plan projects in **`us-east-2`** — staging (`ozvezgyihzpfzalzpyho`) and production (`ntaxnpipasthkvkffdru`). Free-plan production backups run via `scripts/db/backup-pg-dump.sh` during the non-sales testing phase; before opening public sales, upgrade to Supabase Pro (automated daily backups included; Point-in-Time Recovery / PITR is a separate paid add-on on top of Pro).
+> - **Live Checkout & Rollback Retention:** Production checkouts remain paused (`scripts/db/pause-checkout.sql`) until the **Before Opening Public Sales** gate (`docs/decisions/2026-12-26-post-lovable-migration.md`) passes. Retain the retired project (checkout paused, jobs stopped) and `_lovable.eatae.xyz` TXT through at least **2027-01-02**.
 
 ---
 
@@ -189,10 +188,10 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
    > **CRITICAL (B3 — Cloudflare Custom Domain Constraint):** Cloudflare Workers **Custom Domains CANNOT be created while an existing `CNAME` or `A`/`AAAA` record exists for the same hostname**, and attaching a Custom Domain automatically creates Cloudflare's managed Worker DNS record. Deleting the old records and attaching the Custom Domains is therefore performed as one single gated switch.
    - **6a. Snapshot existing DNS records:** Export/screenshot **every** DNS record in the `eatae.xyz` Cloudflare zone (exact type, name, target/value, TTL, proxy status) and save to the owner's private migration folder for instant rollback. Confirm SSL/TLS is **Full (strict)** and **Always Use HTTPS** is enabled.
    - **6b. Delete existing apex & `www` web records ONLY:** In Cloudflare DNS for `eatae.xyz`, delete the existing `eatae.xyz` (`@`) and `www.eatae.xyz` (`www`) `CNAME`/`A` records pointing to Lovable. **DO NOT touch** any Resend `MX`, `TXT` (SPF/DMARC), or `*_domainkey` DKIM records, and **retain** `_lovable.eatae.xyz` TXT for the >=7-day rollback period (see Section 6).
-   - **6c. Attach Cloudflare Custom Domains to `eatae-web`:**
-     - **Option A (Wrangler, recommended — keeps Git as source of truth):** Uncomment `routes` (`custom_domain: true` for `eatae.xyz` and `www.eatae.xyz`) and set `"workers_dev": false` in root `wrangler.jsonc`, then run `bunx wrangler@4 deploy` with production `--var` values.
-     - **Option B (Cloudflare Dashboard):** Go to **Workers & Pages -> `eatae-web` -> Settings -> Domains & Routes -> Add -> Custom Domain** and add `eatae.xyz` and `www.eatae.xyz`, then disable the `workers.dev` route (`workers_dev: false`).
-   - **6d. Add `www` Zone Redirect Rule:** In Cloudflare Dashboard -> `eatae.xyz` -> **Rules -> Redirect Rules**, ensure a Single Redirect Rule matches `http.host eq "www.eatae.xyz"` and returns dynamic `301` to `concat("https://eatae.xyz", http.request.uri.path)` with **Preserve query string = On** (covers Worker-bypassed static assets on `www`).
+   - **6c. Attach Cloudflare Custom Domain to `eatae-web` (Live Production Configuration):**
+     - **Option A (Wrangler, recommended — keeps Git as source of truth):** Attach `routes` (`{ "pattern": "eatae.xyz", "custom_domain": true }`) and `"workers_dev": false` in root `wrangler.jsonc`, then run `bunx wrangler@4 deploy` with production `--var` values.
+     - **Option B (Cloudflare Dashboard):** Go to **Workers & Pages -> `eatae-web` -> Settings -> Domains & Routes -> Add -> Custom Domain**, attach `eatae.xyz`, and disable the `workers.dev` route (`workers_dev: false`).
+   - **6d. Add `www` Zone Redirect Rule:** In Cloudflare Dashboard -> `eatae.xyz` -> **Rules -> Redirect Rules**, configure a Single Redirect Rule matching `http.host eq "www.eatae.xyz"` that returns dynamic `301` to `concat("https://eatae.xyz", http.request.uri.path)` with **Preserve query string = On** (`www.eatae.xyz` is handled directly by this Zone Redirect Rule at the edge rather than a second Worker Custom Domain).
    - **6e. Lock down pre-cutover `workers.dev` origin:**
      - Remove `https://eatae-web.info-shiapenn.workers.dev` from production Supabase `CORS_ALLOWED_ORIGINS` (unset `CORS_ALLOWED_ORIGINS` or set empty — `https://eatae.xyz` and `https://www.eatae.xyz` remain allowed via `_shared/cors.ts` `ALLOWED_ORIGINS`).
      - Remove `https://eatae-web.info-shiapenn.workers.dev/**` from Production Supabase Auth Redirect URLs and Google Cloud OAuth/Places restrictions.
@@ -215,7 +214,7 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
      4. Request the refund in **Paddle Live Dashboard** (confirm the Live webhook destination subscribes to `adjustment.created` and `adjustment.updated`).
      5. Close M4 **only when** the refund is approved, recorded in DB (`payments` / `payment_refunds`), and entitlement is revoked _(pending refund approval is expected — keep M4 open and checkout closed; a pending refund alone is NOT a reason to roll back)_.
    - **Re-opening public sales later:**
-     - Keep new live checkouts closed until you complete all items in the **Before Opening Public Sales** gate (`docs/migration/05-decisions.md` & `docs/migration/06-account-switch-runbook.md` Phase B), then re-enable live Paddle checkout:
+     - Keep new live checkouts closed until you complete all 7 items in the **Before Opening Public Sales** gate ([`docs/decisions/2026-12-26-post-lovable-migration.md`](../docs/decisions/2026-12-26-post-lovable-migration.md)), then re-enable live Paddle checkout (see [`docs/runbooks/release.md`](../docs/runbooks/release.md)):
        ```bash
        psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/resume-checkout.sql
        ```
@@ -236,9 +235,9 @@ If a blocking issue is discovered after cutover (while the old Lovable project i
      ```bash
      psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql
      ```
-2. **Remove Cloudflare Custom Domains from `eatae-web` (inverse of Step 6c):**
-   - In **Cloudflare Dashboard -> Workers & Pages -> `eatae-web` -> Settings -> Domains & Routes** (or by removing `routes` from `wrangler.jsonc` and deploying), detach Custom Domains `eatae.xyz` and `www.eatae.xyz`. This automatically removes Cloudflare's managed Worker DNS records for both hostnames.
-   - Disable the `www` Zone Redirect Rule if it conflicts with Lovable's routing.
+2. **Remove Cloudflare Custom Domain from `eatae-web` (inverse of Step 6c):**
+   - In **Cloudflare Dashboard -> Workers & Pages -> `eatae-web` -> Settings -> Domains & Routes** (or by removing `routes` from `wrangler.jsonc` and deploying), detach Custom Domain `eatae.xyz` (and any `www.eatae.xyz` Custom Domain if attached). This automatically removes Cloudflare's managed Worker DNS record.
+   - Disable the `www.eatae.xyz` Zone Redirect Rule if it conflicts with the fallback origin's routing.
 3. **Recreate pre-cutover DNS records pointing back to Lovable (inverse of Step 6b):**
    - Using the DNS snapshot recorded in Step 6a, recreate the exact pre-cutover `eatae.xyz` (`@`) and `www.eatae.xyz` (`www`) `CNAME`/`A` records pointing back to Lovable (e.g., `ibuildeatae.lovable.app`, proxied). Confirm `_lovable.eatae.xyz` TXT and all Resend `MX`/`TXT`/`DKIM` records are still intact.
 4. **Restore exact recorded Paddle Live webhook URL & disable new `pg_cron` jobs (inverse of Steps 4–5):**
@@ -266,9 +265,9 @@ If a blocking issue is discovered after cutover (while the old Lovable project i
 
 ### Records to RETAIN During Fallback Period (R14 — Rollback Safety)
 
-| Action                | Type  | Name                 | Value                                             | When to Remove                                                                                                                                                  |
-| --------------------- | ----- | -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **RETAIN (>=7 days)** | `TXT` | `_lovable.eatae.xyz` | Existing `lovable_verify=...` value (do not edit) | Delete **only after** cutover has been stable for >=7 days, final old-project backups are archived, and Lovable Cloud is retired (Owner Runbook Steps D6 & D9). |
+| Action                | Type  | Name                 | Value                                             | When to Remove                                                                                                                                                                                                                                                                              |
+| --------------------- | ----- | -------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RETAIN (>=7 days)** | `TXT` | `_lovable.eatae.xyz` | Existing `lovable_verify=...` value (do not edit) | Delete **only after** the >=7-day rollback window completes (at least **2027-01-02**), final old-project backups are archived, and the retired project is decommissioned ([`docs/decisions/2026-12-26-post-lovable-migration.md`](../docs/decisions/2026-12-26-post-lovable-migration.md)). |
 
 ### Google Places API Key Domain Restriction & Nominatim Fallback (R14, M8)
 

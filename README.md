@@ -6,30 +6,31 @@ The free tier covers casual planning; paid tiers add larger weekly quotas, more 
 
 ## Tech Stack
 
-- **Frontend:** React 18, TypeScript 5.9, Vite 8, Tailwind CSS 3, Radix UI / shadcn-ui, TanStack Query, React Router 7, `react-helmet-async`, `react-hook-form`, `lunar-typescript`, `html2canvas` + `jsPDF`, Sentry (`@sentry/react`)
-- **Backend:** Supabase (hosted on Lovable Cloud) — Postgres with Row-Level Security, Storage, and Deno Edge Functions (`supabase/functions/`)
-- **AI & Services:** Lovable AI Gateway (`google/gemini-2.5-flash` via `generate-menu`), Google Places with Nominatim fallback, Cloudflare Browser Rendering with Browserless fallback (`export-menu`)
-- **Payments:** Provider-neutral architecture with **Paddle (live)** and **Stripe (sandbox-only)** routed through `public.payment_routes`, `public.payment_providers`, and `public.catalog_prices`
-- **Tooling:** Bun (`bun.lock` is authoritative), ESLint 9, Prettier 3, Husky + `lint-staged`, Drizzle ORM / Kit (SQL migrations & journal), Vitest, Playwright
+- **Frontend & Edge Hosting:** React 18, TypeScript 5.9, Vite 8, Tailwind CSS 3, Radix UI / shadcn-ui, TanStack Query, React Router 7, `react-helmet-async`, `react-hook-form`, `lunar-typescript`, `html2canvas` + `jsPDF`, Sentry (`@sentry/react`), deployed on **Cloudflare Workers Static Assets** (`wrangler.jsonc`, `worker/hosting/`) at `https://eatae.xyz` (`www.eatae.xyz` redirects `301` via Cloudflare Zone Redirect Rule).
+- **Backend:** Standalone **Supabase** projects in `us-east-2` (staging `ozvezgyihzpfzalzpyho`, production `ntaxnpipasthkvkffdru`) — Postgres with Row-Level Security, Storage, Supabase Vault + `pg_cron`, and 24 Deno Edge Functions (`supabase/functions/`).
+- **AI & Services:** Direct **Google Gemini API** (`gemini-3.5-flash-lite` primary, `gemini-helium` with `thinkingLevel: "MINIMAL"` fallback via `GEMINI_API_KEY`), **Resend** Custom SMTP (Auth emails from `info@eatae.xyz`) & Resend API (feedback notifications), HTTP-referrer-restricted Google Places with OSMF-compliant explicit-search Nominatim fallback, Cloudflare Browser Rendering with Browserless fallback (`export-menu`).
+- **Payments:** Provider-neutral architecture with **Paddle Billing** (strict `PAYMENT_LIVEMODE` `"true"` / `"false"` via `parsePaymentLivemode()`, live webhook `/functions/v1/payment-webhook/paddle`, sandbox webhook `/functions/v1/payment-webhook/paddle-sandbox`) and **Stripe** (disabled route retained for parity), routed through `public.payment_routes`, `public.payment_providers`, and `public.catalog_prices`.
+- **Tooling:** Bun (`bun.lock` is authoritative), ESLint 9, Prettier 3, Husky + `lint-staged`, Supabase CLI migrations (`supabase/migrations/`), Vitest, Playwright, Wrangler 4.
 
 ## Repository Layout
 
-| Path                                                        | Description                                                                                        |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [`src/`](src/README.md)                                     | React SPA source, components, pages, hooks, i18n, legal content, tokens, and Vitest suites         |
-| [`supabase/`](supabase/README.md)                           | Deno Edge Functions, `config.toml`, frozen legacy migrations, and idempotent seeds                 |
-| [`drizzle/`](drizzle/README.md)                             | Active numbered SQL migrations, Drizzle journal, and rollback SQL under `unapplied/`               |
-| [`scripts/`](scripts/README.md)                             | CI guard scripts, disposable Postgres tests, PDF benchmark, font/legal/docs generators             |
-| [`docs/`](docs/README.md)                                   | Architecture, decisions, contracts, runbooks, and standards (see [`docs/INDEX.md`](docs/INDEX.md)) |
-| `docs-data/`                                                | Source registry (`registry.json` & schema) used to generate `docs/INDEX.md`                        |
-| `public/`                                                   | Static assets served directly by Vite                                                              |
-| [`worker/social-preview/`](worker/social-preview/README.md) | Social preview worker                                                                              |
-| `.github/workflows/`                                        | CI (`ci.yml`) and scheduled ops monitoring (`ops-check.yml`)                                       |
-| [`AGENTS.md`](AGENTS.md)                                    | Repository-wide architecture and production-safety rules                                           |
+| Path                                   | Description                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`src/`](src/README.md)                | React SPA source, components, pages, hooks, i18n, legal content, tokens, and Vitest suites          |
+| [`supabase/`](supabase/README.md)      | Supabase CLI SQL migrations (`migrations/`), 24 Deno Edge Functions, `config.toml`, and seeds       |
+| [`worker/`](worker/HOSTING-AND-DNS.md) | Cloudflare Workers Static Assets hosting (`worker/hosting/`) and standalone social preview worker   |
+| [`scripts/`](scripts/README.md)        | Deployment (`scripts/deploy/`), operational DB (`scripts/db/`), CI guards, DB tests, and generators |
+| [`drizzle/`](drizzle/README.md)        | Archived pre-migration Drizzle SQL history & journal (superseded by `supabase/migrations/`)         |
+| [`docs/`](docs/README.md)              | Architecture, decisions, contracts, runbooks, and standards (see [`docs/INDEX.md`](docs/INDEX.md))  |
+| `docs-data/`                           | Source registry (`registry.json` & schema) used to generate `docs/INDEX.md`                         |
+| `public/`                              | Static assets, `_headers`, `_redirects`, and generated `sitemap.xml`                                |
+| `tests/e2e/`                           | Staging end-to-end verification suite and self-tests                                                |
+| `.github/workflows/`                   | CI (`ci.yml`), staging preview deploys (`preview-deploy.yml`), and ops monitoring (`ops-check.yml`) |
+| [`AGENTS.md`](AGENTS.md)               | Repository-wide architecture and production-safety rules                                            |
 
 ## Quick Start
 
-**Prerequisites:** Node 22+, Bun (`bun.lock` is authoritative), Deno (for Edge Function checks/tests), and Postgres 17 (optional, for `bun run test:db`).
+**Prerequisites:** Node 22+, Bun (`bun.lock` is authoritative), Deno (for Edge Function checks/tests), Supabase CLI (for DB/Edge deploys), and Postgres 17 (optional, for `bun run test:db`).
 
 ```bash
 git clone <repo-url> eatae
@@ -56,6 +57,8 @@ bun run test:coverage      # Vitest with v8 coverage report
 bun run test:browser       # Vitest browser regression suite (fails on skipped tests)
 bun run test:db            # Disposable local Postgres 17 safeguards (requires DATABASE_URL)
 bun run docs:index         # Regenerate docs/INDEX.md from docs-data/registry.json
+bun worker/hosting/test/hosting.test.mjs
+bun tests/e2e/self-test.mjs
 deno test supabase/functions/
 ```
 
@@ -65,41 +68,40 @@ deno test supabase/functions/
 
 Client variables use the `VITE_` prefix and are bundled into the browser build (see [`.env.example`](.env.example)):
 
-| Variable                        | Required | Description                                              |
-| ------------------------------- | -------- | -------------------------------------------------------- |
-| `VITE_SUPABASE_URL`             | Yes      | Supabase project URL.                                    |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes      | Supabase anon/publishable key.                           |
-| `VITE_SUPABASE_PROJECT_ID`      | Yes      | Supabase project ref for the generated client.           |
-| `VITE_GOOGLE_PLACES_API_KEY`    | Yes      | Google Places key for location autocomplete.             |
-| `VITE_SENTRY_DSN`               | Optional | Sentry DSN for browser error reporting (`src/main.tsx`). |
+| Variable                        | Required    | Description                                                                           |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Yes         | Supabase project URL.                                                                 |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes         | Supabase publishable key (`sb_publishable_*`) or legacy anon key.                     |
+| `VITE_GOOGLE_PLACES_API_KEY`    | Recommended | HTTP-referrer-restricted Google Places key (falls back to explicit-search Nominatim). |
+| `VITE_PADDLE_ENV`               | Production  | `"production"` or `"sandbox"` (defaults/fails closed to `"sandbox"` if unset).        |
+| `VITE_SENTRY_DSN`               | Optional    | Sentry DSN for browser error reporting (`src/main.tsx`, production builds only).      |
 
-Server-only secrets belong in **Lovable Cloud → Backend → Secrets** (never with a `VITE_` prefix). Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Configured backend secrets include `LOVABLE_API_KEY`, `PADDLE_API_KEY_LIVE`, `PADDLE_WEBHOOK_SECRET_LIVE`, `PADDLE_API_KEY_SANDBOX`, `PADDLE_WEBHOOK_SECRET_SANDBOX`, `STRIPE_SECRET_KEY_SANDBOX`, `STRIPE_WEBHOOK_SECRET_SANDBOX`, `STRIPE_SECRET_KEY` (legacy sandbox), `PAYMENT_LIVEMODE`, `ENABLED_PAYMENT_ROUTES`, `PAYMENT_SANDBOX_USER_IDS`, `PAYMENT_RECONCILE_SECRET`, `PAYMENT_HEALTH_SECRET`, `CRON_SECRET`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `BROWSERLESS_API_KEY`, and `GOOGLE_PLACES_API_KEY`.
+Server-only secrets belong in **Supabase Edge Function Secrets** (`supabase secrets set`, never with a `VITE_` prefix). Platform variables include `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Configured application secrets include `GEMINI_API_KEY`, `RESEND_API_KEY`, `CORS_ALLOWED_ORIGINS`, `PADDLE_API_KEY_LIVE`, `PADDLE_WEBHOOK_SECRET_LIVE`, `PADDLE_API_KEY_SANDBOX`, `PADDLE_WEBHOOK_SECRET_SANDBOX`, `STRIPE_SECRET_KEY_SANDBOX`, `STRIPE_WEBHOOK_SECRET_SANDBOX`, `PAYMENT_LIVEMODE` (strict `"true"` or `"false"`), `ENABLED_PAYMENT_ROUTES`, `PAYMENT_SANDBOX_USER_IDS`, `PAYMENT_RECONCILE_SECRET`, `PAYMENT_HEALTH_SECRET`, `CRON_SECRET`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `BROWSERLESS_API_KEY`, and optional `BROWSERLESS_BASE_URL` / `SCHEDULED_CHANGE_WINDOW_MINUTES`.
 
-Optional / intentionally absent in production: `STRIPE_SECRET_KEY_LIVE` and `STRIPE_WEBHOOK_SECRET_LIVE` (Stripe is sandbox-only while Paddle serves live traffic), `RESEND_API_KEY` (feedback email fallback), `BROWSERLESS_BASE_URL`, and `SCHEDULED_CHANGE_WINDOW_MINUTES`.
+Cloudflare Worker runtime variables (`SUPABASE_FUNCTIONS_URL`, `SUPABASE_PUBLISHABLE_KEY`) are configured per environment in Cloudflare Workers / Wrangler `--var` (see [`worker/HOSTING-AND-DNS.md`](worker/HOSTING-AND-DNS.md)).
 
-## Database Migrations & Cron Jobs
+## Database Migrations, Cron Jobs & Deployment
 
-- **Active migrations:** [`drizzle/migrations/`](drizzle/README.md) (tracked in `drizzle/migrations/meta/_journal.json`).
-- **Frozen legacy migrations:** `supabase/migrations/` is frozen; do not modify existing files.
-- **Conventions & release flow:** See [`docs/architecture/migration-conventions.md`](docs/architecture/migration-conventions.md) and [`docs/runbooks/release.md`](docs/runbooks/release.md).
-- **Scheduled jobs:** `pg_cron` jobs are documented in [`docs/runbooks/pg-cron-schedules.md`](docs/runbooks/pg-cron-schedules.md) and managed via Lovable `run_sql` (never inside migration files).
+- **Active migrations:** Supabase CLI SQL migrations under [`supabase/migrations/`](supabase/README.md), applied via `./scripts/deploy/deploy-db.sh`.
+- **Operational DB scripts:** `scripts/db/{pause-checkout,resume-checkout,grant-admin}.sql` and `scripts/db/backup-pg-dump.sh`.
+- **Scheduled jobs:** 8 Vault-backed `pg_cron` jobs defined in `supabase/migrations/20261223010000_cron_jobs.sql` and `20261224000000_cron_timeout_and_rls.sql`, configured with `scripts/deploy/vault-cron-setup.sql` (see [`docs/runbooks/pg-cron-schedules.md`](docs/runbooks/pg-cron-schedules.md)).
+- **Release & rollback:** See [`docs/runbooks/release.md`](docs/runbooks/release.md) and [`docs/decisions/2026-12-26-post-lovable-migration.md`](docs/decisions/2026-12-26-post-lovable-migration.md).
 
 ## CI & Operations
 
 CI (`.github/workflows/ci.yml`) runs on pushes and PRs to `main`:
 
-- `quality` — `bun run verify:quality` (Prettier, ESLint, `tsc`, `vite build`, and `bun run check:guards`)
+- `quality` — `bun run verify:quality`, Worker bundling, `worker/hosting/test/hosting.test.mjs`, and `worker/social-preview` checks
 - `unit-tests` — 3-way sharded `bun run test`
 - `database-safeguards` — `bun run test:db` against disposable Postgres 17
 - `browser` — `bun run test:browser` + `bun audit --audit-level=high`
-- `deno-tests` — `deno test supabase/functions/` + `deno check`
+- `deno-tests` — `deno check` + `deno test supabase/functions/`
 
-Scheduled ops monitoring (`.github/workflows/ops-check.yml`) runs `payment-health-check` daily and checks `PADDLE_API_KEY_LIVE` expiry weekly.
+Additional workflows: `.github/workflows/preview-deploy.yml` (staging Cloudflare Worker preview uploads) and `.github/workflows/ops-check.yml` (daily `payment-health-check` + weekly `PADDLE_API_KEY_LIVE` expiry check).
 
-## Dependency & Generated File Notes
+## Dependency Audits
 
-- **Lockfile audits:** When `bun audit --audit-level=high` flags stale transitive dependencies, regenerate `bun.lock` (`rm bun.lock && bun install`) and re-run audit, tests, and build.
-- **Platform-generated files:** `src/integrations/supabase/{client,types,previewAuthStorage}.ts`, `src/integrations/lovable/index.ts`, and `drizzle/schema.ts` are auto-generated and revert on sync. Do not hand-edit them.
+When `bun audit --audit-level=high` flags stale transitive dependencies, regenerate `bun.lock` (`rm bun.lock && bun install`) and re-run audit, tests, and build.
 
 ## Key Links
 
@@ -107,11 +109,13 @@ Scheduled ops monitoring (`.github/workflows/ops-check.yml`) runs `payment-healt
 - [`docs/README.md`](docs/README.md) — Documentation layout and conventions
 - [`AGENTS.md`](AGENTS.md) — Architecture, testing, and production-safety rules
 - [`docs/runbooks/release.md`](docs/runbooks/release.md) — Production release workflow
-- Subdirectory guides: [`src/README.md`](src/README.md) · [`supabase/README.md`](supabase/README.md) · [`drizzle/README.md`](drizzle/README.md) · [`scripts/README.md`](scripts/README.md)
+- [`docs/decisions/2026-12-26-post-lovable-migration.md`](docs/decisions/2026-12-26-post-lovable-migration.md) — Post-Lovable infrastructure decisions & Before Opening Public Sales gate
+- [`worker/HOSTING-AND-DNS.md`](worker/HOSTING-AND-DNS.md) — Cloudflare Workers hosting, DNS & rollback runbook
+- Subdirectory guides: [`src/README.md`](src/README.md) · [`supabase/README.md`](supabase/README.md) · [`scripts/README.md`](scripts/README.md)
 
 ## Contributing
 
 1. Create a feature branch (never force-push, rebase, or squash commits already on `main`).
 2. Run `bun run verify:quality` and `bun run test` before committing (Husky runs `lint-staged` automatically).
 3. Add tests in new test files and keep `deno test supabase/functions/` green.
-4. Open a PR; CI must pass before owner review and merge.
+4. Open a PR targeting `main`; CI must pass before owner review and merge.

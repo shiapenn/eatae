@@ -8,7 +8,7 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-11-04T08:32:13Z",
-      "updated_at": "2026-12-20T08:55:45Z",
+      "updated_at": "2026-12-26T05:20:00Z",
       "summary": "Generated index of all registered docs. Do not edit by hand; run `bun run docs:index`."
     },
     {
@@ -60,6 +60,16 @@
       "created_at": "2026-12-09T11:49:06Z",
       "updated_at": "2026-12-09T11:49:06Z",
       "summary": "Recorded owner decisions on four post-P1-P5 technical follow-up items."
+    },
+    {
+      "path": "docs/decisions/2026-12-26-post-lovable-migration.md",
+      "title": "Post-Lovable migration decision record (2026-12-26)",
+      "type": "decision",
+      "origin": "mixed",
+      "status": "active",
+      "created_at": "2026-12-26T05:20:00Z",
+      "updated_at": "2026-12-26T05:20:00Z",
+      "summary": "Permanent post-Lovable architecture, D3 accepted risk, 7-item Before Opening Public Sales gate, and rollback retention window."
     },
     {
       "path": "docs/decisions/d1-sharing-model.md",
@@ -118,8 +128,8 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-12-13T07:05:50Z",
-      "updated_at": "2026-12-13T07:05:50Z",
-      "summary": "Procedures for merging PRs to main and deploying frontend, database, and Edge Function changes."
+      "updated_at": "2026-12-26T05:20:00Z",
+      "summary": "Procedures for merging PRs to main and deploying database migrations, Edge Functions, and Cloudflare Workers frontend changes."
     },
     {
       "path": "docs/runbooks/pg-cron-schedules.md",
@@ -128,8 +138,8 @@
       "origin": "ai",
       "status": "active",
       "created_at": "2026-12-20T07:01:00Z",
-      "updated_at": "2026-12-20T08:55:45Z",
-      "summary": "Reference for scheduled pg_cron maintenance and cleanup jobs."
+      "updated_at": "2026-12-26T05:20:00Z",
+      "summary": "Vault-backed 8-job pg_cron maintenance and cleanup architecture and verification queries."
     },
     {
       "path": "docs/runbooks/support-refund-checklist.md",
