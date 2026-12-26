@@ -314,10 +314,6 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.saved_menus;
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: anon read % saved_menus', v_cnt; END IF;
 
-  -- waitlist_signups allows anon INSERT with valid email (but no SELECT/TRUNCATE)
-  INSERT INTO public.waitlist_signups (email, feature)
-  VALUES ('anon-waitlist@example.test', 'pdf_export');
-
   -- Direct permission denied checks for anon (R4, R5, excess anon revocations, TRUNCATE, setval)
   FOR v_txt IN
     SELECT unnest(ARRAY[
@@ -334,6 +330,7 @@ BEGIN
       'SELECT 1 FROM public.rate_limit_windows',
       'SELECT 1 FROM public.user_roles',
       'SELECT 1 FROM public.waitlist_signups',
+      'INSERT INTO public.waitlist_signups(email,feature) VALUES (''anon-waitlist@example.test'',''pdf_export'')',
       'TRUNCATE public.profiles CASCADE',
       'TRUNCATE public.menu_purchases CASCADE',
       'TRUNCATE public.generation_requests CASCADE',
@@ -454,7 +451,7 @@ BEGIN
   --   - CANNOT call setval() on app_settings_history_id_seq or option_policy_versions_version_seq
   --   - CANNOT INSERT/UPDATE/DELETE on rate_limit_windows, user_roles, menu_purchases,
   --     subscriptions, usage_counters, or generation_requests (nor SELECT rate_limit_windows)
-  --   - CANNOT INSERT/DELETE on profiles or SELECT/UPDATE/DELETE on waitlist_signups
+  --   - CANNOT INSERT/DELETE on profiles or SELECT/INSERT/UPDATE/DELETE on waitlist_signups
   FOR v_txt IN
     SELECT unnest(ARRAY[
       'TRUNCATE public.generation_requests CASCADE',
@@ -490,6 +487,7 @@ BEGIN
       'INSERT INTO public.profiles(user_id, email) VALUES (''11111111-1111-4111-8111-111111111111'', ''forged@example.test'')',
       'DELETE FROM public.profiles',
       'SELECT 1 FROM public.waitlist_signups',
+      'INSERT INTO public.waitlist_signups(email,feature) VALUES (''auth-waitlist@example.test'',''pdf_export'')',
       'UPDATE public.waitlist_signups SET feature = ''hacked''',
       'DELETE FROM public.waitlist_signups'
     ])
@@ -505,9 +503,8 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Positive least-privilege checks: authenticated can still UPDATE own profile, INSERT waitlist, CRUD own menu_feedback, and create own payment_contexts (with NULL or owned menu_id)
+  -- Positive least-privilege checks: authenticated can still UPDATE own profile, CRUD own menu_feedback, and create own payment_contexts (with NULL or owned menu_id)
   UPDATE public.profiles SET display_name = 'User A Updated' WHERE user_id = v_user_a;
-  INSERT INTO public.waitlist_signups (email, feature) VALUES ('auth-waitlist@example.test', 'pdf_export');
   UPDATE public.menu_feedback SET other_text = 'Updated menu feedback A' WHERE user_id = v_user_a;
   INSERT INTO public.payment_contexts (user_id, menu_id, intended_action, tier_selection, billing_cycle)
   VALUES (v_user_a, NULL, 'upgrade', 'home_chef', 'monthly');
