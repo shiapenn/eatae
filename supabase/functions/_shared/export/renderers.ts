@@ -18,8 +18,13 @@ export class RendererError extends Error {
 }
 
 const PDF_MAGIC = "%PDF-";
-// Fonts are inlined as data: URIs by the edge function, so all remote requests are refused.
-const REJECT_NETWORK_PATTERN = "^https?://";
+// Fonts (woff2) and menu-card textures (png) are inlined as data: URIs by the edge function.
+// Reject all network, WebSocket, local file, blob, and non-font/non-png data: requests.
+export const REJECT_REQUEST_PATTERNS = [
+  "^(?:https?|wss?|file|ftp)://",
+  "^blob:",
+  "^data:(?!font/woff2;base64,|image/png;base64,)",
+] as const;
 
 function isPdf(bytes: Uint8Array): boolean {
   if (bytes.length < 5) return false;
@@ -66,7 +71,7 @@ export class CloudflareBrowserRenderer implements PdfRenderer {
             printBackground: true,
             margin: { top: "0", right: "0", bottom: "0", left: "0" },
           },
-          rejectRequestPattern: [REJECT_NETWORK_PATTERN],
+          rejectRequestPattern: [...REJECT_REQUEST_PATTERNS],
           gotoOptions: { waitUntil: "networkidle0" },
           waitForSelector: {
             selector: "body[data-fonts-ready]",
@@ -145,7 +150,7 @@ export class BrowserlessRenderer implements PdfRenderer {
             printBackground: true,
             margin: { top: "0", right: "0", bottom: "0", left: "0" },
           },
-          rejectRequestPattern: [REJECT_NETWORK_PATTERN],
+          rejectRequestPattern: [...REJECT_REQUEST_PATTERNS],
           gotoOptions: { waitUntil: "networkidle0" },
           waitForFunction: {
             fn: "async () => document.fonts.ready",
@@ -192,7 +197,7 @@ export class BrowserlessRenderer implements PdfRenderer {
  */
 export class UnifiedPdfRenderer implements PdfRenderer {
   readonly name = "unified-export-renderer";
-  private lastInvocationTime = 0;
+  private nextSlotTime = 0;
   private readonly minIntervalMs = 500; // Pacing: minimum 500ms between calls
 
   constructor(
@@ -208,13 +213,13 @@ export class UnifiedPdfRenderer implements PdfRenderer {
     html: string,
     options?: { format?: string; landscape?: boolean }
   ): Promise<RenderResult> {
-    // Pacing gate
+    // Pacing gate: reserve the next slot synchronously so concurrent requests cannot race.
     const now = Date.now();
-    const elapsed = now - this.lastInvocationTime;
-    if (elapsed < this.minIntervalMs) {
-      await new Promise((resolve) => setTimeout(resolve, this.minIntervalMs - elapsed));
+    const waitMs = Math.max(0, this.nextSlotTime - now);
+    this.nextSlotTime = Math.max(now, this.nextSlotTime) + this.minIntervalMs;
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
-    this.lastInvocationTime = Date.now();
 
     // 1. Try primary if available
     if (this.primary.available()) {

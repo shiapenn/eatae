@@ -81,27 +81,4 @@ export function applyThemeToHtml(html: string, theme: ExportTheme): string {
   return out;
 }
 
-export const MAX_CLIENT_PAGE_BYTES = 3_000_000;
-
-/** Strip active content and remote references from the client menu card HTML. */
-export function sanitizeClientPageHtml(html: unknown): string | null {
-  if (typeof html !== "string" || html.length === 0 || html.length > MAX_CLIENT_PAGE_BYTES)
-    return null;
-  let out = html
-    .replace(
-      /<\s*(script|iframe|object|embed|link|meta|base|form|style|foreignObject)\b[\s\S]*?<\s*\/\s*\1\s*>/gi,
-      ""
-    )
-    .replace(
-      /<\s*(script|iframe|object|embed|link|meta|base|form|input|foreignObject)\b[^>]*>/gi,
-      ""
-    )
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "")
-    .replace(/url\(([^)]*)\)/gi, (m, inner: string) =>
-      /^\s*['"]?\s*(data:|#)/i.test(inner) ? m : "none"
-    )
-    .replace(/\s(href|src|xlink:href)\s*=\s*("(?!data:|#)[^"]*"|'(?!data:|#)[^']*')/gi, "");
-  out = out.replace(/@import[^;]*;?/gi, "");
-  return out;
-}
+export { MAX_CLIENT_PAGE_BYTES, sanitizeClientPageHtml } from "./html-sanitizer.ts";
