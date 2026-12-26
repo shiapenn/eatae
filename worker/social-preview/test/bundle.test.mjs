@@ -46,7 +46,10 @@ globalThis.fetch = async (input, init) => {
   passthroughHits += 1;
   lastPassthroughUrl = url;
   return new Response("<html>SPA shell</html>", {
-    headers: { "Content-Type": "text/html" },
+    headers: {
+      "Content-Type": "text/html",
+      Vary: "Accept-Encoding",
+    },
   });
 };
 
@@ -77,6 +80,16 @@ check("noindex present", body.includes('content="noindex, nofollow"'));
 check("HSTS on preview", res.headers.get("strict-transport-security") === "max-age=31536000; includeSubDomains");
 check("nosniff on preview", res.headers.get("x-content-type-options") === "nosniff");
 check("Referrer-Policy on preview", res.headers.get("referrer-policy") === "strict-origin-when-cross-origin");
+check(
+  "strict CSP on preview",
+  res.headers.get("content-security-policy") === "default-src 'none'; frame-ancestors 'none'",
+  res.headers.get("content-security-policy") ?? "missing"
+);
+check(
+  "Vary: User-Agent on preview",
+  res.headers.get("vary") === "User-Agent",
+  res.headers.get("vary") ?? "missing"
+);
 check("publishable key sent on apikey", lastGatewayHeaders?.get("apikey") === TEST_ENV.SUPABASE_PUBLISHABLE_KEY);
 check("publishable key NOT sent as Bearer JWT (R8)", lastGatewayHeaders?.get("authorization") === null);
 
@@ -109,7 +122,7 @@ for (const ua of ["Twitterbot/1.0", "WhatsApp/2.23", "Slackbot-LinkExpanding 1.0
   check(`bot UA handled: ${ua}`, r.headers.get("x-social-preview") === "eatae-worker");
 }
 
-// 3. normal browser -> passthrough to SPA
+// 3. normal browser -> passthrough to SPA with merged Vary: User-Agent
 const before = passthroughHits;
 res = await get(
   `/menu/${MENU_ID}`,
@@ -119,11 +132,21 @@ check(
   "browser passthrough",
   passthroughHits === before + 1 && !res.headers.get("x-social-preview")
 );
+check(
+  "browser passthrough on /menu/:id merges Vary: User-Agent without overwriting Accept-Encoding",
+  res.headers.get("vary") === "Accept-Encoding, User-Agent",
+  res.headers.get("vary") ?? "missing"
+);
 
-// 4. bot on an unregistered route -> passthrough
+// 4. bot on an unregistered route -> passthrough without adding User-Agent to Vary
 const before2 = passthroughHits;
-await get("/pricing", "Twitterbot/1.0");
+const unregisteredRes = await get("/pricing", "Twitterbot/1.0");
 check("unregistered route passthrough", passthroughHits === before2 + 1);
+check(
+  "unregistered route keeps origin Vary untouched",
+  unregisteredRes.headers.get("vary") === "Accept-Encoding",
+  unregisteredRes.headers.get("vary") ?? "missing"
+);
 
 // 5. bot with a malformed id or malformed percent-encoding -> passthrough (never throws URIError)
 const before3 = passthroughHits;
@@ -198,10 +221,11 @@ for (const [label, ua] of [
   const r = await get(`/menu/${UNSHARED_ID}`, "facebookexternalhit/1.1");
   const b = await r.text();
   check(
-    "unshared menu: bot passthrough, no worker preview",
+    "unshared menu: bot passthrough, no worker preview, Vary: User-Agent preserved",
     passthroughHits === beforeHit + 1 &&
       r.status === 200 &&
       !r.headers.get("x-social-preview") &&
+      r.headers.get("vary") === "Accept-Encoding, User-Agent" &&
       b.includes("SPA shell") &&
       !b.includes("Menu Not Found"),
     lastPassthroughUrl

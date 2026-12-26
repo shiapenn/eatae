@@ -12,6 +12,7 @@ export default defineConfig({
       "src/__tests__/recipeModalBrowser.test.ts",
       "src/__tests__/localFontsBrowser.test.ts",
       "src/__tests__/languageSwitchBrowser.test.ts",
+      "src/__tests__/hostingCspBrowser.test.ts",
     ],
   },
 });

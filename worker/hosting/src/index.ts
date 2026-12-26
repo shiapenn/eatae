@@ -37,29 +37,28 @@ export default {
     if (redirect) return redirect;
 
     // 2. Social-preview OpenGraph HTML for allowlisted link-preview crawlers.
-    if (
-      (request.method === "GET" || request.method === "HEAD") &&
-      isCrawler(request.headers.get("User-Agent"))
-    ) {
+    const socialMatch =
+      request.method === "GET" || request.method === "HEAD" ? matchRoute(url.pathname) : null;
+
+    if (socialMatch && isCrawler(request.headers.get("User-Agent"))) {
       try {
-        const match = matchRoute(url.pathname);
-        if (match) {
-          const socialEnv: SocialPreviewEnv = {
-            SITE_URL: env.SITE_URL?.trim() || url.origin,
-            SUPABASE_FUNCTIONS_URL: env.SUPABASE_FUNCTIONS_URL,
-            SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
-            SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY,
-          };
-          const data = await match.route.fetch(match.params, socialEnv);
-          if (data != null) {
-            const html = renderPreviewHtml(
-              match.route.template(data, { params: match.params, env: socialEnv })
-            );
-            const previewResponse = htmlResponse(request.method === "HEAD" ? "" : html);
-            return applyEdgeHeaders(previewResponse, url.pathname, {
-              preserveCacheControl: true,
-            });
-          }
+        const socialEnv: SocialPreviewEnv = {
+          SITE_URL: env.SITE_URL?.trim() || url.origin,
+          SUPABASE_FUNCTIONS_URL: env.SUPABASE_FUNCTIONS_URL,
+          SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
+          SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY,
+        };
+        const data = await socialMatch.route.fetch(socialMatch.params, socialEnv);
+        if (data != null) {
+          const html = renderPreviewHtml(
+            socialMatch.route.template(data, { params: socialMatch.params, env: socialEnv })
+          );
+          const previewResponse = htmlResponse(request.method === "HEAD" ? "" : html);
+          return applyEdgeHeaders(previewResponse, url.pathname, {
+            preserveCacheControl: true,
+            preserveCsp: true,
+            varyUserAgent: true,
+          });
         }
       } catch (err) {
         console.error("[hosting-worker] social-preview failed:", err);
@@ -80,6 +79,8 @@ export default {
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
-    return applyEdgeHeaders(assetResponse, url.pathname);
+    return applyEdgeHeaders(assetResponse, url.pathname, {
+      varyUserAgent: Boolean(socialMatch),
+    });
   },
 };

@@ -69,6 +69,38 @@ export function renderPreviewHtml(payload: OgPayload): string {
 `;
 }
 
+export const SOCIAL_PREVIEW_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+/**
+ * Merges a single `Vary` token into an existing `Vary` header value without
+ * overwriting existing tokens or introducing case-insensitive duplicates.
+ */
+export function mergeVaryToken(existing: string | null, token: string): string {
+  if (!existing || !existing.trim()) return token;
+  const parts = existing
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.includes("*")) return "*";
+  const lower = token.toLowerCase();
+  if (parts.some((part) => part.toLowerCase() === lower)) {
+    return parts.join(", ");
+  }
+  parts.push(token);
+  return parts.join(", ");
+}
+
+/** Returns a response with `User-Agent` merged into its `Vary` header. */
+export function withVaryUserAgent(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Vary", mergeVaryToken(headers.get("Vary"), "User-Agent"));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export function htmlResponse(body: string, status = 200, cacheSeconds = 300): Response {
   return new Response(body, {
     status,
@@ -76,7 +108,9 @@ export function htmlResponse(body: string, status = 200, cacheSeconds = 300): Re
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": "noindex, nofollow",
       "Cache-Control": `public, max-age=${cacheSeconds}`,
+      Vary: "User-Agent",
       "X-Social-Preview": "eatae-worker",
+      "Content-Security-Policy": SOCIAL_PREVIEW_CSP,
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
