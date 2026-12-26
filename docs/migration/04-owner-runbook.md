@@ -71,14 +71,22 @@ See `docs/migration/06-account-switch-runbook.md` for switching staging and prod
 3. Old project: stop payment background jobs (`payment-reconcile-hourly`, `retry-failed-payment-events`, `expire-stale-pending-payments`, etc.).
 4. Take the final database export from the old project and confirm it opens with `pg_restore --list`. Run an initial production backup and enable the Free-plan `pg_dump` schedule (`scripts/db/backup-pg-dump.sh`, M6).
 5. **Record the existing pre-cutover Paddle Live webhook destination URL** first (so rollback can restore it verbatim), then point the Paddle Live webhook at the new production backend (`/functions/v1/payment-webhook/paddle`), update `.github/workflows/ops-check.yml` repository variables/secret for production, and enable all 8 `pg_cron` jobs on the new project.
+   - **Immediate HTTP cron verification (do not wait days for weekly jobs):** Immediately after enabling all 8 `pg_cron` jobs, trigger all 4 Vault-backed HTTP cron jobs once (`purge-menu-exports` with `dry_run: true`, `payment-reconcile`, `cleanup-draft-menus`, `reset-weekly-counters`) and confirm HTTP `200` in `net._http_response` right away (`worker/HOSTING-AND-DNS.md` Section 4, Step 5).
    > **Webhook Path Note:** Sandbox uses `/functions/v1/payment-webhook/paddle-sandbox`, whereas Live uses `/functions/v1/payment-webhook/paddle` (do **not** append a `-live` suffix — `parseWebhookPath` only strips `-sandbox` and treats any other suffix as part of the provider name, silently ignoring live webhooks).
 6. Execute the Cloudflare Custom Domain single gated DNS switch (`worker/HOSTING-AND-DNS.md` Section 4, Step 6): snapshot all current DNS records, delete only the old `eatae.xyz` and `www.eatae.xyz` web records (preserving all Resend `MX`/`TXT`/`DKIM` records and retaining `_lovable.eatae.xyz` TXT for the >=7-day fallback period), attach Custom Domains `eatae.xyz` and `www.eatae.xyz` to `eatae-web`, and lock down the temporary `workers.dev` origin.
-7. Post-cutover smoke test on `https://eatae.xyz`: sign-in, generation, PDF export, share and unshare, feedback email, and live payment verification (**M4** — 1 real Menu Pass purchase + immediate refund in Paddle Live). **M4 passes ONLY if all 3 are verified:** (1) `payment_events.status = 'processed'` (`livemode = true`), (2) entitlement granted (full recipes unlocked + clean PDF download), AND (3) refund webhook processed & refund recorded in DB + entitlement revoked.
-   - Immediately after M4 passes, while remaining in the non-sales testing phase, run `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql` to close new live checkouts until you complete the Before Opening Public Sales gate (`docs/migration/05-decisions.md`) and run `scripts/db/resume-checkout.sql`.
+7. Post-cutover smoke test on `https://eatae.xyz`: sign-in, generation, PDF export, share and unshare, feedback email, and live payment verification (**M4 — cleared 5-step sequence**):
+   1. Buy **1 real Menu Pass** on `https://eatae.xyz`.
+   2. Confirm `payment_events.status = 'processed'` (`livemode = true`), entitlement unlocked, and clean vector PDF downloads.
+   3. Run `psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql` on production **BEFORE requesting the refund** and confirm a new checkout attempt is refused.
+   4. Request the refund in Paddle Live Dashboard (confirm the Live webhook destination subscribes to `adjustment.created` and `adjustment.updated`).
+   5. Close M4 **only when** the refund is approved, recorded in DB, and entitlement is revoked _(pending refund approval is expected — keep M4 open and checkout closed; a pending refund alone is NOT a reason to roll back)_.
+   - Keep new live checkouts closed during the non-sales testing phase until you complete the **Before Opening Public Sales** gate (`docs/migration/05-decisions.md`) and run `scripts/db/resume-checkout.sql`.
 8. Disconnect Lovable's GitHub sync, then merge `migration/integration` into `main`.
 9. Keep the old project intact (checkout paused, jobs disabled) for at least 7 days. Remove Lovable Cloud and `_lovable.eatae.xyz` TXT only after the fallback period and a final download.
 
 ## E. Rollback
+
+> **Rollback Criteria:** Roll back if **sign-in, menu generation, or payment processing fails** and cannot be fixed quickly. A **pending refund approval alone is NOT a reason to roll back** (keep M4 open and new checkouts closed while waiting for Paddle to approve the refund).
 
 Before removal of the old project, follow the exact inverse rollback in `worker/HOSTING-AND-DNS.md` Section 5:
 

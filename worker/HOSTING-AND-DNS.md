@@ -169,9 +169,22 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
 
    - In **Paddle Live Dashboard -> Checkout -> Checkout Settings**: confirm the **Default Payment Link** is set to `https://eatae.xyz/checkout/paddle`.
    - Update GitHub Actions repository variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and secret `PAYMENT_HEALTH_SECRET` so `.github/workflows/ops-check.yml` monitors the new production project.
-5. **Step 5 — Enable all 8 `pg_cron` jobs on production Supabase:**
+5. **Step 5 — Enable all 8 `pg_cron` jobs on production Supabase and verify all 4 HTTP cron jobs immediately:**
    - First confirm all 4 Vault secrets (`cron_project_url`, `cron_publishable_key`, `cron_secret`, `payment_reconcile_secret`) are populated on `<PROD_SUPABASE_REF>`.
    - Enable the 8 jobs (`UPDATE cron.job SET active = true WHERE jobname IN (...);`) and verify `active = true` for all 8 rows.
+   - **Immediate verification (do not wait days for weekly jobs):** Trigger all 4 Vault-backed HTTP cron jobs once immediately via `public.cron_invoke_edge_function(...)` (using `purge-menu-exports` with `dry_run: true`, `payment-reconcile`, `cleanup-draft-menus`, and `reset-weekly-counters`) and confirm HTTP `200` for all 4 requests in `net._http_response` right away:
+     ```sql
+     SELECT public.cron_invoke_edge_function('purge-menu-exports', '{"dry_run": true}'::jsonb, 'cleanup_code');
+     SELECT public.cron_invoke_edge_function('payment-reconcile', '{"limit": 50}'::jsonb, 'payment_reconcile_secret');
+     SELECT public.cron_invoke_edge_function('cleanup-draft-menus', '{}'::jsonb, 'cron_secret');
+     SELECT public.cron_invoke_edge_function('reset-weekly-counters', '{}'::jsonb, 'cron_secret');
+
+     -- Wait a few seconds, then confirm HTTP 200 for all 4 request IDs:
+     SELECT id, status_code, error_msg, created
+       FROM net._http_response
+      ORDER BY created DESC
+      LIMIT 10;
+     ```
 6. **Step 6 — Single Gated DNS & Custom Domain Switch on Cloudflare (B3):**
    > **CRITICAL (B3 — Cloudflare Custom Domain Constraint):** Cloudflare Workers **Custom Domains CANNOT be created while an existing `CNAME` or `A`/`AAAA` record exists for the same hostname**, and attaching a Custom Domain automatically creates Cloudflare's managed Worker DNS record. Deleting the old records and attaching the Custom Domains is therefore performed as one single gated switch.
    - **6a. Snapshot existing DNS records:** Export/screenshot **every** DNS record in the `eatae.xyz` Cloudflare zone (exact type, name, target/value, TTL, proxy status) and save to the owner's private migration folder for instant rollback. Confirm SSL/TLS is **Full (strict)** and **Always Use HTTPS** is enabled.
@@ -189,22 +202,20 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
        ```bash
        curl -sA "facebookexternalhit/1.1" "https://eatae.xyz/menu/<shared-menu-uuid>" | grep -i 'og:title'
        ```
-7. **Step 7 — Post-Cutover Live Smoke Test & Immediate Refund (M4 — Owner-Approved):**
+7. **Step 7 — Post-Cutover Live Smoke Test, Checkout Pause & Refund (M4 — Owner-Approved):**
    - Verify anonymous pages (`/`, `/pricing`, `/support`, `/legal/*`), `https://www.eatae.xyz` -> `https://eatae.xyz` 301 redirect, Google OAuth, email login, menu generation, share/unshare, and Resend feedback email on `https://eatae.xyz`.
-   - **Live payment smoke test (M4 — strict 3-part pass criteria):**
-     1. Execute **1 real Menu Pass purchase** on `https://eatae.xyz`.
-     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle` and verify **`payment_events.status = 'processed'`** with **`livemode = true`**.
-     3. Confirm **entitlement is granted**: the return page unlocks full recipes and **Export PDF** downloads a clean vector PDF.
-     4. **Immediately refund** that test purchase in Paddle Live Dashboard.
-     5. Confirm the **refund webhook is processed**, the **refund is recorded in the database** (`payments` / `payment_refunds`), and the test Menu Pass **entitlement is revoked** on `https://eatae.xyz`.
-     - **M4 passes ONLY if all 3 criteria are verified:** (1) `payment_events.status = 'processed'` (`livemode = true`), (2) entitlement granted (full recipes unlocked + clean PDF download), AND (3) refund webhook processed & refund recorded in DB + entitlement revoked.
-   - **Close new live checkouts while remaining in the non-sales testing phase:**
-     - Immediately after M4 passes (and its refund webhook has finished processing), close new live checkouts until you complete the **Before Opening Public Sales** gate (`docs/migration/05-decisions.md` & `docs/migration/06-account-switch-runbook.md` Phase B):
-       ```bash
-       psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql
-       ```
-       _(Disables `public.payment_routes` only, leaving `payment_providers`, `catalog_prices`, and `ENABLED_PAYMENT_ROUTES` untouched so existing webhooks, refunds, `get-billing-status`, and `manage-subscription` continue working cleanly while all new checkouts fail closed with `P0002` / `no_payment_route_available`.)_
-     - When ready to open public sales (after completing all Before-Sales gate items), re-enable live Paddle checkout:
+   - **Live payment smoke test (M4 — cleared 5-step sequence):**
+     1. Buy **1 real Menu Pass** on `https://eatae.xyz`.
+     2. Confirm Paddle Live delivers the webhook to `/functions/v1/payment-webhook/paddle` with **`payment_events.status = 'processed'`** (`livemode = true`), **entitlement unlocked** (full recipes unlocked), and **clean vector PDF downloads**.
+     3. Run `scripts/db/pause-checkout.sql` on production **BEFORE requesting the refund** and confirm a new checkout attempt is refused (`P0002` / `no_payment_route_available`):
+        ```bash
+        psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/pause-checkout.sql
+        ```
+        _(Disables `public.payment_routes` only, leaving `payment_providers`, `catalog_prices`, and `ENABLED_PAYMENT_ROUTES` untouched so existing webhooks, refunds, `get-billing-status`, and `manage-subscription` continue working cleanly while all new checkouts stay closed during the non-sales testing phase.)_
+     4. Request the refund in **Paddle Live Dashboard** (confirm the Live webhook destination subscribes to `adjustment.created` and `adjustment.updated`).
+     5. Close M4 **only when** the refund is approved, recorded in DB (`payments` / `payment_refunds`), and entitlement is revoked _(pending refund approval is expected — keep M4 open and checkout closed; a pending refund alone is NOT a reason to roll back)_.
+   - **Re-opening public sales later:**
+     - Keep new live checkouts closed until you complete all items in the **Before Opening Public Sales** gate (`docs/migration/05-decisions.md` & `docs/migration/06-account-switch-runbook.md` Phase B), then re-enable live Paddle checkout:
        ```bash
        psql "$PROD_DATABASE_URL" -v ON_ERROR_STOP=1 -X -f scripts/db/resume-checkout.sql
        ```
@@ -215,6 +226,8 @@ Execute in this exact order once pre-cutover verification (Section 3) passes 100
 ---
 
 ## 5. Matching Rollback Sequence (Exact Inverse of Steps 4–6 — Fixes B3)
+
+> **Rollback Criteria:** Roll back if **sign-in, menu generation, or payment processing fails** and cannot be fixed quickly. A **pending refund approval alone is NOT a reason to roll back** (keep M4 open and new checkouts closed while waiting for Paddle to approve the refund).
 
 If a blocking issue is discovered after cutover (while the old Lovable project is still intact):
 
