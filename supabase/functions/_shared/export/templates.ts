@@ -5,6 +5,7 @@
  */
 
 import type { BuildMenuHtmlOptions, BuildRecipeHtmlOptions } from "./types.ts";
+import { isSafeBackground } from "./theme.ts";
 
 function escapeHtml(str: unknown): string {
   if (str === null || str === undefined) return "";
@@ -117,7 +118,7 @@ export function buildMenuCardPageHtml(
             ${subName ? `<div style="font-size: 10.5px; color: #8C827A; margin-top: 1px;">${escapeHtml(subName)}</div>` : ""}
             <div style="font-size: ${introFontSize}; color: #59534E; margin-top: 2px; line-height: 1.35;">${escapeHtml(dish.intro)}</div>
           </td>
-          <td style="padding: ${paddingY} 0 ${paddingY} 8px; vertical-align: top; text-align: right; width: 60px; font-size: 12px; font-weight: 500; color: #2D2926;">$${dish.cost || 0}</td>
+          <td style="padding: ${paddingY} 0 ${paddingY} 8px; vertical-align: top; text-align: right; width: 60px; font-size: 12px; font-weight: 500; color: #2D2926;">$${escapeHtml(dish.cost || 0)}</td>
         </tr>
       `;
     })
@@ -156,7 +157,7 @@ export function buildMenuCardPageHtml(
 
       <!-- Footer -->
       <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #E5DFD5; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #8C827A;">
-        <div>${isZh ? "人均总计" : "Total per person"}: <strong style="color: #2D2926; font-size: 13px;">$${overview.totalCost || 0}</strong></div>
+        <div>${isZh ? "人均总计" : "Total per person"}: <strong style="color: #2D2926; font-size: 13px;">$${escapeHtml(overview.totalCost || 0)}</strong></div>
         <div style="letter-spacing: 0.05em;">Eatae &bull; eatae.xyz</div>
       </div>
     </div>
@@ -421,19 +422,45 @@ export function buildClientPageHtml(sanitizedHtml: string): string {
   return `<div class="pdf-page client-page" style="padding:0">${sanitizedHtml}</div>`;
 }
 
+export const FONT_READY_SCRIPT =
+  "if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){document.body.setAttribute('data-fonts-ready','true');});}else{document.body.setAttribute('data-fonts-ready','true');}";
+
+// Exact SHA-256 base64 digest of FONT_READY_SCRIPT so CSP permits only this static readiness probe.
+export const FONT_READY_SCRIPT_SHA256 = "yMyq8KALcKncF7cQOnfID05aORs+8ZlmMiH+RxeX7Z4=";
+
+export const PDF_DOCUMENT_CSP = [
+  "default-src 'none'",
+  `script-src 'sha256-${FONT_READY_SCRIPT_SHA256}'`,
+  "style-src 'unsafe-inline'",
+  "img-src data:",
+  "font-src data:",
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "media-src 'none'",
+  "worker-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
 export function buildCompletePdfDocument(
   pagesHtml: string[],
   title: string,
   options: CompleteDocumentOptions = {}
 ): string {
   const lang = options.language === "zh" ? "zh-CN" : "en";
-  const bg = options.pageBackground
-    ? `.pdf-page { background: ${options.pageBackground}; } html, body { background: #FFFFFF; }`
+  const safeBackground =
+    options.pageBackground && isSafeBackground(options.pageBackground)
+      ? options.pageBackground.trim()
+      : null;
+  const bg = safeBackground
+    ? `.pdf-page { background: ${safeBackground}; } html, body { background: #FFFFFF; }`
     : "";
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="${PDF_DOCUMENT_CSP}" />
   <title>${escapeHtml(title)}</title>
   <style>
     ${options.fontCss ?? ""}
@@ -444,13 +471,7 @@ export function buildCompletePdfDocument(
 </head>
 <body>
   ${pagesHtml.join("\n")}
-  <script>
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => document.body.setAttribute('data-fonts-ready', 'true'));
-    } else {
-      document.body.setAttribute('data-fonts-ready', 'true');
-    }
-  </script>
+  <script>${FONT_READY_SCRIPT}</script>
 </body>
 </html>`;
 }

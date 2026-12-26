@@ -20,11 +20,28 @@ function readOptionalEnv(key: string): string | undefined {
   return value ? value : undefined;
 }
 
+// Module-scoped renderer preserves the 500ms pacing gate across requests in the same isolate.
+let sharedRenderer: UnifiedPdfRenderer | null = null;
+
+function getSharedRenderer(): UnifiedPdfRenderer {
+  if (!sharedRenderer) {
+    const cfRenderer = new CloudflareBrowserRenderer(
+      readOptionalEnv("CF_ACCOUNT_ID"),
+      readOptionalEnv("CF_API_TOKEN")
+    );
+    const blRenderer = new BrowserlessRenderer(
+      readOptionalEnv("BROWSERLESS_API_KEY"),
+      readOptionalEnv("BROWSERLESS_BASE_URL")
+    );
+    sharedRenderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
+  }
+  return sharedRenderer;
+}
+
 serve((req) => {
   console.log(`[EXPORT-MENU v=${EXPORT_MENU_VERSION}] request`);
   let env: ReturnType<typeof serverEnvironment> | null = null;
   let client: ReturnType<typeof createClient> | null = null;
-  let renderer: UnifiedPdfRenderer | null = null;
 
   const getEnv = () => {
     if (!env) env = serverEnvironment();
@@ -39,27 +56,33 @@ serve((req) => {
     }
     return client;
   };
-  const getRenderer = () => {
-    if (!renderer) {
-      const cfRenderer = new CloudflareBrowserRenderer(
-        readOptionalEnv("CF_ACCOUNT_ID"),
-        readOptionalEnv("CF_API_TOKEN")
-      );
-      const blRenderer = new BrowserlessRenderer(
-        readOptionalEnv("BROWSERLESS_API_KEY"),
-        readOptionalEnv("BROWSERLESS_BASE_URL")
-      );
-      renderer = new UnifiedPdfRenderer(cfRenderer, blRenderer);
-    }
-    return renderer;
-  };
 
   return handleExportMenu(req, {
     verifyViewer: (request) => {
       const { url, anonKey } = getEnv();
       return verifiedViewer(request, url, anonKey);
     },
+    isAdmin: async (request) => {
+      const { url, anonKey } = getEnv();
+      const role = await fetch(`${url}/rest/v1/rpc/has_role`, {
+        method: "POST",
+        headers: {
+          apikey: anonKey,
+          Authorization: request.headers.get("Authorization") ?? "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ check_role: "admin" }),
+        signal: AbortSignal.timeout(10000),
+      });
+      return role.ok && (await role.json()) === true;
+    },
     repository: () => getEnv().repository,
+    loadWeeklyPdfUsage: async (userId) =>
+      await getClient()
+        .from("usage_counters")
+        .select("weekly_pdfs, week_start_date")
+        .eq("user_id", userId)
+        .maybeSingle(),
     loadSavedMenu: async (menuId) =>
       await getClient()
         .from("saved_menus")
@@ -75,8 +98,8 @@ serve((req) => {
         .order("dish_index", { ascending: true });
       return { data: (data as ExportRecipeRow[] | null) ?? null, error };
     },
-    isRendererAvailable: () => getRenderer().available(),
-    renderPdf: (html) => getRenderer().render(html, { format: "A4" }),
+    isRendererAvailable: () => getSharedRenderer().available(),
+    renderPdf: (html) => getSharedRenderer().render(html, { format: "A4" }),
     storeAndSignPdf: async ({ bucketName, storagePath, fileName, pdfBytes }) => {
       const supabaseClient = getClient();
       await supabaseClient.storage.createBucket(bucketName, { public: false }).catch(() => {});
